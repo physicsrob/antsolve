@@ -1,0 +1,53 @@
+# Checking a change against NEC-Neo dev6
+
+From the workspace root or a local worktree, run
+
+```sh
+make check-compatibility
+```
+
+**Success means no previously passing comparison was lost and every recorded exception stayed within its documented bounds.** An improved result cannot offset a regression elsewhere. A successful check leaves the historical [qualification decisions](../../docs/qualification.md) intact. It establishes neither a general pass rate nor physical accuracy.
+
+The command builds the current working files in a clean directory and checks the wheel contents. Uncommitted changes to `necneo` count. An old wheel in `dist/` cannot substitute for them. One wheel supplies the in-memory calls, CLI executions and standalone package example. The scorer uses retained historical reports. It never launches Fortran or downloads a model.
+
+## What runs
+
+| Workload | dev6 result | Comparison |
+| --- | ---: | --- |
+| [Smoke](evidence/phase3/smoke/summary.tsv) | 12/12 | Fixed and free reports, including sweep order |
+| [Inventory](evidence/phase3/inventory/summary.tsv) | 138/150 | Every one of 288 available profile comparisons, including saved and plot files |
+| [Wire variants](evidence/phase3/variants/summary.tsv) | 192/192 | Both input profiles |
+| [Execution order](../../tests/test_backend_replay.py) | 81/81 | NEC2DX control sequences |
+| [First public set](evidence/phase3/dev6/first/decision.json) | 104/105 | 186 applicable pairs |
+| [Second public set](evidence/phase3/dev6/second/decision.json) | 80/82 | 142 applicable pairs |
+| [Spot check](evidence/phase3/dev6/spot/README.md) | 5/5 | 10 applicable pairs |
+
+These sets differ in purpose and some overlap. Keep them separate. The public replay preserves the original inputs, applicable profiles, reference indices and output requirements. Only the candidate digest changes. Each pair runs through the [isolated CLI replay](regression.py). Each program requires all its applicable profiles to pass.
+
+The [baseline](evidence/phase3/dev6/baseline.sha256) and [supplementary hashes](evidence/phase3/dev6/check.sha256) protect the rules, readers, historical decisions and controls. The supplementary list includes the spot results recorded after the tag. No original executable is needed for a replay. Elapsed time and the candidate's exact last digits can change under the frozen [comparison rules](criteria.md).
+
+## Accepted development exceptions
+
+The following cases stay in their original denominators as failures. The [regression comparison](outcomes.py) limits the exception to the named input, profile and behavior. A different rejection, missing candidate, new discrepancy or loss of a formerly passing profile fails the check.
+
+| Public input | Accepted behavior | What the check still requires |
+| --- | --- | --- |
+| [Coincident Moxon copies](evidence/phase3/dev6/first/failures.tsv), `xnec2c-71f582bacaccfa0f`, free | A zero-length transmission line leads to nonfinite Fortran output. | Preserve the specific dev6 rejection, nonzero status and absence of report or side files. |
+| [Coastal ground](../../docs/coastal-reference.md), `fresh-9d773292e6918f6e`, both profiles | Diagnostics from both SOMNEC generators blocked the original references. | Each new candidate must complete and agree with the independent, pinned coastal control. This diagnostic earns no extra vote. |
+| [Network terminal](evidence/phase3/dev6/second/failures.tsv), `fresh-8b95a9302c2f85e5`, free | A current near 10⁻¹⁵ A amplifies the impedance discrepancy at one terminal. | Require a pass or at most the single original violation at the same row, same limit, no greater error and no other failed layer. |
+
+The [twelve guarded inventory pairs](evidence/phase3/guarded.tsv) lack a safe historical comparison. Five exceed fixed storage alone, four need free-only `PL` (one also exceeds storage), and three exceed NEC2DX's token buffer. Keep testing the candidate separately. Eight must solve with the recorded structure, feed and sample counts and finite results. Four must report unsupported fixed-column `PL`. Their other profiles remain fully checked.
+
+## Running elsewhere
+
+Use Linux with `prlimit`, Make, setuptools 68 or newer and the package dependencies. The original workspace already contains the reference archive. For a separate checkout, point to the same private cache and Python environment, for example
+
+```sh
+make check-compatibility PY=/path/to/venv/bin/python COMPAT_CACHE=/path/to/original/.build
+```
+
+The cache includes the [historical replay](../reproduce.md) in `recovered-run/`, [variants](README.md#replaying-the-additional-wire-variants) in `variants/`, and `phase3-coastal-study/`. The three public archives use `phase3-qualification/`, `phase3-fresh-qualification/` and `dev6-freeze/`. Each needs `stage/`, `run/run.json` and the reference directories under `run/captures/`. The raw material stays outside Git. A missing or changed reference cannot produce a successful check. Without the private archive, `make test-backend` still runs the offline product tests.
+
+The default is four workers, each with one numerical thread. Set `COMPAT_JOBS=1` for a smaller machine. Each invocation prints its own directory under `.build/check-compatibility/`. Check `summary.json` for the wheel digest, regressions, improvements and known exceptions. Development suites retain TSV scorecards. Public sets retain the decisions, settings and progress logs. A public regression also retains its paired reports in `failed-replay/`. Successful temporary captures are discarded. An interrupted or incomplete run has no final summary.
+
+The [automated tests](../../tests/test_compatibility_check.py) exercise equal totals with changed identities, incomplete coverage, altered rules, a wheel swap and failure modes hidden by reference diagnostics. The command returns nonzero for regressions and for incomplete checks. Investigate the affected model and profile before accepting a change to the baseline.

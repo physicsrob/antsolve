@@ -146,7 +146,7 @@ test-backend:
 		tests.test_kernel_control tests.test_load_fields tests.test_coastal_reference \
 		tests.test_excitation_fields tests.test_report_options tests.test_signed_power \
 		tests.test_process_boundaries tests.test_near_axis tests.test_network_pivots \
-		tests.test_extension tests.test_ngf_codec tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
+		tests.test_compatibility_check tests.test_extension tests.test_ngf_codec tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
 		tests.test_wire_geometry tests.test_wire_geometry_reference tests.test_wire_shapes tests.test_terrain \
 		tests.test_architecture tests.test_review_numerics tests.test_plan_domain tests.test_capture tests.test_acceptance_coverage tests.test_card_scope \
 		tests.test_reserve tests.test_reserve_cards tests.test_reserve_checks tests.test_catalog tests.test_fresh \
