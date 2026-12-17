@@ -10,6 +10,7 @@ import torch
 from .coupling import Coupling, compute as compute_coupling
 from .kernels import NEC2, Geometry, Plan, charge, fields, mixed
 from .kernels import somnec
+from .kernels.ground_wave import field as ground_wave_field
 from .kernels.near import dx_curl
 from .kernels.incident import plane_rhs
 from .networks import Network, solve_network
@@ -77,8 +78,10 @@ class Solution:
 class Observation:
     """RP points are (theta, phi) in degrees and values are complex rE in V.
 
+    RP 1 returns (rho in m, phi in degrees, z in m) with complex theta,
+    phi and radial E in V/m at that point, including propagation phase.
     NE/NH points are Cartesian metres and values are complex XYZ components
-    in V/m or A/m. The pattern is present on RP observations only.
+    in V/m or A/m. Only RP 0 includes a pattern.
     """
 
     grid: Grid
@@ -284,7 +287,11 @@ def _observe(plan, system, abc, patch_currents, solution, grid, dialect, inciden
     chunks = []
     for start in range(0, len(points), 128):
         part = points[start : start + 128]
-        if grid.kind == "RP":
+        if grid.kind == "RP" and grid.mode == 1:
+            rho, phi, z = plan.alg.arr(part).T
+            field = ground_wave_field(plan, geom, abc, rho, phi * NEC2.radians_per_degree, z)
+            chunks.append(np.stack(tuple(map(_host, field)), axis=1))
+        elif grid.kind == "RP":
             theta, phi = plan.alg.arr(part * NEC2.radians_per_degree).T
             et, ep = plan.field(geom, abc, theta, phi)
             if system.surface is not None:
@@ -297,7 +304,7 @@ def _observe(plan, system, abc, patch_currents, solution, grid, dialect, inciden
     if not np.isfinite(values).all():
         raise ArithmeticError(f"nonfinite {grid.kind} result")
     data = None
-    if grid.kind == "RP":
+    if grid.kind == "RP" and grid.mode == 0:
         data = pattern(
             grid, points, values, solution.accepted, float(geom.wavelength), incident=incident
         )

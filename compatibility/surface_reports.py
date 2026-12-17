@@ -7,7 +7,7 @@ form and three Cartesian components in rectangular form, all in A/m.
 
 import re
 
-from . import coupling_reports, incident_reports, network_reports, reports
+from . import coupling_reports, ground_wave_reports, incident_reports, network_reports, reports
 
 _TOTAL = re.compile(r"   TOTAL PATCHES USED=(.{5})      NO. PATCHES IN A SYMMETRIC CELL=(.{5})")
 # Verify the meaning and order of the labels while retaining exact spacing in layout.
@@ -92,6 +92,8 @@ def formats_match(kind, line):
 
 
 def _section(lines, i, title, layout, identity):
+    if title == "RADIATED FIELDS NEAR GROUND":
+        return ground_wave_reports._section(lines, i, title, layout, identity)
     if title == "ISOLATION DATA":
         return coupling_reports._section(lines, i, title, layout, identity)
     if title == "EXCITATION":
@@ -161,4 +163,5 @@ def read_report(text):
     if totals != list(sizes.values()) or expected is not None:
         raise ValueError("missing or incomplete surface listing")
     incident_reports.validate(report, sizes)
+    ground_wave_reports.validate(report)
     return coupling_reports.validate(report)

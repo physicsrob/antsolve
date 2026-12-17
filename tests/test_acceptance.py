@@ -133,7 +133,7 @@ class ReportChecks(unittest.TestCase):
             self.assertEqual(compare(self.text, text).numerical, expected)
 
     def test_unparsed_request_cannot_pass_even_with_identical_text(self):
-        text = self.text.replace("   RP   0", "   RP   1")
+        text = self.text.replace("   RP   0", "   RP   2")
         self.assertNotEqual(text, self.text)
         result = compare(text, text)
         self.assertFalse(result.passed)
