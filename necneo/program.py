@@ -1,0 +1,639 @@
+"""Read complete decks and schedule wire solves in card order.
+
+The two input dialects are explicit. Preserve the original bytes alongside
+the decoded fields. Resolve every job before assembling the first matrix.
+A later observation can refer to a previous solution without another solve.
+"""
+
+from dataclasses import dataclass
+from enum import IntEnum
+import math
+import re
+
+from .model import Model, Wire
+from .networks import Network
+
+
+class DeckError(ValueError):
+    """The line and card are retained for both invalid and unsupported cases."""
+
+    def __init__(self, card, reason):
+        self.line, self.code = card.line, card.code
+        super().__init__(f"line {card.line} ({card.code}): {reason}")
+
+
+class Unsupported(DeckError):
+    """This card or combination is outside the candidate implementation."""
+
+
+@dataclass(frozen=True)
+class Card:
+    line: int
+    code: str
+    raw: str
+    ints: tuple = ()
+    reals: tuple = ()
+
+
+@dataclass(frozen=True)
+class Grid:
+    """Axis 0 varies fastest. Angular grids use degrees, Cartesian grids metres."""
+
+    kind: str
+    counts: tuple
+    start: tuple
+    step: tuple
+    vertical_horizontal: bool = False
+    average: bool = False
+    distance: float = 0.0
+    above_ground: bool = False
+
+    def _angles(self, axis):
+        # RDPAT initializes one increment before the first point. Repeated
+        # addition can change whether a near-horizon sample is printed.
+        delta = self.step[axis]
+        angle = self.start[axis] - delta
+        for _ in range(self.counts[axis]):
+            angle += delta
+            yield angle
+
+    def samples(self):
+        if self.kind == "RP":
+            for phi in self._angles(1):
+                for theta in self._angles(0):
+                    if not self.above_ground or theta <= 90.01:
+                        yield theta, phi
+            return
+        for i in range(math.prod(self.counts)):
+            row = []
+            for n, a, d in zip(self.counts, self.start, self.step, strict=True):
+                row.append(a + d * (i % n))
+                i //= n
+            yield tuple(row)
+
+
+@dataclass(frozen=True)
+class Execution:
+    job: int
+    ordinal: int
+    trigger: Card
+    step: int
+    model: Model
+    kh: float
+    frequency_header: bool
+    matrix_setup: bool
+    new_solution: bool
+    currents: tuple
+    charges: tuple
+    requests: tuple[Grid, ...]
+    networks: tuple[Network, ...]
+
+    @property
+    def tags(self):
+        return tuple(w.tag for w in self.model.wires for _ in range(w.n))
+
+    @property
+    def feeds(self):
+        """Pairs of actual wire tag and absolute 1-based segment, in EX order."""
+        tags = self.tags
+        feeds = []
+        for tag, index, _ in self.model.sources:
+            number = _selection(tags, tag)[index - 1]
+            feeds.append((tags[number - 1], number))
+        return tuple(feeds)
+
+
+@dataclass(frozen=True)
+class Program:
+    source: bytes
+    dialect: str
+    cards: tuple[Card, ...]
+    executions: tuple[Execution, ...]
+    near_replacements: tuple
+    completed_triggers: tuple
+
+
+GEOMETRY = frozenset(("GW", "GE", "GS"))
+SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL PT PQ XQ NE NH RP NX EN".split())
+CONTROL = SUPPORTED - GEOMETRY - {"CM", "CE"}
+DIALECTS = ("free", "fixed-bz")
+INT = re.compile(r"[+-]?[0-9]+\.?")
+REAL = re.compile(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[EeDd][+-]?[0-9]+)?")
+
+
+def _free_fields(line, n):
+    """PARSIT treats runs of commas or spaces as one separator."""
+    parts = line[2:].partition("!")[0].replace(",", " ").split()
+    m = 7 if n == 2 else 6
+    if len(parts) > n + m:
+        raise ValueError("too many fields")
+    parts += ["0"] * (n + m - len(parts))
+    quantities = []
+    for j, token in enumerate(parts):
+        if j < n:
+            if not INT.fullmatch(token):
+                raise ValueError(f"invalid integer field {j+1}")
+            quantities.append(int(token.removesuffix(".")))
+            continue
+        # These ports insert a point before E in an integer mantissa.
+        # They do not make that adjustment for D or a bare signed power.
+        # A literal point enables both the D and signed-power forms.
+        if "." in token and not REAL.fullmatch(token):
+            token = re.sub(r"(?<=[0-9.])([+-][0-9]+)$", r"E\1", token)
+        if not REAL.fullmatch(token) or ("D" in token.upper() and "." not in token):
+            raise ValueError(f"invalid real field {j+1-n}")
+        quantities.append(float(token.upper().replace("D", "E")))
+    return tuple(quantities[:n]), tuple(quantities[n:])
+
+
+def fixed_real(text, places):
+    """Decode a processed F10.5 or E10.3, including a missing decimal point."""
+    token = text.replace(" ", "") or "0"
+    match = re.fullmatch(
+        r"([+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+))(?:(?:[EeDd]([+-]?[0-9]+))|([+-][0-9]+))?",
+        token,
+    )
+    if not match:
+        raise ValueError(f"Bad fixed real {text!r}")
+    mantissa, explicit, signed = match.groups()
+    exponent = int(explicit or signed or 0)
+    if "." not in mantissa:
+        exponent -= places
+    return float(f"{mantissa}e{exponent}")
+
+
+def _fixed_fields(line, n):
+    """Decode the tested Fortran fields. A comma ends a GNU numeric edit early."""
+    widths = [3] + [5] * (n - 1) + [10] * (7 if n == 2 else 6)
+    cursor = 2
+    ints, reals = [], []
+    for j, w in enumerate(widths):
+        text = line[cursor : cursor + w].ljust(w)
+        text, comma, _ = text.partition(",")
+        cursor += len(text) + bool(comma)
+        token = text.lstrip(" ").replace(" ", "0") or "0"
+        if j < n:
+            if not re.fullmatch(r"[+-]?[0-9]+", token):
+                raise ValueError(f"invalid integer field {j+1}")
+            ints.append(int(token))
+        else:
+            reals.append(fixed_real(token, 5 if n == 2 else 3))
+    return tuple(ints), tuple(reals)
+
+
+def _card(number, raw, dialect):
+    key = raw[:2].upper()
+    c = Card(number, key, raw)
+    width = 80
+    if len(raw) > width and raw[width:].strip(" "):
+        raise Unsupported(c, f"content beyond column {width}")
+    if any(not 32 <= ord(ch) <= 126 for ch in raw):
+        raise DeckError(c, "expected printable ASCII")
+    if key not in SUPPORTED:
+        raise Unsupported(c, "card outside the wire interpreter")
+    if dialect != "free" and raw[:2] != key:
+        raise DeckError(c, "fixed card label must be uppercase")
+    if key in ("CM", "CE"):
+        return c
+    n = 2 if key in GEOMETRY else 4
+    try:
+        if dialect == "free":
+            ints, reals = _free_fields(raw[:width], n)
+        else:
+            ints, reals = _fixed_fields(raw[:width], n)
+    except (ValueError, OverflowError) as e:
+        raise DeckError(c, str(e)) from e
+    if any(abs(i) > 2147483647 for i in ints) or not all(map(math.isfinite, reals)):
+        raise DeckError(c, "out-of-range value")
+    return Card(number, key, raw, ints, reals)
+
+
+def _selection(tags, tag):
+    return tuple(i for i, t in enumerate(tags, 1) if not tag or t == tag)
+
+
+def _require(card, ok, reason, error=Unsupported):
+    if not ok:
+        raise error(card, reason)
+
+
+def _print_rows(c, tags):
+    mode, tag, first, last = c.ints
+    _require(c, mode in (-2, -1, 0) and not any(c.reals), "unsupported print mode")
+    if mode == -1:
+        return ()
+    if mode == -2 or first == 0:
+        return _selection(tags, 0)
+    eligible = _selection(tags, tag)
+    last = last or first
+    _require(c, 1 <= first <= last <= len(eligible), "bad print range", DeckError)
+    return eligible[first - 1 : last]
+
+
+def _frequencies(c):
+    kind, count, a, b = c.ints
+    start, step, *unused = c.reals
+    _require(c, kind in (0, 1) and not (a or b or any(unused)), "unsupported FR fields")
+    _require(c, count >= 0, "negative frequency count", DeckError)
+    _require(c, count <= 100_000, "frequency count exceeds implementation limits")
+    value = start
+    for i in range(count or 1):
+        if i:
+            value = start + i * step if kind == 0 else value * step
+        _require(c, math.isfinite(value) and value > 0, "invalid frequency", DeckError)
+        yield value
+
+
+def _grid(c, grounded=False):
+    mode, a, b, d = c.ints
+    f = c.reals
+    if c.code == "RP":
+        _require(
+            c,
+            mode == 0 and d in (0, 1, 1000, 1001) and not f[5] and f[4] >= 0,
+            "unsupported RP mode, normalization or gain option",
+        )
+        average = bool(d % 10 and a > 1 and b > 1)
+        _require(c, not average or (f[2] and f[3]), "zero-area averaging grid", DeckError)
+        grid = Grid("RP", (a or 1, b or 1), f[:2], f[2:4], d >= 1000, average, f[4], grounded)
+    elif c.code == "XQ":
+        _require(c, mode in (1, 2, 3), "unknown XQ cut")
+        grid = Grid(
+            "RP", (91, 2 if mode == 3 else 1), (0.0, 90.0 if mode == 2 else 0.0), (1.0, 90.0)
+        )
+    else:
+        _require(c, mode == 0, "only Cartesian near fields")
+        grid = Grid(c.code, (a, b, d), f[:3], f[3:])
+    _require(c, min(grid.counts) > 0, "invalid observation count", DeckError)
+    _require(
+        c, math.prod(grid.counts) <= 1_000_000, "observation count exceeds implementation limits"
+    )
+    for n, start, step in zip(grid.counts, grid.start, grid.step, strict=True):
+        _require(c, math.isfinite(start + (n - 1) * step), "grid overflow", DeckError)
+        if grid.kind == "RP":
+            _require(c, math.isfinite(start - step), "grid overflow", DeckError)
+    if grid.above_ground:
+        _require(
+            c,
+            any(theta <= 90.01 for theta in grid._angles(0)),
+            "entire pattern below horizon",
+        )
+    return grid
+
+
+def _check_joins(card, wires, grounded):
+    """Refuse connectivity that the exact outer-endpoint kernel cannot express.
+
+    NEC2DX CONECT considers *segment* endpoints, testing the L1 distance
+    against the length of the querying segment times 0.001. Check both
+    directions. Even an asymmetric possible join makes the graph uncertain.
+    Never snap coordinates or invent a wire subdivision in this guard.
+    """
+    if len(wires) < 2:
+        return
+    nodes = []
+    for number, wire in enumerate(wires, 1):
+        tolerance = 1e-3 * math.dist(wire.a, wire.b) / wire.n
+        _require(card, math.isfinite(tolerance) and tolerance > 0, "degenerate wire after scaling")
+        nodes.append((wire.a, tolerance, number, 0, True))
+        nodes.append((wire.b, tolerance, number, wire.n, True))
+        for index in range(1, wire.n):
+            point = tuple(
+                a + (b - a) * (index / wire.n) for a, b in zip(wire.a, wire.b, strict=True)
+            )
+            nodes.append((point, tolerance, number, index, False))
+
+    # Only compare pairs inside a slab of the longest coordinate axis.
+    def extent(axis):
+        values = [node[0][axis] for node in nodes]
+        return max(values) - min(values)
+
+    axis = max(range(3), key=extent)
+    nodes.sort(key=lambda node: node[0][axis])
+    bound = max(node[1] for node in nodes)
+    for i, (p, t, w, ep, outer) in enumerate(nodes):
+        for j in range(i + 1, len(nodes)):
+            q, u, v, eq, other = nodes[j]
+            if q[axis] - p[axis] > bound:
+                break
+            if w == v or sum(abs(a - b) for a, b in zip(p, q, strict=True)) > max(t, u):
+                continue
+            if p == q and outer and other and not (grounded and p[2] == 0):
+                continue
+            raise Unsupported(
+                card, f"unverified segment connection at wire {w} node {ep} and wire {v} node {eq}"
+            )
+
+
+class _Stage(IntEnum):
+    """NEC2DX MAIN's IGO restart points for the voltage-driven subset."""
+
+    FREQUENCY = 1
+    MATRIX = 2
+    SOURCES = 3
+    AFTER_SOLVE = 4
+    AFTER_NEAR = 5
+
+
+class _Job:
+    def __init__(self, job):
+        self.job = job
+        self.phase = "comments"
+        self.wires, self.drives, self.loads = [], [], []
+        self.networks = []
+        self.ground, self.soil = -1, (13.0, 0.005)
+        self.ek, self.kh = False, 1.0
+        self.freqs = (299.8,)
+        self.near = self.far = None
+        self.near_replacements = []
+        self.completed_triggers = []
+        self.charges = ()
+        self.group = None
+        self.stage = _Stage.FREQUENCY
+        self.solved = None
+        self.ordinal = 0
+
+    def accept(self, c):
+        key, i, f = c.code, c.ints, c.reals
+        if self.phase == "comments":
+            _require(c, key in ("CM", "CE"), "expected CM or CE", DeckError)
+            if key == "CE":
+                self.phase = "geometry"
+            return
+        if self.phase == "geometry":
+            _require(c, key in GEOMETRY, "expected wire geometry and GE", DeckError)
+            if key == "GW":
+                _require(c, i[0] >= 0 and i[1] > 0 and f[:3] != f[3:6], "bad wire", DeckError)
+                _require(c, f[6] > 0, "taper or nonpositive radius")
+                self.wires.append(Wire(*i, f[:3], f[3:6], f[6]))
+                return
+            _require(c, self.wires, "empty geometry", DeckError)
+            if key == "GS":
+                _require(c, not any(i + f[1:]) and f[0] > 0, "unsupported scale")
+
+                def scale(point):
+                    result = tuple(x * f[0] for x in point)
+                    _require(c, all(map(math.isfinite, result)), "scale overflow", DeckError)
+                    return result
+
+                self.wires = [
+                    Wire(w.tag, w.n, scale(w.a), scale(w.b), scale((w.radius,))[0])
+                    for w in self.wires
+                ]
+                return
+            _require(c, i[0] in (0, 1) and not i[1] and not any(f), "unsupported GE")
+            self.ge = i[0]
+            _require(
+                c,
+                sum(w.n for w in self.wires) <= 4096,
+                "segment count exceeds implementation limits",
+            )
+            _check_joins(c, self.wires, self.ge)
+            self.tags = tuple(w.tag for w in self.wires for _ in range(w.n))
+            self.currents = _selection(self.tags, 0)
+            self.phase = "control"
+            return
+        _require(c, key in CONTROL, "expected a control card", DeckError)
+        if key in ("NX", "EN"):
+            _require(c, not any(i + f), "non-empty terminator")
+            # Pending observations can be discarded at termination. The
+            # control card still appears in the transcript.
+            _require(c, self.ordinal, "no calculation requested", DeckError)
+            self.phase = "closed"
+            return
+        if key in ("PQ", "PT"):
+            if key == "PQ":
+                self.charges = _print_rows(c, self.tags)
+            else:
+                self.currents = _print_rows(c, self.tags)
+            return
+        if key in ("XQ", "RP", "NE", "NH"):
+            yield from self._commit(c)
+            return
+        prev, self.group = self.group, key
+        if key in ("EK", "KH", "GN") or (key == "LD" and prev != "LD"):
+            self.stage = min(self.stage, _Stage.MATRIX)
+        if key == "EX":
+            if prev != "EX":
+                self.drives.clear()
+                self.fed = set()
+                self.stage = min(self.stage, _Stage.SOURCES)
+            _require(c, i[0] == i[3] == 0 and not any(f[2:]), "only applied voltage sources")
+            eligible = _selection(self.tags, i[1])
+            _require(c, 1 <= i[2] <= len(eligible), "source outside geometry", DeckError)
+            feed = eligible[i[2] - 1]
+            _require(c, feed not in self.fed, "duplicate excitation on the same segment")
+            self.fed.add(feed)
+            v = complex(*f[:2])
+            self.drives.append((i[1], i[2], v if abs(v) >= 1e-20 else 1 + 0j))
+        elif key in ("NT", "TL"):
+            # Both kinds belong to one declaration group. PT/PQ do not
+            # close it. A new group changes the drive, not the wire matrix.
+            self.group = "network"
+            if prev != "network":
+                self.networks.clear()
+                self.stage = min(self.stage, _Stage.SOURCES)
+                if i[1] == -1:
+                    _require(c, not any((i[0], *i[2:], *f)), "nonempty network cancellation")
+                    return
+            terminals = []
+            for tag, index in (i[:2], i[2:]):
+                eligible = _selection(self.tags, tag)
+                _require(
+                    c, 1 <= index <= len(eligible), "network terminal outside geometry", DeckError
+                )
+                terminals.append(eligible[index - 1])
+            _require(c, terminals[0] != terminals[1], "identical terminals", DeckError)
+            _require(c, key != "TL" or f[0] != 0, "zero line impedance", DeckError)
+            self.networks.append(Network(key, *terminals, f))
+        elif key == "FR":
+            self.freqs = tuple(_frequencies(c))
+            self.stage = _Stage.FREQUENCY
+        elif key == "EK":
+            _require(c, i[0] in (-1, 0) and not any(i[1:] + f), "unsupported EK fields")
+            self.ek = i[0] == 0
+        elif key == "KH":
+            _require(c, not any(i + f[1:]) and f[0] > 0, "unsupported KH fields")
+            self.kh = f[0]
+        elif key == "LD":
+            if prev != "LD":
+                self.loads.clear()
+            kind, tag, first, last = i
+            if kind == -1 and prev != "LD":
+                _require(c, not any(i[1:] + f), "nonempty LD cancellation")
+                return
+            _require(c, kind in range(6) and not any(f[3:]), "unsupported load type or option")
+            if kind == 4:
+                _require(c, not f[2], "unused LD 4 parameter")
+            if kind == 5:
+                _require(c, f[0] > 0 and not any(f[1:]), "unsupported conductivity")
+            count = len(_selection(self.tags, tag))
+            last = last or first
+            _require(
+                c,
+                count and ((first == last == 0) or 1 <= first <= last <= count),
+                "load outside geometry",
+                DeckError,
+            )
+            self.loads.append((kind, tag, first, last, *f[:3]))
+        elif key == "GN":
+            _require(
+                c,
+                i[0] in (-1, 0, 1) and not any(i[1:] + f[2:]),
+                "GN 2 and special ground options are unsupported",
+            )
+            self.ground = i[0]
+            if self.ground == 0:
+                _require(c, f[0] > 0 and f[1] >= 0, "unsupported soil")
+                self.soil = f[:2]
+        else:
+            raise Unsupported(c, "missing card handler")
+
+    def _check_ground(self, c):
+        # GE concerns connections. GN independently requests a ground model.
+        # Isolated endpoints clear of the plane do not need a GE 1 join.
+        if self.ge or self.ground != -1:
+            for w in self.wires:
+                tolerance = 0.001 * math.dist(w.a, w.b) / w.n
+                for z in (w.a[2], w.b[2]):
+                    _require(c, z >= 0, "wire below ground", DeckError)
+                    _require(
+                        c,
+                        z > tolerance or (z == 0 and self.ground == self.ge == 1),
+                        "unverified ground contact",
+                    )
+                _require(c, max(w.a[2], w.b[2]) > tolerance, "wire in ground plane", DeckError)
+                if self.ge == 1 and w.n > 1:
+                    # CONECT tests both ends of every segment. On a straight
+                    # uniform wire the lowest interior node is next to the low end.
+                    low, high = sorted((w.a[2], w.b[2]))
+                    _require(
+                        c,
+                        low + (high - low) / w.n > tolerance,
+                        "interior segment endpoint within ground tolerance",
+                    )
+
+    def _commit(self, c):
+        # IFLOW selects card grouping independently of the restart stage.
+        # A nonzero XQ sets a cut but leaves the group open. An appended
+        # EX/LD can consequently be pending while the previous solution or
+        # factorization remains active. See the sequence probes.
+        sweep = len(self.freqs) > 1
+        previous_near = self.group in ("NE", "NH", "XQ_WITH_NEAR")
+        if c.code in ("NE", "NH"):
+            if sweep and self.group in ("NE", "NH"):
+                self.near_replacements.append(c.line)
+            self.group = c.code
+            self.near = _grid(c)
+            if sweep:
+                return
+        elif c.code == "XQ":
+            _require(c, not any(c.ints[1:] + c.reals), "unsupported XQ fields")
+            if c.ints[0]:
+                _grid(c)
+                self.far = c
+            elif self.group == "RP" or (not sweep and previous_near):
+                return
+            else:
+                self.group = "XQ_WITH_NEAR" if previous_near else "XQ"
+        else:
+            self.group = "RP"
+            _grid(c)
+            self.far = c
+        _require(c, self.drives, "execution without a source", DeckError)
+        self._check_ground(c)
+        start = self.stage
+        solve = start <= _Stage.SOURCES
+        # An ordinary solve-only XQ goes straight to the next frequency.
+        # Entering at AFTER_SOLVE on the next request also checks pending
+        # near fields. A single-frequency near field returns before the RP.
+        skip_fields = solve and self.group == "XQ"
+        self.stage = _Stage.AFTER_SOLVE if skip_fields else _Stage.AFTER_NEAR
+        requests = []
+        if not skip_fields:
+            take_near = start != _Stage.AFTER_NEAR or c.code in ("NE", "NH")
+            if take_near and self.near:
+                _require(
+                    c,
+                    self.ground == -1 and not self.ek,
+                    "near fields only for free-space thin wires",
+                )
+                requests.append(self.near)
+                self.near = None
+            if self.far and (sweep or not requests):
+                # A deferred RP sees the ground in effect at observation.
+                requests.append(_grid(self.far, self.ground != -1))
+                self.far = None
+        for step, freq in enumerate(self.freqs, 1):
+            if solve:
+                if start <= _Stage.MATRIX:
+                    self.active_loads = tuple(self.loads)
+                self.active_networks = tuple(self.networks)
+                self.solved = Model(
+                    tuple(self.wires),
+                    tuple(self.drives),
+                    freq,
+                    self.ground,
+                    self.active_loads,
+                    self.ek,
+                    self.soil,
+                )
+            if not solve and not requests:
+                continue
+            self.ordinal += 1
+            yield Execution(
+                self.job,
+                self.ordinal,
+                c,
+                step,
+                self.solved,
+                self.kh,
+                start == _Stage.FREQUENCY,
+                start <= _Stage.MATRIX,
+                solve,
+                self.currents,
+                self.charges,
+                tuple(requests),
+                self.active_networks,
+            )
+        # A completed sweep leaves the last solution active for later fields.
+        if not sweep:
+            self.completed_triggers.append(c.line)
+        self.freqs = self.freqs[-1:]
+
+
+def parse_program(data: bytes | str, *, dialect: str = "free") -> Program:
+    """Return a complete sequence or raise with source location before solving."""
+    if dialect not in DIALECTS:
+        raise ValueError("Choose 'free' or 'fixed-bz' explicitly")
+    if not isinstance(data, (bytes, str)):
+        raise TypeError("deck must be bytes or str")
+    source = data.encode("utf-8") if isinstance(data, str) else data
+    job = _Job(1)
+    cards, events, near_replacements, completed_triggers = [], [], [], []
+    if b"\r" in source.replace(b"\r\n", b""):
+        raise DeckError(Card(1, "??", ""), "expected LF or CRLF records")
+    for number, raw in enumerate(source.splitlines(), 1):
+        try:
+            c = _card(number, raw.decode("ascii"), dialect)
+        except UnicodeError as exc:
+            raise DeckError(Card(number, "??", ""), "expected ASCII input") from exc
+        if job.phase == "closed":
+            raise DeckError(c, "data after EN")
+        cards.append(c)
+        events.extend(job.accept(c))
+        if c.code in ("NX", "EN"):
+            near_replacements.extend(job.near_replacements)
+            completed_triggers.extend(job.completed_triggers)
+        if c.code == "NX":
+            job = _Job(job.job + 1)
+    if job.phase != "closed":
+        raise DeckError(Card(len(cards) + 1, "EOF", ""), "missing EN")
+    return Program(
+        source,
+        dialect,
+        tuple(cards),
+        tuple(events),
+        tuple(near_replacements),
+        tuple(completed_triggers),
+    )

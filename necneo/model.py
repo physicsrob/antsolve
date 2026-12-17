@@ -1,0 +1,31 @@
+"""A wire model at one frequency. Coordinates and radii in metres, frequency in MHz."""
+
+from dataclasses import dataclass
+
+Point = tuple[float, float, float]
+
+
+@dataclass(frozen=True)
+class Wire:
+    tag: int
+    n: int
+    a: Point
+    b: Point
+    radius: float
+
+
+@dataclass(frozen=True)
+class Model:
+    """Tag 0 addresses an absolute segment. All deck segment numbers start at 1."""
+
+    wires: tuple[Wire, ...]
+    sources: tuple[tuple[int, int, complex], ...]
+    f: float
+    ground: int = -1
+    loads: tuple[tuple[int, int, int, int, float, float, float], ...] = ()
+    ek: bool = False
+    soil: tuple[float, float] = (13.0, 0.005)
+
+    @property
+    def n(self) -> int:
+        return sum(w.n for w in self.wires)

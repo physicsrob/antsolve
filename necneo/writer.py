@@ -1,0 +1,319 @@
+"""Project already computed results into NEC-2 report records."""
+
+from itertools import groupby
+from time import process_time
+
+
+from .geometry import geometry_records
+from .kernels import NEC2
+from .pattern import phase_deg
+from .program import CONTROL
+
+LAYOUTS = ("nec2d", "nec1981")
+
+
+def _echo(number, card):
+    row = f" ***** DATA CARD NO.{number:3d}   {card.code} {card.ints[0]:3d}"
+    row += "".join(f" {i:5d}" for i in card.ints[1:])
+    row += "".join(f" {x:12.5E}" for x in card.reals)
+    if len(row) != 128:
+        raise ValueError(f"control echo overflow at line {card.line}")
+    return row
+
+
+def _current_row(seg, tag, center, length, current):
+    xyz = "".join(f"{u:9.4f}" for u in center)
+    phase = float(phase_deg(current))
+    row = (
+        f" {seg:5d}{tag:5d}{xyz}{length:9.5f} "
+        f"{current.real:12.4E}{current.imag:12.4E}{abs(current):12.4E}{phase:9.3f}"
+    )
+    if len(row) != 93:
+        raise ValueError("current row overflow")
+    return row
+
+
+def _load_row(load, layout):
+    kind, tag, lo, hi, r, x, c = load
+    labels = (tag, lo, hi)
+    row = "".join(f"{i:{n}d}" if i else " " * n for i, n in zip(labels, (8, 5, 5), strict=True))
+    if not any(labels):
+        row = "     ALL" + " " * 10
+    slots = (r, x, c, 0, 0, 0)
+    if kind == 4:
+        slots = (0, 0, 0, r, x, 0)
+    elif kind == 5:
+        slots = (0, 0, 0, 0, 0, r)
+    if layout == "nec1981":
+        labels = (
+            " SERIES   ",
+            "PARALLEL  ",
+            "SERIES (PER METER)  ",
+            "PARALLEL (PER METER)",
+            "FIXED IMPEDANCE     ",
+            "  WIRE    ",
+        )
+    else:
+        labels = (
+            " SERIES ",
+            "PARALLEL",
+            " SERIES (PER METER) ",
+            "PARALLEL (PER METER)",
+            "FIXED IMPEDANCE ",
+            "  WIRE  ",
+        )
+
+    def field(v):
+        visible = abs(v) >= 1e-20 if layout == "nec1981" else abs(v) > 1e-30
+        return f"{v:13.4E}" if visible else " " * 13
+
+    row += "   " + "".join(map(field, slots)) + "   " + labels[kind]
+    if len(row) != 102 + len(labels[kind]):
+        raise ValueError("load row overflow")
+    return row
+
+
+def _blocks(layout, model):
+    """Reproduce the 1981 FBLOCK partition in the report. The solve stays in memory."""
+    n = model.n
+    if layout != "nec1981" or n * n <= 4000 or n > 300:
+        return None
+    width = 4000 // (2 * n)
+    count = 1 + (n - 1) // width
+    return count, width, n - (count - 1) * width
+
+
+def _matrix(result, layout):
+    model = result.execution.model
+    sol = result.solution
+    yield "\n\n\n" + " " * 31 + "- - - STRUCTURE IMPEDANCE LOADING - - -\n"
+    if not model.loads:
+        yield " " * 35 + "THIS STRUCTURE IS NOT LOADED"
+    else:
+        yield "\n       LOCATION          RESISTANCE   INDUCTANCE  CAPACITANCE       IMPEDANCE (OHMS)     CONDUCTIVITY    TYPE"
+        yield "    ITAG FROM THRU          OHMS        HENRYS       FARADS        REAL      IMAGINARY    MHOS/METER"
+        for load in model.loads:
+            yield "\n" + _load_row(load, layout)
+        if sol.multiply_loaded:
+            yield "\n          NOTE, SOME OF THE ABOVE SEGMENTS HAVE BEEN LOADED TWICE - IMPEDANCES ADDED"
+    yield "\n\n\n" + " " * 34 + "- - - ANTENNA ENVIRONMENT - - -\n"
+    if model.ground == -1:
+        yield " " * 44 + "FREE SPACE"
+    elif model.ground == 1:
+        yield " " * 42 + "PERFECT GROUND"
+    else:
+        eps, sigma = model.soil
+        imag = -NEC2.soil_loss * sigma * float(sol.geometry.wavelength)
+        yield " " * 40 + "FINITE GROUND.  REFLECTION COEFFICIENT APPROXIMATION"
+        yield " " * 40 + f"RELATIVE DIELECTRIC CONST.={eps:7.3f}"
+        yield " " * 40 + f"CONDUCTIVITY={sigma:10.3E} MHOS/METER"
+        yield " " * 40 + f"COMPLEX DIELECTRIC CONSTANT={eps:12.5E}{imag:12.5E}"
+    if _blocks(layout, model):
+        yield f" CP TIME TAKEN FOR FACTORIZATION = {sol.factor_seconds:12.5E}"
+    yield "\n\n\n" + " " * 32 + "- - - MATRIX TIMING - - -\n"
+    yield " " * 24 + f"FILL={sol.fill_seconds:9.3f} SEC.,  FACTOR={sol.factor_seconds:9.3f} SEC."
+
+
+def _ports(ports):
+    yield "   TAG   SEG.    VOLTAGE (VOLTS)         CURRENT (AMPS)         IMPEDANCE (OHMS)        ADMITTANCE (MHOS)      POWER"
+    yield "   NO.   NO.    REAL        IMAG.       REAL        IMAG.       REAL        IMAG.       REAL        IMAG.     (WATTS)"
+    for port in ports:
+        if port.current == 0 or port.voltage == 0:
+            raise ArithmeticError(f"undefined port ratio on segment {port.segment}")
+        row = f"{port.tag:6d}{port.segment:6d}"
+        for x in (port.voltage, port.current, port.impedance, port.admittance):
+            row += f"{x.real:12.5E}{x.imag:12.5E}"
+        row += f"{port.power:12.5E}"
+        if len(row) != 120:
+            raise ValueError("port row overflow")
+        yield row
+
+
+def _networks(solution, tags):
+    yield "\n\n\n" + " " * 44 + "- - - NETWORK DATA - - -"
+    for kind, group in groupby(solution.networks, lambda network: network.kind):
+        if kind == "TL":
+            yield "\n      - FROM -    - TO -           TRANSMISSION LINE               -  -  SHUNT ADMITTANCES (MHOS)  -  -              LINE"
+            yield "      TAG  SEG.   TAG  SEG.      IMPEDANCE      LENGTH            - END ONE -                 - END TWO -            TYPE"
+            yield "      NO.   NO.   NO.   NO.         OHMS        METERS         REAL          IMAG.         REAL          IMAG."
+        else:
+            yield "\n      - FROM -    - TO -                          -  -  ADMITTANCE MATRIX ELEMENTS (MHOS)  -  -"
+            yield "      TAG  SEG.   TAG  SEG.             (ONE,ONE)                   (ONE,TWO)                   (TWO,TWO)"
+            yield "      NO.   NO.   NO.   NO.        REAL          IMAG.         REAL          IMAG.         REAL          IMAG."
+        for card in group:
+            row = " " * 4
+            for i in (card.first, card.second):
+                row += f"{tags[i-1]:5d} {i:5d} "
+            row += "".join(f"   {v:11.4E}" for v in card.display_values)
+            row += f"   {card.line_type or '':8}"
+            if len(row) != 123:
+                raise ValueError("network row overflow")
+            yield row
+    yield "\n\n\n" + " " * 27 + "- - - STRUCTURE EXCITATION DATA AT NETWORK CONNECTION POINTS - - -\n"
+    yield from _ports(solution.terminals)
+
+
+def _solution(result):
+    event, solved = result.execution, result.solution
+    tags = event.tags
+    if solved.networks:
+        yield from _networks(solved, tags)
+    yield "\n\n\n" + " " * 42 + "- - - ANTENNA INPUT PARAMETERS - - -\n"
+    yield from _ports(solved.ports)
+    g = solved.geometry
+    for kind, rows, values in (
+        ("current", event.currents, solved.currents),
+        ("charge", event.charges, solved.charge),
+    ):
+        if not rows:
+            continue
+        if kind == "current":
+            yield "\n\n\n" + " " * 29 + "- - - CURRENTS AND LOCATION - - -\n"
+            yield " " * 33 + "DISTANCES IN WAVELENGTHS\n\n"
+            yield "  SEG.  TAG    COORD. OF SEG. CENTER     SEG.            - - - CURRENT (AMPS) - - -"
+        else:
+            yield "\n\n\n" + " " * 34 + "- - - CHARGE DENSITIES - - -\n"
+            yield " " * 36 + "DISTANCES IN WAVELENGTHS\n\n"
+            yield "  SEG.  TAG    COORD. OF SEG. CENTER     SEG.          CHARGE DENSITY (COULOMBS/METER)"
+        yield "  NO.   NO.     X        Y        Z      LENGTH     REAL        IMAG.       MAG.        PHASE"
+        for absolute in rows:
+            i = absolute - 1
+            yield _current_row(absolute, tags[i], g.center[i], g.length[i], values[i])
+    pin = solved.accepted
+    radiated = solved.radiated
+    yield "\n\n\n" + " " * 40 + "- - - POWER BUDGET - - -\n"
+    for title, watts in (
+        ("INPUT POWER", pin),
+        ("RADIATED POWER", radiated),
+        ("STRUCTURE LOSS", solved.loss),
+        ("NETWORK LOSS", solved.network_loss),
+    ):
+        yield " " * 43 + f"{title:<14}={watts:11.4E} WATTS"
+    yield " " * 43 + f"EFFICIENCY    ={100 * radiated / pin:7.2f} PERCENT"
+
+
+def _pattern(obs, wavelength):
+    distance = obs.grid.distance
+    yield "\n\n\n" + " " * 48 + "- - - RADIATION PATTERNS - - -" + (
+        "" if distance >= 1e-20 else "\n"
+    )
+    if distance >= 1e-20:
+        offset = -360 * ((distance / wavelength) % 1)
+        yield " " * 54 + f"RANGE={distance:13.6E} METERS"
+        yield " " * 54 + f"EXP(-JKR)/R={1/distance:12.5E} AT PHASE{offset:7.2f} DEGREES\n\n"
+    yield "  - - ANGLES - -           - POWER GAINS -       - - - POLARIZATION - - -    - - - E(THETA) - - -    - - - E(PHI) - - -"
+    labels = "VERT.   HOR. " if obs.grid.vertical_horizontal else "MAJOR   MINOR"
+    yield f"  THETA     PHI        {labels}   TOTAL      AXIAL     TILT   SENSE     MAGNITUDE    PHASE      MAGNITUDE    PHASE "
+    yield " DEGREES  DEGREES       DB      DB      DB        RATIO     DEG.              VOLTS/M    DEGREES      VOLTS/M    DEGREES"
+    gains = obs.pattern
+    first, second, total = gains.first_db, gains.second_db, gains.total_db
+    axial, tilt, sense = gains.axial_ratio, gains.tilt_deg, gains.sense
+    mag, phase = abs(obs.values), phase_deg(obs.values)
+    if distance >= 1e-20:
+        mag /= distance
+        phase += offset
+    for i, (theta, phi) in enumerate(obs.points):
+        row = (
+            f" {theta:7.2f}{phi:9.2f}   {first[i]:8.2f}{second[i]:8.2f}{total[i]:8.2f}"
+            f"{axial[i]:11.5f}{tilt[i]:9.2f}  {sense[i]:6}"
+            f"{mag[i,0]:15.5E}{phase[i,0]:9.2f}{mag[i,1]:15.5E}{phase[i,1]:9.2f}"
+        )
+        if len(row) != 120:
+            raise ValueError("far-field row overflow")
+        yield row
+    if obs.grid.average:
+        average, area = gains.average_gain, gains.solid_angle_sr / NEC2.pi
+        yield f"\n\n   AVERAGE POWER GAIN={average:12.5E}       SOLID ANGLE USED IN AVERAGING=({area:7.4f})*PI STERADIANS.\n\n"
+
+
+def _near(obs):
+    name, prefix, units = (
+        ("ELECTRIC", "E", "VOLTS/M") if obs.grid.kind == "NE" else ("MAGNETIC", "H", " AMPS/M")
+    )
+    yield "\n\n\n" + " " * 35 + f"- - - NEAR {name} FIELDS - - -\n"
+    yield " " * 12 + "-  LOCATION  -" + " " * 21 + (" " * 15).join(
+        f"-  {prefix}{a}  -" for a in "XYZ"
+    )
+    yield "        X          Y          Z          MAGNITUDE   PHASE      MAGNITUDE   PHASE      MAGNITUDE   PHASE"
+    yield "      METERS     METERS     METERS        " + "      ".join([units + "   DEGREES"] * 3)
+    for point, values in zip(obs.points, obs.values, strict=True):
+        row = "  " + "".join(f"  {x:9.4f}" for x in point) + " "
+        row += "".join(f"   {abs(v):11.4E}  {float(phase_deg(v)):7.2f}" for v in values)
+        if len(row) != 105:
+            raise ValueError("near-field row overflow")
+        yield row
+
+
+def _sections(result, layout):
+    event, sol = result.execution, result.solution
+    if event.ordinal == 1 and (blocks := _blocks(layout, event.model)):
+        count, width, last = blocks
+        yield f"\n\n MATRIX FILE STORAGE -  NO. BLOCKS={count:5d} COLUMNS PER BLOCK={width:5d} COLUMNS IN LAST BLOCK={last:5d}"
+    if event.frequency_header:
+        yield "\n\n\n\n" + " " * 33 + "- - - - - - FREQUENCY - - - - - -\n"
+        yield " " * 36 + f"FREQUENCY={event.model.f:11.4E} MHZ"
+        yield " " * 36 + f"WAVELENGTH={float(sol.geometry.wavelength):11.4E} METERS"
+        yield "\n\n\n\n" + " " * 20 + f"APPROXIMATE INTEGRATION EMPLOYED FOR SEGMENTS MORE THAN{event.kh:8.3f} WAVELENGTHS APART"
+        if event.model.ek:
+            yield "\n" + " " * 20 + "THE EXTENDED THIN WIRE KERNEL WILL BE USED"
+    if event.matrix_setup:
+        yield from _matrix(result, layout)
+    if event.new_solution:
+        yield from _solution(result)
+    for obs in result.observations:
+        if obs.grid.kind == "RP":
+            yield from _pattern(obs, float(sol.geometry.wavelength))
+        else:
+            yield from _near(obs)
+
+
+def records(program, results, layout, elapsed=0.0):
+    """Preserve card echoes, including controls that do not produce a solution."""
+    if layout not in LAYOUTS:
+        raise ValueError("Unknown listing layout")
+    # Part II MA72 and MA789 read 13 A6 words after the two-column label.
+    # The later ports use 19 A4 words. Preserve trailing columns and spaces.
+    comment_width = 78 if layout == "nec1981" else 76
+    started = process_time()
+    groups = groupby(results, lambda result: result.execution.trigger.line)
+    line, group = next(groups, (None, None))
+    first = True
+    jobs = {e.job: e.model for e in reversed(program.executions)}
+    job = 0
+    for c in program.cards:
+        if first:
+            job += 1
+            geometry = []
+            border = " " * 33 + "*" * (45 if layout == "nec2d" else 36)
+            yield "1\n\n\n\n" + border
+            banner = (
+                "NEC-Neo, 1981 storage layout emulated" if _blocks(layout, jobs[job]) else "NEC-Neo"
+            )
+            yield "\n" + " " * 36 + f"NUMERICAL ELECTROMAGNETICS CODE ({banner})"
+            yield "\n" + border
+            yield "\n\n\n\n" + " " * 37 + "- - - - COMMENTS - - - -\n\n"
+            first, count = False, 0
+        if c.code in ("CM", "CE"):
+            yield " " * 25 + c.raw[2 : 2 + comment_width].ljust(comment_width)
+        if c.code in ("GW", "GS"):
+            geometry.append(c)
+        if c.code == "GE":
+            yield from geometry_records(jobs[job], geometry, c.ints[0])
+        if c.code in CONTROL:
+            count += 1
+            yield _echo(count, c)
+        if c.line in program.near_replacements:
+            yield "\n\n\n          WHEN MULTIPLE FREQUENCIES ARE REQUESTED, ONLY ONE NEAR FIELD CARD CAN BE USED -"
+            yield "          LAST CARD READ IS USED"
+        if c.line == line:
+            for result in group:
+                yield from _sections(result, layout)
+            line, group = next(groups, (None, None))
+        if c.line in program.completed_triggers:
+            yield "\n" * 5
+        if c.code == "NX":
+            first = True
+    if line is not None:
+        raise AssertionError("unconsumed execution")
+    elapsed += process_time() - started
+    yield f"\n RUN TIME ={elapsed:10.3f}"
