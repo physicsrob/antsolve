@@ -1,15 +1,18 @@
 """Numerical observations on bound solutions, independent of the design searches."""
 
-from dataclasses import replace
+from dataclasses import fields, replace
 import unittest
 from unittest.mock import patch
+import warnings
 
 import numpy as np
 import torch
+from torch.autograd import forward_ad
 
-from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
 from experiments.design.antennas import dipole, doublet
+from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
 from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
+from necneo.kernels import Plan
 
 HZ = 299_792_458.0
 SOIL = Soil(13, 0.005)
@@ -42,18 +45,66 @@ class DiagnosticTests(unittest.TestCase):
         length = torch.tensor(0.5, dtype=torch.float64, requires_grad=True)
         wires, v = dipole(length)
         s = solve(wires, replace(v, peak_v=1 + 2j), frequency_hz=[HZ, 290e6])
-        p = power_balance(s, orders=(2, 12))
+        # A narrow NumPy order still needs 128 distinct azimuths.
+        p = power_balance(s, orders=(2, np.int8(64)))
+        self.assertIs(type(p.orders[1]), int)
         self.assertEqual(p.far_w.shape, (2,))
         self.assertAlmostEqual(p.far_w[0].item(), 5 * 0.00446109349185, delta=1e-12)
         self.assertGreater(abs(p.quadrature_change_w[0].item()), 0)
         torch.testing.assert_close(p.quadrature_change_w, p.far_w - p.coarse_far_w)
         self.assertFalse(p.far_w.requires_grad)
         self.assertTrue(s.accepted_power_w.requires_grad)
-        for orders in ((0, 2), (2, 2), (3, 2), (True, 2), (2, 4.5)):
-            with self.assertRaises(ValueError):
+        for orders in (2, (2,), (1, 2, 3), (0, 2), (2, 2), (3, 2), (True, 2), (2, 4.5)):
+            with self.subTest(orders=orders), self.assertRaisesRegex(ValueError, "orders"):
                 power_balance(s, orders=orders)
         with self.assertRaisesRegex(ValueError, "scalar frequency"):
             surface_ring(s, wire="upper", leg=0, position_m=0.1)
+
+    def test_cpu_diagnostics_leave_the_design_graph_and_storage_alone(self):
+        x = torch.tensor(0.5, dtype=torch.float64, requires_grad=True)
+        with forward_ad.dual_level(), torch.device("meta"):
+            # PyTorch uses its own deprecated JIT when initializing forward AD.
+            with warnings.catch_warnings():
+                warnings.filterwarnings(
+                    "ignore", r"`torch\.jit\.script` is deprecated", DeprecationWarning
+                )
+                length = forward_ad.make_dual(x, torch.ones_like(x))
+            first = solve(*dipole(length), frequency_hz=HZ)
+            last = solve(*dipole(), frequency_hz=HZ, max_length_m=0.015)
+            accepted = first.accepted_power_w.item()
+            with patch.object(Plan, "solve", side_effect=AssertionError("unexpected solve")):
+                p = power_balance(first, orders=(1, 6))
+                d = mesh_change(first, last, azimuth_deg=0, elevation_deg=-15)
+                r = surface_ring(first, wire="upper", leg=0, position_m=0.1)
+            self.assertTrue(np.isfinite(r.mean_outward_w_per_m2))
+            for result in (p, d):
+                for field in fields(result):
+                    value = getattr(result, field.name)
+                    if isinstance(value, torch.Tensor):
+                        self.assertEqual(value.device.type, "cpu")
+                        self.assertFalse(value.requires_grad)
+                        self.assertIsNone(forward_ad.unpack_dual(value).tangent)
+                        value.zero_()
+            self.assertEqual(first.accepted_power_w.item(), accepted)
+            self.assertIsNotNone(forward_ad.unpack_dual(first.impedance_ohm).tangent)
+        (slope,) = torch.autograd.grad(first.impedance_ohm.real, x)
+        self.assertTrue(torch.isfinite(slope) and slope != 0)
+
+    def test_recutting_the_same_voltage_span(self):
+        # The 0.50/21 m span stays fixed in all three runs in diagnostics.md.
+        def trial(n, parts):
+            layout = dipole()
+            counts = {"lower": (n,), "upper": (n,)}
+            mesh = mesh_for(*layout, counts=counts, drive_parts=parts)
+            return solve(*layout, mesh=mesh, frequency_hz=HZ)
+
+        first, split, intact = trial(10, 1), trial(20, 2), trial(20, 1)
+        change = mesh_change(first, split, azimuth_deg=0, elevation_deg=0)
+        self.assertEqual(change.drive_parts, (1, 2))
+        self.assertAlmostEqual(change.delta_impedance_ohm.item(), 0.2385 + 1.2418j, delta=5e-5)
+        for solution, expected in ((split, -0.836), (intact, -248.760)):
+            balance = power_balance(solution)
+            self.assertAlmostEqual(balance.residual_w.item() * 1e6, expected, delta=0.0005)
 
     def test_same_physical_ring_after_recutting(self):
         # thin-wire.csv at z = 0.127 m. Keep the original voltage width.
@@ -102,6 +153,23 @@ class DiagnosticTests(unittest.TestCase):
         ):
             with self.subTest(site=(name, leg, distance)), self.assertRaises(ValueError):
                 surface_ring(s, wire=name, leg=leg, position_m=distance)
+        s = solve(*dipole(), frequency_hz=HZ)
+        for n in (True, 2, 4.5):
+            with self.subTest(samples=n), self.assertRaisesRegex(ValueError, "samples"):
+                surface_ring(s, wire="upper", leg=0, position_m=0.1, samples=n)
+        # Exactly tangent to the 1 mm drive, even after adding the dipole offset.
+        with self.assertRaisesRegex(ValueError, "clearance"):
+            surface_ring(s, wire="upper", leg=0, position_m=0.002)
+        surface_ring(s, wire="upper", leg=0, position_m=0.002001)
+
+    def test_finite_fields_can_overflow_the_power_calculations(self):
+        wires, source = dipole()
+        s = solve(wires, replace(source, peak_v=1e155), frequency_hz=HZ)
+        self.assertTrue(torch.isfinite(s.accepted_power_w))
+        with self.assertRaisesRegex(ArithmeticError, "integrated"):
+            power_balance(s)
+        with self.assertRaises(ArithmeticError):
+            surface_ring(s, wire="upper", leg=0, position_m=0.1)
 
     def test_entire_ring_must_clear_ground(self):
         a, b = Point(-0.01, 0, 0.0005), Point(0.01, 0, 0.0005)
@@ -115,15 +183,26 @@ class DiagnosticTests(unittest.TestCase):
         s = solve(*doublet(), ground=SOIL, frequency_hz=7.1e6)
         ring = surface_ring(s, wire="line_a", leg=1, position_m=2.5)
         self.assertTrue(np.isfinite(ring.mean_outward_w_per_m2))
+        # On a vertical wire the whole ring can sit less than a radius above soil.
+        a, b = Point(-0.01, 0, 0.24), Point(0.01, 0, 0.24)
+        wires = {
+            "a": wire(Point(-0.01, 0, 0.0002), a, radius=0.001),
+            "b": wire(b, Point(0.01, 0, 0.0002), radius=0.001),
+        }
+        s = solve(wires, Voltage(a, b), frequency_hz=HZ, ground=SOIL)
+        ring = surface_ring(s, wire="a", leg=0, position_m=0.0002)
+        self.assertLess(ring.center_m[2], ring.radius_m)
+        self.assertTrue(np.isfinite(ring.axial_rms_v_per_m))
 
     def test_mesh_change_preserves_sweep_and_both_complex_fields(self):
         wires, source = doublet()
         options = dict(ground=SOIL, frequency_hz=[7.1e6, 14.2e6])
         first = solve(wires, source, max_length_m=1, **options)
+        wires, source = doublet()  # Rebuild every point, including the drive terminals.
         reordered = dict(reversed(wires.items()))
         mesh = mesh_for(reordered, source, max_length_m=0.75, drive_parts=2)
         last = solve(reordered, source, mesh=mesh, **options)
-        angles = dict(azimuth_deg=[60, 90], elevation_deg=15)
+        angles = dict(azimuth_deg=[60, 90], elevation_deg=[[0], [15]])
         d = mesh_change(first, last, **angles)
         self.assertEqual(d.drive_parts, (1, 2))
         for name in ("impedance_ohm", "feed_current_a", "accepted_power_w"):
@@ -131,9 +210,11 @@ class DiagnosticTests(unittest.TestCase):
             torch.testing.assert_close(getattr(d, f"delta_{name}"), expected)
         et, ep = first.far_field(**angles)
         ft, fp = last.far_field(**angles)
-        self.assertEqual(d.delta_r_e_phi_v.shape, (2, 2))
+        self.assertEqual(d.delta_r_e_phi_v.shape, (2, 2, 2))
         torch.testing.assert_close(d.delta_r_e_theta_v, ft - et)
         torch.testing.assert_close(d.delta_r_e_phi_v, fp - ep)
+        with self.assertRaisesRegex(ValueError, "elevation"):
+            mesh_change(first, last, azimuth_deg=0, elevation_deg=-1)
 
     def test_comparison_rejects_changed_antenna_drive_or_environment(self):
         a, b = Point(0, 0, 1), Point(0.1, 0, 1)
@@ -153,6 +234,9 @@ class DiagnosticTests(unittest.TestCase):
             trial(hz=[HZ]),
             trial(ground=None),
             trial(ground=Soil(14, 0.005)),
+            trial(layout={"renamed": wires["a"], "b": wires["b"]}),
+            trial(layout=dict(wires, b=wire(d, b, radius=0.001))),
+            trial(Voltage(a, b, radius=0.001), layout=dict(wires, b=wire(b, d, radius=0.002))),
             trial(layout=dict(wires, b=wire(b, Point(0.1, 0, 1.3), radius=0.001))),
         ):
             with self.assertRaisesRegex(ValueError, "same layout"):
