@@ -14,6 +14,10 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `phase1/phase1` | Package, interpreter, structured results, writer, derivative checks and integration |
+| `phase1/numerics` | Historical PyTorch wire kernels, reference traces and generated variants |
+| `phase1/networks` | NT/TL circuits, terminal currents and control-state tests |
+| `phase1/acceptance` | Independent behavioral, numerical and layout comparisons |
 | `compat/fortran` | Archived compiler builds, execution guards, ground grids and pilot |
 | `compat/models` | Public examples, source audit and reserved inputs |
 | `compat/validation` | Independent physical checks and deferred physics log |
@@ -52,10 +56,10 @@ The ordinary workspace files are a **verified snapshot** of the integrated sourc
 ```sh
 git -C .worktrees/main worktree add -b compat/next ../next main
 make -C .worktrees/next PY="$PWD/.venv/bin/python" \
-  SCI="$PWD/.venv-scipy/bin/python" NEC_MODEL_CACHE=../main/.build/model-sources test-compat
+  SCI="$PWD/.venv-scipy/bin/python" NEC_MODEL_CACHE=../../.build/model-sources test-backend test-compat
 ```
 
-For native experiments, pass `--build ../main/.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
+For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
 
 A local Git bundle is available at `.build/nec-neo.bundle` in the original workspace. It captures the local refs at handoff. It contains Git history only. The standalone [fixed](smoke/nec1981-smoke.zip) and [free](smoke/nec2dx-smoke.zip) kits are smaller artifacts for trying the cases elsewhere.
 

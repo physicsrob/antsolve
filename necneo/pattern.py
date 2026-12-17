@@ -1,0 +1,90 @@
+"""NEC-2 far-field quantities projected from complex rE in volts."""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .kernels import NEC2
+from .program import Grid
+
+
+@dataclass(frozen=True)
+class Pattern:
+    """Ordered angular samples. All angles in degrees and all gains in dB.
+
+    The first and second gains are major/minor or vertical/horizontal as
+    requested by the RP card. Values below the NEC-2 floor print as -999.99.
+    Average power gain is dimensionless and solid angle is in steradians.
+    """
+
+    first_db: np.ndarray
+    second_db: np.ndarray
+    total_db: np.ndarray
+    axial_ratio: np.ndarray
+    tilt_deg: np.ndarray
+    sense: np.ndarray
+    average_gain: float | None = None
+    solid_angle_sr: float | None = None
+
+
+def phase_deg(values):
+    """CANG uses angle zero for an exact zero, including signed zeros."""
+    return np.where(values == 0, 0, np.angle(values) * NEC2.degrees_per_radian)
+
+
+def _db(gain):
+    return np.where(gain >= 1e-20, 10 * np.log10(np.maximum(gain, 1e-300)), -999.99)
+
+
+def _average(grid, points, gain):
+    """RDPAT integrates to half-step edges using the full specified solid angle."""
+    n, m = grid.counts
+    dt, dp = np.asarray(grid.step) * NEC2.radians_per_degree
+    start = grid.start[0] * NEC2.radians_per_degree
+    stop = start + (n - 1) * dt
+    extent = abs(dp * (m - 1) * (np.cos(start) - np.cos(stop)))
+    if extent < 1e-15:
+        raise ValueError("undefined average for a zero-area pattern")
+    theta = points[:, 0] * NEC2.radians_per_degree
+    it, ip = np.rint((points - grid.start) / grid.step).T
+    lower = np.where(it == 0, theta, theta - dt / 2)
+    upper = np.where(it == n - 1, theta, theta + dt / 2)
+    weights = abs(dp * (np.cos(lower) - np.cos(upper))) * np.where(
+        (ip == 0) | (ip == m - 1), 0.5, 1
+    )
+    return float((weights @ gain) / extent), float(extent)
+
+
+def pattern(grid: Grid, points, values, accepted: float, wavelength: float) -> Pattern:
+    # RDPAT evaluates polarization and its thresholds before multiplying the
+    # normalized far-field components by the wavelength for the report.
+    et, ep = (values / wavelength).T
+    t, p = abs(et) ** 2, abs(ep) ** 2
+    null = (t <= 1e-20) & (p <= 1e-20)
+    delta = phase_deg(ep) - phase_deg(et)
+    delta = np.where(abs(delta) > 180, delta - np.sign(delta) * 360, delta)
+    cross = 2 * abs(et) * abs(ep) * np.cos(delta * NEC2.radians_per_degree)
+    diff = t - p
+    tilt = np.where(null | ((cross == 0) & (diff == 0)), 0, 0.5 * np.arctan2(cross, diff))
+    s = np.sin(tilt)
+    projection = diff * s * s - cross * s * np.cos(tilt)
+    major = np.where(null, 0, t - projection)
+    minor = np.where(null, 0, np.maximum(p + projection, 0))
+    axial = np.sqrt(minor / np.maximum(major, 1e-300))
+    sense = np.where(
+        null, "", np.where(axial <= 1e-5, "LINEAR", np.where(delta > 0, "LEFT", "RIGHT"))
+    )
+    scale = wavelength**2 * NEC2.two_pi / (NEC2.eta * accepted)
+    first, second = (t, p) if grid.vertical_horizontal else (major, minor)
+    linear = scale * (t + p)
+    average, area = _average(grid, points, linear) if grid.average else (None, None)
+    return Pattern(
+        _db(first * scale),
+        _db(second * scale),
+        _db(linear),
+        axial,
+        tilt * NEC2.degrees_per_radian,
+        sense,
+        average,
+        area,
+    )

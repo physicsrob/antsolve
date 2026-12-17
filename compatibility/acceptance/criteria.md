@@ -1,0 +1,42 @@
+# Development comparison rules, revision 1
+
+These provisional limits were specified before evaluating the new package. They test ordinary NEC-2 wire reports using historical Fortran as the reference. They do not establish release tolerances or physical accuracy. Revisit a rule only for a documented reason independent of the score. Keep the original measurements and report changes in policy separately.
+
+## Behavior
+
+Require matching decoded control echoes (including sources, loads and card order), near-request replacements, job, trigger, frequency, section sequence, row order, dimensions, segment and port identities, connections, feed voltages and observation coordinates. Compare network declarations, line type and endpoint order. Allow one printed increment for a resolved TL length. Match the requested range, its magnitude factor and the solid angle as printed.
+
+Compare segmentation centers, lengths, radii and orientation to one increment (0.00001 m or degree). Allow 0.0001 wavelength in current/charge centers and 0.00001 wavelength in segment lengths. This permits adjacent rounding at a display boundary. A different endpoint connection always fails. A behavior mismatch prevents a numerical pass. This layer checks evidence visible in the listing. It cannot prove every internal state transition, unprinted input digit or external file effect.
+
+## Numerical results
+
+Apply the following checks **to every aligned row**. A passing norm over an entire table could hide a bad feed or observation. Use complex differences in physical units. Compare both rectangular and polar current or charge representations, reconstruct phasors directly and keep the printed propagation phase. Never fit a phase offset. For a reference quantity of magnitude `r`, use the largest of the absolute floor, any specified table floor and `r × (engineering limit + display allowance)`.
+
+| Observable | Relative engineering limit | Display allowance | Absolute floor |
+| --- | ---: | ---: | ---: |
+| Feed or terminal impedance | 0.0001 | 0.00001 | 0.001 Ω |
+| Current, admittance or terminal voltage at a port | 0.0001 | 0.00001 | 1 nA, 1 nS or 1 nV |
+| Port power | 0.0001 | 0.00001 | 1 nW |
+| Segment current or charge density | 0.00001 | 0.0001, plus 0.001° for polar | 1 pA or 1e−21 C/m |
+| Near E or H components and peak | 0.0001 | 0.0001, plus 0.01° for components | 1e−12 V/m or 1e−15 A/m |
+| Far E components | 0.0001 | 0.00001, plus 0.01° | 1e−12 V/m |
+| Each budget term | 0.0001 | 0.0001 | 1 nW |
+| Average power gain, complex dielectric constant | 0.0001 | 0.00001 | 1e−9 |
+| Wavelength | 0 | 0.0001 | 0 |
+
+For segment currents, charge densities, fields and budget terms, also allow one millionth of the largest reference magnitude in the same table and representation. This limits the influence of cancellation and roundoff near zero. The port checks always apply per source or terminal without a table floor. Display allowances bound the sum of two half increments of a five- or six-significant-digit field. Convert phase increments to radians for the phasor bound. Compare angular errors modulo 360°, or 180° for ellipse tilt.
+
+* Allow 0.02 percentage point in efficiency and 0.02° in range phase.
+* Allow 0.02 dB in each resolved gain, including both polarizations. This is 0.01 dB plus one printed increment. Resolve samples within 60 dB of the reference peak total gain **in either listing**, so a spurious lobe cannot hide in a reference null. Exclude the −999.99 floor code from peak detection. Still test both complex fields everywhere and count all changed printed values, including changes at nulls.
+* At resolved total gain, require axial ratio within 0.0002 and tilt within 0.02°. Ignore tilt only where the reference ratio is at least 0.999, because a nearly circular ellipse has an ill-defined major axis. Require the same sense except for a change between LINEAR and a handed label when both ratios are at most 0.00002, one increment above the historical linear threshold.
+
+The [earlier feasibility experiments](../../research/numerics.md) motivate the order of magnitude for current, impedance, gain and the null mask. They compared another solver. These additional choices are engineering judgments for development. The impedance floor corresponds to 20 parts per million of a 50 Ω load. The field and power limits probe errors on the scale of the historical integration criterion. A reference of zero has an absolute limit, never a division by zero.
+
+## Printed output
+
+Use the independent [report reader](../reports.py). Require the same ordered sections, headings, labels, units, widths, fixed columns and literal records. Check decimal precision and exponent spelling on the decoded wire data rows. Allow the executable banner, valid elapsed times, LF versus CRLF, and numerical differences within the limits above. Missing disk-storage diagnostics fail layout even if all decoded values agree. Keep untimed hashes and exact changed-cell counts for investigation. Neither exact floating-point equality nor matching a timing value is a gate.
+
+
+## Representation checks added after the first run
+
+Mutation tests caught two invalid representations that survived the numerical checks. A negative field magnitude with a 180° phase shift gives the same complex number. An invented −800 dB gain can fall below the comparison floor. Reject negative magnitudes, axial ratios outside [0, 1] and gains below −200 dB unless they use the −999.99 code. These additional checks follow the printed DB10 and RDPAT domains. The engineering tolerances above are unchanged.

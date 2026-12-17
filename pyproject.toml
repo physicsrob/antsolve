@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nec-neo"
+version = "0.1.0.dev1"
+description = "PyTorch backend for a growing subset of NEC-2 wire antenna simulations"
+readme = "docs/backend.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=2.2,<3", "torch>=2.6,<3"]
+
+[project.scripts]
+nec-neo = "necneo.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["necneo", "necneo.*"]
+namespaces = false
+
+[tool.black]
+line-length = 100

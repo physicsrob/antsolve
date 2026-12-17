@@ -1,0 +1,2 @@
+# The research regressions depend on the full checkout and native archives.
+prune tests

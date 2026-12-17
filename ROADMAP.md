@@ -24,15 +24,21 @@ Use three suites to decide where to spend time.
 
 The [requirements matrix](compatibility/contracts/README.md) tracks gaps beyond the acceptance suite. Rare host-specific diagnostics, historical memory limits and compiler quirks can remain documented exceptions. Keep failures in their original suite even when they are expensive to investigate.
 
-## What the research has resolved
+## Current implementation
+
+[Phase 1](docs/phase1.md) adds a separate installable PyTorch backend, an independent report checker and measured development baselines. The first package passes both profiles on 111 of 150 inventory IDs, 11 of 12 smoke inputs and 192 of 192 generated variants. These sets are development evidence. Keep the [75 reserved models](compatibility/models/external.tsv) separate. No acceptance qualification has taken place.
+
+The main gaps by inventory count are Sommerfeld ground and surface examples, with 12 IDs each. The [remaining cases](docs/phase1.md#remaining-work) include special request modes, interior contacts, side files and profile-specific reference guards. Prioritize by representative use as well as raw counts. Preserve the fixed and free baselines with `make measure-backend`. Continue documenting physics questions without changing the historical methods.
+
+## What the earlier research resolved
 
 - We can rebuild the fixed-column reference, run all ten manual examples and compare [11,038 readable printed cells](compatibility/paper_tables/README.md). The [direct candidate trial](compatibility/printed_candidate/README.md) measures 106 pairs across 150 fixed inputs. Eleven of those pairs still lack storage diagnostics. All 106 have numerical differences.
 - PyTorch solves captured matrices from both the [1981 program](compatibility/trace_1981/README.md) and the [NEC2DX port](compatibility/intermediates/README.md) with a maximum relative coefficient discrepancy of 2.06 × 10⁻¹³ on 14 and 12 examples respectively. Independent assembly raises the maximum to 0.00828. This makes electrical scaling, matrix construction and projection the first numerical priorities.
 - Use the [evidence index](compatibility/coverage/README.md) to inspect a contract, its controls and its next open question. A link alone is insufficient for sign-off. The [46 diagnostic entries](compatibility/diagnostics/README.md) distinguish observations, implementation-specific failures and unsafe paths.
 
-## Next parallel work
+## Research assignments and remaining boundaries
 
-These assignments are independent until their artifacts meet in the release tests. The first task for each is to make the remaining incompatibilities measurable. Avoid changes to the electromagnetic solver in this research phase.
+These assignments defined the earlier research phase. The [wire implementation](docs/backend.md) now covers a portion of each boundary. Use the evidence links for work on the remaining gaps.
 
 | Owner | First deliverable | Decision the evidence should settle |
 | --- | --- | --- |
