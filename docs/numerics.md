@@ -60,3 +60,37 @@ export NECNEO_TRACE_1981=.build/trace-1981
 ```
 
 The last command emits one TSV row per case. The test bounds isolate regressions on this specific sample and remain independent of printed report tolerances.
+
+## Additional wire variants
+
+The [optional run](../tests/test_kernels_variants.py) replays all 192 cases from the [existing seeded challenge](../experiments/reference/challenge.py) on each of the two native profiles. It exercises 16 cases in each of 12 families. These include tilted free-space dipoles, stepped radii, horizontal dipoles over perfect ground, sloping dipoles over finite soil, off-center loaded dipoles, Yagis, rectangular loops, inverted Vs, phased pairs, grounded T junctions, extended kernels and closely spaced parallel wires.
+
+The fixed-column trials use the challenge generator's original fixed decks. The free-field writer uses a single precision per job, from five to nine significant digits, to fit 80 columns and preserve coincident endpoints. The two serializations can round coordinates and source values differently. Each comparison gives the kernel reader and its own native profile identical input bytes.
+
+The run checks executable hashes, applies the existing input guards and runs the ordinary and diagnostic executables in separate temporary directories. Each diagnostic run had the same report as its ordinary run after removing timing records. The unrounded comparison checks the full matrix, drive, expansion coefficients, wire currents, all feed impedances and both field components in every direction. It uses the archived program reader to isolate the numerical kernel.
+
+Each profile completed 192 jobs with 5,550 segments, 218,156 matrix entries, 208 feeds and 587,520 directions. The table gives the worst discrepancies across those jobs.
+
+| Quantity | 1981 fixed | NEC2DX free |
+| --- | ---: | ---: |
+| Matrix, relative | 2.08 × 10⁻¹² | 3.07 × 10⁻¹² |
+| Drive, relative | 4.83 × 10⁻¹⁵ | 4.08 × 10⁻¹⁵ |
+| Coefficients, relative | 3.11 × 10⁻¹¹ | 2.44 × 10⁻¹¹ |
+| Center currents, relative | 3.20 × 10⁻¹¹ | 2.44 × 10⁻¹¹ |
+| Single feed impedance, relative | 4.63 × 10⁻¹¹ | 2.25 × 10⁻¹¹ |
+| Single feed impedance, absolute | 4.67 × 10⁻⁹ Ω | 1.79 × 10⁻⁹ Ω |
+| Complex rE, relative | 2.65 × 10⁻¹¹ | 2.42 × 10⁻¹¹ |
+
+The largest fixed-column feed discrepancy occurred in `phased_13`. The largest free-field feed discrepancy occurred in `parallel_13`. No family showed a repeated implementation discrepancy large enough to warrant a change. These generated variants share their families with development fixtures and carry no additional weight in a representative compatibility score.
+
+The script uses the pinned [1981](../compatibility/printed/README.md) and [NEC2DX](../compatibility/fortran/README.md) builds in `.build/printed` and `.build/reference`. It also requires the diagnostic builds produced by the [1981 replay](../compatibility/trace_1981/README.md) and [NEC2DX replay](../compatibility/intermediates/README.md). Pass their common parent with `--runs` if it differs from `.build`.
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+.venv/bin/python -m tests.test_kernels_variants --program nec > .build/variants-nec.tsv
+.venv/bin/python -m tests.test_kernels_variants --program nec2dx > .build/variants-nec2dx.tsv
+```
+
+Each row includes the input SHA-256 and the [timing-filtered listing hash](../compatibility/fortran/pilot.py). Add `--save .build/variants` to retain the exact input and ordinary native output as `case.nec` and `case.out` under `.build/variants/<program>/<name>/`. The program directory must be new for that run.
+
+The run flags any relative discrepancy at or above 10⁻⁸ or absolute feed discrepancy at or above 10⁻⁶ Ω for investigation.
