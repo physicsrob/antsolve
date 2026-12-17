@@ -1,0 +1,4 @@
+name	x_rel	I_rel	abs_dZ_ohm	rE_rel	unequal_printed_fields	directions	total_gain_diffs	first_gain_diffs	second_gain_diffs	floor_changes	strongest_changed_gain_dBi	polarization_diffs	theta_mag_diffs	theta_phase_diffs	phi_diffs
+reflector_small	5.036598343e-15	4.960643047e-15	7.063023536e-13	4.156633957e-15	1090	3660	0	0	1090	1014	-150.76	0	0	0	0
+funet-yagi	1.462618327e-13	1.463416301e-13	4.006714906e-12	1.301479362e-13	0	2263	0	0	0	0	-	0	0	0	0
+udel-wire09	5.30168627e-15	8.742612524e-15	1.273140314e-11	3.635669083e-15	8	703	0	2	0	0	-163.89	0	6	0	0
