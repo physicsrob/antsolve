@@ -100,8 +100,10 @@ def _solve(event, plan, system, fill_time, factor_time):
     loss = float(0.5 * (abs(current) ** 2 * system.loads.real).sum())
     geom = system.host_geometry
     rho = charge(g, abc, plan.m.f * 1e6)
+    # MAIN retains the sign of NETWK's total input power. Zero would
+    # make both the efficiency and voltage-source gain undefined.
     if not np.isfinite([accepted, loss, network_loss, kcl]).all() or (
-        event.incident is None and accepted <= 0
+        event.incident is None and accepted == 0
     ):
         raise ArithmeticError("invalid accepted power or loss")
     if not all(np.isfinite(host(x)).all() for x in (current, patch_currents, rho)):
