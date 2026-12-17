@@ -94,7 +94,7 @@ def relative(a, b):
     return abs(b - a) / scale if scale else 0.0
 
 
-@torch.no_grad()
+@torch.inference_mode()
 def _sample(wires, source, mesh, hz, ground, directions, factor, segments):
     def record(samples=(), error=None):
         return Trial(factor, mesh.drive_parts, segments, samples, error)
@@ -125,8 +125,14 @@ def _sweep(wires, source, mesh, hz, ground, directions, steps):
     """Yield the seed once, then three distinct challengers per step."""
     counts = mesh.counts
     ordinary = sum(map(sum, counts.values()))
-    yield _sample(wires, source, mesh, hz, ground, directions, 1, ordinary + mesh.drive_parts)
-    wires = {name: wires[name] for name in counts}
+    seed = _sample(wires, source, mesh, hz, ground, directions, 1, ordinary + mesh.drive_parts)
+    yield seed
+    _, result = seed
+    if result is not None:
+        # Reuse this solve's physical snapshot, including its resolved drive radius.
+        wires, source, hz = result.wires, result.source, result.frequency_hz
+    else:
+        wires = {name: wires[name] for name in counts}
     for k in range(1, steps + 1):
         for m, p in ((k + 1, k), (k, k + 1), (k + 1, k + 1)):
             sizes = {name: tuple(m * n for n in legs) for name, legs in counts.items()}
@@ -141,6 +147,8 @@ def _check(candidate, probes, directions):
     z, gain = [], []
     for probe in probes:
         for a, b in zip(candidate.samples, probe.samples, strict=True):
+            if a.hz != b.hz:
+                raise ValueError("mesh checks require identical frequency grids")
             key = probe.factor, probe.parts, a.hz
             z.append(Change(relative(a.impedance_ohm, b.impedance_ohm), *key, None))
             for i, direction in enumerate(directions):
@@ -206,10 +214,12 @@ def optimize_mesh(
 
     Test complex impedance at every frequency. Supply (azimuth, elevation)
     pairs in degrees to also test linear gain. A target of 0.01 means 1%.
-    Every comparison changes the ordinary cuts, the drive, and both separately.
+    Challenge each candidate with finer ordinary cuts, a finer division of
+    the drive, and both changes together.
     The budget counts the seed plus three batched solves per complete step.
     An unresolved study warns and returns its best measured candidate.
-    Reuse study.mesh in a fresh differentiable solve after the search.
+    Trial solutions use inference mode. Reuse study.mesh in a fresh
+    differentiable solve after the search.
     """
     if not _number(stability) or stability <= 0:
         raise ValueError("stability must be a positive finite fraction")
@@ -235,10 +245,12 @@ def optimize_mesh(
     study = _choose(runs, float(stability), directions, limit)
     if not study.met:
         observed = study.selected.worst
-        detail = "no complete comparison" if observed is None else f"worst change {observed:.3%}"
+        detail = (
+            "no complete comparison" if observed is None else f"worst change {100*observed:.4g}%"
+        )
         warnings.warn(
             f"{limit} reached after {len(study.trials)} solves. "
-            f"{', '.join(study.unresolved)} unresolved at {stability:.3%} ({detail}).",
+            f"{', '.join(study.unresolved)} unresolved at {100*study.stability:.4g}% ({detail}).",
             StabilityWarning,
             stacklevel=2,
         )

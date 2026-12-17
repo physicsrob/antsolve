@@ -1,6 +1,7 @@
 """Use the experimental selector as a caller, entirely through public functions."""
 
 import unittest
+import warnings
 
 import torch
 
@@ -97,3 +98,24 @@ class MeshClientTests(unittest.TestCase):
         fd = (resistance(y.item() + h) - resistance(y.item() - h)) / (2 * h)
         self.assertGreater(abs(slope.item()), 1)
         torch.testing.assert_close(slope, fd, rtol=1e-5, atol=1e-6)
+
+    def test_mesh_search_excludes_forward_mode_and_preserves_small_targets(self):
+        forward = torch.autograd.forward_ad
+        x = torch.tensor(0.489, dtype=torch.float64)
+        with forward.dual_level():
+            with warnings.catch_warnings():
+                warnings.filterwarnings(
+                    "ignore", r"`torch\.jit\.script` is deprecated", DeprecationWarning
+                )
+                length = forward.make_dual(x, torch.ones_like(x))
+            with self.assertWarnsRegex(StabilityWarning, "0.0001%"):
+                study = optimize_mesh(
+                    *dipole(length),
+                    mesh=self.seed,
+                    frequency_hz=HZ[0],
+                    stability=1e-6,
+                    max_solves=4,
+                )
+            self.assertIsNone(forward.unpack_dual(study.solution.impedance_ohm).tangent)
+            fresh = solve(*dipole(length), mesh=study.mesh, frequency_hz=HZ[0])
+            self.assertIsNotNone(forward.unpack_dual(fresh.impedance_ohm).tangent)
