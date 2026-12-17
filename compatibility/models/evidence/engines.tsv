@@ -1,0 +1,7 @@
+binary	sha256	compiler
+nec2d	a4e8fb42eb9614176e64ba76b353061216351874b05eccebffe1fba817ce0a20	GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+somnec2d	2068aa41126c3eeac75f78e9115450a276744c1c1376ac34d37d8e2a46b1c85c	GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+nec2dx	bc9e396ebc0b6c1d75ca3073d14700f12ab178bfe0ab27b95d9a571442ed79c4	GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+nec81	98e4942e5e98fd5d292d600d08d66525291bf1c8e9a61d5f9b2948fec3a381e5	GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+somnec	f595141863cc6b1cf80c5af8d743d0043b931947132cc095daf002ab20153101	GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+nec81_30	3414eb23ef4627a8cb30a221adbbffae008f1ce390c1fd95d2c13e6b060d575d	GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
