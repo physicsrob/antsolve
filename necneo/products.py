@@ -12,9 +12,8 @@ from typing import BinaryIO
 from . import plots
 from .ngf import filename
 from .requests import Program
-from .results import GreenResult, Result
+from .results import Action, GreenResult, Result, checked_actions
 
-Action = Result | GreenResult
 OpenFile = Callable[[str], BinaryIO]
 
 
@@ -59,6 +58,7 @@ def with_artifacts(
     program: Program, actions: Iterable[Action], create: OpenFile
 ) -> Iterator[Action]:
     """Forward each action once. Only the last WG supplies the final file."""
+    actions = checked_actions(program, actions)
     if program.dialect == "free" and any(
         c.code == "PL" or (c.code == "GE" and c.ints[1]) for c in program.cards
     ):

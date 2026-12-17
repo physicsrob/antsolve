@@ -1,5 +1,6 @@
 """Public, immutable measurements for solved and saved structures."""
 
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 import numpy as np
@@ -9,7 +10,7 @@ from .kernels import Geometry
 from .networks import Asymmetry, Network
 from .ngf import SavedGreen
 from .pattern import Pattern
-from .requests import Execution, Grid
+from .requests import Execution, Grid, Program
 from .summaries import ImpedanceSweep, ReceivingPattern
 
 
@@ -120,3 +121,26 @@ class GreenResult:
     @property
     def geometry(self):
         return self.file.geometry
+
+
+Action = Result | GreenResult
+
+
+def checked_actions(program: Program, actions: Iterable[Action]) -> Iterator[Action]:
+    """Bind each result to its scheduled execution without buffering a sweep."""
+    stream = iter(actions)
+    missing = object()
+    for event in program.executions:
+        action = next(stream, missing)
+        expected = GreenResult if event.writes_green else Result
+        # execute() attaches the exact event, even for repeated frequencies
+        # or shared solutions. Never compare tensors or green factors here.
+        if not isinstance(action, expected) or action.execution is not event:
+            reason = "missing" if action is missing else "mismatched"
+            raise ValueError(
+                f"{reason} {expected.__name__} for job {event.job}, action {event.ordinal} "
+                f"at line {event.trigger.line} ({event.trigger.code})"
+            )
+        yield action
+    if next(stream, missing) is not missing:
+        raise ValueError("extra result after the final scheduled action")
