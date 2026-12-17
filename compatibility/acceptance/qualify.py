@@ -109,8 +109,11 @@ def _capture(folder, expected, profile):
         raise ValueError("unexpected capture member")
     if _digest((folder / "input.nec").read_bytes()) != expected["input_sha256"]:
         raise ValueError("input differs from registration")
-    if (folder / "status").read_text("ascii").strip() != "0" or (folder / "stderr").read_bytes():
-        raise ValueError("unclean exit or diagnostics on stderr")
+    status = (folder / "status").read_text("ascii").strip()
+    if status != "0":
+        raise ValueError(f"unclean exit ({status})")
+    if (folder / "stderr").read_bytes():
+        raise ValueError("diagnostics on stderr")
     effects = folder / "effects"
     files = {}
     if effects.exists():
@@ -131,21 +134,40 @@ def _decision(directory, expected):
             p.is_symlink() or p.name not in ("reference", "candidate") for p in directory.iterdir()
         ):
             raise ValueError("unexpected entry in paired capture")
-        ref, reference_files = _capture(directory / "reference", expected, directory.name)
-        got, candidate_files = _capture(directory / "candidate", expected, directory.name)
+        captures = []
+        for side in ("reference", "candidate"):
+            try:
+                captures.append(_capture(directory / side, expected, directory.name))
+            except (OSError, ValueError) as exc:
+                error = exc.strerror if isinstance(exc, OSError) else str(exc)
+                return dict(passed=False, note=f"{side} capture: {error}")
+        (ref, reference_files), (got, candidate_files) = captures
         result = compare(
-            ref.decode("ascii"), got.decode("ascii"),
-            reference_files=reference_files, candidate_files=candidate_files,
+            ref.decode("ascii"),
+            got.decode("ascii"),
+            reference_files=reference_files,
+            candidate_files=candidate_files,
             deck=(directory / "reference" / "input.nec").read_bytes(),
         )
-        effects = set(reference_files) == set(expected["effects"]) and result.effects is True
+        expected_files = set(expected["effects"])
+        matching = set(reference_files) == set(candidate_files) == expected_files
+        effects = (not expected_files or result.effects) if matching else False
+        note = result.note
+        if not matching:
+            note = " | ".join(filter(None, (note, "external files differ from registration")))
         return dict(
-            passed=result.passed and effects,
+            passed=result.passed and effects is True,
             behavior=result.behavior,
             numerical=result.numerical,
             layout=result.layout,
             effects=effects,
-            note=result.note if effects or result.note else "external file set or content differs",
+            note=note,
+            printed_fields=result.printed_fields,
+            changed_fields=result.different_fields,
+            gain_floor_changes=result.changed_gain_floors,
+            discrepancies={
+                name: vars(worst) for name, worst in result.worst.items() if worst.violations
+            },
             reference_sha256=_digest(ref),
             candidate_sha256=_digest(got),
         )

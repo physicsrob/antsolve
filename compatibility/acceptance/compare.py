@@ -9,7 +9,7 @@ import numpy as np
 from .. import coupling_reports, ground_wave_reports, impedance_reports, normalized_reports, reports
 from .. import terrain_reports
 from ..surface_reports import formats_match as surface_formats_match, read_report
-from . import effects
+from . import coverage, effects
 
 
 @dataclass(frozen=True)
@@ -416,6 +416,10 @@ def compare(reference_text, candidate_text, *, reader=read_report, reference_fil
             return Comparison(
                 None, None, None, f"unverified reference request {code} {kind} (I4={option})"
             )
+    try:
+        coverage.validate(ref, deck)
+    except ValueError as exc:
+        return Comparison(None, None, None, f"reference completeness: {exc}")
     patch_jobs = {t.job for t in ref.tables if t.kind == "patch"}
     covered = {t.job for t in ref.tables if t.kind == "patch_current"}
     covered.update(j for j, _, code, *_ in ref.controls if code == "WG")

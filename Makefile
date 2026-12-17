@@ -137,7 +137,8 @@ test-backend:
 		tests.test_impedance_reports tests.test_guide_controls \
 		tests.test_extension tests.test_ngf_codec tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
 		tests.test_wire_geometry tests.test_wire_geometry_reference tests.test_wire_shapes tests.test_terrain \
-		tests.test_architecture \
+		tests.test_architecture tests.test_plan_domain tests.test_capture tests.test_acceptance_coverage \
+		tests.test_reserve tests.test_reserve_cards tests.test_reserve_checks \
 		tests.test_plots tests.test_plot_reports tests.test_plot_reference
 measure-backend:
 	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
