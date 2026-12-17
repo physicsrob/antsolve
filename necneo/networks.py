@@ -1,0 +1,192 @@
+"""Reciprocal NEC-2 two-ports on an assembled wire operator."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from math import isfinite
+from typing import TYPE_CHECKING, Iterable
+
+import torch
+
+if TYPE_CHECKING:
+    from .kernels import Geometry, Plan
+
+
+@dataclass(frozen=True)
+class Network:
+    """A resolved NT or TL card with one-based absolute segment numbers."""
+
+    kind: str
+    first: int
+    second: int
+    values: tuple[float, ...]
+
+    def __post_init__(self):
+        if self.kind not in ("NT", "TL"):
+            raise ValueError("Expected an NT or TL card")
+        if any(type(i) is not int or i < 1 for i in (self.first, self.second)):
+            raise ValueError("Expected positive absolute segment numbers")
+        if self.first == self.second:
+            raise ValueError("Coincident network terminals")
+        if len(self.values) != 6 or not all(map(isfinite, self.values)):
+            raise ValueError("Expected six finite network parameters")
+        if self.kind == "TL" and self.values[0] == 0:
+            raise ValueError("Zero characteristic impedance")
+
+    @property
+    def line_type(self) -> str | None:
+        if self.kind == "TL":
+            return "CROSSED" if self.values[0] < 0 else "STRAIGHT"
+        return None
+
+    @property
+    def display_values(self) -> tuple[float, ...]:
+        if self.kind == "TL":
+            return (abs(self.values[0]), *self.values[1:])
+        return self.values
+
+
+@dataclass(frozen=True)
+class NetworkResult:
+    """Single-frequency solution. Terminal arrays follow NEC-2 report order."""
+
+    networks: tuple[Network, ...]
+    abc: tuple[torch.Tensor, torch.Tensor, torch.Tensor]
+    wire_current: torch.Tensor
+    source_current: torch.Tensor
+    accepted_power: torch.Tensor
+    network_loss: torch.Tensor
+    kcl_error: torch.Tensor
+    terminal_segments: tuple[int, ...]
+    terminal_voltage: torch.Tensor
+    terminal_current: torch.Tensor
+    terminal_power: torch.Tensor
+
+
+def _admittance(card: Network, geometry: Geometry, two_pi: float):
+    """Return the printed card and reciprocal entries Y11, Y12, Y22 in siemens."""
+    v = card.values
+    if card.kind == "NT":
+        return card, complex(*v[:2]), complex(*v[2:4]), complex(*v[4:])
+
+    z0, length = v[:2]
+    if length <= 0:
+        a, b = geometry.center[card.first - 1], geometry.center[card.second - 1]
+        waves = torch.linalg.vector_norm(a - b)
+        meters = float((waves * geometry.wavelength).detach())
+        card = replace(card, values=(z0, meters, *v[2:]))
+    else:
+        waves = length / geometry.wavelength
+    # Test in cycles. The rounded 2*pi in NETWK shifts sin(pi) away from zero.
+    half_waves = 2 * waves
+    if (half_waves - half_waves.round()).abs() < 1e-10:
+        raise ArithmeticError("Half-wave transmission line requires a voltage constraint")
+    phase = two_pi * waves
+    mutual = 1j / (abs(z0) * phase.sin())
+    diagonal = -mutual * phase.cos()
+    return (
+        card,
+        diagonal + complex(*v[2:4]),
+        mutual if z0 > 0 else -mutual,
+        diagonal + complex(*v[4:]),
+    )
+
+
+def _floating_voltages(wire, circuit, drive):
+    """Enforce zero external current at every floating junction."""
+    d = len(drive)
+    total = wire + circuit
+    block = total[d:, d:]
+    scale = torch.maximum(wire[d:, d:].abs().amax(), circuit[d:, d:].abs().amax())
+    if block.abs().amax() <= 1e-12 * scale or not torch.linalg.cond(block) <= 1e12:
+        raise ArithmeticError("Poorly conditioned floating terminals")
+    return torch.linalg.solve(block, -(total[d:, :d] @ drive))
+
+
+def solve_network(
+    plan: Plan,
+    geometry: Geometry,
+    basis,
+    matrix: torch.Tensor,
+    networks: Iterable[Network],
+    *,
+    factors: tuple[torch.Tensor, torch.Tensor] | None = None,
+) -> NetworkResult:
+    """Solve all NT/TL cards together using one factorization of the wire matrix.
+
+    The matrix must already include any segment loads. Optional LU factors
+    must be from torch.linalg.lu_factor of this matrix. Source currents are
+    in plan.feeds order. Connection-point currents are wire currents in amperes.
+    """
+    cards = tuple(networks)
+    if not cards:
+        raise ValueError("Expected at least one network")
+    if geometry.center.ndim != 2 or matrix.shape != (plan.n, plan.n):
+        raise ValueError("Expected one geometry and frequency")
+    feeds = tuple(i + 1 for i in plan.feeds)
+    if not feeds or len(set(feeds)) != len(feeds):
+        raise ValueError("Expected distinct voltage sources")
+    terminals = dict.fromkeys(s for card in cards for s in (card.first, card.second))
+    if max(terminals) > plan.n:
+        raise ValueError("Network segment out of range")
+    # NETWK lists floating terminals first, then driven terminals. Within
+    # each group it preserves first appearance in the original card order.
+    floating = tuple(s for s in terminals if s not in feeds)
+    connected = tuple(s for s in terminals if s in feeds)
+    segments = feeds + floating
+    loc = {s: i for i, s in enumerate(segments)}
+    circuit = matrix.new_zeros((len(segments), len(segments)))
+    declarations = []
+    for card in cards:
+        i, j = loc[card.first], loc[card.second]
+        resolved, y11, y12, y22 = _admittance(card, geometry, plan.profile.two_pi)
+        declarations.append(resolved)
+        circuit[i, i] += y11
+        circuit[i, j] += y12
+        circuit[j, i] += y12
+        circuit[j, j] += y22
+
+    # Columns of the antenna admittance come from unit gap voltages.
+    indices = torch.tensor(segments, device=matrix.device) - 1
+    unit = (indices[:, None] == plan.idx).to(matrix.dtype)
+    rhs = plan.rhs(geometry, unit).T
+    if factors is None:
+        weights = torch.linalg.solve(matrix, rhs)
+    else:
+        weights = torch.linalg.lu_solve(*factors, rhs)
+    columns = plan.currents(geometry, basis, weights.T)
+    drive = plan.voltage[indices[: len(feeds)]]
+    voltage = drive
+    if floating:
+        wire = (columns[0] + columns[2]).T[indices]
+        voltage = torch.cat((drive, _floating_voltages(wire, circuit, drive)))
+
+    abc = tuple(voltage @ component for component in columns)
+    wire_current = abc[0] + abc[2]
+    circuit_current = circuit @ voltage
+    total = wire_current[indices] + circuit_current
+    source = total[: len(feeds)]
+    residual = torch.linalg.vector_norm(total[len(feeds) :])
+    kcl_error = residual / torch.linalg.vector_norm(source).clamp_min(1e-30)
+    if not kcl_error <= 1e-10:
+        raise ArithmeticError("Excessive circuit residual")
+
+    ordered = floating + connected
+    rows = [loc[s] for s in ordered]
+    terminal_voltage = voltage[rows]
+    terminal_current = wire_current[indices[rows]]
+    # The declaration table groups cards by type, starting with the first kind.
+    declarations.sort(key=lambda card: card.kind != cards[0].kind)
+    return NetworkResult(
+        networks=tuple(declarations),
+        abc=abc,
+        wire_current=wire_current,
+        source_current=source,
+        accepted_power=torch.vdot(drive, source).real / 2,
+        network_loss=torch.vdot(voltage, circuit_current).real / 2,
+        kcl_error=kcl_error,
+        terminal_segments=ordered,
+        terminal_voltage=terminal_voltage,
+        terminal_current=terminal_current,
+        terminal_power=(terminal_voltage.conj() * terminal_current).real / 2,
+    )
