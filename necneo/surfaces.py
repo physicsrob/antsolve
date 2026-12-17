@@ -79,7 +79,7 @@ def _declarations(cards, *, expanded_wires=False):
     has_wires = False
     for card in cards:
         code = card.code
-        if code == "GW":
+        if code in ("GW", "GA", "GH"):
             has_wires = True
         if code in ("GM", "GR", "GX"):
             if has_wires and not expanded_wires:

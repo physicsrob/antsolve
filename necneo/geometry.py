@@ -7,6 +7,7 @@ from .kernels import links
 from .kernels.profile import NEC2
 from .surfaces import patch_data, patch_records, patch_total
 from .topology import vertices
+from .wire_shapes import wire_records
 
 
 def endpoints(model):
@@ -89,16 +90,9 @@ def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count
         if card.code == "GS":
             yield f"      STRUCTURE SCALED BY FACTOR{card.reals[0]:10.5f}"
             continue
-        first = declared[k]
-        k += 1
-        tag, count = card.ints
-        row = f" {k:5d}" + "".join(f"{x:11.5f}" for x in card.reals[:3])
-        radius = card.reals[6]
-        row += " " + "".join(f"{x:11.5f}" for x in (*card.reals[3:6], radius))
-        row += f"  {count:5d}    {first:5d} {first+count-1:5d}   {tag:5d}"
-        if len(row) != 114:
-            raise ValueError("wire specification overflow")
-        yield row
+        if card.code != "GC":
+            k += 1
+        yield from wire_records(card, k, declared[k - 1])
     if k != len(declared):
         raise AssertionError("inconsistent expanded geometry")
     if ground_flag:

@@ -14,7 +14,7 @@ class Wire:
     a: Point
     b: Point
     radius: float
-    # Only direct GW declarations have a specification line.
+    # Only the first span of a submitted wire has a specification line.
     generated: bool = field(default=False, kw_only=True, compare=False, repr=False)
 
 
