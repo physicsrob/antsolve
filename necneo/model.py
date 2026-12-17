@@ -1,6 +1,6 @@
 """A wire and surface model at one frequency. Coordinates and radii in metres, frequency in MHz."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 Point = tuple[float, float, float]
 
@@ -37,6 +37,17 @@ class Wire:
     radius: float
     # Only the first span of a submitted wire has a specification line.
     generated: bool = field(default=False, kw_only=True, compare=False, repr=False)
+    # DATAGN preserves the original steps through transformations and cuts.
+    # The numerical plan still uses a single uniform span. A caller replacing
+    # the endpoints or segment count gets a fresh span via dataclasses.replace.
+    _interior: tuple[Point, ...] = field(default=(), init=False, compare=False, repr=False)
+
+    def _with_vertices(self, points, **changes):
+        """Build a span with the ordered segment boundaries from the cards."""
+        span = replace(self, n=len(points) - 1, a=points[0], b=points[-1], **changes)
+        if span.n > 1:
+            object.__setattr__(span, "_interior", tuple(points[1:-1]))
+        return span
 
 
 @dataclass(frozen=True)

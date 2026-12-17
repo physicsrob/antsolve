@@ -19,7 +19,7 @@ from tests.test_mixed_combinations_reference import _card as c, _grid
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = ROOT / "compatibility" / "joins" / "wire-controls.tsv"
-INPUT_SHA = "df3bad15ad88dee7961acc0a7bdc8bd5b60677275ce7f1b98f22131d1830fdfa"
+INPUT_SHA = "7d6e444e2624e3509e22cb686a1ee74bdf71621821c31faf2cc5b73d4be8b788"
 NEAR = [c(key, (0, 2, 1, 2), -0.05, 0.1, 0.15, 0.45, 0.0, 0.27) for key in ("NE", "NH")]
 
 
@@ -175,10 +175,37 @@ def terrain():
         yield label, _deck(label, lines)
 
 
+def segment_order():
+    """Expose changes in vertex order through beta on vertical segments."""
+    cross = [
+        c("GW", (1, 4), 0.7, 0, 0.5, 0.5, 0, 0.5, 0.001),
+        c("GW", (2, 3), 0.6, 0, 0, 0.6, 0, 0.5, 0.001),
+        c("GW", (3, 2), 0.6, 0, 0.5, 0.6, 0.2, 0.5, 0.001),
+    ]
+    turn = [
+        c("GW", (1, 5), 0, 0, 0, 0, 0.3, 0, 0.001),
+        c("GM", (0, 0), 90, 0, 45, 0.12, 0.8, 0),
+    ]
+    radial = [
+        c("GW", (1, 4), 0, 0, 0, 0.2, 0, 0, 0.001),
+        c("GR", (1, 4)),
+        c("GM", (0, 0), 90, 0, 45, 0.4, 0.6, 0),
+    ]
+    tap = c("GW", (2, 1), 0.12, 0.8, 0.24, 0.32, 0.8, 0.24, 0.001)
+    for label, cards in (
+        ("cross_axis", cross),
+        ("move_axis", turn),
+        ("radial_axis", radial),
+        ("scale_axis", [*turn, c("GX", (1, 100)), c("GS", (0, 0), 0.3)]),
+        ("tap_axis", [*turn, tap]),
+    ):
+        yield label, _deck(label, [*cards, "GE"])
+
+
 def preflight():
     """Only run the reviewed controls, read identically by both dialects."""
-    data = dict([*transformations(), *terrain()])
-    if len(data) != 36 or sha(b"".join(data.values())) != INPUT_SHA:
+    data = dict([*transformations(), *terrain(), *segment_order()])
+    if len(data) != 41 or sha(b"".join(data.values())) != INPUT_SHA:
         raise driver.Guarded("wire controls changed")
     for item in data.values():
         if max(map(len, item.splitlines())) > 79 or corpus.fingerprint(
@@ -265,6 +292,25 @@ def replay(printed, build, output, candidate):
 
 
 class WireControls(unittest.TestCase):
+    def test_vertical_segment_azimuths(self):
+        from necneo import simulate
+
+        # Segment number and printed beta in both native listings.
+        expected = {
+            "cross_axis": (7, 0.0),
+            "move_axis": (3, -45.01101),
+            "radial_axis": (14, 45.47529),
+            "scale_axis": (8, -134.99388),
+            "tap_axis": (4, 135.00551),
+        }
+        for name, data in segment_order():
+            for dialect in ("free", "fixed-bz"):
+                with self.subTest(name=name, dialect=dialect):
+                    report = read_report(simulate(data, dialect=dialect).listing)
+                    rows = next(t.rows for t in report.tables if t.kind == "segment")
+                    number, beta = expected[name]
+                    self.assertEqual(rows[number - 1][6], beta)
+
     def test_read_identically(self):
         self.assertEqual(tuple(preflight()), tuple(_expected()))
 

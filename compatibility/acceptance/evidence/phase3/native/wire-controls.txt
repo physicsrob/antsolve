@@ -1,4 +1,4 @@
-nec 36 native controls verified
-16277 fields compared, 3 different at print precision
-nec2dx 36 native controls verified
-16277 fields compared, 3 different at print precision
+nec 41 native controls verified
+16829 fields compared, 3 different at print precision
+nec2dx 41 native controls verified
+16829 fields compared, 3 different at print precision
