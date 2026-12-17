@@ -1,8 +1,9 @@
 """Render the segment topology used by the solver, without reconnecting wires."""
 
-from math import atan2, degrees, hypot
+from math import asin, atan2, sqrt
 
 from .kernels import links
+from .kernels.profile import NEC2
 from .surfaces import patch_data, patch_records, patch_total
 
 
@@ -29,6 +30,49 @@ def endpoints(model):
     for segment, side, first_patch in model.patch_connections:
         result[segment - 1, side] = 10000 + first_patch
     return result, tuple(junctions)
+
+
+def segment_rows(model, ends=None):
+    """Yield geometry in metres, angles in degrees and the signed ICON values.
+
+    Each row is x, y, z, length, alpha, beta, radius, previous, number,
+    following and tag. The previous and following numbers are signed.
+    """
+    if ends is None:
+        ends, _ = endpoints(model)
+    k = 0
+    for wire in model.wires:
+        step = tuple((b - a) / wire.n for a, b in zip(wire.a, wire.b, strict=True))
+        start = wire.a
+        for j in range(wire.n):
+            stop = (
+                wire.b
+                if j + 1 == wire.n
+                else tuple(x + d for x, d in zip(start, step, strict=True))
+            )
+            dx, dy, dz = (b - a for a, b in zip(start, stop, strict=True))
+            center = tuple((a + b) * 0.5 for a, b in zip(start, stop, strict=True))
+            squared = dx * dx + dy * dy + dz * dz
+            length = sqrt(squared)
+            if not length:
+                raise ValueError("degenerate segment")
+            # DATAGN applies a final Newton step before computing direction.
+            length = (squared / length + length) * 0.5
+            alpha = asin(max(-1.0, min(dz / length, 1.0))) * NEC2.degrees_per_radian
+            beta = atan2(dy, dx) * NEC2.degrees_per_radian if dx or dy else 0.0
+            yield (
+                *center,
+                length,
+                alpha,
+                beta,
+                wire.radius,
+                ends[k, -1],
+                k + 1,
+                ends[k, 1],
+                wire.tag,
+            )
+            start = stop
+            k += 1
 
 
 def geometry_records(model, cards, ground_flag, layout="nec1981"):
@@ -84,19 +128,12 @@ def geometry_records(model, cards, ground_flag, layout="nec1981"):
     yield " " * 25 + "I+ AND I- INDICATE THE SEGMENTS BEFORE AND AFTER I\n\n"
     yield "  SEG.   COORDINATES OF SEG. CENTER     SEG.     ORIENTATION ANGLES    WIRE    CONNECTION DATA   TAG"
     yield "  NO.       X         Y         Z       LENGTH     ALPHA     BETA      RADIUS    I-   I    I+    NO."
-    k = 0
-    for w in model.wires:
-        dx, dy, dz = step = tuple((b - a) / w.n for a, b in zip(w.a, w.b, strict=True))
-        length = hypot(*step)
-        alpha, beta = degrees(atan2(dz, hypot(dx, dy))), degrees(atan2(dy, dx))
-        for j in range(w.n):
-            center = [a + (j + 0.5) * delta for a, delta in zip(w.a, step, strict=True)]
-            row = f" {k+1:5d}" + "".join(f"{x:10.5f}" for x in (*center, length))
-            row += f" {alpha:10.5f}{beta:10.5f}{w.radius:10.5f}"
-            row += f" {ends[k,-1]:5d}{k+1:5d}{ends[k,1]:5d}  {w.tag:5d}"
-            if len(row) != 100:
-                raise ValueError("segmentation row overflow")
-            yield row
-            k += 1
+    for *geometry, previous, number, following, tag in segment_rows(model, ends):
+        row = f" {number:5d}" + "".join(f"{x:10.5f}" for x in geometry[:4])
+        row += " " + "".join(f"{x:10.5f}" for x in geometry[4:])
+        row += f" {previous:5d}{number:5d}{following:5d}  {tag:5d}"
+        if len(row) != 100:
+            raise ValueError("segmentation row overflow")
+        yield row
     yield from patch_data(model.patches)
     yield "\n\n\n\n\n"
