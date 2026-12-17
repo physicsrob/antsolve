@@ -91,8 +91,13 @@ def _frequency(controls):
                         issues.add("more than one Sommerfeld table requested")
                     setup = medium
                     k = Decimal("299.8") * Decimal("59.96") * sigma
-                    if (k / freq - k / end) ** 2 >= Decimal("1e-6") * (eps**2 + (k / end) ** 2):
-                        issues.add("GN 2 sweep incompatible with the single first-frequency table")
+                    distance = abs(k / freq - k / end)
+                    start_limit = Decimal("0.001") * (eps**2 + (k / freq) ** 2).sqrt()
+                    end_limit = Decimal("0.001") * (eps**2 + (k / end) ** 2).sqrt()
+                    if distance >= start_limit + end_limit:
+                        issues.add("GN 2 sweep endpoints admit no common Sommerfeld table")
+                    elif distance >= end_limit:
+                        issues.add("GN 2 sweep incompatible with the first-frequency table")
             count = 1
     if not triggers:
         issues.add("no historical execution trigger")

@@ -85,14 +85,17 @@ def _spell(value, width, *, fixed=False, compact=False):
     if len(sign + digits) + 1 > width:
         raise Inapplicable("real cannot fit without rounding")
     options = [sign + plain.removeprefix("0")]
+    signed_exponents = []
     for i in range(len(digits) + 1):
         power = value.adjusted() + 1 - i
         coefficient = digits[:i] + "." + digits[i:]
         options.append(sign + coefficient + (f"E{power}" if power else ""))
         if fixed and power < 0:
             # Both F10.5 and E10.3 allow the sign to introduce the power.
-            options.append(sign + coefficient + str(power))
+            signed_exponents.append(sign + coefficient + str(power))
     shortest = min(options, key=len)
+    if len(shortest) > width and signed_exponents:
+        shortest = min(signed_exponents, key=len)
     if len(shortest) > width:
         raise Inapplicable("real cannot fit without rounding")
     return shortest
