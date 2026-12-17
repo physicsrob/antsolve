@@ -146,8 +146,9 @@ class _Job:
             self.freqs = _Frequencies.from_card(c)
             self.stage = _Stage.FREQUENCY
         elif key == "EK":
-            _require(c, i[0] in (-1, 0) and not any(i[1:] + f), "unsupported EK fields")
-            self.ek = i[0] == 0
+            # MAIN 320 sets IEXK unconditionally, then clears it for -1.
+            # Some public decks explicitly use 1 for the enabled setting.
+            self.ek = i[0] != -1
         elif key == "KH":
             _require(c, not any(i + f[1:]) and f[0] > 0, "unsupported KH fields")
             self.kh = f[0]
