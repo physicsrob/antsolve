@@ -82,12 +82,15 @@ def records(program, results, layout, elapsed=0.0):
         if first:
             job += 1
             geometry = []
-            initial = jobs[job].execution
+            model = program.structures[job - 1]
+            initial = jobs.get(job)
             saved = None
             border = " " * 33 + "*" * (45 if layout == "nec2d" else 36)
             yield "1\n\n\n\n" + border
             banner = (
-                "NEC-Neo, 1981 storage layout emulated" if structure.blocks(layout, initial) else "NEC-Neo"
+                "NEC-Neo, 1981 storage layout emulated"
+                if initial and structure.blocks(layout, initial.execution)
+                else "NEC-Neo"
             )
             yield "\n" + " " * 36 + f"NUMERICAL ELECTROMAGNETICS CODE ({banner})"
             yield "\n" + border
@@ -98,13 +101,16 @@ def records(program, results, layout, elapsed=0.0):
         if c.code in GEOMETRY and c.code != "GE":
             geometry.append(c)
         if c.code == "GF":
-            saved = initial.green.external or files[initial.green.line]
+            source = initial.execution.green
+            saved = source.external or files[source.line]
             yield from ngf.header(saved, layout, c.ints[0])
         if c.code == "GE":
-            yield from geometry_records(initial.model, geometry, c.ints[0], layout,
-               saved_count=saved.model.n if saved else 0,
-               saved_patches=len(saved.model.patches) if saved else 0,
-               extension=ngf.extension(saved,jobs[job].added_unknowns,layout) if saved else ())
+            yield from geometry_records(
+                model, geometry, c.ints[0], layout,
+                saved_count=saved.model.n if saved else 0,
+                saved_patches=len(saved.model.patches) if saved else 0,
+                extension=ngf.extension(saved, initial.added_unknowns, layout) if saved else (),
+            )
         if c.code in CONTROL:
             count += 1
             yield _echo(count, c)

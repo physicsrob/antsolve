@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from .cards import Card, DeckError, _require
 from .coupling import Segment
 from .kernels.incident import PlaneWave
+from .kernels.profile import NEC2
 from .model import Cliff, Model
 from .networks import Network
 from .ngf import SavedGreen
@@ -13,7 +14,11 @@ from .ngf import SavedGreen
 
 @dataclass(frozen=True)
 class Grid:
-    """Axis 0 varies fastest. Angular grids use degrees, Cartesian grids metres."""
+    """Axis 0 varies fastest. Angles use degrees and distances use metres.
+
+    Spherical NE/NH controls store (radius, phi, theta). Their sampled
+    positions and field components use Cartesian coordinates.
+    """
 
     kind: str
     counts: tuple
@@ -28,6 +33,7 @@ class Grid:
     normalization: int = 0
     normalization_db: float = 0.0
     cliff: Cliff | None = None
+    average_only: bool = False
 
     def _angles(self, axis):
         # RDPAT initializes one increment before the first point. Repeated
@@ -53,7 +59,14 @@ class Grid:
             for n, a, d in zip(self.counts, self.start, self.step, strict=True):
                 row.append(a + d * (i % n))
                 i //= n
-            yield tuple(row)
+            if self.mode == 1:
+                radius, phi, theta = row
+                phi *= NEC2.radians_per_degree
+                theta *= NEC2.radians_per_degree
+                rho = radius * math.sin(theta)
+                yield rho * math.cos(phi), rho * math.sin(phi), radius * math.cos(theta)
+            else:
+                yield tuple(row)
 
 
 @dataclass(frozen=True)
@@ -112,12 +125,15 @@ class Execution:
 
 @dataclass(frozen=True)
 class Program:
+    """The connected structures are in GE order, including jobs without actions."""
+
     source: bytes
     dialect: str
     cards: tuple[Card, ...]
     executions: tuple[Execution, ...]
     near_replacements: tuple[int, ...]
     completed_triggers: tuple[int, ...]
+    structures: tuple[Model, ...]
 
 
 def _selection(tags, tag):
@@ -184,7 +200,7 @@ def _incidence(card):
         phi += dp
 
 
-def _grid(c, grounded=False):
+def _grid(c, grounded=False, *, dialect="free"):
     mode, a, b, d = c.ints
     f = c.reals
     if c.code == "RP" and mode == 1:
@@ -202,13 +218,18 @@ def _grid(c, grounded=False):
             and axis in (0, 1)
             and component <= 5
             and directive in (0, 1)
-            and averaging in (0, 1)
+            and averaging in (0, 1, 2)
             and f[4] >= 0
             and (component or not f[5]),
             "unsupported RP mode, normalization or gain option",
         )
         if component:
-            _require(c, (a or 1) * (b or 1) <= 1200, "normalized RP table exceeds 1200 samples")
+            # RDPAT retains 1,200 samples in the listing and 4 * MAXSEG
+            # in the archived NEC2DX build. Refuse silent truncation.
+            limit = 1200 if dialect == "fixed-bz" else 20000
+            _require(
+                c, (a or 1) * (b or 1) <= limit, f"normalized RP table exceeds {limit} samples"
+            )
         average = bool(averaging and a > 1 and b > 1)
         _require(c, not average or (f[2] and f[3]), "zero-area averaging grid", DeckError)
         grid = Grid(
@@ -224,6 +245,7 @@ def _grid(c, grounded=False):
             directive=bool(directive),
             normalization=component,
             normalization_db=f[5],
+            average_only=average and averaging == 2,
         )
     elif c.code == "XQ":
         _require(c, mode in (1, 2, 3), "unknown XQ cut")
@@ -231,9 +253,11 @@ def _grid(c, grounded=False):
             "RP", (91, 2 if mode == 3 else 1), (0.0, 90.0 if mode == 2 else 0.0), (1.0, 90.0)
         )
     else:
-        _require(c, mode == 0, "only Cartesian near fields")
-        grid = Grid(c.code, (a, b, d), f[:3], f[3:])
-    _require(c, min(grid.counts) > 0, "invalid observation count", DeckError)
+        _require(c, mode in (0, 1), "unsupported near-field coordinate system")
+        grid = Grid(c.code, (a, b, d), f[:3], f[3:], mode=mode)
+    # A bare NE or NH still prints its heading and performs any pending
+    # solve. Zero counts on RP have already defaulted to one above.
+    _require(c, min(grid.counts) >= 0, "invalid observation count", DeckError)
     _require(
         c, math.prod(grid.counts) <= 1_000_000, "observation count exceeds implementation limits"
     )

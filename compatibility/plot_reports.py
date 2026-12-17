@@ -167,7 +167,7 @@ def _sections(report, name, deck):
             or (mode == 2 and t.kind in ("NE", "NH") and i in (1, 2) and 1 <= j <= 4)
             or (mode == 3 and t.kind == "RP" and i in (1, 2) and (j in (1, 2) or 1 <= k <= 3))
         )
-        if include:
+        if include and t.rows:
             selected.append((t, flags))
     if name == "fort.8" and not selected:
         raise ValueError("geometry file without geometry rows")

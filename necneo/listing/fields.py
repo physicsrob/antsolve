@@ -21,7 +21,8 @@ def pattern(obs, wavelength):
     gains = obs.pattern
     first, second, total = gains.first_db, gains.second_db, gains.total_db
     axial, tilt, sense = gains.axial_ratio, gains.tilt_deg, gains.sense
-    for i, (theta, phi) in enumerate(obs.points):
+    points = () if obs.grid.average_only else obs.points
+    for i, (theta, phi) in enumerate(points):
         row = (
             f" {theta:7.2f}{phi:9.2f}   {first[i]:8.2f}{second[i]:8.2f}{total[i]:8.2f}"
             f"{axial[i]:11.5f}{tilt[i]:9.2f}  {sense[i]:6}"

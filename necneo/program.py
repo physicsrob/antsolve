@@ -103,7 +103,7 @@ class _Job:
             _require(c, not any(i + f), "non-empty terminator")
             # Pending observations can be discarded at termination. The
             # control card still appears in the transcript.
-            _require(c, self.ordinal, "no calculation requested", DeckError)
+            _require(c, self.ordinal or not self.green, "GF without a calculation")
             self.phase = "closed"
             return
         if key == "PL":
@@ -234,6 +234,9 @@ class _Job:
             if i[1] == -1:
                 _require(c, not any((i[0], *i[2:], *f)), "nonempty network cancellation")
                 return
+        # MAIN checks the declaration count even when EN follows without
+        # a solve. NT and TL share one array in both reference profiles.
+        _require(c, len(self.networks) < 30, "network group exceeds 30 cards")
         terminals = []
         for tag, index in (i[:2], i[2:]):
             eligible = _selection(self.tags, tag)
@@ -253,6 +256,8 @@ class _Job:
         if kind == -1 and prev != "LD":
             _require(c, not any(i[1:] + f), "nonempty LD cancellation")
             return
+        capacity = 30 if self.dialect == "fixed-bz" else 300
+        _require(c, len(self.loads) < capacity, f"load group exceeds {capacity} cards")
         _require(c, kind in range(6) and not any(f[3:]), "unsupported load type or option")
         if kind == 4:
             _require(c, not f[2], "unused LD 4 parameter")
@@ -391,10 +396,12 @@ class _Job:
                 "PT 2 requires a single-frequency incident wire sweep with positive counts, at most 200 waves and plain XQ",
             )
         if self.asymmetry:
+            # A single voltage feed has no segment pair to check by
+            # itself. An NT or TL cancellation can return to this state.
             _require(
                 c,
-                self.networks and not self.structure.patches,
-                "admittance diagnostic requires a wire network",
+                (self.networks or len(self.drives) == 1) and not self.structure.patches,
+                "admittance diagnostic requires a wire network or single wire feed",
             )
         if self.coupling:
             _require(c, len(self.coupling) >= 2, "CP requires at least two targets")
@@ -420,7 +427,7 @@ class _Job:
 
     def _radiation(self):
         # A deferred RP sees the ground in effect at observation.
-        observation = _grid(self.far, self.ground != -1)
+        observation = _grid(self.far, self.ground != -1, dialect=self.dialect)
         if observation.normalization or observation.directive:
             _require(
                 self.far, not self.incidents, "directive or normalized scattering table"
@@ -496,7 +503,7 @@ class _Job:
                 self.group = "XQ_WITH_NEAR" if previous_near else "XQ"
         else:
             self.group = "RP"
-            _grid(c)
+            _grid(c, dialect=self.dialect)
             self.far = c
         self._check_drive(c, sweep)
         start = self.stage
@@ -560,12 +567,15 @@ def parse_program(data: bytes | str, *, dialect: str = "free", green: SavedGreen
             raise ValueError("expected a saved Green's function matching the input dialect")
         available = GreenSource(green.model, 0, green.comments, green)
     job = _Job(1, dialect, available)
-    cards, events, near_replacements, completed_triggers = [], [], [], []
+    cards, structures, events = [], [], []
+    near_replacements, completed_triggers = [], []
     for c in read_cards(source, dialect):
         if job.phase == "closed":
             raise DeckError(c, "data after EN")
         cards.append(c)
         events.extend(job.accept(c))
+        if c.code == "GE":
+            structures.append(job.structure)
         if c.code in ("NX", "EN"):
             near_replacements.extend(job.near_replacements)
             completed_triggers.extend(job.completed_triggers)
@@ -582,4 +592,5 @@ def parse_program(data: bytes | str, *, dialect: str = "free", green: SavedGreen
         tuple(events),
         tuple(near_replacements),
         tuple(completed_triggers),
+        tuple(structures),
     )
