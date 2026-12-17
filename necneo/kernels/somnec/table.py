@@ -61,7 +61,7 @@ def read_grid(source: bytes | str | Path) -> GroundTable:
     for nr, nt in zip(NR, NT, strict=True):
         count = nr * nt * 4
         values = struct.unpack_from(f"<{count * 2}d", data, offset)
-        raw = torch.tensor(values, dtype=torch.float64).reshape(4, nt, nr, 2)
+        raw = torch.tensor(values, dtype=torch.float64, device="cpu").reshape(4, nt, nr, 2)
         regions.append(torch.view_as_complex(raw).permute(2, 1, 0).contiguous())
         offset += 16 * count
     real, imag, *grid = _METADATA.unpack_from(data, offset)

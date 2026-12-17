@@ -205,4 +205,5 @@ def generate(eps_r: float, conductivity_s_m: float, frequency_mhz: float) -> Gro
         epsc = complex(eps, -sigma * NEC2.wavelength(mhz) * NEC2.soil_loss)
     if not math.isfinite(epsc.imag):
         raise ValueError("nonfinite complex permittivity")
-    return GroundTable(epsc, tuple(torch.tensor(a, dtype=torch.complex128) for a in _regions(epsc)))
+    regions = tuple(torch.tensor(a, dtype=torch.complex128, device="cpu") for a in _regions(epsc))
+    return GroundTable(epsc, regions)

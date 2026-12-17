@@ -94,7 +94,7 @@ def modes(sections, symmetry):
 
 def _effective(table):
     # CMSET and SOLVES add the first term explicitly, including mode 1.
-    values = torch.tensor(table, dtype=torch.complex128)
+    values = torch.tensor(table, dtype=torch.complex128, device="cpu")
     values[0, :] = 1
     values[:, 0] = 1
     return values
@@ -102,8 +102,8 @@ def _effective(table):
 
 def _order(n, m, sections):
     """Gather global wire,patch order into per-cell wire,patch order."""
-    wires = torch.arange(n).reshape(sections, n // sections)
-    patches = torch.arange(n, n + 2 * m).reshape(sections, 2 * m // sections)
+    wires = torch.arange(n, device="cpu").reshape(sections, n // sections)
+    patches = torch.arange(n, n + 2 * m, device="cpu").reshape(sections, 2 * m // sections)
     return torch.cat((wires, patches), dim=1).flatten()
 
 
@@ -226,7 +226,9 @@ class Factors:
         return cls(n, m, storage.transposed, coefficients, frozen, tuple(pivots))
 
     def _tensors(self):
-        return torch.tensor(self.lu), torch.tensor(self.pivots, dtype=torch.int32)
+        lu = torch.tensor(self.lu, device="cpu")
+        pivots = torch.tensor(self.pivots, dtype=torch.int32, device="cpu")
+        return lu, pivots
 
     def solve(self, rhs):
         """Apply saved factors to one or several columns without assembling A."""
@@ -259,7 +261,7 @@ class Factors:
         # The rounded FBLOCK phase makes the rotational transform only
         # approximately unitary. Invert that small transform explicitly.
         table = _effective(self.coefficients)
-        inverse = torch.linalg.solve(table, torch.eye(k, dtype=table.dtype))
+        inverse = torch.linalg.solve(table, torch.eye(k, dtype=table.dtype, device=table.device))
         full = k * torch.einsum("im,mxy,mj->ixjy", inverse.conj(), blocks, inverse)
         n = self.n + 2 * self.m
         order = _order(self.n, self.m, k).argsort()

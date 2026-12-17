@@ -5,11 +5,12 @@ from itertools import product
 from unittest.mock import patch
 
 import numpy as np
+import torch
 
 from compatibility import frozen, ngf, patch_join
 from compatibility.acceptance.compare import compare
 from compatibility.surface_reports import read_report
-from necneo import DeckError, GreenResult, Unsupported, parse_program, read_green, simulate
+from necneo import DeckError, GreenResult, Unsupported, execute, parse_program, read_green, simulate
 from necneo.kernels import Plan, somnec
 from tests.test_ground_lifetime import WIRE as SOIL
 
@@ -227,6 +228,32 @@ class Jobs(unittest.TestCase):
                 self.assertAlmostEqual(
                     r.solution.network_loss, c.solution.network_loss, delta=1e-13
                 )
+
+    def test_ground_and_saved_factors_ignore_the_callers_default_device(self):
+        # Two cells exercise the symmetry transform and the embedded grid reader.
+        deck = (
+            "CE Mirrored wires\nGW 1 5 .1 0 .1 .1 0 .5 .001\nGX 1 100\nGE 1\n"
+            "GN 2 0 0 0 13 .005\nFR 0 1 0 0 299.8\nWG\nNX\n"
+            "CE Restart\nGF\nGE 1\nEX 0 1 3 0 1\nXQ\nEN\n"
+        )
+        expected = simulate(deck)
+        before = torch.empty(0).device
+        with torch.device("meta"):
+            actions = execute(parse_program(deck))
+            save = next(actions)
+            self.assertEqual(torch.empty(0).device.type, "meta")
+            restored = read_green(save.file.to_bytes())
+            self.assertEqual(restored.ground_table.regions[0].device.type, "cpu")
+            matrix = restored.matrix()
+            result = next(actions)
+            self.assertEqual(torch.empty(0).device.type, "meta")
+            self.assertEqual(list(actions), [])
+        self.assertEqual(torch.empty(0).device, before)
+        self.assertEqual(save.file.to_bytes(), expected.artifacts["NGF2D.NEC"])
+        torch.testing.assert_close(matrix, expected.saves[0].file.matrix())
+        np.testing.assert_array_equal(
+            result.solution.currents, expected.results[0].solution.currents
+        )
 
     def test_ground_table_in_the_saved_file_overrides_unit_21(self):
         writer = SOIL.split("EX")[0] + "WG\nEN\n"
