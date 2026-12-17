@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nec-neo"
-version = "0.1.0.dev2"
+version = "0.1.0.dev3"
 description = "PyTorch backend for a growing subset of NEC-2 wire and surface antenna simulations"
 readme = "docs/backend.md"
 requires-python = ">=3.10"

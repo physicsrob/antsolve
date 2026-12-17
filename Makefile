@@ -9,7 +9,7 @@ export TORCHINDUCTOR_CACHE_DIR=$(CURDIR)/.build/inductor
 export TORCHINDUCTOR_COMPILE_THREADS=2
 export PYTHONHASHSEED=0
 .NOTPARALLEL:
-.DEFAULT_GOAL := test-core
+.DEFAULT_GOAL := test-backend
 .PHONY: test-compat compat-replay
 # Offline compatibility checks. Optional archives enable extra source checks.
 NEC_MODEL_CACHE ?= $(if $(wildcard .build/model-sources),.build/model-sources,)
@@ -37,7 +37,7 @@ compat-replay:
 .PHONY: test test-core test-probe formats test-formats sweep torch-study test-torch text-io plain capture compare study physics reference reuse performance compile all report pack
 test-core:
 	$(PY) -m unittest tests.test_core tests.test_listing tests.test_screen tests.test_networks
-test: test-core test-torch .build/fused.so
+test: test-backend test-core test-torch .build/fused.so
 	$(PY) -m unittest tests.test_tensor tests.test_results
 	$(SCI) -m unittest tests.test_updates tests.test_extensions
 test-torch: .build/fused.so
@@ -135,8 +135,9 @@ test-backend:
 		tests.test_ground_wave tests.test_ground_wave_kernel tests.test_ground_wave_reports \
 		tests.test_discontinuity_kernel tests.test_asymmetry tests.test_normalized_reports \
 		tests.test_impedance_reports tests.test_guide_controls \
-		tests.test_extension tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
-		tests.test_wire_geometry tests.test_wire_shapes tests.test_terrain \
+		tests.test_extension tests.test_ngf_codec tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
+		tests.test_wire_geometry tests.test_wire_geometry_reference tests.test_wire_shapes tests.test_terrain \
+		tests.test_architecture \
 		tests.test_plots tests.test_plot_reports tests.test_plot_reference
 measure-backend:
 	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
@@ -182,6 +183,8 @@ measure-native:
 		> "$(BACKEND_REPORTS)/native/plots.tsv"
 	$(PY) -m tests.test_wire_shapes_reference --printed "$(BACKEND_NATIVE)/printed" --build "$(BACKEND_NATIVE)/reference" \
 		> "$(BACKEND_REPORTS)/native/wire-shapes.tsv"
+	$(PY) -m tests.test_wire_geometry_reference --candidate --printed "$(BACKEND_NATIVE)/printed" --build "$(BACKEND_NATIVE)/reference" \
+		> "$(BACKEND_REPORTS)/native/wire-controls.txt"
 	@set -e; work=$$(mktemp -d "$(BACKEND_REPORTS)/interop-XXXXXXXX"); \
 		$(PY) -m tests.test_ngf_interop --build "$(BACKEND_NATIVE)" --runs "$(BACKEND_STUDY)" --output "$$work/captures" \
 		> "$(BACKEND_REPORTS)/native/interop.tsv"; \
