@@ -32,7 +32,7 @@ For complex relative permittivity ε, EFLD subtracts the image multiplied by (ε
 
 ROM2 adapts the interval width independently per segment pair. The three- and five-point tests compare the norms of the constant-current field vectors. The denominator is at least 1% of the magnitude of the direct field minus its scaled image, before projection onto the receiving wire. The selected rule integrates all nine complex components. Reaching 65,536 subdivisions without meeting the historical 10⁻⁴ tolerance issues a warning and retains the five-point estimate.
 
-A low-level `Plan` for `GN 2` represents one frequency. It can reuse a matching grid through `Plan(model, ground_table=table)` or generate one on demand. Geometry batches and derivatives are available at fixed frequency and topology. Derivatives follow the chosen interpolation stencils, quadrature steps and distance branches. They do not differentiate through the discrete selections. Use a new plan to change frequency. The [deck interpreter](ground-lifetime.md) also checks table compatibility across frequency changes and jobs.
+A low-level `Plan` for `GN 2` represents one frequency. It can reuse a matching grid through `Plan(model, ground_table=table)` or generate one on demand. Geometry batches and derivatives are available at fixed frequency and topology. Derivatives follow the chosen interpolation stencils, quadrature steps and distance branches. They do not differentiate through the discrete selections. The [offline controls](../tests/test_ground_kernel.py) compare resistance derivatives with central differences for a height shift and for scaling both radii of an oblique EK pair. Use a new plan to change frequency. The [deck interpreter](ground-lifetime.md) also checks table compatibility across frequency changes and jobs.
 
 ## Near fields
 
@@ -45,7 +45,7 @@ The two native programs differ on `GN 2` magnetic fields. The input dialect sele
 | `fixed-bz` | The 1981 listing calls HSFLD and applies simple reflection to the magnetic image. |
 | `free` | NEC2DX samples NEFLD at ±0.001 wavelength along each axis. It takes the central-difference curl in wavelength coordinates and multiplies by j 4.2246 × 10⁻⁴. |
 
-The low-level projection defaults to the 1981 method. Pass `dx_ground_h=True` to request the NEC2DX calculation. Off-axis observations must lie outside the wire and, for grounded models, on or above the plane. Those checks also apply to the six finite-difference samples. A NEC2DX GN 2 magnetic observation less than 0.001 wavelength above the plane would put one sample below ground and is rejected.
+The low-level projection defaults to the 1981 method. Pass `dx_ground_h=True` to request the NEC2DX calculation. Off-axis observations must lie outside the wire and, for grounded models, on or above the plane. Those checks also apply to the six finite-difference samples. In NEC2DX, a GN 2 magnetic observation less than 0.001 wavelength above the plane would put one sample below ground and is rejected.
 
 ## Native comparisons
 

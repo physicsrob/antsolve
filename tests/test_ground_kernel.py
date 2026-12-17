@@ -117,21 +117,27 @@ class GroundKernelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "patches"):
             Plan(SimpleNamespace(patches=(object(),)))
 
-    def test_height_gradient_and_batch(self):
+    def test_shape_gradients_and_batches(self):
         p = Plan(oblique())
 
-        def resistance(h):
+        def raise_pair(h):
             shift = p.alg.arr([0, 0, 1]) * h[..., None, None]
             g = p.geometry(starts=p.starts + shift, ends=p.ends + shift)
             return impedance(p, p.solve(g)[-1]).real
 
-        height = p.alg.arr(0.0).requires_grad_()
-        (gradient,) = torch.autograd.grad(resistance(height), height)
+        def scale_radii(scale):
+            g = p.geometry(radii=p.radius * scale[..., None])
+            return impedance(p, p.solve(g)[-1]).real
+
         # Stay within the same quadrature, image and interpolation choices.
-        step = 1e-6
-        minus, plus = resistance(p.alg.arr([-step, step]))
-        self.assertGreater(abs(gradient), 1)
-        torch.testing.assert_close(gradient, (plus - minus) / (2 * step), rtol=2e-4, atol=2e-4)
+        for resistance, center, step in ((raise_pair, 0, 1e-6), (scale_radii, 1, 1e-4)):
+            with self.subTest(geometry=resistance.__name__):
+                x = p.alg.arr(center).requires_grad_()
+                (gradient,) = torch.autograd.grad(resistance(x), x)
+                minus, plus = resistance(p.alg.arr([center - step, center + step]))
+                self.assertGreater(abs(gradient), 1)
+                estimate = (plus - minus) / (2 * step)
+                torch.testing.assert_close(gradient, estimate, rtol=2e-4, atol=2e-4)
 
 
 class NearFieldTests(unittest.TestCase):

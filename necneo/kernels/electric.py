@@ -57,6 +57,8 @@ def electric(z, rho, h, diagonal, kh, profile, *, radius=None, ek_ends=None):
     Return (axial, radial) pairs. The observation radius is already included
     in rho. Lengths are in wavelengths, h is half the source length.
     """
+    # A batch of radii alone adds axes to rho but leaves z unbatched.
+    z, rho = torch.broadcast_tensors(z, rho)
     k = profile.two_pi
     sin, cos = torch.sin(k * h), torch.cos(k * h)
     r = torch.sqrt(z**2 + rho**2)
