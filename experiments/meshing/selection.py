@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from itertools import islice
 import math
 from numbers import Integral, Real
+from typing import Literal
 import warnings
 
 import torch
@@ -217,7 +218,8 @@ def optimize_mesh(
     stability: float,
     ground: Soil | None = None,
     directions: Iterable[Direction] = (),
-    max_solves: int = 13,
+    growth: Literal["double", "increment"] = "double",
+    max_solves: int = 10,
     max_segments: int = 512,
 ) -> MeshStudy:
     """Choose the smallest tested mesh meeting an observed change target.
@@ -226,13 +228,17 @@ def optimize_mesh(
     pairs in degrees to also test linear gain. A target of 0.01 means 1%.
     Challenge each candidate with finer ordinary cuts, a finer division of
     the drive, and both changes together.
-    The budget counts the seed plus three batched solves per complete step.
+    By default double counts at each step. Use growth="increment" to
+    try successive integer multiples of the seed instead. The budget counts
+    the seed plus three batched solves per complete step.
     An unresolved study warns and returns its best measured candidate.
     Trial solutions use inference mode. Reuse study.mesh in a fresh
     differentiable solve after the search.
     """
     if not _number(stability) or stability <= 0:
         raise ValueError("stability must be a positive finite fraction")
+    if growth not in ("double", "increment"):
+        raise ValueError("growth must be double or increment")
     for n in (max_solves, max_segments):
         if not isinstance(n, Integral) or isinstance(n, bool) or n < 1:
             raise ValueError("budgets must be positive integers")
@@ -249,9 +255,10 @@ def optimize_mesh(
     if size > max_segments:
         raise ValueError("the seed exceeds max_segments")
     by_calls = (int(max_solves) - 1) // 3
-    by_size = int(max_segments) // size - 1
+    factor_limit = int(max_segments) // size
+    by_size = factor_limit.bit_length() - 1 if growth == "double" else factor_limit - 1
     limit = "max_solves" if by_calls <= by_size else "max_segments"
-    probes = _probes(min(by_calls, by_size))
+    probes = _probes(min(by_calls, by_size), double=growth == "double")
     runs = _sweep(wires, source, mesh, frequency_hz, ground, directions, probes)
     study = _choose(runs, float(stability), directions, limit)
     if not study.met:

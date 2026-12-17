@@ -39,7 +39,9 @@ class MeshClientTests(unittest.TestCase):
         self.assertAlmostEqual(limit.fraction, abs(a - b) / max(a, b))
 
     def test_retry_stops_after_first_complete_passing_comparison(self):
-        args = dict(mesh=self.seed, frequency_hz=HZ, stability=0.05, directions=LOOKS)
+        args = dict(
+            mesh=self.seed, frequency_hz=HZ, stability=0.05, directions=LOOKS, growth="increment"
+        )
         with self.assertWarns(StabilityWarning):
             short = optimize_mesh(*self.layout, max_solves=4, **args)
         self.assertEqual(short.stop, "max_solves")
@@ -71,6 +73,25 @@ class MeshClientTests(unittest.TestCase):
         self.assertIsNone(study.selected.worst)
         self.assertIs(study.mesh, self.seed)
         self.assertEqual(len(study.trials), 1)
+
+    def test_doubling_respects_the_total_size_and_initial_drive_parts(self):
+        seed = mesh_for(*self.layout, max_length_m=0.04, drive_parts=2)
+        budget = 8 * len(seed.segments) - 1
+        with self.assertWarns(StabilityWarning):
+            study = optimize_mesh(
+                *self.layout, mesh=seed, frequency_hz=HZ, stability=1e-9, max_segments=budget
+            )
+        self.assertEqual(study.stop, "max_segments")
+        self.assertEqual(
+            [(t.factor, t.parts) for t in study.trials],
+            [(1, 2), (2, 2), (1, 4), (2, 4), (4, 4), (2, 8), (4, 8)],
+        )
+        self.assertTrue(all(t.segments <= budget for t in study.trials))
+        self.assertEqual(study.mesh.drive_parts, study.selected.candidate.parts)
+        with self.assertRaisesRegex(ValueError, "growth"):
+            optimize_mesh(
+                *self.layout, mesh=seed, frequency_hz=HZ, stability=0.01, growth="unknown"
+            )
 
     def test_seed_must_fit_budget(self):
         with self.assertRaisesRegex(ValueError, "max_segments"):
