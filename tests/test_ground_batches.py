@@ -1,5 +1,6 @@
 """Finite-ground reflection must preserve independent PyTorch batch axes."""
 
+import itertools
 import unittest
 
 import torch
@@ -96,3 +97,54 @@ EN
         p = _plan("GN 2 0 0 0 8 .12")
         with self.assertRaisesRegex(ValueError, "fixed frequency"):
             p.geometry(frequency_hz=FREQUENCIES)
+
+    def test_shared_parameter_gradients_sum_over_independent_design_axes(self):
+        # Include noncontiguous tensors and equal-size axes. Using a separate
+        # weight for every output makes swapping two axes detectable.
+        p = _plan(SOIL)
+        rng = torch.Generator().manual_seed(39278)
+
+        def values(*shape):
+            return torch.rand(*shape, generator=rng, dtype=torch.float64)
+
+        starts = (p.starts[..., None] + 0.005 * values(1, 3, 3)).movedim(-1, 0)
+        ends = (p.ends[..., None] + 0.01 * values(1, 3, 3)).movedim(-1, 0)
+        radii = p.radius * (0.8 + 0.3 * values(3, 1))
+        mhz = p.starts.new_tensor([260.1, 302.5])
+        loads = (values(p.n, 2) + 1j * values(p.n, 2)).T
+        drives = p.voltage * (values(2, 1) + 1j * values(2, 1))
+        theta = values(2, 3, 4).transpose(0, 1)
+        phi = values(4, 2).T
+        inputs = (starts, ends, radii, mhz, loads, drives, theta, phi)
+        for x in inputs:
+            x.requires_grad_()
+
+        def response(begin, end, radius, f, load, drive, t, q, tile=None):
+            g = p.geometry(starts=begin, ends=end, radii=radius, frequency_hz=f * 1e6)
+            abc = p.solve(g, voltage=drive, loads=load, tile=tile)[-1]
+            et, ep = p.field(g, abc, t, q)
+            return torch.cat((et, ep, abc[0] + abc[2]), dim=-1)
+
+        batch = response(
+            starts[:, None],
+            ends[:, None],
+            radii[:, None],
+            mhz,
+            loads[:, None, None, None],
+            drives[:, None, None],
+            theta,
+            phi,
+            tile=3,
+        )
+        self.assertEqual(batch.shape, (2, 2, 3, 2, 8 + p.n))
+        weight = values(*batch.shape) + 1j * values(*batch.shape)
+        actual = torch.autograd.grad((weight * batch).real.sum(), inputs)
+        separate = []
+        for i, j, k, m in itertools.product(range(2), range(2), range(3), range(2)):
+            one = response(
+                starts[k], ends[k], radii[k], mhz[m], loads[i], drives[j], theta[k, m], phi[m]
+            )
+            torch.testing.assert_close(batch[i, j, k, m], one)
+            separate.append((weight[i, j, k, m] * one).real.sum())
+        expected = torch.autograd.grad(sum(separate), inputs)
+        torch.testing.assert_close(actual, expected, rtol=5e-9, atol=1e-10)
