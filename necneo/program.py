@@ -5,10 +5,11 @@ the decoded fields. Resolve every job before assembling the first matrix.
 A later observation can refer to a previous solution without another solve.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import IntEnum
 import math
 import re
+from typing import TYPE_CHECKING
 
 from .coupling import Segment
 from .kernels.incident import PlaneWave
@@ -17,6 +18,9 @@ from .surfaces import build_surfaces
 from .transforms import transform_wires
 from .model import Model, Wire
 from .networks import Network
+
+if TYPE_CHECKING:
+    from .ngf import SavedGreen
 
 
 class DeckError(ValueError):
@@ -85,6 +89,16 @@ class Grid:
 
 
 @dataclass(frozen=True)
+class GreenSource:
+    """A WG producer identified by its source line, or an imported file."""
+
+    model: Model
+    line: int
+    comments: tuple[str, ...]
+    external: "SavedGreen | None" = field(default=None, repr=False, compare=False)
+
+
+@dataclass(frozen=True)
 class Execution:
     job: int
     ordinal: int
@@ -107,6 +121,11 @@ class Execution:
     impedance_reference: float | None = None
     receiving_segment: int | None = None
     group_size: int = 1
+    green: GreenSource | None = None
+
+    @property
+    def writes_green(self):
+        return self.trigger.code == "WG"
 
     @property
     def tags(self):
@@ -133,8 +152,8 @@ class Program:
     completed_triggers: tuple
 
 
-GEOMETRY = frozenset(("GW", "GE", "GS", "SM", "SP", "SC", "GX", "GM", "GR"))
-SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL CP PT PQ XQ NE NH RP NX EN".split())
+GEOMETRY = frozenset(("GF", "GW", "GE", "GS", "SM", "SP", "SC", "GX", "GM", "GR"))
+SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL CP PT PQ XQ NE NH RP WG NX EN".split())
 CONTROL = SUPPORTED - GEOMETRY - {"CM", "CE"}
 DIALECTS = ("free", "fixed-bz")
 INT = re.compile(r"[+-]?[0-9]+\.?")
@@ -409,9 +428,12 @@ class _Stage(IntEnum):
 
 
 class _Job:
-    def __init__(self, job, dialect="free"):
+    def __init__(self, job, dialect="free", available=None):
         self.job = job
         self.dialect = dialect
+        self.available = available
+        self.green = None
+        self.comments = []
         self.saved_wires = 0
         self.wire_symmetry = self.cell_segments = 0
         self.has_surfaces = False
@@ -445,11 +467,25 @@ class _Job:
         key, i, f = c.code, c.ints, c.reals
         if self.phase == "comments":
             _require(c, key in ("CM", "CE"), "expected CM or CE", DeckError)
+            self.comments[4:] = []
+            self.comments.append(c.raw[2:80 if self.dialect == "fixed-bz" else 78].rstrip())
             if key == "CE":
                 self.phase = "geometry"
             return
         if self.phase == "geometry":
             _require(c, key in GEOMETRY, "expected geometry and GE", DeckError)
+            if key == "GF":
+                _require(c, not self.geometry, "GF must be the first geometry card", DeckError)
+                _require(c, i[0] in (0, 1) and not any(i[1:] + f), "unsupported GF fields")
+                _require(c, self.available, "GF needs a preceding WG or a supplied file", DeckError)
+                self.green = self.available
+                saved = self.green.model
+                self.wires.extend(saved.wires)
+                self.saved_wires = len(saved.wires)
+                self.freqs = (saved.f,)
+                self.ground, self.soil = saved.ground, saved.soil
+                self.geometry.append(c)
+                return
             if key != "GE":
                 self.geometry.append(c)
             if key in ("GX", "GM", "GR"):
@@ -502,6 +538,11 @@ class _Job:
             self.surface = build_surfaces(
                 self.geometry, self.wires, wire_symmetry=self.wire_symmetry
             )
+            if self.green:
+                saved = self.green.model
+                _require(c, not saved.patches, "saved patch geometry cannot yet be extended")
+                self.wire_symmetry = self.cell_segments = 0
+                self.surface = replace(self.surface, symmetry=0, cell_patches=len(self.surface.patches))
             _require(c, not (self.ge and self.surface.symmetry), "grounded patch symmetry")
             _require(c, self.wires or self.surface.patches, "empty geometry", DeckError)
             self.tags = tuple(w.tag for w in self.wires for _ in range(w.n))
@@ -509,6 +550,11 @@ class _Job:
             self.phase = "control"
             return
         _require(c, key in CONTROL, "expected a control card", DeckError)
+        if self.green and key in ("FR", "GN", "WG"):
+            raise DeckError(c, f"{key} is not permitted after GF")
+        if key == "WG":
+            yield self._save(c)
+            return
         if key in ("NX", "EN"):
             _require(c, not any(i + f), "non-empty terminator")
             # Pending observations can be discarded at termination. The
@@ -637,7 +683,10 @@ class _Job:
                 _require(c, not f[2], "unused LD 4 parameter")
             if kind == 5:
                 _require(c, f[0] > 0 and not any(f[1:]), "unsupported conductivity")
-            count = len(_selection(self.tags, tag))
+            start = self.green.model.n if self.green else 0
+            count = len(_selection(self.tags[start:] if tag else self.tags, tag))
+            if not tag and first:
+                _require(c, first > start, "cannot change a load on a saved segment", DeckError)
             last = last or first
             _require(
                 c,
@@ -682,6 +731,38 @@ class _Job:
                         low + (high - low) / w.n > tolerance,
                         "interior segment endpoint within ground tolerance",
                     )
+
+    def _model(self, freq, sources):
+        if self.ground in (0, 2) and self.soil[1] < 0:
+            # MAIN converts an imaginary permittivity once at matrix setup.
+            self.soil = (self.soil[0], -self.soil[1] / (NEC2.soil_loss * NEC2.wavelength(freq)))
+        self.finite_ground_setup |= self.ground in (0, 2)
+        return Model(
+            tuple(self.wires), sources, freq, self.ground, self.active_loads, self.ek, self.soil,
+            self.surface.patches, self.surface.connections,
+            self.wire_symmetry or self.surface.symmetry, self.surface.cell_patches, self.cell_segments,
+        )
+
+    def _save(self, c):
+        """WG prepares the structure without requiring a right-hand side."""
+        _require(c, not any(c.ints + c.reals), "unsupported WG fields")
+        _require(c, len(self.freqs) == 1, "WG requires one frequency")
+        self._check_ground(c)
+        _require(c, not (self.surface.connections and self.ek), "EK at a patch contact")
+        setup = self.stage <= _Stage.MATRIX
+        if setup:
+            self.active_loads = tuple(self.loads)
+        model = self._model(self.freqs[0], ())
+        self.available = GreenSource(model, c.line, tuple(self.comments))
+        self.ordinal += 1
+        event = Execution(
+            self.job, self.ordinal, c, 1, model, self.kh, self.stage == _Stage.FREQUENCY,
+            setup, False, (), (), (), (), green=self.available,
+        )
+        self.group = "WG"
+        if setup:
+            self.stage = _Stage.SOURCES
+        return event
 
     def _commit(self, c):
         # IFLOW selects card grouping independently of the restart stage.
@@ -826,28 +907,7 @@ class _Job:
                     self.active_loads = tuple(self.loads)
                 self.active_networks = tuple(self.networks)
                 self.active_source_kind = self.source_kind
-                self.finite_ground_setup |= self.ground in (0, 2)
-                if self.ground in (0, 2) and self.soil[1] < 0:
-                    # MAIN converts a negative imaginary permittivity once at
-                    # the first matrix setup and retains the conductivity.
-                    self.soil = (
-                        self.soil[0],
-                        -self.soil[1] / (NEC2.soil_loss * NEC2.wavelength(freq)),
-                    )
-                self.solved = Model(
-                    tuple(self.wires),
-                    tuple(self.drives),
-                    freq,
-                    self.ground,
-                    self.active_loads,
-                    self.ek,
-                    self.soil,
-                    self.surface.patches,
-                    self.surface.connections,
-                    self.wire_symmetry or self.surface.symmetry,
-                    self.surface.cell_patches,
-                    self.cell_segments,
-                )
+                self.solved = self._model(freq, tuple(self.drives))
             if not solve and not requests:
                 continue
             # One solve per incidence. A changed wave changes only the
@@ -878,6 +938,7 @@ class _Job:
                     impedance_reference=self.impedance_reference if sweep else None,
                     receiving_segment=self.receiving_segment,
                     group_size=len(waves) * len(self.freqs),
+                    green=self.green,
                 )
         # A completed sweep leaves the last solution active for later fields.
         if not sweep or self.impedance_reference is not None:
@@ -885,14 +946,20 @@ class _Job:
         self.freqs = self.freqs[-1:]
 
 
-def parse_program(data: bytes | str, *, dialect: str = "free") -> Program:
+def parse_program(data: bytes | str, *, dialect: str = "free", green: "SavedGreen | None" = None) -> Program:
     """Return a complete sequence or raise with source location before solving."""
     if dialect not in DIALECTS:
         raise ValueError("Choose 'free' or 'fixed-bz' explicitly")
     if not isinstance(data, (bytes, str)):
         raise TypeError("deck must be bytes or str")
     source = data.encode("utf-8") if isinstance(data, str) else data
-    job = _Job(1, dialect)
+    available = None
+    if green is not None:
+        from .ngf import SavedGreen
+        if not isinstance(green, SavedGreen) or green.dialect != dialect:
+            raise ValueError("expected a saved Green's function matching the input dialect")
+        available = GreenSource(green.model, 0, green.comments, green)
+    job = _Job(1, dialect, available)
     cards, events, near_replacements, completed_triggers = [], [], [], []
     if b"\r" in source.replace(b"\r\n", b""):
         raise DeckError(Card(1, "??", ""), "expected LF or CRLF records")
@@ -909,7 +976,7 @@ def parse_program(data: bytes | str, *, dialect: str = "free") -> Program:
             near_replacements.extend(job.near_replacements)
             completed_triggers.extend(job.completed_triggers)
         if c.code == "NX":
-            job = _Job(job.job + 1, dialect)
+            job = _Job(job.job + 1, dialect, job.available)
     if job.phase != "closed":
         raise DeckError(Card(len(cards) + 1, "EOF", ""), "missing EN")
     return Program(
