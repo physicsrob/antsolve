@@ -38,27 +38,61 @@ def verify_contents(path):
 def check(path):
     root = Path(__file__).resolve().parents[1]
     count, description = verify_contents(path)
-    # Only run the trusted checkout example after checking it against the wheel.
-    (example,) = re.findall(r"```python\n(.*?)\n```", description, re.DOTALL)
+    # Only run the trusted checkout examples after checking them against the wheel.
+    deck_example, design_example = re.findall(r"```python\n(.*?)\n```", description, re.DOTALL)
     # A pure Python wheel can also be imported directly as a zip. The
     # subprocess sees installed numerical dependencies and the wheel only.
     code = """
 import sys
+from pathlib import Path
+from types import ModuleType
+
 class BlockResearchImports:
     def find_spec(self, fullname, path=None, target=None):
-        if fullname.split('.')[0] in ('experiments','compatibility','PyNEC'):
+        blocked = ("experiments", "compatibility", "PyNEC", "research", "tests", "scipy")
+        if fullname.partition(".")[0] in blocked:
             raise ImportError(fullname)
 sys.meta_path.insert(0, BlockResearchImports())
 sys.path.insert(0, sys.argv[1])
 import necneo
-if not necneo.__file__.startswith(sys.argv[1]):
+if not Path(necneo.__file__).is_relative_to(sys.argv[1]):
     raise ImportError(necneo.__file__)
-"""
-    code += example + """
-if abs(impedance-(84.8163+48.0086j))>0.0001:
+
+def example(source):
+    # Each block has to work when copied on its own.
+    module = ModuleType("example")
+    exec(source, vars(module))
+    return module
+
+deck = example(sys.argv[3])
+if abs(deck.impedance-(84.8163+48.0086j))>0.0001:
     raise ValueError("incorrect dipole in standalone guide")
+design = example(sys.argv[4])
+import torch
+from necneo.design.diagnostics import power_balance
+
+# The first frequency and both elevations are in the deck's theta scan.
+torch.testing.assert_close(design.z[0], torch.tensor(deck.impedance, dtype=torch.complex128))
+fields = torch.stack((design.rE_theta, design.rE_phi), dim=-1)
+scan, = deck.result.observations
+torch.testing.assert_close(fields[0], torch.tensor(scan.values[[90, 60]]))
+spot = design.solve(*design.dipole(0.50), mesh=design.mesh, frequency_hz=310e6)
+torch.testing.assert_close(design.z[1], spot.impedance_ohm)
+components = spot.far_field(azimuth_deg=0, elevation_deg=[0, 30])
+torch.testing.assert_close(fields[1], torch.stack(components, dim=-1))
+
+def resistance(length):
+    s = design.solve(*design.dipole(length), mesh=design.mesh, frequency_hz=299_792_458)
+    return s.impedance_ohm.real
+
+length, h = design.length.item(), 1e-5
+difference = (resistance(length + h) - resistance(length - h)) / (2 * h)
+torch.testing.assert_close(design.slope, difference, rtol=1e-6, atol=1e-6)
+balance = power_balance(design.solution)
+torch.testing.assert_close(balance.accepted_w[0].item(), deck.result.solution.accepted)
+torch.testing.assert_close(balance.far_w, balance.accepted_w, rtol=1e-3, atol=0)
+
 from necneo.__main__ import main
-from pathlib import Path
 public = Path(sys.argv[2])
 program = necneo.parse_program((public.parents[2]/"benchmarks/models/half.nec").read_bytes())
 plan = necneo.wire_plan(program)
@@ -79,6 +113,9 @@ if len(plot.artifacts["PLTDAT.NEC"].splitlines()) != 362:
 boom = necneo.simulate((public/"funet-tonna.nec").read_bytes())
 if len(boom.results[0].solution.currents)!=361 or abs(boom.results[0].impedances[0]-(11.7143-16.3378j))>0.0001:
     raise ValueError("incorrect boom junctions")
+for name, module in tuple(sys.modules.items()):
+    if name.startswith("necneo.") and not Path(module.__file__).is_relative_to(sys.argv[1]):
+        raise ImportError(module.__file__)
 raise SystemExit(main(['-']))
 """
     decks = [
@@ -103,6 +140,8 @@ raise SystemExit(main(['-']))
                 code,
                 str(path.resolve()),
                 str(root / "compatibility/models/free"),
+                deck_example,
+                design_example,
             ],
             input=stream,
             cwd=directory,
@@ -113,6 +152,7 @@ raise SystemExit(main(['-']))
             raise ValueError(completed.stderr.decode())
         result = completed.stdout.decode("ascii")
         for expected in (
+            "Z = 84.8163+48.0086j ohm, dR/dL = 535.38 ohm/m",
             "8.48163E+01 4.80086E+01",
             "SOMMERFELD SOLUTION",
             "4.97710E+01-1.55037E+01",
@@ -132,7 +172,8 @@ raise SystemExit(main(['-']))
         if list(Path(directory).iterdir()):
             raise ValueError("unexpected files during a self-contained solve")
     print(
-        f"Verified {count} Python files, the package example and {len(decks)+3} antenna decks from {path}"
+        f"Verified {count} Python files, both package examples and {len(decks)+3} "
+        f"antenna decks from {path}"
     )
 
 
