@@ -14,7 +14,7 @@ from pathlib import Path
 from ..contracts.audit import paired, rows
 from ..contracts.probes import PROFILES, deck, programs
 from ..grammar import PROFILES as READERS, trials
-from .. import lifetimes
+from .. import lifetimes, limits, ngf
 from ..paper_tables import FIELDS
 from ..sequences import probes
 
@@ -119,6 +119,8 @@ def catalog(root=ROOT):
     load("stage", "intermediates/stages.tsv", "name", "intermediate", trial="original")
     load("cutoff", "intermediates/cutoff.tsv", "name", "intermediate", trial="original")
     load("move", "changes/results.tsv", "case", "historical", "program", ("nec", "nec2dx-bz"))
+    load("surface", "surfaces/comparisons.tsv", "name", "historical")
+    load("sweep", "surfaces/sweeps.tsv", "name", "historical", "mhz")
     load(
         "wire",
         "historical/results.csv",
@@ -146,7 +148,7 @@ def catalog(root=ROOT):
             data = expected.pop((profile, key), None)
             if data is None or hashlib.sha256(data).hexdigest() != r["input_sha256"]:
                 raise ValueError(f"input mismatch for {prefix}/{key} {profile}")
-            add(f"{prefix}/{key}", scope, path, n, profile)
+            add(f"{prefix}/{key}", scope(r) if callable(scope) else scope, path, n, profile)
         if expected:
             raise ValueError(f"missing {prefix} input {next(iter(expected))}")
 
@@ -168,6 +170,20 @@ def catalog(root=ROOT):
         "lifetimes/reference.jsonl",
         {(p, k): lifetimes.deck(k) for k in lifetimes.CASES for p in ("nec", "nec2dx-bz")},
         "historical",
+        "program",
+    )
+    generated(
+        "ngf",
+        "ngf/results.tsv",
+        {(p, k): ngf.deck(k) for k in ngf.CASES for p in ("nec", "nec2dx-bz")},
+        "historical",
+        "program",
+    )
+    generated(
+        "limit",
+        "limits/results.tsv",
+        {(p, k): limits.input_bytes(p, c) for p in limits.PROFILES for k, c in limits.cases(p)},
+        lambda r: "guard" if r["outcome"] == "guarded" else "native",
         "program",
     )
 
@@ -193,7 +209,7 @@ def catalog(root=ROOT):
         raise ValueError("missing sequence traces")
 
     # Resolve local test methods without importing Torch or loading native extensions.
-    for suite in ("program", "compatibility", "boundaries", "listing"):
+    for suite in ("program", "compatibility", "boundaries", "listing", "limits"):
         path = root / "tests" / f"test_{suite}.py"
         for cls in ast.parse(path.read_bytes()).body:
             if isinstance(cls, ast.ClassDef):

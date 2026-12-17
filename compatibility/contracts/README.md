@@ -81,6 +81,7 @@ The historical sources are G. J. Burke and A. J. Poggio, *Numerical Electromagne
 | M | MA line numbers in [Part II, MAIN](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=24) |
 | A | DA line numbers in [Part II, DATAGN](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=95) |
 | MO | MO line numbers in [Part II, MOVE](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=247) |
+| RD | RD line numbers in [Part II, RDPAT](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=303) |
 | NT | NT line numbers in [Part II, NETWK](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=262) |
 | H | Page of the [1996 Word/Mac revision](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt3.pdf#page=20), SHA-256 `bd2d988654054a0b08b14b233cf8a159cc75043b9aaebd008a52e093a7b28caf`. The [web GH notes](https://nec2.org/part_3/cards/gh.html) also describe this unofficial card. |
 | D, X | Lines in `nec2d.f` and `dx/nec2dx.f` respectively, under the host-adapted sources of the [recorded Fortran build](../fortran/build.json) |
@@ -92,7 +93,11 @@ Guide and listing conflicts need explicit disposition. The guide sets ten source
 
 Two details constrain the historical executable. [MO57](../changes/README.md) increments even a zero tag while the guide preserves it on copies. The same EX ordinal can then select a different wire. [NETWK](../lifetimes/README.md) stores ten voltages for distinct driven network terminals before it checks the combined 30-terminal limit. Apply that smaller limit before a run of the reconstruction, independently of the source count in MAIN. Network declarations alone also fail to identify the active circuit in some XQ sequences.
 
-**Avoid historical normalized impedance sweeps over 40 frequencies in these native builds.** [MA53](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=24) allocates 200 values. [MA614–621](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=33) writes four values starting at index `5*i-4`, guarded for a maximum of 40 rows. [MA768–780](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=36) allows 50 printed rows. Its row 41 would read index 201. All three ports retain this conflict. This is a source finding. No out-of-bounds trial was attempted. Plain sweeps with EX normalization off have a different path.
+The [table boundary study](../limits/README.md) resolves a second guide discrepancy. RDPAT retains 1,200 normalized gains in the reconstruction where the guide describes 600. It excludes later samples from the peak search even when they print in the ordinary table. The normalized report recalculates angles, so an angle label can change by 0.01° between tables. Receiving-current truncation prints a warning.
+
+[Saved-geometry controls](../ngf/README.md) distinguish the combined segmentation report from the symmetry of the factored structure. All 15 extensions of a saved wire model agree with full-geometry controls. Changing only the file behind a GF request can change the driven segment and the impedance.
+
+**Avoid historical normalized impedance sweeps over 40 frequencies in these native builds.** [MA53](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=24) allocates 200 values. [MA614–621](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=33) writes four values starting at index `5*i-4`, guarded for a maximum of 40 rows. [MA768–780](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=36) allows 50 printed rows. Its row 41 would read index 201. All three ports retain this conflict. This is a source finding. The [fixture driver](../fortran/driver.py) rejects this case before launching Fortran for the audited RP and XQ paths. All four profiles finish the plain 41-frequency control with EX normalization off.
 
 ## Acceptance criteria
 

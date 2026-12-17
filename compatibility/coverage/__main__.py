@@ -61,7 +61,7 @@ def main(argv=None):
             if args.missing in ROLES and row["witnesses"][args.missing]:
                 continue
             subset.append(row)
-        if subset:
+        if subset or args.missing:
             groups[group] = summarize(subset)
             chosen.extend(subset)
     if not chosen and args.show and not args.missing and not args.case:

@@ -19,8 +19,8 @@ class CoverageTests(unittest.TestCase):
     def test_distinct_contract_rows_and_links(self):
         self.assertEqual(len(self.by_id), 176)
         for baseline, expected in (
-            (True, (142, 133, 63, 124, 58, 53, 69, 305)),
-            (False, (34, 26, 16, 23, 10, 5, 20, 69)),
+            (True, (142, 136, 68, 128, 63, 53, 71, 334)),
+            (False, (34, 28, 19, 25, 13, 5, 20, 78)),
         ):
             items = [r for r in self.items if (r["requirement"]["target"] == "1981") == baseline]
             keys = {k for r in items for refs in r["witnesses"].values() for k in refs}
@@ -35,7 +35,7 @@ class CoverageTests(unittest.TestCase):
             )
             self.assertEqual(actual, expected)
         keys = {k for r in self.items for refs in r["witnesses"].values() for k in refs}
-        self.assertEqual(len(keys), 340)
+        self.assertEqual(len(keys), 370)
         self.assertEqual(
             {k for k in keys if k.startswith("probe/")},
             {"probe/" + name for name, _, _ in index.programs()},
@@ -58,6 +58,10 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(self.evidence["token/blank_real"]["scope"], "parser")
         self.assertEqual(self.evidence["public/guide01-04"]["scope"], "declined")
         self.assertEqual(self.evidence["wire/core/reflector_free"]["scope"], "guard")
+        self.assertEqual(self.evidence["limit/sweep41_1"]["scope"], "guard")
+        self.assertEqual(self.evidence["limit/sweep41_0"]["scope"], "native")
+        self.assertEqual(self.evidence["ngf/single_gs"]["scope"], "historical")
+        self.assertEqual(self.evidence["test/limits/sun4_storage_argument"]["scope"], "unit")
         self.assertEqual(self.evidence["mutation/changed_gain"]["scope"], "comparator")
         self.assertEqual(self.by_id["network.group"]["scopes"], ["historical"])
         self.assertEqual(self.by_id["geometry.move_tags"]["scopes"], ["historical", "native"])
@@ -92,6 +96,11 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(set(get("units/guide10")), {"20", "21"})
         self.assertEqual(len(get("mutation/changed_gain")), 6)
         self.assertEqual(get("paper/pattern")["total_dB"]["different"], "9")
+        self.assertEqual(get("surface/udel-patch01")["result"]["NE_rows"], "81")
+        self.assertEqual(get("sweep/udel-patch10")["300"]["sweep_core_vs_dx"], "447")
+        self.assertEqual(get("ngf/mirror_gr")["nec"]["cell"], "42")
+        self.assertEqual(get("limit/two_cuts")["nec"]["factor"], "-9.15")
+        self.assertEqual({r["outcome"] for r in get("limit/sweep41_1").values()}, {"guarded"})
         self.assertEqual(get("stage/half")["result"]["trial"], "original")
         self.assertEqual(get("cutoff/funet-yagi")["result"]["outer"], "6512")
         half = get("study/core/half")["result"]
@@ -136,6 +145,8 @@ class CoverageTests(unittest.TestCase):
         for filename, find, change in (
             ("probes.tsv", {"case": "dipole"}, {"input_sha256": "0" * 64}),
             ("reference.jsonl", {"case": "wave"}, {"input_sha256": "0" * 64}),
+            ("ngf/results.tsv", {"case": "single_gs"}, {"input_sha256": "0" * 64}),
+            ("limits/results.tsv", {"case": "sweep41_1"}, {"input_sha256": "0" * 64}),
             ("changes/results.tsv", {"case": "copy", "program": "nec"}, {"program": "missing"}),
             (
                 "study/comparison.csv",
@@ -172,11 +183,11 @@ class CoverageTests(unittest.TestCase):
         with redirect_stdout(out):
             main(["--target", "1981", "--missing", "links", "--json"])
         gaps = json.loads(out.getvalue())
-        self.assertEqual(
-            gaps["counts"]["1981"]["no_links"], ["limits.tables", "limits.stride", "file.transform"]
-        )
+        self.assertEqual(gaps["counts"]["1981"]["no_links"], [])
+        self.assertEqual(gaps["counts"]["1981"]["requirements"], 0)
         self.assertEqual(gaps["evidence"], {})
-        self.assertTrue(all(row["open_check"] for row in gaps["rows"]))
+        self.assertEqual(gaps["rows"], [])
+        self.assertTrue(all(row["open_check"] for row in self.items))
         out = io.StringIO()
         with redirect_stdout(out):
             main(["--show", "network.group", "--json"])

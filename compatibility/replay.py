@@ -89,9 +89,20 @@ def replay(args):
         "--check",
     )
     pair = ("--printed", printed, "--control", control)
-    run("historical.replay", *pair, "--build", build, "--output", output / "historical", "--check")
-    for suite in ("changes", "lifetimes"):
+    for suite in ("historical", "surfaces"):
+        run(suite + ".replay", *pair, "--build", build, "--output", output / suite, "--check")
+    for suite in ("changes", "lifetimes", "ngf"):
         run(suite + ".replay", *pair, "--output", output / suite, "--check")
+    run(
+        "limits.replay",
+        "--printed",
+        printed,
+        "--build",
+        build,
+        "--output",
+        output / "limits",
+        "--check",
+    )
     run("intermediates.replay", "--build", build, "--output", output / "intermediates", "--check")
     run(
         "grammar.replay",
@@ -150,6 +161,7 @@ def replay(args):
     )
     run("contracts.audit", "--live", "--paired", output)
     run("contracts.audit", "--live", "--probes")
+    run("coverage")
     audit(output)
     expected = sorted(ARCHIVE.glob("*/*.csv"))
     for file in expected:
