@@ -121,8 +121,19 @@ def _sample(wires, source, mesh, hz, ground, directions, factor, segments):
         return record(error=str(error) or type(error).__name__), None
 
 
-def _sweep(wires, source, mesh, hz, ground, directions, steps):
-    """Yield the seed once, then three distinct challengers per step."""
+def _probes(steps, *, double=False):
+    """Change the ordinary counts, the drive count, then both together."""
+    k = 1
+    for _ in range(steps):
+        finer = 2 * k if double else k + 1
+        yield finer, k
+        yield k, finer
+        yield finer, finer
+        k = finer
+
+
+def _sweep(wires, source, mesh, hz, ground, directions, probes):
+    """Solve the seed once, then each specified pair of multipliers in order."""
     counts = mesh.counts
     ordinary = sum(map(sum, counts.values()))
     seed = _sample(wires, source, mesh, hz, ground, directions, 1, ordinary + mesh.drive_parts)
@@ -133,12 +144,11 @@ def _sweep(wires, source, mesh, hz, ground, directions, steps):
         wires, source, hz = result.wires, result.source, result.frequency_hz
     else:
         wires = {name: wires[name] for name in counts}
-    for k in range(1, steps + 1):
-        for m, p in ((k + 1, k), (k, k + 1), (k + 1, k + 1)):
-            sizes = {name: tuple(m * n for n in legs) for name, legs in counts.items()}
-            parts = p * mesh.drive_parts
-            cuts = mesh_for(wires, source, counts=sizes, drive_parts=parts)
-            yield _sample(wires, source, cuts, hz, ground, directions, m, m * ordinary + parts)
+    for m, p in probes:
+        sizes = {name: tuple(m * n for n in legs) for name, legs in counts.items()}
+        parts = p * mesh.drive_parts
+        cuts = mesh_for(wires, source, counts=sizes, drive_parts=parts)
+        yield _sample(wires, source, cuts, hz, ground, directions, m, m * ordinary + parts)
 
 
 def _check(candidate, probes, directions):
@@ -241,7 +251,8 @@ def optimize_mesh(
     by_calls = (int(max_solves) - 1) // 3
     by_size = int(max_segments) // size - 1
     limit = "max_solves" if by_calls <= by_size else "max_segments"
-    runs = _sweep(wires, source, mesh, frequency_hz, ground, directions, min(by_calls, by_size))
+    probes = _probes(min(by_calls, by_size))
+    runs = _sweep(wires, source, mesh, frequency_hz, ground, directions, probes)
     study = _choose(runs, float(stability), directions, limit)
     if not study.met:
         observed = study.selected.worst

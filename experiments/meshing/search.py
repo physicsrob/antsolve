@@ -8,7 +8,7 @@ from pathlib import Path
 
 from experiments.design.problems import PROBLEMS
 from experiments.design.rebuild import training
-from .selection import _choose, _sweep
+from .selection import _choose, _probes, _sweep
 
 
 def cases():
@@ -42,34 +42,43 @@ def _limiting(name, change):
     }
 
 
+def observations(key, direction, runs):
+    for t, _ in runs:
+        # A failed solve must invalidate the archive, never drop a row.
+        if t.error:
+            raise ArithmeticError(f"{key} {t}")
+        for row in t.samples:
+            yield dict(
+                **key,
+                factor=t.factor,
+                parts=t.parts,
+                segments=t.segments,
+                hz=row.hz,
+                azimuth=direction[0],
+                elevation=direction[1],
+                resistance_ohm=row.impedance_ohm.real,
+                reactance_ohm=row.impedance_ohm.imag,
+                accepted_w=row.accepted_w,
+                gain=row.gain[0],
+            )
+
+
 def record(path):
     samples, decisions = [], []
     for case, label, x in cases():
         key = dict(family=case.name, geometry=label)
         direction = case.direction or (0.0, 0.0)
         runs = list(
-            _sweep(*case.layout(*x), case.mesh(), case.frequency_hz, case.ground, (direction,), 4)
+            _sweep(
+                *case.layout(*x),
+                case.mesh(),
+                case.frequency_hz,
+                case.ground,
+                (direction,),
+                _probes(4),
+            )
         )
-        for t, _ in runs:
-            # A failed solve must invalidate the archive, never drop a row.
-            if t.error:
-                raise ArithmeticError(f"{key} {t}")
-            for row in t.samples:
-                samples.append(
-                    dict(
-                        **key,
-                        factor=t.factor,
-                        parts=t.parts,
-                        segments=t.segments,
-                        hz=row.hz,
-                        azimuth=direction[0],
-                        elevation=direction[1],
-                        resistance_ohm=row.impedance_ohm.real,
-                        reactance_ohm=row.impedance_ohm.imag,
-                        accepted_w=row.accepted_w,
-                        gain=row.gain[0],
-                    )
-                )
+        samples.extend(observations(key, direction, runs))
 
         for target, request, rule in product(
             (0.01, 0.05), ("joint", "impedance"), ("together", "separate")
