@@ -58,6 +58,7 @@ class Model:
     ge: int | None = None  # explicit plane interpolation at GE, independent of GN
 
     screen: RadialScreen | None = None
+    suppressed_patches: tuple[int, ...] = ()  # one-based GF patch IDs with zero current
 
     @property
     def cell_n(self) -> int:

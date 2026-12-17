@@ -38,10 +38,11 @@ class Partition:
     old: tuple[int, ...]
     added: tuple[int, ...]
     replaced: tuple[int, ...]
+    suppressed: tuple[int, ...] = ()
 
     @property
     def size(self):
-        return len(self.added) + len(self.replaced)
+        return len(self.added) + len(self.replaced) + len(self.suppressed)
 
     @classmethod
     def from_plan(cls, plan, model, saved):
@@ -58,7 +59,11 @@ class Partition:
         changed.update(
             i - 1 for i, _, p in model.patch_connections if i <= count and p > len(saved.patches)
         )
-        return cls(old, added, tuple(sorted(changed)))
+        suppressed = tuple(
+            model.n + 2 * (patch - 1) + component
+            for patch in model.suppressed_patches for component in (0, 1)
+        )
+        return cls(old, added, tuple(sorted(changed)), suppressed)
 
 
 @dataclass(frozen=True)
@@ -74,14 +79,20 @@ class Blocks:
         add, changed = indices.added, indices.replaced
         c = new_rows[:, list(indices.old)]
         d = new_rows[:, list(add + changed)]
-        if changed:
+        constrained = changed + indices.suppressed
+        if constrained:
             # The original copy of each replaced coefficient is constrained
             # to zero. The added tests have zero right hand side.
             positions = {idx: k for k, idx in enumerate(indices.old)}
-            cols = [positions[j] for j in changed]
+            cols = [positions[j] for j in constrained]
             c[:, cols] = 0
             selectors = c.new_zeros((len(cols), len(indices.old)))
             selectors[range(len(cols)), cols] = 1
+            if indices.suppressed:
+                # SUBPH retains the old patch ID. Two multipliers remove its
+                # original test equations, with no replacement at that ID.
+                old_rows = torch.cat((old_rows, selectors[len(changed):].T), dim=1)
+                d = torch.cat((d, d.new_zeros(len(add), len(indices.suppressed))), dim=1)
             c = torch.cat((c, selectors))
             d = torch.cat((d, d.new_zeros(len(cols), indices.size)))
         return cls(indices, old_rows, c, d)
@@ -132,9 +143,11 @@ class Extension:
         if rhs.ndim != 2 or rhs.shape[0] != len(old) + len(added):
             raise ValueError("wrong drive dimensions for extended operator")
         x = self.saved.solve(rhs[old])
-        drive = torch.cat((rhs[added], rhs.new_zeros(len(replaced), rhs.shape[1])))
+        drive = torch.cat((rhs[added], rhs.new_zeros(self.indices.size - len(added), rhs.shape[1])))
         y = torch.linalg.lu_solve(self.lu, self.pivots, drive - self.c @ x)
         result = torch.empty_like(rhs)
         result[old] = x - self.response @ y
-        result[added + replaced] = y
+        result[added + replaced] = y[:len(added) + len(replaced)]
+        if self.indices.suppressed:
+            result[list(self.indices.suppressed)] = 0
         return result

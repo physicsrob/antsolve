@@ -65,7 +65,7 @@ def segment_rows(model, ends=None):
         yield (*center, length, alpha, beta, wire.radius, ends[k, -1], k + 1, ends[k, 1], wire.tag)
 
 
-def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count=0, extension=()):
+def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count=0, saved_patches=0, extension=()):
     """Print wires as submitted, then physical midpoints after any scaling."""
     yield "\n\n\n\n" + " " * 33 + "- - - STRUCTURE SPECIFICATION - - -\n"
     yield " " * 37 + "COORDINATES MUST BE INPUT IN"
@@ -79,7 +79,7 @@ def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count
         if n >= saved_count and not wire.generated:
             declared.append(n + 1)
         n += wire.n
-    patch_lines = patch_records(cards, layout)
+    patch_lines = patch_records(cards, layout, saved_count=saved_patches)
     for card in cards:
         if card.code == "GF":
             continue
@@ -115,7 +115,7 @@ def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count
         else:
             yield f" STRUCTURE HAS{order.bit_length()-1:2d} PLANES OF SYMMETRY\n"
     if not n:
-        yield from patch_data(model.patches)
+        yield from patch_data(model.patches, model.suppressed_patches)
         yield from extension
         yield "\n\n\n\n\n"
         return
@@ -140,6 +140,6 @@ def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count
         if len(row) != 100:
             raise ValueError("segmentation row overflow")
         yield row
-    yield from patch_data(model.patches)
+    yield from patch_data(model.patches, model.suppressed_patches)
     yield from extension
     yield "\n\n\n\n\n"

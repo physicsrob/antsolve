@@ -452,6 +452,7 @@ class _Job:
                 self.green = self.available
                 saved = self.green.model
                 self.wires.extend(saved.wires)
+                self.has_surfaces = bool(saved.patches)
                 self.saved_wires = len(saved.wires)
                 self.freqs = (saved.f,)
                 self.ground, self.soil = saved.ground, saved.soil
@@ -511,13 +512,11 @@ class _Job:
             if self.saved_wires or (self.ge and abs(self.wire_symmetry) > 2):
                 self.wire_symmetry = self.cell_segments = 0
             self.surface = build_surfaces(
-                self.geometry, self.wires, wire_symmetry=self.wire_symmetry
+                self.geometry, self.wires, wire_symmetry=self.wire_symmetry,
+                saved=self.green.model if self.green else None,
             )
             if self.green:
-                saved = self.green.model
-                _require(c, not saved.patches, "saved patch geometry cannot yet be extended")
                 self.wire_symmetry = self.cell_segments = 0
-                self.surface = replace(self.surface, symmetry=0, cell_patches=len(self.surface.patches))
             _require(c, not (self.ge and self.surface.symmetry), "grounded patch symmetry")
             _require(c, self.wires or self.surface.patches, "empty geometry", DeckError)
             self.tags = tuple(w.tag for w in self.wires for _ in range(w.n))
@@ -707,6 +706,7 @@ class _Job:
             tuple(self.wires), sources, freq, self.ground, self.active_loads, self.ek, self.soil,
             self.surface.patches, self.surface.connections,
             self.wire_symmetry or self.surface.symmetry, self.surface.cell_patches, self.cell_segments, ge=self.ge,
+            suppressed_patches=self.surface.suppressed,
         )
 
     def _save(self, c):

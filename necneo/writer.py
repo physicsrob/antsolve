@@ -459,6 +459,7 @@ def records(program, results, layout, elapsed=0.0):
         if c.code == "GE":
             yield from geometry_records(initial.model, geometry, c.ints[0], layout,
                saved_count=saved.model.n if saved else 0,
+               saved_patches=len(saved.model.patches) if saved else 0,
                extension=ngf.extension(saved,jobs[job].added_unknowns,layout) if saved else ())
         if c.code in CONTROL:
             count += 1
