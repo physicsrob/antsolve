@@ -25,6 +25,7 @@ class Registration(unittest.TestCase):
             b"CE Synthetic gate fixture\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\nEX 0 1 4 0 1\nXQ\nEN\n"
         )
         cls.report = render(cls.deck, "free", "numpy", "nec2d").encode("ascii")
+        cls.fixed = render(cls.deck, "free", "numpy", "nec1981").encode("ascii")
         cls.record = {
             "input_sha256": digest(cls.deck),
             "serialization": "test only",
@@ -121,7 +122,11 @@ class Registration(unittest.TestCase):
         self.assertEqual(status["profile"]["free"]["passed"], 1)
         self.assertEqual(status["profile"]["fixed"]["passed"], 0)
         self.assertEqual(status["feature"]["voltage"]["passed"], 0)
-        self.write_pair(self.pair.parent / "fixed")
+        fixed = self.pair.parent / "fixed"
+        self.write_pair(fixed)
+        self.assertEqual(self.score()["summary"]["passed"], 0)
+        for side in ("candidate","reference"):
+            (fixed/side/"listing.out").write_bytes(self.fixed)
         self.assertEqual(self.score()["summary"]["passed"], 1)
         listing = self.pair / "candidate" / "listing.out"
         listing.write_bytes(self.report.replace(b"POWER BUDGET", b"POWER BADGET"))
@@ -152,6 +157,14 @@ class Registration(unittest.TestCase):
         (folder / "result.dat").write_bytes(b"ok")
         (folder / "extra").write_bytes(b"")
         self.assertFalse(self.score()["summary"]["meets_99_percent"])
+
+    def test_unregistered_side_files_and_second_attempts_cannot_pass(self):
+        for item in ("candidate/fort.21", "reference/other.out", "attempt2"):
+            path=self.pair/item
+            path.write_bytes(b"")
+            self.assertEqual(self.score()["summary"]["passed"],0)
+            path.unlink()
+        self.assertEqual(self.score()["summary"]["passed"],1)
 
     def test_unregistered_results_or_wrong_build_are_rejected(self):
         self.run["builds"]["candidate"] = digest(b"new")

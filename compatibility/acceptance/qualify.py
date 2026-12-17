@@ -102,22 +102,37 @@ def register(data):
     return doc
 
 
-def _capture(folder, expected):
+def _capture(folder, expected, profile):
     """Read a completed run. Missing records are failures, even on both sides."""
+    members = {"input.nec", "listing.out", "status", "stderr", "effects"}
+    if any(p.name not in members or p.is_symlink() for p in folder.iterdir()):
+        raise ValueError("unexpected capture member")
     if _digest((folder / "input.nec").read_bytes()) != expected["input_sha256"]:
         raise ValueError("input differs from registration")
     if (folder / "status").read_text("ascii").strip() != "0" or (folder / "stderr").read_bytes():
         raise ValueError("unclean exit or diagnostics on stderr")
     effects = folder / "effects"
-    files = {p.name: _digest(p.read_bytes()) for p in effects.iterdir()} if effects.exists() else {}
+    files = {}
+    if effects.exists():
+        for path in effects.iterdir():
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("unexpected external output type")
+            files[path.name] = _digest(path.read_bytes())
     listing = (folder / "listing.out").read_bytes()
+    border = b" " * 33 + b"*" * (36 if profile == "fixed" else 45)
+    if listing.splitlines()[4:5] != [border]:
+        raise ValueError("wrong native report profile")
     return listing, files
 
 
 def _decision(directory, expected):
     try:
-        ref, reference_files = _capture(directory / "reference", expected)
-        got, candidate_files = _capture(directory / "candidate", expected)
+        if directory.is_symlink() or any(
+            p.is_symlink() or p.name not in ("reference", "candidate") for p in directory.iterdir()
+        ):
+            raise ValueError("unexpected entry in paired capture")
+        ref, reference_files = _capture(directory / "reference", expected, directory.name)
+        got, candidate_files = _capture(directory / "candidate", expected, directory.name)
         result = compare(ref.decode("ascii"), got.decode("ascii"))
         effects = (
             set(reference_files) == set(expected["effects"]) and reference_files == candidate_files
@@ -176,9 +191,12 @@ def score(data, digest, archive):
     records = []
     allowed = {(m["id"], p) for m in doc["models"] for p in PROFILES if "excluded" not in m[p]}
     root = archive / "captures"
+    registered = {model for model, _ in allowed}
+    if root.is_symlink():
+        raise ValueError("unexpected capture link")
     if root.exists():
         for folder in root.iterdir():
-            if folder.name not in {model for model, _ in allowed} or not folder.is_dir():
+            if folder.is_symlink() or folder.name not in registered or not folder.is_dir():
                 raise ValueError("unregistered model in capture")
             for pair in folder.iterdir():
                 if (folder.name, pair.name) not in allowed:

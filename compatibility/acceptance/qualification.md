@@ -105,3 +105,10 @@ registration or run. Retain the capture, software versions, build attestations
 and environment separately. The scorer cannot prove which executable produced
 a file, that a capture was complete, or that related designs were kept out of
 development. It does not release the software.
+
+Collect only one attempt per registered pair. The scorer rejects extra
+entries under either side or the paired directory and checks the distinct
+native report border for each profile. This catches accidental mixing of
+fixed and free captures. The archive is a normalized extract from the
+review team's run, so attribution still depends on retaining trustworthy
+build and execution records.
