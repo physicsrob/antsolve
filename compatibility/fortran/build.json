@@ -1,0 +1,299 @@
+{
+  "archive_base": "https://www.nic.funet.fi/pub/ham/antenna/NEC/",
+  "archives": {
+    "nec2_src.tar.Z": "4ebf127a4493f65403cb0c23bb55dd5d224346e35eb774d6ee900e41f74a5213",
+    "nec2dx_src.zip": "8663b1f3abd1200f259bd635dfcef5d27f16a47c9e628eb9daff6ac975d71b38",
+    "nec81.tar.Z": "537790f2e280eff3b9c395a764b2271da84727f204f7c059192fd2f9e6dcb423",
+    "somnec.tar.Z": "8ef70ba83cf0404ba42fae76b7f0641f89b94fe7a16b68bdec09f12990e1c71d"
+  },
+  "compiler": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+  "compiler_sha256": "73b5f3dd221a402a0b599d7d9492bad8f9d5f128da3e65b33c806dbd6a8128ac",
+  "executables": {
+    "nec2d": {
+      "flags": [
+        "-std=legacy",
+        "-O0",
+        "-fno-align-commons",
+        "-fno-automatic",
+        "-ffp-contract=off",
+        "-ffixed-line-length-72",
+        "-fdefault-real-8",
+        "-fdefault-double-8",
+        "-B/usr/lib/gcc/x86_64-linux-gnu/13/",
+        "-B/usr/libexec/gcc/x86_64-linux-gnu/13/"
+      ],
+      "include": "NEC2DPAR.INC",
+      "log_sha256": "62e215e0b79b471d8af3a0f336b21362a7e3089f0b908f0ac630e20e3b179eba",
+      "sha256": "a4e8fb42eb9614176e64ba76b353061216351874b05eccebffe1fba817ce0a20",
+      "sources": [
+        "nec2d.f"
+      ]
+    },
+    "nec2dx": {
+      "flags": [
+        "-std=legacy",
+        "-O0",
+        "-fno-align-commons",
+        "-fno-automatic",
+        "-ffp-contract=off",
+        "-ffixed-line-length-72",
+        "-fdefault-real-8",
+        "-fdefault-double-8",
+        "-B/usr/lib/gcc/x86_64-linux-gnu/13/",
+        "-B/usr/libexec/gcc/x86_64-linux-gnu/13/"
+      ],
+      "include": "dx/NEC2DPAR.INC",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "bc9e396ebc0b6c1d75ca3073d14700f12ab178bfe0ab27b95d9a571442ed79c4",
+      "sources": [
+        "dx/nec2dx.f"
+      ]
+    },
+    "nec81": {
+      "flags": [
+        "-std=legacy",
+        "-O0",
+        "-fno-align-commons",
+        "-fno-automatic",
+        "-ffp-contract=off",
+        "-ffixed-line-length-72",
+        "-fdec-char-conversions",
+        "-B/usr/lib/gcc/x86_64-linux-gnu/13/",
+        "-B/usr/libexec/gcc/x86_64-linux-gnu/13/"
+      ],
+      "log_sha256": "9b08c41512797d1b11709e3116de7b83a8c988d0df12713fa768ab6d66069714",
+      "sha256": "98e4942e5e98fd5d292d600d08d66525291bf1c8e9a61d5f9b2948fec3a381e5",
+      "sources": [
+        "cmset.f",
+        "datagn.f",
+        "datagn2.f",
+        "eksc.f",
+        "etmns.f",
+        "factr.f",
+        "factrs.f",
+        "fbngf.f",
+        "hintg.f",
+        "intrp.f",
+        "main2.f",
+        "mainsa.f",
+        "netwk.f",
+        "nfpat.f",
+        "rdpat.f"
+      ]
+    },
+    "nec81_30": {
+      "flags": [
+        "-std=legacy",
+        "-O0",
+        "-fno-align-commons",
+        "-fno-automatic",
+        "-ffp-contract=off",
+        "-ffixed-line-length-72",
+        "-fdec-char-conversions",
+        "-B/usr/lib/gcc/x86_64-linux-gnu/13/",
+        "-B/usr/libexec/gcc/x86_64-linux-gnu/13/"
+      ],
+      "log_sha256": "9b08c41512797d1b11709e3116de7b83a8c988d0df12713fa768ab6d66069714",
+      "overrides": {
+        "mainsa.f": "35c3d52beabaa2e6ef41a8826eb163060494258f908b106deba62665416b25d7",
+        "netwk.f": "5e6fb879fb7cfb67982ba9d1059c0c44b6db14daf267b4f75ad07af74b9fc525"
+      },
+      "sha256": "3414eb23ef4627a8cb30a221adbbffae008f1ce390c1fd95d2c13e6b060d575d",
+      "sources": [
+        "cmset.f",
+        "datagn.f",
+        "datagn2.f",
+        "eksc.f",
+        "etmns.f",
+        "factr.f",
+        "factrs.f",
+        "fbngf.f",
+        "hintg.f",
+        "intrp.f",
+        "main2.f",
+        "mainsa.f",
+        "netwk.f",
+        "nfpat.f",
+        "rdpat.f"
+      ]
+    },
+    "somnec": {
+      "flags": [
+        "-std=legacy",
+        "-O0",
+        "-fno-align-commons",
+        "-fno-automatic",
+        "-ffp-contract=off",
+        "-ffixed-line-length-72",
+        "-B/usr/lib/gcc/x86_64-linux-gnu/13/",
+        "-B/usr/libexec/gcc/x86_64-linux-gnu/13/"
+      ],
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "f595141863cc6b1cf80c5af8d743d0043b931947132cc095daf002ab20153101",
+      "sources": [
+        "somnec.for"
+      ]
+    },
+    "somnec2d": {
+      "flags": [
+        "-std=legacy",
+        "-O0",
+        "-fno-align-commons",
+        "-fno-automatic",
+        "-ffp-contract=off",
+        "-ffixed-line-length-72",
+        "-fdefault-real-8",
+        "-fdefault-double-8",
+        "-B/usr/lib/gcc/x86_64-linux-gnu/13/",
+        "-B/usr/libexec/gcc/x86_64-linux-gnu/13/"
+      ],
+      "log_sha256": "37976d339d66db7b9832f4faf60395be72031ce09c0f1b09cca7f4e27879df7d",
+      "sha256": "2068aa41126c3eeac75f78e9115450a276744c1c1376ac34d37d8e2a46b1c85c",
+      "sources": [
+        "somnec2d.for"
+      ]
+    }
+  },
+  "f951_sha256": "7088c9e18f064e556743b55e9aacde0a621ba2fa1ce1dddd4ef4048a9230a8bd",
+  "libgfortran.a_sha256": "83ea6bc1781c8d8b03d969352c0894f988e596c6a12dab3af64b21ed7541a674",
+  "libgfortran.so.5_sha256": "b924330a718cdb988190c60fc8b2a2924c3057f530739ed9d788f5b126810815",
+  "libquadmath.so_sha256": "87b70a3b62b30f6ab1cc02401c234678deade2f15a3136af801d19006bc217e9",
+  "package_urls": {
+    "gfortran-13-x86-64-linux-gnu": "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-13/gfortran-13-x86-64-linux-gnu_13.3.0-6ubuntu2~24.04.2_amd64.deb",
+    "libgfortran-13-dev": "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-13/libgfortran-13-dev_13.3.0-6ubuntu2~24.04.2_amd64.deb"
+  },
+  "packages": {
+    "gfortran-13-x86-64-linux-gnu": "4392b033760d81d36b3fe632ddaf024cebd261d0c9567e8aa9d3d573ae06db17",
+    "libgfortran-13-dev": "938547082a2f7f018ae31f0f7449efac2d32c5de7023119629b65fd783bf77a3"
+  },
+  "platform": "Linux",
+  "sources": {
+    "NEC2DPAR.INC": {
+      "archive": "nec2_src.tar.Z",
+      "build_sha256": "bca2686a6d4a528cd1846d4ad92b4bbfc412564b517309110c2832203abc0e69",
+      "member": "NEC2DPAR.INC",
+      "original_sha256": "bca2686a6d4a528cd1846d4ad92b4bbfc412564b517309110c2832203abc0e69"
+    },
+    "cmset.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "21c067c3999528779ff717b87f955c0b41cd00a215d4a3bf2c5ef0fa8c0037fc",
+      "member": "cmset.f",
+      "original_sha256": "3bd0a31bc742c3e6abcedc06ffe2a7ea4eafc3a58a323dbe1e60221eab73b373"
+    },
+    "datagn.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "c705881be6b54bd114519d675c6dd251823d4bcd0a06adebd1f2504ab48eef93",
+      "member": "datagn.f",
+      "original_sha256": "2c0f06a0b0d8749a39ccc88ed8676fa950a80a9025e5e609cd47d87c1c7afe6c"
+    },
+    "datagn2.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "83ae2b5c0e7337064c1088ab4ef9425e06b673649c9265f1020ca235e65df8fa",
+      "member": "datagn2.f",
+      "original_sha256": "0afe5e3ce7cf99815cd2c83d662d6c8d3722d7fb0ecae058183e7592e744006a"
+    },
+    "dx/NEC2DPAR.INC": {
+      "archive": "nec2dx_src.zip",
+      "build_sha256": "8474007051638cb5e514790f569d1586bea06b607e19d33fe39bc57a349595b8",
+      "member": "nec2dpar.inc",
+      "original_sha256": "144722f418b16f6fb0350c12c1734fb6cc36d3b2972d5b6d64af07af2b111329"
+    },
+    "dx/nec2dx.f": {
+      "archive": "nec2dx_src.zip",
+      "build_sha256": "e062f2fa60fc750756377d4d891a0b9fb5b3048f67a501b2d8673f959a9702c6",
+      "member": "nec2dx.f",
+      "original_sha256": "c344a7a9696f59265c1bfebb2b9c616d1e60a361a924d4ed7d14180acede0314"
+    },
+    "eksc.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "6d5bed4d5fd023b3659b6cce486aca58f124332ed9f32c9042903200d09908ce",
+      "member": "eksc.f",
+      "original_sha256": "6d5bed4d5fd023b3659b6cce486aca58f124332ed9f32c9042903200d09908ce"
+    },
+    "etmns.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "55be1435a6e23ca52b511ebce318639a3ba5e6b98066ab5a00eb58787a14fb8f",
+      "member": "etmns.f",
+      "original_sha256": "7587cc408867767bebab9aaa4f2cfa922995e5e62f7377a1828c1881f28a546f"
+    },
+    "factr.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "62c40c994b7ed92a19c2008b379ea2518295a3a64fd7a7dcdd37e95446eb9464",
+      "member": "factr.f",
+      "original_sha256": "2783e1a8f5c08cacfdac197287242bdf9517a6f232552886e257e14e68d14192"
+    },
+    "factrs.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "3690e6056d1ea6b321e48b7a826e5ca1abd6cd2c5c06f11de8d89e50d1df0eb2",
+      "member": "factrs.f",
+      "original_sha256": "1f05307e25b4a381932748a39a700dc42a3e18bb3b311868a043af0c8e5bee24"
+    },
+    "fbngf.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "cc356878a24fb650f5e177afe8e974f28b94ff3642363c36d730ad13d0893684",
+      "member": "fbngf.f",
+      "original_sha256": "3725b24724c42b6a96cbb6fbb4c1c76c381adb4e11681e34e13db0c2c98687a8"
+    },
+    "hintg.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "0772993cfe6a5d1e061b1850f78042163b1ba01fda321d22221cfddf39d29f80",
+      "member": "hintg.f",
+      "original_sha256": "fd5b9e4d1e940d64733f9ffe1ea95c78c5226cfabfe2b7f786eab39ad9df72b5"
+    },
+    "intrp.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "d02438dd6e6793628d7e2c7d21fd3db73cf7a412bd91e80d24ea9d8ead243b1b",
+      "member": "intrp.f",
+      "original_sha256": "d02438dd6e6793628d7e2c7d21fd3db73cf7a412bd91e80d24ea9d8ead243b1b"
+    },
+    "main2.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "0208c312c7c9e06d01cbc3ef633a65727d70b3517fe2e843792f03c808c82022",
+      "member": "main2.f",
+      "original_sha256": "f0bc1829aeebcc3c85556c3eda8f9320040630b67e50799c4d5d7ff3dda54cf4"
+    },
+    "mainsa.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "f8eba1671eaa40cb52e35498d2136d805b146b55a266cfc4f2ff12e42bb66cf5",
+      "member": "mainsa.f",
+      "original_sha256": "f8eba1671eaa40cb52e35498d2136d805b146b55a266cfc4f2ff12e42bb66cf5"
+    },
+    "nec2d.f": {
+      "archive": "nec2_src.tar.Z",
+      "build_sha256": "bddcb2a7eca2a6e747b2fff96819c43e057bd32db86a2d1aad43c9dceaec8377",
+      "member": "nec2d.f",
+      "original_sha256": "a8804bd17f2f99f57526f92cfcbc7168131eb031da90a58c752ac14743a70ab4"
+    },
+    "netwk.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "a9819aa64c5e758d09cc11c2c69a757f9e6f2cebfa2a42834fe12f1b27fe76e3",
+      "member": "netwk.f",
+      "original_sha256": "558bdde504607abc8e1789615ccee32885868944939aca6e6227d9e1f567bc07"
+    },
+    "nfpat.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "fb5a1c62f937421e798bb49f190ccf10ed2273297bab64ed45c564939d2c9322",
+      "member": "nfpat.f",
+      "original_sha256": "fb5a1c62f937421e798bb49f190ccf10ed2273297bab64ed45c564939d2c9322"
+    },
+    "rdpat.f": {
+      "archive": "nec81.tar.Z",
+      "build_sha256": "91ee1f502e523ef9ba81b8fa3d0e4d14040b02f2143f280a6c478ae34213cad3",
+      "member": "rdpat.f",
+      "original_sha256": "91ee1f502e523ef9ba81b8fa3d0e4d14040b02f2143f280a6c478ae34213cad3"
+    },
+    "somnec.for": {
+      "archive": "somnec.tar.Z",
+      "build_sha256": "84e9af0b8672dd2bd353bd4c680b21b0c4fe2701853dfe9d5db73ab4037600d3",
+      "member": "somnec.for",
+      "original_sha256": "696c19021dd55ecff850c500e23317fa427304741670aa7a5dc244c3c6b858cf"
+    },
+    "somnec2d.for": {
+      "archive": "nec2dx_src.zip",
+      "build_sha256": "40950daad6c540a97eae3ea34865137a3a615c3fd4e09d72a9d9837a3c4e8dad",
+      "member": "somnec2d.for",
+      "original_sha256": "fe961f9fa032baceaa8cd70fe8924cf9b309ed19e9c95ca268e4a21362cb9728"
+    }
+  },
+  "target": "x86_64-linux-gnu"
+}
