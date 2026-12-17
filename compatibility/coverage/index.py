@@ -55,19 +55,28 @@ def report_scope(row):
 
 def direct_scope(row):
     """Distinguish matched layouts from the narrower out-of-core comparison."""
+    if row["candidate"] != "completed":
+        if any(
+            row[key] != "-"
+            for key in ("printed_fields", "different_fields", "layout", "candidate_hash")
+        ):
+            raise ValueError("unpaired comparison claims results")
     if row["reference"] == "guarded" and row["candidate"] == "not_run":
         return "guard"
     if row["reference"] == "completed":
         if row["candidate"] == "Unsupported" and row["layout"] == "-":
             return "declined"
         if row["candidate"] == "completed":
-            if int(row["width_differences"]) or not (
-                0 <= int(row["different_fields"]) <= int(row["printed_fields"]) > 0
-            ):
+            total, different = int(row["printed_fields"]), int(row["different_fields"])
+            if int(row["width_differences"]) or total <= 0 or not 0 <= different <= total:
                 raise ValueError("invalid decoded counts")
-            if row["layout"] == "matched":
+            if row["layout"] == "matched" and row["storage"] == "memory" and row["timers"] == "0":
                 return "paired"
-            if row["layout"] == "missing_storage" and row["storage"] == "disk":
+            if (
+                row["layout"] == "missing_storage"
+                and row["storage"] == "disk"
+                and int(row["timers"]) > 0
+            ):
                 return "projected"
     raise ValueError(f"review changed 1981 comparison for {row['family']}/{row['name']}")
 

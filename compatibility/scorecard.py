@@ -8,9 +8,11 @@ import json
 from pathlib import Path
 
 from .cases import cases
+from .coverage.index import direct_scope, table as evidence_rows
 from .fortran.driver import DX, I3, PROFILES, Guarded, prepare
 from .models.corpus import table, records, fingerprint
 from .lineage.cards import fixed_records
+from .printed_candidate import trials
 
 ARCHIVE = Path(__file__).with_name("evidence")
 SUITES = ("study", "public", "columns", "transport")
@@ -197,11 +199,83 @@ def audit(root=ARCHIVE):
     return groups, readers
 
 
+def audit_fixed(path):
+    """Join the historical study to the exact fixed inputs, including exclusions."""
+    expected = {(t.case.family, t.case.name): t for t in trials()}
+    counts = Counter()
+    for _, row in evidence_rows(path):
+        key = row["family"], row["name"]
+        trial = expected.pop(key, None)
+        if trial is None:
+            raise ValueError(f"unexpected or duplicate fixed input {key}")
+        _check(row["input_sha256"], sha256(trial.case.data).hexdigest(), f"fixed bytes {key}")
+        _check(row["source"], trial.source, f"fixed source {key}")
+        scope = direct_scope(row)
+        _check(scope == "guard", bool(trial.guard), f"fixed guard {key}")
+        if trial.guard:
+            _check(row["note"], trial.guard, f"fixed exclusion {key}")
+            _check(row["reference_hash"], "-", f"guarded reference {key}")
+        elif trial.fingerprint:
+            _check(row["reference_hash"], trial.fingerprint, f"fixed reference {key}")
+        counts["inputs"] += 1
+        counts[row["reference"]] += 1
+        if scope == "declined":
+            counts["Unsupported"] += 1
+        elif scope in ("paired", "projected"):
+            counts["layout" if scope == "paired" else "projected"] += 1
+            counts["equal"] += int(int(row["different_fields"]) == 0)
+    if expected:
+        raise ValueError(f"missing fixed input {next(iter(expected))}")
+    return counts
+
+
+def primary(groups, root=ARCHIVE):
+    """Each profile counts one serialization per case. Do not pool profiles."""
+    result = {}
+    if root.resolve() == ARCHIVE.resolve():
+        result["1981 fixed"] = audit_fixed(ARCHIVE.parent / "printed_candidate/results.tsv")
+    elif (root / "printed-candidate").exists():
+        result["1981 fixed"] = audit_fixed(root / "printed-candidate/results.tsv")
+    result["NEC2DX free"] = groups["study", DX.solver, "-"] + groups["public", DX.solver, "dx"]
+    return result
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("directory", nargs="?", type=Path, default=ARCHIVE)
     args = ap.parse_args()
     groups, readers = audit(args.directory)
+    print("Primary trials (separate inputs for each profile)")
+    print(
+        "profile",
+        "inputs",
+        "native",
+        "guarded",
+        "declined",
+        "compared",
+        "layout",
+        "equal",
+        sep="\t",
+    )
+    profiles = primary(groups, args.directory)
+    if "1981 fixed" not in profiles:
+        print("1981 fixed results absent from this directory")
+    for label, c in profiles.items():
+        print(
+            label,
+            c["inputs"],
+            c["completed"],
+            c["guarded"],
+            c["Unsupported"],
+            c["layout"] + c["projected"],
+            c["layout"],
+            c["equal"],
+            sep="\t",
+        )
+    print(
+        "Compared includes tables checked after removing verified storage messages. Layout excludes those cases."
+    )
+    print("Other profiles and input variants, including the components of the NEC2DX free total")
     fields = ("inputs", "completed", "guarded", "known_failure", "Unsupported", "layout", "equal")
     print("suite profile variant", *fields, sep="\t")
     for key, counts in groups.items():

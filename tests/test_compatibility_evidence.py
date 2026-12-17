@@ -13,10 +13,43 @@ from compatibility.fortran.driver import DX, I3, Ground, prepare
 from compatibility.lineage.cards import fixed_records, printed
 from compatibility.models.corpus import fingerprint, records
 from compatibility.program import parse_program
-from compatibility.scorecard import ARCHIVE, audit, index
+from compatibility.scorecard import ARCHIVE, audit, audit_fixed, index, primary
 
 
 class FrozenComparisons(unittest.TestCase):
+    def test_primary_profiles_do_not_pool_or_substitute_archive(self):
+        groups, _ = audit()
+        profiles = primary(groups)
+        columns = ("inputs", "completed", "guarded", "Unsupported", "layout", "projected", "equal")
+        self.assertEqual(
+            {k: tuple(row[col] for col in columns) for k, row in profiles.items()},
+            {
+                "1981 fixed": (150, 141, 9, 35, 95, 11, 0),
+                "NEC2DX free": (150, 147, 3, 40, 107, 0, 0),
+            },
+        )
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.assertEqual(set(primary(groups, root)), {"NEC2DX free"})
+            copytree(ARCHIVE.parent / "printed_candidate", root / "printed-candidate")
+            self.assertEqual(primary(groups, root), profiles)
+
+    def test_fixed_status_cannot_hide_unpaired_or_partial_layout(self):
+        data = (ARCHIVE.parent / "printed_candidate/results.tsv").read_text("ascii")
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "results.tsv"
+            for changed in (
+                data.replace("missing_storage", "matched", 1),
+                data.replace("guarded\tnot_run", "completed\tUnsupported", 1),
+                data.replace("core\tbend\t", "core\tbend\t0", 1),
+                data + data.splitlines()[1] + "\n",
+                data.rsplit("\n", 2)[0] + "\n",
+            ):
+                self.assertNotEqual(changed, data)
+                path.write_text(changed, encoding="ascii")
+                with self.assertRaises(ValueError):
+                    audit_fixed(path)
+
     def test_optional_solver_dispatch_evidence(self):
         canonical = {}
         for suite in ("study", "public"):

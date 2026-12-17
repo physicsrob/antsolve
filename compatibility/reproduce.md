@@ -21,6 +21,8 @@ python3 -B -S -m compatibility.diagnostics --check --show 29
 make PY="$PY" SCI="$SCI" test-compat
 ```
 
+The [scorecard](scorecard.py) shows fixed-column and free-field counts separately. It counts an input as compared when numerical tables can be read on both sides. The layout column excludes storage omissions. The equal column requires agreement on all decoded fields. Pass a complete replay directory as the sole argument to audit that run. A directory with only the port studies leaves the fixed result unavailable.
+
 The compatibility tests check frozen evidence, solver and parser behavior, rendering, numerical differences and negative cases. They build the C++17/OpenMP extension for one comparison and use the separate science interpreter for analytical checks. Source verification in the model tests is optional. Use `NEC_MODEL_CACHE=/path/to/cache` to select a populated model cache. Set it to the empty string to skip the optional archive test. The original study tests are separate.
 
 ```sh
