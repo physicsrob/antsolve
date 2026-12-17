@@ -10,8 +10,14 @@ class DeckError(ValueError):
     """The line and card are retained for both invalid and unsupported cases."""
 
     def __init__(self, card, reason):
+        self.card, self.reason = card, reason
         self.line, self.code = card.line, card.code
         super().__init__(f"line {card.line} ({card.code}): {reason}")
+
+    def __reduce__(self):
+        # Exception.args contains the rendered message. A worker must send
+        # the actual constructor arguments to reconstruct either error type.
+        return type(self), (self.card, self.reason), self.__dict__
 
 
 class Unsupported(DeckError):
