@@ -40,7 +40,7 @@ def challenges(k):
     return dict(uniform=(k, k), shift=(k, k), ordinary=(k + 2, k), drive=(k, k + 2), finer=(6, 6))
 
 
-def replay(search):
+def replay(search, layouts=cases):
     """Rebuild all four candidates. The common (6,6) solve is shared within a layout."""
     reference = {
         (r["family"], r["geometry"], int(r["factor"]), float(r["hz"])): r
@@ -49,7 +49,7 @@ def replay(search):
     }
     rows = []
     largest = 0.0
-    for case, label, x in cases():
+    for case, label, x in layouts():
         hz = case.frequency_hz if isinstance(case.frequency_hz, tuple) else (case.frequency_hz,)
         cache = {}
         for k in range(1, 5):
@@ -131,14 +131,28 @@ def verify(choices, rows):
         )
 
 
-def run(path):
-    choices = frozen("choices")
-    rows = replay(frozen("search"))
-    write_rows(path / "replay.csv", rows)
-    write_rows(path / "verification.csv", list(verify(choices, rows)))
+def run(path, *, steps=False):
+    if steps:
+        # Post hoc comparison. Some of these cells are part of the doubling
+        # schedule, so this is not an independent test of that rule.
+        from .steps import layouts
+
+        choices = [dict(r, request="joint") for r in frozen("paths")]
+        rows = replay(frozen("steps"), layouts)
+        prefix = "steps_"
+    else:
+        choices = frozen("choices")
+        rows = replay(frozen("search"))
+        prefix = ""
+    write_rows(path / f"{prefix}replay.csv", rows)
+    write_rows(path / f"{prefix}verification.csv", list(verify(choices, rows)))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="existing empty output directory")
-    run(parser.parse_args().directory)
+    parser.add_argument(
+        "--steps", action="store_true", help="apply the first challenges to the second choices"
+    )
+    args = parser.parse_args()
+    run(args.directory, steps=args.steps)

@@ -21,14 +21,14 @@ def decision(row):
 
 
 class MeshVerificationTests(unittest.TestCase):
-    def replay(self):
+    def replay(self, prefix=""):
         search = {
             ((r["family"], r["geometry"]), int(r["factor"]), float(r["hz"])): values(r)
-            for r in rows(EVIDENCE / "search.csv")
+            for r in rows(EVIDENCE / ("steps.csv" if prefix else "search.csv"))
             if r["factor"] == r["parts"]
         }
         samples = {}
-        for r in rows(EVIDENCE / "replay.csv"):
+        for r in rows(EVIDENCE / f"{prefix}replay.csv"):
             layout = r["family"], r["geometry"]
             k, check, hz = int(r["candidate"]), r["challenge"], float(r["hz"])
             key = layout, k, check, hz
@@ -63,7 +63,11 @@ class MeshVerificationTests(unittest.TestCase):
         return samples
 
     def test_all_frozen_choices_and_transfers(self):
-        samples = self.replay()
+        self.check_choices("")
+        self.check_choices("steps_")
+
+    def check_choices(self, prefix):
+        samples = self.replay(prefix)
 
         def changes(layout, k, request):
             indices = (0, 1) if request == "joint" else (0,)
@@ -75,12 +79,16 @@ class MeshVerificationTests(unittest.TestCase):
                 for check in CHALLENGES
             }
 
-        choices = {decision(r): r for r in rows(EVIDENCE / "choices.csv")}
-        pending = set(
-            product(LAYOUTS, ("together", "separate"), ("impedance", "joint"), (0.01, 0.05))
-        )
+        if prefix:
+            choices = {decision(dict(r, request="joint")): r for r in rows(EVIDENCE / "paths.csv")}
+            pending = set(product(LAYOUTS, ("increment", "double"), ("joint",), (0.01, 0.05)))
+        else:
+            choices = {decision(r): r for r in rows(EVIDENCE / "choices.csv")}
+            pending = set(
+                product(LAYOUTS, ("together", "separate"), ("impedance", "joint"), (0.01, 0.05))
+            )
         self.assertEqual(set(choices), pending)
-        for r in rows(EVIDENCE / "verification.csv"):
+        for r in rows(EVIDENCE / f"{prefix}verification.csv"):
             key = decision(r)
             self.assertIn(key, pending)
             pending.remove(key)
@@ -89,8 +97,11 @@ class MeshVerificationTests(unittest.TestCase):
                 for field in ("factor", "met", "solves"):
                     self.assertEqual(r[field], choices[key][field])
                 k = int(r["factor"])
-                rounds = k if r["met"] == "1" else 4
-                self.assertEqual(int(r["solves"]), 1 + rounds * (3 if rule == "separate" else 1))
+                if not prefix:
+                    rounds = k if r["met"] == "1" else 4
+                    self.assertEqual(
+                        int(r["solves"]), 1 + rounds * (3 if rule == "separate" else 1)
+                    )
                 measured = changes(layout, k, request)
                 worst = max(measured.values())
                 for name, value in measured.items():
