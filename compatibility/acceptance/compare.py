@@ -7,7 +7,7 @@ import re
 import numpy as np
 
 from .. import reports
-from ..network_reports import read_report
+from ..surface_reports import formats_match as surface_formats_match, read_report
 
 
 @dataclass(frozen=True)
@@ -64,6 +64,8 @@ _DISK_TIME = re.compile(r" CP TIME TAKEN FOR FACTORIZATION = +\d\.\d{5}E[+-]\d\d
 
 
 def _formats_match(kind, line):
+    if kind in ("patch", "patch_current"):
+        return surface_formats_match(kind, line)
     if kind in _SCALARS:
         pattern, spec = _SCALARS[kind]
         match = pattern.fullmatch(line)
@@ -115,7 +117,14 @@ def _identity(kind, a, b):
     # Check the domain of the printed representation before reconstructing
     # phasors or masking weak components. A negative magnitude offset by half
     # a turn is the same phasor but not a valid NEC-2 magnitude column.
-    magnitudes = {"current": (8,), "charge": (8,), "NE": (3, 5, 7), "NH": (3, 5, 7), "RP": (8, 10)}
+    magnitudes = {
+        "patch_current": (4, 6),
+        "current": (8,),
+        "charge": (8,),
+        "NE": (3, 5, 7),
+        "NH": (3, 5, 7),
+        "RP": (8, 10),
+    }
     if kind in magnitudes and np.any(a[:, magnitudes[kind]] < 0):
         return "negative printed magnitude"
     if kind == "RP":
@@ -126,6 +135,8 @@ def _identity(kind, a, b):
             return "invalid axial ratio"
     columns = {
         "segment": [0, 8, 9, 10, 11],
+        "patch": [0],
+        "patch_current": [0],
         "feed": slice(4),
         "terminal": slice(2),
         "NT": slice(None),
@@ -141,6 +152,13 @@ def _identity(kind, a, b):
     }.get(kind)
     if columns is not None and not np.array_equal(a[:, columns], b[:, columns]):
         return "identity, declaration or observation differs"
+    if kind == "patch":
+        increments = np.array([1e-5] * 3 + [1e-4] * 3 + [1e-5] + [1e-4] * 6)
+        if np.any(abs(a[:, 1:] - b[:, 1:]) > increments + 1e-12):
+            return "patch centers, area or orientation differ"
+    if kind == "patch_current":
+        if np.any(abs(a[:, 1:4] - b[:, 1:4]) > 1e-3 + 1e-12):
+            return "patch wavelength coordinates differ"
     if kind == "segment":
         if np.any(abs(a[:, [1, 2, 3, 4, 7]] - b[:, [1, 2, 3, 4, 7]]) > 1e-5 + 1e-12):
             return "segment dimensions differ"
@@ -213,7 +231,7 @@ def _score_table(worst, table, a, b):
             floor = max(floor, 1e-6 * float(abs(y).max()))
         measure(label, abs(x - y), np.maximum(floor, rate * abs(y)))
 
-    if kind in ("segment", "NT", "TL"):
+    if kind in ("segment", "patch", "NT", "TL"):
         return  # All columns were checked by _identity.
     if kind in ("feed", "terminal"):
         fields = ((4, "current_A", 1e-9), (6, "impedance_ohm", 1e-3), (8, "admittance_S", 1e-9))
@@ -233,6 +251,13 @@ def _score_table(worst, table, a, b):
             floor,
             table_floor=True,
         )
+    elif kind == "patch_current":
+        for name, reader, indices, rate in (
+            ("patch_tangential_A_m", _phasor, (4, 6), 1.1e-4 + math.radians(0.01)),
+            ("patch_cartesian_A_m", _rect, (8, 10, 12), 0.01001),
+        ):
+            x, y = (np.column_stack([reader(z, i) for i in indices]) for z in (a, b))
+            relative(name, x, y, rate, 1e-12, table_floor=True)
     elif kind == "power":
         relative("budget_W", a[:4, 0], b[:4, 0], 2e-4, 1e-9, table_floor=True)
         measure("efficiency_points", abs(a[4, 0] - b[4, 0]), 0.02)
@@ -286,7 +311,7 @@ def compare(reference_text, candidate_text, *, reader=read_report):
     if any(
         isinstance(line, str) and line.strip() == "- - - SURFACE PATCH DATA - - -"
         for line in ref.layout
-    ):
+    ) and not {"patch", "patch_current"} <= {t.kind for t in ref.tables}:
         return Comparison(None, None, None, "surface data unverified")
     try:
         got = reader(candidate_text)

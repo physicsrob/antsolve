@@ -47,7 +47,7 @@ AFTER = {
 }
 
 
-def instrument(program, data):
+def instrument(program, data, *, after=AFTER):
     if (
         program not in PROGRAMS
         or sha(data) != json.loads(PIN.read_bytes())["executables"][program]["source_sha256"]
@@ -56,7 +56,7 @@ def instrument(program, data):
     result = []
     for n, record in enumerate(data.splitlines(keepends=True), 1):
         result.append(record)
-        for part in AFTER.get(n, ()):
+        for part in after.get(n, ()):
             added = ("     " if part.startswith("&") else "      ") + part
             if len(added) > 72:
                 raise ValueError(f"truncated Fortran at {n}")
@@ -64,7 +64,7 @@ def instrument(program, data):
     return b"".join(result)
 
 
-def compile_trace(printed, parent, output):
+def compile_trace(printed, parent, output, *, after=AFTER, programs=PROGRAMS):
     if (printed / "build.json").read_bytes() != PIN.read_bytes():
         raise ValueError("expected the pinned 1981 build")
     replay.verify_build(printed)
@@ -72,11 +72,11 @@ def compile_trace(printed, parent, output):
     compiler, extra = build.compiler_path(parent, None, False, None, None, False)
     if digest(compiler) != info["compiler_sha256"] or build.HOST_FLAGS + extra != info["flags"]:
         raise ValueError("unexpected compiler or flags")
-    manifest = dict(parent_sha256=digest(PIN), insertions_after=sorted(AFTER), executables={})
+    manifest = dict(parent_sha256=digest(PIN), insertions_after=sorted(after), executables={})
     output.mkdir(parents=True)
-    for name in PROGRAMS:
+    for name in programs:
         src = name + ".f"
-        (output / src).write_bytes(instrument(name, (printed / src).read_bytes()))
+        (output / src).write_bytes(instrument(name, (printed / src).read_bytes(), after=after))
         with (output / (name + ".log")).open("wb") as log:
             subprocess.run(
                 [compiler, *info["flags"], src, "-o", name],
