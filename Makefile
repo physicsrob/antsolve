@@ -1,5 +1,6 @@
 # Run from the repository root. PY and SCI can refer to the same Python.
-PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+WORKSPACE := $(if $(filter .worktrees,$(notdir $(abspath ..))),../..,.)
+PY ?= $(or $(wildcard .venv/bin/python),$(wildcard $(WORKSPACE)/.venv/bin/python),python3)
 SCI ?= $(if $(wildcard .venv-scipy/bin/python),.venv-scipy/bin/python,$(PY))
 export OPENBLAS_NUM_THREADS=1
 export OMP_NUM_THREADS=1
@@ -118,6 +119,12 @@ all: reference compare study physics text-io formats reuse performance compile s
 
 # Installable backend. The installed wheel needs only PyTorch and NumPy.
 # Tests also read the checkout's public inputs and historical expectations.
+.PHONY: check-compatibility
+COMPAT_CACHE ?= $(WORKSPACE)/.build
+COMPAT_JOBS ?= 4
+check-compatibility:
+	$(PY) -m compatibility.acceptance.check --cache "$(COMPAT_CACHE)" --jobs "$(COMPAT_JOBS)"
+
 .PHONY: test-backend measure-backend wheel
 BACKEND_STUDY ?= .build/recovered-run
 BACKEND_REPORTS ?= .build/backend-reports
