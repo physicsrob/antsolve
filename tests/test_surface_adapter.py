@@ -33,6 +33,12 @@ def geometry(text, fields=_free_fields):
         cards.append(c)
         if c.code == "GW":
             wires.append(Wire(*c.ints, c.reals[:3], c.reals[3:6], c.reals[6]))
+        if c.code == "GS":
+            s = c.reals[0]
+            wires = [
+                Wire(w.tag, w.n, tuple(s * x for x in w.a), tuple(s * x for x in w.b), s * w.radius)
+                for w in wires
+            ]
     return cards, build_surfaces(cards, wires)
 
 
