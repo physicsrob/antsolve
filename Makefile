@@ -192,3 +192,5 @@ measure-native:
 		> "$(BACKEND_REPORTS)/native/interop.tsv"; \
 		$(PY) -m tests.test_green_reference --study "$(BACKEND_STUDY)" --interop "$$work/captures" \
 		> "$(BACKEND_REPORTS)/native/green.tsv"
+	$(PY) -m tests.test_green_restart_reference --build "$(BACKEND_NATIVE)" --runs "$(BACKEND_STUDY)" \
+		> "$(BACKEND_REPORTS)/native/green-restart.tsv"
