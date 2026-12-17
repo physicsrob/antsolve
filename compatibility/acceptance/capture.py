@@ -21,7 +21,7 @@ from time import monotonic
 from importlib.metadata import version
 
 from ..fortran import driver
-from . import catalog, qualify, reserve
+from . import catalog, fresh, qualify, reserve
 from .reserve_cards import _spell
 
 # Candidate subprocess imports from the wheel archive in an otherwise empty cwd.
@@ -74,7 +74,13 @@ def _stage(folder, digest):
     audit = json.loads((folder / "audit.json").read_bytes(), object_pairs_hook=qualify._unique)
     ground = json.loads((folder / "ground.json").read_bytes(), object_pairs_hook=qualify._unique)
     plan = reserve.Plan(doc["models"], audit, ground, decks)
-    if plan.digest() not in {reserve.PLAN_SHA256, catalog.PLAN_SHA256, catalog.COMBINED_SHA256}:
+    supported = {
+        reserve.PLAN_SHA256,
+        catalog.PLAN_SHA256,
+        catalog.COMBINED_SHA256,
+        fresh.PLAN_SHA256,
+    }
+    if plan.digest() not in supported:
         raise ValueError("inputs do not belong to a reviewed selection")
     return doc, plan
 
