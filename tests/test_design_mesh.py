@@ -147,6 +147,19 @@ class DesignMeshTests(unittest.TestCase):
         self.assertEqual(mesh.counts["upper"], (3,))
         with self.assertRaises(FrozenInstanceError):
             mesh.routes[0].counts = (5,)
+        a, b, active = mesh.routes
+        for bad in (
+            (),
+            (a, b, a),
+            (a, a, b, active),
+            (active, a, b, active),
+            (a, b, replace(active, counts=(0,))),
+            (a, b, replace(active, counts=(1, 2), joints=(1, 2, 3))),
+            (a, b, replace(active, joints=[1, 2])),
+            (replace(a, counts=()), b, active),
+        ):
+            with self.subTest(routes=bad), self.assertRaises(ValueError):
+                replace(mesh, routes=bad)
         for kwargs in [
             {},
             dict(counts=counts, max_length_m=1.0),
@@ -161,6 +174,32 @@ class DesignMeshTests(unittest.TestCase):
         ]:
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 mesh_for(*dipole(), **kwargs)
+
+    def test_equal_cuts_on_translated_runs_and_nonintegral_lengths(self):
+        a, b = Point(0, 0, 0), Point(0.1, 0.2, 0)
+        wires = {
+            "a": wire(a, Point(0.3, 0, 0), radius=0.001),
+            "b": wire(b, Point(0.4, 0.2, 0), radius=0.001),
+            "c": wire(Point(0, 1, 0), Point(0.3000000001, 1, 0), radius=0.001),
+        }
+        mesh = mesh_for(wires, Voltage(a, b), max_length_m=0.1)
+        self.assertEqual(mesh.counts, {"a": (3,), "b": (3,), "c": (4,)})
+
+    def test_ground_requires_clearance_for_surfaces_and_drive(self):
+        z = 0.0002
+        a, b = Point(0, 0, z), Point(0.1, 0, z)
+        wires = {
+            "a": wire(Point(-1, 0, z), a, radius=0.0001),
+            "b": wire(b, Point(1, 0, z), radius=0.0001),
+        }
+        source = Voltage(a, b)
+        mesh = mesh_for(wires, source, max_length_m=0.1)
+        opts = dict(ground=Soil(13, 0.005), frequency_hz=100e6, mesh=mesh)
+        compile_mesh(wires, source, **opts)
+        with self.assertRaisesRegex(ValueError, "clear the ground"):
+            compile_mesh(wires, replace(source, radius=0.001), **opts)
+        with self.assertRaisesRegex(ValueError, "clear the ground"):
+            compile_mesh({k: replace(v, radius=0.001) for k, v in wires.items()}, source, **opts)
 
     def test_plane_frequency_and_kernel_node_guards(self):
         wires, source = dipole()

@@ -49,6 +49,8 @@ class PhysicalTests(unittest.TestCase):
                 validate(self.wires, replace(self.source, peak_v=bad))
         Soil(13, 0.005)
         Soil(2, 0)
+        with self.assertRaisesRegex(ValueError, "ground=None"):
+            Soil(1, 0)
         for args in (
             (0, 1),
             (13, -1),
@@ -106,6 +108,7 @@ class PhysicalTests(unittest.TestCase):
             "active span": across(1.5),
             "passive bridge": wire(self.c, self.b, radius=0.01),
             "partial retrace": wire(self.a, Point(0.5, 0, 0), radius=0.01),
+            "buried tip": wire(self.a, Point(0.25, 0.001, 0), radius=0.01),
             "parallel overlap": wire(Point(-1, 0, 0), Point(0.5, 0, 0), radius=0.01),
             "self crossing": wire(
                 Point(0, 1, 0), Point(1, 2, 0), Point(1, 1, 0), Point(0, 2, 0), radius=0.01

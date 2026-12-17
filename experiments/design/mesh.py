@@ -39,6 +39,29 @@ class Mesh:
 
     routes: tuple[Route, ...]
 
+    def __post_init__(self):
+        if not isinstance(self.routes, tuple) or len(self.routes) < 2:
+            raise ValueError("a mesh needs wires and one voltage span")
+        names = set()
+        for i, route in enumerate(self.routes):
+            if (
+                not isinstance(route, Route)
+                or not isinstance(route.joints, tuple)
+                or not isinstance(route.counts, tuple)
+                or not route.counts
+                or len(route.joints) != len(route.counts) + 1
+                or any(type(j) is not int or j < 0 for j in route.joints)
+            ):
+                raise ValueError("invalid joint or leg layout")
+            for count in route.counts:
+                _count(count)
+            if i == len(self.routes) - 1:
+                if route.wire is not None or len(route.counts) != 1:
+                    raise ValueError("expected a final voltage span")
+            elif not isinstance(route.wire, str) or not route.wire or route.wire in names:
+                raise ValueError("ordinary wires need unique names")
+            names.add(route.wire)
+
     @property
     def counts(self):
         return {r.wire: r.counts for r in self.routes[:-1]}
@@ -79,6 +102,17 @@ def _count(n):
     return int(n)
 
 
+def _cuts(distance, limit):
+    ratio = distance / limit
+    if not math.isfinite(ratio):
+        raise ValueError("unrepresentable number of wire segments")
+    # Translated copies of a run can straddle the same integer by an ulp.
+    nearest = round(ratio)
+    if nearest and abs(ratio - nearest) <= 4 * math.ulp(ratio):
+        return nearest
+    return max(1, math.ceil(ratio))
+
+
 def mesh_for(wires, source, *, max_length_m=None, counts=None, drive_parts=1):
     """Choose cuts once from an initial maximum length or exact counts per named leg.
 
@@ -95,9 +129,7 @@ def mesh_for(wires, source, *, max_length_m=None, counts=None, drive_parts=1):
             raise ValueError("max_length_m must be positive")
         xyz = [p.xyz().detach().tolist() for p in points]
         counts = {
-            name: tuple(
-                math.ceil(math.dist(xyz[a], xyz[b]) / limit) for a, b in pairwise(joints[name])
-            )
+            name: tuple(_cuts(math.dist(xyz[a], xyz[b]), limit) for a, b in pairwise(joints[name]))
             for name in wires
         }
     elif not isinstance(counts, Mapping) or counts.keys() != wires.keys():
@@ -148,6 +180,13 @@ def compile_mesh(wires, source, *, mesh, ground, frequency_hz):
     for route in mesh.routes:
         radius = drive_radius if route.wire is None else scalar(wires[route.wire].radius)
         for (a, b), n in zip(pairwise(route.joints), route.counts, strict=True):
+            if ground is not None:
+                # Vertical extent of a cylindrical cross section.
+                start, end = coords[a], coords[b]
+                horizontal = math.dist(start[:2], end[:2])
+                drop = radius.detach().item() * horizontal / math.dist(start, end)
+                if min(start[2], end[2]) <= drop:
+                    raise ValueError("wires and voltage span must clear the ground")
             spans.append(Wire(len(spans) + 1, n, coords[a], coords[b], radius.detach().item()))
             starts.append(xyz[a])
             ends.append(xyz[b])

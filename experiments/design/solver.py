@@ -17,17 +17,30 @@ def _real(value, name):
         if value.is_complex() or value.dtype == torch.bool or value.device.type != "cpu":
             raise ValueError(f"{name} must be real on CPU")
         out = value.to(dtype=torch.float64)
+    elif isinstance(value, (list, tuple)):
+        if not value:
+            raise ValueError(f"{name} must be nonempty")
+        try:
+            out = torch.stack([_real(v, name) for v in value])
+        except RuntimeError as exc:
+            raise ValueError(f"{name} needs a rectangular array") from exc
     else:
         array = np.asarray(value)
         if array.dtype.kind not in "fiu":
             raise ValueError(f"{name} must be real")
-        out = torch.tensor(array, dtype=torch.float64, device="cpu")
+        out = torch.tensor(array.copy(), dtype=torch.float64, device="cpu")
     if not out.numel() or not torch.isfinite(out).all():
         raise ValueError(f"{name} must contain finite values")
     return out
 
 
-@dataclass(frozen=True, eq=False, repr=False)
+def _finite(value, name):
+    if not torch.isfinite(value).all():
+        raise ArithmeticError(f"nonfinite {name}")
+    return value
+
+
+@dataclass(frozen=True, eq=False, repr=False, slots=True)
 class Solution:
     """A drive, mesh, geometry and current expansion from the same solve.
 
@@ -35,13 +48,23 @@ class Solution:
     broadcast angle shape, even when the counts of frequencies and angles match.
     """
 
-    mesh: Mesh
-    ground: Soil | None
-    voltage_v: complex
+    _mesh: Mesh
     _hz: torch.Tensor
     _plan: Plan
     _geometry: Geometry
     _abc: tuple[torch.Tensor, ...]
+
+    @property
+    def mesh(self):
+        return self._mesh
+
+    @property
+    def ground(self):
+        return None if self._plan.ground == -1 else Soil(*self._plan.m.soil)
+
+    @property
+    def voltage_v(self):
+        return complex(sum(v for _, _, v in self._plan.m.sources))
 
     @property
     def frequency_hz(self):
@@ -56,18 +79,22 @@ class Solution:
 
     @property
     def impedance_ohm(self):
-        return self.voltage_v / self.feed_current_a
+        return _finite(self.voltage_v / self.feed_current_a, "impedance")
 
     @property
     def accepted_power_w(self):
         """Signed, time-averaged port power for the actual drive."""
-        return 0.5 * (self.voltage_v * self.feed_current_a.conj()).real
+        watts = 0.5 * (self.voltage_v * self.feed_current_a.conj()).real
+        return _finite(watts, "accepted power")
 
     def far_field(self, *, azimuth_deg, elevation_deg):
         """Complex rE_theta, rE_phi in volts. Azimuth from +x toward +y."""
-        az, el = torch.broadcast_tensors(
-            _real(azimuth_deg, "azimuth_deg"), _real(elevation_deg, "elevation_deg")
-        )
+        try:
+            az, el = torch.broadcast_tensors(
+                _real(azimuth_deg, "azimuth_deg"), _real(elevation_deg, "elevation_deg")
+            )
+        except RuntimeError as exc:
+            raise ValueError("incompatible azimuth and elevation shapes") from exc
         lower = -90 if self.ground is None else 0
         if ((el < lower) | (el > 90)).any():
             raise ValueError(f"expected elevations in [{lower}, 90] degrees")
@@ -76,25 +103,27 @@ class Solution:
         phi = az.reshape(-1) * deg
         # Flatten directions only. Keep frequency as a separate batch dimension.
         block = max(1, min(512, 262144 // (self._hz.numel() * self._plan.n)))
-        et, ep = zip(
-            *(
-                self._plan.field(self._geometry, self._abc, t, p)
-                for t, p in zip(theta.split(block), phi.split(block), strict=True)
-            ),
-            strict=True,
-        )
+        et, ep = [], []
+        for t, p in zip(theta.split(block), phi.split(block), strict=True):
+            a, b = self._plan.field(self._geometry, self._abc, t, p)
+            et.append(a)
+            ep.append(b)
         shape = self._hz.shape + az.shape
-        return torch.cat(et, -1).reshape(shape), torch.cat(ep, -1).reshape(shape)
+        return (
+            _finite(torch.cat(et, -1).reshape(shape), "theta field"),
+            _finite(torch.cat(ep, -1).reshape(shape), "phi field"),
+        )
 
     def gain(self, *, azimuth_deg, elevation_deg):
         """Linear power gain, referred to positive total accepted power."""
         pin = self.accepted_power_w
-        if not torch.isfinite(pin).all() or (pin <= 0).any():
+        if (pin <= 0).any():
             raise ValueError("gain needs finite positive accepted power")
         et, ep = self.far_field(azimuth_deg=azimuth_deg, elevation_deg=elevation_deg)
         profile = self._plan.profile
         watts = (et.abs().square() + ep.abs().square()) / (2 * profile.eta)
-        return 2 * profile.two_pi * watts / pin.reshape(pin.shape + (1,) * (watts.ndim - pin.ndim))
+        gain = 2 * profile.two_pi * watts / pin.reshape(pin.shape + (1,) * (watts.ndim - pin.ndim))
+        return _finite(gain, "gain")
 
 
 def solve(wires, source, *, frequency_hz, ground=None, mesh=None, max_length_m=None):
@@ -116,4 +145,4 @@ def solve(wires, source, *, frequency_hz, ground=None, mesh=None, max_length_m=N
     abc = tuple(plan.solve(g)[-1])
     if not all(torch.isfinite(v).all() for v in abc):
         raise ArithmeticError("nonfinite wire currents")
-    return Solution(mesh, ground, complex(source.peak_v), hz, plan, g, abc)
+    return Solution(mesh, hz, plan, g, abc)

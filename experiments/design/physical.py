@@ -79,6 +79,8 @@ class Soil:
             raise ValueError(
                 "soil needs positive relative permittivity and nonnegative conductivity"
             )
+        if self.epsilon_r == 1 and self.conductivity_s_per_m == 0:
+            raise ValueError("use ground=None for free space")
 
 
 def _radius(value):
@@ -124,11 +126,14 @@ def _contacts(legs, xyz):
     for (name, a, b, r), (other, c, d, s) in combinations(legs, 2):
         joint = {a, b} & {c, d}
         if joint:
-            # A bend or tap is intentional. Doubling back along a leg is not.
+            # An acute joint can bury the whole shorter leg. Project its
+            # outer end onto the longer leg, allowing contact at the joint.
             p = next(iter(joint))
             u = xyz[b if a is p else a] - xyz[p]
             v = xyz[d if c is p else c] - xyz[p]
-            if u @ v > 0 and np.linalg.norm(np.cross(u, v)) <= 1e-14 * (u @ v):
+            if u @ v > 0 and np.linalg.norm(np.cross(u, v)) <= (r + s) * max(
+                np.linalg.norm(u), np.linalg.norm(v)
+            ):
                 raise ValueError(f"overlap between {name} and {other}")
             continue
         # Allow for the rounding of translated coordinates at tangency.
