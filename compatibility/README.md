@@ -76,6 +76,17 @@ The [frequency controls](frequency/README.md) hold the original candidate report
 
 This is a sensitivity experiment with 18 deliberately different inputs. It is separate from the earlier diagnostic on printed phase. It supports making constants and units explicit in the profile. Never adjust a user's frequency to make a comparison pass.
 
+### Does the optional PyTorch extension change the answers?
+
+An [independent replay of all 107 canonical pairs](dispatch.csv) compared the candidate against two other paths through the same study code. The [probe](dispatch.py) measured 97 calls to the optional CPU operator across 73 files and 136 matrix builds. The remaining 39 builds used ordinary Torch. Both alternatives preserved all printed impedances, segment currents and total gains across the 107 files.
+
+| Compared with ordinary Torch | Reports equal on all decoded fields | Different fields out of 3,071,276 | Worst relative complex far-field difference |
+| --- | ---: | ---: | ---: |
+| Torch with optional assembly operator | 90 | 3,105 | 4.84 × 10⁻¹⁴ |
+| NumPy | 70 | 5,566 | 9.73 × 10⁻¹⁴ |
+
+The remaining differences include individual field components, phases, polarization tilt and two second-gain entries per path. NumPy also changed two near-electric magnitudes. The relative norm includes every intended direction. Record the backend and dispatch policy in regression results even when the impedances agree. This test measures consistency across implementation paths. All comparisons to Fortran still use the original ordinary Torch listings.
+
 ## What the interpreter must preserve
 
 - [81 short control programs](sequences/README.md) distinguish operator setup, solve, frequency header and later output. NumPy and Torch each matched execution and layout on 79. An electric near field with EK and a magnetic near field over perfect ground are rejected. The candidate wavelength differed on 44 of 144 frequency headings. `FR RP` emits three patterns on a three-point sweep. `FR XQ RP` emits only the last. Repeating FR before RP requests all three again.
