@@ -130,13 +130,17 @@ def validate(report):
         if code in ("FR", "GN", "EX", "LD", "NT", "TL", "KH", "EK"):
             solved = None
         cylindrical = (job, serial) in requests
-        grids = 0
+        headers = grids = 0
         for table in groups[job, serial]:
             if table.kind == "frequency":
+                headers += 1
                 solved = None
             elif table.kind == "feed":
                 solved = table.frequency_mhz
             elif table.kind == "ground_wave":
+                # Even a zero-step FR sweep has a fresh solve for every grid.
+                if count > 1 and headers != grids + 1:
+                    raise ValueError("missing or repeated ground-wave frequency header")
                 if solved != table.frequency_mhz:
                     raise ValueError("ground wave without a matching feed solution")
                 if start is not None:
@@ -147,7 +151,7 @@ def validate(report):
                 grids += 1
             elif cylindrical and table.kind in ("RP", "range", "average"):
                 raise ValueError("ordinary radiation table under RP 1")
-        if cylindrical and grids != count:
+        if cylindrical and (grids != count or headers > count):
             raise ValueError("missing or extra ground-wave table")
         if code in ("RP", "XQ"):
             # Subsequent RP cards reuse the final frequency until another FR.
