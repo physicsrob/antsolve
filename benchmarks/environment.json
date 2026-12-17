@@ -1,0 +1,79 @@
+{
+  "measurement_date_local": "2026-12-16",
+  "os": "Ubuntu 24.04.3 LTS",
+  "architecture": "x86_64",
+  "cpu": "Intel Core Ultra 5 125H",
+  "cpu_logical_threads": 18,
+  "cpu_governor": "powersave",
+  "cpu_affinity": "not fixed",
+  "ram_kib": 32309164,
+  "gpu_tests": false,
+  "compiler": "g++ 13.3.0",
+  "record_runtime": {
+    "package": "libgfortran5",
+    "version": "14.2.0-4ubuntu2~24.04.2",
+    "module": "libgfortran.so.5",
+    "sha256": "b924330a718cdb988190c60fc8b2a2924c3057f530739ed9d788f5b126810815"
+  },
+  "reference": {
+    "package": "PyNEC",
+    "version": "2.4.1",
+    "module": "_PyNEC.abi3.so",
+    "sha256": "87ee3895a4cc0c86165d0d9ee6d8363bbb0e4e7b44f5ddb4ac3dd5fb42db5496",
+    "distribution_metadata_license": "GPL-3.0-only",
+    "different_live_engines": 1
+  },
+  "interpreters": {
+    "PY": {
+      "python": "CPython 3.12.3",
+      "numpy": "2.5.5",
+      "numpy_openblas": "0.3.34.237.2",
+      "torch": "2.13.0+cpu",
+      "torch_mkl": "2024.2",
+      "setuptools": "84.2.1",
+      "packaging": "26.4"
+    },
+    "SCI": {
+      "python": "CPython 3.13.12",
+      "numpy": "2.5.0",
+      "numpy_openblas": "0.3.33.112.0",
+      "scipy": "1.18.0",
+      "scipy_openblas": "0.3.31.dev",
+      "packaging": "26.4"
+    }
+  },
+  "runtime": {
+    "OPENBLAS_NUM_THREADS": 1,
+    "OMP_NUM_THREADS": 1,
+    "MKL_NUM_THREADS": 1,
+    "TORCHINDUCTOR_COMPILE_THREADS": 2,
+    "PYTHONHASHSEED": 0,
+    "torch_timings_intraop_threads": [1, 4],
+    "explicit_openmp_fill_workers": [
+      1,
+      4
+    ],
+    "native_options": [
+      "-Wall",
+      "-std=c++17",
+      "-O3",
+      "-march=native",
+      "-fno-math-errno",
+      "-fopenmp",
+      "-shared",
+      "-fPIC"
+    ],
+    "probe_options": [
+      "-Wall",
+      "-std=c++17",
+      "-O2",
+      "-shared",
+      "-fPIC",
+      "-ldl"
+    ]
+  },
+  "random_seeds": {
+    "challenge": 20261216,
+    "dimensions": 688
+  }
+}

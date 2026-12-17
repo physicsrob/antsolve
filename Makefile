@@ -1,0 +1,92 @@
+# Run from the repository root. PY and SCI can refer to the same Python.
+PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+SCI ?= $(if $(wildcard .venv-scipy/bin/python),.venv-scipy/bin/python,$(PY))
+export OPENBLAS_NUM_THREADS=1
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export PYTHONDONTWRITEBYTECODE=1
+export TORCHINDUCTOR_CACHE_DIR=$(CURDIR)/.build/inductor
+export TORCHINDUCTOR_COMPILE_THREADS=2
+export PYTHONHASHSEED=0
+.NOTPARALLEL:
+.PHONY: test test-core test-probe formats test-formats sweep torch-study test-torch text-io plain capture compare study physics reference reuse performance compile all report pack
+test-core:
+	$(PY) -m unittest tests.test_core tests.test_listing tests.test_screen tests.test_networks
+test: test-core test-torch .build/fused.so
+	$(PY) -m unittest tests.test_tensor tests.test_results
+	$(SCI) -m unittest tests.test_updates tests.test_extensions
+test-torch: .build/fused.so
+	$(PY) -m unittest tests.test_torch_op
+torch-study: .build/probe.so .build/fused.so
+	$(PY) -m experiments.tensor.torch_study
+	$(PY) -m experiments.incremental.torch_ports
+test-probe: .build/probe.so .build/text_io.so
+	$(SCI) -m unittest tests.test_probe
+	$(PY) -m unittest tests.test_text_io
+formats:
+	$(PY) -m experiments.reference.fortran_records
+test-formats:
+	$(PY) -m unittest tests.test_fortran
+text-io: .build/text_io.so
+	$(PY) -m experiments.reference.text_io
+.build:
+	mkdir -p .build
+.build/probe.so: experiments/reference/probe.cpp | .build
+	$(CXX) -std=c++17 -Wall -O2 -fPIC -shared $< -o $@ -ldl
+.build/text_io.so: experiments/reference/text_io.cpp | .build
+	$(CXX) -std=c++17 -Wall -O2 -fPIC -shared $< -o $@ -ldl
+.build/fused.so: experiments/tensor/fused.cpp | .build
+	$(CXX) -std=c++17 -Wall -O3 -march=native -fno-math-errno -fopenmp -shared -fPIC $< -o $@
+plain:
+	$(PY) -m experiments.reference.run --plain
+	$(PY) -m experiments.reference.manual
+	$(PY) -m experiments.reference.cebik
+	$(PY) -m experiments.reference.guide
+	$(PY) -m experiments.reference.networks
+capture: .build/probe.so
+	$(PY) -m experiments.reference.run
+	$(PY) -m experiments.reference.execution
+	$(PY) -m experiments.reference.challenge
+	$(PY) -m experiments.reference.junctions
+reference: capture plain
+	$(PY) -m experiments.reference.roundtrip
+	$(PY) -m experiments.decks --generate
+compare:
+	$(PY) -m experiments.tensor.compare
+	$(PY) -m experiments.tensor.compare --large
+	$(SCI) -m experiments.tensor.integrals
+study:
+	$(PY) -m experiments.gradients.study
+	$(PY) -m experiments.gradients.recheck
+	$(PY) -m experiments.gradients.band
+	$(PY) -m experiments.gradients.boundaries
+	$(PY) -m experiments.gradients.memory
+physics:
+	$(PY) -m experiments.reference.physics
+	$(PY) -m experiments.reference.nbs
+	$(SCI) -m experiments.tensor.ground_study
+	$(SCI) -m experiments.tensor.ground_array
+	$(SCI) -m experiments.reference.height_sweep
+	$(PY) -m experiments.reference.pipeline
+reuse: .build/probe.so
+	$(SCI) -m experiments.incremental.reflector
+	$(SCI) -m experiments.incremental.updates
+	$(PY) -m experiments.incremental.circuit
+sweep: .build/probe.so
+	$(SCI) -m experiments.incremental.whole_sweep
+performance: .build/fused.so .build/probe.so
+	$(PY) -m experiments.linear_algebra.scale
+	$(PY) -m experiments.linear_algebra.backends
+	$(PY) -m experiments.linear_algebra.native_legacy
+	$(SCI) -m experiments.linear_algebra.precision
+	$(SCI) -m experiments.linear_algebra.iterative
+	$(SCI) -m experiments.linear_algebra.cutoff
+	$(PY) -m experiments.tensor.batch
+compile:
+	$(PY) -m experiments.tensor.compile_fill
+report:
+	$(PY) -m experiments.report
+	$(PY) -m experiments.figures
+pack:
+	$(PY) -m experiments.decks
+all: reference compare study physics text-io formats reuse performance compile sweep torch-study report pack test test-probe test-formats
