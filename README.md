@@ -1,26 +1,38 @@
 # NEC-Neo antenna simulation backend
 
-**Settle the architecture and target [99% compatibility on representative NEC-2 models](ROADMAP.md#how-to-measure-99) before changing physics or adding features.** The current deliverable is a reference suite and a partial backend. It accepts a subset of NEC-2 wire programs, runs the existing PyTorch solver and emits ordered listings. All inputs used for acceptance research are public examples or generic constructions. User interfaces are out of scope.
+**NEC-Neo reads a subset of NEC-2 wire antenna decks, solves them with double-precision PyTorch and writes NEC-2 reports.** The Python API returns unrounded currents, impedances, powers and fields. The package has no Fortran, PyNEC or user interface dependency.
 
-## Start here
+## Run a dipole
 
-- Read the [compatibility results](compatibility/README.md) and [roadmap](ROADMAP.md). The [1981 reconstruction](compatibility/printed/README.md) is the historical fixed-column reference. [NEC2DX](compatibility/fortran/README.md) is the reference for qualified free-field inputs.
-- Try the same 12 examples in [1981 fixed columns](compatibility/smoke/nec1981-smoke.zip) or [NEC2DX free fields](compatibility/smoke/nec2dx-smoke.zip). Both include the same standalone checker and expected table. See the [fixed](compatibility/smoke/fixed.md) and [free](compatibility/smoke/README.md) instructions, or browse the [39 additional public inputs](compatibility/models/README.md).
-- Inspect the [architecture decisions](ARCHITECTURE.md) and [tests by requirement](compatibility/coverage/README.md). All 142 historical requirements have links to evidence. An entry can still lack implementation or tests against the candidate.
-- Follow the [offline replay instructions](compatibility/reproduce.md) and [local Git workflow](compatibility/WORKTREES.md).
-- The [NEC-2 through NEC-5 comparison](compatibility/validation/history.md) and [deferred physics log](compatibility/validation/log.md) keep physical validation separate from preserving historical results.
-
-The [direct 1981 comparison](compatibility/printed_candidate/README.md) uses 150 fixed inputs. Nine are excluded from historical execution, 35 reach the reference but exceed the candidate’s capabilities, and 106 have comparable numerical tables. Of those, 95 match the measured layout. The other 11 lack historical disk-storage messages. All 106 have at least one numerical difference. The [corresponding free-field study](compatibility/README.md#how-to-read-the-counts) measures a separate set of 107 pairs.
-
-With the study environment installed, these commands exercise both profiles on a dipole. Use a fresh name for each listing, or omit `-o` to write to standard output.
+Install with `python -m pip install .` in a Python 3.10+ environment. From the checkout, the following commands run the same antenna in the two input profiles. Use a new destination for each listing or omit `-o` for standard output.
 
 ```sh
-.venv/bin/python -m compatibility --dialect free benchmarks/models/half.nec -o half.out
-.venv/bin/python -m compatibility --dialect fixed-bz --layout nec1981 benchmarks/fixed/half.nec -o half-1981.out
-python3 -B -S -m compatibility.coverage --show geometry.ground
-.venv/bin/python -m compatibility.scorecard
-make test-compat
+nec-neo benchmarks/models/half.nec -o half.out
+python -m necneo --dialect fixed-bz benchmarks/fixed/half.nec -o half-1981.out
+make test-backend PY=python
 ```
+
+```python
+from pathlib import Path
+from necneo import simulate
+
+run = simulate(Path("benchmarks/models/half.nec").read_bytes())
+result, = run.results
+print(result.impedances[0])  # about 84.8163 + j48.0086 ohms
+print(result.observations[0].pattern.total_db.max())  # about 2.18 dBi
+```
+
+The [backend guide](docs/backend.md) covers supported options, units, control flow and errors. The [wire solver](docs/numerics.md), [network equations](docs/networks.md) and [geometry derivative check](docs/gradients.md) describe the implementation.
+
+## Compatibility status
+
+The [first package replay](docs/phase1.md) passed all three checks on **111 of 150 development models in both profiles**, including 17 of the 39 public examples. Both profiles also passed 11 of 12 smoke cases and all 192 seeded wire variants. The suites overlap and the generated variants share families with development cases. Keep their scores separate. The [99% release target](ROADMAP.md#how-to-measure-99) on a representative set remains open. No personal model is used for acceptance.
+
+- Inspect the [model scorecard](compatibility/acceptance/evidence/inventory/scorecard.tsv), [comparison rules](compatibility/acceptance/criteria.md) and [replay commands](compatibility/acceptance/README.md). The historical references are the [1981 reconstruction](compatibility/printed/README.md) and [NEC2DX](compatibility/fortran/README.md).
+- Try the standalone cases in [1981 fixed columns](compatibility/smoke/nec1981-smoke.zip) or [NEC2DX free fields](compatibility/smoke/nec2dx-smoke.zip). Both contain a checker and expected table. See the [fixed](compatibility/smoke/fixed.md) and [free](compatibility/smoke/README.md) instructions, or browse the [39 public inputs](compatibility/models/README.md).
+- Review the [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [evidence by requirement](compatibility/coverage/README.md). The [source and reference study](compatibility/README.md) records the earlier prototype, including its numerical differences.
+- Follow the [offline replay instructions](compatibility/reproduce.md) and [local Git workflow](compatibility/WORKTREES.md).
+- The [NEC-2 through NEC-5 comparison](compatibility/validation/history.md) and [deferred physics log](compatibility/validation/log.md) keep physical validation separate from historical compatibility. New physics and design features remain deferred.
 
 ## Earlier feasibility study
 
@@ -74,7 +86,7 @@ python3 experiments/check_reports.py benchmarks/nec-neo-decks.zip /path/to/repor
 
 The command reads `half.out` and `phased.out`. Omit the names to check all 64 core reports. See [the full instructions](research/reproduce.md) for fixed-column input and expected output.
 
-## Read a deck and solve a dipole
+## Reproduce the earlier PyNEC-oriented dipole prototype
 
 From the workspace root, use CPU PyTorch and NumPy. This version runs without building the extension. After `make .build/fused.so`, change `accelerate` to `True` for the accelerated version.
 

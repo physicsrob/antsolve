@@ -2,6 +2,18 @@
 
 Use the project root as the current directory. The [fixed](smoke/fixed.md) and [free](smoke/README.md) kits work independently with Python 3.10+. The [local Git layout](WORKTREES.md) explains the separate repository on the research machine. Source downloads, raw job directories and native executables live under ignored `.build/` paths.
 
+## Measure the installable backend
+
+The [backend](../docs/backend.md) is independent of the archived prototype. The [development comparison](acceptance/README.md) reuses verified native outputs. In the original workspace run
+
+```sh
+make test-backend
+make measure-backend BACKEND_STUDY=.build/recovered-run
+make measure-variants BACKEND_VARIANTS=.build/variants
+```
+
+To reproduce from the canonical worktree, pass `PY=../../.venv/bin/python` and prefix both input paths with `../../`. Reports default to `.build/backend-reports` in the calling checkout. The full [trace checks](../docs/numerics.md#unrounded-comparison) need the archived unrounded arrays. The [variant generation commands](acceptance/README.md#replaying-the-additional-wire-variants) use separate, guarded Fortran jobs. The remaining instructions describe the reference study and its earlier prototype.
+
 ## Inspect or run a small job
 
 The environment used here has `.venv/bin/python` for the tensor path and `.venv-scipy/bin/python` for SciPy and the external plotting package's reader. See the [feasibility environment](../research/reproduce.md) and [requirements](../requirements.txt). A single interpreter can cover both roles. The pinned run used Python 3.12.3, Torch 2.13.0+cpu, NumPy 2.5.5 and PyNEC 2.4.1 for the first interpreter, and NumPy 2.5.0, SciPy 1.18.0 and Matplotlib 3.11.0 for the second. Exact byte comparisons can depend on the host and libraries.
