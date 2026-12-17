@@ -368,10 +368,10 @@ class Plan:
             mask = np.zeros(self.n)
             mask[selected] = 1
             out = out + self.alg.arr(mask) * z
-        if repeat and not start and 0 < self.m.cell_n < self.n:
+        cell = getattr(self.m, "cell_n", self.n)
+        if repeat and not start and 0 < cell < self.n:
             # LOAD fills ZARRAY first, then copies the first cell into every
             # image. Overlap diagnostics precede this step.
-            cell = self.m.cell_n
             out = out[..., :cell]
             out = torch.cat([out] * (self.n // cell), dim=-1)
         return out if torch.is_tensor(g.length) else out.cpu().numpy()
