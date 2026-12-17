@@ -226,8 +226,8 @@ class Sommerfeld:
         ):
             raise ValueError("GN 2 needs a separate plan for each fixed frequency")
 
-    def correction(self, d, v, obs, radius, length, constant):
-        """Project the integrated and lumped corrections onto the test wire.
+    def correction(self, d, v, radius, length, constant):
+        """Return Cartesian corrections for constant, sine and cosine currents.
 
         d and v are the image-to-observer vector and image direction.
         constant is the direct minus FRATI-scaled image field before testing.
@@ -242,10 +242,9 @@ class Sommerfeld:
         r2 = (d * d).sum(-1).expand(shape).reshape(-1)
         zp = (d * v).sum(-1).expand(shape).reshape(-1)
         v = v.expand(*shape, 3).reshape(-1, 3)
-        obs = obs.expand(*shape, 3).reshape(-1, 3)
         length = length.expand(shape).reshape(-1)
         radius = radius.expand(shape).reshape(-1)
-        result = constant.new_empty((r2.numel(), 3))
+        result = constant.new_empty((r2.numel(), 3, 3))
 
         # EFLD tests squared distance before moving the observation point.
         within_table = r2 <= 0.95
@@ -268,16 +267,15 @@ class Sommerfeld:
 
             dmin = 0.01 * torch.linalg.vector_norm(constant.reshape(-1, 3)[near], dim=-1)
             integrated = _romberg(length[near], dmin, sample, self.profile)
-            # Near the image axis EFLD reduces the transverse field. Apply
-            # this symmetric projection to the observer once for all moments.
+            # Near the image axis EFLD reduces the transverse field.
             rh = r2[near] - zp[near] ** 2
             off = rh > 1e-10
             safe = torch.where(off, rh, 1.0)
             dm = torch.where(off, torch.sqrt(safe / (safe + radius[near] ** 2)), 0.0)
             dm = torch.where(dm > 0.95, 1.0, dm)
-            unit, test = v[near], obs[near]
-            test = dm[:, None] * test + ((1 - dm) * (unit * test).sum(-1))[:, None] * unit
-            result[near] = (integrated * test[:, None, :]).sum(-1)
+            unit = v[near, None, :]
+            axial = (integrated * unit).sum(-1, keepdim=True) * unit
+            result[near] = dm[:, None, None] * integrated + (1 - dm)[:, None, None] * axial
 
         (far,) = torch.where(~within_table)
         if far.numel():
@@ -286,7 +284,7 @@ class Sommerfeld:
                 return _norton(r, rho, z, k, self.u, self.frati)
 
             vec = _cartesian(shifted[far], axis[far], norton)
-            value = (vec * obs[far]).sum(-1) * length[far]
-            phase = self.profile.pi * length[far]
-            result[far] = torch.stack((value, 0 * value, value * torch.sin(phase) / phase), dim=-1)
-        return result.reshape(*shape, 3).unbind(-1)
+            value = vec * length[far, None]
+            phase = self.profile.pi * length[far, None]
+            result[far] = torch.stack((value, 0 * value, value * torch.sin(phase) / phase), dim=1)
+        return result.reshape(*shape, 3, 3)

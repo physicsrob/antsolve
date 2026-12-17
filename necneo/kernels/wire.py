@@ -214,6 +214,15 @@ class Plan:
             (root - cosine) / (root + cosine),
         )
 
+    def image_factors(self, g, displacement, distance):
+        """Horizontal polarization and EFLD/HSFLD reflection coefficients."""
+        x, y, dz = displacement.unbind(-1)
+        off_axis = x * x + y * y > 1e-12
+        den = torch.sqrt(torch.where(off_axis, x * x + y * y, 1.0))
+        unit = torch.stack((-y, x, 0 * x), -1) / den[..., None] * off_axis[..., None]
+        cosine = torch.where(off_axis, dz / distance, 1.0)
+        return unit, *self.reflection(g, cosine)
+
     def interactions(self, g, rows, order="legacy", image=False):
         """Project EFLD from each source onto the requested test directions."""
         return self._interactions(g, rows, order, image)[0]
@@ -235,12 +244,7 @@ class Plan:
         rho = torch.sqrt(dot(perp, perp) + g.radius[..., rows, None] ** 2)
         if image and self.ground == 0:
             # Reflect the test vector. The reflection tensor is symmetric.
-            x, y, dz = displacement.unbind(-1)
-            off_axis = x * x + y * y > 1e-12
-            den = torch.sqrt(torch.where(off_axis, x * x + y * y, 1.0))
-            unit = torch.stack((-y, x, 0 * x), -1) / den[..., None] * off_axis[..., None]
-            cosine = torch.where(off_axis, dz / torch.sqrt(z * z + rho * rho), 1.0)
-            tm, te = self.reflection(g, cosine)
+            unit, tm, te = self.image_factors(g, displacement, torch.sqrt(z * z + rho * rho))
             obs = tm[..., None] * obs + ((te - tm) * dot(obs, unit))[..., None] * unit
         axial = dot(obs, v[..., None, :, :])
         radial = dot(obs, perp) / rho
@@ -271,12 +275,12 @@ class Plan:
         correction = ground.correction(
             displacement,
             v[..., None, :, :],
-            obs,
             g.radius[..., rows, None],
             g.length[..., None, :],
             direct - ground.frati * constant,
         )
-        return tuple(ground.frati * t + c for t, c in zip(tested, correction)), None
+        projected = dot(correction, obs[..., None, :]).unbind(-1)
+        return tuple(ground.frati * t + c for t, c in zip(tested, projected)), None
 
     def block(self, g, basis, rows, order, loads=None):
         (a, b, c), direct = self._interactions(g, rows, order, False)
