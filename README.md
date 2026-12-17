@@ -4,16 +4,20 @@
 
 ## Start here
 
-- Read the [compatibility results](compatibility/README.md) and the [remaining work](ROADMAP.md). The primary executable for differential testing is NEC2DX. The printed 1981 guides remain the historical source of record.
+- Read the [compatibility results](compatibility/README.md) and [roadmap](ROADMAP.md). The [1981 reconstruction](compatibility/printed/README.md) is the historical fixed-column reference. [NEC2DX](compatibility/fortran/README.md) is the reference for qualified free-field inputs.
 - Try the [12-case standalone kit](compatibility/smoke/nec2dx-smoke.zip) with [instructions](compatibility/smoke/README.md), or browse the [39 additional public inputs](compatibility/models/README.md).
-- Inspect the [architecture decisions](ARCHITECTURE.md), [card and option inventory](compatibility/contracts/README.md) and [execution tests](compatibility/sequences/README.md).
+- Inspect the [architecture decisions](ARCHITECTURE.md) and [tests by requirement](compatibility/coverage/README.md). All 142 historical requirements have links to evidence. An entry can still lack implementation or tests against the candidate.
 - Follow the [offline replay instructions](compatibility/reproduce.md) and [local Git workflow](compatibility/WORKTREES.md).
 - The [NEC-2 through NEC-5 comparison](compatibility/validation/history.md) and [deferred physics log](compatibility/validation/log.md) keep physical validation separate from preserving historical results.
 
-With the study environment installed, these commands exercise a public dipole and show the scope of the saved comparisons. Choose a fresh name for the listing. Omit `-o` to write it to standard output.
+The [direct 1981 comparison](compatibility/printed_candidate/README.md) uses 150 fixed inputs. Nine are excluded from historical execution, 35 reach the reference but exceed the candidate’s capabilities, and 106 have comparable numerical tables. Of those, 95 match the measured layout. The other 11 lack historical disk-storage messages. All 106 have at least one numerical difference. The [corresponding free-field study](compatibility/README.md#how-to-read-the-counts) measures a separate set of 107 pairs.
+
+With the study environment installed, these commands exercise both profiles on a dipole. Use a fresh name for each listing, or omit `-o` to write to standard output.
 
 ```sh
 .venv/bin/python -m compatibility --dialect free benchmarks/models/half.nec -o half.out
+.venv/bin/python -m compatibility --dialect fixed-bz --layout nec1981 benchmarks/fixed/half.nec -o half-1981.out
+python3 -B -S -m compatibility.coverage --show geometry.ground
 .venv/bin/python -m compatibility.scorecard
 make test-compat
 ```

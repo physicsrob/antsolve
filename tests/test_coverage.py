@@ -19,7 +19,7 @@ class CoverageTests(unittest.TestCase):
     def test_distinct_contract_rows_and_links(self):
         self.assertEqual(len(self.by_id), 176)
         for baseline, expected in (
-            (True, (142, 139, 73, 128, 68, 53, 70, 380)),
+            (True, (142, 141, 73, 128, 70, 53, 70, 391)),
             (False, (34, 30, 21, 27, 15, 5, 21, 90)),
         ):
             items = [r for r in self.items if (r["requirement"]["target"] == "1981") == baseline]
@@ -35,7 +35,7 @@ class CoverageTests(unittest.TestCase):
             )
             self.assertEqual(actual, expected)
         keys = {k for r in self.items for refs in r["witnesses"].values() for k in refs}
-        self.assertEqual(len(keys), 423)
+        self.assertEqual(len(keys), 434)
         self.assertEqual(
             {k for k in keys if k.startswith("probe/")},
             {"probe/" + name for name, _, _ in index.programs()},
@@ -105,6 +105,8 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(get("sweep/udel-patch10")["300"]["sweep_core_vs_dx"], "447")
         self.assertEqual(get("ngf/mirror_gr")["nec"]["cell"], "42")
         self.assertEqual(get("join/long-first")["result"]["outcome"], "connection/0")
+        self.assertEqual(get("diag/load31")["nec"]["outcome"], "stop")
+        self.assertEqual(get("diag/load31")["nec2dx-bz"]["outcome"], "parsed")
         self.assertEqual(get("patch_join/extra")["nec"]["icon"], "10013")
         self.assertEqual(get("impedance/letter")["nec"]["outcome"], "unknown_label")
         self.assertEqual(get("direct/core/loaded")["result"]["layout"], "matched")

@@ -24,10 +24,26 @@ git -C .worktrees/main diff --stat baseline-study..main
 | `compat/smoke` | Twelve standalone cases and checker |
 | `compat/frequency` | Deliberately shifted, separate input controls |
 | `compat/integration` | Candidate execution, report reader, measurement and replay |
+| `compat/printed` | Recovery and GNU build of NEC and SOMNEC directly from the 1981 scan |
+| `compat/paper_tables` | Cell-level guide comparison and capacity controls |
+| `compat/historical` | Wire pairs, out-of-core storage and ground record checks |
+| `compat/surfaces` | Fixed-column public examples, surface currents and fresh-frequency controls |
+| `compat/printed_candidate` | Historical output layout and fixed-card comparisons with PyTorch |
+| `compat/intermediates` | Identical-system PyTorch solves and assembly comparisons |
+| `compat/change_cases` | GM tag behavior and absolute source controls |
+| `compat/lifetimes` | Terminal network state and independent circuit checks |
+| `compat/limits` | Table capacities, sample order and preflight rejection |
+| `compat/ngf` | Saved wire matrices and transform scopes |
+| `compat/joins` | Wire junctions, ground contact and symmetry |
+| `compat/patch_join` | Saved patch subdivision and residual current |
+| `compat/ground_reference` | Reproduction of the Delaware height table from the author's own code |
+| `compat/impedance` | ZO and Z0 source versions and historical response |
+| `compat/diagnostics` | Numbered diagnostic conditions, program actions and bounded trials |
+| `compat/coverage` | Evidence index and open checks for each requirement |
 
 For example, `compat/models` is checked out in `.worktrees/models`. The branches preserve the work streams as they were integrated. Run the complete suite from `main`. Some individual research branches depend on files from sibling branches that are available together on `main`.
 
-The ordinary workspace files are a **one-time copy** of the integrated sources. New edits do not auto-sync. For subsequent work, edit `.worktrees/main` or create another branch and worktree. A new worktree does not need a copy of the downloaded archives.
+The ordinary workspace files are a **verified snapshot** of the integrated sources. New edits do not auto-sync. For subsequent work, edit `.worktrees/main` or create another branch and worktree. A new worktree does not need a copy of the downloaded archives.
 
 ```sh
 git -C .worktrees/main worktree add -b compat/next ../next main

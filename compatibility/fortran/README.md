@@ -55,7 +55,7 @@ The four [probes](pilot.py) keep the half-wave geometry and source, then issue t
 
 The original [MAIN, MA786–788](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=36) resets the frequency count before returning to card processing. Preserve a sequence of execution and output events, including the selected frequency of each table. Counting frequency headings or getter calls misses these distinctions.
 
-### Ground discrepancy remains open
+### Ground results depend on the implementation
 
 The [reconstructed height decks](../../benchmarks/heights/free/) use a 20 m dipole with 21 segments at 7.15 MHz, εr = 13 and σ = 0.005 S/m. Across all 14 `GN 0` and `GN 2` cases, the largest difference between the two free-field runs and Sun-4 is 0.002702 Ω. The [published NEC-81 column](https://udel.edu/~mm/nec5/dipoleHgtSweep.html) still disagrees materially at three heights for `GN 2`.
 
@@ -65,7 +65,7 @@ The [reconstructed height decks](../../benchmarks/heights/free/) use a 20 m dipo
 | 0.05 λ | 54.4524 − j17.5745 | 54.4525 − j17.5747 | 52.7 − j19.1 |
 | 0.50 λ | 62.4786 − j41.1151 | 62.4786 − j41.1136 | 69.0 − j43.4 |
 
-The lowest-height reactance sign agrees with [the prior PyNEC study](../../research/ground.md). The label NEC-81 does not identify a particular executable, grid generator, deck or arithmetic. The [author's site](https://udel.edu/~mm/nec81/) also describes a Python conversion. Keep these rows disputed until the input and execution artifacts behind the published table can be reproduced. Shared solver ancestry limits any physical inference.
+The lowest-height reactance sign agrees with [the prior PyNEC study](../../research/ground.md). The [author's archived Python conversion and a later wheel](../ground_reference/README.md) reproduce all 42 values in the published NEC-81 columns. The upstream input files give the same three discrepancies when submitted to NEC2DX. Feeding the Sun-4 grid to Python leaves every displayed GN 2 value intact. The exact publication executable, individual source contributions and physical accuracy remain separate questions.
 
 ## Provenance and limits
 

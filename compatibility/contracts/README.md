@@ -103,6 +103,8 @@ The [table boundary study](../limits/README.md) resolves a second guide discrepa
 
 **Avoid historical normalized impedance sweeps over 40 frequencies in these native builds.** [MA53](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=24) allocates 200 values. [MA614–621](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=33) writes four values starting at index `5*i-4`, guarded for a maximum of 40 rows. [MA768–780](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=36) allows 50 printed rows. Its row 41 would read index 201. All three ports retain this conflict. This is a source finding. The [fixture driver](../fortran/driver.py) rejects this case before launching Fortran for the audited RP and XQ paths. All four profiles finish the plain 41-frequency control with EX normalization off.
 
+The [diagnostic audit](../diagnostics/README.md) maps all 46 guide IDs to 57 print sites in the recovered program. It includes [bounded declaration and load controls](../diagnostics/controls.tsv). Preserve the selected segment set alongside the echoed card. An out-of-range ordinal on an existing tag can print a load while leaving every current unchanged. Reversing two loads can change warning 28 while preserving those currents.
+
 ## Acceptance criteria
 
 1. **Freeze each profile.** Identify the source edition, reader, blank interpretation, numeric precision, dimensions, selected diagnostics, output layout, runtime and side-file conventions. Any adaptation of input or code needs its own digest and result. Keep extensions such as GH, PL and GP out of the 1981 grammar.

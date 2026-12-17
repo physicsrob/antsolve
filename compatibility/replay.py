@@ -91,8 +91,9 @@ def replay(args):
     pair = ("--printed", printed, "--control", control)
     for suite in ("historical", "surfaces", "patch_join"):
         run(suite + ".replay", *pair, "--build", build, "--output", output / suite, "--check")
-    for suite in ("changes", "lifetimes", "ngf", "joins"):
+    for suite in ("changes", "lifetimes", "ngf", "joins", "diagnostics"):
         run(suite + ".replay", *pair, "--output", output / suite, "--check")
+    run("diagnostics", "--printed", printed, "--output", output / "diagnostic-audit", "--check")
     sources = ("--sources", args.xnec_sources) if args.xnec_sources else ()
     run("impedance.replay", *pair, *sources, "--output", output / "impedance", "--check")
     run(

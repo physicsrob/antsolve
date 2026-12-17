@@ -141,6 +141,7 @@ def catalog(root=ROOT):
     load("surface", "surfaces/comparisons.tsv", "name", "historical")
     load("sweep", "surfaces/sweeps.tsv", "name", "historical", "mhz")
     load("join", "joins/results.tsv", "case", "historical")
+    load("diag", "diagnostics/controls.tsv", "case", "historical", "program", ("nec", "nec2dx-bz"))
     load("height", "ground_reference/results.tsv", "case", "native")
     load("xnec", "impedance/sources.tsv", "version", "source")
     inputs = {

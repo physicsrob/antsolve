@@ -13,8 +13,11 @@ SCI=.venv-scipy/bin/python
 
 python3 -m compatibility.smoke.kit
 python3 -m compatibility.contracts.audit --paired
+python3 -B -S -m compatibility.coverage --show geometry.ground
+python3 -B -S -m compatibility.diagnostics --check --show 29
 "$PY" -m compatibility.scorecard
 "$PY" -m compatibility --dialect free benchmarks/models/half.nec
+"$PY" -m compatibility --dialect fixed-bz --layout nec1981 benchmarks/fixed/half.nec
 make PY="$PY" SCI="$SCI" test-compat
 ```
 
@@ -26,12 +29,16 @@ make PY="$PY" SCI="$SCI" test test-probe test-formats
 
 ## Acquire the inputs once
 
-**Skip this section if the caches and native build already exist.** Offline is the default. The exact build uses Ubuntu 24.04 x86-64, GCC 13, matching private GNU Fortran packages, binutils, GNU gzip, dpkg-deb and the host runtime. No system installation or root access was used to build Fortran here. A normal system compiler is another option for a fresh comparison. See [Fortran prerequisites and flags](fortran/README.md#reproduce-the-experiment).
+**Skip this section if the caches and native build already exist.** Offline is the default. The exact build uses Ubuntu 24.04 x86-64, GCC 13, matching private GNU Fortran packages, GNU binutils including `nm`, gzip, dpkg-deb and the host runtime. Restoring the historical sources uses Poppler's `pdfimages`, NumPy and SciPy. Other manual checks use `pdftoppm` and `pdftotext`. The local compiler requires no system installation. See the [port prerequisites and flags](fortran/README.md#reproduce-the-experiment) and [historical extraction](printed/README.md#rebuild-and-check).
 
 On a networked machine the following commands populate a new cache. If your shell has no network access, the same original files can be placed at the paths in the table below. SHA-256 is checked before unpacking source members or loading external reader code.
 
 ```sh
 python3 -m compatibility.fortran.build --noble --fetch --output .build/reference
+"$SCI" -m compatibility.printed.build --fetch --build .build/reference \
+  --output .build/printed --check
+python3 -m compatibility.printed.replay --printed .build/printed \
+  --output .build/printed-guide --check
 python3 -m compatibility.models.acquire --fetch
 mkdir -p .build/readers
 python3 -m pip download --no-deps --only-binary=:all: --dest .build/readers plot-antenna==2.4
@@ -41,9 +48,11 @@ curl --location --fail --output .build/readers/lsl-4.0.1.tar.gz \
 
 | Path | Contents | Verification |
 | --- | --- | --- |
-| `.build/acquisition/` | Four historical archives and two Ubuntu packages. Save the packages under the short names `gfortran-13-x86-64-linux-gnu.deb` and `libgfortran-13-dev.deb`. | [Build manifest](fortran/build.json) |
+| `.build/acquisition/` | Four historical archives, two Ubuntu packages and the [Part II scan](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf) as `nec2prt2.pdf`. Save the packages as `gfortran-13-x86-64-linux-gnu.deb` and `libgfortran-13-dev.deb`. | [Port manifest](fortran/build.json), [transcription pins](printed/__init__.py) |
 | `.build/model-sources/` | Eleven original downloads including the Part III scan and the separate xnec2c package. | [Source URLs, names and hashes](models/sources.tsv) |
 | `.build/readers/` | `plot_antenna-2.4-py3-none-any.whl` and `lsl-4.0.1.tar.gz`. The probes read those files directly. | [plot-antenna](consumer.py) and [LSL](lwa.py) |
+| Optional `.build/ground-sources/` | The archived Python NEC-81 package, wheel and published table. Keep the snapshot under `nov/nec81/`. | [Acquisition and pins](ground_reference/README.md#optional-network-acquisition) |
+| Optional `.build/xnec-sources/` | Source archives for xnec2c 4.4.12 and 4.4.17. Only the four named source files are read per archive. | [Commands and checksums](impedance/README.md#replay) |
 | Optional local PDF | Burke, LLNL-SM-791163, 24 September 2019. Never copied into Git. | [Report fingerprint](validation/README.md) |
 
 For a fresh build using the existing cache, specify an unused path. The exact-manifest check is appropriate only on a matching host. The build does not modify the cached downloads.
@@ -55,22 +64,46 @@ cmp compatibility/fortran/build.json .build/fresh-reference/build.json
 
 ## Full offline replay
 
-The [replay script](replay.py) needs the recorded Fortran build, both model and reader caches, the Python dependencies and Poppler for checking the printed input cells. It writes hundreds of raw listings and process artifacts. Allow roughly a gigabyte of scratch space. Each invocation requires a fresh output directory. Existing frozen evidence is never regenerated in place.
+The [replay script](replay.py) needs the recorded Fortran build, Part II scan, model and reader caches, the two Python environments or equivalent and Poppler. It reconstructs NEC and SOMNEC under the run directory and checks the transcribed code, historical manual results, fixed and free comparisons, public examples, diagnostic controls, stateful cases, network, surface and file evidence. Allow roughly a gigabyte of scratch space per invocation. Use a new output directory. The script leaves archived evidence intact.
 
 ```sh
 make PY="$PY" SCI="$SCI" REPLAY_DIR=.build/replay-a compat-replay
 ```
 
-To include the optional measurement extraction from the supplied PDF and a freshly built compiler tree, use the direct command. `PDF` should name the local file.
+The extended run below adds both optional source caches, the supplied validation manual and the CPU operator comparison. Download those source caches using the linked instructions above. Omit the corresponding flags if unavailable. `--part-ii` accepts an alternative path to the identical scan. The default `--build` uses `.build/reference` and can also point to a matching fresh compiler tree.
 
 ```sh
+make .build/fused.so
 PDF="$HOME/Downloads/628476707-NEC5-Validation-Manual-092419.pdf"
-"$PY" -m compatibility.replay --build .build/fresh-reference \
+"$PY" -m compatibility.replay --build .build/reference --dispatch \
+  --ground-sources .build/ground-sources --xnec-sources .build/xnec-sources \
   --cache .build/model-sources --readers .build/readers \
   --science-python "$SCI" --nec5-pdf "$PDF" --output .build/replay-b
 ```
 
 A successful run means the **saved observations reproduced**, including expected rejections, unsupported jobs, reference failures and numerical disagreement. Exact comparisons include the build record, the pilot, new examples, manual transcriptions, sampled ground data, lexical and execution probes, plot and binary file cases, standalone kit, reader projections and physical diagnostics. Raw wall and CPU timing numbers vary and are omitted from the comparison digests. The source files retain the measured times. The reference builds are for audited inputs only. Their preflight checks and subprocess timeouts do not provide an untrusted-input sandbox.
+
+## Inspect a historical comparison
+
+A successful replay leaves the generated sources and pinned executables in `printed/`, the guide reports in `printed-guide/`, and the direct [candidate results](printed_candidate/README.md) in `printed-candidate/results.tsv`. For the fixed dipole, inspect the two reports from the same input bytes. Choose the run directory you actually used.
+
+```sh
+run=.build/replay-a
+native="$run/historical/core/half/printed"
+candidate="$run/printed-candidate/core/half"
+cmp benchmarks/fixed/half.nec "$native/nec.stdin"
+"$PY" -m compatibility.audit "$native/nec.stdout" "$candidate/candidate.out"
+```
+
+The audit exits 1 because some printed quantities differ. For a separate run of the historical reference put each deck in a fresh process directory. The original NEC and SOMNEC both use fixed unit numbers. Run only trusted, reviewed inputs. A free-field deck or a file needing a ground grid or a saved matrix requires its own setup.
+
+```sh
+exe="$PWD/$run/printed/nec"
+deck="$PWD/benchmarks/fixed/half.nec"
+work="$(mktemp -d)"
+(cd "$work" && "$exe" < "$deck" > half.out)
+grep -A 4 'ANTENNA INPUT PARAMETERS' "$work/half.out"
+```
 
 ## Reproduce individual results
 

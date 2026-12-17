@@ -55,7 +55,9 @@ For manual citations below, the first page range is printed and the second is th
 
 ### Horizontal wires and propagation
 
-**Open reference disagreement.** Preserve the [7.15 MHz study](../../research/ground.md) at the seven heights, including its 19.69 Ω discrepancy against the published simulation at 0.02λ. Compare pinned ground tables, original inputs, wavelength convention, zenith gain and branch transitions first. The existing direct integral shares wire assumptions. It cannot independently identify the historical answer.
+**Ground implementation differences.** Preserve the [7.15 MHz study](../../research/ground.md) and the [independent reproduction](../ground_reference/README.md) using the author's November source, deck generator and result reader. Python matches all 42 displayed numbers. The reconstruction and later Fortran codes have positive reactance near 0.02λ. Python gives negative reactance there, including with the Sun-4 table. These results distinguish implementations and provide a regression target for each.
+
+After compatibility, isolate the grid-selection rule around 0.2λ in INTRP and the complementary direction factors in GWAVE separately. Keep the deck, grid and arithmetic fixed for each comparison. Compare the resulting complex fields with an independent evaluation across the boundary before comparing complete impedance and zenith gain. Include 0.02, 0.05 and 0.50λ and all four remaining heights as controls. The existing direct integral shares wire assumptions. It cannot independently identify the historical answer or demonstrate measurement accuracy.
 
 §4.1, pp. 41–43 / 43–45, figs. 4.1.1–4, gives three separate validation problems.
 

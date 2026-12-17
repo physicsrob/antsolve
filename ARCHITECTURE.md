@@ -7,7 +7,7 @@
 | Decision | Evidence and consequence |
 | --- | --- |
 | Choose the grammar per input, and the report dialect independently. | [One column](compatibility/lineage/README.md) can change the segment count by a factor of ten. Preserve original bytes, line numbers and field positions. Distinguish fixed I3, fixed I3 with blank-as-zero, Sun-4 I4 geometry and the free parser. Record any adaptation. |
-| Version each comparison target. | The [historical builds](compatibility/fortran/README.md) disagree on patches, capacity, error channels and some file effects. Use the 1981 manuals for intent and qualified NEC2DX runs for the default executable comparison. Name each divergence and its resolution. The current numerical constants still follow the PyNEC study. |
+| Version each comparison target. | Use the [1981 reconstruction](compatibility/printed/README.md) for historical fixed inputs and [NEC2DX](compatibility/fortran/README.md) for qualified free inputs. Keep guide intent, program behavior, port extensions and host adaptations distinct. The candidate's physical constants still follow the PyNEC study. |
 | Interpret a program, including state changes that print nothing. | [Source and load groups can remain pending](compatibility/sequences/README.md). Track the current group, restart point, pending drives and loads, active operator, solved state, field requests and print selections separately. Model a job boundary and a process boundary separately because the grid and numerical Green's function files can outlive a job. |
 | Keep the solver unaware of card order. | The [execution stream](compatibility/program.py) carries the effective state and separate decisions to announce a frequency, rebuild an operator, solve and project a field. Source-only changes reuse assembly. The current [backend](compatibility/backend.py) still factors inside each solve. Results and report events are different objects. |
 | Validate capabilities before committing output. | Reject an unverified connection, source or ground model with the line number. Retain raw values and reportable failures. The current batch path resolves the whole file, buffers output and opens a new destination only after rendering. A future streaming path needs equivalent all-or-nothing handling. |
@@ -42,17 +42,17 @@ Typed model + analysis request → geometry → electrical state → operator
 | --- | --- | --- |
 | Source document | Original bytes, record type, field spans, blanks, comments, file offsets | One input revision, with a specified dialect |
 | Execution event | Sequence number, job, solve request, observations, state version | One interpreter transition, retained for report ordering |
-| Geometry | Expanded SI endpoints, element order, segment tags and local indices, connection graph, junction orientations, symmetries | Until topology or physical geometry changes |
-| Electrical state | Frequency in Hz, normalized lengths and radii, sparse A/B/C maps, image conventions, ground data, load response | Per frequency and formulation |
+| Geometry | Original endpoints, expanded SI elements in input order, pre- and post-connection coordinates, signed links, tags, symmetry and saved-element ranges | Until topology, physical geometry, saved input or profile changes |
+| Electrical state | Frequency in Hz, wavelength and scale history, normalized lengths, areas and radii, sparse A/B/C maps, image conventions, grid identity, load response | Per frequency, formulation and relevant history |
 | Operator | Tested field map M, basis, source injection and current reconstruction maps | Reusable for new source amplitudes and independent right-hand sides |
-| Factorization | LU plus pivots or a preconditioner, numerical diagnostics, memory placement | Tied to operator identity, scalar type and device |
+| Factorization | LU, pivots, residual diagnostics, partition plan and storage backend | Tied to operator identity, scalar type, numerical path and device |
 | Solution | Source metadata, coefficients, physical currents, per-port power and impedances | Can service additional observations |
-| Observation | Requested directions or points, fields, accepted power, normalization, units and warnings | Bound to solution and measurement conventions |
+| Observation | Requested points, sample ordinals, fields, accepted power, normalization source, retained range, units and warnings | Bound to solution, request and measurement conventions |
 | Report | Projection of execution events and their results into a selected format | Streaming, deterministic order, no solver state |
 
 Choose the input and output dialects independently. One fixed-width reader scales the literal `3` differently in geometry and control fields. The measured C++ reader can silently reinterpret a fixed record. A leading zero in the coordinate fields changed every current row as text without changing a single value. Reuse the numerical state across print styles and test the writers against unrounded data.
 
-**Ordering and reuse are different concerns.** Emit every requested event even when two events refer to the same numerical solution. Parallel frequencies can complete out of order. Keep a bounded reorder buffer and apply backpressure. Isolate per-job scratch space. No process-global geometry, device, print state or mutable solver instance.
+**Ordering and reuse are different concerns.** Emit every requested event even when two events refer to the same numerical solution. Determine state transitions in order. Independent frequencies may run in parallel after that step. A historical sweep may rescale the previous geometry at each frequency. A fresh solve at each frequency changes some [printed fields](compatibility/surfaces/README.md#two-controls). Keep ordered scale values in the execution plan. Bound the result buffer and apply backpressure. Isolate per-job scratch space and make files carried across jobs explicit.
 
 ### The compatibility layer
 
@@ -60,7 +60,23 @@ Keep a lexical record of original signs, field widths, blanks and raw numbers be
 
 Define a compatibility profile as a versioned combination of input grammar, execution rules, physical constants, historical kernel choices, solver tolerances and report dialect. A Fortran profile requires evidence from a pinned Fortran build. A PyNEC parity test cannot establish it. Preserve interpretable quirks under named profiles. Do not silently copy all quirks of the first available reference. The [execution and endpoint experiments](research/compatibility.md) demonstrate why. The probe found a near-connection rule that changes under a rigid rotation. Retain both the supplied endpoints and the resolved coordinates. Record every displacement and any pair that satisfies only one segment’s threshold. Resolve the graph before looking up a cached operator.
 
+### Contracts exposed by the reference runs
+
+| Boundary | Rule for the implementation | First test that should fail if the rule is broken |
+| --- | --- | --- |
+| Expansion and tags | Resolve addresses against the finalized element order and the selected MOVE rule. Keep the absolute element ID alongside the input tag and ordinal. | [Copying a zero tag](compatibility/changes/README.md) selects 11 or 18 depending on the target. |
+| Connection search | Expand using the target arithmetic. Query each end with its own segment length and the ordered search. Save directed links before averaging or snapping. | [Two 5 m wires](compatibility/joins/README.md) have identical rounded coordinates and different ground links. Reordering unequal wires can trigger a diagnostic. |
+| Solution state | Version the declared network separately from the terminal system actually factored and solved. Capture provenance when reporting a reused result. | After [an incident wave and XQ](compatibility/lifetimes/README.md), two definitions print while just one affects the current. |
+| Saved geometry | Identify a loaded file by content and format. Keep saved symmetry and dimensions apart from the combined report, added-element numbering and constraints. | [Transforms](compatibility/ngf/README.md) leave saved wires in place. A [saved patch join](compatibility/patch_join/README.md) retains the old ID and adds ten unknowns. |
+| Ground | Identify both the sampled grid and the algorithm using it. Keep units, frequency, soil convention and executable version with the observation. | Two [NEC-81 implementations](compatibility/ground_reference/README.md) give opposite reactance signs at the same low height even after controlling for the table. |
+| Projection | Attach retained samples to the request by ordinal. Carry the requested, computed and printed angles separately, and record which samples set the reference level. | [Two cuts](compatibility/limits/README.md) print a 2.14 dB maximum but a −9.15 dB normalization reference. |
+| Output and storage | Declare the matrix path, requested scratch files, actual side effects and per-table representation. Report genuine timings only. | [Eleven candidate jobs](compatibility/printed_candidate/README.md) compare numerically but lack the file-storage notices and extra timers. |
+
+The practical unit of compatibility is a recorded run. Retain the exact deck and input-file hashes, selected profile, state transitions, effective source and operator, emitted records, termination and resulting artifacts. Check a failure against the expected stopping point and output prefix. A process can return zero after an invalid card. An unsafe memory access observed in historical source gets a bounded refusal and an explicit incompatibility record.
+
 ### The numerical core
+
+The [native matrix experiment](compatibility/intermediates/README.md) supports a small numerical interface. Keep double-precision PyTorch as the default and make every assembly implementation supply the same oriented matrix and right-hand side. On twelve inputs the ordinary Torch solve on captured Fortran arrays differs from native coefficients by at most 2.06 × 10⁻¹³. Independently assembled coefficients differ by as much as 0.00828. Work first on wavelength, operator formation and output projection. Preserve the optional operator behind this interface.
 
 Represent basis maps sparsely and geometry in contiguous arrays. For a wire solve, the electrical state exposes functions to inject impressed voltages, form tested-field blocks, project coefficients to physical currents and evaluate complex fields. This also defines the reverse operations needed for gradients. See the [equations](research/numerics.md).
 
@@ -84,7 +100,8 @@ Prefer explicit objects owned by the caller. An optional workspace can cache the
 | One lumped series load | Unloaded operator, optionally its factors | Sparse row update with a small-system conditioning check and full residual |
 | A disconnected moving subassembly | Frozen block and its factors | Both coupling blocks, changed block, reduced solve, induced currents |
 | Changed connectivity, touching parts, segmentation or tags affecting a load | Only independently verified components | Rebuild affected support, mappings and dependent operators |
-| Frequency, medium, ground model or kernel | Physical geometry and connectivity if still valid | Electrical basis, loads, operator, factors, source normalization |
+| Frequency, medium, ground model or kernel | Unscaled geometry and verified connection graph | Recompute electrical geometry, including historical scaling history, interactions and factors. Key grid reuse by soil, frequency and generator. |
+| Changed input Green's function file | Deck bytes and unaffected syntax | Re-read immutable geometry, partition, saved factors and fields. Resolve all dependent addresses and invalidate affected jobs. |
 | Numeric precision or device | Model and source semantics | Device data, factors, tolerances, reproducibility metadata |
 
 For an ideal voltage source sharing its segment with a network, keep source current distinct from wire current. In the [example 5 experiment](research/numerics.md) they differ by a factor of eight in magnitude. Compile network cards into a small nodal admittance system where possible. When a lossless line is a multiple of half a wavelength, use an explicit voltage constraint or return a typed unsupported condition.
@@ -149,4 +166,4 @@ Start with measured CPU dispatch by geometry family, size and requested outputs.
 
 ## What we would postpone
 
-An optimizing compiler, persistent factor files, multi-machine distribution, simulation services, a generalized CAD language and hardware-specific public APIs can wait. Resolve the remaining profile conflicts and reader requirements against the published coverage matrix. The other precondition for product development is a source-provenance and licensing decision. [Roadmap](ROADMAP.md)
+An optimizing compiler, a new persistent cache format, multi-machine distribution, simulation services, a generalized CAD language and hardware-specific public APIs can wait. The existing NEC-2 file protocols remain in scope. Resolve the remaining target conflicts and document implementation provenance before a release. See the [roadmap](ROADMAP.md).
