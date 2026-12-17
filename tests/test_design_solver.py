@@ -48,7 +48,7 @@ class DesignResultTests(unittest.TestCase):
                 if seg.wire in ("line_a", "line_b") and seg.start < 0.5 < seg.end
             ]
             self.assertEqual(len(mids), 2)
-            current_sum = (s._abc[0] + s._abc[2])[mids].sum().item()
+            current_sum = s.segment_currents_a[mids].sum().item()
             self.assertAlmostEqual(current_sum, route.midpoint_sum(x).item(), delta=1e-11)
             sums.append(current_sum)
         self.assertLess(abs(sums[0]), 1e-12)
@@ -111,11 +111,19 @@ class DesignResultTests(unittest.TestCase):
         s.frequency_hz.zero_()
         s.impedance_ohm.zero_()
         s.feed_current_a.zero_()
+        s.segment_currents_a.zero_()
         s.far_field(**LOOK)[0].zero_()
         self.assertEqual(s.frequency_hz.tolist(), [299_792_458.0])
         torch.testing.assert_close(s.impedance_ohm, z)
         torch.testing.assert_close(s.gain(**LOOK), gain)
-        for key, new in (("ground", SOIL), ("voltage_v", 2), ("mesh", None), ("frequency_hz", hz)):
+        for key, new in (
+            ("ground", SOIL),
+            ("voltage_v", 2),
+            ("mesh", None),
+            ("frequency_hz", hz),
+            ("source", None),
+            ("wires", {}),
+        ):
             with self.subTest(field=key), self.assertRaises(TypeError):
                 replace(s, **{key: new})
 
@@ -132,8 +140,9 @@ class DesignResultTests(unittest.TestCase):
 
     def test_cpu_default_and_invalid_inputs(self):
         with torch.device("meta"):
-            s = solve(*dipole(), frequency_hz=np.asarray([300e6, 290e6])[::-1])
+            s = solve(*dipole(), frequency_hz=np.asarray([300e6, 290e6], dtype=">f8")[::-1])
             self.assertEqual(s.gain(**LOOK).device.type, "cpu")
+            self.assertEqual(s.frequency_hz.tolist(), [290e6, 300e6])
         for val in (
             True,
             0,
@@ -146,6 +155,7 @@ class DesignResultTests(unittest.TestCase):
             [[1, 2]],
             [1, float("nan")],
             torch.tensor(1, device="meta"),
+            torch.tensor([1.0]).to_sparse(),
             torch.tensor([float("inf")]),
         ):
             with self.subTest(frequency=val), self.assertRaises(ValueError):

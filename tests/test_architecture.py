@@ -74,6 +74,18 @@ class Boundaries(unittest.TestCase):
             graph[name] = internal
             if name.startswith("necneo.kernels"):
                 self.assertFalse({d for d in internal if not d.startswith("necneo.kernels")}, name)
+            if name.startswith("necneo.design"):
+                self.assertFalse(
+                    {
+                        d
+                        for d in internal
+                        if d != "necneo.model"
+                        and not d.startswith(("necneo.kernels", "necneo.design"))
+                    },
+                    name,
+                )
+            else:
+                self.assertFalse({d for d in internal if d.startswith("necneo.design")}, name)
             if name in ("necneo.model", "necneo.cards"):
                 self.assertEqual(internal, set(), name)
             if name in ("necneo.program", "necneo.backend", "necneo.system", "necneo.results"):
