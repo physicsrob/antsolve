@@ -50,3 +50,39 @@ covering all five storage cases. The segment counts ranged from 7 to 94.
 Run the offline checks with `python -m unittest tests.test_network_pivots`.
 Setting `NECNEO_NATIVE=.build` also runs the two pinned native programs on
 the six synthetic controls in temporary directories.
+
+## Development reader extension
+
+The [diagnostic reader](../compatibility/asymmetry_reports.py) and
+[comparator](../compatibility/acceptance/compare.py) add a separate
+development check for network pivots. The original
+[comparison rules](../compatibility/acceptance/criteria.md) and the
+measurements above are unchanged.
+
+* The warning block must immediately follow the last network declaration
+  or the requested two-line asymmetry report. Three blank lines must
+  separate it from the terminal heading. Match the job, triggering card,
+  frequency, warning count, order and one-based steps exactly. Steps must
+  strictly increase within the floating-terminal solve. Unreported steps
+  are possible because only small pivots produce warnings.
+* Each 28-column line must use the historical `I3` and `1P,E16.8`
+  formats, including the same signed two-digit exponent. Accept only
+  finite, nonnegative squared magnitudes below `1e-10`. A warning outside
+  this network position fails the reader. Quoted text on CM or CE remains
+  literal.
+* For the squared magnitude alone, allow an absolute difference of one
+  printed increment, `10^(k−8)` for reference exponent `k`. For example,
+  the limit for `6.90585522E-11` is `1e-19`. Subtract the printed values
+  in decimal to keep the boundary exact. Both fields per row count toward
+  the printed total. Every changed magnitude counts as a changed field,
+  including a difference within the limit. The observable is
+  `network_pivot`.
+
+The extended reader accepted all 12 complete synthetic comparisons, including
+both asymmetry controls. Replaying the 51-frequency example in the candidate
+against the same archived originals also passed in both dialects. Each
+comparison counted 464,193 fields, including 36 from the 18 warning rows.
+The fixed-column run had 2,482 changed fields and exact warnings. The
+free-field run had 2,496 changed fields, including the one warning at
+48.8 MHz exactly at its limit. Only the free-field result depended on
+treating the magnitude as a numerical diagnostic.
