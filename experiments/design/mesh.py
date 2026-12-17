@@ -80,39 +80,48 @@ def _count(n):
 
 
 def mesh_for(wires, source, *, max_length_m=None, counts=None, drive_parts=1):
-    """Choose cuts once from an initial maximum length or exact counts per named leg."""
+    """Choose cuts once from an initial maximum length or exact counts per named leg.
+
+    The initial mapping fixes route order. Explicit counts let different routes
+    share fractional cuts. The maximum applies only to the ordinary wire legs.
+    """
     validate(wires, source)
     if (max_length_m is None) == (counts is None):
         raise ValueError("choose exactly one of max_length_m and counts")
+    points, joints = _topology(wires, source, wires)
     if counts is None:
         limit = scalar(max_length_m).detach().item()
         if limit <= 0:
             raise ValueError("max_length_m must be positive")
+        xyz = [p.xyz().detach().tolist() for p in points]
+        counts = {
+            name: tuple(
+                math.ceil(math.dist(xyz[a], xyz[b]) / limit) for a, b in pairwise(joints[name])
+            )
+            for name in wires
+        }
     elif not isinstance(counts, Mapping) or counts.keys() != wires.keys():
         raise ValueError("counts must cover exactly the named wires")
 
-    points, joints = _topology(wires, source, wires)
-    if counts is None:
-        xyz = [p.xyz().detach().tolist() for p in points]
     routes = []
     for name in wires:
-        nodes = joints[name]
-        if counts is None:
-            parts = tuple(math.ceil(math.dist(xyz[a], xyz[b]) / limit) for a, b in pairwise(nodes))
-        else:
-            parts = counts[name]
-            if not isinstance(parts, tuple) or len(parts) != len(nodes) - 1:
-                raise ValueError(f"{name} needs a tuple with one count per leg")
-            parts = tuple(_count(n) for n in parts)
-        routes.append(Route(name, nodes, parts))
+        parts = counts[name]
+        if not isinstance(parts, tuple) or len(parts) != len(joints[name]) - 1:
+            raise ValueError(f"{name} needs a tuple with one count per leg")
+        routes.append(Route(name, joints[name], tuple(_count(n) for n in parts)))
     routes.append(Route(None, joints[None], (_count(drive_parts),)))
     return Mesh(tuple(routes))
 
 
 def _frequencies(value):
     if isinstance(value, torch.Tensor) and value.ndim:
-        if (value.ndim != 1 or not value.numel() or value.device.type != "cpu"
-                or value.is_complex() or value.dtype == torch.bool):
+        if (
+            value.ndim != 1
+            or not value.numel()
+            or value.device.type != "cpu"
+            or value.is_complex()
+            or value.dtype == torch.bool
+        ):
             raise ValueError("frequency_hz needs a nonempty real vector on CPU")
         return value.to(dtype=torch.float64)
     return scalar(value)
@@ -144,8 +153,7 @@ def compile_mesh(wires, source, *, mesh, ground, frequency_hz):
             ends.append(xyz[b])
             radii.append(radius)
     sources = tuple(
-        (spans[-1].tag, i, weight * source.peak_v)
-        for i, weight in enumerate(mesh.drive_weights, 1)
+        (spans[-1].tag, i, weight * source.peak_v) for i, weight in enumerate(mesh.drive_weights, 1)
     )
     options = {}
     if ground is not None:
@@ -153,6 +161,9 @@ def compile_mesh(wires, source, *, mesh, ground, frequency_hz):
     mhz = hz.detach().flatten()[0].item() / 1e6
     plan = Plan(Model(tuple(spans), sources, mhz, ge=0, **options))
     g = plan.geometry(
-        starts=torch.stack(starts), ends=torch.stack(ends), radii=torch.stack(radii), frequency_hz=hz
+        starts=torch.stack(starts),
+        ends=torch.stack(ends),
+        radii=torch.stack(radii),
+        frequency_hz=hz,
     )
     return plan, g
