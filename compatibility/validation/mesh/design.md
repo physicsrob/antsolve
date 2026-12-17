@@ -83,7 +83,7 @@ Replay the [fixtures](fixtures.py) at their original subdivisions before varying
 | Doublet | Centered vertical 14 m pair at 7.1 MHz in free space, 100 mm lower drive | An upper bridge shorts the line at the antenna. Forcing opposite currents hides asymmetry. |
 | Yagi | Separate 0.52, 0.49 and 0.45 m elements, driven interval 0.49/21 m on the middle one | Keep reflection per element. Locking the passive centers belongs only to the local trial. |
 
-Compare complex impedance, signed accepted power and both complex field components with the same origin, directions and voltage. Reverse one wire and remap its orientation. Reversing the numerical drive span also requires negating its voltage. Check agreement within numerical precision. Reversing each of the 13 original wires separately changed impedance by up to 7.8 µΩ in this kernel.
+Compare complex impedance, signed accepted power and both complex field components with the same origin, directions and voltage. Reverse one wire and remap its orientation. Reversing the numerical drive span also requires negating its voltage. Check agreement within numerical precision. [Reversing each of the 13 original wires](../../../tests/test_mesh_design.py) separately changed impedance by up to 7.8 µΩ in this kernel. On a grid with 10° polar and 15° azimuthal steps, the largest absolute difference in either complex far-field component scaled by distance was below 1.4 × 10⁻⁷ V.
 
 ## Checks with today's kernel
 

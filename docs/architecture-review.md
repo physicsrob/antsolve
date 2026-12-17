@@ -38,6 +38,8 @@ Keep the midpoint current check as a **separate solver diagnostic**. In a symmet
 
 Also check [power balance on a lossless free-space copy](../compatibility/validation/log.md#ladder-line-on-a-doublet). The wires and joints describe the real connection. The mesh determines the lengths of the segments meeting at each bend. Vary those lengths without changing the antenna, and check the full-sphere power integral and shack impedance before using a result to guide a design. The example over real ground has a different power budget.
 
+The [routed doublet study](../compatibility/validation/mesh/design.md) sketches a future Python interface and exercises the existing tensor solver. Keeping the voltage across the same terminals can still leave a choice about how to represent its physical extent. Save that choice with the mesh. Keep the mesh fixed for each derivative and recheck after a change. At 7.1 MHz the guide-position derivative of shack resistance changed by 31% across three meshes even though each derivative agreed closely with finite differences. [Local power tests](../compatibility/validation/mesh/README.md) can identify suspect regions. After the first split, repeating a rule based on signed power contributions worsened the balance on four of five examples.
+
 ## Findings and changes
 
 | Finding | Decision and verification |

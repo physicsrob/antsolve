@@ -14,6 +14,9 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `research/mesh-laws`, `research/mesh-wire`, `research/mesh-theory` | [Local power study](validation/mesh/README.md), Maxwell identities, axial filament limits and independent line work |
+| `research/mesh-prediction`, `research/mesh-cuts`, `research/mesh-repeat` | Frozen first choices, nested power boxes and a second refinement test |
+| `research/mesh-design` | Feed placement, mesh provenance and fixed-topology optimization study |
 | `review/closeout` | Integrated dev7 check, package changes and [architecture decisions](../docs/architecture-review.md#decisions-after-the-dev6-freeze) |
 | `review/compatibility-check` | Initial [regression command](acceptance/check.md) and development baselines |
 | `review/review-api`, `review/review-numerics`, `review/review-tensors` | API, factor lifetime, differentiation and performance reviews |
@@ -81,6 +84,8 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 ```
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
+
+The local `.build/mesh-study.bundle` captures the [mesh research](validation/mesh/README.md) integrated on `main` with the two existing tags. The numerical tests require the normal Python environment. The optional historical comparison needs the reference executables from the original workspace.
 
 The local `.build/compatibility-dev7.bundle` holds integrated `main` and both baseline tags. It excludes raw captures. A clone can run `make test-backend` offline with the runtime dependencies installed. The [full check](acceptance/check.md) also needs the private reference archive.
 

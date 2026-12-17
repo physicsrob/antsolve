@@ -79,6 +79,16 @@ Append `--surface` to the command above for [two fixed probes](evidence/pec-surf
 
 **Implication for refinement.** Keep the physical residuals and the numerical integration checks separate. The [thin-wire model](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf#page=11) represents axial current and cannot resolve its variation around the circumference. These probes test the returned fields against the ideal physical cylinder. They do not establish the cause of a discrepancy or guarantee that shorter segments can remove it. Track the signed balance of each region as well as the sum. Report a persistent discrepancy when refinement stops helping. Keep the source geometry fixed and preserve the original mesh in compatibility runs.
 
+### Can local physics tests select a better mesh?
+
+**Use them to locate discrepancies. Verify a proposed change by solving again.** In the [five-antenna comparison](mesh/results.md) we fixed the predictions before trying every allowed single group and pair of groups. The largest tangential field picked open tips on every antenna. On the 10 cm doublet this was the worst of 24 equal-cost choices. The absolute surface power-flow test picked the best choice there and the worst on three other antennas.
+
+[Direct integration of the wire equation](mesh/theory.md#what-the-integrals-show) on that doublet attributes +25.75 µW to variation between test points on the first metre of each arm combined. The lower feeder contributes +14.67 µW, nearly canceled by −15.10 µW on the driven span. These are signed terms in the numerical power balance. A [physical box](mesh/cuts.md) tests a different spatial region. Its answer can depend strongly on the cut.
+
+At a second frequency the [signed-work rule](mesh/signed.md) nominated four best first splits on the same five geometries. [Repeating the decision](mesh/repeat.md) worsened four of five balances. The [source controls](mesh/drive.md) also show that a uniform sequence around one unsplit source can lead away from good power balance. Retain drive geometry, the voltage profile, and the numerical mapping of the drive for every future comparison.
+
+**Deferred test.** Establish an independent physical reference for a feed of specified extent. Compare impedance at the same reference plane, complex field patterns and regional power across independent mesh sequences. Test both the dipole and the feeder junctions before using any stopping rule. Any new physics stays separate from the historical profiles.
+
 ### Segment length, feed width and resonance
 
 **Documented restriction and local signal.** The [NEC-2 guide](https://www.nec2.org/part_3/secii.html) discusses segment length/radius and EK at bends. §§2.1–2.3, pp. 5–26 / 7–28, distinguish three effects.

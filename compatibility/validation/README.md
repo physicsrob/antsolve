@@ -54,6 +54,8 @@ python3 -B -m compatibility.validation.score .build/validation-native/nec2d.csv 
 
 For a separate **doublet with a physical feeder**, see the [power balance experiment](log.md#ladder-line-on-a-doublet) and [runnable deck](evidence/doublet.nec). These controls are outside the 235-probe archive and the compatibility score.
 
+The [local power and mesh study](mesh/README.md) asks whether a physical discrepancy identifies the right wire spans to subdivide. It combines an independent derivation, signed Poynting flux, two electric-field components on the metal, measured changes after 1,065 equal-budget trials, and a second-frequency test on the same five antennas.
+
 ### Open two-wire line
 
 Burke §2.1, pp. 7–10, PDF 9–12, figs. 2.1.6–7. Two parallel PEC wires in free space run from z = −5 to +5 m. Diameter is 2 mm. Drive the centers with +1 and −1 V in the same wire orientation. There is no bridging wire. Nominal frequency is 299.8 MHz. Vary spacing between axes from 1.1 to 10 diameters. Use 101, 201 and 401 segments per wire with and without EK. The wire meshes, step sizes and selected spacings are our controls.
