@@ -1,4 +1,4 @@
-"""NEC-2D result sections. This is a candidate listing, not a reference transcript."""
+"""Candidate wire listings for the 1981, NEC-2D and Sun-4 output profiles."""
 
 from itertools import groupby
 from time import process_time
@@ -11,6 +11,8 @@ from experiments.tensor.wire import K, ETA
 from .backend import execute
 from .geometry import geometry_records
 from .program import CONTROL, parse_program
+
+LAYOUTS = ("nec2d", "nec81", "nec1981")
 
 
 def _echo(number, card):
@@ -47,8 +49,11 @@ def _load_row(load, layout):
         return _zero_scale(v).rjust(13) if layout == "nec81" else f"{v:13.4E}"
 
     row += "   " + "".join(map(field, slots))
-    row += "    " + ("SERIES " if kind == 0 else " WIRE  ")
-    if len(row) != 110:
+    # PRNT pads these labels to ten columns in the printed program and eight in the ports.
+    label_width = 10 if layout == "nec1981" else 8
+    label = " SERIES" if kind == 0 else "  WIRE"
+    row += "   " + label.ljust(label_width)
+    if len(row) != 102 + label_width:
         raise ValueError("load row overflow")
     return row
 
@@ -243,8 +248,11 @@ def _sections(result, layout):
 
 def records(program, backend="torch", layout="nec2d"):
     """Preserve card echoes, including controls that do not produce a solution."""
-    if layout not in ("nec2d", "nec81"):
+    if layout not in LAYOUTS:
         raise ValueError("Unknown listing layout")
+    # Part II MA72 and MA789 read 13 A6 words after the two-column label.
+    # The later ports use 19 A4 words. Preserve trailing columns and spaces.
+    comment_width = 78 if layout == "nec1981" else 76
     started = process_time()
     groups = groupby(execute(program, backend), lambda result: result.execution.trigger.line)
     line, group = next(groups, (None, None))
@@ -255,14 +263,14 @@ def records(program, backend="torch", layout="nec2d"):
         if first:
             job += 1
             geometry = []
-            border = " " * 33 + "*" * (36 if layout == "nec81" else 45)
+            border = " " * 33 + "*" * (45 if layout == "nec2d" else 36)
             yield "1\n\n\n\n" + border
             yield "\n" + " " * 36 + "NUMERICAL ELECTROMAGNETICS CODE (NEC-Neo)"
             yield "\n" + border
             yield "\n\n\n\n" + " " * 37 + "- - - - COMMENTS - - - -\n\n"
             first, count = False, 0
         if c.code in ("CM", "CE"):
-            yield " " * 25 + c.raw[2:78].ljust(76)
+            yield " " * 25 + c.raw[2 : 2 + comment_width].ljust(comment_width)
         if c.code in ("GW", "GS"):
             geometry.append(c)
         if c.code == "GE":

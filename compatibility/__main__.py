@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 from .program import DIALECTS
-from .writer import render
+from .writer import LAYOUTS, render
 
 
 def main(argv=None):
@@ -13,9 +13,7 @@ def main(argv=None):
     parser.add_argument("input", type=Path, help="one complete NEC input file")
     parser.add_argument("--dialect", choices=DIALECTS, required=True)
     parser.add_argument("--backend", choices=("torch", "torch-op", "numpy"), default="torch")
-    parser.add_argument(
-        "--layout", choices=("nec2d", "nec81"), help="default follows the input format"
-    )
+    parser.add_argument("--layout", choices=LAYOUTS, help="default follows the input format")
     parser.add_argument("-o", "--output", type=Path, help="new listing file, otherwise stdout")
     args = parser.parse_args(argv)
     layout = args.layout or ("nec81" if args.dialect == "fixed81" else "nec2d")
