@@ -84,8 +84,9 @@ class ProcessBoundaries(unittest.TestCase):
 
     def test_unread_outputs_stay_lazy_during_transfer(self):
         run = simulate(PLOT, layout="nec1981")
-        with patch("necneo.api.records", side_effect=AssertionError("forced report")), patch(
-            "necneo.api.collect", side_effect=AssertionError("forced files")
+        with (
+            patch("necneo.api.records", side_effect=AssertionError("forced report")),
+            patch("necneo.api.collect", side_effect=AssertionError("forced files")),
         ):
             restored = pickle.loads(pickle.dumps(run))
         self.assertEqual(restored.layout, "nec1981")

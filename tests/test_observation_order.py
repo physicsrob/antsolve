@@ -12,7 +12,6 @@ from compatibility.fortran.build import digest, sha
 from compatibility.surface_reports import read_report
 from necneo import simulate
 
-
 NATIVE = os.environ.get("NECNEO_NATIVE")
 PROFILES = {"free": ("reference/nec2dx", "fortran"), "fixed-bz": ("printed/nec", "printed")}
 MODEL = b"""CE Observation order probe

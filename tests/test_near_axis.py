@@ -13,7 +13,6 @@ from compatibility.fortran import driver
 from compatibility.fortran.build import digest, sha
 from necneo import Unsupported, simulate
 
-
 NATIVE = os.environ.get("NECNEO_NATIVE")
 WIRE = "GW  1    9        0.        0.      -.25        0.        0.       .25      .001"
 ARM = "GW  2    5        0.        0.       .25       .17        0.       .25      .002"
