@@ -2,7 +2,7 @@
 
 **Use the [1981 reconstruction](printed/README.md) for historical fixed-column jobs and [NEC2DX](fortran/README.md) for qualified free-field jobs.** We can build and run both locally. The backend supports a subset of wire, surface and mixed jobs. Settle the [architecture](../ARCHITECTURE.md) and target [99% agreement across all three layers](../ROADMAP.md#how-to-measure-99) on representative models before changing physics or starting new features. The strict research comparisons below expose differences. The release acceptance rate is still unmeasured.
 
-The [installable package](../docs/backend.md) now has a [separate development scorecard](acceptance/README.md). [Phase 2](../docs/phase2.md) passes both profiles on 137 of the 150 inventory IDs. The candidate counts below describe the archived research prototype.
+The [installable package](../docs/backend.md) now has a [separate development scorecard](acceptance/README.md). [Phase 3](../docs/phase3.md) passes 138 of 150 inventory IDs jointly, with all 288 available model and reader comparisons passing. All ten manual examples run. The [first independent assessment](acceptance/evidence/phase3/qualification/decision.json) and later development replays remain separate. The earlier prototype measurements below are preserved.
 
 Start with the same twelve examples in [1981 fixed columns](smoke/nec1981-smoke.zip) or [NEC2DX free fields](smoke/nec2dx-smoke.zip). Each kit includes the [standalone checker](smoke/check.py) and the [same expected table](smoke/expected.csv). The numerical records agree across these twelve inputs. Each Fortran program reproduced the 21 frequency headings, 22 complex port rows and 16 sampled pattern summaries. See the [fixed](smoke/fixed.md) or [free](smoke/README.md) instructions.
 
@@ -127,4 +127,4 @@ Both checks compare each consumer to the data its own listing actually contains.
 
 The [NEC-5 investigation](validation/README.md) covers the supplied 60-page report, changes across releases and how to compare different source and mesh conventions. Only NEC-2 derivatives were executed. A close two-wire line and a stepped dipole already expose large physical errors shared by multiple implementations. In one case the NEC-2 power budget reports 99.68% efficiency while integration of the far field yields 178.16% of accepted power. Keep both observations. The [research log](validation/log.md) sets out independent controls and criteria for later work, including low frequencies, tapered conductors, junctions, measurements and ground.
 
-No code in the archived numerical experiments changed. The [next work](../ROADMAP.md) is to close the compatibility gaps and resolve competing historical conventions. Physical improvements remain deferred.
+The archived numerical experiments remain available. See the [reviewed backend](../docs/architecture-review.md) and [roadmap](../ROADMAP.md) for current priorities. Changes to physics stay in the research log.

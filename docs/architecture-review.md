@@ -1,4 +1,4 @@
-# Architecture review before independent qualification
+# Backend architecture review
 
 **Decision. Keep a single backend, with the NEC program as the public unit of work and PyTorch as the numerical core.** Keep the in-memory API for analysis and the iterator for large schedules. Neither the reference executables nor the validation package participate in a production solve. The [architecture](../ARCHITECTURE.md) specifies current responsibilities. This review describes what we changed and why.
 
@@ -21,9 +21,20 @@ The saved-system review uncovered a genuine distinction between input controls a
 
 Keep the package at repository root. The explicit package allowlist, isolated [wheel checks](../tests/check_wheel.py) and clean installation test protect the distribution boundary. Moving the research and compatibility histories now would break relative paths to pinned measurements. The default Make target runs the backend checks. The research runs and native executables remain opt-in.
 
-Callers should import `simulate`, `parse_program`, `execute`, `read_grid` and `read_green` and the [published data types](../necneo/__init__.py) from `necneo`. The normal entry points retain their original signatures with optional saved-file inputs. Consumers that iterate over a deck containing `WG` should handle `GreenResult` or use `run.results`. Private module imports and positional construction of interpreter-owned records are unstable. This is a development API.
+Callers should import `simulate`, `parse_program`, `execute`, `wire_plan`, `read_grid` and `read_green` and the [published data types](../necneo/__init__.py) from `necneo`. The normal entry points retain their original signatures with optional saved-file inputs. Consumers that iterate over a deck containing `WG` should handle `GreenResult` or use `run.results`. Private module imports and positional construction of interpreter-owned records are unstable. This is a development API.
 
 Keep `Plan` available under `necneo.kernels` for the narrower differentiable wire calculation. A bare `Model` cannot express job order, the live table, network changes, saved-file dependencies or suppressed output. A second general-purpose model builder would require a second compatibility interpreter. The working optimization experiment uses a resolved fixed topology and a PyTorch graph for the objective. Passing the result through the independent reference remains a separate check.
+
+## Follow-up review of how callers can get wrong answers
+
+The first public assessment exposed input assumptions. A separate code review checked what could go wrong even on a supported deck. Four issues changed the design before any work on additional physics.
+
+1. **Keep the drive and matrix settings together.** On a small dipole with a network the reported impedance was 31.16 + j2.62 Ω. Constructing `Plan(execution.model)` directly instead gave the unloaded 74.01 + j9.49 Ω. The raw model lacked the network. The [program adapter](backend.md#use-a-wire-calculation-in-pytorch) now carries over `KH` and grid lifetime. It explicitly refuses network, saved, incident, discontinuity and mixed cases for tensor work. The [gradient tests](../tests/test_backend_gradients.py) compare the ordinary supported path to full execution and guard exclusions.
+2. **Validate a complete schedule before publishing.** A stream ending after one step of a three-frequency request previously produced a plausible report and plot. [Shared validation](../necneo/results.py) now checks the action type, identity, order and count with bounded lookahead. Tests inject silent truncation, extra results, an exchanged action and a missing save. Existing staged side files are discarded on failure.
+3. **Make worker failures recoverable.** A rejected deck could kill a Python process pool during exception reconstruction. The [worker tests](../tests/test_process_boundaries.py) submit invalid and valid inputs to one worker. They also transfer complete results with and without materialized file products and verify that the receiver gets immutable numerical arrays.
+4. **Guard the boundaries in code.** Dependency checks now include imports through the root package and pin the established public names. The compiled wheel is checked in a fresh interpreter that blocks research imports. No historical executable participates in these solves.
+
+The [independent assessment](../compatibility/acceptance/evidence/phase3/qualification/freeze.md) and subsequent regression runs have separate records. The later checks include an inactive `RP 4` screen and numeric `PIVOT` diagnostics. The original decision remains available under its original reader.
 
 ## Memory and ownership
 
@@ -38,7 +49,7 @@ Both output hashes matched at each size. This is a check of sweep lifetime on on
 
 ## Evidence for the refactor
 
-We kept a detached worktree at `6592130`, after the main historical compatibility additions and before the structural changes. We compared all three files for each of the [inventory](../compatibility/acceptance/evidence/phase3/inventory/summary.tsv), [smoke](../compatibility/acceptance/evidence/phase3/smoke/summary.tsv) and [variants](../compatibility/acceptance/evidence/phase3/variants/summary.tsv) suites. All nine matched byte for byte, including the untimed candidate hashes and worst discrepancies. The check covers every pair with an available reference. The archived scores retain all guards.
+We kept a detached worktree at `6592130`, after the main historical compatibility additions and before the structural changes. We compared all three files for each of the inventory, smoke and variants suites to `7a55c3a`. [All nine hashes matched](../compatibility/acceptance/evidence/phase3/refactor.json), including the untimed candidate hashes and worst discrepancies. This check covers every pair with an available reference. The [current inventory](../compatibility/acceptance/evidence/phase3/inventory/summary.tsv) includes the later compatibility changes. Only the Tonna candidate hash changed in those nine files. Its 13,038 numerical cells and the scores remain identical.
 
 For a separate check, the [native controls](../compatibility/acceptance/evidence/phase3/native/) cover saved-system cross-reads, continuations, geometry, plots, ground and matrix traces. The [ten wheel examples](../tests/check_wheel.py) run with the package loaded directly from its archive and research imports blocked. The exact deployment and verification records belong to the [phase report](phase3.md).
 

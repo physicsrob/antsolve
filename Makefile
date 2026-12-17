@@ -129,7 +129,7 @@ test-backend:
 		tests.test_network_reports tests.test_acceptance tests.test_acceptance_scorecard \
 		tests.test_somnec tests.test_ground_kernel tests.test_ground_lifetime \
 		tests.test_surface_adapter tests.test_surface_adapter_reports tests.test_mixed \
-		tests.test_mixed_combinations_reference tests.test_qualification \
+		tests.test_mixed_combinations_reference tests.test_qualification tests.test_qualification_evidence \
 		tests.test_surface_adapter_symmetry tests.test_incident_kernel tests.test_incident \
 		tests.test_incident_reports tests.test_coupling tests.test_manual_surfaces \
 		tests.test_ground_wave tests.test_ground_wave_kernel tests.test_ground_wave_reports \

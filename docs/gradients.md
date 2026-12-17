@@ -4,7 +4,7 @@
 
 The [test program](../compatibility/gradient_check.py) constructs the plan with [`wire_plan(parse_program(deck))`](backend.md#use-a-wire-calculation-in-pytorch), passes float64 endpoints to `Plan.geometry`, calls `Plan.solve` and projects the complex far field. It uses the same legacy integration and KH decisions as the compatibility path. Its scalar objective is realized gain toward +x for a 50 Ω source, computed as power gain times `1 − |(Z − 50)/(Z + 50)|²`. The tensor calculation retains the derivative through endpoints, basis, matrix, solve, currents, power and field. The public text-deck path returns read-only host arrays.
 
-At the initial geometry all five PyTorch derivatives were checked by perturbing the input deck and rerunning the full unrounded API. The worst relative error was 1.81 × 10⁻⁷ at a 10 µm step and 5.41 × 10⁻⁸ at 3 µm. See the [values and sensitivities](../compatibility/acceptance/evidence/gradient_check.json).
+At the initial geometry all five PyTorch derivatives were checked by perturbing the input deck and rerunning the full unrounded API. The worst relative error was 1.81 × 10⁻⁷ at a 10 µm step and 5.41 × 10⁻⁸ at 3 µm. See the [values and sensitivities](../compatibility/acceptance/evidence/phase3/gradient_check.json).
 
 A bounded PyTorch L-BFGS trial with a strong Wolfe line search took 22 objective evaluations. Each length could move by up to 45 mm. Both gaps were constrained to 0.1–0.3 m. The independent 1981 executable received the starting and final geometries in fixed columns. The two programs used the same rounded deck bytes for that comparison.
 

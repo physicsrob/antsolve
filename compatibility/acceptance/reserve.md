@@ -12,9 +12,9 @@ The [registration tool](reserve.py) reads the previously reserved Ubuntu xnec2c 
 | NEC2DX free-field inputs | 71 |
 | Required model and profile pairs | 122 |
 
-Four programs have no applicable profile. In each case the required complex ground parameters at the two ends of the requested sweep are farther apart than the sum of the historical table tolerances. No single table can satisfy the entire sweep. Splitting into unrelated single-frequency runs would change the input contract. The remaining programs need no external ground tables. The private audit records the decisions for both profiles of all 75 programs.
+Four programs have no applicable profile. In each case the required complex ground parameters at the two ends of the requested sweep are farther apart than the sum of the historical table tolerances. No single table can satisfy the entire sweep. Splitting into unrelated single-frequency runs would change the input contract. The remaining programs need no external ground tables. The [profile audit](evidence/phase3/qualification/audit.json) records both decisions for each program.
 
-This is an input count, with no measured pass rate. The [qualification protocol](qualification.md) counts one vote per selected program. With 71 selected models, 70 successes would give 98.59%. The sample falls short of the recommended 100 independent public models across multiple sources. Keep the original families together when adding sources and check for shared provenance beyond exact input matches.
+These counts describe selection. The [combined catalog](catalog.md) added two sources before the first attempt. The [result](../../docs/qualification.md) counts each selected model once across all its applicable readers. This collection is now available for regression testing.
 
 ## Reproduce the selection
 

@@ -7,12 +7,13 @@ Use the project root as the current directory. The [fixed](smoke/fixed.md) and [
 The [backend](../docs/backend.md) is independent of the archived prototype. The [development comparison](acceptance/README.md) reuses verified native outputs. In the original workspace run
 
 ```sh
-make test-backend
+make test-backend wheel
 make measure-backend BACKEND_STUDY=.build/recovered-run
 make measure-variants BACKEND_VARIANTS=.build/variants
+make measure-native BACKEND_NATIVE=.build BACKEND_STUDY=.build/recovered-run
 ```
 
-To reproduce from the canonical worktree, pass `PY=../../.venv/bin/python` and prefix both input paths with `../../`. Reports default to `.build/backend-reports` in the calling checkout. The full [trace checks](../docs/numerics.md#unrounded-comparison) need the archived unrounded arrays. The [variant generation commands](acceptance/README.md#replaying-the-additional-wire-variants) use separate, guarded Fortran jobs. The remaining instructions describe the reference study and its earlier prototype.
+To reproduce from the canonical worktree, pass `PY=../../.venv/bin/python` and prefix the input paths with `../../`, including `BACKEND_NATIVE=../../.build`. Reports default to `.build/backend-reports` in the calling checkout. The full [trace checks](../docs/numerics.md#unrounded-comparison) need the archived unrounded arrays. The [variant generation commands](acceptance/README.md#replaying-the-additional-wire-variants) use separate, guarded Fortran jobs. See the [public model assessment](../docs/qualification.md) for the source selections, frozen registration and a candidate-only replay using the original reference captures. The remaining instructions describe the reference study and its earlier prototype.
 
 ## Inspect or run a small job
 

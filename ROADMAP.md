@@ -26,13 +26,11 @@ The [requirements matrix](compatibility/contracts/README.md) tracks gaps beyond 
 
 ## Current implementation
 
-[Phase 2](docs/phase2.md) builds on the [first package](docs/phase1.md) with historical Sommerfeld ground, surface and mixed solves, incident waves, coupling, additional source and report controls and a wider independent reader. The package passes 137 of 150 inventory IDs, 12 of 12 smoke inputs and 192 of 192 generated variants in both profiles. These overlapping sets are development evidence. Keep the [75 reserved models](compatibility/models/external.tsv) separate.
+[Phase 3](docs/phase3.md) covers the previously outstanding manual restart, native saved files, interior boom junctions, repeated wire and patch geometry, and NEC2DX plots. All 288 inventory pairs with an available trusted reference pass. Twelve missing profile comparisons keep the full development score at 138/150. Keep those limits visible, along with the earlier [Phase 1](docs/phase1.md) and [Phase 2](docs/phase2.md) results.
 
-The [remaining cases](docs/phase2.md#remaining-cases) identify the next compatibility questions.
+The [architecture review](docs/architecture-review.md) settled the package boundaries and the lifetime of parsed geometry, numerical systems, solutions, host arrays and output products. The [public adapter](docs/backend.md#use-a-wire-calculation-in-pytorch) admits ordinary wire solves for differentiation and guards inputs requiring additional state. Keep a single numerical implementation.
 
-1. Agree on saved numerical Green's function behavior, including file bytes, geometry extensions and artifact lifetime. Use manual example 10 to separate wire rotation and file reuse from its [verified direct solve](docs/screen-ground.md).
-2. Check interior boom junctions and NEC2DX plot side files against controlled references. Retain historical safety guards. Decide profile applicability in advance for new models.
-3. Review the API and [qualification protocol](compatibility/acceptance/qualification.md), expand independent public coverage by family, then freeze and run the assessment. Preserve both development baselines with `make measure-backend`. Keep new physics in the [research log](compatibility/validation/log.md).
+The [first assessment](docs/qualification.md) identified repeated assumptions about unused input fields, trigger order and wire connections. Its original result and the post-fix regression use the same 105 models. The latter measures repairs. A new independent decision requires different public designs, [registration](compatibility/acceptance/qualification.md) and a frozen candidate. Keep the full first decision, including a nonfinite reference, in every report.
 
 ## What the earlier research resolved
 
@@ -75,4 +73,4 @@ The [earlier targets](research/numerics.md) tested a PyNEC implementation path. 
 | Consumers | Test independent readers against their actual retained values and omissions. Require native file behavior and independent full-section checks when a consumer discards information. |
 | Physical validity | Retain independent analytical and measurement tests alongside compatibility results. Matching a historical physical error is valid regression evidence. A proposed correction must separately demonstrate improved accuracy and controlled uncertainty. |
 
-The [75 reserved xnec2c models](compatibility/models/external.tsv) have been inspected for source, metadata and schedule consistency. Keep their 19 families together. Investigate dialects and records beyond 80 columns before passing them to legacy readers. Keep personal antenna examples out of the acceptance criteria.
+The first assessment screened [75 xnec2c models](compatibility/models/external.tsv) and 34 programs from other libraries. It retained 105 programs from 52 families with applicable historical inputs. These families now belong to development. Keep the [results](docs/qualification.md) separate from further independent assessments.

@@ -1,0 +1,4995 @@
+{
+  "models": [
+    {
+      "family": "xnec2c-medium-wave",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GH",
+        "GM",
+        "GN",
+        "GN.1",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-038f517f115d967e",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "cfa662db54202133adf1f941ba666cc2ec6fe67c6bbc3556ea53000c51135982",
+          "changed_fields": 33,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 26098,
+          "reference_sha256": "29fa1dd5dadea563f054ed30aa969fc964ba4696656a00f3ac4f5cecd9dcac94"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-wheel",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-0ccef1f7c33ba234",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "dcd3d1e889cec871fcd2b2b8f911d09999ccc60acdb76733736a656471dbbdbc",
+          "changed_fields": 2482,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": false,
+          "note": "layout at line 15433, expected ' PIVOT(  1)=  8.76738493E-11', got ''",
+          "numerical": true,
+          "passed": false,
+          "printed_fields": 464157,
+          "reference_sha256": "4d741ce6df6f8ad69add6d50a781019917f8e03ecd72ad4db07ad1d12e1cec6d"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6acd1de41a0f993681bb717f62359ab7deb2ae9bc5ba78fad21a8a0391088ffb",
+          "changed_fields": 2495,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": false,
+          "note": "layout at line 15433, expected ' PIVOT(  1)=  8.76738493E-11', got ''",
+          "numerical": true,
+          "passed": false,
+          "printed_fields": 464157,
+          "reference_sha256": "fd38f787fb413dc38c90c5c8d2b025ca48e76e58a7203713eb191a53e7bbe2b6"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-helix",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GH",
+        "GM",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-0fecc07f7f2000ef",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6ce86bfebf0974eed3307b6ddecbb7f1eaeb13967aaeb850278bd2e9e10793e3",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1323658,
+          "reference_sha256": "9115802493e83310b1130bbdef71a173e661ed5c35b3a164a19e0b9d74ebe3c5"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-medium-wave",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GH",
+        "GN",
+        "GN.1",
+        "GR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-13cac64b8e263336",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b08cbe3525da9a176ba95d860716879fde58cffcc3e1c2718a5d650ade1b067e",
+          "changed_fields": 1690,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 266424,
+          "reference_sha256": "f59517b90b5f59a4deb3143d61929f0da14f91415ac2c2ac061f514fc0dd9908"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-vehicle",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-1563d467e1911612",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "1c1e2da100c1f08fcc921e472619013efe6ef8701a463491cedab0790d04dcbb",
+          "changed_fields": 602,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 160440,
+          "reference_sha256": "66cab1cdbb0054e46c3cfbee9b53c69a2e866dfd16414f7c97d96845c71ab4a9"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-offset-dipole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-215ec8c8debb4e92",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-inverted-l",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-21acc531b1051ebf",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-broadband-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-2c384c7a5fae11fd",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-broadband-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-2fbaafe960b3993c",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-31547c3714786c34",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "02973ceac44172544ce19e11c4e67c1de708ba2aa19c21717ee8f31f009899c5",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 442408,
+          "reference_sha256": "eb0843e7b5150b70456524ceb7099117a51b0c8bdcde7636879cfdc37fbb90ed"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "bc55d348099b24d7f49a53dacb1d9860dfa1038427a7c28614e8c2dc99736089",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 442408,
+          "reference_sha256": "3da509ef3a2b885606e06c0ee0fa18aa0bd57e10ef57beec4bcf8c0c47e7ced4"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "multiple-sources",
+        "sweep"
+      ],
+      "id": "xnec2c-343391a77c3572dd",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "a5d34b2670c2da005b49c110c54a5bd5934688f95cd92f78be478cf7e64187c8",
+          "changed_fields": 1680,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 798789,
+          "reference_sha256": "1634802ef78ea9fc594b28ae786d709acc61f03620fca436c2c6cb3952b02abe"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "0d927ecf9d1c9e57c6289a3a4c88a40ca205f354370c962ba87e58e66683b182",
+          "changed_fields": 1680,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 798789,
+          "reference_sha256": "39ed2b1aed6a4ed3b077d84d4fe71f1eef1d8dad7d3c34c59288e5e3f1bb86b6"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-offset-dipole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-37449c14c9fe1ae2",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-halo",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-37aa3cb20ba72323",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "e2dc1ed61ab26adf3d96c092b911d02ff497bedda5a268d4522609d0b4495cd7",
+          "changed_fields": 5075,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 479,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 358464,
+          "reference_sha256": "5da14230a1500a620a78043c2b36fd8d4d58ba79c9c610a9b752e987290dd6ec"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "086e354756af95570376561f8f138aa5c266cef9d1406b838a26e100a389e9b1",
+          "changed_fields": 5077,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 521,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 358464,
+          "reference_sha256": "0b3f6f3c813027ae0319a0df692bc064dd057b7f854e110da998783b2f6e0d32"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-quadrifilar",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GH",
+        "GM",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-387696cb9377cd04",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "4782b890bb6c6d76f61e80cfd279961a97e07c95e9f4f0313d5e4e984c6596e9",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 395988,
+          "reference_sha256": "b235890976bb139667403bed07f86df2ba71b76cd327121fb822a6719bb35407"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-loop",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GS",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-38b5205e122347d4",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "a1478a2afbaffbae4a26c84d51cefaabf4896b5daf14ec830d6117233fb12ca2",
+          "changed_fields": 1710,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 192138,
+          "reference_sha256": "05b292eb81553cf133f194482f05ff6af1ac0f5bc0acc22284b42c91335176e7"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "591d112729d25a82654e02accc11ab8a12939c1938b22f57ff65c7af91dd8237",
+          "changed_fields": 1785,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 192138,
+          "reference_sha256": "e934a46ab810cc3d5a5040f33fa0c0a78154bae74174770d1d149659f10ef3fc"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-vehicle",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-39eea34ab598c594",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "d082b86d5b813245a3679c824b2f063a4d12e801803e1d912ce93fb882d0f7c7",
+          "changed_fields": 72493,
+          "discrepancies": {
+            "RP_field": {
+              "error": 0.0005413160719147968,
+              "limit": 4.710509999999999e-07,
+              "location": "(1, 3, 'RP', 10.0, 'RP') row 341",
+              "violations": 15143
+            },
+            "axial_ratio": {
+              "error": 0.02384,
+              "limit": 0.0002,
+              "location": "(1, 3, 'RP', 10.0, 'RP') row 502",
+              "violations": 5597
+            },
+            "budget_W": {
+              "error": 1.1099999999999999e-05,
+              "limit": 6.1972e-07,
+              "location": "(1, 3, 'RP', 8.5, 'power') row 1",
+              "violations": 22
+            },
+            "current": {
+              "error": 0.0003675507966866621,
+              "limit": 8.191580555668117e-09,
+              "location": "(1, 3, 'RP', 10.0, 'current') row 118",
+              "violations": 2984
+            },
+            "current_polar": {
+              "error": 0.00036755298700008517,
+              "limit": 8.252983050543888e-09,
+              "location": "(1, 3, 'RP', 10.0, 'current') row 118",
+              "violations": 2979
+            },
+            "feed_admittance_S": {
+              "error": 6.935730386916729e-05,
+              "limit": 2.1522607744325246e-06,
+              "location": "(1, 3, 'RP', 9.0, 'feed') row 1",
+              "violations": 11
+            },
+            "feed_current_A": {
+              "error": 6.935730386916729e-05,
+              "limit": 2.1522607744325246e-06,
+              "location": "(1, 3, 'RP', 9.0, 'feed') row 1",
+              "violations": 11
+            },
+            "feed_impedance_ohm": {
+              "error": 0.1806537375755059,
+              "limit": 0.0056219945272749285,
+              "location": "(1, 3, 'RP', 9.0, 'feed') row 1",
+              "violations": 11
+            },
+            "feed_power_W": {
+              "error": 1.1130000000000254e-05,
+              "limit": 3.408515e-07,
+              "location": "(1, 3, 'RP', 8.5, 'feed') row 1",
+              "violations": 11
+            },
+            "first_gain_dB": {
+              "error": 0.4299999999999997,
+              "limit": 0.02,
+              "location": "(1, 3, 'RP', 10.0, 'RP') row 503",
+              "violations": 499
+            },
+            "second_gain_dB": {
+              "error": 32.78999999999999,
+              "limit": 0.02,
+              "location": "(1, 3, 'RP', 9.0, 'RP') row 81",
+              "violations": 6203
+            },
+            "sense": {
+              "error": 1.0,
+              "limit": 0.5,
+              "location": "(1, 3, 'RP', 5.0, 'RP') row 348",
+              "violations": 100
+            },
+            "tilt_deg": {
+              "error": 10.439999999999998,
+              "limit": 0.02,
+              "location": "(1, 3, 'RP', 10.0, 'RP') row 215",
+              "violations": 3142
+            },
+            "total_gain_dB": {
+              "error": 0.41999999999999815,
+              "limit": 0.02,
+              "location": "(1, 3, 'RP', 10.0, 'RP') row 503",
+              "violations": 472
+            }
+          },
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "RP_field, axial_ratio, budget_W, current, current_polar, feed_admittance_S, feed_current_A, feed_impedance_ohm, feed_power_W, first_gain_dB, second_gain_dB, sense, tilt_deg, total_gain_dB",
+          "numerical": false,
+          "passed": false,
+          "printed_fields": 126178,
+          "reference_sha256": "19672d73af48c852541fa6142552a914334e32a870fba82f47675b4e21481a2e"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "582397c20e593af2fc6f5dfac68b18f67fb23443274e22bfd4cd5653ef86bf5b",
+          "changed_fields": 72493,
+          "discrepancies": {
+            "RP_field": {
+              "error": 0.0005413160719147968,
+              "limit": 4.710509999999999e-07,
+              "location": "(1, 3, 'RP', 10.0, 'RP') row 341",
+              "violations": 15143
+            },
+            "axial_ratio": {
+              "error": 0.02384,
+              "limit": 0.0002,
+              "location": "(1, 3, 'RP', 10.0, 'RP') row 502",
+              "violations": 5597
+            },
+            "budget_W": {
+              "error": 1.1099999999999999e-05,
+              "limit": 6.1972e-07,
+              "location": "(1, 3, 'RP', 8.5, 'power') row 1",
+              "violations": 22
+            },
+            "current": {
+              "error": 0.0003675507966866621,
+              "limit": 8.191580555668117e-09,
+              "location": "(1, 3, 'RP', 10.0, 'current') row 118",
+              "violations": 2984
+            },
+            "current_polar": {
+              "error": 0.00036755298700008517,
+              "limit": 8.252983050543888e-09,
+              "location": "(1, 3, 'RP', 10.0, 'current') row 118",
+              "violations": 2979
+            },
+            "feed_admittance_S": {
+              "error": 6.935730386916729e-05,
+              "limit": 2.1522607744325246e-06,
+              "location": "(1, 3, 'RP', 9.0, 'feed') row 1",
+              "violations": 11
+            },
+            "feed_current_A": {
+              "error": 6.935730386916729e-05,
+              "limit": 2.1522607744325246e-06,
+              "location": "(1, 3, 'RP', 9.0, 'feed') row 1",
+              "violations": 11
+            },
+            "feed_impedance_ohm": {
+              "error": 0.1806537375755059,
+              "limit": 0.0056219945272749285,
+              "location": "(1, 3, 'RP', 9.0, 'feed') row 1",
+              "violations": 11
+            },
+            "feed_power_W": {
+              "error": 1.1130000000000254e-05,
+              "limit": 3.408515e-07,
+              "location": "(1, 3, 'RP', 8.5, 'feed') row 1",
+              "violations": 11
+            },
+            "first_gain_dB": {
+              "error": 0.4299999999999997,
+              "limit": 0.02,
+              "location": "(1, 3, 'RP', 10.0, 'RP') row 503",
+              "violations": 499
+            },
+            "second_gain_dB": {
+              "error": 32.78999999999999,
+              "limit": 0.02,
+              "location": "(1, 3, 'RP', 9.0, 'RP') row 81",
+              "violations": 6203
+            },
+            "sense": {
+              "error": 1.0,
+              "limit": 0.5,
+              "location": "(1, 3, 'RP', 5.0, 'RP') row 348",
+              "violations": 100
+            },
+            "tilt_deg": {
+              "error": 10.439999999999998,
+              "limit": 0.02,
+              "location": "(1, 3, 'RP', 10.0, 'RP') row 215",
+              "violations": 3142
+            },
+            "total_gain_dB": {
+              "error": 0.41999999999999815,
+              "limit": 0.02,
+              "location": "(1, 3, 'RP', 10.0, 'RP') row 503",
+              "violations": 472
+            }
+          },
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "RP_field, axial_ratio, budget_W, current, current_polar, feed_admittance_S, feed_current_A, feed_impedance_ohm, feed_power_W, first_gain_dB, second_gain_dB, sense, tilt_deg, total_gain_dB",
+          "numerical": false,
+          "passed": false,
+          "printed_fields": 126178,
+          "reference_sha256": "a6c36c865fe17d29319dd872f9148c845d3e6c41da7aa334ea25f02cd0f70cd3"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-3ad0bdb687676bca",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "3586c679719c0af90d5fb9d0b8ed0aee1befb949b894ab9aa9e5c8851e1a16b8",
+          "changed_fields": 308,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 11534,
+          "reference_sha256": "58e428a863680f362c6b4c5ff909004e55b0fe8e1c7cac5d5313e97499d312d3"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "0e65a797d7f7e6c83fafeff78bc35c00318a9d9459a4ff503fdcfe843585bed8",
+          "changed_fields": 320,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 11534,
+          "reference_sha256": "abf6829698e2b668e1238e981e2f58284a8dfffd33069dea118b0d191be4a57d"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-reflector",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0",
+        "SC",
+        "SM",
+        "sweep"
+      ],
+      "id": "xnec2c-3c6dfb928ae9b3f1",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6f65595a5c18d02cebad9ef5366fe1c877d97442b0f33c744872596b7694505d",
+          "changed_fields": 9267,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 1242,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1021820,
+          "reference_sha256": "d62777a10b2b329e18b457c652b2c7d887a8d4ba7239768671817973fb2eec63"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-broadband-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-3c8ff1d5431aeb42",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-offset-dipole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-3d9e8cbeec48084a",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-4108b923ea06b470",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "9544fcb9461419b746eca634a0d31f35055ff8e33865c301a56786cbe17e0b28",
+          "changed_fields": 1645,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 1531,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 67376,
+          "reference_sha256": "179ab39be69bda83f584171e55bd5a812b56410247d4db16523dcb25a8cdb3db"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "04050bd29d18ac36a3a8258093747e2cf4c8bc15a024e69bd185e1951ad89b0b",
+          "changed_fields": 1696,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 1590,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 67376,
+          "reference_sha256": "c0233bcdc3364687d7a1aa3257343d843ae425b5a98d20e8c67fa578b7de1589"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-medium-wave",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.0",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-4328cd26cb40c6b5",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "e153f9a66e6e6ef92456e4ee4eb6d596598501bd4278606a7a0c9d4093b05d3c",
+          "changed_fields": 6055,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 189564,
+          "reference_sha256": "fab6f4784b7a6f72d42c7684075c8bb8b9d94b7a518eb5174c8863dfb16c99a8"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "2f8ca5fa2054afd71edd6806dc5971caf56e28d9601e0ed3f74d84e6474aa257",
+          "changed_fields": 5958,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 189564,
+          "reference_sha256": "26f38e4b1a1bdcc5f6a49fc2387df53f75d2a6180d6ffca3dfb211cc6e6a558c"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-4397b70946762700",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "1f6e7f3114fcef138711b1f058f73b95c37747f4c5ff13958ab05dc430b7fb42",
+          "changed_fields": 1530,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 1367,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2086081,
+          "reference_sha256": "1585bbbe35588157ce5946d87e392021a80f369f0d7616f092663a80187258bb"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-helix",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GH",
+        "GM",
+        "GR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-4b539ea0a2019723",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "ca16c2b653fb4873e5e48b6ba9983714d35e4f8a7e1a6c0ceac2d4aac68dc0d8",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 459320,
+          "reference_sha256": "06576334ab2d38a7a538e9155fb61a7ce526c387c1de827a9879a8d539650bc6"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-loop",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GS",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-4bd0526c4e348242",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "affae16dec744050dff40e85f9d670ce96f4e869fa76cef5aa84dda93e924ab2",
+          "changed_fields": 1022,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 211500,
+          "reference_sha256": "cda2678221788500cb18be69f2eddc2fc0d590a18f18516f38cd6fe6fa1dd28e"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "1262da82175c7e3d53f12bf30858109893f7389f177dc753438a8f0c1d2dc31a",
+          "changed_fields": 1074,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 211500,
+          "reference_sha256": "a881fe9967ff6193b16ce7679dd1fb7e5a67339fd307beb74f57603bbf6da15d"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-doublet",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-4c1bd021c73eaed6",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "90d50f4673748cd8324b0305a21406a41a282b1d4b3330ece59eaa4c8ed68f11",
+          "changed_fields": 21,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1289688,
+          "reference_sha256": "a56a5f04704571f6e2706b34ca4a55a8aae3ef5ecc19987e97b46f98e5de6139"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b35882d458d269007922b4eb51b176073400b45a20081035eed5209f54d71f95",
+          "changed_fields": 20,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1289688,
+          "reference_sha256": "8705f300e27653b052eab309addbc29d61a04f57c3cbee1aa917d42ce7912549"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-quadrifilar",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GH",
+        "GM",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-68288471e2c6edef",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "47b51560bf3ec9d698717ef42bb15e6026758e55270b13bcea5ad5b5b78e1fb3",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 395988,
+          "reference_sha256": "cd44d6d18f97e76684cb244bf70ee3480693b3fcbf978b4914ed3185d00210ce"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-moxon",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GS",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-71f582bacaccfa0f",
+      "results": {
+        "free": {
+          "note": "reference capture: diagnostics on stderr",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GD",
+        "GN",
+        "GN.0",
+        "GW",
+        "LD",
+        "LD.0",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.5",
+        "sweep"
+      ],
+      "id": "xnec2c-72977f33c9f50080",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "8e12addbd3fd3443b7c8ee4e53be309bbe25ef3260a5fb07665f73d61b11a181",
+          "changed_fields": 346,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 218428,
+          "reference_sha256": "3e78b245d2e29a1cb0feaa6e2173da3ec5160c1c8c214104cd1910174882b628"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "4dff61cd1c11fca6dd83482fdb4be11304ab0ac837ec92daf640be0a340e0edc",
+          "changed_fields": 362,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 218428,
+          "reference_sha256": "509c42fbdadc83661040dea8e88aba2c4bdd69a15d37ae5ccb9a9a5820174e53"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-783765998cb1e221",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "5950943a583d863b27d56f5803d8d70becdd3bc51f619216c190ed5602daffdc",
+          "changed_fields": 1552,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 1404,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2084793,
+          "reference_sha256": "59e8bb5365caa3760b10986db111769fca42e9f8267fb56224f8ba44baf9af2e"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0",
+        "multiple-sources",
+        "sweep"
+      ],
+      "id": "xnec2c-78467ab8e1b3350f",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "f398de0140192500d0d5224faf4b08bb6c0e1f0e8cb71d106ff5ce2889032930",
+          "changed_fields": 1170,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 977,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1413225,
+          "reference_sha256": "85e7474cfece51c9c00a8294348962d7666cecc864efb4592253276985297dd5"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-moxon",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-7bf2794ee8fd4215",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "ed37e739e38dc7796936c0a7d6a8f5318b2cfafa451b414167e748687dd07d62",
+          "changed_fields": 7765,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 280,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 215829,
+          "reference_sha256": "24ff913dccbb49955ce680cfec66173c92aa10817e875928c36f7ec4b02ab894"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "8ac733848bc669bbb2446d748d6f6d97d1e1eda99530ceedd1a86bb97ab406da",
+          "changed_fields": 7802,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 325,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 215829,
+          "reference_sha256": "1ff06f0a3b99010d75063f3c0f1aa9edaa34abaa84878a9d40b874115af6d0f7"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-medium-wave",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.0",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-7efdccee14baca33",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "faf4b38de08afb77cd733bbbdb7bc677bdcec3a80917fcd11cac58a3fbd3163d",
+          "changed_fields": 6187,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 189564,
+          "reference_sha256": "f177d3c10c1048493a4ac3d2f75589a56603fc78be05a3e223e0eeb32c442ff0"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "f2f48d4058592c8514a39608aede6b6305b584e20dcc31a7649a0502c70a90d8",
+          "changed_fields": 6286,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 189564,
+          "reference_sha256": "0d79a1b24325bf6be611d5c38bbf676a89057ac0665039d57c3196182d6f6299"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-crossed",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-814f5f998c60939c",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "3a2119c0c609695866bae3e4b5fae20dbed89abee967251cf8bd2c904fe22db3",
+          "changed_fields": 3,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 438188,
+          "reference_sha256": "4b8a222c866da657080f4f8527b7584f87cba0c725764760de07351066fe3fba"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "9c20fde5fa5fb96339bf21d5b38ff0880082922d1bfb1e4eee01e5f341711689",
+          "changed_fields": 2,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 438188,
+          "reference_sha256": "f2d210085937255ae33b3497c598e73ba0a2c4537db1c11d77d8b0a36279ce78"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-broadband-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GN",
+        "GN.0",
+        "GR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.4",
+        "sweep"
+      ],
+      "id": "xnec2c-825002bcbc90dab7",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "ff2ab491c44c5ab4fb71f365b506fb4c02c0dd046f1ffbe94f58544163f24238",
+          "changed_fields": 58500,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 552346,
+          "reference_sha256": "e2150bd57db0d70b1d09c7a21c629b794a1f5d6f6f6eb656b8327015f013ded1"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "871620edde780424c2bb0b9711c7107c3a1b1d6b239d84121c3c211e0d5715de",
+          "changed_fields": 58400,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 552346,
+          "reference_sha256": "0d78a2a7e7d967fd9b89f827d987c1406e4d4c915fff2eb3dbe9176545234e4b"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-broadband-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-839a09be6ad92c90",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "46c27f925a4cba286058a442f0361541fbb4cf95d4dd606347e2306c5a8f3685",
+          "changed_fields": 45701,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 6,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 448398,
+          "reference_sha256": "dd497d0449cc7a260154309c7994d703abcc672ec7e3d5308948b039f34358a2"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "02aa55365116484bc55a84265c8b85bea6027fd1ae83693c12edb1016462c35e",
+          "changed_fields": 45174,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 7,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 448398,
+          "reference_sha256": "6fddad9c91ef32560f627699454c8ca724f7134981bdb6182be61ed1a95e9f2f"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-offset-dipole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-84633cdf632fc664",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "2c9f8630f30e50ebdf594315ea8825bb7fb81872b584d5750e96201e46091469",
+          "changed_fields": 44430,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 41497,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2437166,
+          "reference_sha256": "ebeee8c4572312359d580381a2fd6eec4a9c9b8450050b3615489ab2383a1806"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b40f745d98b0383230b8e6a045da7562125abbabcedc6eb4c3d369aa42c30829",
+          "changed_fields": 44871,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 41917,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2437166,
+          "reference_sha256": "5db38c083852e50db1a22a21eaa9ccaf9e88a5c9b73726452abff0d6c132df3a"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-offset-dipole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-883c06ed94a46782",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-crossed",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-89382c0b45151654",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "dd8585bfc71de8bdf07551b9541125d6e1273b9533d0d0c778cbe838aa95e896",
+          "changed_fields": 30694,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 29,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 794452,
+          "reference_sha256": "5edf5457d2de16b021545790fe2a17608ce88ae2ab6987ec1c347347c622945d"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "a8b4870ff3961d7a7b80f514295368954212aa345608bd2235b3e6bc478cb648",
+          "changed_fields": 30616,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 49,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 794452,
+          "reference_sha256": "16010f6cf509d543719c37055887b3203db14cc60ef1afd312916d62c858d94c"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-8b92ddb0f9602e2a",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "44f5281f27602997ebc104052a9a2d4b0d78cf518ec4fecea47f48a88e52f8e0",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 421308,
+          "reference_sha256": "90bb4b8f134a1631796315f18ad26b94dec534923fb08436ce930905455b1c03"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6e60fe095fc8d5099a86358c6875d11d6115cf91bc2388eef76fb7f8a755f89c",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 421308,
+          "reference_sha256": "aece57f15b09686e44e423bb7a4e0da258e3a72d992d8df9b061d5fd63f7b6c1"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-inverted-l",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "LD",
+        "LD.0",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-93750b615c19884e",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-vehicle",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "SP",
+        "multiple-sources",
+        "sweep"
+      ],
+      "id": "xnec2c-94c2aecd89a20505",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "68c4d80a4fa19725339d805f615f790fe9265c26b4e240e9b0e06d84031dc77e",
+          "changed_fields": 1442,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 340842,
+          "reference_sha256": "c0abee90ae385d1d16938ccc4e7c7d5752ac0ed98061e7776ef3a5f5f7ada427"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "84e7ff4de0a94c3ebbb5164740946903f94bf31452382193f0c21c3de2dd3b75",
+          "changed_fields": 1321,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 340842,
+          "reference_sha256": "8a1ff1f311ea87eb01166c8c9c1234fd21ac690f383d311c643205cc0bc9fae5"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-wheel",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.0",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-950876becc077de7",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "711906373586f8c2dd32b506b8dd360a628ad3f20829a8b48503e60f06e4d28a",
+          "changed_fields": 21,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 271707,
+          "reference_sha256": "9992b42f9185e64d9f517e3e5f1c5cd65386f0081b36d23f94075b926daec7f7"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GD",
+        "GN",
+        "GN.0",
+        "GW",
+        "LD",
+        "LD.0",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.6",
+        "sweep"
+      ],
+      "id": "xnec2c-99430f05c1f762b0",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "b15f42aa06ffcfea56cf0c6fdbf46114af6b11f2d5bc1511d5cf91e13c774187",
+          "changed_fields": 518,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 218428,
+          "reference_sha256": "2987561f00905156926c0c349275790b9cc31e8b5e38d0e87306dff73a1e99b6"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "9bbae9daadf2459dcd3b29be41ff2c3f83ffa44edca17fcd80a1b471465f8b45",
+          "changed_fields": 520,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 218428,
+          "reference_sha256": "807bc7a5e9ea6a43d0c6730fad95339ad3a1197033aae26aca43d987ac16235d"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-wheel",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-99b961411714ef11",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-halo",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-99cb5cc92a72e4d1",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "9827e6828df56c1ea835d822a9805bf914cb209a438012caba89097b932f0394",
+          "changed_fields": 5271,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 506,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 360507,
+          "reference_sha256": "e37a05f1ee6873b3022ae3eaedc9dbdbc0475f3efe9e654c0a4d63adf07e65d3"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "94b6892bf9ec0f645bbfa000a6daf7321c5aaa46de1dee2503f821ba54deba59",
+          "changed_fields": 5293,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 505,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 360507,
+          "reference_sha256": "b212f9f1320e6a467184fd1b94e65c34a81f4ac717bc95ab7e87c86cd0316d0c"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-crossed",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-9bee532bcaef80fd",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "c230d9995f3b50fe55296e1fb0e90ff975774665458dd090b2fd946627a1ef88",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 598248,
+          "reference_sha256": "4a1da0963ed6a49a348dddf1f616477538b2b02d2b76b4d73d8b99f3764ee36c"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "d6fe4fcd25620c3a7cd4afd5d369c43def90f1bfd25a2429c7f75369ac09620a",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 598248,
+          "reference_sha256": "d021a193c9b406d392fb6e246fc725567f5f556426a5e2e8146b37a7a85b12ca"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.0",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-9e1fbeb7a1bbc986",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "14b7b3954d105bd998103e0fcdf41338dfec80022a3b78a30c99621d3e5b9005",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 522524,
+          "reference_sha256": "c75006f9d29a44fbc06ae42139822fcc8f3e4f8084d78b17ec9ea5ce9ff2e80a"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "03df8b80c8d47fefa0edf52ed65d91ca1b720abd60628cc7f0858bbe8ac36312",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 522524,
+          "reference_sha256": "435a56e9b12fb9b6930a82bca67996e05c257030b953399b06fb9a3f6f5cc5af"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-wheel",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GN",
+        "GN.0",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-a349ac8cf3ccef02",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "a306826abbccb43a04fc411504715a20bf51d13b0529aec99278173f9e9d84df",
+          "changed_fields": 22,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 277035,
+          "reference_sha256": "209acfa4ab19b0c8bd4a2abbf196e395b1a911edb9f1f222dde9baeef565292f"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-broadband-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-ac521dc28db7b766",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-acb67a38ba7579c8",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "724ef8fe2e1533ebd8df44759b46998bf4a1a895bb20843ad6867ac0ff5a92b3",
+          "changed_fields": 1694,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 1567,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 67200,
+          "reference_sha256": "2117d1c2904152b2bc8cb3c63a08fab87b707e794a093fe40361f0d409b0a88a"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "ec9f67fbbb38a310407bd218102799d2e689106c18a30bd5e32f47c079e49e3b",
+          "changed_fields": 1619,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 1505,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 67200,
+          "reference_sha256": "a1880ee33101a4abaf4f98ae95823fe26f0da51425e36bb7223d17cd4ddf0934"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-medium-wave",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GH",
+        "GM",
+        "GN",
+        "GN.1",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-acd35db65a2e43ba",
+      "results": {
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-crossed",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-af2dc93549a47463",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "e3e0aff3c0528b7c0dd101a4a0f4399e6084068b83a586073ccd9f1c9185c441",
+          "changed_fields": 21,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 453747,
+          "reference_sha256": "8c909e412e9caea92be89f4f46c43d13f753992b23d422b747de17e54f94b343"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-helix",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GH",
+        "GM",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-b00c86d8350913e2",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "3c9c502691f806990b7ec22e38751e726e5361cec35038baf10f59753df6dc4c",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 471520,
+          "reference_sha256": "f1cae13bb401f2152f22c540c1911d8d9f204082899371c4fb2f4fb71368349f"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-quadrifilar",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-b0848dcbaa0badaa",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "6d9b011d63073269935814c4c3540af149784fe791cf628abf7da6accaff63ce",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 533988,
+          "reference_sha256": "2d91b54616d16c0d1846fe3e2e8382dec03353949736c561ac5bf683b5257267"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6fb4e81cdece68a6e764bdffd08842d49263df41949ff1bafe1af8af04e9187a",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 533988,
+          "reference_sha256": "bdd4f146d4f6a8909ea14eeef9bad1add9ec85cb873f6e6349e77afe0629620a"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GR",
+        "GW",
+        "LD",
+        "LD.1",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-b22d45c76f3044c0",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "8230b1a4e212ee68f07086b3f43118fc0188ba5b3ddd355f2a72125bdfd1f7d9",
+          "changed_fields": 8567,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 1,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 211056,
+          "reference_sha256": "adc8cd9a88c544514f4d626a8fc20b64a81a8e1614a57265864ddabc66274493"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "48485c04c8da9ddb9d2647de0bb755f2690d1439f68b8115389398a493b59b83",
+          "changed_fields": 8830,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 1,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 211056,
+          "reference_sha256": "578f57e8edf3375c5cf995238671fe1d4ae9d4c2f579f5cbf62fb59ba99465f9"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-doublet",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-baab4b5eaaa389f1",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "78a3f41d34eed3ee7dc396fbac48622a941e9ddc9bc5ab91cdc1c4874ea09535",
+          "changed_fields": 4238,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 3973,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 183750,
+          "reference_sha256": "a67f5b8c238ed2430a0cb9c6099d4755fe2a805af93fb20415aef8dc605151b7"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "020a658b6965762f7d70f7bec319157469f6fc7ffbdf965670e8c8f4a801ef0c",
+          "changed_fields": 4144,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 3916,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 183750,
+          "reference_sha256": "d7da1f93409050415505a5ad4c639046de392d359e9a00d9f85abccb6ba2da97"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-medium-wave",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GH",
+        "GM",
+        "GN",
+        "GN.1",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-c1741cda01801260",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "afb069d6d2adfa0d06d1ef8e21fbfbc37fd41d7e8c3978d819eac813d69cea59",
+          "changed_fields": 45,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 27858,
+          "reference_sha256": "52d2479c50f533fa891194b009e1c751a20ff43cf212146785eb5c43eb34a658"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-broadband-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-daaeca0364e7d09c",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-reflector",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-dd32ae027a64ff7b",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "f58b8447a11896878fea4136794c90f1283dd1c0f4fff1b719811692ce25fcf7",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 255900,
+          "reference_sha256": "d5f0455b6107ae9ae7a65d555f3d34bd2154fb0d1d82a1767c6885730c2f95d9"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-log-periodic",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-dd84b02b6e1c41fa",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "edab910c341b0235dd55378b11e197ab289b41b4dfabf966c6a42b7ca150a5de",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 216147,
+          "reference_sha256": "045d656ab2a603134aa4b1a2b0f79f386d8471fc9df9a156c1ac4b10ea5bc92b"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "9908906255a31daffa1056ddb923cd023ce6647bb3392cc5012b24101cf20ed9",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 216147,
+          "reference_sha256": "0dc9e289167dc256f9e9e703e8002ace1c62969ad2be189121768c16e68c7235"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-e3f6cafe0de8f16b",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "5bdc24b9e7e18fc368609f7d8947fa44dbbd40480a91bcca7be079f2a6cc3158",
+          "changed_fields": 1681,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 768144,
+          "reference_sha256": "5b26a16e602b33ab86afa1ecbde5b61d55c882edff46f14ed7f40879568e3ec4"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "aaf13fedb378339104aceb7350568358a432f89e67c3372972171f57dc2c595a",
+          "changed_fields": 1680,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 768144,
+          "reference_sha256": "0f9c8de2053d145ebd16934aadadbe6b64a106823bb6d1f7893567de8857e7c7"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-crossed",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-ecb9572f489f18fd",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "a091ac7e3ead3aba7e9775e1294cf831924651a757edfca00c3d498a88c0fea9",
+          "changed_fields": 25999,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 19,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 683012,
+          "reference_sha256": "9b28540d6f55489dc2aeb5f32e1216df983ce0c256b8238e60b777786b5a5e9a"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "82439483d16edb51233587c064864c52d0019230eb88254307bd694409b50531",
+          "changed_fields": 26565,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 14,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 683012,
+          "reference_sha256": "945c15972db07c3f900c1a6ac44aefd6d9ef1f1d7c3440a305eff4372ca620bc"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-medium-wave",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.1",
+        "GR",
+        "GS",
+        "GW",
+        "LD",
+        "LD.0",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-f0165dd9d9ade3bf",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "870e1debe2255fce2cfe58a928a243741b75ee3792c465c5abb6fec3ab2ceba0",
+          "changed_fields": 148,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 14850,
+          "reference_sha256": "6cc20f296f899f8c7e6cd84a974ae9218452450db77cc7f6cf8c8ec1396aed58"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6085301945a60793bdef7e05eb410f40ec024be456ad44faa91ff09b0ff0567b",
+          "changed_fields": 148,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 14850,
+          "reference_sha256": "90fe951d61d1f0b337276c7b5dcb547a79aadfdd868afb6db4fe13e7b7d3bd4b"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-inverted-l",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-f06f93444dc15598",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "36e25236cfe2e165df7b9c6d33b4b8deece84bd2ca04c6a94f89599712b3a28e",
+          "changed_fields": 1100,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 412012,
+          "reference_sha256": "3621f7d9eb98fe2b9724e4918399815c14942dedb738c6dc3a60702c15b5cb91"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b093383e2553897dc752fba980a5986fc12a0b2c288cbb7a8c0bff7fc639bbed",
+          "changed_fields": 1106,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 412012,
+          "reference_sha256": "26172a8f3a42cf584980e394bc2ef83c452352dc02aaed85c8383e827ac8acb4"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-f4a75c5af35d522b",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "6b7c0bea07c0956b8bd9251f849670d37664c2d2cd0e641b37f8ef4e82bd8a07",
+          "changed_fields": 259,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 11534,
+          "reference_sha256": "c169591aac521be3cdcc447995e8b91eb1c4caea6b9e95f5c64b4db61ab71d62"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "50ea9c309286a30d9640a641b86fbccfaa8f6ca2790394dfd05386188d14eb9f",
+          "changed_fields": 243,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 11534,
+          "reference_sha256": "b680f506f488d0ab568f734ba28fbf955854d221900b65164211d4fbd3944a5f"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-halo",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "xnec2c-f4beb953ae81657d",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "7c142f524453d8e3554592b81024ebb58cdc4f105d210852b66fa95981909cd2",
+          "changed_fields": 5198,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 486,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 351804,
+          "reference_sha256": "adb630101ae57c67c2d77b38f323cf02ea5a6617c54d5b46073defad17a19bda"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b493e6f5fa44b418ab5ed604560da048cf7b3d435d95392b0b1bb9e43683dcba",
+          "changed_fields": 5179,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 465,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 351804,
+          "reference_sha256": "f53439e3775abb16fdbbb0768fee4d86122794b18b9ff931fb67cebf427be908"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-broadband-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.4",
+        "sweep"
+      ],
+      "id": "xnec2c-f7b99a509c5e04a5",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0",
+        "multiple-sources",
+        "sweep"
+      ],
+      "id": "xnec2c-f87639d84a48fb5d",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "4089e7eb5b90bc14307bfbd6c2e3bf5d7e10dd3c207e22c54006bf672e3c1057",
+          "changed_fields": 3330,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 3115,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 150523,
+          "reference_sha256": "e0a0201bbd12524e8227c04135171710c31ed04c94ab156f71758a233ef2afbb"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-collinear",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0",
+        "multiple-sources",
+        "sweep"
+      ],
+      "id": "xnec2c-fc601e774264817f",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "015c4f0e0d86b4ceed0902de9c4c605fc9fc13b0d4f309d08f611628286bf96a",
+          "changed_fields": 7663,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1079731,
+          "reference_sha256": "d092bb3d180213c802af97aa37c184d358b4ce3d16c17d7d5e5860d7e6418d9a"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "243675a1d4532d104c4512f7aafe6770b42f90ae8f5bedd9585e86a9a8e60330",
+          "changed_fields": 7715,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1079731,
+          "reference_sha256": "d733b9666cd2a1068071a6ce1de471ed2c3524cf0e5697046b6dbb7591f037f7"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "xnec2c-crossed",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "xnec2c-fe72b2e82ab8ac85",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "39f581f0cbc63d6de9c79b8cb896415962dd4ce953dd9e402932c7132f8a748e",
+          "changed_fields": 81,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 795543,
+          "reference_sha256": "de30ab9e2b1fe3a095aa6b45781b5d76268e4b89dd61c5958e6cc079082196f4"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "bd9629f3f0b265baba5a8f0ea1e76b8aaf3c34fbe0b11fc5f84f9d1cf2bd2fd6",
+          "changed_fields": 81,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 795543,
+          "reference_sha256": "7d47cf7f28a59e784bcaf8f54cca638ffefab3e4ba98a5a3558467dbb7079b2c"
+        }
+      },
+      "source": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb"
+    },
+    {
+      "family": "catalog-elevated-radial-monopole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.2",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-8dabbb39cce694b3",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "1f7c8b4a921a80720cfef67c8507a227a228289db369ac129664fc34c1dbc8dc",
+          "changed_fields": 864,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 395464,
+          "reference_sha256": "a275bd0aa080bdd263a2f260e5f297a28227a599a259498098b28c1e6b47f5a5"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "bb3eea830b8311ec6e686d886591342dea3900f8f8d3b3af411db92e5889ead7",
+          "changed_fields": 864,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 395464,
+          "reference_sha256": "39b0255e4adf2567440644b43d830d97c17c18114c3539a8370060d9928a871d"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/Elevated%20radials/20m%20vertical%2C%202%20sloping%20radials%20at%201%20m.nec"
+    },
+    {
+      "family": "catalog-folded-monopole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.2",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-42d216314d32175a",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "8e5ad52be67f7579a33f8e6b5ea45136d3ced25888d1e18b34dd5251871d595b",
+          "changed_fields": 3391,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 404858,
+          "reference_sha256": "dfbb768bd10d1e2515e2baef8ee46e5ccffdd4b54b3731361bbd5041c5064752"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/Elevated%20radials/80m%20folded%20monopole%2C%201%20elevated%20radial.nec"
+    },
+    {
+      "family": "catalog-cubical-quad",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-833a668c7e9d8108",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "092b9adbd4f46f044d50b32973394f9ad40698bb9f91a20017e4f366953650c7",
+          "changed_fields": 737,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 398852,
+          "reference_sha256": "d7c96246ddd3b33cc6ed38c987481e7c36e85212e519394f10c3bacfc22aaf52"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "16004d2dc1c4a1484fd3281c07f15cb601297c2c9f2158dcd48b885c6e2481d8",
+          "changed_fields": 729,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 398852,
+          "reference_sha256": "ba953bdef0af94ca2cefd5652886ce8bd65d9ef1f66d9835a03f20cdffb4b055"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20beams/10m%202-element%20quad.nec"
+    },
+    {
+      "family": "catalog-straight-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-78f8253f9b606d60",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "21f1b6c2b3278b88a6a77339841278dc69b1d29fc39615bfb8c497508049b5ff",
+          "changed_fields": 345,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 397246,
+          "reference_sha256": "72a062f85e7fe2b4ac7577c56733c27d3eda207b30a21e6fac9470dfab625919"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "c3599423ef4573bb78bb460ba9d2c505cec186a1b8bb857b3e4b1a4f50566b6e",
+          "changed_fields": 332,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 397246,
+          "reference_sha256": "fcf854dfb34a29e3710e99ece2913c59605df90babaacd9da91bfc4e988d1a8b"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20beams/10m%206-element%20long-boom%20Yagi.nec"
+    },
+    {
+      "family": "catalog-moxon",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-cf1ee017716cd0c7",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "8f9256921545e2ce3b8366a82d8aa6ac153e308463e8fd71b0b26c5ec64005b7",
+          "changed_fields": 395,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396982,
+          "reference_sha256": "ba141536585ff8cdcce93b74fde4af8cb38ec1c5007c74e46061aaa06dcff3b2"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "49b201c60dba8401042c6c3a6c48eda2fa9373ad02e9ec994de2d8059c69777d",
+          "changed_fields": 394,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396982,
+          "reference_sha256": "fb2cde0d2b3999cd8468a688ea975eae31e47b1aa0eb9d6a664c107cc16cc7c9"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20beams/10m%20Moxon%20rectangle.nec"
+    },
+    {
+      "family": "catalog-shortened-beam",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-1f8a8cea56ce21e9",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "2bdb05cae190f10c3fc1937edc599996a0fb08458cec316b4b617eebb0455136",
+          "changed_fields": 361,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 398874,
+          "reference_sha256": "bc466a7df9a830fcb23d2f6a849b9ce260c896ad8f42fb219503fd54d84a8d50"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "3e6787f2e28fa6d97856fd1d555a4eed0579ca642bb38ab92eb0bb4fa0a76223",
+          "changed_fields": 359,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 398874,
+          "reference_sha256": "66bf5cc1c2739caf86dcf2826e419eac711e8eb0dacdc9e74c583f598552ce3c"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20beams/10m%20compact%203-element%20beam.nec"
+    },
+    {
+      "family": "catalog-delta-loop-beam",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-daece7f74856826b",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "a72b2996e0888ea5e3673b733f0a49eccfac55ce578c9598886eab4e94e77bdf",
+          "changed_fields": 829,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396784,
+          "reference_sha256": "0a2c82f9efaab30f20444b8506505cfbf934f80aca9222c81372739266f1dd10"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "d1b4c39937989d7d7ca7be86c21a93e702fd68da44b3c7e0d8bca5aacc9f5b39",
+          "changed_fields": 821,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396784,
+          "reference_sha256": "6ae2a8a30311fdb1f51281301b8ab47357fd223deb9e872f182ed72e19a6e551"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20beams/20m%202-element%20delta%20loop.nec"
+    },
+    {
+      "family": "catalog-five-eighths-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.0",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-b686417fcf074a13",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "12962f7e26cab80f1a35c0d42afcce711e1d7dca78fab45d8b23c3a2d3e424f6",
+          "changed_fields": 707,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396080,
+          "reference_sha256": "137536eb55b8f0af06a2d41968972662bccb3a1862356580afbf67d8dc1f30e2"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6b36027743f4a0c430b6e726c4f2710a3079cdf95616ec2c8c8b2d776bef3950",
+          "changed_fields": 684,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396080,
+          "reference_sha256": "0726cf341f52ad56b4917cd863b6602b92a8a83c93d0030685dd0f83433b5333"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20verticals/10m%205-8%20wave%20vertical.nec"
+    },
+    {
+      "family": "catalog-trap-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.1",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-443a9439bf539dd7",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "c1450498530d73cfbe2c30616a04ca8c2cb16c55278057f5fbdbbc662f51e9f1",
+          "changed_fields": 4904,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396740,
+          "reference_sha256": "3e495bc0b818671ad6e884e5643a0d972350520ed5fb7d45fbf72b42c297e4fa"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20verticals/20-15-10m%20trap%20vertical.nec"
+    },
+    {
+      "family": "catalog-bent-leg-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-788a16ed234ffc40",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "2c770938edeb7441824b6d9c4fd3b14af80da5bcfd45fc48db827cd7cf330408",
+          "changed_fields": 738,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 394848,
+          "reference_sha256": "25e7c28a058af8375b7e230af8522dda445ff89fc754e7ef49869bb9761bb801"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "32df31105a3b368615f06116a345a0a549ea55d1a061125f1015858c8083006b",
+          "changed_fields": 738,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 394848,
+          "reference_sha256": "25d65f14329fe11d752e521374baf26c4a563a5a2dec00aeb2c6cd8e1e9c1e19"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20verticals/40m%20vertical%20dipole%20with%20bent%20lower%20leg.nec"
+    },
+    {
+      "family": "catalog-tuned-magnetic-loop",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.0",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-106c36a76dbbcb2b",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "6f109e9f4ea30ee804472d632ddb2b3a625308b1c8addddee130df58288233ca",
+          "changed_fields": 61090,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396388,
+          "reference_sha256": "35569005451111ba13fdc9f6da28193b34ea654b8992b0b5c3926e79b002bc79"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "2d930c23bc9cddbc62cd74ca20d3597db286ec92ba9611a1adef7b4351a050e1",
+          "changed_fields": 61028,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396388,
+          "reference_sha256": "9fdd8be84e9e2f6b1ffe32526ddb484ab95e94c97c7d08c3a5c6ba62b2f3635d"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/20m%20small%20magnetic%20loop.nec"
+    },
+    {
+      "family": "catalog-fan-dipole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-3d35cbb296512756",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "3752ed7a42dc8bcfcf6417ba698f836bfea0b3bd0b57c82a512d46d8f15a2875",
+          "changed_fields": 428,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 395398,
+          "reference_sha256": "a7b6f3695ba1f7aaf40e813258ea3abbfcf38a44169a5121067a3064205e8166"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "bd184b8430a694931a4f25a4e9826cc0279cbacdf5b538ae590b418ca093d79f",
+          "changed_fields": 428,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 395398,
+          "reference_sha256": "0006bbb57aa4ecf97724bb50b0978eba82b8e524c4ca885e859fe2bccbd487a0"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/40m%20and%2020m%20fan%20dipole.nec"
+    },
+    {
+      "family": "catalog-elevated-horizontal",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-5c091e860e879efe",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "9c28698475413f92d0a034feb38a370878d6f68ed09df356e73932bce15f90f6",
+          "changed_fields": 288,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 394782,
+          "reference_sha256": "9ada13a6496066e7e286a62710723bc4ae9493a00140415f4a7b2dc13460eeea"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "e2659caf6133bfdaab7240b2e392b8ce7358292954561a849fd60cb3a3c4bd72",
+          "changed_fields": 288,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 394782,
+          "reference_sha256": "0b6b52ce6a841ca5d8cad5a23b2bf07164f894bbe9600c0ccab0d631120edd0f"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/40m%20dipole%20at%2010%20m.nec"
+    },
+    {
+      "family": "catalog-horizontal-loop",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-3c97c195c14a8581",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "bb728c75160a5feafc427018fe7da07b15fd057b4c220466451fa388f3fa3888",
+          "changed_fields": 404,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396586,
+          "reference_sha256": "f93c9ffcd5aec0ab4cb5369fddad01ec8c616116bff5a19aad967025ab4fdb7b"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "576185212b2764e4e2ad9098b7af875cbbcf89fff7e135e5772f765fb086b2a7",
+          "changed_fields": 408,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396586,
+          "reference_sha256": "26113f68cb7d82bbf63bb3502b1da1e97be3b6678785d57fc9da5623d7d0d66b"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/40m%20horizontal%20loop.nec"
+    },
+    {
+      "family": "catalog-inverted-v",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-23d9df115e1536da",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "4bc5051879ed876c061754a588e9b00eaddb20322f2e56daddf8705063aff8a8",
+          "changed_fields": 657,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 394848,
+          "reference_sha256": "aa6c9696e70475e54e972fad673c3c6598dc99b1fa232e3132a28e8b73ca403b"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "66bf0566e09f7cbff312e25de54873c387230173b23fe1c2903641fde5716293",
+          "changed_fields": 657,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 394848,
+          "reference_sha256": "a9851603c285065ac902142894aa5bbc41b4816f1516da079f201b681e70a4a8"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/40m%20inverted%20V%2C%20apex%2010%20m.nec"
+    },
+    {
+      "family": "catalog-off-centre-fed",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-8f8258bbe1483bdf",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "1cd12ee6e4ecc42f04d6c238be66cd687fd80acde5dec3aaf031b81dddc5de17",
+          "changed_fields": 368,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 395332,
+          "reference_sha256": "0209a4f1e2dc4eab3851cfded9a57fee99358426a7003d243a9c7a2a43179434"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "f43fb7a4ce3fd73eaa0a3f6b1a3611196c5bb3d54489c0b70c04d8b8d7abc76a",
+          "changed_fields": 368,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 395332,
+          "reference_sha256": "92d561d5012ebc641053383a2da589f3d137a13cf6ef0422a25faa334336adc2"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/40m%20off-centre-fed%20dipole.nec"
+    },
+    {
+      "family": "catalog-j-match",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-1f3269742c172dca",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "2960aa595cda9412367744be4bd9113ba8c223f666801eb2142ab0f8dfdb1079",
+          "changed_fields": 604,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396322,
+          "reference_sha256": "bad5e2229f204ddbe08ad03982ff20afb7c901e1eff929fbf965716cbcc9914f"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "0527617aba600812c311235f163e44292a763153c31e2b5303972aab5a908559",
+          "changed_fields": 660,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 396322,
+          "reference_sha256": "6b789a9a95638650138e13f58bb3ed6871e46db2b48e842b13bf43cfbb18caf6"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/VHF%20verticals/10m%20Slim%20Jim.nec"
+    },
+    {
+      "family": "catalog-collinear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-fd3a7b9edea554fe",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "2364eaf13955ceb85671a845381d5aa0c4d06e75391ef54ddcba5a591f4d7a10",
+          "changed_fields": 618,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 402592,
+          "reference_sha256": "c629f29665fc1cc8f9499e8a29c32e2a5d81eb250f30cbf14e1c5664f04f895d"
+        }
+      },
+      "source": "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/VHF%20verticals/2m%20collinear%203%20x%205-8%20wave.nec"
+    },
+    {
+      "family": "catalog-stepped-radius",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-d5535d2c3cb15c47",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "fe0b274ebe112cc1332b9083ed51a59cf2d260b0467f7ec5c85c76192a6fa89f",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 688,
+          "reference_sha256": "7c2954a6e765db0a526f1ed8369dbd9e0513b10ab5c6daf86875d3fd3663a64c"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "dd65a3e315374540c753d9feb6937ae2331c265763d32412008c57d0dd3b2e94",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 688,
+          "reference_sha256": "49acbc52cee0f4ca8971e4f07720d1431f6a9a70cc29a2eeebeeef35fe97276c"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s1_stepped_radius.nec"
+    },
+    {
+      "family": "catalog-quadrature-pair",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "id": "catalog-d3fd770bd794a2bd",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "27946f6f8eaa74271c700165a02829296ba4e129c0599e3859e1f5aca98b055b",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 669,
+          "reference_sha256": "1f05ed83625905830b97048832f2be8b9c4ca4ba2dcd358649fe244e55898dac"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "e884e4e4e88b056e06af3cc945d2c6e9d41c3c960400fcba6c3becdde822c249",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 669,
+          "reference_sha256": "ede76313fa1f61d01a7962d5bf88d90b2e4bc16ea06525a41cfa2da8c5d02399"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s1_two_sources.nec"
+    },
+    {
+      "family": "catalog-remote-network",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "NT",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-5dffa6b73e73a7ef",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "4d639902e60ea388342457178e381c01da9a608527d51f52b4af6aab138d9d63",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 366,
+          "reference_sha256": "503a1514f8d8c78d7f7dad97427970246c985bfc0816a7de63eef9a6a0bfccf3"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "c502962a1fb323142b0624396ad49b96c276f0671f772b39b6618df5f446454a",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 366,
+          "reference_sha256": "5be12f03447cfabc2fbc93aff672031734f7ba076e766b3e60fa3a95595a1ec2"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s2_nt_network.nec"
+    },
+    {
+      "family": "catalog-cascade",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "NT",
+        "RP",
+        "RP.0",
+        "TL"
+      ],
+      "id": "catalog-f04f64ddcf91424a",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "3344b8696141048852f8ddc6913b0069de067b5ca73fddb905a84229e1adbed5",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 958,
+          "reference_sha256": "bb833b4fe56ac33f6eb787e80fcf7670769adb32adb14d99c8c2d1e73991970a"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "615674e755587599ddb9fa12ef36db1593cb030484b3a18d17a40560d45a7408",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 958,
+          "reference_sha256": "2d5d46dd03052e75c72fced72b2a1d2a69ba903f51bc70ae233ae0fb120c4dde"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s2_nt_tl_mixed.nec"
+    },
+    {
+      "family": "catalog-arc-loop",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-f5fca8d6fb359227",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "e64a6bf67eba17790961be3e8462a5db3f204cf83b033ed59b1e6192fd646f88",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 714,
+          "reference_sha256": "7de172a60923bbbc5110579d08794cdf8d497d9979ca013766972c930616d961"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "1ef96455658b3043d0df4540092ef1a5c487acce315a05e23891d1542362ea4f",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 714,
+          "reference_sha256": "3500905e64c2562b89203f0a21a80676a74c79ff2369db5e00f81c3ede0b6d77"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s5_geo_arc.nec"
+    },
+    {
+      "family": "catalog-circular-array",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-89d490dc28409fa8",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "e229fe195a4cade5f8f4175e2a26ad2d4d2dee7b8f4030923f223430fe6c09f6",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1322,
+          "reference_sha256": "e4c5d2eb608cd2c784e133e6669f6d11302d7c1e57d8f28b8c5030a2d86831e5"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "f23c6a2bf90a85fbc120347186da0c0dc7a182721d0e675664e3fadbfe532491",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1322,
+          "reference_sha256": "f0153b0c8faf738d60d552adc847081051bb04b9940e1c4f74864ec4a410344f"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s5_geo_gr.nec"
+    },
+    {
+      "family": "catalog-reflected-cluster",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-def2f81555afc2ee",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "d9d3fecaf94b4adc1e8d0769bedfbc376e5c3ad711ee7b8f2d3b19b5e49daaaf",
+          "changed_fields": 12,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1234,
+          "reference_sha256": "700b431230e47f5dca30054648ff5305c2b1b4b445bd2054bad56b6f2169b3b8"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "a58abb98abe92762caafda0002398af3698676aab582ff37e5d4252c787ec1c6",
+          "changed_fields": 12,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1234,
+          "reference_sha256": "49ec7698544b418e8d8b4e9d8f89c8faaed005269d06203f7f2917b9f0cc9390"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s5_geo_gx3.nec"
+    },
+    {
+      "family": "catalog-helix",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GH",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-a20fb78e597d5fcf",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "093f8ce464e1d4b70b8530608c9e63b838b18058644815e9246e822779a44b20",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1572,
+          "reference_sha256": "eb8b59a7314f480377caba2e59900082cb1bf6580c9c8d8e86c6027f5516e95d"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s5_geo_helix.nec"
+    },
+    {
+      "family": "catalog-branched-wire",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "catalog-af32df7c026e5baa",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "da9b04fc3ba32b5aade2783b57577cc74ce0242c24ae09038a4cf54ea518be24",
+          "changed_fields": 2,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1202,
+          "reference_sha256": "c8fcbe6b952809101ad8dd4c540115eee239c34edb634049069a8793a70fb3b9"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "5ee6a54d3d86e64fc14fe0e27bef91b67300dc02f5a5ae15386e7b3be2bf931c",
+          "changed_fields": 2,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1202,
+          "reference_sha256": "ccb319f995c3e806f76e9f41c138ab58608fc3646876ee408fc580de859cdbdf"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s6_ek_structures.nec"
+    },
+    {
+      "family": "catalog-bent-near-field",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "NE"
+      ],
+      "id": "catalog-abf85d3fc5b8a914",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "a512e4829ba2a9546856eb9e207d1ab114cf958dcfd135a348bbffb75ab0fee1",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 539,
+          "reference_sha256": "90482b9fbe460cf1ee4ebd6c69d6200f1b8fe589210dc63099aa33602abc8c8c"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "8381fd0a82b79439c2b4ad9e4be165a6c0ce7eda3eed923ce2fc7826c1490f66",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 539,
+          "reference_sha256": "acde88220dab3616db86fa05eeb5c8f947b6748b306f42de4b07ff9034f2be11"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s6_near_ek.nec"
+    },
+    {
+      "family": "catalog-bridge-plates",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "SC",
+        "SM",
+        "XQ"
+      ],
+      "id": "catalog-ccc462ccb11a2e16",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "3dc54d8645fe46f851aa60aa724ef462dc66179f3b6fe0d1d3fa6315d7386169",
+          "changed_fields": 32,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 800,
+          "reference_sha256": "9476443217ebcc5354daf1dee8f0ec7ac7bcc7890d5eddc1083b2a66b3829701"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "81e007e5c798eac1de87577fb3249e9c08f45dcc49e89b9752271d6ac81a3d05",
+          "changed_fields": 32,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 800,
+          "reference_sha256": "41b92784df9490a3b9ef57ac495e04207ca777f857660155210571720dae26fc"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_bridge.nec"
+    },
+    {
+      "family": "catalog-plate-scatterer",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "SC",
+        "SM"
+      ],
+      "id": "catalog-54ca587602842f43",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "809f4efe9d56098af7bad4b1cf2e5c5276c9c7dbff6dd17b058ed2520b434037",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 888,
+          "reference_sha256": "29db1c86904ce6752e5df628207532505a1f35f5d82b3f0d2524bc3436f974a0"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b68f4929b8b96d67c5feeaa7f862d5b8513a618e94189ea0a2c66f10bb35d84f",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 888,
+          "reference_sha256": "c8156f5d67ab601f4645a60f1ff960d88e9626cb4b5dc6307ce5d4398b157edc"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_dipole_plate.nec"
+    },
+    {
+      "family": "catalog-segmented-disc",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "SP"
+      ],
+      "id": "catalog-dcd53a024c9fc6a7",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "465aef0f54db8a52d893b0297f0036cbd17c16d1053702b26423b0c111aa63f5",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 560,
+          "reference_sha256": "b267897f175e172c8c711349dc0ff50d3ea4c01f33e91810b4d3276996f971c2"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "981f83c4ca89e6f4c243689b53fae979323a4bcb99711b54d0d4ceda7120492a",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 560,
+          "reference_sha256": "9a562b0914c3efbf4e1bba079b11907fb79fbba9a7347782bfe88e648e81e766"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_disc_gr.nec"
+    },
+    {
+      "family": "catalog-radial-patch-array",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0",
+        "SP"
+      ],
+      "id": "catalog-f5158516bf8dbbcf",
+      "results": {
+        "fixed": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        },
+        "free": {
+          "note": "candidate capture: unclean exit (3)",
+          "passed": false
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_gr_wires.nec"
+    },
+    {
+      "family": "catalog-reflected-box",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0",
+        "SP"
+      ],
+      "id": "catalog-8e2039ae612c4c8b",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "16d9d213f5db71fc52c6cb75c7bc14f490fa34840ed336078d7aa6b54a3ca010",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 714,
+          "reference_sha256": "16b0f5765e675466e9f43e3a629c652e803c8636a93ca54794e0024cde7f36f8"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b866315e45a27c0c897685cd0bc12dc4be36c72549da9c25c6807f85ec23d108",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 714,
+          "reference_sha256": "296adefea438a1f674fad17b7fe012c498b044cb65d70bdaa67c149771a77f6e"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_gx_box.nec"
+    },
+    {
+      "family": "catalog-loaded-plate-feed",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.0",
+        "PQ",
+        "SC",
+        "SM",
+        "TL",
+        "XQ",
+        "sweep"
+      ],
+      "id": "catalog-7e49d1f68a99cc79",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "3a66c0c881a7e65badc80a61c72f059209ec906344b79fce900efe35411487b0",
+          "changed_fields": 2,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1126,
+          "reference_sha256": "1dbb9d4f5297bf1f9f1a0653bbfcae1f8031c29b02d1160e6070d808c856cb3f"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "96b87fcede0cd22efdd803ff3c06288238fcfd1080d555a1b271ec3b46c1447e",
+          "changed_fields": 2,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1126,
+          "reference_sha256": "7e86c54d75eb591192b8012c5db278aa2351c4cef34584028aa564b1693aa7ca"
+        }
+      },
+      "source": "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_sweep_load.nec"
+    }
+  ],
+  "run": {
+    "builds": {
+      "candidate": "1a92c299bfcbb2ca2a12883bb99383d2e66be609c3215579f303c64cd3175fef",
+      "fixed": "b0bb813cdd26ba93c989f028281b67eac0e2be375f51be82d1b3391fdf8b8d4c",
+      "free": "bc9e396ebc0b6c1d75ca3073d14700f12ab178bfe0ab27b95d9a571442ed79c4"
+    },
+    "id": "regression-1a92c299bfcb",
+    "selection_sha256": "31b0e84b5c78cc27a460ddaa2c25ed7d95d437f3fb2790be5259c06ec2f6b2d9"
+  },
+  "summary": {
+    "family": {
+      "catalog-arc-loop": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-bent-leg-vertical": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-bent-near-field": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-branched-wire": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-bridge-plates": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-cascade": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-circular-array": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-collinear": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-cubical-quad": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-delta-loop-beam": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-elevated-horizontal": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-elevated-radial-monopole": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-fan-dipole": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-five-eighths-vertical": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-folded-monopole": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-helix": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-horizontal-loop": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-inverted-v": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-j-match": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-loaded-plate-feed": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-moxon": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-off-centre-fed": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-plate-scatterer": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-quadrature-pair": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-radial-patch-array": {
+        "models": 1,
+        "passed": 0
+      },
+      "catalog-reflected-box": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-reflected-cluster": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-remote-network": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-segmented-disc": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-shortened-beam": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-stepped-radius": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-straight-yagi": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-trap-vertical": {
+        "models": 1,
+        "passed": 1
+      },
+      "catalog-tuned-magnetic-loop": {
+        "models": 1,
+        "passed": 1
+      },
+      "xnec2c-broadband-vertical": {
+        "models": 8,
+        "passed": 2
+      },
+      "xnec2c-collinear": {
+        "models": 1,
+        "passed": 1
+      },
+      "xnec2c-crossed": {
+        "models": 6,
+        "passed": 6
+      },
+      "xnec2c-doublet": {
+        "models": 2,
+        "passed": 2
+      },
+      "xnec2c-halo": {
+        "models": 3,
+        "passed": 3
+      },
+      "xnec2c-helix": {
+        "models": 3,
+        "passed": 3
+      },
+      "xnec2c-inverted-l": {
+        "models": 3,
+        "passed": 1
+      },
+      "xnec2c-log-periodic": {
+        "models": 1,
+        "passed": 1
+      },
+      "xnec2c-loop": {
+        "models": 2,
+        "passed": 2
+      },
+      "xnec2c-medium-wave": {
+        "models": 7,
+        "passed": 6
+      },
+      "xnec2c-moxon": {
+        "models": 2,
+        "passed": 1
+      },
+      "xnec2c-offset-dipole": {
+        "models": 5,
+        "passed": 1
+      },
+      "xnec2c-quadrifilar": {
+        "models": 3,
+        "passed": 3
+      },
+      "xnec2c-reflector": {
+        "models": 2,
+        "passed": 2
+      },
+      "xnec2c-vehicle": {
+        "models": 3,
+        "passed": 2
+      },
+      "xnec2c-vertical": {
+        "models": 6,
+        "passed": 6
+      },
+      "xnec2c-wheel": {
+        "models": 4,
+        "passed": 2
+      },
+      "xnec2c-yagi": {
+        "models": 10,
+        "passed": 10
+      }
+    },
+    "feature": {
+      "EK": {
+        "models": 4,
+        "passed": 4
+      },
+      "EX": {
+        "models": 105,
+        "passed": 87
+      },
+      "EX.0": {
+        "models": 105,
+        "passed": 87
+      },
+      "FR": {
+        "models": 105,
+        "passed": 87
+      },
+      "GA": {
+        "models": 7,
+        "passed": 5
+      },
+      "GD": {
+        "models": 2,
+        "passed": 2
+      },
+      "GH": {
+        "models": 10,
+        "passed": 9
+      },
+      "GM": {
+        "models": 41,
+        "passed": 36
+      },
+      "GN": {
+        "models": 50,
+        "passed": 37
+      },
+      "GN.0": {
+        "models": 16,
+        "passed": 9
+      },
+      "GN.1": {
+        "models": 13,
+        "passed": 7
+      },
+      "GN.2": {
+        "models": 22,
+        "passed": 22
+      },
+      "GR": {
+        "models": 32,
+        "passed": 24
+      },
+      "GS": {
+        "models": 4,
+        "passed": 3
+      },
+      "GW": {
+        "models": 104,
+        "passed": 86
+      },
+      "GX": {
+        "models": 8,
+        "passed": 8
+      },
+      "LD": {
+        "models": 28,
+        "passed": 27
+      },
+      "LD.0": {
+        "models": 8,
+        "passed": 7
+      },
+      "LD.1": {
+        "models": 2,
+        "passed": 2
+      },
+      "LD.2": {
+        "models": 2,
+        "passed": 2
+      },
+      "LD.5": {
+        "models": 23,
+        "passed": 23
+      },
+      "NE": {
+        "models": 20,
+        "passed": 17
+      },
+      "NH": {
+        "models": 19,
+        "passed": 16
+      },
+      "NT": {
+        "models": 2,
+        "passed": 2
+      },
+      "PQ": {
+        "models": 1,
+        "passed": 1
+      },
+      "RP": {
+        "models": 102,
+        "passed": 84
+      },
+      "RP.0": {
+        "models": 98,
+        "passed": 81
+      },
+      "RP.4": {
+        "models": 2,
+        "passed": 1
+      },
+      "RP.5": {
+        "models": 1,
+        "passed": 1
+      },
+      "RP.6": {
+        "models": 1,
+        "passed": 1
+      },
+      "SC": {
+        "models": 4,
+        "passed": 4
+      },
+      "SM": {
+        "models": 4,
+        "passed": 4
+      },
+      "SP": {
+        "models": 4,
+        "passed": 3
+      },
+      "TL": {
+        "models": 17,
+        "passed": 15
+      },
+      "XQ": {
+        "models": 2,
+        "passed": 2
+      },
+      "multiple-sources": {
+        "models": 6,
+        "passed": 6
+      },
+      "sweep": {
+        "models": 72,
+        "passed": 55
+      }
+    },
+    "meets_99_percent": false,
+    "models": 105,
+    "passed": 87,
+    "profile": {
+      "fixed": {
+        "models": 81,
+        "passed": 65
+      },
+      "free": {
+        "models": 105,
+        "passed": 87
+      }
+    },
+    "source": {
+      "https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb": {
+        "models": 71,
+        "passed": 54
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s1_stepped_radius.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s1_two_sources.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s2_nt_network.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s2_nt_tl_mixed.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s5_geo_arc.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s5_geo_gr.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s5_geo_gx3.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s5_geo_helix.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s6_ek_structures.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s6_near_ek.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_bridge.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_dipole_plate.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_disc_gr.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_gr_wires.nec": {
+        "models": 1,
+        "passed": 0
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_gx_box.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/CyberDev-space/nec2-rs/blob/00e30cd9ac96749238f4ee32bb4f8cf3102fc9eb/tests/fixtures/decks/s8_patch_sweep_load.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/Elevated%20radials/20m%20vertical%2C%202%20sloping%20radials%20at%201%20m.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/Elevated%20radials/80m%20folded%20monopole%2C%201%20elevated%20radial.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20beams/10m%202-element%20quad.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20beams/10m%206-element%20long-boom%20Yagi.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20beams/10m%20Moxon%20rectangle.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20beams/10m%20compact%203-element%20beam.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20beams/20m%202-element%20delta%20loop.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20verticals/10m%205-8%20wave%20vertical.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20verticals/20-15-10m%20trap%20vertical.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20verticals/40m%20vertical%20dipole%20with%20bent%20lower%20leg.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/20m%20small%20magnetic%20loop.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/40m%20and%2020m%20fan%20dipole.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/40m%20dipole%20at%2010%20m.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/40m%20horizontal%20loop.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/40m%20inverted%20V%2C%20apex%2010%20m.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/HF%20wire%20antennas/40m%20off-centre-fed%20dipole.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/VHF%20verticals/10m%20Slim%20Jim.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tanganyika/wireant/blob/633e2ebf0f3be9bc489b8fa9a63036ae70f0b5c2/examples/VHF%20verticals/2m%20collinear%203%20x%205-8%20wave.nec": {
+        "models": 1,
+        "passed": 1
+      }
+    }
+  }
+}

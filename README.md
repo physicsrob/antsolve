@@ -26,11 +26,13 @@ The [backend guide](docs/backend.md) includes a dipole over lossy soil and a cyl
 
 ## Compatibility status
 
-[Phase 2](docs/phase2.md) passed all three checks on **137 of 150 development models in both profiles**, up from [111 in Phase 1](docs/phase1.md). Both profiles passed 33 of the 39 public examples, including examples 1 through 9 of the NEC-2 manual. They also passed all 12 smoke cases and 192 seeded wire variants. Keep the overlapping suites separate.
+[Phase 3](docs/phase3.md) runs **all ten NEC-2 manual examples** in both historical profiles. Saved systems, wire transforms and interior junctions are included, along with NEC2DX plot files. See the [architecture review](docs/architecture-review.md) and [Python API](docs/backend.md#program-and-results).
 
-Twelve models lack a safe reference comparison in one dialect. Of the other 138, only example 10 still fails. Its [direct electrical result](docs/screen-ground.md) checks out, but the original file-based workflow remains unsupported. All 150 still count. The [99% release target](ROADMAP.md#how-to-measure-99) awaits [independent qualification](compatibility/acceptance/qualification.md). No personal models or reserved inputs contribute to the score.
+The development inventory has 138 joint passes out of 150. All 288 available model and reader pairs passed. Twelve inputs have a historical capacity or format guard in one reader. The 12 smoke decks and 192 seeded variants also passed in both profiles. Keep those overlapping suites separate.
 
-- Inspect the [model scorecard](compatibility/acceptance/evidence/phase2/inventory/scorecard.tsv), [comparison rules](compatibility/acceptance/criteria.md) and [replay commands](compatibility/acceptance/README.md). The historical references are the [1981 reconstruction](compatibility/printed/README.md) and [NEC2DX](compatibility/fortran/README.md).
+The [first independent run](compatibility/acceptance/evidence/phase3/qualification/decision.json) passed 41 of 105 previously unseen public programs. On those same cases, the revised backend passed 102 with the original checker and 104 with the [reviewed diagnostic rules](compatibility/acceptance/diagnostic-policy.md). These are development replays. The [assessment report](docs/qualification.md) explains both changed votes. Each program gets one vote across all applicable readers. No personal antenna is counted.
+
+- Inspect the [model scorecard](compatibility/acceptance/evidence/phase3/inventory/scorecard.tsv), [comparison rules](compatibility/acceptance/criteria.md) and [replay commands](compatibility/acceptance/README.md). The historical references are the [1981 reconstruction](compatibility/printed/README.md) and [NEC2DX](compatibility/fortran/README.md).
 - Try the standalone cases in [1981 fixed columns](compatibility/smoke/nec1981-smoke.zip) or [NEC2DX free fields](compatibility/smoke/nec2dx-smoke.zip). Both contain a checker and expected table. See the [fixed](compatibility/smoke/fixed.md) and [free](compatibility/smoke/README.md) instructions, or browse the [39 public inputs](compatibility/models/README.md).
 - Review the [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [evidence by requirement](compatibility/coverage/README.md). The [source and reference study](compatibility/README.md) records the earlier prototype, including its numerical differences.
 - Follow the [offline replay instructions](compatibility/reproduce.md) and [local Git workflow](compatibility/WORKTREES.md).
@@ -42,7 +44,7 @@ Twelve models lack a safe reference comparison in one dialect. Of the other 138,
 - [How fast is PyTorch compared with PyNEC?](research/speed.md) compares all 59 supported cases through currents and with patterns, plus seven 201-point sweeps.
 - [PyTorch results and runnable examples](research/pytorch.md) show how to solve a deck, differentiate impedance matching and sweep 361 drive phases.
 - [Research findings and open questions](research/findings.md) cover the decision and the most consequential counterexamples.
-- [Architecture proposal](ARCHITECTURE.md) describes the mathematical boundary, public API and implementation choices.
+- [Backend architecture](ARCHITECTURE.md) describes the mathematical boundary, public API and implementation choices.
 - The [compatibility roadmap](ROADMAP.md) supersedes the implementation priorities in the archived feasibility kit.
 - [Measurements](research/measurements.md) summarize the [raw evidence](benchmarks/results/) and the [table index](research/evidence.md).
 - [Benchmark catalogue](benchmarks/README.md) identifies the models, origins, conventions and files.
