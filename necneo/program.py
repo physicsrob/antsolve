@@ -251,20 +251,19 @@ class _Job:
         self.networks.append(Network(key, *terminals, f))
 
     def _load(self, c, prev):
-        i, f = c.ints, c.reals
+        kind, tag, first, last = c.ints
+        f = c.reals
         if prev != "LD":
             self.loads.clear()
-        kind, tag, first, last = i
-        if kind == -1 and prev != "LD":
-            _require(c, not any(i[1:] + f), "nonempty LD cancellation")
-            return
+            if kind == -1:
+                return
         capacity = 30 if self.dialect == "fixed-bz" else 300
         _require(c, len(self.loads) < capacity, f"load group exceeds {capacity} cards")
-        _require(c, kind in range(6) and not any(f[3:]), "unsupported load type or option")
-        if kind == 4:
-            _require(c, not f[2], "unused LD 4 parameter")
+        _require(c, kind in range(6), "unsupported load type or option")
+        # MAIN echoes all six reals and stores F1–F3. LOAD and PRNT use
+        # only F1 for wire conductivity and F1–F2 for fixed impedance.
         if kind == 5:
-            _require(c, f[0] > 0 and not any(f[1:]), "unsupported conductivity")
+            _require(c, f[0] > 0, "unsupported conductivity")
         start = self.green.model.n if self.green else 0
         count = len(_selection(self.tags[start:] if tag else self.tags, tag))
         if not tag and first:
