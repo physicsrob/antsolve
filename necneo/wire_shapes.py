@@ -6,6 +6,7 @@ the same tag and one segment apiece. The report retains the input dimensions.
 
 from math import atan, cos, isfinite, sin, sqrt
 
+from .cards import DeckError, Unsupported
 from .kernels.profile import NEC2
 from .model import Wire
 
@@ -76,8 +77,6 @@ def _taper(card, continuation):
 
 def expand_wire(card, remaining, continuation=None):
     """Validate one complete GW, GW with GC, GA or GH before creating spans."""
-    from .program import DeckError, Unsupported
-
     tag, n = card.ints
     f = card.reals
     if tag < 0 or n <= 0:

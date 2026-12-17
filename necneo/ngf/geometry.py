@@ -8,8 +8,7 @@ import numpy as np
 
 from ..geometry import endpoints, segment_data
 from ..kernels import Geometry
-from ..model import Wire
-from ..surfaces import Patch
+from ..model import Patch, Wire
 
 
 def _floats(*columns):

@@ -1,8 +1,9 @@
 """NEC-2 geometry transformations shared by the wire and patch expanders."""
 
-from dataclasses import replace
 import math
+from dataclasses import replace
 
+from .cards import DeckError, Unsupported
 from .kernels.profile import NEC2
 
 
@@ -51,8 +52,6 @@ def rotation(card):
 
 def _mirror(card, wires, first):
     """Report an invalid crossing before creating any overlapping copies."""
-    from .program import DeckError
-
     increment, mask = card.ints
     for axis in axes(mask):
 
@@ -80,8 +79,6 @@ def transform_wires(card, wires, saved, dialect, symmetry, cell):
     Each generation starts from the previous one. GM starts at the first
     segment of its selected tag, clamped to the start of the new wires.
     """
-    from .program import DeckError, Unsupported
-
     increment, count = card.ints
     if count < 0 or (card.code == "GR" and not count):
         raise DeckError(card, "invalid geometry transformation count")

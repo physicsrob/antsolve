@@ -5,21 +5,13 @@ a wire endpoint. Retain both numberings. PATCH defines two tangents even
 for triangles and quadrilaterals. SUBPH always uses an equal-area square.
 """
 
-from dataclasses import dataclass, replace
 import math
+from dataclasses import dataclass, replace
 
+from .cards import DeckError, Unsupported
 from .kernels.profile import NEC2
+from .model import Patch, Point, _cross
 from .transforms import axes, multiplicity, rotation
-
-Point = tuple[float, float, float]
-
-
-def _cross(a, b):
-    return (
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    )
 
 
 def _minus(a, b):
@@ -28,21 +20,6 @@ def _minus(a, b):
 
 def _dot(a, b):
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-@dataclass(frozen=True)
-class Patch:
-    """Centre in metres, unit tangents, area in m² and normal orientation."""
-
-    center: Point
-    t1: Point
-    t2: Point
-    area: float
-    sign: float = 1.0
-
-    @property
-    def normal(self) -> Point:
-        return tuple(self.sign * x for x in _cross(self.t1, self.t2))
 
 
 @dataclass(frozen=True)
@@ -72,8 +49,6 @@ class _Face:
 
 def _declarations(cards, *, expanded_wires=False):
     """Yield a complete face or a geometry operation in input order."""
-    from .program import DeckError, Unsupported
-
     cards = iter(cards)
     edge = None
     has_wires = False
@@ -127,8 +102,6 @@ def _declarations(cards, *, expanded_wires=False):
 
 def _expand(card, face):
     """Construct the PATCH tangent frame and centre of each cell."""
-    from .program import DeckError
-
     a, b, c, d = face.first, face.second, face.third, face.fourth
     if face.kind == "P":
         elevation, azimuth = (angle * NEC2.radians_per_degree for angle in b[:2])
@@ -182,8 +155,6 @@ def _expand(card, face):
 
 def _transform(card, patches, symmetry):
     """Append each generation to patches and return the new symmetry flag."""
-    from .program import DeckError, Unsupported
-
     count = card.ints[1]
     if card.code == "GX":
         for axis in axes(count):
@@ -245,8 +216,6 @@ def _nodes(wires):
 
 
 def _connect(patches, origins, wires, capacity, saved=None, gf=None):
-    from .program import Unsupported
-
     nodes = tuple(_nodes(wires))
     output = list(saved.patches) if saved else []
     connections = list(saved.patch_connections) if saved else []
@@ -300,8 +269,6 @@ def _connect(patches, origins, wires, capacity, saved=None, gf=None):
 
 def build_surfaces(cards, wires, *, wire_symmetry=None, saved=None):
     """Expand geometry cards and join patches to the final, scaled wires."""
-    from .program import DeckError, Unsupported
-
     capacity = (4096 - sum(w.n for w in wires)) // 2
     reserved = len(saved.patches) if saved else 0
     if reserved > capacity:

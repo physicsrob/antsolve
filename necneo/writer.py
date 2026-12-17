@@ -11,7 +11,7 @@ from .networks import asymmetry_records
 from .ngf import listing as ngf
 from .ngf.factors import Storage
 from .pattern import field_columns, phase_deg
-from .program import CONTROL, GEOMETRY
+from .cards import CONTROL, GEOMETRY
 from .surfaces import patch_currents
 
 LAYOUTS = ("nec2d", "nec1981")

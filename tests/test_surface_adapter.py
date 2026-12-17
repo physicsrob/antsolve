@@ -9,7 +9,7 @@ import numpy as np
 from compatibility.patch_join import CASES, deck
 from compatibility.patch_join.replay import faces
 from necneo.model import Wire
-from necneo.program import Card, DeckError, Unsupported, _fixed_fields, _free_fields
+from necneo.cards import Card, DeckError, Unsupported, _fixed_fields, _free_fields
 from necneo.surfaces import (
     build_surfaces,
     patch_currents,

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .kernels import NEC2
-from .program import Grid
+from .requests import Grid
 
 
 @dataclass(frozen=True)

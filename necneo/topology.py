@@ -5,8 +5,10 @@ ends does not create a new segment. For a closed continuation cycle the
 end coordinates are replaced by their arithmetic mean in segment order.
 """
 
-from dataclasses import dataclass, replace
 import math
+from dataclasses import dataclass, replace
+
+from .cards import DeckError, Unsupported
 
 
 @dataclass(frozen=True)
@@ -34,8 +36,6 @@ def _limit(a, b):
 
 
 def _nodes(card, wires, paths, grounded, updates):
-    from .program import DeckError, Unsupported
-
     for wid, wire in enumerate(wires):
         points = paths[wid]
         limits = tuple(_limit(p, q) for p, q in zip(points, points[1:]))
@@ -57,8 +57,6 @@ def _nodes(card, wires, paths, grounded, updates):
 
 def _groups(card, nodes):
     """Find unambiguous contacts under each querying segment's L1 test."""
-    from .program import Unsupported
-
     if len(nodes) < 2:
         return
 

@@ -2,9 +2,30 @@
 
 from dataclasses import dataclass, field
 
-from .surfaces import Patch
-
 Point = tuple[float, float, float]
+
+
+def _cross(a, b):
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+@dataclass(frozen=True)
+class Patch:
+    """Centre in metres, unit tangents, area in m² and normal orientation."""
+
+    center: Point
+    t1: Point
+    t2: Point
+    area: float
+    sign: float = 1.0
+
+    @property
+    def normal(self) -> Point:
+        return tuple(self.sign * x for x in _cross(self.t1, self.t2))
 
 
 @dataclass(frozen=True)

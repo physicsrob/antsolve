@@ -8,7 +8,7 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from . import Unsupported, read_green, read_grid, simulate
-from .program import DIALECTS
+from .cards import DIALECTS
 from .writer import LAYOUTS
 
 

@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from necneo.program import DeckError, Unsupported, _fixed_fields, _free_fields
+from necneo.cards import DeckError, Unsupported, _fixed_fields, _free_fields
 from necneo.surfaces import patch_data, patch_records, patch_total
 from tests.test_surface_adapter import geometry, MODELS
 
