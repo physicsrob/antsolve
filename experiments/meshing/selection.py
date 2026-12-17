@@ -1,0 +1,245 @@
+"""Bounded sensitivity study. All solves go through the installed physical wire API."""
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from itertools import islice
+import math
+from numbers import Integral, Real
+import warnings
+
+import torch
+
+from necneo.design import Mesh, Soil, Solution, Voltage, Wire, mesh_for, solve
+
+Direction = tuple[float, float]
+
+
+class StabilityWarning(UserWarning):
+    """The requested changes remain unresolved within the stated budget."""
+
+
+@dataclass(frozen=True)
+class Sample:
+    hz: float
+    impedance_ohm: complex
+    accepted_w: float
+    gain: tuple[float, ...]
+
+
+@dataclass(frozen=True)
+class Trial:
+    """One batched solve. Factor multiplies the seed counts on ordinary legs."""
+
+    factor: int
+    parts: int
+    segments: int
+    samples: tuple[Sample, ...]
+    error: str | None = None
+
+
+@dataclass(frozen=True)
+class Change:
+    """Largest relative change and the exact comparison that produced it."""
+
+    fraction: float
+    factor: int
+    parts: int
+    hz: float
+    direction: Direction | None
+
+
+@dataclass(frozen=True)
+class Check:
+    candidate: Trial
+    impedance: Change | None
+    gain: Change | None
+
+    @property
+    def worst(self) -> float | None:
+        if self.impedance is None:
+            return None
+        return max(self.impedance.fraction, self.gain.fraction if self.gain else 0.0)
+
+
+@dataclass(frozen=True, eq=False)
+class MeshStudy:
+    """Observed changes apply only to the returned layout, sweep and directions."""
+
+    solution: Solution
+    stability: float
+    directions: tuple[Direction, ...]
+    trials: tuple[Trial, ...]
+    checks: tuple[Check, ...]
+    selected: Check
+    stop: str
+
+    @property
+    def mesh(self) -> Mesh:
+        return self.solution.mesh
+
+    @property
+    def unresolved(self) -> tuple[str, ...]:
+        requested = {"impedance": self.selected.impedance}
+        if self.directions:
+            requested["gain"] = self.selected.gain
+        return tuple(k for k, v in requested.items() if v is None or v.fraction > self.stability)
+
+    @property
+    def met(self) -> bool:
+        return not self.unresolved
+
+
+def relative(a, b):
+    scale = max(abs(a), abs(b))
+    return abs(b - a) / scale if scale else 0.0
+
+
+@torch.no_grad()
+def _sample(wires, source, mesh, hz, ground, directions, factor, segments):
+    def record(samples=(), error=None):
+        return Trial(factor, mesh.drive_parts, segments, samples, error)
+
+    try:
+        s = solve(wires, source, frequency_hz=hz, ground=ground, mesh=mesh)
+        if (s.accepted_power_w <= 0).any():
+            raise ArithmeticError("nonpositive accepted power")
+        frequencies = s.frequency_hz.flatten().tolist()
+        if directions:
+            az, el = zip(*directions, strict=True)
+            gain = s.gain(azimuth_deg=az, elevation_deg=el).reshape(len(frequencies), -1).tolist()
+        else:
+            gain = [()] * len(frequencies)
+        rows = zip(
+            frequencies,
+            s.impedance_ohm.flatten().tolist(),
+            s.accepted_power_w.flatten().tolist(),
+            gain,
+            strict=True,
+        )
+        return record(tuple(Sample(f, z, p, tuple(g)) for f, z, p, g in rows)), s
+    except (ArithmeticError, torch.linalg.LinAlgError) as error:
+        return record(error=str(error) or type(error).__name__), None
+
+
+def _sweep(wires, source, mesh, hz, ground, directions, steps):
+    """Yield the seed once, then three distinct challengers per step."""
+    counts = mesh.counts
+    ordinary = sum(map(sum, counts.values()))
+    yield _sample(wires, source, mesh, hz, ground, directions, 1, ordinary + mesh.drive_parts)
+    wires = {name: wires[name] for name in counts}
+    for k in range(1, steps + 1):
+        for m, p in ((k + 1, k), (k, k + 1), (k + 1, k + 1)):
+            sizes = {name: tuple(m * n for n in legs) for name, legs in counts.items()}
+            parts = p * mesh.drive_parts
+            cuts = mesh_for(wires, source, counts=sizes, drive_parts=parts)
+            yield _sample(wires, source, cuts, hz, ground, directions, m, m * ordinary + parts)
+
+
+def _check(candidate, probes, directions):
+    if candidate.error or any(t.error for t in probes):
+        return Check(candidate, None, None)
+    z, gain = [], []
+    for probe in probes:
+        for a, b in zip(candidate.samples, probe.samples, strict=True):
+            key = probe.factor, probe.parts, a.hz
+            z.append(Change(relative(a.impedance_ohm, b.impedance_ohm), *key, None))
+            for i, direction in enumerate(directions):
+                gain.append(Change(relative(a.gain[i], b.gain[i]), *key, direction))
+
+    def worst(changes):
+        return max(changes, key=lambda c: c.fraction, default=None)
+
+    return Check(candidate, worst(z), worst(gain))
+
+
+def _choose(runs, stability, directions, limit, *, separate=True):
+    """Consume only complete comparisons. Reuse the last probe as the next candidate."""
+    runs = iter(runs)
+    candidate, solution = next(runs)
+    trials, checks = [candidate], []
+    usable = (candidate, solution) if solution is not None else None
+    best, chosen = None, None
+    width = 3 if separate else 1
+    group = list(islice(runs, width))
+    while group:
+        if len(group) != width:
+            raise ValueError("incomplete comparison")
+        for t, s in group:
+            trials.append(t)
+            if usable is None and s is not None:
+                usable = t, s
+        check = _check(candidate, [t for t, _ in group], directions)
+        checks.append(check)
+        if check.worst is not None and (best is None or check.worst < best.worst):
+            best, chosen = check, solution
+            if best.worst <= stability:
+                limit = "target"
+                break
+        candidate, solution = group[-1]
+        group = list(islice(runs, width))
+
+    if usable is None:
+        raise ArithmeticError(f"No usable solution in {len(trials)} trials. {trials[0].error}")
+    if best is None:
+        trial, chosen = usable
+        best = Check(trial, None, None)
+    return MeshStudy(chosen, stability, directions, tuple(trials), tuple(checks), best, limit)
+
+
+def _number(value):
+    return isinstance(value, Real) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def optimize_mesh(
+    wires: Mapping[str, Wire],
+    source: Voltage,
+    *,
+    mesh: Mesh,
+    frequency_hz,
+    stability: float,
+    ground: Soil | None = None,
+    directions: Iterable[Direction] = (),
+    max_solves: int = 13,
+    max_segments: int = 512,
+) -> MeshStudy:
+    """Choose the smallest tested mesh meeting an observed change target.
+
+    Test complex impedance at every frequency. Supply (azimuth, elevation)
+    pairs in degrees to also test linear gain. A target of 0.01 means 1%.
+    Every comparison changes the ordinary cuts, the drive, and both separately.
+    The budget counts the seed plus three batched solves per complete step.
+    An unresolved study warns and returns its best measured candidate.
+    Reuse study.mesh in a fresh differentiable solve after the search.
+    """
+    if not _number(stability) or stability <= 0:
+        raise ValueError("stability must be a positive finite fraction")
+    for n in (max_solves, max_segments):
+        if not isinstance(n, Integral) or isinstance(n, bool) or n < 1:
+            raise ValueError("budgets must be positive integers")
+    if not isinstance(mesh, Mesh):
+        raise ValueError("provide an initial mesh")
+    angles = []
+    for az, el in directions:
+        if not _number(az) or not _number(el) or not (-90 if ground is None else 0) <= el <= 90:
+            raise ValueError("expected finite directions with valid elevation in degrees")
+        angles.append((float(az), float(el)))
+    directions = tuple(angles)
+
+    size = sum(map(sum, mesh.counts.values())) + mesh.drive_parts
+    if size > max_segments:
+        raise ValueError("the seed exceeds max_segments")
+    by_calls = (int(max_solves) - 1) // 3
+    by_size = int(max_segments) // size - 1
+    limit = "max_solves" if by_calls <= by_size else "max_segments"
+    runs = _sweep(wires, source, mesh, frequency_hz, ground, directions, min(by_calls, by_size))
+    study = _choose(runs, float(stability), directions, limit)
+    if not study.met:
+        observed = study.selected.worst
+        detail = "no complete comparison" if observed is None else f"worst change {observed:.3%}"
+        warnings.warn(
+            f"{limit} reached after {len(study.trials)} solves. "
+            f"{', '.join(study.unresolved)} unresolved at {stability:.3%} ({detail}).",
+            StabilityWarning,
+            stacklevel=2,
+        )
+    return study
