@@ -71,6 +71,73 @@ class RebuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "positive integer"):
             rebuild(no_lower, p.start, 1, 1)
 
+    @patch("experiments.meshing.rebuild.Plan", side_effect=NotImplementedError)
+    def test_local_moves_change_only_two_passive_boundaries(self, plan):
+        def capture(problem, move):
+            with self.assertRaises(NotImplementedError):
+                rebuild(problem, problem.start, 2, 3, move=move)
+            return plan.call_args.args[0]
+
+        # On the dipole and Yagi the lower wire ends at the source. Both
+        # doublet feeder wires start there and bend before reaching the arms.
+        terminals = {"lower": "end", "upper": "start", "line_a": "start", "line_b": "start"}
+        for problem in PROBLEMS:
+            base = capture(problem, None)
+            for move in ("near", "far"):
+                with self.subTest(name=problem.name, move=move):
+                    model = capture(problem, move)
+                    self.assertEqual(model.sources, base.sources)
+                    self.assertEqual(model.wires[0], base.wires[0])
+                    self.assertEqual(model.n, base.n)
+                    expected = {}
+                    start = 1
+                    for name, counts in problem.counts.items():
+                        end = start + 2 * sum(counts) - 1
+                        if name in terminals:
+                            first = (terminals[name] == "start") == (move == "near")
+                            segment = base.wires[start if first else end]
+                            # Key by the index of the segment preceding the moved cut.
+                            expected[start if first else end - 1] = np.add(segment.a, segment.b) / 2
+                        start = end + 1
+                    self.assertEqual(len(expected), 2)
+                    for i, (w, v) in enumerate(zip(base.wires, model.wires, strict=True)):
+                        self.assertEqual(replace(v, a=w.a, b=w.b), w)
+                        for j, before, after in ((i - 1, w.a, v.a), (i, w.b, v.b)):
+                            if j in expected:
+                                self.assertNotEqual(after, before)
+                                np.testing.assert_allclose(after, expected[j], atol=1e-14, rtol=0)
+                            else:
+                                self.assertEqual(after, before)
+                    if problem.name == "doublet":
+                        a, b = (model.wires[i].b for i in expected)
+                        np.testing.assert_allclose(np.subtract(b, a), (0, 0.1, 0))
+
+    @patch("experiments.meshing.rebuild.Plan")
+    def test_local_move_needs_unambiguous_route_ends_and_an_interior_cut(self, plan):
+        problem = PROBLEMS[0]
+        for options in (dict(move="near", shifted=True), dict(move="middle")):
+            with self.assertRaisesRegex(ValueError, "local move"):
+                rebuild(problem, problem.start, 1, 1, **options)
+        short = replace(problem, counts={"upper": (1,), "lower": (3,)})
+        with self.assertRaisesRegex(ValueError, "two segments"):
+            rebuild(short, short.start, 1, 1, move="far")
+        a, b, c, d = (Point(x, 0, 0) for x in range(4))
+        for paths in (
+            [(a, b), (b, Point(1, 1, 0)), (c, d)],  # shared terminal
+            [(a, b, Point(1, 1, 0)), (c, d)],  # interior terminal
+            [(b, c)],  # both terminals on the same route
+            [(a, Point(1, 0, 0)), (c, d)],  # equal position, different object
+        ):
+            wires = {str(i): wire(*p, radius=0.001) for i, p in enumerate(paths)}
+            sample = replace(
+                problem,
+                layout=lambda: (wires, Voltage(b, c)),
+                counts={name: (2,) * (len(w.points) - 1) for name, w in wires.items()},
+            )
+            with self.assertRaisesRegex(ValueError, "terminal"):
+                rebuild(sample, (), 1, 1, move="near")
+        plan.assert_not_called()
+
     def test_uniform_control_vs_archived_dipole_yagi_and_ground_sweep(self):
         frozen = rows("transfer.csv")
         for problem in PROBLEMS:

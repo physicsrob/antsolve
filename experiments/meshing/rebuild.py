@@ -25,11 +25,17 @@ def _count(n):
     return int(n)
 
 
-def _vertices(a, b, n, shifted):
-    """Displace interior cuts symmetrically, leaving both joints exactly as supplied."""
+def _vertices(a, b, n, shifted, shorten=None):
+    """Retain both joints and move only the requested interior boundaries."""
+    if shorten and n < 2:
+        raise ValueError("a local move needs at least two segments on the end leg")
     yield a
     for j in range(1, n):
         offset = 0.2 * math.sin(math.tau * j / n) if shifted else 0.0
+        if shorten == "start" and j == 1:
+            offset = -0.5
+        elif shorten == "end" and j == n - 1:
+            offset = 0.5
         t = (j + offset) / n
         yield tuple(p + t * (q - p) for p, q in zip(a, b, strict=True))
     yield b
@@ -39,9 +45,34 @@ def _xyz(point):
     return float(point.x), float(point.y), float(point.z)
 
 
-def _spans(routes, source, counts, factor, parts, shifted):
+def _local_ends(routes, source, move):
+    """Find the target leg and orientation on each directly attached wire."""
+    ends = {}
+    for terminal in (source.minus, source.plus):
+        hits = [
+            (name, i)
+            for name, route in routes.items()
+            for i, point in enumerate(route.points)
+            if point is terminal
+        ]
+        if len(hits) != 1:
+            raise ValueError("each terminal must belong to exactly one attached route")
+        name, index = hits[0]
+        last = len(routes[name].points) - 1
+        if not last or name in ends or index not in (0, last):
+            raise ValueError("local moves require terminals at the ends of distinct routes")
+        if move == "far":
+            index = last - index
+        ends[name] = (0, "start") if index == 0 else (last - 1, "end")
+    return ends
+
+
+def _spans(routes, source, counts, factor, parts, shifted, move=None):
     if routes.keys() != counts.keys():
         raise ValueError("expected counts for each physical route")
+    if move not in (None, "near", "far") or (shifted and move is not None):
+        raise ValueError("choose the shifted mesh or one local move ('near' or 'far')")
+    ends = _local_ends(routes, source, move) if move else {}
     radius = source.radius
     if radius is None:
         radii = {
@@ -53,12 +84,15 @@ def _spans(routes, source, counts, factor, parts, shifted):
             raise ValueError("ambiguous drive radius")
         radius = radii.pop()
 
-    # Drive first. Use one Wire per ordinary segment in both replays, so
+    # Drive first. Use one Wire per ordinary segment in every replay, so
     # changing the positions of the cuts preserves tags and source indices.
     yield Wire(1, parts, _xyz(source.minus), _xyz(source.plus), float(radius))
     for tag, (name, route) in enumerate(routes.items(), 2):
-        for (a, b), n in zip(pairwise(route.points), counts[name], strict=True):
-            cuts = _vertices(_xyz(a), _xyz(b), _count(n) * factor, shifted)
+        target, side = ends.get(name, (None, None))
+        legs = zip(pairwise(route.points), counts[name], strict=True)
+        for i, ((a, b), n) in enumerate(legs):
+            shorten = side if i == target else None
+            cuts = _vertices(_xyz(a), _xyz(b), _count(n) * factor, shifted, shorten)
             for start, end in pairwise(cuts):
                 yield Wire(tag, 1, start, end, float(route.radius))
 
@@ -85,15 +119,19 @@ def _measure(model, peak_v, azimuth, elevation):
     return impedance, gain, accepted
 
 
-def rebuild(problem, x, factor: int, parts: int, *, shifted: bool = False) -> Measurements:
+def rebuild(
+    problem, x, factor: int, parts: int, *, shifted: bool = False, move: str | None = None
+) -> Measurements:
     """Rebuild a study Problem from its physical definition and ordinary count multiplier.
 
     Keep the active span uniform in all cases, with the peak voltage shared
     equally across exactly parts segments. The dipole uses broadside gain.
+    A local move halves the passive segment touching each terminal ('near')
+    or at the opposite end of each attached wire ('far').
     """
     factor, parts = _count(factor), _count(parts)
     routes, source = problem.layout(*x)
-    wires = tuple(_spans(routes, source, problem.counts, factor, parts, shifted))
+    wires = tuple(_spans(routes, source, problem.counts, factor, parts, shifted, move))
     peak = complex(source.peak_v)
     sources = tuple((1, j, peak / parts) for j in range(1, parts + 1))
     options = {}
