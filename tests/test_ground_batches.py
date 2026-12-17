@@ -4,7 +4,7 @@ import unittest
 
 import torch
 
-from necneo import parse_program, wire_plan
+from necneo import parse_program, simulate, wire_plan
 
 
 def _plan(ground):
@@ -25,6 +25,37 @@ FREQUENCIES = (120e6, 350e6)
 
 
 class GroundBatches(unittest.TestCase):
+    def test_length_gradient_matches_separately_parsed_dipoles(self):
+        def deck(length, mhz):
+            return f"""CE Horizontal dipole over lossy ground
+GW 1 11 {-length/2:.9f} 0 .30 {length/2:.9f} 0 .30 .001
+GE 1
+GN 0 0 0 0 13 .005
+FR 0 1 0 0 {mhz}
+EX 0 1 6 0 1
+XQ
+EN
+"""
+
+        def objective(length):
+            z = [simulate(deck(length, mhz)).results[0].impedances[0] for mhz in (290, 300)]
+            return sum(abs((v - 50) / (v + 50)) ** 2 for v in z) / len(z)
+
+        plan = wire_plan(parse_program(deck(0.5, 300)))
+        length = torch.tensor([0.46, 0.48, 0.50], dtype=torch.float64, requires_grad=True)
+        mid = (plan.starts + plan.ends) / 2
+        offset = length[:, None, None, None] * plan.starts.new_tensor([0.5, 0, 0])
+        g = plan.geometry(starts=mid - offset, ends=mid + offset, frequency_hz=[290e6, 300e6])
+        *_, (a, _, c) = plan.solve(g)
+        z = 1 / (a + c)[..., plan.feeds[0]]
+        self.assertEqual(z.shape, (3, 2))
+        reflected = abs((z - 50) / (z + 50)) ** 2
+        (slope,) = torch.autograd.grad(reflected.mean(dim=1).sum(), length)
+        h = 1e-6
+        for x, derivative in zip(length.tolist(), slope.tolist(), strict=True):
+            expected = (objective(x + h) - objective(x - h)) / (2 * h)
+            self.assertAlmostEqual(derivative, expected, delta=1e-6)
+
     def test_geometry_by_frequency_matches_individual_matrices_and_currents(self):
         # With two geometries a misplaced axis silently uses the wrong
         # frequency. With three, the same bug causes a broadcast failure.

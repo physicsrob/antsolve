@@ -49,6 +49,8 @@ A separate consumer review of the `dev4` wheel found four ways a caller could ob
 
 These decisions preserve the direct deck interface and allow fixed-topology optimization. The low-level API still relies on the caller to keep the correct geometry paired with each current solution. A shape check cannot detect an exchange of two equally sized arrays.
 
+The review continued after the second assessment. One [two-geometry, two-frequency test](../tests/test_ground_batches.py) over lossy ground gave 107.623 + j81.896 Ω in a batch but 103.031 + j79.054 Ω on its own. The wavelength was aligned to the geometry axis when the axes happened to have equal length. Ground reflection now keeps the two segment axes for the matrix and one angle axis for the far field. The tests compare both square and rectangular batches with scalar calls, including a screened ground. A [dipole derivative example](gradients.md#differentiate-a-dipole-at-two-frequencies) checks all three slopes against deck perturbations. A second guard enforces the segment axis on current projections. Passing only the feed value could otherwise drive the field as though that value applied everywhere.
+
 ## Signed power and numerical errors
 
 A guard on `accepted <= 0` hid two complete voltage-source solutions. Both original NEC-2 programs can print finite negative input and radiated power, even for a passive structure. Preserve the sign in the API and the [historical gain floor](signed-power.md) in reports. Guard nonfinite values and zero denominators. The [physics log](../compatibility/validation/log.md#sign-of-the-input-power-on-closely-coupled-wires) separates the physical question from compatibility. A design search should reject a passive solution with a negative total before ranking its gain.

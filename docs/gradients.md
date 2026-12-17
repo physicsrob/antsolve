@@ -45,6 +45,39 @@ The [test](../tests/test_plan_domain.py) compares two loaded dipoles expressed f
 
 ### Segment and observation axes
 
+Use distinct leading axes for a Cartesian product. With three geometries and two frequencies, vary one endpoint with shape `(3, 1, W, 3)` and supply `frequency_hz` with shape `(2,)`. The solution has batch shape `(3, 2)`. A common length-two axis on *both* arguments pairs inputs elementwise. The [ground tests](../tests/test_ground_batches.py) compare full batches with individual solves, including the easily missed square two-by-two case. `GN 2` uses a fixed-frequency Sommerfeld grid.
+
 * Explicit drives and load overrides use shape `(..., plan.n)`. Zero unexcited entries. For several independent drive sets, stack complete segment vectors. The [batched checks](../tests/test_backend_gradients.py) compare two drives and three loads to individual solves and differentiate through both inputs.
 * For `plan.field` the angles are in radians. Scalar directions keep the final observation axis. With `B` frequencies and one direction each field component has shape `(B, 1)`. Leading dimensions of angle batches broadcast with the solutions. Flatten an independent two-dimensional angular grid into pairs before evaluating it across a batch.
 * Line charge uses a frequency in Hz per solution. The [near-field projection](../necneo/kernels/near.py) takes an array of Cartesian points for a single geometry and one solution. For a sweep, call it separately for each solution or request `NE` or `NH` on the input deck.
+
+### Differentiate a dipole at two frequencies
+
+Here is a small design check without an optimization library. The three candidate lengths have one frequency axis of size one. The two frequencies broadcast over those lengths. The feed remains at the midpoint and the mesh stays fixed. At each length compute the mean reflected power fraction relative to 50 Ω. Summing the three independent objectives gives one reverse pass with a derivative for each length.
+
+```python
+import torch
+from necneo import parse_program, wire_plan
+
+deck = """CE Horizontal dipole over lossy ground
+GW 1 11 -.25 0 .30 .25 0 .30 .001
+GE 1
+GN 0 0 0 0 13 .005
+EX 0 1 6 0 1
+XQ
+EN
+"""
+plan = wire_plan(parse_program(deck))
+length = torch.tensor([.46, .48, .50], dtype=torch.float64, requires_grad=True)
+axis = plan.starts.new_tensor([1., 0., 0.])
+mid = (plan.starts + plan.ends) / 2
+offset = length[:, None, None, None] * axis / 2
+g = plan.geometry(starts=mid - offset, ends=mid + offset, frequency_hz=[290e6, 300e6])
+_, _, _, (a, b, c) = plan.solve(g)
+z = plan.voltage[plan.feeds[0]] / (a + c)[..., plan.feeds[0]]
+reflected = abs((z - 50) / (z + 50)) ** 2
+slope, = torch.autograd.grad(reflected.mean(dim=1).sum(), length)
+print(z.shape, slope.tolist())
+```
+
+Each row in `z` represents one length, with columns at 290 and 300 MHz. The derivatives are approximately −6.08559, +1.67346 and +6.43327 per metre. A short increase in the 0.46 m dipole length reduces the objective in this example. The [test](../tests/test_ground_batches.py) checks each slope against a central difference of separately parsed decks. A changed contact, mesh or electrical setting needs its own validation.
