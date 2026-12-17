@@ -58,6 +58,23 @@ for action in execute(program):
     print(action.frequency_mhz, action.impedances[0])
 ```
 
+### Use a wire calculation in PyTorch
+
+Use `wire_plan` to carry the active voltage drives, geometry, loads, `EK`, `KH` and ground settings into a fixed-topology tensor calculation. For a sweep or multiple actions, select an explicit zero-based `index` in `program.executions`.
+
+```python
+from pathlib import Path
+from necneo import parse_program, wire_plan
+
+dipole = parse_program(Path("benchmarks/models/half.nec").read_bytes())
+plan = wire_plan(dipole)
+matrix, rhs, coefficients, (a, b, c) = plan.solve()
+feed = plan.feeds[0]
+print((plan.voltage[feed] / (a + c)[feed]).item())
+```
+
+Use `execute` for networks, saved systems, mixed surfaces, incident waves or discontinuity drives. The adapter rejects these cases because their currents require additional equations or a different excitation. `Plan(model)` is a low-level constructor for callers supplying their own model. A model alone omits the execution's `KH` and circuit state. See [the tensor checks](gradients.md) for differentiating with respect to geometry.
+
 ### Read unrounded quantities
 
 | Access | Meaning |
@@ -67,6 +84,7 @@ for action in execute(program):
 | `result.solution.patch_currents` | One Cartesian complex surface current density in A/m per patch, shape `(m, 3)`. A wire-only case has shape `(0, 3)`. |
 | `result.solution.ports` and `.terminals` | Source and network-connection phasors. Source current includes the external circuit. A terminal reports the conductor current. |
 | `result.solution.accepted`, `.loss`, `.network_loss` and `.radiated` | Power in W. Incident waves have no voltage ports and return `None` for accepted and radiated power. |
+| `result.solution.network_pivots` | Ordered pairs of elimination step and squared pivot magnitude for small [network pivots](network-pivots.md) |
 | `result.solution.geometry` | Wire centers, lengths and radii divided by wavelength. `wavelength` is in metres. `result.execution.model` retains the physical wire and patch geometry. |
 | `result.execution.incident` | Active plane wave, with polarization and angles in degrees. Voltage drives have `None`. |
 | `result.observations` | Ordered field requests with `grid`, `points`, complex `values` and an optional `pattern` |
@@ -123,11 +141,15 @@ The free reader supports [PL and GE file records](plots.md). A `PL` opens `PLTDA
 
 The command stages files beside the report, or in the working directory for standard output. Set `--artifact-dir DIR` to use an existing directory for side files. It refuses existing names and requires hard links for file publication. Python exposes all outputs in memory and never looks up a file by its historical name.
 
+### Process workers
+
+For local worker pools, return a complete `Run` or extract just the values of interest before returning. [Process tests](../tests/test_process_boundaries.py) check that invalid decks return a typed exception and leave the worker available. A transferred `Run` retains its read-only host arrays, previously rendered listing and file bytes. Unrequested products stay lazy. The same Python environment is assumed on each side. Use NEC inputs, reports and explicit file bytes for long-term storage.
+
 ## Current scope
 
 These capabilities depend on options and combinations. See the [phase report](phase3.md) for measured coverage.
 
-* The interpreter handles `CM CE`, straight and tapered `GW GC`, `GA` arcs, free-field `GH` helices, `GS GM GR GX` wire transforms, `GE`, [surface construction](surfaces.md), `FR`, `NX` and `EN`. Connections include outer endpoints, [existing interior nodes](wire-geometry.md) and selected patch-center contacts. See the [wire-shape conventions](wire-shapes.md) for the expansion rules. The limit is 4,096 unknowns after expansion, counting two per patch.
+* The interpreter handles `CM CE`, straight and tapered `GW GC`, `GA` arcs, free-field `GH` helices, `GS GM GR GX` wire transforms, `GE`, [surface construction](surfaces.md), [`FR` sweeps](frequency-cards.md), `NX` and `EN`. Connections include outer endpoints, [existing interior nodes](wire-geometry.md) and selected patch-center contacts. See the [wire-shape conventions](wire-shapes.md) for the expansion rules. The limit is 4,096 unknowns after expansion, counting two per patch.
 * Supported ground modes are free space, perfect ground, simple reflection and historical Sommerfeld/Norton (`GN −1, 1, 0, 2`). The [mixed operator](mixed.md) retains NEC-2's separate patch image rules. On or inside a wire, [near-field samples](near-axis.md) follow the historical observation-radius convention. They do not resolve the conductor interior. Guarded cases include buried wires, ambiguous near-contacts, `EK` at patch contacts and `RP 1` following a change from finite to perfect ground.
 * Voltage jobs cover `EX 0`, ordinary `LD 0–5`, compatible `EK`, `KH`, reciprocal `NT TL`, selected `CP` sequences and [`EX 5`](discontinuity.md) on a single free-space wire. The optional `EX` diagnostic with fourth integer 10 also accepts a single ordinary feed without a network. Supported print and observation controls include ordinary `PT PQ` selections, `XQ` cuts, `NE NH` and the listed `RP` modes. An impedance summary requires one wire feed and at most 40 frequencies. Normalized patterns require at most 1,200 points for fixed input or 20,000 for free input, without horizon clipping.
 * [`EX 1–3`](incident-kernel.md) cover linearly and elliptically polarized incidence. Multiple incident angles share a structure factorization. Plain `XQ` with `PT 2` can report a single segment across at most 200 incidences at one frequency. The backend rejects zero counts for that table, a plane wave appended to an already solved open excitation group, and incident sweeps combined with networks or near fields.

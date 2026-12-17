@@ -4,6 +4,7 @@ The [wire kernels](../necneo/kernels) use float64 geometry, complex128 interacti
 
 ## Units and order
 
+- Use `necneo.wire_plan(program, index=…)` to select a parsed voltage-driven wire action. It carries forward the original matrix controls. Selecting a raw model from the execution instead can silently omit circuit and source history.
 - `Plan(model)` takes a single-frequency model with metre coordinates, metre radii, a frequency in MHz and one-based tag-relative source locations. Its `feeds` are zero-based global indices. A tag of zero selects an absolute segment.
 - `geometry()` returns normalized segment centers, lengths and radii, direction cosines and wavelength in metres. Its optional `frequency` argument takes Hz. Tensor overrides to `starts`, `ends` and `radii` preserve autograd for fixed connections and kernel choices.
 - Each basis column contributes constant, sine and cosine terms to its segment and joined neighbors. Matrix rows are observers. Columns are expansion unknowns. `model_loads` returns ohms per segment. Assembly divides that value by normalized length and subtracts it from the local constant and cosine responses.

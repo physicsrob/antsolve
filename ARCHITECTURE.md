@@ -42,6 +42,8 @@ Use `simulate(data, …)` for a complete deck. `run.actions` includes every phys
 
 Use `parse_program(data, …)` followed by `execute(program, …)` to work one action at a time. A new iterator starts a separate simulation. The program holds the complete schedule. The iterator keeps the active operator and currents, the most recent saved system when needed and the current summaries. A caller can retain selected results without retaining the entire sweep.
 
+`wire_plan(program, index=…)` resolves a single ordinary voltage-driven wire calculation for tensor work. It checks the same program-wide ground table constraints as `execute`, passes `KH` and refuses operations that need a circuit solve, an alternate drive, saved factors or a patch operator.
+
 `read_grid(path)` and `read_green(payload)` import an explicitly supplied ground table or saved system. Public data classes describe observations and interpretation. A hand-constructed `Model` alone lacks card history, restart choices, print selections and file dependencies. Use the program boundary for deck compatibility. See [geometry derivatives](docs/gradients.md) for the lower-level tensor path.
 
 ## State and invalidation
@@ -74,7 +76,7 @@ The [PyTorch plan](necneo/kernels/wire.py) accepts continuous geometry overrides
 
 ## Failure, cost and verification
 
-An invalid deck raises `DeckError`. An unimplemented combination raises `Unsupported`, a subclass of `DeckError`. Both retain source context where available. Invalid arguments and imported files can raise `ValueError`. Numerical failures raise `ArithmeticError`. A streamed consumer can receive valid earlier actions before a later numerical failure. The file adapter finishes all processing before exposing final names. It refuses to overwrite and attempts rollback on a publication error. This requires hard-link support and provides no crash-atomic multi-file transaction.
+An invalid deck raises `DeckError`. An unimplemented combination raises `Unsupported`, a subclass of `DeckError`. Both retain source context where available, including after transfer through a worker pool. Invalid arguments and imported files can raise `ValueError`. Numerical failures raise `ArithmeticError`. A streamed consumer can receive valid earlier actions before a later numerical failure. The file adapter finishes all processing before exposing final names. It refuses to overwrite and attempts rollback on a publication error. This requires hard-link support and provides no crash-atomic multi-file transaction.
 
 A complex128 dense matrix alone takes 16 N² bytes. At the present limit of 4,096 unknowns that is 256 MiB before factors, assembly and scratch. Ordinary wire assembly uses 64-row tiles and field projection uses 128-sample batches. The mixed saved-system path can temporarily assemble the full extended operator to form its new blocks. A single observation grid and the schedule still occupy memory even when results are streamed. See the [measured review](docs/architecture-review.md#memory-and-ownership).
 
