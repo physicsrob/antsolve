@@ -4,14 +4,13 @@ import unittest
 
 from compatibility import plot_reports
 from necneo import simulate
-from necneo.plots import plot_artifacts
 from tests.test_plot_reference import checked_inputs
 
 
 def pair(name, filename="PLTDAT.NEC"):
     deck = checked_inputs()[name]
     r = simulate(deck)
-    raw = plot_artifacts(r.program, r.results)[filename]
+    raw = r.artifacts[filename]
     check = plot_reports.compare if filename == "PLTDAT.NEC" else plot_reports.compare_geometry
 
     def verify(candidate, *, text=r.listing, source=deck):

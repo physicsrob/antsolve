@@ -1,39 +1,14 @@
 """File adapter for the NEC-2 simulation backend."""
 
 import argparse
-import os
 import sys
-from contextlib import ExitStack, suppress
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from time import process_time
 
-from . import Unsupported, read_green, read_grid, simulate
+from . import Unsupported, execute, parse_program, read_green, read_grid
 from .cards import DIALECTS
-from .writer import LAYOUTS
-
-
-def _publish(files):
-    """Stage all output before publishing any names. Never replace a path."""
-    with ExitStack() as stack:
-        ready = []
-        for path, data in files:
-            scratch = stack.enter_context(NamedTemporaryFile(dir=path.parent))
-            scratch.write(data)
-            scratch.flush()
-            ready.append((scratch.name, path))
-        published = []
-        try:
-            for source, path in ready:
-                os.link(source, path)
-                published.append((source, path))
-        except OSError:
-            # A later collision can include a repeated destination in this
-            # same batch. Only remove hard links to the staged files.
-            for source, path in reversed(published):
-                with suppress(OSError):
-                    if os.path.samestat(os.stat(source), path.lstat()):
-                        path.unlink()
-            raise
+from .files import write_outputs
+from .writer import LAYOUTS, report_layout
 
 
 def main(argv=None):
@@ -56,15 +31,14 @@ def main(argv=None):
         data = sys.stdin.buffer.read() if args.deck == "-" else Path(args.deck).read_bytes()
         grid = read_grid(args.ground_table) if args.ground_table else None
         green = read_green(args.green_file.read_bytes()) if args.green_file else None
-        run = simulate(data, dialect=args.dialect, layout=args.layout, ground_table=grid, green=green)
-        report = run.listing.encode("ascii")
-        base = args.artifact_dir or (args.output.parent if args.output else Path.cwd())
-        files = [(base / name, content) for name, content in run.artifacts.items()]
-        if args.output is not None:
-            files.append((args.output, report))
-        _publish(files)
-        if args.output is None:
-            sys.stdout.buffer.write(report)
+        layout = report_layout(args.dialect, args.layout)
+        start = process_time()
+        program = parse_program(data, dialect=args.dialect, green=green)
+        write_outputs(
+            program, execute(program, ground_table=grid), layout, output=args.output,
+            artifact_dir=args.artifact_dir, stdout=sys.stdout.buffer if args.output is None else None,
+            elapsed=process_time()-start,
+        )
     except Unsupported as exc:
         print(f"nec-neo: unsupported: {exc}", file=sys.stderr)
         return 3

@@ -40,6 +40,7 @@ class Boundaries(unittest.TestCase):
     def test_package_dependencies_are_acyclic_and_research_is_external(self):
         modules = {_module(p):p for p in ROOT.rglob("*.py")}
         graph = {}
+        views = ("necneo.listing","necneo.writer","necneo.plots","necneo.products","necneo.files")
         for name, path in modules.items():
             deps = set(_dependencies(path,modules))
             self.assertFalse({d.split(".")[0] for d in deps} & {
@@ -52,9 +53,9 @@ class Boundaries(unittest.TestCase):
             if name in ("necneo.model","necneo.cards"):
                 self.assertEqual(internal,set(),name)
             if name in ("necneo.program", "necneo.backend", "necneo.system", "necneo.results"):
-                self.assertFalse(any(d.startswith(("necneo.listing","necneo.writer","necneo.plots"))
+                self.assertFalse(any(d.startswith(views)
                                      for d in internal),name)
-            if name.startswith(("necneo.listing", "necneo.writer", "necneo.plots")):
+            if name.startswith(views):
                 self.assertFalse(internal & {"necneo.api","necneo.program","necneo.backend","necneo.system"},name)
         list(TopologicalSorter(graph).static_order())
 

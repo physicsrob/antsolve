@@ -5,13 +5,13 @@ import unittest
 import numpy as np
 
 from necneo import Unsupported, parse_program, simulate
-from necneo.plots import _complex, _decimal, plot_artifacts
+from necneo.plots import _complex, _decimal
 from tests.test_plot_reference import CURRENT, DIPOLE, GAIN, GEOMETRY, RP, checked_inputs
 
 
 def run_plots(deck):
     run = simulate(deck)
-    return run, plot_artifacts(run.program, run.results)
+    return run, run.artifacts
 
 
 def numeric(data):

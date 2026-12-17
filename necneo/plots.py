@@ -1,4 +1,4 @@
-"""NEC2DX PL and GE geometry output. The files are returned in memory.
+"""Format NEC2DX PL and GE records from unrounded solutions.
 
 Unit 8 starts unconnected, so a geometry write before PL uses fort.8.
 A PL card opens PLTDAT.NEC. Later writes append to that file across NX.
@@ -6,7 +6,6 @@ The input program, not the chosen listing layout, determines these effects.
 """
 
 import math
-from itertools import groupby
 
 from .geometry import segment_rows
 from .pattern import field_columns, phase_deg
@@ -30,7 +29,7 @@ def _complex(z):
     return f"({x},{y})".rjust(54)
 
 
-def _geometry(model):
+def geometry(model):
     for row in segment_rows(model):
         real = "".join(map(_decimal, row[:7]))
         yield real + "".join(f"{i:12d}" for i in row[7:10])
@@ -78,7 +77,7 @@ def _far(obs, wavelength, axis, field, gain):
             yield angle + _decimal(gains[gain - 1][row])
 
 
-def _rows(result, flags):
+def records(result, flags):
     mode, i, j, k = flags
     if mode == 1 and result.execution.new_solution:
         yield from _currents(result, i, j)
@@ -87,38 +86,3 @@ def _rows(result, flags):
             yield from _near(obs, i, j, k)
         if mode == 3 and obs.grid.kind == "RP" and obs.grid.mode != 1:
             yield from _far(obs, float(result.solution.geometry.wavelength), i, j, k)
-
-
-def plot_artifacts(program, results) -> dict[str, bytes]:
-    """Project already computed results with the PL selectors active at each trigger."""
-    if program.dialect != "free" or not any(
-        c.code == "PL" or (c.code == "GE" and c.ints[1]) for c in program.cards
-    ):
-        return {}
-    groups = groupby(results, lambda r: r.execution.trigger.line)
-    line, group = next(groups, (None, ()))
-    files = {}
-    name = "fort.8"
-    flags = (0, 0, 0, 0)
-    structures = iter(program.structures)
-    for card in program.cards:
-        if card.code == "GE":
-            model = next(structures)
-            # DATAGN writes geometry before MAIN clears the old flags.
-            if (card.ints[1] or flags[0] == 1) and model.n:
-                files.setdefault(name, []).extend(_geometry(model))
-            flags = (0, 0, 0, 0)
-        elif card.code == "PL":
-            flags = card.ints
-            name = "PLTDAT.NEC"
-            files.setdefault(name, [])
-        if card.line == line:
-            for result in group:
-                if flags[0]:
-                    files[name].extend(_rows(result, flags))
-            line, group = next(groups, (None, ()))
-    if line is not None:
-        raise ValueError("plot results do not match the input program")
-    return {
-        path: "".join(row + "\n" for row in rows).encode("ascii") for path, rows in files.items()
-    }

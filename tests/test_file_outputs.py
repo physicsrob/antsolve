@@ -7,8 +7,10 @@ import unittest
 from unittest.mock import patch
 
 from compatibility.acceptance.compare import compare
-from necneo import simulate
+from compatibility.fortran.pilot import listing_hash
+from necneo import execute, parse_program, simulate
 from necneo.__main__ import main
+from necneo.writer import records
 from tests.test_green_jobs import READ, SAVE
 from tests.test_plot_reference import CURRENT, GEOMETRY
 
@@ -52,6 +54,48 @@ class FileAdapter(unittest.TestCase):
         self.deck = self.directory/"antenna.nec"
         self.report = self.directory/"antenna.out"
         self.args = [str(self.deck),"-o",str(self.report)]
+
+    def test_consume_each_result_before_requesting_the_next(self):
+        program = parse_program(GEOMETRY+"FR 0 4 0 0 270 5\n"+CURRENT+"EN\n")
+        seen = 0
+
+        def actions():
+            for n, action in enumerate(execute(program)):
+                self.assertEqual(n, seen)
+                yield action
+
+        for block in records(program, actions(), "nec2d"):
+            if "POWER BUDGET" in block:
+                seen += 1
+        self.assertEqual(seen, 4)
+
+    def test_streamed_reports_and_artifacts_match_collected_run(self):
+        for deck in (
+            GEOMETRY+"FR 0 4 0 0 270 5\n"+CURRENT+"NX\n"+BOTH,
+            SAVE.replace("EN\n","NX\n")+READ,
+            GEOMETRY.split("EX")[0]+"NX\n"+BOTH,
+        ):
+            with self.subTest(deck=deck):
+                self.deck.write_text(deck,"ascii")
+                run = simulate(deck)
+                self.assertEqual(main(self.args),0)
+                self.assertEqual(listing_hash(self.report.read_text("ascii")),listing_hash(run.listing))
+                self.report.unlink()
+                for name,content in run.artifacts.items():
+                    actual = self.directory/name
+                    self.assertEqual(actual.read_bytes(),content)
+                    actual.unlink()
+                self.assertEqual(set(self.directory.iterdir()),{self.deck})
+
+    def test_partial_solve_never_publishes_report_or_side_files(self):
+        self.deck.write_text(BOTH,"ascii")
+        def interrupted(program, **kwargs):
+            yield next(execute(program,**kwargs))
+            raise ArithmeticError("interrupted sweep")
+        with patch("necneo.__main__.execute",interrupted),patch("sys.stderr",new_callable=StringIO) as error:
+            self.assertEqual(main(self.args),1)
+            self.assertIn("interrupted sweep",error.getvalue())
+        self.assertEqual(set(self.directory.iterdir()),{self.deck})
 
     def test_output_defaults_and_explicit_file_input(self):
         self.deck.write_text(SAVE,"ascii")

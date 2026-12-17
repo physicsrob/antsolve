@@ -8,12 +8,12 @@ from typing import Mapping
 
 from .backend import execute
 from .kernels.somnec import GroundTable
-from .ngf import SavedGreen, filename
-from .plots import plot_artifacts
+from .ngf import SavedGreen
+from .products import collect
 from .program import parse_program
 from .requests import Program
 from .results import GreenResult, Result
-from .writer import LAYOUTS, records
+from .writer import records, report_layout
 
 
 @dataclass(frozen=True)
@@ -37,10 +37,7 @@ class Run:
     @cached_property
     def artifacts(self) -> Mapping[str, bytes]:
         """Final named file contents. Python simulations do no file I/O."""
-        files = plot_artifacts(self.program, self.results)
-        if self.saves:
-            files[filename(self.program.dialect)] = self.saves[-1].file.to_bytes()
-        return MappingProxyType(files)
+        return MappingProxyType(collect(self.program, self.actions))
 
     def render(self, *, layout: str | None = None) -> str:
         """Render in the selected output layout, independent of the input dialect."""
@@ -70,10 +67,7 @@ def simulate(
     Pass green=read_green(data) to start a GF job from an existing file.
     A WG in the same program supplies its own file to later jobs.
     """
-    if layout is None:
-        layout = "nec1981" if dialect == "fixed-bz" else "nec2d"
-    if layout not in LAYOUTS:
-        raise ValueError(f"Unknown NEC-2 report layout {layout!r}")
+    layout = report_layout(dialect, layout)
     started = process_time()
     program = parse_program(data, dialect=dialect, green=green)
     results = tuple(execute(program, ground_table=ground_table))

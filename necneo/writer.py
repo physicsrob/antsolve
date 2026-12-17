@@ -1,6 +1,5 @@
 """Emit the ordered NEC-2 report from the completed action stream."""
 
-from itertools import groupby
 from time import process_time
 
 from .cards import CONTROL, GEOMETRY
@@ -9,6 +8,14 @@ from .listing.geometry import geometry_records
 from .ngf import listing as ngf
 
 LAYOUTS = ("nec2d", "nec1981")
+
+
+def report_layout(dialect, layout):
+    if layout is None:
+        return "nec1981" if dialect == "fixed-bz" else "nec2d"
+    if layout not in LAYOUTS:
+        raise ValueError(f"Unknown NEC-2 report layout {layout!r}")
+    return layout
 
 
 def _echo(number, card):
@@ -71,25 +78,27 @@ def records(program, results, layout, elapsed=0.0):
     # The later ports use 19 A4 words. Preserve trailing columns and spaces.
     comment_width = 78 if layout == "nec1981" else 76
     started = process_time()
-    results = tuple(results)
-    groups = groupby(results, lambda result: result.execution.trigger.line)
-    line, group = next(groups, (None, None))
+    # The first result supplies GF extension dimensions before the trigger.
+    # A single lookahead also handles jobs with no action between GE and NX.
+    stream = iter(results)
+    current = next(stream, None)
     first = True
-    jobs = {r.execution.job: r for r in reversed(results)}
-    files = {r.execution.trigger.line:r.file for r in results if r.execution.writes_green}
+    latest = None
+    replacements = set(program.near_replacements)
+    completed = set(program.completed_triggers)
     job = 0
     for c in program.cards:
         if first:
             job += 1
             geometry = []
             model = program.structures[job - 1]
-            initial = jobs.get(job)
+            initial = current.execution if current and current.execution.job == job else None
             saved = None
             border = " " * 33 + "*" * (45 if layout == "nec2d" else 36)
             yield "1\n\n\n\n" + border
             banner = (
                 "NEC-Neo, 1981 storage layout emulated"
-                if initial and structure.blocks(layout, initial.execution)
+                if initial and structure.blocks(layout, initial)
                 else "NEC-Neo"
             )
             yield "\n" + " " * 36 + f"NUMERICAL ELECTROMAGNETICS CODE ({banner})"
@@ -101,31 +110,34 @@ def records(program, results, layout, elapsed=0.0):
         if c.code in GEOMETRY and c.code != "GE":
             geometry.append(c)
         if c.code == "GF":
-            source = initial.execution.green
-            saved = source.external or files[source.line]
+            source = initial.green
+            if source.external is None and (latest is None or latest[0] != source.line):
+                raise AssertionError("missing saved system for report")
+            saved = source.external or latest[1]
             yield from ngf.header(saved, layout, c.ints[0])
         if c.code == "GE":
             yield from geometry_records(
                 model, geometry, c.ints[0], layout,
                 saved_count=saved.model.n if saved else 0,
                 saved_patches=len(saved.model.patches) if saved else 0,
-                extension=ngf.extension(saved, initial.added_unknowns, layout) if saved else (),
+                extension=ngf.extension(saved, current.added_unknowns, layout) if saved else (),
             )
         if c.code in CONTROL:
             count += 1
             yield _echo(count, c)
-        if c.line in program.near_replacements:
+        if c.line in replacements:
             yield "\n\n\n          WHEN MULTIPLE FREQUENCIES ARE REQUESTED, ONLY ONE NEAR FIELD CARD CAN BE USED -"
             yield "          LAST CARD READ IS USED"
-        if c.line == line:
-            for result in group:
-                yield from _sections(result, layout, saved)
-            line, group = next(groups, (None, None))
-        if c.line in program.completed_triggers:
+        while current is not None and current.execution.trigger.line == c.line:
+            yield from _sections(current, layout, saved)
+            if current.execution.writes_green:
+                latest = c.line, current.file
+            current = next(stream, None)
+        if c.line in completed:
             yield "\n" * 5
         if c.code == "NX":
             first = True
-    if line is not None:
+    if current is not None:
         raise AssertionError("unconsumed execution")
     elapsed += process_time() - started
     yield f"\n RUN TIME ={elapsed:10.3f}"

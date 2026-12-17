@@ -20,7 +20,6 @@ from compatibility.fortran import driver
 from compatibility.fortran.build import digest, sha
 from compatibility.fortran.pilot import listing_hash
 from necneo import simulate
-from necneo.plots import plot_artifacts
 from tests.test_mixed_combinations_reference import deck as cube_deck
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,7 +82,7 @@ def checked_inputs():
 
 def _check(name, data, listing, reference_files):
     run = simulate(data)
-    files = plot_artifacts(run.program, run.results)
+    files = run.artifacts
     if files.keys() != reference_files.keys():
         raise AssertionError(f"{name} produced {files.keys()} instead of {reference_files.keys()}")
     for filename, ref in reference_files.items():
