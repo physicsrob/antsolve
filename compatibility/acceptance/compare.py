@@ -6,7 +6,7 @@ import re
 
 import numpy as np
 
-from .. import reports
+from .. import coupling_reports, reports
 from ..surface_reports import formats_match as surface_formats_match, read_report
 
 
@@ -64,6 +64,8 @@ _DISK_TIME = re.compile(r" CP TIME TAKEN FOR FACTORIZATION = +\d\.\d{5}E[+-]\d\d
 
 
 def _formats_match(kind, line):
+    if kind == "coupling":
+        return coupling_reports.formats_match(kind, line)
     if kind in ("patch", "patch_current"):
         return surface_formats_match(kind, line)
     if kind in _SCALARS:
@@ -138,6 +140,7 @@ def _identity(kind, a, b):
         "patch": [0],
         "patch_current": [0],
         "feed": slice(4),
+        "coupling": slice(6),
         "incident": slice(None),
         "terminal": slice(2),
         "NT": slice(None),
@@ -241,6 +244,10 @@ def _score_table(worst, table, a, b):
         for i, name, floor in fields:
             relative(f"{kind}_{name}", _rect(a, i), _rect(b, i), 1.1e-4, floor)
         relative(f"{kind}_power_W", a[:, 10], b[:, 10], 1.1e-4, 1e-9)
+    elif kind == "coupling":
+        measure("coupling_dB", abs(a[:, 6] - b[:, 6]), 0.011)
+        relative("coupling_load_ohm", _rect(a, 7), _rect(b, 7), 1.1e-4, 1e-3)
+        relative("coupling_input_ohm", _rect(a, 9), _rect(b, 9), 1.1e-4, 1e-3)
     elif kind in ("current", "charge"):
         floor = 1e-12 if kind == "current" else 1e-21
         relative(kind, _rect(a, 6), _rect(b, 6), 1.1e-4, floor, table_floor=True)
@@ -309,7 +316,7 @@ def compare(reference_text, candidate_text, *, reader=read_report):
     for job, _, code, integers, _ in ref.controls:
         kind, _, _, option = integers
         if (
-            code in ("PL", "WG", "CP")
+            code in ("PL", "WG")
             or (code == "RP" and (kind != 0 or option not in (0, 1, 1000, 1001)))
             or (
                 code == "EX"

@@ -7,6 +7,7 @@ from typing import Iterator
 import numpy as np
 import torch
 
+from .coupling import Coupling, compute as compute_coupling
 from .kernels import NEC2, Geometry, Plan, charge, fields, mixed
 from .kernels import somnec
 from .kernels.near import dx_curl
@@ -93,6 +94,7 @@ class Result:
     execution: Execution
     solution: Solution
     observations: tuple[Observation, ...]
+    coupling: tuple[Coupling, ...] = ()
 
     @property
     def frequency_mhz(self) -> float:
@@ -351,8 +353,11 @@ def execute(
     """Yield one result per action. A GN 2 table lasts through all NX jobs."""
     table = _program_grid(program, ground_table)
     previous = system = None
+    cp_group = cp_matrix = None
+    rows = []
     for event in program.executions:
         key = (event.job, event.model, event.kh, event.networks, event.incident)
+        pairs = ()
         try:
             if event.new_solution:
                 wires = replace(event.model, patches=())
@@ -365,6 +370,26 @@ def execute(
                 system, fill, factor = _prepare(event, plan, system)
                 solution, abc, patch_currents = _solve(event, plan, system, fill, factor)
                 previous = key
+                if targets := event.coupling:
+                    # COUPLE samples one ordered drive at a time. Reused
+                    # observations never count as a second drive.
+                    if cp_group != (event.job, event.coupling_line):
+                        cp_group = (event.job, event.coupling_line)
+                        cp_matrix = None
+                        rows = []
+                    if len(rows) == len(targets):
+                        raise ValueError("a new CP group is required after a completed sequence")
+                    if (
+                        len(solution.ports) == 1
+                        and solution.ports[0].segment == targets[len(rows)][2]
+                    ):
+                        if rows and cp_matrix != system.key:
+                            raise ValueError("structure changed between CP drives")
+                        cp_matrix = system.key
+                        indices = [s[2] - 1 for s in targets]
+                        rows.append(solution.currents[indices] / solution.ports[0].voltage)
+                        if len(rows) == len(targets):
+                            pairs = compute_coupling(targets, rows)
             elif previous != key:
                 raise AssertionError("attempted reuse across a state change")
             observations = tuple(
@@ -373,7 +398,7 @@ def execute(
                 )
                 for r in event.requests
             )
-            yield Result(event, solution, observations)
+            yield Result(event, solution, observations, pairs)
         except ValueError as exc:
             raise Unsupported(event.trigger, str(exc)) from exc
         except (ArithmeticError, torch.linalg.LinAlgError) as exc:

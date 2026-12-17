@@ -4,6 +4,7 @@ from itertools import groupby
 from time import process_time
 
 
+from .coupling import records as coupling_records
 from .geometry import geometry_records
 from .kernels import NEC2
 from .pattern import phase_deg
@@ -76,10 +77,14 @@ def _load_row(load, layout):
 
 def _blocks(layout, model):
     """Reproduce the 1981 FBLOCK partition in the report. The solve stays in memory."""
-    n = model.unknowns
-    if layout != "nec1981" or n * n <= 4000 or model.n + len(model.patches) > 300:
+    n, total = model.cell_unknowns, model.unknowns
+    if layout != "nec1981" or n * total <= 4000 or model.n + len(model.patches) > 300:
         return None
-    width = 4000 // (2 * n)
+    width = 4000 // ((2 if n == total else 1) * total)
+    return _partition(n, width)
+
+
+def _partition(n, width):
     count = 1 + (n - 1) // width
     return count, width, n - (count - 1) * width
 
@@ -112,7 +117,7 @@ def _matrix(result, layout):
         yield " " * 40 + f"RELATIVE DIELECTRIC CONST.={eps:7.3f}"
         yield " " * 40 + f"CONDUCTIVITY={sigma:10.3E} MHOS/METER"
         yield " " * 40 + f"COMPLEX DIELECTRIC CONSTANT={eps:12.5E}{imag:12.5E}"
-    if _blocks(layout, model):
+    if _blocks(layout, model) and model.cell_unknowns**2 > 4000:
         yield f" CP TIME TAKEN FOR FACTORIZATION = {sol.factor_seconds:12.5E}"
     yield "\n\n\n" + " " * 32 + "- - - MATRIX TIMING - - -\n"
     yield " " * 24 + f"FILL={sol.fill_seconds:9.3f} SEC.,  FACTOR={sol.factor_seconds:9.3f} SEC."
@@ -269,6 +274,13 @@ def _sections(result, layout):
     if event.ordinal == 1 and (blocks := _blocks(layout, event.model)):
         count, width, last = blocks
         yield f"\n\n MATRIX FILE STORAGE -  NO. BLOCKS={count:5d} COLUMNS PER BLOCK={width:5d} COLUMNS IN LAST BLOCK={last:5d}"
+        rows = event.model.cell_unknowns
+        if rows != event.model.unknowns:
+            if rows * rows <= 4000:
+                yield " SUBMATRICIES FIT IN CORE"
+            else:
+                count, width, last = _partition(rows, 4000 // (2 * rows))
+                yield f" SUBMATRIX PARTITIONING -  NO. BLOCKS={count:5d} COLUMNS PER BLOCK={width:5d} COLUMNS IN LAST BLOCK={last:5d}"
     if event.frequency_header:
         yield "\n\n\n\n" + " " * 33 + "- - - - - - FREQUENCY - - - - - -\n"
         yield " " * 36 + f"FREQUENCY={event.model.f:11.4E} MHZ"
@@ -280,6 +292,7 @@ def _sections(result, layout):
         yield from _matrix(result, layout)
     if event.new_solution:
         yield from _solution(result)
+        yield from coupling_records(result.coupling)
     for obs in result.observations:
         if obs.grid.kind == "RP":
             yield from _pattern(obs, float(sol.geometry.wavelength))
@@ -318,7 +331,7 @@ def records(program, results, layout, elapsed=0.0):
         if c.code in GEOMETRY and c.code != "GE":
             geometry.append(c)
         if c.code == "GE":
-            yield from geometry_records(jobs[job], geometry, c.ints[0])
+            yield from geometry_records(jobs[job], geometry, c.ints[0], layout)
         if c.code in CONTROL:
             count += 1
             yield _echo(count, c)

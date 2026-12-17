@@ -10,6 +10,7 @@ from enum import IntEnum
 import math
 import re
 
+from .coupling import Segment
 from .kernels.incident import PlaneWave
 from .kernels.profile import NEC2
 from .surfaces import build_surfaces
@@ -91,6 +92,8 @@ class Execution:
     requests: tuple[Grid, ...]
     networks: tuple[Network, ...]
     incident: PlaneWave | None = None
+    coupling: tuple[Segment, ...] = ()
+    coupling_line: int = 0
 
     @property
     def tags(self):
@@ -117,8 +120,8 @@ class Program:
     completed_triggers: tuple
 
 
-GEOMETRY = frozenset(("GW", "GE", "GS", "SM", "SP", "SC"))
-SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL PT PQ XQ NE NH RP NX EN".split())
+GEOMETRY = frozenset(("GW", "GE", "GS", "SM", "SP", "SC", "GX", "GM", "GR"))
+SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL CP PT PQ XQ NE NH RP NX EN".split())
 CONTROL = SUPPORTED - GEOMETRY - {"CM", "CE"}
 DIALECTS = ("free", "fixed-bz")
 INT = re.compile(r"[+-]?[0-9]+\.?")
@@ -366,6 +369,8 @@ class _Job:
         self.phase = "comments"
         self.wires, self.drives, self.loads = [], [], []
         self.networks = []
+        self.coupling = ()
+        self.coupling_line = 0
         self.incidents = ()
         self.active_wave = None
         self.geometry = []
@@ -392,6 +397,9 @@ class _Job:
             _require(c, key in GEOMETRY, "expected geometry and GE", DeckError)
             if key != "GE":
                 self.geometry.append(c)
+            if key in ("GX", "GM", "GR"):
+                _require(c, not self.wires, "wire transformations are unsupported")
+                return
             if key in ("SP", "SM", "SC"):
                 return
             if key == "GW":
@@ -423,6 +431,7 @@ class _Job:
             _require(c, self.geometry, "empty geometry", DeckError)
             _check_joins(c, self.wires, self.ge)
             self.surface = build_surfaces(self.geometry, self.wires)
+            _require(c, not (self.ge and self.surface.symmetry), "grounded patch symmetry")
             _require(c, self.wires or self.surface.patches, "empty geometry", DeckError)
             self.tags = tuple(w.tag for w in self.wires for _ in range(w.n))
             self.currents = _selection(self.tags, 0)
@@ -446,6 +455,25 @@ class _Job:
             yield from self._commit(c)
             return
         prev, self.group = self.group, key
+        if key == "CP":
+            _require(c, not any(f), "nonempty CP real fields")
+            if prev != "CP":
+                self.coupling = ()
+            self.coupling_line = c.line
+            if not i[1]:
+                _require(c, not any(i), "nonempty CP cancellation")
+                return
+            for tag, ordinal in (i[:2], i[2:]):
+                if not ordinal:
+                    _require(c, not tag, "CP tag without a segment")
+                    continue
+                eligible = _selection(self.tags, tag)
+                _require(c, 1 <= ordinal <= len(eligible), "CP segment outside geometry", DeckError)
+                number = eligible[ordinal - 1]
+                _require(c, all(s[2] != number for s in self.coupling), "duplicate CP target")
+                _require(c, len(self.coupling) < 5, "more than five CP targets")
+                self.coupling += ((tag, ordinal, number),)
+            return
         if key in ("EK", "KH", "GN") or (key == "LD" and prev != "LD"):
             self.stage = min(self.stage, _Stage.MATRIX)
         if key == "EX":
@@ -585,6 +613,13 @@ class _Job:
             _grid(c)
             self.far = c
         _require(c, self.drives or self.incidents, "execution without a source", DeckError)
+        if self.coupling:
+            _require(c, len(self.coupling) >= 2, "CP requires at least two targets")
+            _require(
+                c,
+                not (sweep or self.incidents or self.networks),
+                "CP expects single-frequency voltage drives without networks",
+            )
         if self.incidents:
             _require(c, not self.networks, "networks with incident waves")
             _require(
@@ -646,6 +681,8 @@ class _Job:
                     self.soil,
                     self.surface.patches,
                     self.surface.connections,
+                    self.surface.symmetry,
+                    self.surface.cell_patches,
                 )
             if not solve and not requests:
                 continue
@@ -670,6 +707,8 @@ class _Job:
                     tuple(requests),
                     self.active_networks,
                     wave,
+                    self.coupling,
+                    self.coupling_line,
                 )
         # A completed sweep leaves the last solution active for later fields.
         if not sweep:

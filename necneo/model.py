@@ -31,6 +31,14 @@ class Model:
     patches: tuple[Patch, ...] = ()
     patch_connections: tuple[tuple[int, int, int], ...] = ()
 
+    symmetry: int = 0
+    cell_patches: int = 0
+
+    @property
+    def cell_unknowns(self) -> int:
+        """Size of the historical symmetric cell in the report."""
+        return self.n + 2 * (self.cell_patches if self.symmetry else len(self.patches))
+
     @property
     def unknowns(self) -> int:
         """One expansion per wire segment, two tangential components per patch."""

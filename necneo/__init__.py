@@ -5,6 +5,7 @@ from functools import cached_property
 from time import process_time
 
 from .backend import Observation, Port, Result, Solution, execute
+from .coupling import Coupling
 from .kernels.incident import PlaneWave
 from .kernels.somnec import GroundTable, read_grid
 from .model import Model, Wire
@@ -14,6 +15,7 @@ from .program import DeckError, Program, Unsupported, parse_program
 from .writer import LAYOUTS, records
 
 __all__ = [
+    "Coupling",
     "DeckError",
     "GroundTable",
     "Model",
