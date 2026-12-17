@@ -239,12 +239,12 @@ class Plan:
         """Project EFLD from each source onto the requested test directions."""
         return self._interactions(g, rows, order, image)[0]
 
-    def _interactions(self, g, rows, order, image, direct=None):
+    def _interactions(self, g, rows, order, image, direct=None, *, sources=slice(None)):
         """GN 2 also needs the unprojected constant-current field for ROM2."""
         if order != "legacy":
             raise ValueError("only legacy quadrature is supported")
-        src = g.center
-        v = g.direction
+        src = g.center[..., sources, :]
+        v = g.direction[..., sources, :]
         if image:
             flip = self.alg.arr([1, 1, -1])
             src = src * flip
@@ -260,8 +260,8 @@ class Plan:
             obs = tm[..., None] * obs + ((te - tm) * dot(obs, unit))[..., None] * unit
         axial = dot(obs, v[..., None, :, :])
         radial = dot(obs, perp) / rho
-        h = g.length[..., None, :] / 2
-        diag = (self.idx[rows, None] == self.idx[None, :]) & (not image)
+        h = g.length[..., None, sources] / 2
+        diag = (self.idx[rows, None] == self.idx[None, sources]) & (not image)
         responses = electric(
             z,
             rho,
@@ -269,8 +269,10 @@ class Plan:
             diag,
             self.kh,
             self.profile,
-            radius=g.radius[..., None, :],
-            ek_ends=self.ek_ends,
+            radius=g.radius[..., None, sources],
+            ek_ends=(
+                None if self.ek_ends is None else {k: v[sources] for k, v in self.ek_ends.items()}
+            ),
         )
         sign = -1 if image else 1
         tested = tuple(sign * (axial * ez + radial * er) for ez, er in responses)
@@ -281,29 +283,42 @@ class Plan:
         if not image:
             return tested, constant
         if direct is None:
-            _, direct = self._interactions(g, rows, order, False)
+            _, direct = self._interactions(g, rows, order, False, sources=sources)
         ground = self.sommerfeld
         ground.check_wavelength(g.wavelength)
         correction = ground.correction(
             displacement,
             v[..., None, :, :],
             g.radius[..., rows, None],
-            g.length[..., None, :],
+            g.length[..., None, sources],
             direct - ground.frati * constant,
         )
         projected = dot(correction, obs[..., None, :]).unbind(-1)
         return tuple(ground.frati * t + c for t, c in zip(tested, projected)), None
 
-    def block(self, g, basis, rows, order, loads=None):
-        (a, b, c), direct = self._interactions(g, rows, order, False)
+    def block(self, g, basis, rows, order, loads=None, *, columns=None):
+        """Test a set of rows against all or selected expansion columns.
+
+        A basis column also radiates from its neighbours. Restrict EFLD to
+        the union of those supports when filling a saved-system extension.
+        """
+        sources = slice(None)
+        if columns is not None:
+            support = torch.stack([term[0][columns] for term in basis])
+            sources, mapping = torch.unique(support, return_inverse=True)
+            basis = [
+                (j, a[..., columns], b[..., columns], c[..., columns])
+                for j, (_, a, b, c) in zip(mapping, basis, strict=True)
+            ]
+        (a, b, c), direct = self._interactions(g, rows, order, False, sources=sources)
         if self.ground in (0, 1, 2):
-            (m, n, o), _ = self._interactions(g, rows, order, True, direct)
+            (m, n, o), _ = self._interactions(g, rows, order, True, direct, sources=sources)
             a, b, c = a + m, b + n, c + o
         if loads is not None:
             delta = (
                 loads[..., rows, None]
                 / g.length[..., rows, None]
-                * (self.idx[rows, None] == self.idx[None, :])
+                * (self.idx[rows, None] == self.idx[None, sources])
             )
             a, c = a - delta, c - delta
         result = 0
@@ -316,7 +331,7 @@ class Plan:
             )
         return result
 
-    def model_loads(self, g):
+    def model_loads(self, g, *, start=0):
         """Sum LD 0–5 cards, returning per-segment loads in ohms.
 
         Host geometry is also accepted for diagnostics on overlapping cards.
@@ -327,6 +342,10 @@ class Plan:
         out = torch.zeros_like(length, dtype=torch.complex128)
         for kind, tag, lo, hi, r, inductance, capacitance in self.m.loads:
             indices = self._selection(tag)
+            if start and (tag or not lo):
+                # With GF, LOAD selects only added segments. Absolute ranges
+                # keep their original numbers and may not target a saved row.
+                indices = indices[indices >= start]
             selected = indices[(lo or 1) - 1 : hi or lo or len(indices)]
             if not len(selected):
                 raise ValueError("load outside geometry")
