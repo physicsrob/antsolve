@@ -1,0 +1,132 @@
+"""Decode direct mixed wire/surface listings without importing the candidate.
+
+Patch geometry uses metres and square metres. The current table has a separate
+ID line, coordinates in wavelengths, two complex tangential components in polar
+form and three Cartesian components in rectangular form, all in A/m.
+"""
+
+import re
+
+from . import network_reports, reports
+
+_TOTAL = re.compile(r"   TOTAL PATCHES USED=(.{5})      NO. PATCHES IN A SYMMETRIC CELL=(.{5})")
+# End column and decimals. Negative entries are exponential fields.
+_DATA = (
+    (15, 5),
+    (25, 5),
+    (35, 5),
+    (44, 4),
+    (52, 4),
+    (60, 4),
+    (70, 5),
+    (79, 4),
+    (87, 4),
+    (95, 4),
+    (104, 4),
+    (112, 4),
+    (120, 4),
+)
+_CURRENT = (
+    (8, 3),
+    (15, 3),
+    (22, 3),
+    (33, -4),
+    (41, 2),
+    (52, -4),
+    (60, 2),
+    (70, -2),
+    (80, -2),
+    (90, -2),
+    (100, -2),
+    (110, -2),
+    (120, -2),
+)
+_DECIMAL = {
+    **{n: re.compile(rf" *-?\d+\.\d{{{n}}}") for n in (2, 3, 4, 5)},
+    **{-n: re.compile(rf" *-?\d\.\d{{{n}}}E[+-]\d\d") for n in (2, 4)},
+}
+
+
+def _fields(line, current):
+    if len(line) != 120 or line[0] != " ":
+        raise ValueError("invalid patch row width or margin")
+    if not current and any(line[i] != " " for i in (35, 70, 95)):
+        raise ValueError("missing patch column separator")
+    start = 1 if current else 5
+    for end, digits in _CURRENT if current else _DATA:
+        token = line[start:end]
+        if not _DECIMAL[digits].fullmatch(token):
+            raise ValueError(f"invalid patch field ending at {end}")
+        yield reports._value(token)
+        start = end
+
+
+def _section(lines, i, title, layout, identity):
+    if title not in ("SURFACE PATCH DATA", "SURFACE PATCH CURRENTS"):
+        return network_reports._section(lines, i, title, layout, identity)
+    current = title == "SURFACE PATCH CURRENTS"
+    if current:
+        if identity[2] not in ("RP", "XQ", "NE", "NH") or identity[3] is None:
+            raise ValueError("patch currents without active frequency or trigger")
+        kind, header_size = "patch_current", 7
+    else:
+        if identity[1:] != (0, None, None):
+            raise ValueError("unexpected surface geometry")
+        identity = (identity[0], 0, "GE", 0.0)
+        kind, header_size = "patch", 5
+    labels = tuple(lines[i : i + header_size])
+    i += header_size
+    units = (
+        ("DISTANCE IN WAVELENGTHS", "CURRENT IN AMPS/METER")
+        if current
+        else ("COORDINATES IN METERS",)
+    )
+    if tuple(s.strip() for s in labels[1 : 1 + len(units)]) != units:
+        raise ValueError(f"bad {kind} units")
+
+    rows = []
+    while i < len(lines) and lines[i].strip():
+        index = len(rows) + 1
+        if lines[i][:5] != f"{index:5d}":
+            raise ValueError(f"expected {kind} number {index}")
+        if current:
+            if len(lines[i]) != 5 or i + 1 == len(lines):
+                raise ValueError("invalid or incomplete patch current pair")
+            layout[i] = ("patch_id", 5)
+            i += 1
+        rows.append((index, *_fields(lines[i], current)))
+        layout[i] = (kind, len(lines[i]))
+        i += 1
+    if not rows:
+        raise ValueError(f"missing {kind} rows")
+    return (reports.Table(*identity, kind, 120, tuple(rows), labels),), i
+
+
+def read_report(text):
+    """Keep patch specifications literal, bind one current table to each solution."""
+    report = reports.read_report(text, extra_section=_section)
+    totals = []
+    for line in report.layout:
+        if isinstance(line, str) and (m := _TOTAL.fullmatch(line)):
+            total, cell = map(reports._integer, m.groups())
+            if cell <= 0 or total <= 0 or total % cell:
+                raise ValueError("bad patch total")
+            totals.append(total)
+    sizes = {}
+    expected = None
+    for table in report.tables:
+        if table.kind == "patch":
+            if table.job in sizes:
+                raise ValueError("duplicate surface geometry")
+            sizes[table.job] = len(table.rows)
+        elif table.kind == "feed" and table.job in sizes:
+            if expected is not None:
+                raise ValueError("missing patch currents before next solution")
+            expected = table.identity[:-1]
+        elif table.kind == "patch_current":
+            if expected != table.identity[:-1] or sizes.get(table.job) != len(table.rows):
+                raise ValueError("unmatched or incomplete patch currents")
+            expected = None
+    if totals != list(sizes.values()) or expected is not None:
+        raise ValueError("missing or incomplete surface listing")
+    return report
