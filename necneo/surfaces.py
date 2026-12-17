@@ -133,7 +133,7 @@ def _expand(card, face):
     normal = _cross(u, v)
     area = math.sqrt(_dot(normal, normal))
     length = math.sqrt(_dot(u, u))
-    if not (area > 0 and length > 0):
+    if not (0 < area < math.inf and 0 < length < math.inf):
         raise DeckError(card, "degenerate patch corners")
     normal = tuple(x / area for x in normal)
     t1 = tuple(x / length for x in u)
@@ -192,7 +192,7 @@ def _nodes(wires):
         yield wire.b, tolerance, n, 1
 
 
-def _connect(patches, wires, card, capacity):
+def _connect(patches, origins, wires, capacity):
     from .program import Unsupported
 
     nodes = tuple(_nodes(wires))
@@ -205,7 +205,7 @@ def _connect(patches, wires, card, capacity):
             if abs(a - x) + abs(b - y) + abs(c - z) <= tolerance:
                 yield segment, side
 
-    for patch in patches:
+    for patch, card in zip(patches, origins, strict=True):
         matches = list(contacts(patch))
         if not matches:
             output.append(patch)
@@ -216,7 +216,7 @@ def _connect(patches, wires, card, capacity):
         if len(patches) + 3 * (len(connections) + 1) > capacity:
             raise Unsupported(card, "patch subdivision exceeds implementation limits")
         children = tuple(_children(patch))
-        if any(any(contacts(child)) for child in children):
+        if any(match for child in children for match in contacts(child)):
             raise Unsupported(card, "wire contact on a subdivided patch")
         used.add(segment)
         connections.append((segment, side, len(output) + 1))
@@ -229,7 +229,7 @@ def build_surfaces(cards, wires):
     from .program import DeckError, Unsupported
 
     capacity = (4096 - sum(w.n for w in wires)) // 2
-    patches = []
+    patches, origins = [], []
     for card, face in _declarations(cards):
         if face is None:
             scale = card.reals[0]
@@ -246,12 +246,13 @@ def build_surfaces(cards, wires):
                 raise Unsupported(card, "patch count exceeds implementation limits")
             changed = tuple(_expand(card, face))
             patches.extend(changed)
+            origins.extend([card] * count)
         for p in changed:
             if p.area <= 0 or not all(map(math.isfinite, (*p.center, *p.t1, *p.t2, p.area))):
                 raise DeckError(card, "invalid patch area or coordinates")
     if not patches:
         return SurfaceGeometry((), ())
-    return _connect(patches, wires, card, capacity)
+    return _connect(patches, origins, wires, capacity)
 
 
 def _row(text, width):
