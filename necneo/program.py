@@ -17,7 +17,7 @@ from .kernels.profile import NEC2
 from .surfaces import build_surfaces
 from .transforms import transform_wires
 from .topology import connect_wires
-from .model import Model, Wire
+from .model import Cliff, Model, RadialScreen, Wire
 from .networks import Network
 
 if TYPE_CHECKING:
@@ -61,6 +61,7 @@ class Grid:
     directive: bool = False
     normalization: int = 0
     normalization_db: float = 0.0
+    cliff: Cliff | None = None
 
     def _angles(self, axis):
         # RDPAT initializes one increment before the first point. Repeated
@@ -154,7 +155,7 @@ class Program:
 
 
 GEOMETRY = frozenset(("GF", "GW", "GE", "GS", "SM", "SP", "SC", "GX", "GM", "GR"))
-SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL CP PT PQ PL XQ NE NH RP WG NX EN".split())
+SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN GD EK KH EX NT TL CP PT PQ PL XQ NE NH RP WG NX EN".split())
 CONTROL = SUPPORTED - GEOMETRY - {"CM", "CE"}
 DIALECTS = ("free", "fixed-bz")
 INT = re.compile(r"[+-]?[0-9]+\.?")
@@ -333,7 +334,7 @@ def _grid(c, grounded=False):
         directive, averaging = divmod(remainder, 10)
         _require(
             c,
-            mode == 0
+            mode in (0, 2, 3, 4, 5, 6)
             and axis in (0, 1)
             and component <= 5
             and directive in (0, 1)
@@ -355,6 +356,7 @@ def _grid(c, grounded=False):
             average,
             f[4],
             grounded,
+            mode=mode,
             directive=bool(directive),
             normalization=component,
             normalization_db=f[5],
@@ -422,6 +424,7 @@ class _Job:
         self.incident_counts = (0, 0)
         self.geometry = []
         self.ground, self.soil = -1, (13.0, 0.005)
+        self.screen = self.cliff = None
         self.finite_ground_setup = False
         self.ek, self.kh = False, 1.0
         self.freqs = (299.8,)
@@ -455,6 +458,7 @@ class _Job:
                 self.saved_wires = len(saved.wires)
                 self.freqs = (saved.f,)
                 self.ground, self.soil = saved.ground, saved.soil
+                self.screen = saved.screen
                 self.geometry.append(c)
                 return
             if key != "GE":
@@ -675,16 +679,28 @@ class _Job:
                 DeckError,
             )
             self.loads.append((kind, tag, first, last, *f[:3]))
+        elif key == "GD":
+            # Only RDPAT reads a second medium. Like a change of observation
+            # grid, GD leaves the matrix and the most recent currents intact.
+            _require(c, not any(i + f[4:]), "unused GD fields")
+            self.cliff = Cliff(*f[:4])
         elif key == "GN":
-            _require(
-                c,
-                i[0] in (-1, 0, 1, 2) and not any(i[1:] + f[2:]),
-                "special ground options are unsupported",
-            )
-            self.ground = i[0]
+            self.ground, count = i[:2]
+            _require(c, self.ground in (-1, 0, 1, 2) and not any(i[2:]), "unsupported ground option")
+            self.screen = None
             if self.ground in (0, 2):
                 _require(c, f[0] > 0, "unsupported soil")
                 self.soil = f[:2]
+            if count:
+                _require(c, self.ground == 0, "a radial screen requires GN 0")
+                _require(c, count > 0 and min(f[2:4]) > 0, "invalid radial screen", DeckError)
+                _require(c, not any(f[4:]), "use GD for a second medium with a radial screen")
+                self.screen = RadialScreen(count, *f[2:4])
+            elif self.ground != -1:
+                # GN without a screen reassigns the whole second-medium record.
+                self.cliff = Cliff(*f[2:]) if any(f[2:]) else None
+            else:
+                _require(c, not any(f[2:]), "unexpected second medium")
         else:
             raise Unsupported(c, "missing card handler")
 
@@ -695,7 +711,10 @@ class _Job:
         for w in self.wires:
             z = min(w.a[2], w.b[2])
             _require(c, z >= 0, "wire below ground", DeckError)
-            _require(c, z > 0 or self.ground == 1, "unverified ground contact")
+            _require(
+                c, z > 0 or self.ground == 1 or (self.ground == 0 and self.ge == 1),
+                "unverified ground contact",
+            )
             _require(c, max(w.a[2], w.b[2]) > 0, "wire in ground plane", DeckError)
 
     def _model(self, freq, sources):
@@ -706,7 +725,7 @@ class _Job:
         return Model(
             tuple(self.wires), sources, freq, self.ground, self.active_loads, self.ek, self.soil,
             self.surface.patches, self.surface.connections,
-            self.wire_symmetry or self.surface.symmetry, self.surface.cell_patches, self.cell_segments, ge=self.ge,
+            self.wire_symmetry or self.surface.symmetry, self.surface.cell_patches, self.cell_segments, ge=self.ge, screen=self.screen,
         )
 
     def _save(self, c):
@@ -852,6 +871,20 @@ class _Job:
                     _require(
                         self.far, not self.incidents, "directive or normalized scattering table"
                     )
+                if observation.mode >= 2:
+                    _require(self.far, self.ground != -1, "RP 2-6 requires ground")
+                    if observation.mode >= 4:
+                        _require(
+                            self.far, self.screen is not None, "RP 4-6 requires a radial screen", DeckError
+                        )
+                    if observation.mode != 4:
+                        _require(
+                            self.far,
+                            self.cliff is not None and self.cliff.permittivity > 0,
+                            "RP 2, 3, 5 or 6 requires a second medium",
+                            DeckError,
+                        )
+                        observation = replace(observation, cliff=self.cliff)
                 if observation.mode == 1:
                     _require(
                         self.far,

@@ -7,6 +7,7 @@ import re
 import numpy as np
 
 from .. import coupling_reports, ground_wave_reports, impedance_reports, normalized_reports, reports
+from .. import terrain_reports
 from ..surface_reports import formats_match as surface_formats_match, read_report
 
 
@@ -367,15 +368,21 @@ def compare(reference_text, candidate_text, *, reader=read_report):
     cylindrical = {(t.job, t.card_number) for t in ref.tables if t.kind == "ground_wave"}
     normalized = {(t.job, t.card_number) for t in ref.tables if t.kind == "normalized"}
     diagnostic_jobs = {t.job for t in ref.tables if t.kind == "asymmetry"}
+    terrain = (
+        terrain_reports.verified(ref)
+        if any(code == "RP" and ints[0] >= 2 for _, _, code, ints, _ in ref.controls)
+        else set()
+    )
     for job, number, code, integers, _ in ref.controls:
         kind, _, _, option = integers
+        far = kind == 0 or (job, number, kind) in terrain
         if (
             code in ("PL", "WG")
             or (
                 code == "RP"
                 and not (
-                    (kind == 0 and option in (0, 1, 10, 11, 1000, 1001, 1010, 1011))
-                    or (kind == 0 and (job, number) in normalized)
+                    (far and option in (0, 1, 10, 11, 1000, 1001, 1010, 1011))
+                    or (far and (job, number) in normalized)
                     or (kind == 1 and option == 0 and (job, number) in cylindrical)
                 )
             )
