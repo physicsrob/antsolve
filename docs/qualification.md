@@ -52,3 +52,23 @@ The development run at `7a124d0` used the original 186 historical extracts, incl
 The first reader could not verify a historical `RP 4` screen in free space, even in the reference itself. The next revision verified the explicit zero-wire case and checked the lifetime of deferred observations. Only the screen changed a vote. In the free-field wheel antenna example at 48.8 MHz, a warning read `6.90585522E-11` in Fortran and `6.90585523E-11` in the candidate. Their difference of `1e-19` is one printed increment. The [diagnostic rule](../compatibility/acceptance/diagnostic-policy.md) allows this increment for the squared pivot magnitude. It still checks the step, format, order, frequency and placement exactly. This accounts for the final vote. No impedance, power, gain, current or field tolerance changed.
 
 The reviewed replay passed every applicable profile in 51 of 52 families. Across its passing reports, 939,602 of 80,304,583 printed values differed at display precision. These include changes at deep nulls. All resolved numerical checks passed. The [development replay details](../compatibility/acceptance/evidence/phase3/regression/README.md) identify the wheel, scorers and archives. After the first assessment the models informed the implementation and review, so **104/105 cannot serve as independent evidence of 99% compatibility**.
+
+## Second independent assessment
+
+**66 of 82 programs passed (80.49%).** The [new public set](../compatibility/acceptance/fresh.md) came from 27 projects, with no earlier design selected. It contained 55 families, of which 43 passed every applicable comparison. The [registration](../compatibility/acceptance/evidence/phase3/fresh/freeze.md) fixed the inputs, `0.1.0.dev5` build and scoring code before the first attempt. The [decision](../compatibility/acceptance/evidence/phase3/fresh/decision.json) counts 51 of 60 January 1981 programs and 66 of 82 NEC2DX programs. A single failure in this sample puts the result below 99%.
+
+The search covered 319 files in 28 projects. The [source index](../compatibility/acceptance/evidence/phase3/fresh/source-index.json) accounts for the 237 files outside the selected set. The [profile audit](../compatibility/acceptance/evidence/phase3/fresh/audit.json) excludes 14 of the 82 programs from the fixed profile for size and eight for numeric representation. Both profiles use versioned numerical serializations of ordinary voltage-driven NEC-2 programs. These results say little about unsupported dialects or physical accuracy.
+
+The [failure list](../compatibility/acceptance/evidence/phase3/fresh/failures.tsv) has 25 rows for 16 programs. The [reference index](../compatibility/acceptance/evidence/phase3/fresh/references.json) identifies all 142 original captures, including generator failures.
+
+| Programs | First visible issue |
+| ---: | --- |
+| 6 | The backend rejected explicit [`EK 1`](wire-geometry.md#connections-and-ek). |
+| 2 | Extra fields following the wire conductivity on [`LD 5`](load-fields.md) triggered a rejection. |
+| 2 | The native antenna reports had negative total input power. The backend rejected the result. |
+| 1 | A voltage source carried an extra value in the sixth real field of `EX`. |
+| 1 | The `EN` card contained numerical fields. |
+| 1 | The pattern request used 3 for the averaging digit on `RP`. |
+| 1 | A [single-frequency impedance request](single-frequency-ex.md) had no final summary in the original Fortran output. The reader could not verify it. |
+| 1 | Both [native ground generators](coastal-reference.md) reported underflow on standard error. Capture stopped before either solver could start. |
+| 1 | A network terminal carried about 10⁻¹⁵ A. Its derived impedance exceeded the numerical discrepancy limit. |

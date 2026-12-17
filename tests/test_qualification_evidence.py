@@ -110,6 +110,33 @@ class PublishedEvidence(unittest.TestCase):
         )
         self.check_decision(FIRST, "decision.json", 41)
 
+    def test_second_selection_and_decision(self):
+        self.check_selection(
+            SECOND,
+            fresh.PLAN_SHA256,
+            "35ac8c78122a38a4d3f855c637bc73cda051265e7ff1b07d118741d2365da654",
+        )
+        self.assertEqual(
+            digest(SECOND / "decision.json"),
+            "808445fc61ac5c2a2ca2127583a7bf48c7b6b74a394c52659fa8729a468cc380",
+        )
+        self.check_decision(SECOND, "decision.json", 66)
+
+    def test_ground_diagnostic_is_separate_from_the_capture_failures(self):
+        study = read(EVIDENCE / "native" / "coastal.json")
+        self.assertEqual(study["original_run_sha256"], digest(SECOND / "run.json"))
+        self.assertEqual(study["builds"], read(SECOND / "run.json")["builds"])
+        (model,) = (
+            m for m in read(SECOND / "decision.json")["models"] if m["id"] == study["model"]
+        )
+        for p in qualify.PROFILES:
+            self.assertFalse(model["results"][p]["passed"])
+            self.assertIn("reference capture", model["results"][p]["note"])
+            r = study["results"][p]
+            self.assertTrue(r["clean_match"])
+            self.assertEqual(r["comparison"]["printed_fields"], 2330)
+            self.assertEqual(r["comparison"]["different_fields"], 0)
+
     def test_second_selection_provenance_and_readers(self):
         self.assertEqual(
             digest(qualify.HERE / "diagnostic-policy.md"),

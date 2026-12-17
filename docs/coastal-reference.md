@@ -1,7 +1,7 @@
 # Coastal ground reference study
 
 **The second assessment retains one failed program and both failed profiles for
-`fresh-9d773292e6918f6e`.** In a separate development study, the January 1981
+`fresh-9d773292e6918f6e`.** In a separate [development study](../compatibility/acceptance/evidence/phase3/native/coastal.json), the January 1981
 and NEC2DX solvers each matched all 2,330 printed numeric fields of the original
 candidate listing. Both reported 14.8472 + j105.451 Ω at the feed, 105 segment
 currents and 0.654619 mW input power at the feed. Both solvers exited zero with
