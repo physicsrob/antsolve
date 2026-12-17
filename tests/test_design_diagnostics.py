@@ -109,9 +109,12 @@ class DiagnosticTests(unittest.TestCase):
             "a": wire(Point(-0.25, 0, 0.0005), a, radius=0.001),
             "b": wire(b, Point(0.25, 0, 0.0005), radius=0.001),
         }
-        s = solve(wires, Voltage(a, b), frequency_hz=HZ, ground=SOIL)
-        with self.assertRaisesRegex(ValueError, "above ground"):
-            surface_ring(s, wire="b", leg=0, position_m=0.1)
+        # Now caught for the whole conductor before any surface request.
+        with self.assertRaisesRegex(ValueError, "clear the ground"):
+            solve(wires, Voltage(a, b), frequency_hz=HZ, ground=SOIL)
+        s = solve(*doublet(), ground=SOIL, frequency_hz=7.1e6)
+        ring = surface_ring(s, wire="line_a", leg=1, position_m=2.5)
+        self.assertTrue(np.isfinite(ring.mean_outward_w_per_m2))
 
     def test_mesh_change_preserves_sweep_and_both_complex_fields(self):
         wires, source = doublet()

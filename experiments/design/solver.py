@@ -49,6 +49,7 @@ class Solution:
     """
 
     _mesh: Mesh
+    _peak_v: complex
     _hz: torch.Tensor
     _plan: Plan
     _geometry: Geometry
@@ -64,7 +65,9 @@ class Solution:
 
     @property
     def voltage_v(self):
-        return complex(sum(v for _, _, v in self._plan.m.sources))
+        # Retain the specified total. Summing rounded child voltages could
+        # make identical drives on two meshes appear different.
+        return self._peak_v
 
     @property
     def frequency_hz(self):
@@ -145,4 +148,4 @@ def solve(wires, source, *, frequency_hz, ground=None, mesh=None, max_length_m=N
     abc = tuple(plan.solve(g)[-1])
     if not all(torch.isfinite(v).all() for v in abc):
         raise ArithmeticError("nonfinite wire currents")
-    return Solution(mesh, hz, plan, g, abc)
+    return Solution(mesh, complex(source.peak_v), hz, plan, g, abc)

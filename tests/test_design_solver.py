@@ -7,8 +7,10 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
+from compatibility.validation.mesh import route
 from experiments.design import Point, Soil, Voltage, mesh_for, solve, wire
 from experiments.design.antennas import dipole, doublet, yagi
+from experiments.design.diagnostics import mesh_change
 from necneo.kernels import Plan
 
 SOIL = Soil(13, 0.005)
@@ -16,6 +18,43 @@ LOOK = dict(azimuth_deg=60, elevation_deg=15)
 
 
 class DesignResultTests(unittest.TestCase):
+    def test_numerical_drive_split_preserves_the_specified_total(self):
+        layout = dipole()
+
+        def evaluate(n):
+            m = mesh_for(*layout, max_length_m=0.025, drive_parts=n)
+            return solve(*layout, mesh=m, frequency_hz=299_792_458)
+
+        a, b = evaluate(1), evaluate(7)
+        self.assertEqual(b.voltage_v, 1.0)
+        self.assertEqual(mesh_change(a, b, **LOOK).drive_parts, (1, 7))
+
+    def test_free_feeder_common_mode_on_mirrored_physical_layouts(self):
+        # A solver diagnostic on the existing, straight 14 m free-space pair.
+        sums = []
+        for x in (0.0, 3.0, -3.0):
+            wires, _ = doublet()
+            z = 15 - (14**2 - x**2) ** 0.5
+            a, b = Point(x, -0.05, z), Point(x, 0.05, z)
+            wires["line_a"] = wire(a, wires["left"].points[0], radius=0.001)
+            wires["line_b"] = wire(b, wires["right"].points[0], radius=0.001)
+            v = Voltage(a, b)
+            cuts = dict(line_a=(15,), line_b=(15,), left=(10,), right=(10,))
+            mesh = mesh_for(wires, v, counts=cuts)
+            s = solve(wires, v, mesh=mesh, frequency_hz=7.1e6)
+            mids = [
+                i
+                for i, seg in enumerate(mesh.segments)
+                if seg.wire in ("line_a", "line_b") and seg.start < 0.5 < seg.end
+            ]
+            self.assertEqual(len(mids), 2)
+            current_sum = (s._abc[0] + s._abc[2])[mids].sum().item()
+            self.assertAlmostEqual(current_sum, route.midpoint_sum(x).item(), delta=1e-11)
+            sums.append(current_sum)
+        self.assertLess(abs(sums[0]), 1e-12)
+        self.assertGreater(abs(sums[1]), 1e-5)
+        self.assertLess(abs(sums[1] + sums[2]), 1e-11)
+
     def test_scalar_and_vector_sweep_use_the_same_mesh(self):
         hz = [7.1e6, 14.2e6, 28.4e6]
         layout = doublet()

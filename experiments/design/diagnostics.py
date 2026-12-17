@@ -118,6 +118,8 @@ def surface_ring(solution: Solution, *, wire, leg, position_m, samples=32) -> Su
     angle = np.arange(samples)[:, None] * (2 * np.pi / samples)
     normal = np.cos(angle) * u + np.sin(angle) * np.cross(axis, u)
     e, h = fields(solution._geometry, solution._abc, center + radius * normal, plan=solution._plan)
+    if not np.isfinite(e).all() or not np.isfinite(h).all():
+        raise ArithmeticError("nonfinite fields on the wire surface")
     axial = e @ axis
     around = (e * np.cross(axis, normal)).sum(-1)
     flux = (np.cross(e, h.conj()).real * normal).sum(-1) / 2
