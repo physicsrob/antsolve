@@ -32,7 +32,7 @@ The [architecture review](docs/architecture-review.md) settled the package bound
 
 The [two independent assessments](docs/qualification.md) passed 41/105 and 66/82 previously unseen programs, respectively. Their [development replays](compatibility/acceptance/evidence/phase3/dev6/README.md) measure repairs on disclosed examples. Both historical first attempts remain below the 99% objective. All programs that informed implementation or review now belong to the development suite. A new independent decision needs different public designs and [registration](compatibility/acceptance/qualification.md) before any candidate run.
 
-Keep the existing design while seeking a new public workload. Prefer a broad selection of at least 100 independent designs spread across sources, with input types that reflect actual use. Prioritize distinct geometry and feed families over minor variations. Screen for overlap before any solve. Maintain separate checks on manual examples, file handoffs, surface models, incident waves, gradients and rare options. A curated suite of voltage-driven wires leaves other options underrepresented.
+**Pause model collection.** Use [`make check-compatibility`](compatibility/acceptance/check.md) against the frozen dev6 baseline and the five subsequent spot checks. Keep the three known public exceptions and twelve guarded inventory comparisons visible. Verify each change by input and profile. Preserve the independent 99% objective for a future qualification decision. Maintain separate checks on manual examples, file handoffs, surface models, incident waves, gradients and rare options.
 
 ## What the earlier research resolved
 

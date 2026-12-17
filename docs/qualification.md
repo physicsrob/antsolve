@@ -6,14 +6,14 @@ See the [protocol](../compatibility/acceptance/qualification.md), [comparison ru
 
 ## Current decision
 
-**Keep `0.1.0.dev6` in development.** Both independent runs missed the 99% objective. No new physics was introduced. The [reviewed architecture](architecture-review.md) is ready for continued compatibility work.
+**The independent 99% objective remains open.** Both first attempts fell short. Use `0.1.0.dev6` as the frozen development baseline. The [regression check](../compatibility/acceptance/check.md) tests one new wheel against the recorded outcomes for each input and profile. The [architecture review](architecture-review.md#decisions-after-the-dev6-freeze) keeps the NEC-2 methods in place.
 
-| Public workload | First attempt on unseen inputs | Current wheel with original reader | Same wheel and files with reviewed reader |
+| Public workload | First attempt on unseen inputs | dev6 with original reader | Same wheel and files with reviewed reader |
 | --- | ---: | ---: | ---: |
 | 105 programs from three sources | [41/105](../compatibility/acceptance/evidence/phase3/qualification/decision.json) | [102/105](../compatibility/acceptance/evidence/phase3/dev6/first/frozen-reader.json) | [104/105](../compatibility/acceptance/evidence/phase3/dev6/first/decision.json) |
 | 82 other programs from 27 projects | [66/82](../compatibility/acceptance/evidence/phase3/fresh/decision.json) | [78/82](../compatibility/acceptance/evidence/phase3/dev6/second/frozen-reader.json) | [80/82](../compatibility/acceptance/evidence/phase3/dev6/second/decision.json) |
 
-All four current-wheel results are [development replays](../compatibility/acceptance/evidence/phase3/dev6/README.md). Both sets informed the implementation. Keep the sets separate. A future independent assessment needs different public designs, representative source and family coverage, and a registration before running a candidate.
+All four dev6 results are [development replays](../compatibility/acceptance/evidence/phase3/dev6/README.md). Both sets informed the implementation. Keep the sets separate. A future independent assessment needs different public designs, representative source and family coverage, and a registration before running a candidate.
 
 ## Frozen dev6 baseline
 
@@ -68,7 +68,7 @@ The first reader could not verify a historical `RP 4` screen in free space, even
 
 The reviewed replay passed every applicable profile in 51 of 52 families. Across its passing reports, 939,602 of 80,304,583 printed values differed at display precision. These include changes at deep nulls. All resolved numerical checks passed. The [development replay details](../compatibility/acceptance/evidence/phase3/regression/README.md) identify the wheel, scorers and archives. After the first assessment the models informed the implementation and review, so **104/105 cannot serve as independent evidence of 99% compatibility**.
 
-The [current dev6 replay](../compatibility/acceptance/evidence/phase3/dev6/first/parity.json) reproduced all 185 completed listings from `dev4` after excluding timing records. The Moxon rejection stayed unchanged. Both the original and reviewed readers retained their prior decisions.
+The [dev6 replay](../compatibility/acceptance/evidence/phase3/dev6/first/parity.json) reproduced all 185 completed listings from `dev4` after excluding timing records. The Moxon rejection stayed unchanged. Both the original and reviewed readers retained their prior decisions.
 
 ## Second independent assessment
 
@@ -106,5 +106,5 @@ The original reader could not verify `EX 0` with `I4=1` in a [single-frequency j
 
 ### Two remaining failures
 
-* **Coastal ground, `fresh-9d773292e6918f6e`.** Both native generators signaled underflow and denormals. The capture rule stopped the reference runs, so the program remains a failure. A [separate native study](coastal-reference.md) used the unchanged grids and found 2,330 matching printed fields in each profile. The current wheel produced those same values. Replacing the failed captures with later outputs would change the experiment.
+* **Coastal ground, `fresh-9d773292e6918f6e`.** Both native generators signaled underflow and denormals. The capture rule stopped the reference runs, so the program remains a failure. A [separate native study](coastal-reference.md) used the unchanged grids and found 2,330 matching printed fields in each profile. The dev6 wheel produced those same values. Replacing the failed captures with later outputs would change the experiment.
 * **Network terminal, `fresh-8b95a9302c2f85e5`.** The second source sets an imaginary voltage of 10⁻¹⁵ V. At terminal segment 20 the wire currents differ by about 2.9 × 10⁻¹⁹ A near 10⁻¹⁵ A. Division by that current produces an impedance of about 1.84 × 10¹³ Ω. The complex discrepancy is 5.35 × 10⁹ Ω against the existing limit of 2.03 × 10⁹ Ω. Both main feed impedances agree at printed precision. This was the only failing observable in 705 numeric fields. Keep the failure and the tolerance. Chasing a particular floating-point evaluation order has low value here.

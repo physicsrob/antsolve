@@ -14,6 +14,9 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `review/closeout` | Integrated dev7 check, package changes and [architecture decisions](../docs/architecture-review.md#decisions-after-the-dev6-freeze) |
+| `review/compatibility-check` | Initial [regression command](acceptance/check.md) and development baselines |
+| `review/review-api`, `review/review-numerics`, `review/review-tensors` | API, factor lifetime, differentiation and performance reviews |
 | `phase3/phase3` | Integrated saved files, wire and plot behavior, architecture review, development reports and public assessment |
 | `phase3/greens`, `phase3/gf_contacts`, `phase3/plfiles` | Native saved-file exchange, added connections and plot products |
 | `phase3/wiregeom`, `phase3/wire_shapes`, `phase3/segment_order` | Wire declarations, contacts, terrain and transformed segment geometry |
@@ -26,7 +29,7 @@ git -C .worktrees/main diff --stat baseline-study..main
 | `phase3/second-candidate` | Source for the second assessment and scorer at `2c5d452`, with the revised wire tensor API |
 | `phase3/load_fields`, `phase3/ex_fields`, `phase3/single_ex`, `phase3/signed_power` | Historical voltage, impedance, loading and signed power controls |
 | `phase3/coastal`, `phase3/worker_snapshots` | Separate generator study, result ownership and batched geometry checks |
-| `phase3/replay-candidate` | Source of the [current wheel and reviewed reader](acceptance/evidence/phase3/dev6/README.md) at `1acd5c0` |
+| `phase3/replay-candidate` | Source of the [dev6 wheel and reviewed reader](acceptance/evidence/phase3/dev6/README.md) at `1acd5c0` |
 | `phase3/fr_fields`, `phase3/near_axis`, `phase3/pivot` | Frequency consumption, near-wire observations and historical diagnostic output |
 | `phase2/phase2` | Mixed system, interpreter, reports, cross-profile integration and qualification tools |
 | `phase2/somnec` | Ground-table generation, native grid checks and source controls |
@@ -79,6 +82,8 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
 
+The local `.build/compatibility-dev7.bundle` holds integrated `main` and both baseline tags. It excludes raw captures. A clone can run `make test-backend` offline with the runtime dependencies installed. The [full check](acceptance/check.md) also needs the private reference archive.
+
 The [compatibility baseline](acceptance/evidence/phase3/dev6/spot/freeze.md) is tagged `compatibility-dev6`. The local bundle `.build/compatibility-dev6.bundle` includes that tag and the subsequent [five-design results](acceptance/evidence/phase3/dev6/spot/README.md) on `main`. The earlier Phase 3 bundle below is preserved for its original verification record.
 
 A local Git bundle is available at `.build/nec-neo.bundle` in the original workspace. It captures the local refs at handoff. It contains Git history only. The standalone [fixed](smoke/nec1981-smoke.zip) and [free](smoke/nec2dx-smoke.zip) kits are smaller artifacts for trying the cases elsewhere.
@@ -86,6 +91,6 @@ A local Git bundle is available at `.build/nec-neo.bundle` in the original works
 The original workspace also holds local executables at `.build/printed/nec` and `.build/printed/somnec`, a two-report [dipole example](reproduce.md#inspect-a-historical-comparison) under `.build/half-1981/` and the integrated replay at `.build/recovered-run/`. Use `run=.build/recovered-run` in those instructions to inspect existing reports. Regenerate ignored files on another host.
 
 ```sh
-git -C .worktrees/main bundle verify ../../.build/nec-neo.bundle
-git clone .build/nec-neo.bundle /path/to/new/nec-neo
+git -C .worktrees/main bundle verify ../../.build/compatibility-dev7.bundle
+git clone .build/compatibility-dev7.bundle /path/to/new/nec-neo
 ```

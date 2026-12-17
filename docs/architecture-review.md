@@ -1,6 +1,24 @@
 # Backend architecture review
 
-**Decision. Keep a single backend, with the NEC program as the public unit of work and PyTorch as the numerical core.** Keep the in-memory API for analysis and the iterator for large schedules. Neither the reference executables nor the validation package participate in a production solve. The [architecture](../ARCHITECTURE.md) specifies current responsibilities. This review describes what we changed and why.
+**Keep a single backend with the NEC program as the public unit of work and PyTorch as the numerical core.** Keep the in-memory API for analysis and the iterator for large schedules. Neither the reference executables nor the validation package participate in a production solve. The [architecture](../ARCHITECTURE.md) specifies current responsibilities. This review describes what we changed and why.
+
+## Decisions after the dev6 freeze
+
+Keep the current structure and the six entry points. The three independent reviews found two changes worth making now. The dev7 build fixes accidental use of the caller’s default PyTorch device during ground and saved-system work. Its package description includes an example that runs without a checkout. Neither change alters the NEC-2 equations.
+
+| Area | Decision | Evidence |
+| --- | --- | --- |
+| [Project and distribution](review-api.md#package-boundary) | Keep `necneo` independent of experiments, validators and native binaries. Keep the checkout layout. | The wheel contains 57 Python modules. Its standalone dipole works with just the runtime dependencies. |
+| [Public API](review-api.md) | Use one ordered program for complete runs, streamed actions and resolved tensor plans. Keep output lazy. File jobs must finish rendering before declaring success. | A wire tag accepted by the solver can overflow a report column. The file adapter caught this before publishing any products. |
+| [Systems and reuse](review-numerics.md) | Reuse factors and solutions within one execution. Keep external grids and saved operators bound to that execution. | All 282 scheduled actions agreed with fresh solves. Two otherwise identical continuations produced impedances 9 Ω apart because one saved system contained a load. |
+| [Geometry optimization](review-tensors.md#keep-currents-with-their-geometry) | Keep the differentiable path for fixed topology. Build geometry, solve and project together on every step. | Mixing tuned currents with the initial Yagi geometry silently gave 6.345 dBi in place of 9.032 dBi. |
+| [Performance](review-tensors.md#a-measured-design-step) | Keep eager, double-precision CPU PyTorch. Profile assembly and backward before proposing a native kernel. Keep checkpointing experimental. | The forward dense solve took under 1% of the time in each of four measured design steps. Checkpointing cut peak memory by 41% on a 380-segment Yagi and increased it slightly on a 149-segment Yagi. |
+
+**One design question for a future optimization API** is whether a solved tensor result should own its geometry, excitation and coefficients. We recommend that pairing for a high-level interface because a shape check cannot catch the Yagi error. Keep the low-level tensor operations available. The current API is unchanged.
+
+**Before introducing a second physical method**, choose it once per run, record it on results and require the program and tensor paths to agree on shared cases. Keep NEC-2 as the default. The [numerical review](review-numerics.md#before-enabling-a-second-method) identifies the coupled conventions and saved-file limits. No method selector is needed today.
+
+Run [`make check-compatibility`](../compatibility/acceptance/check.md) after a change to verify individual outcomes against the frozen development baseline. The [independent qualification](qualification.md) and [physical validation](../compatibility/validation/README.md) answer separate questions.
 
 ## Findings and changes
 

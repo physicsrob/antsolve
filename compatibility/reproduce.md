@@ -2,6 +2,10 @@
 
 Use the project root as the current directory. The [fixed](smoke/fixed.md) and [free](smoke/README.md) kits work independently with Python 3.10+. The [local Git layout](WORKTREES.md) explains the separate repository on the research machine. Source downloads, raw job directories and native executables live under ignored `.build/` paths.
 
+## Check a change
+
+Run [`make check-compatibility`](acceptance/check.md) in the workspace or a worktree. For another checkout, use `make check-compatibility COMPAT_CACHE=/path/to/original/.build`. This checks the current sources against the archived references. The following targets are useful for inspecting a particular suite or rebuilding the research evidence.
+
 ## Measure the installable backend
 
 The [backend](../docs/backend.md) is independent of the archived prototype. The [development comparison](acceptance/README.md) reuses verified native outputs. In the original workspace run

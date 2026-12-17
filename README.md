@@ -26,9 +26,11 @@ The [backend guide](docs/backend.md) includes a dipole over lossy soil and a cyl
 
 ## Compatibility status
 
+Run **`make check-compatibility`** with the local reference archive to build a fresh wheel and check for regressions against `compatibility-dev6`. The [procedure and exceptions](compatibility/acceptance/check.md) explain what counts as a regression. Without the archive, use `make test-backend`.
+
 Use the [card index](docs/cards.md) to find a mnemonic, supported options, limitations and the number of completed comparisons that exercised it.
 
-[Phase 3](docs/phase3.md) runs **all ten NEC-2 manual examples** in both historical profiles. Saved systems, wire transforms and interior junctions are included, along with NEC2DX plot files. See the [architecture review](docs/architecture-review.md) and [Python API](docs/backend.md#program-and-results).
+[Phase 3](docs/phase3.md) runs **all ten NEC-2 manual examples** in both historical profiles. Saved systems, wire transforms and interior junctions are included, along with NEC2DX plot files. The [architecture review](docs/architecture-review.md#decisions-after-the-dev6-freeze) covers the [Python API](docs/backend.md#program-and-results), factor reuse, gradients and performance.
 
 The development inventory has 138 joint passes out of 150. All 288 available model and reader pairs passed. Twelve inputs have a historical capacity or format guard in one reader. The 12 smoke decks and 192 seeded variants also passed in both profiles. Keep those overlapping suites separate.
 

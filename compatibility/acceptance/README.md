@@ -6,6 +6,8 @@ See [Phase 3](../../docs/phase3.md) for the current [inventory](evidence/phase3/
 
 ## Run
 
+For a complete regression check against dev6, use [`make check-compatibility`](check.md). It covers the development suites below, sequence and guarded-input controls, and the three public replays. It requires the local reference archive.
+
 Use the project environment and a completed [historical replay](../reproduce.md). From a worktree under `.worktrees/`, the local commands are
 
 ```sh

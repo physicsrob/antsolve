@@ -46,6 +46,8 @@ Input dialects and output layouts are independent. Choose them explicitly when m
 
 `simulate` collects the full stream. `run.actions` is the chronological tuple of `Result` and `GreenResult` records. `run.results` selects just the ordinary results and `run.saves` selects the saves. A geometry-only job has no actions. `result.execution` identifies the job, trigger, frequency step and active excitation. Rendering and file projection use the recorded actions without repeating numerical work.
 
+If a job promises a report and side files, read both `run.listing` and `run.artifacts` before marking it complete. Rendering is lazy. For example, a six-digit wire tag can fit the input and solve successfully, then overflow a report column. The [API review](review-api.md) covers this failure and the command’s staged file output.
+
 For a large sweep, iterate over `execute(program)`. This keeps one active system and the requested fields for the current step. In this example the input is a single dipole job with no saved files.
 
 ```python
@@ -77,7 +79,7 @@ The solve returns the system matrix, right-hand side, expansion coefficients and
 
 `plan.solve(voltage=…, loads=…)` accepts complete per-segment arrays of volts and ohms. Each supplied array replaces the corresponding deck values. Its last dimension must equal `plan.n`, even for one feed. For example, double the voltage at every declared feed with `plan.solve(voltage=2 * plan.voltage)`. An undriven segment has zero applied voltage. Leading batch dimensions broadcast.
 
-`plan.field(g, (a, b, c), theta, phi)` takes paired angles in radians. It returns two complex `rE` arrays in volts, with observations on the last axis. A scalar angle pair produces one observation per solution. Keep symmetric copies tied to the same parameters for optimization. Expand the copies into explicit wires first for independent changes. See the [input checks](gradients.md#fixed-topology-input-checks) and [two-frequency derivative example](gradients.md#differentiate-a-dipole-at-two-frequencies).
+`plan.field(g, (a, b, c), theta, phi)` takes paired angles in radians. It returns two complex `rE` arrays in volts, with observations on the last axis. A scalar angle pair produces one observation per solution. Use the exact `g` from `plan.solve(g)` when projecting its currents. Two designs can have the same shape, so an accidental exchange can [silently change gain](review-tensors.md#keep-currents-with-their-geometry). Keep symmetric copies tied to the same parameters for optimization. Expand the copies into explicit wires first for independent changes. See the [input checks](gradients.md#fixed-topology-input-checks) and [two-frequency derivative example](gradients.md#differentiate-a-dipole-at-two-frequencies).
 
 Use `execute` for networks, saved systems, mixed surfaces, incident waves or discontinuity drives. The adapter rejects these cases because their currents require additional equations or a different excitation. `Plan(model)` is a low-level constructor for callers supplying their own model. A model alone omits the execution's `KH` and circuit state. See [the tensor checks](gradients.md) for differentiating with respect to geometry.
 

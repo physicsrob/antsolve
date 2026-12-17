@@ -30,12 +30,12 @@ The [regression](../tests/test_green_jobs.py) saves and reloads a two-cell struc
 
 ## What a consumer can rely on
 
-I installed the [pinned wheel](../compatibility/acceptance/evidence/phase3/dev6/spot/freeze.md) into an isolated Python 3.12.3 environment with NumPy 2.5.5 and CPU PyTorch 2.13.0. The checkout, PyNEC and SciPy were absent from the import path. Collected and streamed currents and fields matched exactly for the dipole in [free](../benchmarks/models/half.nec) and [fixed](../benchmarks/fixed/half.nec) formats, [guide 10](../compatibility/models/free/guide10.nec) and the [FUNET array](../compatibility/models/free/funet-ra10.nec). The installed command produced the same reports after removing timing lines. The saved system and plot file matched byte for byte.
+The first review installed the [pinned wheel](../compatibility/acceptance/evidence/phase3/dev6/spot/freeze.md) into an isolated Python 3.12.3 environment with NumPy 2.5.5 and CPU PyTorch 2.13.0. The checkout, PyNEC and SciPy were absent from the import path. Collected and streamed currents and fields matched exactly for the dipole in [free](../benchmarks/models/half.nec) and [fixed](../benchmarks/fixed/half.nec) formats, [guide 10](../compatibility/models/free/guide10.nec) and the [FUNET array](../compatibility/models/free/funet-ra10.nec). The installed command produced the same reports after removing timing lines. The saved system and plot file matched byte for byte.
 
 **Decide when a job is complete.** If the application promises a listing and side files, request both `run.listing` and `run.artifacts` before acknowledging success. A synthetic free-field wire with tag 123456 solved, then exceeded the wire specification's print width. The [file adapter](../necneo/files.py) exited 1 and published nothing. Preserve lazy output for callers that need only measurements.
 
-## Before distribution
+## Package boundary
 
 Keep the [package allowlist](../pyproject.toml), [dependency checks](../tests/test_architecture.py) and [wheel test](../tests/check_wheel.py). The wheel contains 57 Python modules and no research inputs. Moving directories would disrupt historical evidence paths with little benefit here.
 
-Give the distribution a short, self-contained example before publishing. Its current long description embeds the [checkout guide](backend.md). Four of five Python examples refer to absent deck files and 27 links point to checkout-relative resources. Keep the full guide and fixtures in the repository. Exercise the short example from an installed wheel in an empty directory.
+The dev6 long description embedded the [checkout guide](backend.md). Four of five examples depended on local decks and 27 links pointed to checkout resources. The dev7 wheel uses a [standalone dipole](package.md). The wheel test reads and runs the exact example from package metadata. An independent installation in an empty directory also returned 84.8163 + j48.0086 Ω and 2.18 dBi with no checkout on the import path.

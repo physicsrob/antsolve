@@ -34,7 +34,7 @@ The [offline experiment](../compatibility/review_tensors.py) differentiates the 
 | Existing input | Segments | Assemble, ms | Dense solve, ms | Backward, ms | Entire step, ms | Slope, m⁻¹ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Three-element Yagi](../benchmarks/models/yagi.nec) | 63 | 10.54 | 0.19 | 14.24 | 26.23 | 53.11236 |
-| [NBS six-element Yagi](../benchmarks/nbs/free/yagi_06.nec) | 149 | 32.62 | 0.54 | 39.57 | 75.25 | 36.46516 |
+| [NBS six-element Yagi](../benchmarks/nbs/free/yagi_06.nec) | 149 | 32.61 | 0.54 | 39.57 | 75.25 | 36.46516 |
 | [Horizontal dipole, GN 0](../benchmarks/models/horizontal_g0.nec) | 41 | 8.64 | 0.16 | 13.75 | 23.69 | −0.49645 |
 | [Horizontal dipole, GN 2](../benchmarks/models/horizontal_g2.nec) | 41 | 18.75 | 0.15 | 22.74 | 43.00 | −0.48019 |
 
@@ -51,7 +51,18 @@ The standard 64-row assembly loop bounds the size of one block. Autograd can sti
 | Horizontal dipole, GN 0 | 8.32 | 0.07 | 45.14 |
 | Horizontal dipole, GN 2 | 17.31 | 0.07 | 80.48 |
 
-Saved MiB counts distinct storage still visible through PyTorch saved-tensor hooks immediately before backward. It excludes objects retained outside the hooks and temporary workspace. Peak process memory needs a separate measurement. For larger searches, first limit the number of simultaneous designs. Consider checkpointing if saved intermediates limit the workload. This experiment uses only unloaded ordinary wires and ships outside the package.
+Saved MiB counts distinct storage still visible through PyTorch saved-tensor hooks immediately before backward. It excludes objects retained outside the hooks and temporary workspace.
+
+### Peak process memory
+
+The [12 Linux measurements](../compatibility/acceptance/evidence/dev7/peak.jsonl) show why saved storage alone can mislead. For each entry below, take the median peak resident set size of three fresh processes. Each process ran three full forward and backward steps with one numerical thread. The peak includes the interpreter, PyTorch and any overhead of checkpointing.
+
+| Existing NBS Yagi | Segments | Ordinary, MiB | Checkpointed, MiB |
+| --- | ---: | ---: | ---: |
+| [Six elements](../benchmarks/nbs/free/yagi_06.nec) | 149 | 335 | 348 |
+| [Seventeen elements](../benchmarks/nbs/free/yagi_17.nec) | 380 | 705 | 417 |
+
+Both modes gave identical objective values and slopes for each antenna. On the larger array the slope was 12.070573 m⁻¹. Rewriting the deck at ±3 µm gave 12.070565 m⁻¹. The larger case saved 41% of peak memory. The smaller case consumed slightly more. Limit the number of simultaneous designs first and measure peak memory at the intended problem size before choosing recomputation. This experiment uses unloaded wires and ships outside the package.
 
 ### When an extension would help
 
@@ -64,4 +75,30 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
   python -m compatibility.review_tensors --repeats 7
 ```
 
-Intel Core Ultra 5 125H, PyTorch 2.13.0+cpu, one thread. The table shows medians of seven runs after one warm-up of each method, alternating order. The entire step includes geometry checks, basis, assembly, solve, current projection, objective and backward. Parsing, initial grid generation, field grids, printing and optimizer bookkeeping are excluded. Storage probes run separately. A second run reproduced all four slopes and storage counts. The NBS step varied from 75 to 112 ms across runs on this shared host. Treat the times as local observations.
+Intel Core Ultra 5 125H, PyTorch 2.13.0+cpu, one thread. The [recorded timing results](../compatibility/acceptance/evidence/dev7/timing.json) used the solver from dev6. Each figure is the median of seven runs after one warm-up of each method, alternating order. The entire step includes geometry checks, basis, assembly, solve, current projection, objective and backward. Parsing, initial grid generation, field grids, printing and optimizer bookkeeping are excluded. Storage probes run separately. A second run reproduced all four slopes and storage counts. The NBS step varied from 75 to 112 ms across runs on this shared host. Treat the times as local observations.
+
+For the Linux memory check, run the following from the checkout. Each invocation prints the deck name, mode, peak in MiB, objective and slope.
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+for trial in 1 2 3; do
+  for antenna in 06 17; do
+    for mode in ordinary checkpoint; do
+      python - "$antenna" "$mode" <<'PY'
+from pathlib import Path
+from resource import getrusage, RUSAGE_SELF
+import sys
+from necneo import parse_program, wire_plan
+from compatibility.review_tensors import _step
+
+deck = Path("benchmarks/nbs/free") / f"yagi_{sys.argv[1]}.nec"
+plan = wire_plan(parse_program(deck.read_bytes()))
+mode = sys.argv[2]
+steps = [_step(plan, 1, mode == "checkpoint")[:2] for _ in range(3)]
+assert steps[0] == steps[1] == steps[2]
+print(deck.name, mode, getrusage(RUSAGE_SELF).ru_maxrss / 1024, *steps[0])
+PY
+    done
+  done
+done
+```
