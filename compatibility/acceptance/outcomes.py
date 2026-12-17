@@ -46,7 +46,7 @@ def _rejection(candidate, expected):
         raise ValueError("singular line must still be rejected with the dev6 diagnostic")
 
 
-def _coastal(candidate, expected, profile, cache):
+def coastal_reference(expected, profile, cache):
     # Keep both failed generator attempts in the assessment. Use the separate
     # study only to detect loss of a previously working candidate result.
     folder = cache / "phase3-coastal-study" / profile / "reference"
@@ -54,12 +54,17 @@ def _coastal(candidate, expected, profile, cache):
     pins = read(DEV6 / "second/parity.json")["separate_coastal_study"][profile]
     if listing_hash(ref.decode("ascii")) != pins["reference_untimed"] or files:
         raise ValueError("coastal study reference changed")
+    return ref
+
+
+def _coastal(candidate, expected, profile, cache):
+    ref = coastal_reference(expected, profile, cache)
     got, products = qualify._capture(candidate, expected, profile)
     check = compare(
         ref.decode("ascii"),
         got.decode("ascii"),
         deck=(candidate / "input.nec").read_bytes(),
-        reference_files=files,
+        reference_files={},
         candidate_files=products,
     )
     if not check.passed:

@@ -15,10 +15,10 @@ from tempfile import TemporaryDirectory, mkdtemp
 import unittest
 
 from . import capture, inventory, regression, reserve, scorecard
-from .outcomes import DEV6, changes, read
+from .outcomes import COASTAL, DEV6, changes, coastal_reference, read
 
-ROOT = DEV6.parents[4]
-LOCK = "e458f81121523cbbf656d9c7bfacf333498ed041e1abfc21eaab0e4faa29e4e6"
+ROOT = Path(__file__).resolve().parents[2]
+LOCK = "8ecd559bec2d5df9ac386a63baa246eba20cc45ef5cceb4f896f446fb1718c3d"
 # Directory names in the local cache and in the original registration.
 PUBLIC = {
     "first": ("phase3-qualification", DEV6.parent / "qualification"),
@@ -62,6 +62,9 @@ def preflight(cache):
     ):
         if not (cache / name).is_dir():
             raise ValueError(f"missing {cache / name}. Set COMPAT_CACHE to the archive root")
+    (coast,) = (m for m in read(DEV6 / "second/selection.json")["models"] if m["id"] == COASTAL)
+    for profile in inventory.PROFILES:
+        coastal_reference(coast[profile], profile, cache)
     for label in PUBLIC:
         stage, digest, archive, references = inputs(cache, label)
         if regression.index(stage, digest, archive) != references:
@@ -73,7 +76,7 @@ def build_wheel(output):
     from tests.check_wheel import check
 
     with TemporaryDirectory(dir=output) as work:
-        for name in ("pyproject.toml", "MANIFEST.in", "README.md", "docs/backend.md"):
+        for name in ("pyproject.toml", "MANIFEST.in", "README.md", "docs/package.md"):
             dest = Path(work) / name
             dest.parent.mkdir(exist_ok=True)
             shutil.copyfile(ROOT / name, dest)
@@ -136,7 +139,7 @@ def development(cache, output, wheel):
     return status
 
 
-def public(label, cache, output, wheel, jobs):
+def public(label, cache, output, wheel, jobs, wheel_sha256):
     folder = output / label
     folder.mkdir()
     baseline = read(DEV6 / label / "decision.json")
@@ -145,6 +148,8 @@ def public(label, cache, output, wheel, jobs):
         replay = Path(temp) / "replay"
         with (folder / "progress.log").open("w") as stream, redirect_stderr(stream):
             decision = regression.replay(*inputs(cache, label), wheel, replay, jobs)
+        if decision["run"]["builds"]["candidate"] != wheel_sha256:
+            raise ValueError(f"candidate changed before the {label} replay")
         for name in ("selection", "decision", "run", "settings", "regression"):
             shutil.copyfile(replay / f"{name}.json", folder / f"{name}.json")
         diff = changes(baseline, decision, replay, cache)
@@ -155,7 +160,8 @@ def public(label, cache, output, wheel, jobs):
 
 
 def show(label, row):
-    print(f"{label}: {row['passed']}/{row['models']} models passed", flush=True)
+    guards = f" ({row['guarded']} guarded)" if row.get("guarded") else ""
+    print(f"{label}: {row['passed']}/{row['models']} models passed{guards}", flush=True)
     for kind in ("exceptions", "regressions", "improvements"):
         for message in row.get(kind, []):
             print(f"  {kind}: {message}", flush=True)
@@ -174,16 +180,22 @@ def main(argv=None):
         output = Path(mkdtemp(prefix="run-", dir=reports))
         print(f"Reports: {output}", flush=True)
         wheel = build_wheel(output)
+        wheel_sha256 = capture._digest(wheel)
         suites = development(cache, output, wheel)
         for label in PUBLIC:
-            suites[label] = public(label, cache, output, wheel, args.jobs)
+            suites[label] = public(label, cache, output, wheel, args.jobs, wheel_sha256)
             show(label, suites[label])
         verify_rules()
+        from tests.check_wheel import verify_contents
+
+        verify_contents(wheel)
+        if capture._digest(wheel) != wheel_sha256:
+            raise ValueError("candidate changed during the check")
         count = sum(len(row["regressions"]) for row in suites.values())
         summary = dict(
             baseline="compatibility-dev6",
             wheel=wheel.name,
-            wheel_sha256=capture._digest(wheel),
+            wheel_sha256=wheel_sha256,
             suites=suites,
             regressions=count,
         )

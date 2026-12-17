@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import zipfile
 
 
-def check(path):
+def verify_contents(path):
     root = Path(__file__).resolve().parents[1]
     source = {p.relative_to(root).as_posix() for p in (root / "necneo").rglob("*.py")}
     with zipfile.ZipFile(path) as wheel:
@@ -29,6 +29,17 @@ def check(path):
         if "nec-neo = necneo.__main__:main" not in wheel.read(info + "entry_points.txt").decode():
             raise ValueError("missing console script")
 
+        description = (root / "docs/package.md").read_text("utf-8")
+        if headers.get_payload(decode=True).decode("utf-8").strip() != description.strip():
+            raise ValueError("wheel description differs from the standalone guide")
+    return len(source), description
+
+
+def check(path):
+    root = Path(__file__).resolve().parents[1]
+    count, description = verify_contents(path)
+    # Only run the trusted checkout example after checking it against the wheel.
+    (example,) = re.findall(r"```python\n(.*?)\n```", description, re.DOTALL)
     # A pure Python wheel can also be imported directly as a zip. The
     # subprocess sees installed numerical dependencies and the wheel only.
     code = """
@@ -42,6 +53,10 @@ sys.path.insert(0, sys.argv[1])
 import necneo
 if not necneo.__file__.startswith(sys.argv[1]):
     raise ImportError(necneo.__file__)
+"""
+    code += example + """
+if abs(impedance-(84.8163+48.0086j))>0.0001:
+    raise ValueError("incorrect dipole in standalone guide")
 from necneo.__main__ import main
 from pathlib import Path
 public = Path(sys.argv[2])
@@ -116,7 +131,9 @@ raise SystemExit(main(['-']))
                 raise ValueError(f"wheel report missing {expected!r}")
         if list(Path(directory).iterdir()):
             raise ValueError("unexpected files during a self-contained solve")
-    print(f"Verified {len(source)} Python files and {len(decks)+3} antenna decks from {path}")
+    print(
+        f"Verified {count} Python files, the package example and {len(decks)+3} antenna decks from {path}"
+    )
 
 
 if __name__ == "__main__":
