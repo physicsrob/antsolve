@@ -1,0 +1,74 @@
+# Deferred physics research log
+
+**Status, December 2026.** Changes to physics and new features are on hold until architecture, design and full backward compatibility with NEC-2 have been established. Everything here is a measurement, proposed experiment or audit of reference data. Keep original behavior and original failures in the compatibility suite.
+
+For manual citations below, the first page range is printed and the second is the PDF page number in [the supplied edition](README.md). Burke usually compares NEC-4 and 5. A failure of NEC-4 is a hypothesis to test in NEC-2. The [version notes](history.md) identify known differences. The [Fortran](evidence/nec2d.csv) and [PyNEC](evidence/pynec.csv) records are independent observations on the same protocol.
+
+## How to evaluate a change later
+
+1. **Freeze two records.** Preserve the complete original NEC-2 job, executable identity and expected report. Separately specify the physical geometry, feed reference plane, matching, excitation, material and observation quantities. A change in the physics branch must leave the legacy run reproducible.
+2. **Declare the prediction before running.** Choose a signed bias or failure curve, an independent comparator and a well-behaved control. Keep at least one geometry and one parameter interval unused during tuning. Published examples and the probes here are already known.
+3. **Test the measurement.** Double angular resolution, halve finite-difference steps and repeat with three or more wire or surface meshes. Keep the physical gap fixed in at least one sequence. Report any simultaneous changes in radius ratio, segmentation or feed. Do not extrapolate a nonmonotone sequence through instability.
+4. **Score the right quantity.** Use signed R, X, G and B at the source, physical currents aligned by position, and complex E and H in a common frame. Use watts or linear gain for power. Near zero give absolute errors and the precision floor. For lossy ground, upper-hemisphere radiation can legitimately fall below input power.
+5. **Make a decision.** Proposed first screening rule for a future method is to halve a material discrepancy on withheld cases, with remaining change under mesh and observation refinement less than a quarter of that improvement. Preserve the controls within their established numerical uncertainty. If an independent reference cannot resolve the difference, keep the result undecided. These engineering screens are separate from compatibility tolerances.
+
+## First investigations after the freeze
+
+### Radius steps and close conductors
+
+**Direct NEC-2 concern.** §2.1, pp. 3–10 / 5–12, figs. 2.1.1–7, and [Burke on 4.1](https://aces-society.org/includes/downloadpaper.php?nf=dca3f1a86f4562e02a674f98a08590aa&of=60) identify inaccurate radius transitions. Thin-wire models also restrict variation of current around the circumference. A smaller segment cannot recover a missing angular degree of freedom.
+
+- Start from the [taper and parallel-line probes](README.md#open-two-wire-line). Preserve the W4RNL study's original metal, geometry and frequency alongside uniform-radius and PEC controls. Isolate a *single* step away from the source, then move it toward the feed. Compare with a resolved closed-cylinder surface model or a measured impedance sweep with specified junction and gap. The literature's Leeson substitute is a modeling alternative, never a measurement.
+- For the line, check that the last two slope estimates differ by less than 0.1%, the last two meshes by less than 1% and common-mode leakage by less than 10⁻⁵. Repeat at a second electrical length and change the termination geometry to bound end effects. Compare spacing/diameter 1.1 against 10 and reserve intermediate spacings. Try a cylinder surface reference with independent axial and azimuthal refinement before attributing the difference to the wire kernel.
+- Appendix A, pp. 51–54 / 53–56, figs. A.1–7, offers a separate check of a segment potential at radial distances a, 3a, 10a, 100a and displaced axial points. Hold evaluation position and normalization fixed. A better self term alone cannot establish a better terminal result.
+
+### Segment length, feed width and resonance
+
+**Documented restriction and local signal.** The [NEC-2 guide](https://www.nec2.org/part_3/secii.html) discusses segment length/radius and EK at bends. §§2.1–2.3, pp. 5–26 / 7–28, distinguish three effects.
+
+- Repeat the 0.5λ dipole of radius 0.01λ and the 0.1λ square loop of the same radius, figs. 2.1.2–5. Keep the physical ends fixed. Record local current ripples at ends and near the source, |I| peaks, conditioning, R and X separately, and minimum Δ/a. Mark overlap at corners. Preserve failures at extreme Δ/a as stress tests.
+- Repeat [the feed test](README.md#feed-and-radius-discontinuities), figs. 2.2.7–13. Compare one short source segment, three adjacent short segments and uniform subdivisions. Record accepted power and field integrals through the source region, figs. 2.2.1–6 and 14–19. The 0.475λ admittance study uses radius 10⁻⁶λ. The detailed near-field figures use a different radius. Preserve that distinction. For lossless controls start with a 0.1% power balance screen after confirming angular integration within 0.01%.
+- Sweep electrical length through the first resonance and antiresonance at thickness factors 2 ln(L/a) of 20, 15, 10, 8 and 7, figs. 2.3.1–20. Pair center-segment and center-junction sources at the same location, with total voltage fixed. Separate fixed physical gap and one-element gap sequences. Compare peak conductance and its frequency, the susceptance zero and the impedance maximum. Halve the frequency step until shifts are below 0.1%. The manual credits NEC-4's sinusoidal basis with faster convergence in some cases, especially relevant to tuned parasitic elements.
+
+### Arithmetic precision and straight wires
+
+**Historical numerical risk.** [Burke's 1998 note on NEC-2 precision](https://www.devilsfoot.com/Nec/Archive1998/0284.html) identifies cancellation in the near-axis field beyond a segment end. Small orientation errors on a nominally straight wire can compound the problem in single precision. Preserve the engine's actual floating-point profile and geometry rounding. Later, compare 21, 41, 81 and 161 segments on an isolated straight dipole and repeat under rigid translations and rotations. Keep the radius, physical length and electrical frequency fixed. Transform current and field coordinates back into a common frame and correct the far-field phase origin. A port impedance change under translation needs no independent antenna measurement to flag. Examine the recorded double-precision [loop translation control](README.md#driven-loop) separately. It establishes sensitivity without identifying the same mechanism.
+
+### Small driven and parasitic loops
+
+**Direct historical concern.** [Burke's 1988 modeling guidelines](https://digital.library.unt.edu/ark%3A/67531/metadc1060994/m2/1/high_res_d/5088865.pdf#page=8) warn about electrically small loops in older NEC versions. §2.4, pp. 27–29 / 29–31, figs. 2.4.1–3, separates a driven loop's conditioning from a different mechanism in a coupled loop.
+
+- For [the driven loop](README.md#driven-loop), find the smallest circumference/λ where X/u changes less than 5% from its 0.01 control, resistance is positive and agrees with the resolved small-loop limit within 5%, and complex current variation stays below 1%. Repeat at the translated origin. Require agreement of reactance to 0.1% before interpreting changes of a few percent. Report the **contiguous** stable interval on each mesh. A later passing sample after a breakdown does not extend it.
+- For the coupled case use a dipole alongside a square loop with spacing/side 0.2. Document the chosen wire radii, orientation, exact source and near-side probe. Sweep frequency down at fixed geometry and record the complex current at that probe. A scalar-potential gradient integrates to zero around a closed loop. Check the closed-path residual separately from the physical circulation of the vector-potential term. Test for current that grows as frequency falls. Freeze additional geometry assumptions before scoring, since the figure alone underdetermines the actual mesh.
+
+### Wire and surface junctions
+
+**Needs historical and independent checks.** §3.1, pp. 30–37 / 32–39, figs. 3.1.1–14. Model a 10 cm conducting cube with a 6 cm vertical monopole of radius 0.8 mm. Compare centered placement against a 5.15 cm displacement toward a corner along the diagonal. The measurement used a 78 cm square ground plane. Burke's model used an infinite one. Treat the two planes as distinct trials.
+
+1. Compare both complex admittance components at the [16 secondary observations](evidence/box.csv). The central susceptance is near zero at 1,140 MHz. The corner curve crosses zero between 1,180 and 1,200 MHz. Test sensitivity to a few MHz of frequency displacement and to transcription of the axes. Obtain primary [impedance](https://doi.org/10.1109/TAP.1987.1144172) and [pattern](https://doi.org/10.1109/8.60978) evidence before selecting quantitative acceptance limits.
+2. Vary wire and patch sizes independently. In the legacy formulation compare 11 × 11 surfaces to a 21 × 21 top, over several wire segment counts. For connected edge meshes compare 10 × 10 and 20 × 20 surfaces with 8 and 16 wire segments, then cross the choices. Check current continuity, the shift of the admittance peak, input reactance and power. Refine the port separately. Equal wire and patch scales can mask sensitivity.
+3. Compare both polarizations, azimuthal symmetry and weak cross-polarization on mirrored meshes. Record absolute field error when the reference is near zero. The manual uses different frequencies for current and pattern examples. Its fig. 3.1.14 caption and surrounding text disagree over placement. Keep that figure out of numerical acceptance until resolved.
+
+§3.2, pp. 38–40 / 40–42, figs. 3.2.1–6, adds a consistency test. Use a half-loop 9 cm long and 2 cm high with radius 0.9 mm on the cube. The 1 GHz top drive and the 200 MHz base drive are separate cases. Repeat with 3 and 6 subdivisions per vertical leg and test both junctions. No measured half-loop comparison is supplied.
+
+## Ground and modeling uncertainty
+
+### Horizontal wires and propagation
+
+**Open reference disagreement.** Preserve the [7.15 MHz study](../../research/ground.md) at the seven heights, including its 19.69 Ω discrepancy against the published simulation at 0.02λ. Compare pinned ground tables, original inputs, wavelength convention, zenith gain and branch transitions first. The existing direct integral shares wire assumptions. It cannot independently identify the historical answer.
+
+§4.1, pp. 41–43 / 43–45, figs. 4.1.1–4, gives three separate validation problems.
+
+- Lower a 0.4λ horizontal wire of radius 10⁻⁸λ over εᵣ = 16 down to h/λ = 10⁻⁷ from 0.1. Pair the 15-segment center source with 16 segments with a source at the center junction. Track the R and X curves and their sign changes. Repeat on the strip model only as a distinct geometry.
+- Check current decay and modal interference on the 40λ wire, radius 10⁻⁶λ, 1,600 segments, over complex relative permittivity 16 − j16. Keep the source and termination regions out of fits.
+- For the 10λ, 400-segment case over εᵣ = 16, fit unwrapped phase and log magnitude to the matched current. Use independent interior fit windows and perturb the termination. Compare Re(α) and −Im(α) for exp(−jk₀αx) with [Chang and Olsen](https://doi.org/10.1029/RS010i008p00823). A fit dominated by standing waves or a second mode is inconclusive.
+
+### Loops and buried radials
+
+**Test transfer from later versions.** §4.2, pp. 43–46 / 45–48, figs. 4.2.1–4. The [analytic comparator audit](wait.md) checks the horizontal loop. Keep the uniform-current, quasi-static regime explicit. For the vertical loop, set thickness 2 ln(2πa/c) = 15 with loop radius a and wire radius c. Use εᵣ = 16, lower-edge clearance h/a from 0.1 to 10 and small ka. Track negative input resistance, its absolute magnitude and the effect of mesh and ground interpolation. The plotted negative values belong to NEC-4. Test the pinned NEC-2 separately.
+
+**Outside the NEC-2 buried-wire capability.** §4.3, p. 47 / 49, fig. 4.3.1 and Appendix B, pp. 55–58 / 57–60. Distinguish a buried 32-wire screen from a surface approximation. Compare an upper-hemisphere integral normalized by 4π, including losses in the ground. Divide a hemispherical *mean* by two only when supplied as that mean. In the parameter sensitivity study compare 8, 16, 32 and 128 radials. Hold dimensions in free-space wavelengths and record ground conductivity, frequency and permittivity. Verify the ambiguous wavelength subscript on p. 55 before reproducing exact dimensions.
+
+### Measurement uncertainty
+
+Run the [NBS comparisons](README.md#independent-measurements) alongside any later numerical improvement. Preserve the signed residuals for all six arrays, beamwidths, and front-to-back ratios. A change smaller than the stated range accuracy needs additional evidence. Record antenna height, feed geometry, matching, conductor, boom, ground and illumination assumptions. A model tuned on these six Yagis needs a new independent measurement set.
