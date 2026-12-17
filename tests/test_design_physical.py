@@ -1,0 +1,194 @@
+"""Antenna dimensions, differentiable parameters and physical connectivity."""
+
+from dataclasses import replace
+import unittest
+
+import torch
+
+from experiments.design.antennas import dipole, doublet, yagi
+from experiments.design.physical import Point, Soil, Voltage, scalar, validate, wire
+
+
+class PhysicalTests(unittest.TestCase):
+    def setUp(self):
+        self.a, self.b, self.c, self.d = (Point(x, 0, 0) for x in range(4))
+        self.wires = {
+            "left": wire(self.a, self.b, radius=0.01),
+            "right": wire(self.c, self.d, radius=0.01),
+        }
+        self.source = Voltage(self.b, self.c)
+
+    def test_scalar_and_point_keep_gradients_on_cpu(self):
+        x = torch.tensor(2.0, dtype=torch.float32, requires_grad=True)
+        with torch.device("meta"):
+            point = Point(x, 2 * x, 1)
+            xyz = point.xyz()
+        self.assertEqual(xyz.device.type, "cpu")
+        self.assertEqual(xyz.dtype, torch.float64)
+        self.assertEqual(xyz.tolist(), [2, 4, 1])
+        self.assertEqual(torch.autograd.grad(xyz.sum(), x)[0].item(), 3)
+        self.assertNotEqual(point, replace(point))
+        for bad in (
+            True,
+            1j,
+            "1",
+            float("inf"),
+            torch.tensor(float("nan")),
+            torch.tensor([1]),
+            torch.tensor(True),
+            torch.tensor(1j),
+            torch.tensor(0, device="meta"),
+        ):
+            with self.subTest(value=bad), self.assertRaises(ValueError):
+                scalar(bad)
+
+    def test_voltage_and_soil(self):
+        validate(self.wires, replace(self.source, peak_v=-1 + 2j))
+        for bad in (0, True, "1", float("inf"), complex(1, float("nan")), torch.tensor(1.0)):
+            with self.subTest(peak_v=bad), self.assertRaises(ValueError):
+                validate(self.wires, replace(self.source, peak_v=bad))
+        Soil(13, 0.005)
+        Soil(2, 0)
+        for args in (
+            (0, 1),
+            (13, -1),
+            (float("nan"), 1),
+            (1, float("inf")),
+            (True, 1),
+            (torch.tensor(13.0, requires_grad=True), 0),
+        ):
+            with self.subTest(soil=args), self.assertRaises(ValueError):
+                Soil(*args)
+
+    def test_drive_radius_is_a_live_parameter(self):
+        r = torch.tensor(0.01, dtype=torch.float64, requires_grad=True)
+        wires = {k: replace(w, radius=r) for k, w in self.wires.items()}
+        drive = validate(wires, self.source)
+        self.assertEqual(torch.autograd.grad(drive, r)[0], 1)
+        for other in (r.clone(), 0.02):
+            wires["left"] = replace(wires["left"], radius=other)
+            with self.assertRaisesRegex(ValueError, "ambiguous"):
+                validate(wires, self.source)
+            drive = validate(wires, replace(self.source, radius=2 * r))
+            self.assertEqual(torch.autograd.grad(drive, r)[0], 2)
+        for bad in (0, -1, float("nan")):
+            with self.assertRaises(ValueError):
+                validate(wires, replace(self.source, radius=bad))
+            with self.assertRaises(ValueError):
+                validate(dict(wires, extra=wire(self.a, self.d, radius=bad)), self.source)
+
+    def test_explicit_tap_and_contact_after_motion(self):
+        tap = Point(0.5, 0, 0)
+        x = torch.tensor(-0.1, dtype=torch.float64)
+        wires = dict(
+            self.wires,
+            left=wire(self.a, tap, self.b, radius=0.01),
+            tap=wire(tap, Point(0.5, 1, 0), radius=0.01),
+            other=wire(Point(x, -1, 0), Point(x, 1, 0), radius=0.01),
+        )
+        validate(wires, self.source)
+        x.fill_(0.25)
+        with self.assertRaisesRegex(ValueError, "contact"):
+            validate(wires, self.source)
+
+    def test_contacts_include_surfaces_self_crossings_and_source(self):
+        def across(x, z=0):
+            return wire(Point(x, -1, z), Point(x, 1, z), radius=0.01)
+
+        validate(dict(self.wires, extra=across(0.5, 0.0201)), self.source)
+        cases = {
+            "coincident": wire(replace(self.a), Point(0, 1, 0), radius=0.01),
+            "unmarked tap": wire(Point(0.5, 0, 0), Point(0.5, 1, 0), radius=0.01),
+            "crossing": across(0.5),
+            "tangent": across(0.5, 0.02),
+            "surface overlap": across(0.5, 0.019),
+            "end tangent": across(3.02),
+            "active span": across(1.5),
+            "passive bridge": wire(self.c, self.b, radius=0.01),
+            "partial retrace": wire(self.a, Point(0.5, 0, 0), radius=0.01),
+            "parallel overlap": wire(Point(-1, 0, 0), Point(0.5, 0, 0), radius=0.01),
+            "self crossing": wire(
+                Point(0, 1, 0), Point(1, 2, 0), Point(1, 1, 0), Point(0, 2, 0), radius=0.01
+            ),
+        }
+        for name, extra in cases.items():
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "contact|overlap"):
+                validate(dict(self.wires, extra=extra), self.source)
+
+    def test_terminals_and_invalid_legs(self):
+        for source in (
+            Voltage(self.b, self.b),
+            Voltage(replace(self.b), self.c),
+            Voltage(self.b, Point(20, 0, 0)),
+            Voltage([1, 0, 0], self.c),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                validate(self.wires, source)
+        for points in (
+            (self.a,),
+            (self.a, self.a),
+            (self.a, replace(self.a)),
+            (self.a, Point(float("nan"), 0, 0)),
+            (self.a, (1, 0, 0)),
+        ):
+            with self.subTest(points=points), self.assertRaises(ValueError):
+                validate(dict(self.wires, extra=wire(*points, radius=0.01)), self.source)
+
+
+class LayoutTests(unittest.TestCase):
+    def test_centered_vertical_elements(self):
+        for factory, length, x in ((dipole, 0.50, 0), (yagi, 0.49, 0.2)):
+            wires, source = factory()
+            self.assertEqual(validate(wires, source).item(), 0.001)
+            self.assertIs(wires["lower"].points[-1], source.minus)
+            self.assertIs(wires["upper"].points[0], source.plus)
+            points = wires["lower"].points + wires["upper"].points
+            self.assertEqual(
+                [p.xyz().tolist() for p in points],
+                [[x, 0, z] for z in (-length / 2, -length / 42, length / 42, length / 2)],
+            )
+        self.assertEqual(tuple(wires), ("reflector", "lower", "upper", "director"))
+        for name, x, half in (("reflector", 0, 0.26), ("director", 0.4, 0.225)):
+            self.assertEqual(
+                [p.xyz().tolist() for p in wires[name].points], [[x, 0, -half], [x, 0, half]]
+            )
+        wires, source = dipole(0.6)
+        self.assertEqual(wires["upper"].points[1].z, 0.3)
+        self.assertEqual(source.plus.z - source.minus.z, 0.50 / 21)
+
+    def test_routed_doublet(self):
+        wires, source = doublet()
+        self.assertEqual(validate(wires, source).item(), 0.001)
+        self.assertEqual(tuple(wires), ("line_a", "line_b", "left", "right"))
+        for line, arm, terminal, sign in (
+            ("line_a", "left", source.minus, -1),
+            ("line_b", "right", source.plus, 1),
+        ):
+            y = sign * 0.05
+            points = wires[line].points
+            self.assertIs(points[0], terminal)
+            self.assertIs(points[-1], wires[arm].points[0])
+            self.assertEqual(
+                [p.xyz().tolist() for p in points], [[3, y, 2], [3, y, 11], [0, y, 15]]
+            )
+            self.assertEqual(wires[arm].points[1].xyz().tolist(), [sign * 10, y, 15])
+
+    def test_design_parameters(self):
+        p = torch.tensor([0.52, 0.45, 0.2, 10.0, 3.0, 0.5], requires_grad=True)
+        elements, source = yagi(*p[:3])
+        routes, _ = doublet(*p[3:5])
+        vertical, _ = dipole(p[5])
+        value = (
+            elements["director"].points[1].xyz().sum()
+            - elements["reflector"].points[0].xyz()[2]
+            + source.minus.xyz()[0]
+            + routes["right"].points[1].xyz()[0]
+            - routes["left"].points[1].xyz()[0]
+            + routes["line_a"].points[1].xyz()[0]
+            + routes["line_b"].points[1].xyz()[0]
+            + vertical["upper"].points[1].xyz()[2]
+        )
+        self.assertEqual(torch.autograd.grad(value, p)[0].tolist(), [0.5, 0.5, 3, 2, 2, 0.5])
+        for factory, arg in ((dipole, 0.01), (doublet, -1), (yagi, 0)):
+            with self.assertRaises(ValueError):
+                factory(arg)
