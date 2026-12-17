@@ -14,7 +14,7 @@ class Wire:
     a: Point
     b: Point
     radius: float
-    # Only direct GW declarations have a specification line.
+    # Only the first span of a submitted wire has a specification line.
     generated: bool = field(default=False, kw_only=True, compare=False, repr=False)
 
 
@@ -58,6 +58,7 @@ class Model:
     ge: int | None = None  # explicit plane interpolation at GE, independent of GN
 
     screen: RadialScreen | None = None
+    suppressed_patches: tuple[int, ...] = ()  # one-based GF patch IDs with zero current
 
     @property
     def cell_n(self) -> int:

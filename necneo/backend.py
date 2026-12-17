@@ -282,7 +282,7 @@ def _observe(plan, system, abc, patch_currents, solution, grid, dialect, inciden
             chunks.append(np.stack(tuple(map(_host, field)), axis=1))
         elif grid.kind == "RP":
             theta, phi = plan.alg.arr(part * NEC2.radians_per_degree).T
-            et, ep = plan.field(geom, abc, theta, phi)
+            et, ep = plan.field(geom, abc, theta, phi, mode=grid.mode, cliff=grid.cliff)
             if system.surface is not None:
                 pt, pp = mixed.field(plan, geom, system.surface, patch_currents, theta, phi)
                 et, ep = et + pt, ep + pp
@@ -293,7 +293,7 @@ def _observe(plan, system, abc, patch_currents, solution, grid, dialect, inciden
     if not np.isfinite(values).all():
         raise ArithmeticError(f"nonfinite {grid.kind} result")
     data = None
-    if grid.kind == "RP" and grid.mode == 0:
+    if grid.kind == "RP" and grid.mode != 1:
         data = pattern(
             grid,
             points,
@@ -312,19 +312,28 @@ def _observe(plan, system, abc, patch_currents, solution, grid, dialect, inciden
     return Observation(grid, points, values, data)
 
 
-def _program_grid(program, supplied):
-    """Validate the single historical unit 21 table before solving any jobs."""
+def _program_grids(program, supplied):
+    """Validate the live SOMNEC table at every job before the first solve.
+
+    GFIL reads a stored grid into GGRID. Later NX jobs inherit that table,
+    even when the external unit 21 file would have supplied a different one.
+    """
     if supplied is not None and not isinstance(supplied, somnec.GroundTable):
         raise ValueError("expected a SOMNEC GroundTable")
-    first = None
+    first = embedded = None
+    grids = {}
     expected = supplied.epsc if supplied is not None else None
     for event in program.executions:
         model = event.model
         if model.ground != 2:
             continue
+        if event.green is not None and event.green.external is not None and embedded is None:
+            embedded = event.green.external.ground_table
+            expected = embedded.epsc
+        grids[event.job] = embedded
         eps, sigma = model.soil
         epsc = complex(eps, -sigma * NEC2.wavelength(model.f) * NEC2.soil_loss)
-        if first is None:
+        if first is None and embedded is None:
             first = event
             if expected is None:
                 expected = epsc
@@ -335,25 +344,27 @@ def _program_grid(program, supplied):
                 f"(job {event.job}, {model.f:g} MHz)",
             )
     if first is None:
-        if supplied is not None:
+        if supplied is not None and not grids:
             raise ValueError("a ground table requires GN 2")
-        return None
+        return grids
     if supplied is not None:
         # Own a snapshot even when execute() yields between jobs.
-        return somnec.GroundTable(
+        initial = somnec.GroundTable(
             supplied.epsc, tuple(region.detach().cpu().clone() for region in supplied.regions)
         )
-    try:
-        return somnec.generate(*first.model.soil, first.model.f)
-    except (ArithmeticError, ValueError) as exc:
-        raise Unsupported(first.trigger, f"GN 2 table generation failed: {exc}") from exc
+    else:
+        try:
+            initial = somnec.generate(*first.model.soil, first.model.f)
+        except (ArithmeticError, ValueError) as exc:
+            raise Unsupported(first.trigger, f"GN 2 table generation failed: {exc}") from exc
+    return {job: initial if grid is None else grid for job, grid in grids.items()}
 
 
 def execute(
     program: Program, *, ground_table: somnec.GroundTable | None = None
 ) -> Iterator[Result | GreenResult]:
-    """Yield one result per action. A GN 2 table lasts through all NX jobs."""
-    table = _program_grid(program, ground_table)
+    """Yield one result per action. A GN 2 table lasts until GF loads another."""
+    grids = _program_grids(program, ground_table)
     saved = None
     keep = {e.job for e in program.executions if e.writes_green and not e.matrix_setup}
     previous = system = None
@@ -371,9 +382,7 @@ def execute(
                     incoming = event.green.external if event.green.external is not None else saved
                     if incoming is None:
                         raise AssertionError("missing WG producer")
-                grid = table if wires.ground == 2 else None
-                if incoming is not None and wires.ground == 2:
-                    grid = incoming.ground_table
+                grid = grids.get(event.job) if wires.ground == 2 else None
                 active = Plan(wires, kh=event.kh, profile=NEC2, ground_table=grid)
                 system, fill, factor, output = prepare(
                     event, active, system, program.dialect, grid, incoming, event.job in keep,

@@ -9,6 +9,7 @@ from .geometry import geometry_records
 from .kernels import NEC2
 from .networks import asymmetry_records
 from .ngf import listing as ngf
+from .ngf.factors import Storage
 from .pattern import field_columns, phase_deg
 from .program import CONTROL, GEOMETRY
 from .surfaces import patch_currents
@@ -82,17 +83,33 @@ def _blocks(layout, event):
     if event.green and not event.writes_green:
         return None
     model = event.model
-    n, total = model.cell_unknowns, model.unknowns
-    available = 2000 if event.writes_green and event.ordinal == 1 else 4000
-    if layout != "nec1981" or n * total <= available or model.n + len(model.patches) > 300:
+    if layout != "nec1981" or model.n + len(model.patches) > 300:
         return None
-    width = 4000 // ((2 if n == total else 1) * total)
-    return _partition(n, width)
+    storage = Storage.for_job(model.unknowns, model.cell_unknowns, "fixed-bz",
+        reserve=event.writes_green and event.ordinal == 1)
+    return storage if storage.case >= 3 else None
 
 
-def _partition(n, width):
-    count = 1 + (n - 1) // width
-    return count, width, n - (count - 1) * width
+def _screen(screen):
+    yield " " * 40 + "RADIAL WIRE GROUND SCREEN"
+    yield " " * 40 + f"{screen.count:5d} WIRES"
+    yield " " * 40 + f"WIRE LENGTH={screen.length:8.2f} METERS"
+    yield " " * 40 + f"WIRE RADIUS={screen.radius:10.3E} METERS"
+
+
+def _terrain(grid, screen):
+    yield "\n\n\n" + " " * 31 + "- - - FAR FIELD GROUND PARAMETERS - - -\n\n"
+    if grid.mode >= 4:
+        yield from _screen(screen)
+    if grid.cliff:
+        cliff = grid.cliff
+        kind = "LINEAR" if grid.mode in (2, 5) else "CIRCLE"
+        yield " " * 40 + f"{kind} CLIFF"
+        yield " " * 40 + f"EDGE DISTANCE={cliff.distance:9.2f} METERS"
+        yield " " * 40 + f"HEIGHT={cliff.height:8.2f} METERS"
+        yield " " * 40 + "SECOND MEDIUM -"
+        yield " " * 40 + f"RELATIVE DIELECTRIC CONST.={cliff.permittivity:7.3f}"
+        yield " " * 40 + f"CONDUCTIVITY={cliff.conductivity:10.3E} MHOS"
 
 
 def _matrix(result, layout, saved):
@@ -100,7 +117,7 @@ def _matrix(result, layout, saved):
     sol = result if result.execution.writes_green else result.solution
     yield "\n\n\n" + " " * 31 + "- - - STRUCTURE IMPEDANCE LOADING - - -\n"
     if not model.loads and saved is not None and saved.loading:
-        yield "\n" + " " * 35 + " LOADING ONLY IN N.G.F. SECTION"
+        yield " " * 36 + "LOADING ONLY IN N.G.F. SECTION"
     elif not model.loads:
         yield " " * 35 + "THIS STRUCTURE IS NOT LOADED"
     else:
@@ -116,6 +133,9 @@ def _matrix(result, layout, saved):
     elif model.ground == 1:
         yield " " * 42 + "PERFECT GROUND"
     else:
+        if model.screen:
+            yield from _screen(model.screen)
+            yield " " * 40 + "MEDIUM UNDER SCREEN -"
         eps, sigma = model.soil
         imag = -NEC2.soil_loss * sigma * float(sol.geometry.wavelength)
         method = (
@@ -125,8 +145,7 @@ def _matrix(result, layout, saved):
         yield " " * 40 + f"RELATIVE DIELECTRIC CONST.={eps:7.3f}"
         yield " " * 40 + f"CONDUCTIVITY={sigma:10.3E} MHOS/METER"
         yield " " * 40 + f"COMPLEX DIELECTRIC CONSTANT={eps:12.5E}{imag:12.5E}"
-    if _blocks(layout, result.execution) and (model.cell_unknowns**2 > 4000 or
-                                             (result.execution.writes_green and result.file.case in (3,5))):
+    if (storage := _blocks(layout, result.execution)) and storage.transposed:
         yield f" CP TIME TAKEN FOR FACTORIZATION = {sol.factor_seconds:12.5E}"
     yield "\n\n\n" + " " * 32 + "- - - MATRIX TIMING - - -\n"
     yield " " * 24 + f"FILL={sol.fill_seconds:9.3f} SEC.,  FACTOR={sol.factor_seconds:9.3f} SEC."
@@ -380,15 +399,13 @@ def _sections(result, layout, saved):
     event = result.execution
     sol = result if event.writes_green else result.solution
     if event.ordinal == 1 and (blocks := _blocks(layout, event)):
-        count, width, last = blocks
+        count, width, last = blocks.blocks, blocks.width, blocks.last
         yield f"\n\n MATRIX FILE STORAGE -  NO. BLOCKS={count:5d} COLUMNS PER BLOCK={width:5d} COLUMNS IN LAST BLOCK={last:5d}"
-        rows = event.model.cell_unknowns
-        if rows != event.model.unknowns:
-            if rows * rows <= 4000:
-                yield " SUBMATRICIES FIT IN CORE"
-            else:
-                count, width, last = _partition(rows, 4000 // (2 * rows))
-                yield f" SUBMATRIX PARTITIONING -  NO. BLOCKS={count:5d} COLUMNS PER BLOCK={width:5d} COLUMNS IN LAST BLOCK={last:5d}"
+        if blocks.case == 4:
+            yield " SUBMATRICIES FIT IN CORE"
+        elif blocks.case == 5:
+            count, width, last = blocks.mode_blocks, blocks.mode_width, blocks.mode_last
+            yield f" SUBMATRIX PARTITIONING -  NO. BLOCKS={count:5d} COLUMNS PER BLOCK={width:5d} COLUMNS IN LAST BLOCK={last:5d}"
     if event.frequency_header:
         yield "\n\n\n\n" + " " * 33 + "- - - - - - FREQUENCY - - - - - -\n"
         yield " " * 36 + f"FREQUENCY={event.model.f:11.4E} MHZ"
@@ -412,6 +429,8 @@ def _sections(result, layout, saved):
         if obs.grid.kind == "RP" and obs.grid.mode == 1:
             yield from _ground_wave(obs)
         elif obs.grid.kind == "RP":
+            if obs.grid.mode >= 2:
+                yield from _terrain(obs.grid, result.execution.model.screen)
             yield from _pattern(obs, float(sol.geometry.wavelength))
         else:
             yield from _near(obs)
@@ -459,6 +478,7 @@ def records(program, results, layout, elapsed=0.0):
         if c.code == "GE":
             yield from geometry_records(initial.model, geometry, c.ints[0], layout,
                saved_count=saved.model.n if saved else 0,
+               saved_patches=len(saved.model.patches) if saved else 0,
                extension=ngf.extension(saved,jobs[job].added_unknowns,layout) if saved else ())
         if c.code in CONTROL:
             count += 1

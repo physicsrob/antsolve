@@ -17,8 +17,9 @@ from .kernels.profile import NEC2
 from .surfaces import build_surfaces
 from .transforms import transform_wires
 from .topology import connect_wires
-from .model import Model, Wire
+from .model import Cliff, Model, RadialScreen
 from .networks import Network
+from .wire_shapes import expand_wire
 
 if TYPE_CHECKING:
     from .ngf import SavedGreen
@@ -61,6 +62,7 @@ class Grid:
     directive: bool = False
     normalization: int = 0
     normalization_db: float = 0.0
+    cliff: Cliff | None = None
 
     def _angles(self, axis):
         # RDPAT initializes one increment before the first point. Repeated
@@ -153,8 +155,8 @@ class Program:
     completed_triggers: tuple
 
 
-GEOMETRY = frozenset(("GF", "GW", "GE", "GS", "SM", "SP", "SC", "GX", "GM", "GR"))
-SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL CP PT PQ PL XQ NE NH RP WG NX EN".split())
+GEOMETRY = frozenset("GF GW GA GC GH GE GS SM SP SC GX GM GR".split())
+SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN GD EK KH EX NT TL CP PT PQ PL XQ NE NH RP WG NX EN".split())
 CONTROL = SUPPORTED - GEOMETRY - {"CM", "CE"}
 DIALECTS = ("free", "fixed-bz")
 INT = re.compile(r"[+-]?[0-9]+\.?")
@@ -229,7 +231,7 @@ def _card(number, raw, dialect):
         raise Unsupported(c, f"content beyond column {width}")
     if any(not 32 <= ord(ch) <= 126 for ch in raw):
         raise DeckError(c, "expected printable ASCII")
-    if key not in SUPPORTED or (key == "PL" and dialect != "free"):
+    if key not in SUPPORTED or (key in ("GH", "PL") and dialect != "free"):
         raise Unsupported(c, "card outside the interpreter")
     if dialect != "free" and raw[:2] != key:
         raise DeckError(c, "fixed card label must be uppercase")
@@ -333,7 +335,7 @@ def _grid(c, grounded=False):
         directive, averaging = divmod(remainder, 10)
         _require(
             c,
-            mode == 0
+            mode in (0, 2, 3, 4, 5, 6)
             and axis in (0, 1)
             and component <= 5
             and directive in (0, 1)
@@ -355,6 +357,7 @@ def _grid(c, grounded=False):
             average,
             f[4],
             grounded,
+            mode=mode,
             directive=bool(directive),
             normalization=component,
             normalization_db=f[5],
@@ -421,7 +424,9 @@ class _Job:
         self.active_wave = None
         self.incident_counts = (0, 0)
         self.geometry = []
+        self.pending_gw = None
         self.ground, self.soil = -1, (13.0, 0.005)
+        self.screen = self.cliff = None
         self.finite_ground_setup = False
         self.ek, self.kh = False, 1.0
         self.freqs = (299.8,)
@@ -444,6 +449,8 @@ class _Job:
                 self.phase = "geometry"
             return
         if self.phase == "geometry":
+            if self.pending_gw is not None and key != "GC":
+                raise DeckError(c, "zero-radius GW must be followed immediately by GC")
             _require(c, key in GEOMETRY, "expected geometry and GE", DeckError)
             if key == "GF":
                 _require(c, not self.geometry, "GF must be the first geometry card", DeckError)
@@ -452,9 +459,11 @@ class _Job:
                 self.green = self.available
                 saved = self.green.model
                 self.wires.extend(saved.wires)
+                self.has_surfaces = bool(saved.patches)
                 self.saved_wires = len(saved.wires)
                 self.freqs = (saved.f,)
                 self.ground, self.soil = saved.ground, saved.soil
+                self.screen = saved.screen
                 self.geometry.append(c)
                 return
             if key != "GE":
@@ -475,11 +484,18 @@ class _Job:
                 self.has_surfaces = True
                 self.wire_symmetry = self.cell_segments = 0
                 return
-            if key == "GW":
+            if key in ("GW", "GA", "GH", "GC"):
                 self.wire_symmetry = self.cell_segments = 0
-                _require(c, i[0] >= 0 and i[1] > 0 and f[:3] != f[3:6], "bad wire", DeckError)
-                _require(c, f[6] > 0, "taper or nonpositive radius")
-                self.wires.append(Wire(*i, f[:3], f[3:6], f[6]))
+                if key == "GW" and not f[6]:
+                    self.pending_gw = c
+                    return
+                remaining = 4096 - sum(w.n for w in self.wires)
+                if key == "GC":
+                    _require(c, self.pending_gw, "GC without a zero-radius GW", DeckError)
+                    self.wires.extend(expand_wire(self.pending_gw, remaining, c))
+                    self.pending_gw = None
+                else:
+                    self.wires.extend(expand_wire(c, remaining))
                 return
             if key == "GS":
                 _require(c, len(self.geometry) > 1, "empty geometry", DeckError)
@@ -511,13 +527,11 @@ class _Job:
             if self.saved_wires or (self.ge and abs(self.wire_symmetry) > 2):
                 self.wire_symmetry = self.cell_segments = 0
             self.surface = build_surfaces(
-                self.geometry, self.wires, wire_symmetry=self.wire_symmetry
+                self.geometry, self.wires, wire_symmetry=self.wire_symmetry,
+                saved=self.green.model if self.green else None,
             )
             if self.green:
-                saved = self.green.model
-                _require(c, not saved.patches, "saved patch geometry cannot yet be extended")
                 self.wire_symmetry = self.cell_segments = 0
-                self.surface = replace(self.surface, symmetry=0, cell_patches=len(self.surface.patches))
             _require(c, not (self.ge and self.surface.symmetry), "grounded patch symmetry")
             _require(c, self.wires or self.surface.patches, "empty geometry", DeckError)
             self.tags = tuple(w.tag for w in self.wires for _ in range(w.n))
@@ -675,16 +689,28 @@ class _Job:
                 DeckError,
             )
             self.loads.append((kind, tag, first, last, *f[:3]))
+        elif key == "GD":
+            # Only RDPAT reads a second medium. Like a change of observation
+            # grid, GD leaves the matrix and the most recent currents intact.
+            _require(c, not any(i + f[4:]), "unused GD fields")
+            self.cliff = Cliff(*f[:4])
         elif key == "GN":
-            _require(
-                c,
-                i[0] in (-1, 0, 1, 2) and not any(i[1:] + f[2:]),
-                "special ground options are unsupported",
-            )
-            self.ground = i[0]
+            self.ground, count = i[:2]
+            _require(c, self.ground in (-1, 0, 1, 2) and not any(i[2:]), "unsupported ground option")
+            self.screen = None
             if self.ground in (0, 2):
                 _require(c, f[0] > 0, "unsupported soil")
                 self.soil = f[:2]
+            if count:
+                _require(c, self.ground == 0, "a radial screen requires GN 0")
+                _require(c, count > 0 and min(f[2:4]) > 0, "invalid radial screen", DeckError)
+                _require(c, not any(f[4:]), "use GD for a second medium with a radial screen")
+                self.screen = RadialScreen(count, *f[2:4])
+            elif self.ground != -1:
+                # GN without a screen reassigns the whole second-medium record.
+                self.cliff = Cliff(*f[2:]) if any(f[2:]) else None
+            else:
+                _require(c, not any(f[2:]), "unexpected second medium")
         else:
             raise Unsupported(c, "missing card handler")
 
@@ -695,7 +721,10 @@ class _Job:
         for w in self.wires:
             z = min(w.a[2], w.b[2])
             _require(c, z >= 0, "wire below ground", DeckError)
-            _require(c, z > 0 or self.ground == 1, "unverified ground contact")
+            _require(
+                c, z > 0 or self.ground == 1 or (self.ground == 0 and self.ge == 1),
+                "unverified ground contact",
+            )
             _require(c, max(w.a[2], w.b[2]) > 0, "wire in ground plane", DeckError)
 
     def _model(self, freq, sources):
@@ -707,6 +736,7 @@ class _Job:
             tuple(self.wires), sources, freq, self.ground, self.active_loads, self.ek, self.soil,
             self.surface.patches, self.surface.connections,
             self.wire_symmetry or self.surface.symmetry, self.surface.cell_patches, self.cell_segments, ge=self.ge,
+            suppressed_patches=self.surface.suppressed, screen=self.screen,
         )
 
     def _save(self, c):
@@ -852,6 +882,20 @@ class _Job:
                     _require(
                         self.far, not self.incidents, "directive or normalized scattering table"
                     )
+                if observation.mode >= 2:
+                    _require(self.far, self.ground != -1, "RP 2-6 requires ground")
+                    if observation.mode >= 4:
+                        _require(
+                            self.far, self.screen is not None, "RP 4-6 requires a radial screen", DeckError
+                        )
+                    if observation.mode != 4:
+                        _require(
+                            self.far,
+                            self.cliff is not None and self.cliff.permittivity > 0,
+                            "RP 2, 3, 5 or 6 requires a second medium",
+                            DeckError,
+                        )
+                        observation = replace(observation, cliff=self.cliff)
                 if observation.mode == 1:
                     _require(
                         self.far,
@@ -943,6 +987,8 @@ def parse_program(data: bytes | str, *, dialect: str = "free", green: "SavedGree
             completed_triggers.extend(job.completed_triggers)
         if c.code == "NX":
             job = _Job(job.job + 1, dialect, job.available)
+    if job.pending_gw is not None:
+        raise DeckError(job.pending_gw, "zero-radius GW requires GC")
     if job.phase != "closed":
         raise DeckError(Card(len(cards) + 1, "EOF", ""), "missing EN")
     return Program(

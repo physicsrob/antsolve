@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 
+from . import terrain
 from .electric import electric
 from .loads import impedance
 from .profile import NEC2
@@ -92,6 +93,10 @@ class Plan:
             raise ValueError("Plan handles wires only. Use necneo.simulate for decks with patches.")
         if model.ground not in (-1, 0, 1, 2):
             raise ValueError("unsupported ground model")
+        self.screen = getattr(model, "screen", None)
+        if self.screen is not None:
+            if model.ground != 0 or min(self.screen.count, self.screen.radius, self.screen.length) <= 0:
+                raise ValueError("a radial screen needs GN 0 and positive count, radius and length")
         self.sommerfeld = None
         if model.ground == 2:
             if any(min(w.a[2], w.b[2]) <= 0 for w in model.wires):
@@ -232,13 +237,15 @@ class Plan:
             (root - cosine) / (root + cosine),
         )
 
-    def image_factors(self, g, displacement, distance):
+    def image_factors(self, g, displacement, distance, *, sources=slice(None)):
         """Horizontal polarization and EFLD/HSFLD reflection coefficients."""
         x, y, dz = displacement.unbind(-1)
         off_axis = x * x + y * y > 1e-12
         den = torch.sqrt(torch.where(off_axis, x * x + y * y, 1.0))
         unit = torch.stack((-y, x, 0 * x), -1) / den[..., None] * off_axis[..., None]
         cosine = torch.where(off_axis, dz / distance, 1.0)
+        if self.screen is not None:
+            return unit, *terrain.image(self, g, cosine, displacement, g.center[..., sources, :])
         return unit, *self.reflection(g, cosine)
 
     def interactions(self, g, rows, order="legacy", image=False):
@@ -262,7 +269,9 @@ class Plan:
         rho = torch.sqrt(dot(perp, perp) + g.radius[..., rows, None] ** 2)
         if image and self.ground == 0:
             # Reflect the test vector. The reflection tensor is symmetric.
-            unit, tm, te = self.image_factors(g, displacement, torch.sqrt(z * z + rho * rho))
+            unit, tm, te = self.image_factors(
+                g, displacement, torch.sqrt(z * z + rho * rho), sources=sources
+            )
             obs = tm[..., None] * obs + ((te - tm) * dot(obs, unit))[..., None] * unit
         axial = dot(obs, v[..., None, :, :])
         radial = dot(obs, perp) / rho
@@ -359,10 +368,10 @@ class Plan:
             mask = np.zeros(self.n)
             mask[selected] = 1
             out = out + self.alg.arr(mask) * z
-        if repeat and not start and 0 < self.m.cell_n < self.n:
+        cell = getattr(self.m, "cell_n", self.n)
+        if repeat and not start and 0 < cell < self.n:
             # LOAD fills ZARRAY first, then copies the first cell into every
             # image. Overlap diagnostics precede this step.
-            cell = self.m.cell_n
             out = out[..., :cell]
             out = torch.cat([out] * (self.n // cell), dim=-1)
         return out if torch.is_tensor(g.length) else out.cpu().numpy()
@@ -397,8 +406,14 @@ class Plan:
             result.append(term * g.wavelength[..., None])
         return tuple(result)
 
-    def field(self, g, abc, theta, phi):
+    def field(self, g, abc, theta, phi, *, mode=0, cliff=None):
         """Complex rE components at infinity, theta/phi vectors in radians."""
+        if mode not in (0, 2, 3, 4, 5, 6):
+            raise ValueError("unsupported far-field mode")
+        if mode and (self.ground == -1 or (mode != 4 and cliff is None)):
+            raise ValueError("missing far-field ground parameters")
+        if mode >= 4 and self.screen is None:
+            raise ValueError("missing radial screen")
         theta, phi = self.alg.arr(theta), self.alg.arr(phi)
         st, ct = torch.sin(theta), torch.cos(theta)
         sp, cp = torch.sin(phi), torch.cos(phi)
@@ -409,7 +424,7 @@ class Plan:
         def sinc(x, small):
             return torch.where(small, 1 - x**2 / 6, torch.sin(x) / torch.where(small, 1, x))
 
-        def contribution(v, pos):
+        def contribution(v, pos, factors=None):
             # FFLD integrates the three segment functions analytically.
             u = er @ v.swapaxes(-1, -2)
             phase = torch.exp(1j * self.profile.two_pi * (er @ pos.swapaxes(-1, -2)))
@@ -419,13 +434,22 @@ class Plan:
             sp = sinc(plus, abs(plus) < 1e-7)
             sm = sinc(minus, abs(minus) < 1e-7)
             moment = d * (2 * a * sinc(d * u, abs(u) < 1e-7) - 1j * b * (sp - sm) + c * (sp + sm))
-            return (phase * moment) @ (v + 0j)
+            weight = phase * moment
+            if factors is None:
+                return weight @ (v + 0j)
+            # FFLD can vary the coefficient and delay from one segment
+            # to the next. Fold each polarization into the segment weights.
+            tm, te = factors
+            vector = (weight * tm) @ (v + 0j)
+            across = (weight * (te - tm)) @ (v + 0j)
+            return vector + dot(across, ep)[..., None] * ep
 
         f = contribution(g.direction, g.center)
         if self.m.ground in (0, 1, 2):
             flip = self.alg.arr([1, 1, -1])
-            reflected = contribution(g.direction * flip, g.center * flip)
-            if self.m.ground in (0, 2):
+            factors = terrain.far(self, g, theta, phi, mode, cliff) if mode >= 2 else None
+            reflected = contribution(g.direction * flip, g.center * flip, factors)
+            if self.m.ground in (0, 2) and factors is None:
                 tm, te = self.reflection(g, ct + 0 * g.wavelength[..., None])
                 reflected = (
                     tm[..., None] * reflected + ((te - tm) * dot(reflected, ep))[..., None] * ep

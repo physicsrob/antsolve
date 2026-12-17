@@ -172,7 +172,10 @@ def _patch_wire(plan, g, p, rows, basis):
         radius = torch.where(off, rho, 1.0)
         unit = torch.linalg.cross(direction[None], perp / radius[..., None])
         if sign < 0 and plan.ground != 1:
-            unit = _reflect(plan, g, delta, unit[..., None, :], magnetic=True).squeeze(-2)
+            # A wire source uses HSFLD, including a radial screen. Patch
+            # sources in HINTG/UNERE always use the underlying medium.
+            transverse, tm, te = plan.image_factors(g, delta, torch.linalg.vector_norm(delta, dim=-1))
+            unit = te[..., None] * unit + ((tm - te) * dot(unit, transverse))[..., None] * transverse
         tests = dot(p.tests[rows, :, None], unit[:, None]) * (sign * off[:, None])
         a, b, c = (
             (tests * h[:, None]).flatten(0, 1)

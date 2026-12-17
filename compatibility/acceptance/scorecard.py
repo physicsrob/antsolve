@@ -8,6 +8,7 @@ from pathlib import Path
 from ..fortran.pilot import listing_hash
 from ..surface_reports import read_report
 from .compare import Comparison, compare
+from . import effects
 from .inventory import Fixture, PROFILES
 
 INCOMPLETE = (
@@ -40,6 +41,7 @@ class Result:
             behavior=s.behavior,
             numerical=s.numerical,
             layout=s.layout,
+            effects=s.effects,
             printed_fields=s.printed_fields,
             different_fields=s.different_fields,
             changed_gain_floors=s.changed_gain_floors,
@@ -60,13 +62,15 @@ def evaluate(case, study, simulate, *, unsupported=(), reader=read_report):
         return incomplete("guarded", case.guard)
     try:
         data, original = case.load(study)
+        files = effects.load(study, case)
     except FileNotFoundError as exc:
         return incomplete("missing_reference", exc)
     except (OSError, ValueError) as exc:
         return incomplete("reference_error", exc)
     dialect, layout = PROFILES[case.profile]
     try:
-        text = simulate(data, dialect=dialect, layout=layout).listing
+        run = simulate(data, dialect=dialect, layout=layout)
+        text, products = run.listing, getattr(run, "artifacts", {})
     except unsupported as exc:
         return incomplete("unsupported", exc)
     except ValueError as exc:
@@ -74,7 +78,7 @@ def evaluate(case, study, simulate, *, unsupported=(), reader=read_report):
     except Exception as exc:
         return incomplete("error", repr(exc))
     try:
-        result = compare(original, text, reader=reader)
+        result = compare(original, text, reader=reader, reference_files=files, candidate_files=products, deck=data)
         digest = listing_hash(text)
     except Exception as exc:
         return incomplete("error", f"comparison failed: {exc!r}")

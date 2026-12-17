@@ -108,7 +108,7 @@ def validate(report):
     for job, number, code, ints, values in report.controls:
         if code == "FR":
             count = ints[1] or 1
-        if code == "RP" and ints[0] == 0:
+        if code == "RP" and ints[0] in (0, 2, 3, 4, 5, 6):
             option = ints[3]
             axes, mode, directive, average = (option // place % 10 for place in (1000, 100, 10, 1))
             if mode or directive:

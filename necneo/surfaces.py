@@ -56,6 +56,7 @@ class SurfaceGeometry:
     connections: tuple[tuple[int, int, int], ...]
     symmetry: int = 0
     cell_patches: int = 0
+    suppressed: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,7 @@ def _declarations(cards, *, expanded_wires=False):
     has_wires = False
     for card in cards:
         code = card.code
-        if code == "GW":
+        if code in ("GW", "GA", "GH"):
             has_wires = True
         if code in ("GM", "GR", "GX"):
             if has_wires and not expanded_wires:
@@ -243,12 +244,14 @@ def _nodes(wires):
         yield wire.b, tolerance, n, 1
 
 
-def _connect(patches, origins, wires, capacity):
+def _connect(patches, origins, wires, capacity, saved=None, gf=None):
     from .program import Unsupported
 
     nodes = tuple(_nodes(wires))
-    output, connections = [], []
-    used = set()
+    output = list(saved.patches) if saved else []
+    connections = list(saved.patch_connections) if saved else []
+    used = {segment for segment, _, _ in connections}
+    suppressed = []
 
     def contacts(patch):
         x, y, z = patch.center
@@ -256,15 +259,11 @@ def _connect(patches, origins, wires, capacity):
             if abs(a - x) + abs(b - y) + abs(c - z) <= tolerance:
                 yield segment, side
 
-    for patch, card in zip(patches, origins, strict=True):
-        matches = list(contacts(patch))
-        if not matches:
-            output.append(patch)
-            continue
+    def subdivide(patch, card, matches):
         segment, side = matches[0]
         if not side or len(matches) > 1 or segment in used:
             raise Unsupported(card, "ambiguous wire-to-patch connection")
-        if len(patches) + 3 * (len(connections) + 1) > capacity:
+        if len(output) + 4 > capacity:
             raise Unsupported(card, "patch subdivision exceeds implementation limits")
         children = tuple(_children(patch))
         if any(match for child in children for match in contacts(child)):
@@ -272,14 +271,41 @@ def _connect(patches, origins, wires, capacity):
         used.add(segment)
         connections.append((segment, side, len(output) + 1))
         output.extend(children)
-    return tuple(output), tuple(connections)
+
+    for patch, card in zip(patches, origins, strict=True):
+        matches = list(contacts(patch))
+        if not matches:
+            if len(output) == capacity:
+                raise Unsupported(card, "patch subdivision exceeds implementation limits")
+            output.append(patch)
+        else:
+            subdivide(patch, card, matches)
+    if saved is not None:
+        # CONECT checks newly added patches first. Old patch indices are
+        # permanent. SUBPH moves a joined old face to z=10000 m and appends
+        # its four children after every patch submitted by the user.
+        prior = {k for _, _, first in saved.patch_connections for k in range(first, first+4)}
+        count = saved.n
+        for k, patch in enumerate(saved.patches, 1):
+            matches = [(i, side) for i, side in contacts(patch) if i > count]
+            if not matches:
+                continue
+            if k in prior:
+                raise Unsupported(gf, "wire contact on a saved patch subdivision")
+            subdivide(patch, gf, matches)
+            output[k-1] = replace(patch, center=(*patch.center[:2], 10000.0))
+            suppressed.append(k)
+    return tuple(output), tuple(connections), tuple(suppressed)
 
 
-def build_surfaces(cards, wires, *, wire_symmetry=None):
+def build_surfaces(cards, wires, *, wire_symmetry=None, saved=None):
     """Expand geometry cards and join patches to the final, scaled wires."""
     from .program import DeckError, Unsupported
 
     capacity = (4096 - sum(w.n for w in wires)) // 2
+    reserved = len(saved.patches) if saved else 0
+    if reserved > capacity:
+        raise Unsupported(cards[0], "saved patch count exceeds implementation limits")
     patches, origins = [], []
     symmetry = cell = 0
     for card, face in _declarations(cards, expanded_wires=wire_symmetry is not None):
@@ -298,7 +324,7 @@ def build_surfaces(cards, wires, *, wire_symmetry=None):
                 if wires and wire_symmetry is not None:
                     continue
                 raise DeckError(card, "no patches to transform")
-            if cell * multiplicity(card) > capacity:
+            if reserved + cell * multiplicity(card) > capacity:
                 raise Unsupported(card, "patch expansion exceeds implementation limits")
             symmetry = _transform(card, patches, symmetry)
             origins.extend([card] * (len(patches) - cell))
@@ -306,7 +332,7 @@ def build_surfaces(cards, wires, *, wire_symmetry=None):
         else:
             symmetry = 0
             count = math.prod(face.grid or (1, 1))
-            if len(patches) + count > capacity:
+            if reserved + len(patches) + count > capacity:
                 raise Unsupported(card, "patch count exceeds implementation limits")
             changed = tuple(_expand(card, face))
             patches.extend(changed)
@@ -314,14 +340,18 @@ def build_surfaces(cards, wires, *, wire_symmetry=None):
         for p in changed:
             if p.area <= 0 or not all(map(math.isfinite, (*p.center, *p.t1, *p.t2, p.area))):
                 raise DeckError(card, "invalid patch area or coordinates")
-    if not patches:
+    if not patches and not reserved:
         return SurfaceGeometry((), ())
     if wires:
         symmetry = wire_symmetry or 0
-    final, contacts = _connect(patches, origins, wires, capacity)
+    if saved is not None:
+        symmetry = 0
+    final, contacts, suppressed = _connect(
+        patches, origins, wires, capacity, saved, cards[0] if saved else None
+    )
     if contacts and symmetry:
         raise Unsupported(origins[-1], "wire contact with active surface symmetry")
-    return SurfaceGeometry(final, contacts, symmetry, cell if symmetry else len(final))
+    return SurfaceGeometry(final, contacts, symmetry, cell if symmetry else len(final), suppressed)
 
 
 def _row(text, width):
@@ -355,16 +385,16 @@ def _transformation_records(card, layout):
     )
 
 
-def patch_records(cards, layout="nec1981"):
+def patch_records(cards, layout="nec1981", *, saved_count=0):
     """Return surface and transformation records keyed by input line number."""
     records = {}
-    number = 1
+    number = saved_count + 1
     for card, face in _declarations(cards, expanded_wires=True):
         if card.code == "GS":
             continue
         if face is None:
             records[card.line] = _transformation_records(card, layout)
-            number = (number - 1) * multiplicity(card) + 1
+            number = (number - saved_count - 1) * multiplicity(card) + saved_count + 1
             continue
         x, y, z = face.first
         first = f" {number:5d}{face.kind}{x:10.5f}{y:11.5f}{z:11.5f} " + _xyz(face.second)
@@ -395,7 +425,7 @@ def patch_total(patches, cell_patches=0, symmetry=0):
     return total
 
 
-def patch_data(patches):
+def patch_data(patches, suppressed=()):
     """Surface geometry after wire endpoint subdivision, in metres."""
     if not patches:
         return
@@ -404,7 +434,8 @@ def patch_data(patches):
     yield " PATCH     COORD. OF PATCH CENTER       UNIT NORMAL VECTOR      PATCH            COMPONENTS OF UNIT TANGENT VECTORS"
     yield "  NO.      X         Y         Z         X       Y       Z       AREA       X1      Y1      Z1       X2      Y2      Z2"
     for i, patch in enumerate(patches, 1):
-        text = f" {i:4d}" + _xyz(patch.center, 10)
+        center = _xyz(patch.center[:2], 10) + "*" * 10 if i in suppressed else _xyz(patch.center, 10)
+        text = f" {i:4d}" + center
         text += " " + _xyz(patch.normal, 8, 4) + f"{patch.area:10.5f}"
         text += " " + _xyz(patch.t1, 8, 4) + " " + _xyz(patch.t2, 8, 4)
         yield _row(text, 120)
