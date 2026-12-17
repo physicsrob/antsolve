@@ -138,7 +138,7 @@ test-backend:
 		tests.test_extension tests.test_ngf_codec tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
 		tests.test_wire_geometry tests.test_wire_geometry_reference tests.test_wire_shapes tests.test_terrain \
 		tests.test_architecture tests.test_plan_domain tests.test_capture tests.test_acceptance_coverage \
-		tests.test_reserve tests.test_reserve_cards tests.test_reserve_checks \
+		tests.test_reserve tests.test_reserve_cards tests.test_reserve_checks tests.test_catalog \
 		tests.test_plots tests.test_plot_reports tests.test_plot_reference
 measure-backend:
 	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
@@ -183,6 +183,8 @@ measure-native:
 		> "$(BACKEND_REPORTS)/native/ground-kernel.tsv"
 	$(PY) -m tests.test_plot_reference --build "$(BACKEND_NATIVE)/reference" --study "$(BACKEND_STUDY)" \
 		> "$(BACKEND_REPORTS)/native/plots.tsv"
+	NECNEO_PLOT_BUILD="$(BACKEND_NATIVE)/reference" $(PY) -m unittest \
+		tests.test_listing_controls.ListingControls.test_native_plot_controls
 	$(PY) -m tests.test_wire_shapes_reference --printed "$(BACKEND_NATIVE)/printed" --build "$(BACKEND_NATIVE)/reference" \
 		> "$(BACKEND_REPORTS)/native/wire-shapes.tsv"
 	$(PY) -m tests.test_wire_geometry_reference --candidate --printed "$(BACKEND_NATIVE)/printed" --build "$(BACKEND_NATIVE)/reference" \
