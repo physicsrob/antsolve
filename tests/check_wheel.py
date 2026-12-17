@@ -45,6 +45,11 @@ if not necneo.__file__.startswith(sys.argv[1]):
 from necneo.__main__ import main
 from pathlib import Path
 public = Path(sys.argv[2])
+program = necneo.parse_program((public.parents[2]/"benchmarks/models/half.nec").read_bytes())
+plan = necneo.wire_plan(program)
+*_, (a, b, c) = plan.solve()
+if abs(1/(a+c)[plan.feeds[0]].item()-(84.8163+48.0086j))>0.0001:
+    raise ValueError("incorrect tensor-plan feed")
 screen = (public/"guide10.nec").read_bytes()
 run = necneo.simulate(screen)
 saved = necneo.read_green(run.artifacts["NGF2D.NEC"],dialect="free")

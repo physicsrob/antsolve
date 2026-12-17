@@ -14,6 +14,7 @@ from .program import parse_program
 from .requests import Execution, Grid, Program
 from .results import GreenResult, Observation, Port, Result, Solution
 from .summaries import ImpedanceSweep, ReceivingPattern
+from .system import wire_plan
 
 __all__ = [
     "Asymmetry",
@@ -47,4 +48,5 @@ __all__ = [
     "read_green",
     "read_grid",
     "simulate",
+    "wire_plan",
 ]

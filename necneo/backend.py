@@ -17,7 +17,7 @@ from .observations import observe
 from .requests import Program
 from .results import GreenResult, Port, Result, Solution
 from .summaries import Summaries
-from .system import prepare, program_grids, wire_plan
+from .system import execution_plan, prepare, program_grids
 
 
 def _load_warning(model, geom, start=0):
@@ -148,7 +148,7 @@ def execute(
                     if incoming is None:
                         raise AssertionError("missing WG producer")
                 grid = grids.get(event.job) if event.model.ground == 2 else None
-                active = wire_plan(event, program.dialect, grid, incoming, active)
+                active = execution_plan(event, program.dialect, grid, incoming, active)
                 if event.matrix_setup:
                     # Drop the previous dense factors before allocating a new system.
                     system = None

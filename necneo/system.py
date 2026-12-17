@@ -11,6 +11,7 @@ from .cards import Unsupported
 from .kernels import NEC2, Geometry, Plan, mixed, somnec
 from .kernels.extension import Blocks, Dense, Factor, Partition
 from .ngf import SavedGreen, save_green
+from .requests import Program
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,41 @@ class System:
         return Geometry(*map(snapshot, (g.center, g.direction, g.length, g.radius, g.wavelength)))
 
 
-def wire_plan(event, dialect, table, saved, active) -> Plan:
+def wire_plan(
+    program: Program, *, index: int | None = None, ground_table: somnec.GroundTable | None = None
+) -> Plan:
+    """Select a voltage-driven wire calculation for low-level tensor work.
+
+    Use a zero-based execution index for a multi-action program. The returned
+    plan covers matrix assembly, the ordinary voltage RHS and wire currents.
+    Use execute() for network terminals, other drives and full report products.
+    """
+    if not isinstance(program, Program):
+        raise TypeError("wire_plan requires a parsed Program")
+    actions = program.executions
+    if not actions:
+        raise ValueError("this program has no calculations")
+    if index is None:
+        if len(actions) != 1:
+            raise ValueError("choose an execution index from program.executions")
+        index = 0
+    if type(index) is not int or not 0 <= index < len(actions):
+        raise IndexError("execution index out of range")
+    event = actions[index]
+    if event.writes_green or event.green is not None:
+        raise Unsupported(event.trigger, "use execute() for WG or GF calculations")
+    if event.model.patches:
+        raise Unsupported(event.trigger, "use execute() for surfaces and mixed geometry")
+    if event.networks:
+        raise Unsupported(event.trigger, "use execute() for NT and TL networks")
+    if event.incident is not None or event.source_kind != 0 or not event.model.sources:
+        raise Unsupported(event.trigger, "wire_plan requires an ordinary EX 0 voltage drive")
+    grids = program_grids(program, ground_table)
+    grid = grids.get(event.job) if event.model.ground == 2 else None
+    return execution_plan(event, program.dialect, grid, None, None)
+
+
+def execution_plan(event, dialect, table, saved, active) -> Plan:
     """Reuse topology and drive mapping when only the incidence changes."""
     if active is not None and not event.matrix_setup and active.m.sources == event.model.sources:
         return active
