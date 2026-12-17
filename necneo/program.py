@@ -17,7 +17,7 @@ from .requests import (
     Execution,
     GreenSource,
     Program,
-    _frequencies,
+    _Frequencies,
     _grid,
     _incidence,
     _plot_request,
@@ -61,7 +61,6 @@ class _Job:
         self.screen = self.cliff = None
         self.finite_ground_setup = False
         self.ek, self.kh = False, 1.0
-        self.freqs = (299.8,)
         self.near = self.far = None
         self.near_replacements = []
         self.completed_triggers = []
@@ -87,7 +86,7 @@ class _Job:
             self.structure = template
             if self.geometry.saved is not None:
                 self.green = self.available
-            self.freqs = (template.f,)
+            self.freqs = _Frequencies(template.f)
             self.ground, self.soil, self.screen = template.ground, template.soil, template.screen
             self.tags = tuple(w.tag for w in template.wires for _ in range(w.n))
             self.currents = _selection(self.tags, 0)
@@ -140,7 +139,7 @@ class _Job:
         elif key in ("NT", "TL"):
             self._network(c, prev)
         elif key == "FR":
-            self.freqs = tuple(_frequencies(c))
+            self.freqs = _Frequencies.from_card(c)
             self.stage = _Stage.FREQUENCY
         elif key == "EK":
             _require(c, i[0] in (-1, 0) and not any(i[1:] + f), "unsupported EK fields")
@@ -343,12 +342,13 @@ class _Job:
     def _save(self, c):
         """WG prepares the structure without requiring a right-hand side."""
         _require(c, not any(c.ints + c.reals), "unsupported WG fields")
-        _require(c, len(self.freqs) == 1, "WG requires one frequency")
+        _require(c, self.freqs.count == 1, "WG requires one frequency")
+        (frequency,) = self.freqs.values(self.dialect)
         self._check_ground(c)
         setup = self.stage <= _Stage.MATRIX
         if setup:
             self.active_loads = tuple(self.loads)
-        model = self._model(self.freqs[0], ())
+        model = self._model(frequency, ())
         self.available = GreenSource(model, c.line, tuple(self.comments))
         self.ordinal += 1
         event = Execution(
@@ -397,7 +397,7 @@ class _Job:
                 and not self.networks
                 and not self.coupling
                 and not self.structure.patches
-                and len(self.freqs) <= 40,
+                and self.freqs.count <= 40,
                 "impedance summary requires one wire feed and at most 40 frequencies",
             )
         if self.receiving_segment:
@@ -435,7 +435,7 @@ class _Job:
             _require(c, not self.networks, "networks with incident waves")
             _require(
                 c,
-                len(self.incidents) * len(self.freqs) <= 100_000,
+                len(self.incidents) * self.freqs.count <= 100_000,
                 "frequency and incidence count exceeds implementation limits",
             )
             if len(self.incidents) > 1:
@@ -502,7 +502,7 @@ class _Job:
         # A nonzero XQ sets a cut but leaves the group open. An appended
         # EX/LD can consequently be pending while the previous solution or
         # factorization remains active. See the sequence probes.
-        sweep = len(self.freqs) > 1
+        sweep = self.freqs.count > 1
         previous_near = self.group in ("NE", "NH", "XQ_WITH_NEAR")
         if c.code in ("NE", "NH"):
             if sweep and self.group in ("NE", "NH"):
@@ -528,7 +528,7 @@ class _Job:
         start = self.stage
         solve = start <= _Stage.SOURCES
         requests = self._observations(c, start, sweep)
-        for step, freq in enumerate(self.freqs, 1):
+        for step, freq in enumerate(self.freqs.values(self.dialect), 1):
             if solve:
                 if start <= _Stage.MATRIX:
                     self.active_loads = tuple(self.loads)
@@ -564,13 +564,13 @@ class _Job:
                     source_kind=self.active_source_kind,
                     impedance_reference=self.impedance_reference if sweep else None,
                     receiving_segment=self.receiving_segment,
-                    group_size=len(waves) * len(self.freqs),
+                    group_size=len(waves) * self.freqs.count,
                     green=self.green,
                 )
         # A completed sweep leaves the last solution active for later fields.
         if not sweep or self.impedance_reference is not None:
             self.completed_triggers.append(c.line)
-        self.freqs = self.freqs[-1:]
+        self.freqs = _Frequencies(freq)
 
 
 def parse_program(

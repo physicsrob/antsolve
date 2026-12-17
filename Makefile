@@ -135,6 +135,7 @@ test-backend:
 		tests.test_ground_wave tests.test_ground_wave_kernel tests.test_ground_wave_reports \
 		tests.test_discontinuity_kernel tests.test_asymmetry tests.test_normalized_reports \
 		tests.test_impedance_reports tests.test_guide_controls tests.test_listing_controls \
+		tests.test_frequency_cards \
 		tests.test_extension tests.test_ngf_codec tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
 		tests.test_wire_geometry tests.test_wire_geometry_reference tests.test_wire_shapes tests.test_terrain \
 		tests.test_architecture tests.test_plan_domain tests.test_capture tests.test_acceptance_coverage \
@@ -165,6 +166,7 @@ wheel:
 .PHONY: measure-native
 measure-native:
 	mkdir -p "$(BACKEND_REPORTS)/native"
+	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_frequency_cards
 	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_mixed_trace tests.test_incident_kernel_trace \
 		tests.test_ground_wave_kernel_trace tests.test_discontinuity_kernel_trace
 	$(PY) -m tests.test_discontinuity_kernel_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/discontinuity.tsv"
