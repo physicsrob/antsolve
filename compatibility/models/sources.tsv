@@ -1,0 +1,12 @@
+source	file	bytes	sha256	url	credit	reuse
+guide81	original.pdf	4246468	4510d7981a13f73181e6ad47efb576f87288e0d9467cbb5e09f33e1fe9252bcb	https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf	Burke and Poggio, January 1981, Part III, UCID-18834	published numbers
+guide96	nec2prt3.pdf	423411	bd2d988654054a0b08b14b233cf8a159cc75043b9aaebd008a52e093a7b28caf	https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt3.pdf	Macintosh revision, Part III with TEST299 appendix	published numbers
+udel	examples.tar.bz2	9998	9a7b05f73f174720facc439e196e418fa408cbfb6f8368fa740996cf82cf3c82	https://udel.edu/~mm/nec81/examples.tar.bz2	Mike Markowski AB3AP, NEC-81 examples	external originals, no license found
+funet	nec_examples.txt	8085	0a0642158ecbdc0bef4f2e28d8b4dc4a853107e3a1c817b7977161bb499d1683	https://www.nic.funet.fi/pub/ham/antenna/NEC/nec_examples.txt	FUNET NEC collection, wrapped examples	external listing, no license found
+nec81	nec81.tar.Z	115497	537790f2e280eff3b9c395a764b2271da84727f204f7c059192fd2f9e6dcb423	https://www.nic.funet.fi/pub/ham/antenna/NEC/nec81.tar.Z	W1JR example in Sun-4 distribution	external original, no deck license found
+xnec2c	xnec2c.deb	1252774	a118d9b7ea376224ebb3566f6f678a7220fa7ee4a90af4e8e3e76ce75ce95019	https://archive.ubuntu.com/ubuntu/pool/universe/x/xnec2c/xnec2c_4.4.12-2build2_amd64.deb	Ubuntu amd64 xnec2c 4.4.12-2build2, Kyriazis and Wheeler	external originals, package copyright lists GPL-3
+auerbach	3E-.NEC	429	57096a89ac15c7158288b1abc4ef7d9cb967167915afb37575eac4a92495b45c	https://www.nic.funet.fi/pub/ham/antenna/NEC/3E-.NEC	FUNET NEC collection, 3E-.NEC	external original, no license found
+ra10	10RA432.NEC	826	0411fc41cb529e5116587334bbc6f6ba1f0e7d91017e85c090806ade2cf57892	https://www.nic.funet.fi/pub/ham/antenna/NEC/10RA432.NEC	FUNET NEC collection, 10RA432.NEC	external original, no license found
+ra20	20RA432.NEC	1429	193c9ca887f159d17b1b1a5eb606561be028367e46f08483c7e8e4bd9fad77d9	https://www.nic.funet.fi/pub/ham/antenna/NEC/20RA432.NEC	FUNET NEC collection, 20RA432.NEC	external original, no license found
+ra20x4	20RA_X4.NEC	6097	9e777484d9921e08b7d99bc3352f90abe6cece395c943ad49a7ec42ddb69d401	https://www.nic.funet.fi/pub/ham/antenna/NEC/20RA_X4.NEC	FUNET NEC collection, 20RA_X4.NEC	external original, no license found
+tonna	19el_432_tonna.nec	3314	bf31974166ed929a376f371eb4a6edb1840e1807152562955cf88bf84261c9cb	https://www.nic.funet.fi/pub/ham/antenna/NEC/19el_432_tonna.nec	FUNET NEC collection, 19el_432_tonna.nec	external original, no license found

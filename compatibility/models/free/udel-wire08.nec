@@ -1,0 +1,10 @@
+CE Crossed dipoles driven in quadrature at 146 MHz
+GW 1 21 -0.49 0. 3. 0.49 0. 3. 0.003
+GW 2 21 0. -0.49 3. 0. 0.49 3. 0.003
+GE 0
+FR 0 1 0 0 146. 0.
+EX 0 1 11 0 1. 0.
+EX 0 2 11 0 0. 1.
+RP 0 19 37 1000 0. 0. 10. 10. 0. 0.
+XQ 0
+EN

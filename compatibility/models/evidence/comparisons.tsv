@@ -1,0 +1,79 @@
+id	variant	observed	imag	error	status
+1-unloaded	free	82.6979	46.306	0	within
+1-unloaded	dx	82.6979	46.306	0	within
+1-unloaded	split	82.6979	46.3057	3.165235e-06	within
+1-loaded	free	92.6979	41.9407	0	within
+1-loaded	dx	92.6979	41.9407	0	within
+1-loaded	split	92.6979	41.9404	2.948565e-06	within
+2-200	free	26.5762	-632.06	0	within
+2-200	dx	26.5762	-632.06	0	within
+2-200	split	26.5762	-632.06	0	within
+2-250	free	47.1431	-272.372	0	within
+2-250	dx	47.1431	-272.372	0	within
+2-250	split	47.1431	-272.372	0	within
+2-300	free	80.5511	45.7144	0	within
+2-300	dx	80.5511	45.7144	0	within
+2-300	split	80.5511	45.7145	1.079692e-06	within
+2-al	free	112.43	65.4276	0	within
+2-al	dx	112.43	65.4276	0	within
+2-al	split	112.107	65.5819	0.00275183	review
+3-perfect	free	106.436	9.90546	9.822098e-06	within
+3-perfect	dx	106.436	9.90546	9.822098e-06	within
+3-perfect	split	106.436	9.90526	1.054399e-05	within
+3-soil	free	111.117	11.0081	5.373413e-06	within
+3-soil	dx	111.117	11.0081	5.373413e-06	within
+3-soil	split	111.117	11.008	4.477844e-06	within
+3-receive	free	0.032766		0	within
+3-receive	dx	0.032766		0	within
+3-receive	split	0.0		1	review
+4-box	free	60.9397	-198.192	1.52968	review
+4-box	dx	180.727	217.654	3.53474e-06	within
+4-box	split	180.727	217.654	3.53474e-06	within
+5-lpda	free	42.3251	-0.448449	5.210947e-06	within
+5-lpda	dx	42.3251	-0.448449	5.210947e-06	within
+5-lpda	control	42.3251	-0.448575	4.788974e-06	within
+6-end	free	10.4711	-547.423	3.602501	review
+6-end	dx	17.7928	-117.909	0	within
+6-end	sun4	17.7928	-117.909	0	within
+6-side	free	26.4628	-349.862	6.222468	review
+6-side	dx	54.9252	25.2703	1.991656e-05	within
+6-side	sun4	54.9251	25.2705	1.686736e-05	within
+6-coupling	free	-12.641		1.068	review
+6-coupling	dx	-13.709		0	within
+6-coupling	sun4	-13.709		0	within
+7-zenith	free	-12.86		0	within
+7-zenith	dx	-12.86		0	within
+7-zenith	split	-12.86		0	within
+7-oblique	free	-18.33		0	within
+7-oblique	dx	-18.33		0	within
+7-oblique	split	-18.33		0	within
+8-zenith	free	-2.98		0	within
+8-zenith	dx	-2.98		0	within
+8-zenith	split	-2.98		0	within
+8-oblique	free	-9.79		0	within
+8-oblique	dx	-9.79		0	within
+8-oblique	split	-9.79		0	within
+9-back	free	3.91		8.35	review
+9-back	dx	-4.44		0	within
+9-back	sun4	-4.44		0	within
+9-forward	free	-999.99			floor
+9-forward	dx	7.86		0	within
+9-forward	sun4	7.86		0	within
+9-electric	free	0.0		1	review
+9-electric	dx	0.99612		0	within
+9-electric	sun4	0.99612		0	within
+9-magnetic	free	0.0		1	review
+9-magnetic	dx	0.0022876		0	within
+9-magnetic	sun4	0.0022876		0	within
+10-radials	free	93.2739	18.9954	0	within
+10-radials	dx	93.2739	18.9954	0	within
+10-radials	split	93.2738	18.9951	3.322122e-06	within
+10-elevation	free	-4.03		0	within
+10-elevation	dx	-4.03		0	within
+10-elevation	split	-4.03		0	within
+10-azimuth	free	-3.48		0	within
+10-azimuth	dx	-3.48		0	within
+10-azimuth	split	-3.48		0	within
+10-average	free	0.240245		0	within
+10-average	dx	0.240245		0	within
+10-average	split	0.240245		0	within

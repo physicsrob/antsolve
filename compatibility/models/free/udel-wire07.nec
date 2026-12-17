@@ -1,0 +1,9 @@
+CE Sloping dipole over a perfect conductor at 3.75 MHz
+GW 1 61 -20. 0. 4. 20. 0. 18. 0.002
+GE 1
+GN 1 0 0 0 0. 0.
+FR 0 1 0 0 3.75 0.
+EX 0 1 31 0 1. 0.
+RP 0 10 37 1000 0. 0. 10. 10. 0. 0.
+XQ 0
+EN

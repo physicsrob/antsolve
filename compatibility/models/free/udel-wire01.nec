@@ -1,0 +1,8 @@
+CE Single 41-segment dipole in free space at 14.2 MHz
+GW 1 41 -5.03 0. 10. 5.03 0. 10. 0.002
+GE 0
+FR 0 1 0 0 14.2 0.
+EX 0 1 21 0 1. 0.
+RP 0 19 37 1000 0. 0. 10. 10. 0. 0.
+XQ 0
+EN
