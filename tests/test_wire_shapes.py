@@ -46,6 +46,17 @@ class GeneratedWires(unittest.TestCase):
         self.assertEqual(wire[-1].b[2], 0)
         self.assertTrue(all(w.b[2] > 0 for w in wire[:-1]))
 
+    def test_unused_arc_and_taper_fields_do_not_change_expansion(self):
+        ordinary = CONTROLS["arc_taper"]
+        extra = CONTROLS["unused_fields"]
+        for dialect in ("free", "fixed-bz"):
+            with self.subTest(dialect=dialect):
+                a, b = (
+                    parse_program(deck, dialect=dialect).executions[0].model
+                    for deck in (ordinary, extra)
+                )
+                self.assertEqual(a.wires, b.wires)
+
     def test_gc_length_and_radius_progress_independently(self):
         for ratio in (0.8, 1.0, 1.0000005, 1.25):
             with self.subTest(ratio=ratio):
@@ -124,7 +135,6 @@ class GeneratedWires(unittest.TestCase):
             ("GA 1 12 .1 0 0 .001", 2),
             ("GA 1 2 .1 0 360 .001", 2),
             ("GA -1 12 .1 0 90 .001", 2),
-            ("GA 1 12 .1 0 90 .001 1", 2),
             ("GA 1 400000 .1 0 180 .001", 2),
             ("GH 1 20 0 .2 .04 0 .04 0 .001", 2),
             ("GH 1 20 .1 0 .04 0 .04 0 .001", 2),

@@ -92,15 +92,12 @@ def expand_wire(card, remaining, continuation=None):
             raise DeckError(card, "taper requires at least two segments")
         if continuation is None:
             raise DeckError(card, "zero-radius GW requires GC")
-        if any(continuation.ints + continuation.reals[3:]):
-            raise Unsupported(continuation, "extra GC fields")
+        # DATAGN uses only the first three reals from a GC continuation.
         if min(continuation.reals[:3]) <= 0:
             raise DeckError(continuation, "GC needs positive length ratio and radii")
         spans = _taper(card, continuation)
     elif card.code == "GA":
         radius, start, stop, wire_radius = f[:4]
-        if any(f[4:]):
-            raise Unsupported(card, "extra GA fields")
         if min(radius, wire_radius) <= 0 or not 0 < abs(stop - start) < 360.00001:
             raise DeckError(card, "invalid arc radius or angle")
         if n <= 2 and abs(stop - start) >= 360:

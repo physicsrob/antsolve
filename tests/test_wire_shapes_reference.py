@@ -19,7 +19,7 @@ from compatibility.reports import read_report
 from necneo import simulate
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "5422f65b24b26cd49bc22044402e19c04b40c4edb053daefe37aeb0742b66c2e"
+PIN = "9a067257dc53a08aace9e1a86ff45b6f40af37f5fdb534fb90239790f94e5181"
 
 
 def card(code, ints, *values):
@@ -91,6 +91,16 @@ def cases():
     yield Case("taper_copy", 14, (11, 4), (taper, growth, card("GM", (10, 1), 0, 0, 0, 0.3, 0, 0)))
     yield Case(
         "arc_taper", 19, (2, 4), (arc, card("GW", (2, 7), -0.16, 0, 0, -0.16, 0.28, 0, 0), growth)
+    )
+    yield Case(
+        "unused_fields",
+        19,
+        (2, 4),
+        (
+            card("GA", (1, 12), 0.16, 0, 180, 0.001, 1.9, 2, 3),
+            card("GW", (2, 7), -0.16, 0, 0, -0.16, 0.28, 0, 0),
+            card("GC", (2, 7), 1.1, 0.0005, 0.0015, 4, 3, 2, 1),
+        ),
     )
     for name, length, ry, rx2, ry2 in (
         ("helix", 0.2, 0.04, 0.04, 0.04),
@@ -263,7 +273,7 @@ class WireControls(unittest.TestCase):
     def test_reviewed_wire_decks(self):
         controls = checked_inputs()
         self.assertEqual(sum(item.free_only for item in controls), 9)
-        self.assertEqual(len(controls), 25)
+        self.assertEqual(len(controls), 26)
         for item, deck in controls.items():
             with self.subTest(name=item.name), self.assertRaises(driver.Guarded):
                 _check_bytes(item, deck.replace(b"RP  0", b"RP  2"))
