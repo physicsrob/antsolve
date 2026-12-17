@@ -9,14 +9,18 @@ from numbers import Real
 import numpy as np
 import torch
 
-
 Scalar = float | torch.Tensor
 
 
 def scalar(value: Scalar) -> torch.Tensor:
     """Convert a finite real scalar to CPU double without breaking autograd."""
     if isinstance(value, torch.Tensor):
-        if value.device.type != "cpu" or value.ndim or value.is_complex() or value.dtype == torch.bool:
+        if (
+            value.device.type != "cpu"
+            or value.ndim
+            or value.is_complex()
+            or value.dtype == torch.bool
+        ):
             raise ValueError("expected a real scalar CPU tensor")
         result = value.to(dtype=torch.float64)
     elif isinstance(value, Real) and not isinstance(value, bool):
@@ -51,7 +55,10 @@ def wire(*points: Point, radius: Scalar) -> Wire:
 
 @dataclass(frozen=True)
 class Voltage:
-    """Peak voltage rise along the active straight span from minus to plus."""
+    """Peak voltage rise along the active straight span from minus to plus.
+
+    Omit radius for equal fixed radii or a single shared radius parameter.
+    """
 
     minus: Point
     plus: Point
@@ -69,7 +76,9 @@ class Soil:
             if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
                 raise ValueError("soil parameters must be finite real numbers")
         if self.epsilon_r <= 0 or self.conductivity_s_per_m < 0:
-            raise ValueError("soil needs positive relative permittivity and nonnegative conductivity")
+            raise ValueError(
+                "soil needs positive relative permittivity and nonnegative conductivity"
+            )
 
 
 def _radius(value):
@@ -94,6 +103,7 @@ def _drive_radius(adjoining):
 
 def _distance(a, b, c, d):
     """Minimum distance between two closed straight segments."""
+
     def to_segment(p, q, v):
         t = np.clip((p - q) @ v / (v @ v), 0.0, 1.0)
         return np.linalg.norm((p - q) - t * v)
@@ -107,8 +117,7 @@ def _distance(a, b, c, d):
         s = np.cross(c - a, u) @ normal / denom
         if 0 <= t <= 1 and 0 <= s <= 1:
             return abs((c - a) @ normal) / math.sqrt(denom)
-    return min(to_segment(a, c, v), to_segment(b, c, v),
-               to_segment(c, a, u), to_segment(d, a, u))
+    return min(to_segment(a, c, v), to_segment(b, c, v), to_segment(c, a, u), to_segment(d, a, u))
 
 
 def _contacts(legs, xyz):
@@ -121,17 +130,30 @@ def _contacts(legs, xyz):
             v = xyz[d if c is p else c] - xyz[p]
             if u @ v > 0 and np.linalg.norm(np.cross(u, v)) <= 1e-14 * (u @ v):
                 raise ValueError(f"overlap between {name} and {other}")
-        elif _distance(xyz[a], xyz[b], xyz[c], xyz[d]) <= r + s:
-            raise ValueError(f"unintended contact between {name} and {other}, share a Point to join")
+            continue
+        # Allow for the rounding of translated coordinates at tangency.
+        endpoints = xyz[a], xyz[b], xyz[c], xyz[d]
+        tolerance = 4 * math.ulp(np.max(np.abs(endpoints)))
+        if _distance(*endpoints) <= r + s + tolerance:
+            raise ValueError(
+                f"unintended contact between {name} and {other}, share a Point to join"
+            )
 
 
 def validate(wires: Mapping[str, Wire], source: Voltage) -> torch.Tensor:
     """Check the current geometry before meshing. Return the live drive radius."""
     if not isinstance(wires, Mapping) or not wires or not isinstance(source, Voltage):
         raise ValueError("expected named wires and one Voltage source")
+    if not isinstance(source.minus, Point) or not isinstance(source.plus, Point):
+        raise ValueError("voltage terminals must be Points")
     v = source.peak_v
-    if (isinstance(v, bool) or not isinstance(v, (int, float, complex)) or not v
-            or not math.isfinite(v.real) or not math.isfinite(v.imag)):
+    if (
+        isinstance(v, bool)
+        or not isinstance(v, (int, float, complex))
+        or not v
+        or not math.isfinite(v.real)
+        or not math.isfinite(v.imag)
+    ):
         raise ValueError("peak_v must be a finite nonzero real or complex number")
     xyz, legs, adjoining = {}, [], []
 
