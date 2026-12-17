@@ -1,0 +1,99 @@
+"""Use the experimental selector as a caller, entirely through public functions."""
+
+import unittest
+
+import torch
+
+from experiments.design.antennas import dipole, yagi
+from experiments.meshing import StabilityWarning, optimize_mesh
+from necneo.design import mesh_for, solve
+
+HZ = (282e6, 305e6)
+LOOKS = ((0, 0), (65, 35))
+
+
+class MeshClientTests(unittest.TestCase):
+    def setUp(self):
+        self.layout = dipole(0.489)
+        self.seed = mesh_for(*self.layout, max_length_m=0.04)
+
+    def test_joint_request_can_leave_just_gain_unresolved(self):
+        layout = yagi(spacing=0.212)
+        seed = mesh_for(*layout, max_length_m=0.06)
+        with self.assertWarns(StabilityWarning):
+            study = optimize_mesh(
+                *layout, mesh=seed, frequency_hz=HZ, directions=LOOKS, stability=0.15, max_solves=4
+            )
+        self.assertEqual(study.unresolved, ("gain",))
+        self.assertLess(study.selected.impedance.fraction, study.stability)
+        limit = study.selected.gain
+        self.assertGreater(limit.fraction, study.stability)
+        self.assertEqual((limit.hz, limit.direction), (HZ[1], LOOKS[1]))
+        az, el = zip(*LOOKS)
+        gains = study.solution.gain(azimuth_deg=az, elevation_deg=el)
+        for row, sample in zip(gains, study.selected.candidate.samples, strict=True):
+            torch.testing.assert_close(row, row.new_tensor(sample.gain))
+        (trial,) = (t for t in study.trials if (t.factor, t.parts) == (limit.factor, limit.parts))
+        a, b = gains[1, 1].item(), trial.samples[1].gain[1]
+        self.assertAlmostEqual(limit.fraction, abs(a - b) / max(a, b))
+
+    def test_retry_stops_after_first_complete_passing_comparison(self):
+        args = dict(mesh=self.seed, frequency_hz=HZ, stability=0.05, directions=LOOKS)
+        with self.assertWarns(StabilityWarning):
+            short = optimize_mesh(*self.layout, max_solves=4, **args)
+        self.assertEqual(short.stop, "max_solves")
+        self.assertFalse(short.met)
+        self.assertIs(short.mesh, self.seed)
+        study = optimize_mesh(*self.layout, max_solves=13, **args)
+        self.assertTrue(study.met)
+        self.assertEqual(study.stop, "target")
+        self.assertEqual(len(short.trials), 4)
+        self.assertAlmostEqual(study.checks[0].worst, short.selected.worst)
+        self.assertEqual(len(study.trials), 7)
+        self.assertEqual(len({(t.factor, t.parts) for t in study.trials}), 7)
+        self.assertEqual(study.mesh.counts, {"lower": (12,), "upper": (12,)})
+        self.assertEqual(study.mesh.drive_parts, 2)
+        self.assertEqual(study.selected.candidate, study.trials[3])
+
+    def test_too_few_segments_for_any_complete_comparison(self):
+        with self.assertWarns(StabilityWarning):
+            study = optimize_mesh(
+                *self.layout,
+                mesh=self.seed,
+                frequency_hz=HZ,
+                directions=LOOKS,
+                stability=0.1,
+                max_segments=2 * len(self.seed.segments) - 1,
+            )
+        self.assertEqual(study.stop, "max_segments")
+        self.assertEqual(study.unresolved, ("impedance", "gain"))
+        self.assertIsNone(study.selected.worst)
+        self.assertIs(study.mesh, self.seed)
+        self.assertEqual(len(study.trials), 1)
+
+    def test_seed_must_fit_budget(self):
+        with self.assertRaisesRegex(ValueError, "max_segments"):
+            optimize_mesh(
+                *self.layout,
+                mesh=self.seed,
+                frequency_hz=HZ,
+                stability=0.05,
+                max_segments=len(self.seed.segments) - 1,
+            )
+
+    def test_differentiate_new_geometry_with_returned_cuts(self):
+        x = torch.tensor(0.489, dtype=torch.float64, requires_grad=True)
+        study = optimize_mesh(*dipole(x), mesh=self.seed, frequency_hz=HZ[0], stability=0.1)
+        self.assertTrue(study.met)
+        self.assertIsNone(study.selected.gain)
+        self.assertFalse(study.solution.impedance_ohm.requires_grad)
+
+        def resistance(length):
+            return solve(*dipole(length), mesh=study.mesh, frequency_hz=HZ[0]).impedance_ohm.real
+
+        y = torch.tensor(0.48, dtype=torch.float64, requires_grad=True)
+        (slope,) = torch.autograd.grad(resistance(y), y)
+        h = 1e-6
+        fd = (resistance(y.item() + h) - resistance(y.item() - h)) / (2 * h)
+        self.assertGreater(abs(slope.item()), 1)
+        torch.testing.assert_close(slope, fd, rtol=1e-5, atol=1e-6)
