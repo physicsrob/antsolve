@@ -38,9 +38,10 @@ def main(argv=None):
     if args.check_baseline:
         failures = regressions(evidence / suite / "scorecard.tsv", results)
         if suite in ("smoke", "inventory"):
-            # Preserve both sets of successes, even when totals are unchanged.
+            # Phase 2 inherited the original variant scorecard unchanged.
             failures.extend(regressions(evidence / "phase2" / suite / "scorecard.tsv", results))
-            failures = list(dict.fromkeys(failures))
+        failures.extend(regressions(evidence / "phase3" / suite / "scorecard.tsv", results))
+        failures = list(dict.fromkeys(failures))
     counts = write(args.output, results)
     print(f"Development only, {args.suite} suite. Details in {args.output}")
     for row in counts:
