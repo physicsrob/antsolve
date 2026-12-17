@@ -7,7 +7,7 @@ import unittest
 
 import torch
 
-from necneo import parse_program, wire_plan
+from necneo import Unsupported, parse_program, wire_plan
 from necneo.kernels import Plan
 
 PAIRS = """GW 1 4 0 0 -.24 0 0 0 .001
@@ -150,6 +150,28 @@ class PlanDomainTests(unittest.TestCase):
         # With GE -1 there is no image connection at z=0.
         ungrounded = plan("GW 1 4 0 0 0 0 0 .24 .001", -1, "GN 1\n")
         ungrounded.geometry(starts=[[0, 0, 0.01]])
+
+    def test_moving_an_open_endpoint_to_ground_matches_the_deck(self):
+        wire = "GW 1 7 0 0 .02 0 0 .25 .001"
+        contact = wire.replace(".02", "0")
+        soil = "GN 0 0 0 0 13 .005\n"
+        for ge in (0, -1):
+            with self.subTest(ge=ge):
+                p = plan(wire, ge, soil)
+                with self.assertRaisesRegex(Unsupported, "ground contact"):
+                    plan(contact, ge, soil)
+                with self.assertRaisesRegex(ValueError, "ground contact"):
+                    p.geometry(starts=[[0, 0, 0]])
+                with self.assertRaisesRegex(ValueError, "ground contact"):
+                    p.geometry(ends=torch.stack((p.ends, torch.zeros_like(p.ends))))
+                # Only GE 1 snaps ends within the image tolerance to the plane.
+                p.geometry(starts=[[0, 0, 1e-6]])
+                perfect = plan(wire, ge, "GN 1\n")
+                moved = perfect.geometry(starts=[[0, 0, 0]])
+                direct = plan(contact, ge, "GN 1\n")
+                torch.testing.assert_close(perfect.solve(moved)[0], direct.solve()[0])
+        grounded = plan(contact, 1, soil)
+        grounded.geometry(starts=grounded.starts)
 
     def test_ek_switches_fail_even_if_junctions_stay_closed(self):
         p = plan(setup="EK\n")

@@ -70,6 +70,9 @@ class Nodes:
         owners, fractions, labels, images = [], [], [], []
         self.above_plane = model.ground != -1
         self.grounded = grounded(model)
+        # GN 0 permits a deck endpoint on the plane only with a GE 1
+        # image. Direct models without a GE card retain their own topology.
+        self.reject_ground_contact = model.ground == 0 and getattr(model, "ge", None) in (-1, 0)
         patch_ends = {(i, side) for i, side, _ in getattr(model, "patch_connections", ())}
         anchors = {}
         base = 0
@@ -102,6 +105,8 @@ class Nodes:
             lo, hi = starts[..., 2], ends[..., 2]
             if (lo < 0).any() or (hi < 0).any() or ((lo == 0) & (hi == 0)).any():
                 raise ValueError("wire below ground or in the ground plane")
+            if self.reject_ground_contact and ((lo == 0).any() or (hi == 0).any()):
+                raise ValueError("unverified ground contact, GN 0 requires GE 1 on the plane")
         start, end = starts[..., self.owners, :], ends[..., self.owners, :]
         points = torch.lerp(start, end, self.fractions[:, None])
         if self.anchors.numel() and (points[..., self.anchors, :] != self.positions).any():
