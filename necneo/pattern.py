@@ -46,6 +46,7 @@ def field_columns(values, wavelength, distance):
 
 
 def _db(gain):
+    # DB10 floors every value below its threshold, including negative gain.
     return np.where(gain >= 1e-20, 10 * np.log10(np.maximum(gain, 1e-300)), -999.99)
 
 
@@ -97,6 +98,8 @@ def pattern(
         null, "", np.where(axial <= 1e-5, "LINEAR", np.where(delta > 0, "LEFT", "RIGHT"))
     )
     if incident is None:
+        if accepted is None or not np.isfinite(accepted) or accepted == 0:
+            raise ValueError("gain requires finite nonzero input power")
         scale = wavelength**2 * NEC2.two_pi / (NEC2.eta * accepted)
     else:
         # RDPAT normalizes scattering by the incident polarization.
@@ -106,8 +109,8 @@ def pattern(
     # radiated power after conductor and network losses.
     average, area = _average(grid, points, scale * (t + p)) if grid.average else (None, None)
     if grid.directive:
-        if radiated is None or radiated <= 0:
-            raise ValueError("directive gain requires positive radiated power")
+        if radiated is None or not np.isfinite(radiated) or radiated == 0:
+            raise ValueError("directive gain requires finite nonzero radiated power")
         scale *= accepted / radiated
     normalization = normalized = None
     if grid.normalization:
