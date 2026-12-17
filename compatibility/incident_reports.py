@@ -39,7 +39,10 @@ def section(lines, i, layout, identity):
 def _grid(code, ints, values, rows):
     counts = ints[1:3] if code == "RP" else ints[1:]
     axes = len(counts)
-    if ints[0] or min(counts) < 1 or math.prod(counts) != len(rows):
+    mode = ints[0]
+    if mode and not (code == "RP" and 2 <= mode <= 6):
+        raise ValueError(f"unsupported incident {code} mode")
+    if min(counts) < 1 or math.prod(counts) != len(rows):
         raise ValueError(f"unsupported or incomplete incident {code} grid")
     half_increment = 0.005 if code == "RP" else 0.00005
     for index, row in enumerate(rows):
@@ -113,6 +116,9 @@ def _job(controls, tables, n, m):
             if frequency is not None or spacing not in (0, 1) or count < 1:
                 raise ValueError("unsupported incident frequency sweep")
             frequency, step = values[:2]
+        elif code == "GD":
+            if any(ints + values[4:]):
+                raise ValueError("invalid incident GD declaration")
         elif code == "GN":
             if ints[0] not in (0, 1):
                 raise ValueError("unsupported incident ground")

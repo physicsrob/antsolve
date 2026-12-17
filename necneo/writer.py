@@ -90,6 +90,28 @@ def _blocks(layout, event):
     return storage if storage.case >= 3 else None
 
 
+def _screen(screen):
+    yield " " * 40 + "RADIAL WIRE GROUND SCREEN"
+    yield " " * 40 + f"{screen.count:5d} WIRES"
+    yield " " * 40 + f"WIRE LENGTH={screen.length:8.2f} METERS"
+    yield " " * 40 + f"WIRE RADIUS={screen.radius:10.3E} METERS"
+
+
+def _terrain(grid, screen):
+    yield "\n\n\n" + " " * 31 + "- - - FAR FIELD GROUND PARAMETERS - - -\n\n"
+    if grid.mode >= 4:
+        yield from _screen(screen)
+    if grid.cliff:
+        cliff = grid.cliff
+        kind = "LINEAR" if grid.mode in (2, 5) else "CIRCLE"
+        yield " " * 40 + f"{kind} CLIFF"
+        yield " " * 40 + f"EDGE DISTANCE={cliff.distance:9.2f} METERS"
+        yield " " * 40 + f"HEIGHT={cliff.height:8.2f} METERS"
+        yield " " * 40 + "SECOND MEDIUM -"
+        yield " " * 40 + f"RELATIVE DIELECTRIC CONST.={cliff.permittivity:7.3f}"
+        yield " " * 40 + f"CONDUCTIVITY={cliff.conductivity:10.3E} MHOS"
+
+
 def _matrix(result, layout, saved):
     model = result.execution.model
     sol = result if result.execution.writes_green else result.solution
@@ -111,6 +133,9 @@ def _matrix(result, layout, saved):
     elif model.ground == 1:
         yield " " * 42 + "PERFECT GROUND"
     else:
+        if model.screen:
+            yield from _screen(model.screen)
+            yield " " * 40 + "MEDIUM UNDER SCREEN -"
         eps, sigma = model.soil
         imag = -NEC2.soil_loss * sigma * float(sol.geometry.wavelength)
         method = (
@@ -404,6 +429,8 @@ def _sections(result, layout, saved):
         if obs.grid.kind == "RP" and obs.grid.mode == 1:
             yield from _ground_wave(obs)
         elif obs.grid.kind == "RP":
+            if obs.grid.mode >= 2:
+                yield from _terrain(obs.grid, result.execution.model.screen)
             yield from _pattern(obs, float(sol.geometry.wavelength))
         else:
             yield from _near(obs)

@@ -85,7 +85,7 @@ def _rows(result, flags):
     for obs in result.observations:
         if mode == 2 and obs.grid.kind in ("NE", "NH"):
             yield from _near(obs, i, j, k)
-        if mode == 3 and obs.grid.kind == "RP" and obs.grid.mode == 0:
+        if mode == 3 and obs.grid.kind == "RP" and obs.grid.mode != 1:
             yield from _far(obs, float(result.solution.geometry.wavelength), i, j, k)
 
 

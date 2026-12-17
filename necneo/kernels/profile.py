@@ -23,6 +23,7 @@ class Profile:
     load_scale: float = 1.883698955e9  # imaginary part of LOAD's TPCJ
     romberg_tolerance: float = 1e-4
     romberg_limit: int = 65536
+    screen_scale: float = 2367.067  # MAIN, radial screen wire impedance
 
     def wavelength(self, f_mhz):
         """Wavelength in metres at the given frequency in MHz."""

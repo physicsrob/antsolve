@@ -282,7 +282,7 @@ def _observe(plan, system, abc, patch_currents, solution, grid, dialect, inciden
             chunks.append(np.stack(tuple(map(_host, field)), axis=1))
         elif grid.kind == "RP":
             theta, phi = plan.alg.arr(part * NEC2.radians_per_degree).T
-            et, ep = plan.field(geom, abc, theta, phi)
+            et, ep = plan.field(geom, abc, theta, phi, mode=grid.mode, cliff=grid.cliff)
             if system.surface is not None:
                 pt, pp = mixed.field(plan, geom, system.surface, patch_currents, theta, phi)
                 et, ep = et + pt, ep + pp
@@ -293,7 +293,7 @@ def _observe(plan, system, abc, patch_currents, solution, grid, dialect, inciden
     if not np.isfinite(values).all():
         raise ArithmeticError(f"nonfinite {grid.kind} result")
     data = None
-    if grid.kind == "RP" and grid.mode == 0:
+    if grid.kind == "RP" and grid.mode != 1:
         data = pattern(
             grid,
             points,
