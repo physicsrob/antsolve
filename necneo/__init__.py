@@ -1,19 +1,23 @@
-"""NEC-2 wire simulations in PyTorch. See docs/backend.md for the supported subset."""
+"""NEC-2 antenna simulations in PyTorch. See docs/backend.md for the supported subset."""
 
 from dataclasses import dataclass
 from functools import cached_property
 from time import process_time
 
 from .backend import Observation, Port, Result, Solution, execute
+from .kernels.somnec import GroundTable, read_grid
 from .model import Model, Wire
+from .surfaces import Patch
 from .pattern import Pattern
 from .program import DeckError, Program, Unsupported, parse_program
 from .writer import LAYOUTS, records
 
 __all__ = [
     "DeckError",
+    "GroundTable",
     "Model",
     "Observation",
+    "Patch",
     "Pattern",
     "Port",
     "Program",
@@ -24,6 +28,7 @@ __all__ = [
     "Wire",
     "execute",
     "parse_program",
+    "read_grid",
     "simulate",
 ]
 
@@ -48,11 +53,19 @@ class Run:
         return self.render()
 
 
-def simulate(data: bytes | str, *, dialect: str = "free", layout: str | None = None) -> Run:
+def simulate(
+    data: bytes | str,
+    *,
+    dialect: str = "free",
+    layout: str | None = None,
+    ground_table: GroundTable | None = None,
+) -> Run:
     """Parse and solve an entire deck in CPU float64/complex128.
 
     The free-field input defaults to NEC2DX output (nec2d). For the reconstructed
     1981 reader, choose fixed-bz. Its default report layout is nec1981.
+    GN 2 generates one table for the program unless an explicit native
+    table is supplied via read_grid().
     """
     if layout is None:
         layout = "nec1981" if dialect == "fixed-bz" else "nec2d"
@@ -60,5 +73,5 @@ def simulate(data: bytes | str, *, dialect: str = "free", layout: str | None = N
         raise ValueError(f"Unknown NEC-2 report layout {layout!r}")
     started = process_time()
     program = parse_program(data, dialect=dialect)
-    results = tuple(execute(program))
+    results = tuple(execute(program, ground_table=ground_table))
     return Run(program, results, layout, process_time() - started)

@@ -22,6 +22,11 @@ _DIM_FORMATS = {17248: "<6q", 17224: "<6i"}
 _METADATA = struct.Struct("<14d")
 
 
+def matches(grid_eps: complex, solver_eps: complex) -> bool:
+    """MAIN tests the relative complex dielectric discrepancy, strictly below 0.001."""
+    return bool(solver_eps) and abs((grid_eps - solver_eps) / solver_eps) < 1e-3
+
+
 @dataclass(frozen=True, eq=False)
 class GroundTable:
     """Normalized ERV, EZV, ERH and EPH grids at one complex permittivity.

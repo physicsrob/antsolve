@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from .kernels import NEC2, Geometry, Plan, charge, fields, mixed
+from .kernels import somnec
 from .networks import Network, solve_network
 from .pattern import Pattern, pattern
 from .program import Execution, Grid, Program, Unsupported
@@ -258,15 +259,60 @@ def _observe(plan, system, abc, patch_currents, solution, grid):
     return Observation(grid, points, values, data)
 
 
-def execute(program: Program) -> Iterator[Result]:
-    """Yield one result per action. Reuse factors only on explicit drive restarts."""
+def _program_grid(program, supplied):
+    """Validate the single historical unit 21 table before solving any jobs."""
+    if supplied is not None and not isinstance(supplied, somnec.GroundTable):
+        raise ValueError("expected a SOMNEC GroundTable")
+    first = None
+    expected = supplied.epsc if supplied is not None else None
+    for event in program.executions:
+        model = event.model
+        if model.ground != 2:
+            continue
+        eps, sigma = model.soil
+        epsc = complex(eps, -sigma * NEC2.wavelength(model.f) * NEC2.soil_loss)
+        if first is None:
+            first = event
+            if expected is None:
+                expected = epsc
+        if not somnec.matches(expected, epsc):
+            raise Unsupported(
+                event.trigger,
+                f"GN 2 requires a single matching SOMNEC table across jobs and frequencies "
+                f"(job {event.job}, {model.f:g} MHz)",
+            )
+    if first is None:
+        if supplied is not None:
+            raise ValueError("a ground table requires GN 2")
+        return None
+    if supplied is not None:
+        # Own a snapshot even when execute() yields between jobs.
+        return somnec.GroundTable(
+            supplied.epsc, tuple(region.detach().cpu().clone() for region in supplied.regions)
+        )
+    try:
+        return somnec.generate(*first.model.soil, first.model.f)
+    except (ArithmeticError, ValueError) as exc:
+        raise Unsupported(first.trigger, f"GN 2 table generation failed: {exc}") from exc
+
+
+def execute(
+    program: Program, *, ground_table: somnec.GroundTable | None = None
+) -> Iterator[Result]:
+    """Yield one result per action. A GN 2 table lasts through all NX jobs."""
+    table = _program_grid(program, ground_table)
     previous = system = None
     for event in program.executions:
         key = (event.job, event.model, event.kh, event.networks)
         try:
             if event.new_solution:
                 wires = replace(event.model, patches=())
-                plan = Plan(wires, kh=event.kh, profile=NEC2)
+                plan = Plan(
+                    wires,
+                    kh=event.kh,
+                    profile=NEC2,
+                    ground_table=table if wires.ground == 2 else None,
+                )
                 system, fill, factor = _prepare(event, plan, system)
                 solution, abc, patch_currents = _solve(event, plan, system, fill, factor)
                 previous = key
