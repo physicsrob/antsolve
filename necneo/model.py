@@ -19,6 +19,25 @@ class Wire:
 
 
 @dataclass(frozen=True)
+class RadialScreen:
+    """GN radial ground screen, with length and wire radius in metres."""
+
+    count: int
+    length: float
+    radius: float
+
+
+@dataclass(frozen=True)
+class Cliff:
+    """RDPAT second medium, with edge distance and height in metres."""
+
+    permittivity: float
+    conductivity: float
+    distance: float
+    height: float
+
+
+@dataclass(frozen=True)
 class Model:
     """Tag 0 addresses an absolute segment. All deck segment numbers start at 1."""
 
@@ -36,6 +55,9 @@ class Model:
     symmetry: int = 0
     cell_patches: int = 0
     cell_segments: int = 0
+    ge: int | None = None  # explicit plane interpolation at GE, independent of GN
+
+    screen: RadialScreen | None = None
 
     @property
     def cell_n(self) -> int:

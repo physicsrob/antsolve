@@ -67,7 +67,10 @@ def solve(plan, g, basis, factors):
     starred port in NETWK samples the first endpoint of the fed segment.
     """
     rhs, correction = excitation(plan, g)
-    coeff = torch.linalg.lu_solve(*factors, rhs[:, None])[:, 0]
+    if isinstance(factors, tuple):
+        coeff = torch.linalg.lu_solve(*factors, rhs[:, None])[:, 0]
+    else:
+        coeff = factors.solve(rhs)
     abc = tuple(x + y for x, y in zip(plan.currents(g, basis, coeff), correction, strict=True))
     a, b, c = abc
     feed = plan.feeds

@@ -1,10 +1,12 @@
 """Render the segment topology used by the solver, without reconnecting wires."""
 
+from itertools import pairwise
 from math import asin, atan2, sqrt
 
 from .kernels import links
 from .kernels.profile import NEC2
 from .surfaces import patch_data, patch_records, patch_total
+from .topology import vertices
 
 
 def endpoints(model):
@@ -35,14 +37,7 @@ def endpoints(model):
 def segment_data(model):
     """DATAGN wire, centre in metres, unit direction and length in metres."""
     for wire in model.wires:
-        step = tuple((b - a) / wire.n for a, b in zip(wire.a, wire.b, strict=True))
-        start = wire.a
-        for j in range(wire.n):
-            stop = (
-                wire.b
-                if j + 1 == wire.n
-                else tuple(x + d for x, d in zip(start, step, strict=True))
-            )
+        for start, stop in pairwise(vertices(wire)):
             dx, dy, dz = (b - a for a, b in zip(start, stop, strict=True))
             center = tuple((a + b) * 0.5 for a, b in zip(start, stop, strict=True))
             squared = dx * dx + dy * dy + dz * dz
@@ -53,7 +48,6 @@ def segment_data(model):
             length = (squared / length + length) * 0.5
             direction = (dx / length, dy / length, max(-1.0, min(dz / length, 1.0)))
             yield wire, center, direction, length
-            start = stop
 
 
 def segment_rows(model, ends=None):
@@ -71,7 +65,7 @@ def segment_rows(model, ends=None):
         yield (*center, length, alpha, beta, wire.radius, ends[k, -1], k + 1, ends[k, 1], wire.tag)
 
 
-def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count=0):
+def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count=0, extension=()):
     """Print wires as submitted, then physical midpoints after any scaling."""
     yield "\n\n\n\n" + " " * 33 + "- - - STRUCTURE SPECIFICATION - - -\n"
     yield " " * 37 + "COORDINATES MUST BE INPUT IN"
@@ -107,8 +101,9 @@ def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count
         yield row
     if k != len(declared):
         raise AssertionError("inconsistent expanded geometry")
-    if ground_flag == 1:
+    if ground_flag:
         yield "\n   GROUND PLANE SPECIFIED."
+    if ground_flag == 1:
         yield "\n   WHERE WIRE ENDS TOUCH GROUND, CURRENT WILL BE INTERPOLATED TO IMAGE IN GROUND PLANE.\n"
     yield f"\n   TOTAL SEGMENTS USED={n:5d}     NO. SEG. IN A SYMMETRIC CELL={model.cell_n:5d}     SYMMETRY FLAG={model.symmetry:3d}"
     if model.patches:
@@ -121,6 +116,7 @@ def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count
             yield f" STRUCTURE HAS{order.bit_length()-1:2d} PLANES OF SYMMETRY\n"
     if not n:
         yield from patch_data(model.patches)
+        yield from extension
         yield "\n\n\n\n\n"
         return
     yield "\n\n         - MULTIPLE WIRE JUNCTIONS -"
@@ -145,4 +141,5 @@ def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count
             raise ValueError("segmentation row overflow")
         yield row
     yield from patch_data(model.patches)
+    yield from extension
     yield "\n\n\n\n\n"

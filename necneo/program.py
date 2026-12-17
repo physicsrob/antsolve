@@ -5,18 +5,23 @@ the decoded fields. Resolve every job before assembling the first matrix.
 A later observation can refer to a previous solution without another solve.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import IntEnum
 import math
 import re
+from typing import TYPE_CHECKING
 
 from .coupling import Segment
 from .kernels.incident import PlaneWave
 from .kernels.profile import NEC2
 from .surfaces import build_surfaces
 from .transforms import transform_wires
+from .topology import connect_wires
 from .model import Model, Wire
 from .networks import Network
+
+if TYPE_CHECKING:
+    from .ngf import SavedGreen
 
 
 class DeckError(ValueError):
@@ -85,6 +90,16 @@ class Grid:
 
 
 @dataclass(frozen=True)
+class GreenSource:
+    """A WG producer identified by its source line, or an imported file."""
+
+    model: Model
+    line: int
+    comments: tuple[str, ...]
+    external: "SavedGreen | None" = field(default=None, repr=False, compare=False)
+
+
+@dataclass(frozen=True)
 class Execution:
     job: int
     ordinal: int
@@ -107,6 +122,11 @@ class Execution:
     impedance_reference: float | None = None
     receiving_segment: int | None = None
     group_size: int = 1
+    green: GreenSource | None = None
+
+    @property
+    def writes_green(self):
+        return self.trigger.code == "WG"
 
     @property
     def tags(self):
@@ -133,8 +153,8 @@ class Program:
     completed_triggers: tuple
 
 
-GEOMETRY = frozenset(("GW", "GE", "GS", "SM", "SP", "SC", "GX", "GM", "GR"))
-SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL CP PT PQ XQ NE NH RP NX EN".split())
+GEOMETRY = frozenset(("GF", "GW", "GE", "GS", "SM", "SP", "SC", "GX", "GM", "GR"))
+SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL CP PT PQ PL XQ NE NH RP WG NX EN".split())
 CONTROL = SUPPORTED - GEOMETRY - {"CM", "CE"}
 DIALECTS = ("free", "fixed-bz")
 INT = re.compile(r"[+-]?[0-9]+\.?")
@@ -209,7 +229,7 @@ def _card(number, raw, dialect):
         raise Unsupported(c, f"content beyond column {width}")
     if any(not 32 <= ord(ch) <= 126 for ch in raw):
         raise DeckError(c, "expected printable ASCII")
-    if key not in SUPPORTED:
+    if key not in SUPPORTED or (key == "PL" and dialect != "free"):
         raise Unsupported(c, "card outside the interpreter")
     if dialect != "free" and raw[:2] != key:
         raise DeckError(c, "fixed card label must be uppercase")
@@ -225,6 +245,8 @@ def _card(number, raw, dialect):
         raise DeckError(c, str(e)) from e
     if any(abs(i) > 2147483647 for i in ints) or not all(map(math.isfinite, reals)):
         raise DeckError(c, "out-of-range value")
+    if key == "GE" and ints[1] and dialect != "free":
+        raise Unsupported(c, "geometry plot requires the free dialect")
     return Card(number, key, raw, ints, reals)
 
 
@@ -248,6 +270,18 @@ def _print_rows(c, tags):
     last = last or first
     _require(c, 1 <= first <= last <= len(eligible), "bad print range", DeckError)
     return eligible[first - 1 : last]
+
+
+def _plot_request(c):
+    """Validate the NEC2DX unit-8 selectors, including its empty-file cases."""
+    mode, i, j, k = c.ints
+    valid = (
+        (mode in (0, 4, 5) and i == j == k == 0)
+        or (mode == 1 and 0 <= i <= 2 and 0 <= j <= 4 and k == 0)
+        or (mode == 2 and i in (1, 2) and 1 <= j <= 5 and 0 <= k <= 3)
+        or (mode == 3 and 1 <= i <= 3 and 0 <= j <= 3 and 0 <= k <= 4)
+    )
+    _require(c, valid and not any(c.reals), "unsupported PL request")
 
 
 def _frequencies(c):
@@ -354,50 +388,6 @@ def _grid(c, grounded=False):
     return grid
 
 
-def _check_joins(card, wires, grounded):
-    """Refuse connectivity that the exact outer-endpoint kernel cannot express.
-
-    NEC2DX CONECT considers *segment* endpoints, testing the L1 distance
-    against the length of the querying segment times 0.001. Check both
-    directions. Even an asymmetric possible join makes the graph uncertain.
-    Never snap coordinates or invent a wire subdivision in this guard.
-    """
-    if len(wires) < 2:
-        return
-    nodes = []
-    for number, wire in enumerate(wires, 1):
-        tolerance = 1e-3 * math.dist(wire.a, wire.b) / wire.n
-        _require(card, math.isfinite(tolerance) and tolerance > 0, "degenerate wire after scaling")
-        nodes.append((wire.a, tolerance, number, 0, True))
-        nodes.append((wire.b, tolerance, number, wire.n, True))
-        for index in range(1, wire.n):
-            point = tuple(
-                a + (b - a) * (index / wire.n) for a, b in zip(wire.a, wire.b, strict=True)
-            )
-            nodes.append((point, tolerance, number, index, False))
-
-    # Only compare pairs inside a slab of the longest coordinate axis.
-    def extent(axis):
-        values = [node[0][axis] for node in nodes]
-        return max(values) - min(values)
-
-    axis = max(range(3), key=extent)
-    nodes.sort(key=lambda node: node[0][axis])
-    bound = max(node[1] for node in nodes)
-    for i, (p, t, w, ep, outer) in enumerate(nodes):
-        for j in range(i + 1, len(nodes)):
-            q, u, v, eq, other = nodes[j]
-            if q[axis] - p[axis] > bound:
-                break
-            if w == v or sum(abs(a - b) for a, b in zip(p, q, strict=True)) > max(t, u):
-                continue
-            if p == q and outer and other and not (grounded and p[2] == 0):
-                continue
-            raise Unsupported(
-                card, f"unverified segment connection at wire {w} node {ep} and wire {v} node {eq}"
-            )
-
-
 class _Stage(IntEnum):
     """NEC2DX MAIN's IGO restart points for the voltage-driven subset."""
 
@@ -409,9 +399,12 @@ class _Stage(IntEnum):
 
 
 class _Job:
-    def __init__(self, job, dialect="free"):
+    def __init__(self, job, dialect="free", available=None):
         self.job = job
         self.dialect = dialect
+        self.available = available
+        self.green = None
+        self.comments = []
         self.saved_wires = 0
         self.wire_symmetry = self.cell_segments = 0
         self.has_surfaces = False
@@ -445,11 +438,25 @@ class _Job:
         key, i, f = c.code, c.ints, c.reals
         if self.phase == "comments":
             _require(c, key in ("CM", "CE"), "expected CM or CE", DeckError)
+            self.comments[4:] = []
+            self.comments.append(c.raw[2:80 if self.dialect == "fixed-bz" else 78].rstrip())
             if key == "CE":
                 self.phase = "geometry"
             return
         if self.phase == "geometry":
             _require(c, key in GEOMETRY, "expected geometry and GE", DeckError)
+            if key == "GF":
+                _require(c, not self.geometry, "GF must be the first geometry card", DeckError)
+                _require(c, i[0] in (0, 1) and not any(i[1:] + f), "unsupported GF fields")
+                _require(c, self.available, "GF needs a preceding WG or a supplied file", DeckError)
+                self.green = self.available
+                saved = self.green.model
+                self.wires.extend(saved.wires)
+                self.saved_wires = len(saved.wires)
+                self.freqs = (saved.f,)
+                self.ground, self.soil = saved.ground, saved.soil
+                self.geometry.append(c)
+                return
             if key != "GE":
                 self.geometry.append(c)
             if key in ("GX", "GM", "GR"):
@@ -488,7 +495,7 @@ class _Job:
                     for w in self.wires[self.saved_wires :]
                 ]
                 return
-            _require(c, i[0] in (0, 1) and not i[1] and not any(f), "unsupported GE")
+            _require(c, i[0] in (-1, 0, 1) and i[1] in (0, 1, 2) and not any(f), "unsupported GE")
             self.ge = i[0]
             _require(
                 c,
@@ -496,12 +503,21 @@ class _Job:
                 "segment count exceeds implementation limits",
             )
             _require(c, self.geometry, "empty geometry", DeckError)
-            _check_joins(c, self.wires, self.ge)
+            self.wires = connect_wires(c, self.wires, self.ge)
+            if self.ge and self.wire_symmetry == 2:
+                self.cell_segments *= 2
+                if self.cell_segments == sum(w.n for w in self.wires):
+                    self.wire_symmetry = self.cell_segments = 0
             if self.saved_wires or (self.ge and abs(self.wire_symmetry) > 2):
                 self.wire_symmetry = self.cell_segments = 0
             self.surface = build_surfaces(
                 self.geometry, self.wires, wire_symmetry=self.wire_symmetry
             )
+            if self.green:
+                saved = self.green.model
+                _require(c, not saved.patches, "saved patch geometry cannot yet be extended")
+                self.wire_symmetry = self.cell_segments = 0
+                self.surface = replace(self.surface, symmetry=0, cell_patches=len(self.surface.patches))
             _require(c, not (self.ge and self.surface.symmetry), "grounded patch symmetry")
             _require(c, self.wires or self.surface.patches, "empty geometry", DeckError)
             self.tags = tuple(w.tag for w in self.wires for _ in range(w.n))
@@ -509,12 +525,22 @@ class _Job:
             self.phase = "control"
             return
         _require(c, key in CONTROL, "expected a control card", DeckError)
+        if self.green and key in ("FR", "GN", "WG"):
+            raise DeckError(c, f"{key} is not permitted after GF")
+        if key == "WG":
+            yield self._save(c)
+            return
         if key in ("NX", "EN"):
             _require(c, not any(i + f), "non-empty terminator")
             # Pending observations can be discarded at termination. The
             # control card still appears in the transcript.
             _require(c, self.ordinal, "no calculation requested", DeckError)
             self.phase = "closed"
+            return
+        if key == "PL":
+            # Like PT, this changes output only. The original declaration
+            # group remains open until a controller that changes IFLOW.
+            _plot_request(c)
             return
         if key in ("PQ", "PT"):
             if key == "PQ":
@@ -637,7 +663,10 @@ class _Job:
                 _require(c, not f[2], "unused LD 4 parameter")
             if kind == 5:
                 _require(c, f[0] > 0 and not any(f[1:]), "unsupported conductivity")
-            count = len(_selection(self.tags, tag))
+            start = self.green.model.n if self.green else 0
+            count = len(_selection(self.tags[start:] if tag else self.tags, tag))
+            if not tag and first:
+                _require(c, first > start, "cannot change a load on a saved segment", DeckError)
             last = last or first
             _require(
                 c,
@@ -661,27 +690,45 @@ class _Job:
 
     def _check_ground(self, c):
         # GE concerns connections. GN independently requests a ground model.
-        # Isolated endpoints clear of the plane do not need a GE 1 join.
-        if self.ge or self.ground != -1:
-            for w in self.wires:
-                tolerance = 0.001 * math.dist(w.a, w.b) / w.n
-                for z in (w.a[2], w.b[2]):
-                    _require(c, z >= 0, "wire below ground", DeckError)
-                    _require(
-                        c,
-                        z > tolerance or (z == 0 and self.ground == self.ge == 1),
-                        "unverified ground contact",
-                    )
-                _require(c, max(w.a[2], w.b[2]) > tolerance, "wire in ground plane", DeckError)
-                if self.ge == 1 and w.n > 1:
-                    # CONECT tests both ends of every segment. On a straight
-                    # uniform wire the lowest interior node is next to the low end.
-                    low, high = sorted((w.a[2], w.b[2]))
-                    _require(
-                        c,
-                        low + (high - low) / w.n > tolerance,
-                        "interior segment endpoint within ground tolerance",
-                    )
+        if self.ground == -1 and self.ge != 1:
+            return
+        for w in self.wires:
+            z = min(w.a[2], w.b[2])
+            _require(c, z >= 0, "wire below ground", DeckError)
+            _require(c, z > 0 or self.ground == 1, "unverified ground contact")
+            _require(c, max(w.a[2], w.b[2]) > 0, "wire in ground plane", DeckError)
+
+    def _model(self, freq, sources):
+        if self.ground in (0, 2) and self.soil[1] < 0:
+            # MAIN converts an imaginary permittivity once at matrix setup.
+            self.soil = (self.soil[0], -self.soil[1] / (NEC2.soil_loss * NEC2.wavelength(freq)))
+        self.finite_ground_setup |= self.ground in (0, 2)
+        return Model(
+            tuple(self.wires), sources, freq, self.ground, self.active_loads, self.ek, self.soil,
+            self.surface.patches, self.surface.connections,
+            self.wire_symmetry or self.surface.symmetry, self.surface.cell_patches, self.cell_segments, ge=self.ge,
+        )
+
+    def _save(self, c):
+        """WG prepares the structure without requiring a right-hand side."""
+        _require(c, not any(c.ints + c.reals), "unsupported WG fields")
+        _require(c, len(self.freqs) == 1, "WG requires one frequency")
+        self._check_ground(c)
+        _require(c, not (self.surface.connections and self.ek), "EK at a patch contact")
+        setup = self.stage <= _Stage.MATRIX
+        if setup:
+            self.active_loads = tuple(self.loads)
+        model = self._model(self.freqs[0], ())
+        self.available = GreenSource(model, c.line, tuple(self.comments))
+        self.ordinal += 1
+        event = Execution(
+            self.job, self.ordinal, c, 1, model, self.kh, self.stage == _Stage.FREQUENCY,
+            setup, False, (), (), (), (), green=self.available,
+        )
+        self.group = "WG"
+        if setup:
+            self.stage = _Stage.SOURCES
+        return event
 
     def _commit(self, c):
         # IFLOW selects card grouping independently of the restart stage.
@@ -826,28 +873,7 @@ class _Job:
                     self.active_loads = tuple(self.loads)
                 self.active_networks = tuple(self.networks)
                 self.active_source_kind = self.source_kind
-                self.finite_ground_setup |= self.ground in (0, 2)
-                if self.ground in (0, 2) and self.soil[1] < 0:
-                    # MAIN converts a negative imaginary permittivity once at
-                    # the first matrix setup and retains the conductivity.
-                    self.soil = (
-                        self.soil[0],
-                        -self.soil[1] / (NEC2.soil_loss * NEC2.wavelength(freq)),
-                    )
-                self.solved = Model(
-                    tuple(self.wires),
-                    tuple(self.drives),
-                    freq,
-                    self.ground,
-                    self.active_loads,
-                    self.ek,
-                    self.soil,
-                    self.surface.patches,
-                    self.surface.connections,
-                    self.wire_symmetry or self.surface.symmetry,
-                    self.surface.cell_patches,
-                    self.cell_segments,
-                )
+                self.solved = self._model(freq, tuple(self.drives))
             if not solve and not requests:
                 continue
             # One solve per incidence. A changed wave changes only the
@@ -878,6 +904,7 @@ class _Job:
                     impedance_reference=self.impedance_reference if sweep else None,
                     receiving_segment=self.receiving_segment,
                     group_size=len(waves) * len(self.freqs),
+                    green=self.green,
                 )
         # A completed sweep leaves the last solution active for later fields.
         if not sweep or self.impedance_reference is not None:
@@ -885,14 +912,20 @@ class _Job:
         self.freqs = self.freqs[-1:]
 
 
-def parse_program(data: bytes | str, *, dialect: str = "free") -> Program:
+def parse_program(data: bytes | str, *, dialect: str = "free", green: "SavedGreen | None" = None) -> Program:
     """Return a complete sequence or raise with source location before solving."""
     if dialect not in DIALECTS:
         raise ValueError("Choose 'free' or 'fixed-bz' explicitly")
     if not isinstance(data, (bytes, str)):
         raise TypeError("deck must be bytes or str")
     source = data.encode("utf-8") if isinstance(data, str) else data
-    job = _Job(1, dialect)
+    available = None
+    if green is not None:
+        from .ngf import SavedGreen
+        if not isinstance(green, SavedGreen) or green.dialect != dialect:
+            raise ValueError("expected a saved Green's function matching the input dialect")
+        available = GreenSource(green.model, 0, green.comments, green)
+    job = _Job(1, dialect, available)
     cards, events, near_replacements, completed_triggers = [], [], [], []
     if b"\r" in source.replace(b"\r\n", b""):
         raise DeckError(Card(1, "??", ""), "expected LF or CRLF records")
@@ -909,7 +942,7 @@ def parse_program(data: bytes | str, *, dialect: str = "free") -> Program:
             near_replacements.extend(job.near_replacements)
             completed_triggers.extend(job.completed_triggers)
         if c.code == "NX":
-            job = _Job(job.job + 1, dialect)
+            job = _Job(job.job + 1, dialect, job.available)
     if job.phase != "closed":
         raise DeckError(Card(len(cards) + 1, "EOF", ""), "missing EN")
     return Program(

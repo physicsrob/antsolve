@@ -34,12 +34,17 @@ class Algebra:
 def links(model):
     """Return for each basis its attached segments, sides and end orientations."""
     points = {}
+    ge = getattr(model, "ge", None)
+    grounded = model.ground == 1 if ge is None else ge == 1
     index = 0
     for w in model.wires:
         for j in range(w.n):
             for side in (-1, 1):
                 m = j + (side == 1)
                 key = w.a if m == 0 else w.b if m == w.n else (index - j, m)
+                if grounded and len(key) == 3 and key[2] == 0:
+                    # GE 1 supersedes connections between wires on the plane.
+                    key = (index, side, 0)
                 points.setdefault(key, []).append((index, side))
             index += 1
     columns = [[] for _ in range(index)]
@@ -48,7 +53,7 @@ def links(model):
             for j, u in node:
                 if i != j:
                     columns[i].append((j, s, u))
-            if len(node) == 1 and model.ground == 1 and len(key) == 3 and key[2] == 0:
+            if len(node) == 1 and grounded and len(key) == 3 and key[2] == 0:
                 # Reflected extension. Mirror current is evaluated at this end.
                 columns[i].append((i, s, -s))
     for segment, side, _ in getattr(model, "patch_connections", ()):
@@ -96,8 +101,6 @@ class Plan:
             self.sommerfeld = Sommerfeld(model, profile, device, ground_table)
         elif ground_table is not None:
             raise ValueError("a ground table requires GN 2")
-        if model.ek and len({w.radius for w in model.wires}) != 1:
-            raise ValueError("extended kernel requires equal wire radii")
         self.m = model
         self.profile = profile
         self.kh = kh
@@ -136,6 +139,7 @@ class Plan:
             direction = self.ends - self.starts
             direction = direction / torch.sqrt(dot(direction, direction))[:, None]
             u = direction[self.wid]
+            r = self.radius[self.wid]
             for sign in (-1, 1):
                 # CMWW and NEFLD use ordinary terms at bends and multiple
                 # junctions. A grounded segment points back to itself. Its
@@ -146,7 +150,9 @@ class Plan:
                     attached = edge == sign
                     count = count + attached
                     tilted_image = (j == self.idx) & (u[:, 0] ** 2 + u[:, 1] ** 2 > 1e-8)
-                    ordinary |= attached & ((abs(dot(u, u[j])) < 0.999999) | tilted_image)
+                    ordinary |= attached & (
+                        (abs(dot(u, u[j])) < 0.999999) | tilted_image | (abs(r[j] / r - 1) > 1e-6)
+                    )
                 self.ek_ends[sign] = (~ordinary) & (count < 2)
 
     def _selection(self, tag):
@@ -239,12 +245,12 @@ class Plan:
         """Project EFLD from each source onto the requested test directions."""
         return self._interactions(g, rows, order, image)[0]
 
-    def _interactions(self, g, rows, order, image, direct=None):
+    def _interactions(self, g, rows, order, image, direct=None, *, sources=slice(None)):
         """GN 2 also needs the unprojected constant-current field for ROM2."""
         if order != "legacy":
             raise ValueError("only legacy quadrature is supported")
-        src = g.center
-        v = g.direction
+        src = g.center[..., sources, :]
+        v = g.direction[..., sources, :]
         if image:
             flip = self.alg.arr([1, 1, -1])
             src = src * flip
@@ -260,8 +266,8 @@ class Plan:
             obs = tm[..., None] * obs + ((te - tm) * dot(obs, unit))[..., None] * unit
         axial = dot(obs, v[..., None, :, :])
         radial = dot(obs, perp) / rho
-        h = g.length[..., None, :] / 2
-        diag = (self.idx[rows, None] == self.idx[None, :]) & (not image)
+        h = g.length[..., None, sources] / 2
+        diag = (self.idx[rows, None] == self.idx[None, sources]) & (not image)
         responses = electric(
             z,
             rho,
@@ -269,8 +275,10 @@ class Plan:
             diag,
             self.kh,
             self.profile,
-            radius=g.radius[..., None, :],
-            ek_ends=self.ek_ends,
+            radius=g.radius[..., None, sources],
+            ek_ends=(
+                None if self.ek_ends is None else {k: v[sources] for k, v in self.ek_ends.items()}
+            ),
         )
         sign = -1 if image else 1
         tested = tuple(sign * (axial * ez + radial * er) for ez, er in responses)
@@ -281,29 +289,42 @@ class Plan:
         if not image:
             return tested, constant
         if direct is None:
-            _, direct = self._interactions(g, rows, order, False)
+            _, direct = self._interactions(g, rows, order, False, sources=sources)
         ground = self.sommerfeld
         ground.check_wavelength(g.wavelength)
         correction = ground.correction(
             displacement,
             v[..., None, :, :],
             g.radius[..., rows, None],
-            g.length[..., None, :],
+            g.length[..., None, sources],
             direct - ground.frati * constant,
         )
         projected = dot(correction, obs[..., None, :]).unbind(-1)
         return tuple(ground.frati * t + c for t, c in zip(tested, projected)), None
 
-    def block(self, g, basis, rows, order, loads=None):
-        (a, b, c), direct = self._interactions(g, rows, order, False)
+    def block(self, g, basis, rows, order, loads=None, *, columns=None):
+        """Test a set of rows against all or selected expansion columns.
+
+        A basis column also radiates from its neighbours. Restrict EFLD to
+        the union of those supports when filling a saved-system extension.
+        """
+        sources = slice(None)
+        if columns is not None:
+            support = torch.stack([term[0][columns] for term in basis])
+            sources, mapping = torch.unique(support, return_inverse=True)
+            basis = [
+                (j, a[..., columns], b[..., columns], c[..., columns])
+                for j, (_, a, b, c) in zip(mapping, basis, strict=True)
+            ]
+        (a, b, c), direct = self._interactions(g, rows, order, False, sources=sources)
         if self.ground in (0, 1, 2):
-            (m, n, o), _ = self._interactions(g, rows, order, True, direct)
+            (m, n, o), _ = self._interactions(g, rows, order, True, direct, sources=sources)
             a, b, c = a + m, b + n, c + o
         if loads is not None:
             delta = (
                 loads[..., rows, None]
                 / g.length[..., rows, None]
-                * (self.idx[rows, None] == self.idx[None, :])
+                * (self.idx[rows, None] == self.idx[None, sources])
             )
             a, c = a - delta, c - delta
         result = 0
@@ -316,7 +337,7 @@ class Plan:
             )
         return result
 
-    def model_loads(self, g):
+    def model_loads(self, g, *, start=0, repeat=True):
         """Sum LD 0–5 cards, returning per-segment loads in ohms.
 
         Host geometry is also accepted for diagnostics on overlapping cards.
@@ -327,6 +348,10 @@ class Plan:
         out = torch.zeros_like(length, dtype=torch.complex128)
         for kind, tag, lo, hi, r, inductance, capacitance in self.m.loads:
             indices = self._selection(tag)
+            if start and (tag or not lo):
+                # With GF, LOAD selects only added segments. Absolute ranges
+                # keep their original numbers and may not target a saved row.
+                indices = indices[indices >= start]
             selected = indices[(lo or 1) - 1 : hi or lo or len(indices)]
             if not len(selected):
                 raise ValueError("load outside geometry")
@@ -334,6 +359,12 @@ class Plan:
             mask = np.zeros(self.n)
             mask[selected] = 1
             out = out + self.alg.arr(mask) * z
+        if repeat and not start and 0 < self.m.cell_n < self.n:
+            # LOAD fills ZARRAY first, then copies the first cell into every
+            # image. Overlap diagnostics precede this step.
+            cell = self.m.cell_n
+            out = out[..., :cell]
+            out = torch.cat([out] * (self.n // cell), dim=-1)
         return out if torch.is_tensor(g.length) else out.cpu().numpy()
 
     def assemble(self, g, basis, order="legacy", tile=64, loads=None):

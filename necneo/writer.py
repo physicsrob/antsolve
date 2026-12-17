@@ -8,7 +8,8 @@ from .coupling import records as coupling_records
 from .geometry import geometry_records
 from .kernels import NEC2
 from .networks import asymmetry_records
-from .pattern import phase_deg
+from .ngf import listing as ngf
+from .pattern import field_columns, phase_deg
 from .program import CONTROL, GEOMETRY
 from .surfaces import patch_currents
 
@@ -76,10 +77,14 @@ def _load_row(load, layout):
     return row
 
 
-def _blocks(layout, model):
+def _blocks(layout, event):
     """Reproduce the 1981 FBLOCK partition in the report. The solve stays in memory."""
+    if event.green and not event.writes_green:
+        return None
+    model = event.model
     n, total = model.cell_unknowns, model.unknowns
-    if layout != "nec1981" or n * total <= 4000 or model.n + len(model.patches) > 300:
+    available = 2000 if event.writes_green and event.ordinal == 1 else 4000
+    if layout != "nec1981" or n * total <= available or model.n + len(model.patches) > 300:
         return None
     width = 4000 // ((2 if n == total else 1) * total)
     return _partition(n, width)
@@ -90,11 +95,13 @@ def _partition(n, width):
     return count, width, n - (count - 1) * width
 
 
-def _matrix(result, layout):
+def _matrix(result, layout, saved):
     model = result.execution.model
-    sol = result.solution
+    sol = result if result.execution.writes_green else result.solution
     yield "\n\n\n" + " " * 31 + "- - - STRUCTURE IMPEDANCE LOADING - - -\n"
-    if not model.loads:
+    if not model.loads and saved is not None and saved.loading:
+        yield "\n" + " " * 35 + " LOADING ONLY IN N.G.F. SECTION"
+    elif not model.loads:
         yield " " * 35 + "THIS STRUCTURE IS NOT LOADED"
     else:
         yield "\n       LOCATION          RESISTANCE   INDUCTANCE  CAPACITANCE       IMPEDANCE (OHMS)     CONDUCTIVITY    TYPE"
@@ -118,7 +125,8 @@ def _matrix(result, layout):
         yield " " * 40 + f"RELATIVE DIELECTRIC CONST.={eps:7.3f}"
         yield " " * 40 + f"CONDUCTIVITY={sigma:10.3E} MHOS/METER"
         yield " " * 40 + f"COMPLEX DIELECTRIC CONSTANT={eps:12.5E}{imag:12.5E}"
-    if _blocks(layout, model) and model.cell_unknowns**2 > 4000:
+    if _blocks(layout, result.execution) and (model.cell_unknowns**2 > 4000 or
+                                             (result.execution.writes_green and result.file.case in (3,5))):
         yield f" CP TIME TAKEN FOR FACTORIZATION = {sol.factor_seconds:12.5E}"
     yield "\n\n\n" + " " * 32 + "- - - MATRIX TIMING - - -\n"
     yield " " * 24 + f"FILL={sol.fill_seconds:9.3f} SEC.,  FACTOR={sol.factor_seconds:9.3f} SEC."
@@ -222,11 +230,11 @@ def _solution(result):
 
 def _pattern(obs, wavelength):
     distance = obs.grid.distance
+    mag, phase, offset = field_columns(obs.values, wavelength, distance)
     yield "\n\n\n" + " " * 48 + "- - - RADIATION PATTERNS - - -" + (
         "" if distance >= 1e-20 else "\n"
     )
     if distance >= 1e-20:
-        offset = -360 * ((distance / wavelength) % 1)
         yield " " * 54 + f"RANGE={distance:13.6E} METERS"
         yield " " * 54 + f"EXP(-JKR)/R={1/distance:12.5E} AT PHASE{offset:7.2f} DEGREES\n\n"
     label = "- DIRECTIVE" if obs.grid.directive else "    - POWER"
@@ -237,10 +245,6 @@ def _pattern(obs, wavelength):
     gains = obs.pattern
     first, second, total = gains.first_db, gains.second_db, gains.total_db
     axial, tilt, sense = gains.axial_ratio, gains.tilt_deg, gains.sense
-    mag, phase = abs(obs.values), phase_deg(obs.values)
-    if distance >= 1e-20:
-        mag /= distance
-        phase += offset
     for i, (theta, phi) in enumerate(obs.points):
         row = (
             f" {theta:7.2f}{phi:9.2f}   {first[i]:8.2f}{second[i]:8.2f}{total[i]:8.2f}"
@@ -372,9 +376,10 @@ def _receiving(data):
         yield row
 
 
-def _sections(result, layout):
-    event, sol = result.execution, result.solution
-    if event.ordinal == 1 and (blocks := _blocks(layout, event.model)):
+def _sections(result, layout, saved):
+    event = result.execution
+    sol = result if event.writes_green else result.solution
+    if event.ordinal == 1 and (blocks := _blocks(layout, event)):
         count, width, last = blocks
         yield f"\n\n MATRIX FILE STORAGE -  NO. BLOCKS={count:5d} COLUMNS PER BLOCK={width:5d} COLUMNS IN LAST BLOCK={last:5d}"
         rows = event.model.cell_unknowns
@@ -392,7 +397,10 @@ def _sections(result, layout):
         if event.model.ek:
             yield "\n" + " " * 20 + "THE EXTENDED THIN WIRE KERNEL WILL BE USED"
     if event.matrix_setup:
-        yield from _matrix(result, layout)
+        yield from _matrix(result, layout, saved)
+    if event.writes_green:
+        yield from ngf.storage(result.file)
+        return
     if event.receiving_segment:
         if result.receiving:
             yield from _receiving(result.receiving)
@@ -419,19 +427,23 @@ def records(program, results, layout, elapsed=0.0):
     # The later ports use 19 A4 words. Preserve trailing columns and spaces.
     comment_width = 78 if layout == "nec1981" else 76
     started = process_time()
+    results = tuple(results)
     groups = groupby(results, lambda result: result.execution.trigger.line)
     line, group = next(groups, (None, None))
     first = True
-    jobs = {e.job: e.model for e in reversed(program.executions)}
+    jobs = {r.execution.job: r for r in reversed(results)}
+    files = {r.execution.trigger.line:r.file for r in results if r.execution.writes_green}
     job = 0
     for c in program.cards:
         if first:
             job += 1
             geometry = []
+            initial = jobs[job].execution
+            saved = None
             border = " " * 33 + "*" * (45 if layout == "nec2d" else 36)
             yield "1\n\n\n\n" + border
             banner = (
-                "NEC-Neo, 1981 storage layout emulated" if _blocks(layout, jobs[job]) else "NEC-Neo"
+                "NEC-Neo, 1981 storage layout emulated" if _blocks(layout, initial) else "NEC-Neo"
             )
             yield "\n" + " " * 36 + f"NUMERICAL ELECTROMAGNETICS CODE ({banner})"
             yield "\n" + border
@@ -441,8 +453,13 @@ def records(program, results, layout, elapsed=0.0):
             yield " " * 25 + c.raw[2 : 2 + comment_width].ljust(comment_width)
         if c.code in GEOMETRY and c.code != "GE":
             geometry.append(c)
+        if c.code == "GF":
+            saved = initial.green.external or files[initial.green.line]
+            yield from ngf.header(saved, layout, c.ints[0])
         if c.code == "GE":
-            yield from geometry_records(jobs[job], geometry, c.ints[0], layout)
+            yield from geometry_records(initial.model, geometry, c.ints[0], layout,
+               saved_count=saved.model.n if saved else 0,
+               extension=ngf.extension(saved,jobs[job].added_unknowns,layout) if saved else ())
         if c.code in CONTROL:
             count += 1
             yield _echo(count, c)
@@ -451,7 +468,7 @@ def records(program, results, layout, elapsed=0.0):
             yield "          LAST CARD READ IS USED"
         if c.line == line:
             for result in group:
-                yield from _sections(result, layout)
+                yield from _sections(result, layout, saved)
             line, group = next(groups, (None, None))
         if c.line in program.completed_triggers:
             yield "\n" * 5
