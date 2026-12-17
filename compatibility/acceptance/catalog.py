@@ -19,6 +19,7 @@ from .reserve_cards import calculation
 
 INDEX_SHA256 = "b95164375a5f6069d5e51bfc5ccc74425de2ba50e6855e5044a313da92586487"
 PLAN_SHA256 = "6ff9c9fbf8eb8d6190993161fcd507e97597cdb899298c6ae5bc3909ae4f732e"
+COMBINED_SHA256 = "dbea0ca55910ae83dfb5296d30a29d3917c36ca77ac23de21e46ff6246e53ea6"
 
 
 def _index(path):
@@ -186,23 +187,43 @@ def combine(primary: reserve.Plan, extra: reserve.Plan) -> reserve.Plan:
         occupied = {item[field] for item in primary.audit}
         if any(item[field] in occupied for item in extra.audit):
             raise ValueError(f"overlapping {field} in qualification plans")
-    return reserve.Plan(
+    # Every eligible primary model has a free serialization under this
+    # lock. Decode only in memory, without printing the held-back inputs.
+    occupied = {
+        _wire_shape(corpus.records(data))
+        for (_, profile), data in primary.decks.items()
+        if profile == "free"
+    } - {None}
+    if any(item["shape"] in occupied for item in extra.audit):
+        raise ValueError("overlapping scaled layout in qualification plans")
+    combined = reserve.Plan(
         primary.models + extra.models,
         primary.audit + extra.audit,
         primary.ground + extra.ground,
         primary.decks | extra.decks,
     )
+    if combined.digest() != COMBINED_SHA256:
+        raise ValueError("combined model selection changed")
+    return combined
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--sources", type=Path, required=True, help="Private object cache and sealed index"
+        "--sources",
+        type=Path,
+        default=Path(".build/phase3-sources"),
+        help="Private object cache and sealed index",
     )
     parser.add_argument(
         "--fetch-index",
         type=Path,
         help="Fetch pinned objects into a fresh cache from the disclosed index",
+    )
+    parser.add_argument(
+        "--primary-sources",
+        type=Path,
+        help="Include the approved primary reserve from this source directory",
     )
     parser.add_argument("--build-root", type=Path, default=Path(".build"))
     parser.add_argument("--output", type=Path)
@@ -213,6 +234,10 @@ def main():
     if args.fetch_index:
         fetch(args.fetch_index, args.sources)
     plan = prepare(args.sources)
+    expected = PLAN_SHA256
+    if args.primary_sources:
+        plan = combine(reserve.prepare(args.primary_sources), plan)
+        expected = COMBINED_SHA256
     summary = plan.summary()
     if args.output:
         summary["selection_sha256"] = reserve.stage(
@@ -220,7 +245,7 @@ def main():
             args.output,
             reserve.build_hashes(args.build_root),
             args.candidate_sha256,
-            expected=PLAN_SHA256,
+            expected=expected,
         )
     print(json.dumps(summary, sort_keys=True))
 
