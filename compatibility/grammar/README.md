@@ -37,6 +37,22 @@ Strings in the first column follow the four integer fields of `EX`. The fixed va
 - Lowercase `ex` and `gw` succeed in both free readers. The three fixed readers stop with exit zero. All three echo the lowercase `ex` and its numeric fields before reporting a bad label. Lowercase `ce` succeeds on both free and both restored readers. Sun-4 stops at the comment card.
 - The 15 early stops with status zero require checking more than the return code. In the four free-field errors, NEC2DX writes the position of the bad field to the listing and NEC2D writes it to stdout. Both write `STOP CARD ERROR` to stderr. Fixed numeric read failures exit 2 and report the floating read error on stderr. These distinctions are observable to batch callers.
 
+## Comment labels in the 1981 listing
+
+**The `fixed-bz` parser accepts some inputs that stop the [1981 reconstruction](../printed/README.md).** A [separate check](printed.tsv) replays the 30 NEC2DX I3 BZ inputs on both executables. The reconstruction completes 24. NEC2DX BZ completes 25 and reproduces all 30 archived observations. The sole difference in the recorded parsing outcomes is `lower_CE`. Replace just the first line of the successful `point` deck with `ce`. NEC2DX BZ drives segment 4 with 12 V. The reconstruction reports a comment label error and exits with status zero, before any geometry, feed, EN echo or runtime trailer. Both programs stop with status zero on lowercase geometry and excitation labels and status two on the three malformed numeric fields.
+
+Six further [controls](printed.py) cover the rest of the case combinations. For each label, the four spellings differ only in the first two bytes. The CM controls carry the same mixed-case title and an uppercase CE.
+
+| First label | 1981 reconstruction | NEC2DX BZ | Candidate parser with `fixed-bz` |
+| --- | --- | --- | --- |
+| `CE`, `CM` | 12 V | 12 V | 12 V |
+| `ce`, `cE`, `Ce` | Comment label error | 12 V | 12 V |
+| `cm`, `cM`, `Cm` | Comment label error | 12 V | 12 V |
+
+[MAIN MA72–81](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=25) prints the payload and compares the two input characters directly. The [restored NEC2DX source](../lineage/README.md) calls `UPCASE` at line 141 before comparing the labels. The [candidate parser](../program.py) follows that later convention. Selecting the `nec1981` output layout leaves this input discrepancy in place. Preserve the original card bytes and track comment case separately from numeric blank editing and output width.
+
+The 36 trials per program include deliberate errors. Across those trials the [parser tests](../../tests/test_grammar_printed.py) verify 25 matching successes, five common rejections and six extra candidate acceptances against the reconstruction. They compare the selected feed, applied voltage and echoed excitation fields without running a candidate solve. These 72 native runs, including the 30 repeated NEC2DX BZ controls, are separate from the original five-reader counts. In [printed.tsv](printed.tsv), `report` denotes the listing on stdout for the reconstruction or the output file for NEC2DX BZ.
+
 ## Offline checks and replay
 
 Use Python 3.10 or newer from the repository root. Run the [Fortran build](../fortran/README.md) and [fixed reader replay](../lineage/README.md) first to populate the two build directories. The unit tests use the saved table alone.
@@ -48,3 +64,11 @@ python3 -m compatibility.grammar.replay --build .build/reference \
 ```
 
 Choose a fresh output directory. The command reads only the generated fixtures. It verifies both parent manifests and all five binary hashes before running a process in a separate directory for each input with a five-second timeout. `--check` also requires the archived manifests and exact TSV bytes. For a different compiler omit that flag and inspect the results separately. `results.tsv` has one row per input and profile, with status, primary diagnostic and channel, stop message flag, EN and trailer flags, echo, tag, applied voltage and input and untimed listing hashes. A dash marks an absent observation. Raw files and the local executable digests stay in the output directory.
+
+For the historical check, first [build the reconstruction](../printed/README.md#rebuild-and-check). The [runner](printed.py) verifies the complete generated input set and both executable digests before launching the programs. Use a fresh output directory. The native replay requires only the Python standard library. The parser tests additionally use NumPy.
+
+```sh
+.venv/bin/python -m unittest tests.test_grammar_printed
+python3 -B -S -m compatibility.grammar.printed --printed .build/printed \
+    --control .build/lineage/build/nec2dx-bz/nec2dx-bz --output .build/printed-grammar --check
+```
