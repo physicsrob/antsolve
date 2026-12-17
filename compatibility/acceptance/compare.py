@@ -8,6 +8,7 @@ import numpy as np
 
 from .. import coupling_reports, ground_wave_reports, impedance_reports, normalized_reports, reports
 from ..surface_reports import formats_match as surface_formats_match, read_report
+from . import effects
 
 
 @dataclass(frozen=True)
@@ -30,10 +31,11 @@ class Comparison:
     different_fields: int | None = None
     changed_gain_floors: int | None = None
     worst: dict[str, Worst] = field(default_factory=dict)
+    effects: bool | None = None
 
     @property
     def passed(self):
-        return all((self.behavior, self.numerical, self.layout))
+        return all((self.behavior, self.numerical, self.layout)) and self.effects is not False
 
 
 # The reader checks widths and column boundaries. Check the spelling of data
@@ -74,7 +76,7 @@ def _formats_match(kind, line):
         return ground_wave_reports.formats_match(kind, line)
     if kind == "coupling":
         return coupling_reports.formats_match(kind, line)
-    if kind in ("patch", "patch_current"):
+    if kind in ("patch", "patch_current", "suppressed_patch"):
         return surface_formats_match(kind, line)
     if kind in _SCALARS:
         pattern, spec = _SCALARS[kind]
@@ -354,12 +356,18 @@ def _score_table(worst, table, a, b):
         raise ValueError(f"no criteria for {kind}")
 
 
-def compare(reference_text, candidate_text, *, reader=read_report):
+def compare(reference_text, candidate_text, *, reader=read_report, reference_files=None, candidate_files=None, deck=None):
     """Compare two complete listings, reference first. None denotes unverified."""
     try:
         ref = reader(reference_text)
     except ValueError as exc:
         return Comparison(None, None, None, f"reference reader: {exc}")
+    try:
+        needed = effects.required(ref, deck)
+        if needed - (reference_files or {}).keys():
+            return Comparison(None, None, None, "unverified file request " + ", ".join(sorted(needed)))
+    except ValueError as exc:
+        return Comparison(None, None, None, f"reference files: {exc}")
     # A literal match on an unsupported diagnostic is not numerical evidence.
     receiving_jobs = {t.job for t in ref.tables if t.kind == "receiving"}
     incident_jobs = {t.job for t in ref.tables if t.kind == "incident"} | receiving_jobs
@@ -370,8 +378,7 @@ def compare(reference_text, candidate_text, *, reader=read_report):
     for job, number, code, integers, _ in ref.controls:
         kind, _, _, option = integers
         if (
-            code in ("PL", "WG")
-            or (
+            (
                 code == "RP"
                 and not (
                     (kind == 0 and option in (0, 1, 10, 11, 1000, 1001, 1010, 1011))
@@ -402,10 +409,13 @@ def compare(reference_text, candidate_text, *, reader=read_report):
             return Comparison(
                 None, None, None, f"unverified reference request {code} {kind} (I4={option})"
             )
-    if any(
+    patch_jobs = {t.job for t in ref.tables if t.kind == "patch"}
+    covered = {t.job for t in ref.tables if t.kind == "patch_current"}
+    covered.update(j for j, _, code, *_ in ref.controls if code == "WG")
+    if sum(
         isinstance(line, str) and line.strip() == "- - - SURFACE PATCH DATA - - -"
         for line in ref.layout
-    ) and not {"patch", "patch_current"} <= {t.kind for t in ref.tables}:
+    ) > len(patch_jobs) or patch_jobs - covered:
         return Comparison(None, None, None, "surface data unverified")
     try:
         got = reader(candidate_text)
@@ -426,5 +436,13 @@ def compare(reference_text, candidate_text, *, reader=read_report):
             floors += int(np.count_nonzero((a[:, 2:5] == -999.99) != (b[:, 2:5] == -999.99)))
         _score_table(worst, table, a, b)
     failed = sorted(name for name, result in worst.items() if result.violations)
-    note = " | ".join(filter(None, (problem, ", ".join(failed))))
-    return Comparison(True, not failed, not problem, note, fields, changed, floors, worst)
+    file_problem = ""
+    try:
+        effects.check(
+            reference_files or {}, candidate_files or {},
+            reference_text=reference_text, candidate_text=candidate_text, deck=deck,
+        )
+    except ValueError as exc:
+        file_problem = f"external file: {exc}"
+    note = " | ".join(filter(None, (problem, ", ".join(failed), file_problem)))
+    return Comparison(not file_problem, not failed, not problem, note, fields, changed, floors, worst, not file_problem)

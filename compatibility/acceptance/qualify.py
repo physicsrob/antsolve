@@ -117,7 +117,7 @@ def _capture(folder, expected, profile):
         for path in effects.iterdir():
             if path.is_symlink() or not path.is_file():
                 raise ValueError("unexpected external output type")
-            files[path.name] = _digest(path.read_bytes())
+            files[path.name] = path.read_bytes()
     listing = (folder / "listing.out").read_bytes()
     border = b" " * 33 + b"*" * (36 if profile == "fixed" else 45)
     if listing.splitlines()[4:5] != [border]:
@@ -133,17 +133,19 @@ def _decision(directory, expected):
             raise ValueError("unexpected entry in paired capture")
         ref, reference_files = _capture(directory / "reference", expected, directory.name)
         got, candidate_files = _capture(directory / "candidate", expected, directory.name)
-        result = compare(ref.decode("ascii"), got.decode("ascii"))
-        effects = (
-            set(reference_files) == set(expected["effects"]) and reference_files == candidate_files
+        result = compare(
+            ref.decode("ascii"), got.decode("ascii"),
+            reference_files=reference_files, candidate_files=candidate_files,
+            deck=(directory / "reference" / "input.nec").read_bytes(),
         )
+        effects = set(reference_files) == set(expected["effects"]) and result.effects is True
         return dict(
             passed=result.passed and effects,
             behavior=result.behavior,
             numerical=result.numerical,
             layout=result.layout,
             effects=effects,
-            note=result.note if effects else "external file set or content differs",
+            note=result.note if effects or result.note else "external file set or content differs",
             reference_sha256=_digest(ref),
             candidate_sha256=_digest(got),
         )
