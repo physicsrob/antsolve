@@ -30,3 +30,9 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 ```
 
 The second command additionally requires the [reconstructed build](../compatibility/printed/README.md) and invokes it only on the two generated Yagi decks.
+
+## Fixed-topology input checks
+
+Pass changes through `plan.geometry(starts=…, ends=…, radii=…, frequency_hz=…)`. Coordinates have shape `(..., W, 3)` and radii `(..., W)` in metres, with one row per resolved wire span. Leading batch dimensions must broadcast. Both `frequency_hz` and the original `frequency` keyword take Hz. `Model.f` takes MHz.
+
+In eager execution the plan rejects invalid dimensions, nonfinite values, nonpositive lengths, radii or frequencies, separated junctions, new contacts at segment nodes, changed ground connections and changed EK endpoint decisions. Use the same tensor for shared endpoints. A topology change requires a newly resolved model and plan. The ordinary deck path trusts the interpreted geometry, so pass explicit overrides instead of editing plan tensors in place. These checks leave the gradient graph intact. A traced graph can freeze Python decisions, so check new inputs in eager mode before reusing a trace.
