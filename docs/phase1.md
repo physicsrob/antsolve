@@ -1,5 +1,7 @@
 # Phase 1 compatibility results
 
+This report preserves the initial package baseline. See [Phase 2](phase2.md) for subsequent coverage and current limits.
+
 The [installable backend](backend.md) reads NEC-2 input, solves voltage-driven wire models in PyTorch and returns both structured results and a traditional listing. Its first development run matched the 1981 and NEC2DX references on **111 of the same 150 model IDs**. The release goal of 99% on representative models is open. The 75 reserved models have not been evaluated.
 
 ## Results by suite

@@ -8,7 +8,7 @@ The [wire kernels](../necneo/kernels) use float64 geometry, complex128 interacti
 - `geometry()` returns normalized segment centers, lengths and radii, direction cosines and wavelength in metres. Its optional `frequency` argument takes Hz. Tensor overrides to `starts`, `ends` and `radii` preserve autograd for fixed connections and kernel choices.
 - Each basis column contributes constant, sine and cosine terms to its segment and joined neighbors. Matrix rows are observers. Columns are expansion unknowns. `model_loads` returns ohms per segment. Assembly divides that value by normalized length and subtracts it from the local constant and cosine responses.
 - The voltage drive in V/m is −V divided by segment length in metres. The solve gives expansion coefficients in A/m. Applying the basis and multiplying by wavelength gives local A, B and C in amperes. Center current is A + C. Center line charge in C/m is jB divided by frequency in Hz and wavelength in metres.
-- `field` takes radians and returns complex θ and φ components of rE in volts before propagation to the requested range. `fields` takes Cartesian points in metres and returns E in V/m and H in A/m for ordinary free-space wires. Near-field arrays cross the host boundary at this interface.
+- `field` takes radians and returns complex θ and φ components of rE in volts before propagation to the requested range. `fields` takes Cartesian points in metres and returns E in V/m and H in A/m for supported [near-field configurations](ground.md#near-fields). Near-field arrays cross the host boundary at this interface.
 
 ## Historical choices
 
@@ -23,7 +23,7 @@ The [immutable profile](../necneo/kernels/profile.py) retains distinct constants
 | LOAD, ZINT | LD 0–5, including the distributed conventions, the independent reactive constant 1.883698955 × 10⁹ and all three conductivity ranges. |
 | FFLD, RDPAT | Radiation multiplier −j 29.97922085 on the integrated segment functions, with π = 3.141592654. Gain uses 376.73 Ω. Angles use the listing's separate degree and radian factors. |
 
-The currently supported kernels cover straight wire pieces with explicit joins, free space, perfect ground and simple finite ground. Extended wire interactions require equal radii. The near-field path excludes on-axis and interior points, ground and extended wires. Sommerfeld ground and surface patches remain outside this kernel. A fixed-topology derivative cannot describe a connection change, a KH crossing or a change in the adaptive integration path.
+The wire kernel covers uniform straight segments with explicit joins, free space, perfect ground, simple finite ground and [Sommerfeld ground](ground.md). Extended wire interactions require compatible radii. The near-field path excludes on-axis and interior wire points. [Mixed assembly](mixed.md) adds surface blocks. A fixed-topology derivative cannot describe a connection change, a KH crossing or a change in the adaptive integration path.
 
 ## Unrounded comparison
 

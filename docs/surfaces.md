@@ -1,6 +1,6 @@
 # NEC-2 surface geometry and reports
 
-The [geometry adapter](../necneo/surfaces.py) implements the direct construction rules of DATAGN, PATCH, CONECT and SUBPH in the [January 1981 listing](../compatibility/printed/README.md). Its output is the ordered list of patches and wire contacts used by the mixed solver. See [backend scope](backend.md) for supported excitations, environments and outputs.
+The [geometry adapter](../necneo/surfaces.py) implements the direct construction rules of DATAGN, PATCH, CONECT and SUBPH in the [January 1981 listing](../compatibility/printed/README.md). Its output is the ordered list of patches and wire contacts used by the [mixed solver](mixed.md). See [backend scope](backend.md) for supported excitations, environments and outputs.
 
 ## From geometry cards to patches
 

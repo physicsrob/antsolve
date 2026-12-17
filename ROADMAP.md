@@ -26,9 +26,13 @@ The [requirements matrix](compatibility/contracts/README.md) tracks gaps beyond 
 
 ## Current implementation
 
-[Phase 1](docs/phase1.md) adds a separate installable PyTorch backend, an independent report checker and measured development baselines. The first package passes both profiles on 111 of 150 inventory IDs, 11 of 12 smoke inputs and 192 of 192 generated variants. These sets are development evidence. Keep the [75 reserved models](compatibility/models/external.tsv) separate. No acceptance qualification has taken place.
+[Phase 2](docs/phase2.md) builds on the [first package](docs/phase1.md) with historical Sommerfeld ground, surface and mixed solves, incident waves, coupling, additional source and report controls and a wider independent reader. The package passes 137 of 150 inventory IDs, 12 of 12 smoke inputs and 192 of 192 generated variants in both profiles. These overlapping sets are development evidence. Keep the [75 reserved models](compatibility/models/external.tsv) separate.
 
-The main gaps by inventory count are Sommerfeld ground and surface examples, with 12 IDs each. The [remaining cases](docs/phase1.md#remaining-work) include special request modes, interior contacts, side files and profile-specific reference guards. Prioritize by representative use as well as raw counts. Preserve the fixed and free baselines with `make measure-backend`. Continue documenting physics questions without changing the historical methods.
+The [remaining cases](docs/phase2.md#remaining-cases) identify the next compatibility questions.
+
+1. Agree on saved numerical Green's function behavior, including file bytes, geometry extensions and artifact lifetime. Use manual example 10 to separate wire rotation and file reuse from its [verified direct solve](docs/screen-ground.md).
+2. Check interior boom junctions and NEC2DX plot side files against controlled references. Retain historical safety guards. Decide profile applicability in advance for new models.
+3. Review the API and [qualification protocol](compatibility/acceptance/qualification.md), expand independent public coverage by family, then freeze and run the assessment. Preserve both development baselines with `make measure-backend`. Keep new physics in the [research log](compatibility/validation/log.md).
 
 ## What the earlier research resolved
 
@@ -38,7 +42,7 @@ The main gaps by inventory count are Sommerfeld ground and surface examples, wit
 
 ## Research assignments and remaining boundaries
 
-These assignments defined the earlier research phase. The [wire implementation](docs/backend.md) now covers a portion of each boundary. Use the evidence links for work on the remaining gaps.
+These assignments defined the earlier research phase. The [installed backend](docs/backend.md) now covers a portion of each boundary. Use the evidence links for work on the remaining gaps.
 
 | Owner | First deliverable | Decision the evidence should settle |
 | --- | --- | --- |

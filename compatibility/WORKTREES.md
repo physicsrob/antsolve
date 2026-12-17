@@ -14,6 +14,10 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `phase2/phase2` | Mixed system, interpreter, reports, cross-profile integration and qualification tools |
+| `phase2/somnec` | Ground-table generation, native grid checks and source controls |
+| `phase2/ground_kernel` | Ground interaction, near fields and additional historical excitation kernels |
+| `phase2/panels` | Patch construction, contacts and independent report checks |
 | `phase1/phase1` | Package, interpreter, structured results, writer, derivative checks and integration |
 | `phase1/numerics` | Historical PyTorch wire kernels, reference traces and generated variants |
 | `phase1/networks` | NT/TL circuits, terminal currents and control-state tests |
