@@ -1,0 +1,9 @@
+{
+  "builds": {
+    "candidate": "1a92c299bfcbb2ca2a12883bb99383d2e66be609c3215579f303c64cd3175fef",
+    "fixed": "b0bb813cdd26ba93c989f028281b67eac0e2be375f51be82d1b3391fdf8b8d4c",
+    "free": "bc9e396ebc0b6c1d75ca3073d14700f12ab178bfe0ab27b95d9a571442ed79c4"
+  },
+  "id": "regression-1a92c299bfcb",
+  "selection_sha256": "31b0e84b5c78cc27a460ddaa2c25ed7d95d437f3fb2790be5259c06ec2f6b2d9"
+}

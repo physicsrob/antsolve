@@ -1,7 +1,7 @@
 """Historical ETMNS plane-wave excitation of wire and surface equations."""
 
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 
 import torch
 

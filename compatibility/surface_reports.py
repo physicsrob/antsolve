@@ -90,6 +90,10 @@ def _columns(line, current):
 
 def formats_match(kind, line):
     """Check printed precision separately from the decoded values."""
+    if kind == "suppressed_patch":
+        return line[25:35] == "*" * 10 and formats_match(
+            "patch", line[:25] + "   0.00000" + line[35:]
+        )
     if kind not in ("patch", "patch_current"):
         raise ValueError("expected a surface table kind")
     try:
@@ -99,6 +103,23 @@ def formats_match(kind, line):
         )
     except ValueError:
         return False
+
+
+def _saved_patch_limit(lines, i):
+    """Only an earlier GF header in this job can explain SUBPH's overflow."""
+    for j in range(i - 1, 0, -1):
+        if lines[j].strip() == "- - - - COMMENTS - - - -":
+            break
+        if (
+            lines[j].strip()
+            == "** NUMERICAL GREEN'S FUNCTION                                                     **"
+        ):
+            match = re.fullmatch(
+                r"     \*\* NO\. SEGMENTS =.{4}          NO\. PATCHES =(.{4}) +\*\*", lines[j + 1]
+            )
+            if match:
+                return reports._integer(match[1])
+    return 0
 
 
 def _section(lines, i, title, layout, identity):
@@ -142,9 +163,17 @@ def _section(lines, i, title, layout, identity):
                 raise ValueError("invalid or incomplete patch current pair")
             layout[i] = ("patch_id", 5)
             i += 1
-        fields = tuple(reports._value(token) for token, _ in _columns(lines[i], current))
+        suppressed = not current and lines[i][25:35] == "*" * 10
+        if suppressed and index > _saved_patch_limit(lines, i):
+            raise ValueError("invalid overflow outside a saved patch")
+        # SUBPH assigns 10000 m. F10.5 cannot represent it. Keep a separate
+        # layout token so even an adjacent printed height cannot substitute.
+        fields = tuple(
+            10000.0 if suppressed and k == 2 else reports._value(token)
+            for k, (token, _) in enumerate(_columns(lines[i], current))
+        )
         rows.append((index, *fields))
-        layout[i] = (kind, len(lines[i]))
+        layout[i] = ("suppressed_patch" if suppressed else kind, len(lines[i]))
         i += 1
     if not rows:
         raise ValueError(f"missing {kind} rows")

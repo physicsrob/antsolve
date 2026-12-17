@@ -1,23 +1,24 @@
 """NETWK diagnostic on ordinary wire networks and trusted historical reports."""
 
-from dataclasses import replace
 import json
 import math
 import os
-from pathlib import Path
 import unittest
+from dataclasses import replace
+from pathlib import Path
 
 import torch
 
 from compatibility.acceptance import compare
-from compatibility.acceptance.inventory import fixtures, PROFILES
+from compatibility.acceptance.inventory import PROFILES, fixtures
 from compatibility.asymmetry_reports import validate
 from compatibility.fortran.build import sha
 from compatibility.fortran.pilot import listing_hash
-from compatibility.lifetimes import deck, EVIDENCE
+from compatibility.lifetimes import EVIDENCE, deck
 from compatibility.network_reports import read_report
 from necneo import simulate
-from necneo.networks import Asymmetry, _asymmetry, asymmetry_records, solve_network
+from necneo.listing.solution import asymmetry_records
+from necneo.networks import Asymmetry, _asymmetry, solve_network
 from tests.test_network_adapter import fixture, prepare
 
 
@@ -94,6 +95,8 @@ class AsymmetryTests(unittest.TestCase):
         self.assertIn(("asymmetry", 108), report.layout)
         self.assertIn(("asymmetry", 38), report.layout)
         first, second = [line for line in listing.splitlines() if "RELATIVE ASYMMETRY" in line]
+        missing = listing.replace(first + "\n" + second, "")
+        self.assertFalse(compare(missing, missing).passed)
         for altered in (
             listing.replace(first, ""),
             listing.replace(second, ""),
@@ -120,7 +123,15 @@ class AsymmetryTests(unittest.TestCase):
         selected = 0
         for row in map(json.loads, EVIDENCE.read_text("ascii").splitlines()):
             case, exe = row["case"], row["program"]
-            if case not in ("mixed", "drive", "sweep"):
+            if case not in (
+                "mixed",
+                "drive",
+                "sweep",
+                "unconnected",
+                "cancel_nt",
+                "cancel_tl",
+                "clear",
+            ):
                 continue
             selected += 1
             directory = root / "lifetimes" / case / exe
@@ -132,4 +143,4 @@ class AsymmetryTests(unittest.TestCase):
             run = simulate(source, dialect="fixed-bz", layout="nec1981" if printed else "nec2d")
             score = compare(native, run.listing)
             self.assertTrue(score.passed, score.note)
-        self.assertEqual(selected, 6)
+        self.assertEqual(selected, 14)

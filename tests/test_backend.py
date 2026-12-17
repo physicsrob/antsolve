@@ -88,6 +88,8 @@ class BackendTests(unittest.TestCase):
         for array in (obs.values, obs.points, obs.pattern.total_db, obs.pattern.sense):
             with self.assertRaises(ValueError):
                 array.flat[0] = 0
+            with self.assertRaises(ValueError):
+                array.setflags(write=True)
         again = necneo.simulate(deck).results[1].observations[0]
         np.testing.assert_array_equal(obs.values, again.values)
 
@@ -166,9 +168,10 @@ class BackendTests(unittest.TestCase):
             necneo.parse_program(HALF, dialect="guess")
         with self.assertRaises(TypeError):
             necneo.parse_program(Path("half.nec"))
+        # A 35 micrometre gap qualifies for only the longer segment.
         with self.assertRaisesRegex(necneo.Unsupported, "segment connection"):
             necneo.parse_program(
-                WIRE.replace("GE", "GW 2 5 0 0 .25001 0 0 .5 .001\nGE") + "XQ\nEN\n"
+                WIRE.replace("GE", "GW 2 5 0 0 .250035 0 0 .5 .001\nGE") + "XQ\nEN\n"
             )
         with self.assertRaisesRegex(necneo.DeckError, "network terminal outside geometry"):
             necneo.parse_program(WIRE + "TL 1 11 2 9 50 .2\nXQ\nEN\n")

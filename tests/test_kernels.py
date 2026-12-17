@@ -80,6 +80,25 @@ class WireTests(unittest.TestCase):
         asymmetry = torch.linalg.vector_norm(density + density.flip(-1))
         self.assertLess(asymmetry / torch.linalg.vector_norm(density), 1e-6)
 
+    def test_charge_uses_the_segment_axis_and_near_fields_require_one_solution(self):
+        p = Plan(dipole(11))
+        frequencies = [200e6, 250e6, 300e6]
+        g = p.geometry(frequency_hz=frequencies)
+        abc = p.solve(g)[-1]
+        density = charge(g, abc, frequencies)
+        self.assertEqual(density.shape, (3, 11))
+        for i, frequency in enumerate(frequencies):
+            one = p.geometry(frequency_hz=frequency)
+            single = p.solve(one)[-1]
+            expected = charge(one, single, frequency)
+            torch.testing.assert_close(density[i], expected)
+            np.testing.assert_allclose(
+                charge(host(one), tuple(v.numpy() for v in single), frequency), expected.numpy()
+            )
+        for geometry, currents in ((g, abc), (one, abc), (g, single)):
+            with self.assertRaisesRegex(ValueError, "unbatched"):
+                fields(geometry, currents, [[0.31, 0.24, 0.2]], plan=p)
+
     def test_lumped_cutoff_includes_equality(self):
         model = replace(dipole(3), f=299.8)
         p = Plan(model)
@@ -154,8 +173,12 @@ class WireTests(unittest.TestCase):
             values = field[:, comp]
             np.testing.assert_allclose(abs(values), magnitude, rtol=5e-5)
             np.testing.assert_allclose(np.angle(values, deg=True), phase, atol=0.005, rtol=0)
-        with self.assertRaises(ValueError):
-            fields(host(g), abc, [[0, 0, 0]])
+        # Both native listings give a purely axial field at the feed.
+        electric, magnetic = fields(host(g), abc, [[0, 0, 0]])
+        np.testing.assert_allclose(electric, [[0, 0, -22]], atol=1e-4)
+        np.testing.assert_array_equal(magnetic, np.zeros((1, 3)))
+        with self.assertRaisesRegex(ValueError, "finite Cartesian"):
+            fields(host(g), abc, [[0, 0, np.nan]])
 
     def test_unsupported_paths(self):
         with self.assertRaisesRegex(ValueError, "ground"):

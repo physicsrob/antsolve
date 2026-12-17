@@ -1,0 +1,4 @@
+id	profile	reference_status	candidate_status	reference_stderr	candidate_stderr	comparison
+fresh-9d773292e6918f6e	fixed	capture error	0	SOMNEC generation failed		reference capture: unexpected capture member
+fresh-9d773292e6918f6e	free	capture error	0	SOMNEC generation failed		reference capture: unexpected capture member
+fresh-8b95a9302c2f85e5	free	0	0			terminal_impedance_ohm

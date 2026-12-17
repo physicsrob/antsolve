@@ -36,6 +36,30 @@ class Report:
     near_replacements: tuple
     layout: tuple
 
+    @property
+    def geometry_only_jobs(self):
+        """Return jobs whose controls never trigger a calculation."""
+        models = {t.job for t in self.tables if t.kind in ("segment", "patch")}
+        sweep = False
+        for job, _, code, ints, _ in self.controls:
+            if code == "FR":
+                sweep = ints[1] > 1
+            elif code == "NX":
+                sweep = False
+            elif code in ("XQ", "RP", "WG") or (code in ("NE", "NH") and not sweep):
+                # MAIN 33 defers NE/NH during a sweep. EN or NX may then
+                # discard the request. An actual trigger rules out this
+                # classification permanently, even if a later FR intervenes.
+                models.discard(job)
+        return models
+
+    def segment_counts(self):
+        return [
+            _integer(match[1])
+            for line in self.layout
+            if isinstance(line, str) and (match := SEGMENTS.fullmatch(line))
+        ]
+
 
 NAMES = {
     "ANTENNA INPUT PARAMETERS": "feed",
@@ -73,6 +97,9 @@ AVERAGE = re.compile(
 TIMERS = re.compile(r" {24}FILL=(.{9}) (SEC|MIN)\.,  FACTOR=(.{9}) \2\.")
 TRAILER = re.compile(r" RUN TIME =(.{10})")
 SOIL = re.compile(r" {40}COMPLEX DIELECTRIC CONSTANT=(.{12})(.{12})")
+SEGMENTS = re.compile(
+    r"   TOTAL SEGMENTS USED=(.{5})     NO. SEG. IN A SYMMETRIC CELL=(.{5})     SYMMETRY FLAG=(.{3})"
+)
 
 
 def _value(text):
@@ -118,12 +145,12 @@ def _row(line, kind):
     return tuple(fields)
 
 
-def _table(lines, i, kind, layout, *, allow_discontinuity=False):
+def _table(lines, i, kind, layout, *, allow_discontinuity=False, empty=False):
     rows, labels = [], []
     width = 0
     while i < len(lines):
         line = lines[i]
-        if not line.strip() and rows:
+        if not line.strip() and (rows or (empty and labels)):
             break
         if line.startswith(" ***** DATA CARD") or HEADING.fullmatch(line):
             break
@@ -154,11 +181,46 @@ def _table(lines, i, kind, layout, *, allow_discontinuity=False):
         elif line.strip():
             labels.append(line)
         i += 1
-    if not rows or (kind == "power" and len(rows) != 5):
+    if empty and (rows or len(labels) != 3):
+        raise ValueError(f"expected only the {kind} column headings")
+    if (not rows and not empty) or (kind == "power" and len(rows) != 5):
         raise ValueError(f"missing or incomplete {kind} section")
     if kind != "power" and not labels:
         raise ValueError(f"missing {kind} columns")
     return width, tuple(rows), i, tuple(labels)
+
+
+def _check_deferred(report, jobs):
+    """Deferred-only jobs must still contain complete geometry and warning records."""
+    if not jobs:
+        return
+    counts = report.segment_counts()
+    if len(counts) != report.controls[-1][0]:
+        raise ValueError("missing segment count for deferred observation")
+    sizes = {}
+    for table in report.tables:
+        if table.job not in jobs:
+            continue
+        if table.kind == "patch":
+            continue  # The surface reader checks the patch counts.
+        if table.kind != "segment" or table.job in sizes:
+            raise ValueError("unexpected output for deferred observation")
+        if any(r[0] != i for i, r in enumerate(table.rows, 1)):
+            raise ValueError("out-of-order segments for deferred observation")
+        sizes[table.job] = len(table.rows)
+    if any(sizes.get(j, 0) != counts[j - 1] for j in jobs):
+        raise ValueError("missing segments for deferred observation")
+    # MAIN 209 checks IFLOW. Print controls keep the previous group open.
+    previous = None
+    expected = []
+    for job, serial, code, *_ in report.controls:
+        if job not in jobs or code in ("PT", "PQ", "PL"):
+            continue
+        if code in ("NE", "NH") and previous in ("NE", "NH"):
+            expected.append((job, serial, code))
+        previous = code
+    if expected != [row for row in report.near_replacements if row[0] in jobs]:
+        raise ValueError("missing or extra near-field replacement warning")
 
 
 def read_report(text, *, extra_section=None, allow_incident=False, allow_discontinuity=False):
@@ -172,6 +234,9 @@ def read_report(text, *, extra_section=None, allow_incident=False, allow_discont
     job, serial, code, freq = 1, 0, None, None
     i = 0
     trailer = in_comments = discontinuity = False
+    empty_near = None
+    average_only = False
+    saves = set()
     while i < len(lines):
         line = lines[i]
         i += 1
@@ -231,6 +296,16 @@ def read_report(text, *, extra_section=None, allow_incident=False, allow_discont
             reals = tuple(_value(m[5][k : k + 13]) for k in range(0, 78, 13))
             if code in ("NX", "EX"):
                 discontinuity = code == "EX" and ints[0] == 5
+            if code == "NX":
+                empty_near, average_only = None, False
+            elif code in ("NE", "NH"):
+                # With more than one frequency the last near request can
+                # appear under an RP or XQ trigger.
+                empty_near = code if min(ints[1:]) == 0 else None
+            elif code == "RP":
+                average_only = ints[3] % 10 == 2 and min(ints[1:3]) > 1
+            elif code == "XQ" and ints[0]:
+                average_only = False
             controls.append((job, serial, code, ints, reals))
             continue
         if line.lstrip().startswith("WHEN MULTIPLE FREQUENCIES ARE REQUESTED"):
@@ -243,8 +318,13 @@ def read_report(text, *, extra_section=None, allow_incident=False, allow_discont
             near_replacements.append((job, serial, code))
             i += 1
             continue
+        if line == " ****NUMERICAL GREEN'S FUNCTION FILE ON TAPE 20 ****":
+            if code != "WG" or freq is None or (job, serial) in saves:
+                raise ValueError("unexpected Green's function output")
+            saves.add((job, serial))
+            continue
         if line.lstrip().startswith("FREQUENCY="):
-            if code not in ("RP", "XQ", "NE", "NH") or i == len(lines):
+            if code not in ("RP", "XQ", "NE", "NH", "WG") or i == len(lines):
                 raise ValueError("unexpected frequency header")
             if (
                 i < 3
@@ -280,6 +360,8 @@ def read_report(text, *, extra_section=None, allow_incident=False, allow_discont
         if extra_section is not None and (
             title := heading or PATCH_CURRENTS.fullmatch(line) or NORMALIZED_GAIN.fullmatch(line)
         ):
+            if code == "NX" and title[1] == "SURFACE PATCH DATA":
+                job, serial, code, freq = job + 1, 0, None, None
             extra = extra_section(lines, i, title[1], layout, (job, serial, code, freq))
             if extra is not None:
                 sections, i = extra
@@ -312,24 +394,37 @@ def read_report(text, *, extra_section=None, allow_incident=False, allow_discont
                 layout[i], layout[i + 1] = ("range",), ("range factor",)
                 i += 2
         first = i
+        empty = (kind == "RP" and average_only) or kind == empty_near
         width, rows, i, labels = _table(
-            lines, i, kind, layout, allow_discontinuity=allow_discontinuity
+            lines, i, kind, layout, allow_discontinuity=allow_discontinuity, empty=empty
         )
+        if empty and kind == "RP":
+            while i < len(lines) and not lines[i].strip():
+                i += 1
+            if i == len(lines) or not AVERAGE.fullmatch(lines[i]):
+                raise ValueError("missing average after suppressed pattern")
         if kind == "feed" and allow_discontinuity:
             stars = layout[first:i].count(("feed_discontinuity", width))
             if stars != (len(rows) if discontinuity else 0):
                 raise ValueError("discontinuity marker differs from EX")
         tables.append(Table(job, serial, code, freq, kind, width, rows, labels))
+    report = Report(tuple(controls), tuple(tables), tuple(near_replacements), tuple(layout))
+    solved = {
+        t.job
+        for t in tables
+        if t.kind == "feed" or (allow_incident and t.kind in ("incident", "receiving"))
+    }
+    geometry = report.geometry_only_jobs
+    complete = solved | {j for j, _ in saves} | geometry
     if (
         code != "EN"
         or not trailer
-        or not any(
-            t.kind == "feed" or (allow_incident and t.kind in ("incident", "receiving"))
-            for t in tables
-        )
+        or saves != {(j, n) for j, n, trigger, *_ in controls if trigger == "WG"}
+        or complete != set(range(1, job + 1))
     ):
         raise ValueError("incomplete listing or unsupported excitation")
-    return Report(tuple(controls), tuple(tables), tuple(near_replacements), tuple(layout))
+    _check_deferred(report, {j for j, _, c, *_ in controls if j in geometry and c in ("NE", "NH")})
+    return report
 
 
 def _phasor(table, column):
@@ -375,6 +470,8 @@ def compare_reports(candidate, reference):
         a, b = np.asarray(x.rows), np.asarray(y.rows)
         if a.shape != b.shape:
             raise ValueError(f"missing or extra column at {y.identity}")
+        if not y.rows:
+            continue
         errors["printed_fields"] += a.size
         errors["different_fields"] += int(np.count_nonzero(a != b))
         keys = {"feed": 2, "current": 2, "charge": 2, "NE": 3, "NH": 3, "RP": 2}

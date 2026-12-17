@@ -1,9 +1,9 @@
-"""NEC-2 COUPLE calculations and isolation records for voltage-driven wires."""
+"""NEC-2 COUPLE calculations for voltage-driven wires."""
 
 import cmath
+import math
 from dataclasses import dataclass
 from itertools import combinations
-import math
 
 import numpy as np
 
@@ -77,22 +77,30 @@ def compute(segments, admittances) -> tuple[Coupling, ...]:
     return tuple(rows)
 
 
-def records(coupling):
-    """Project a completed calculation after POWER BUDGET in either layout."""
-    if not coupling:
-        return
-    yield "\n\n\n" + " " * 36 + "- - - ISOLATION DATA - - -\n"
-    yield "      - - COUPLING BETWEEN - -        MAXIMUM               - - - FOR MAXIMUM COUPLING - - -"
-    yield "            SEG.              SEG.   COUPLING    LOAD IMPEDANCE (2ND SEG.)       INPUT IMPEDANCE"
-    yield "  TAG/SEG.   NO.    TAG/SEG.   NO.      (DB)        REAL         IMAG.         REAL         IMAG."
-    for pair in coupling:
-        row = "".join(
-            f" {tag:4d} {ordinal:4d} {segment:5d}  "
-            for tag, ordinal, segment in (pair.first, pair.second)
-        )
-        row += f"{pair.db:9.3f}  "
-        for z in (pair.load_impedance, pair.input_impedance):
-            row += f"  {z.real:12.5E} {z.imag:12.5E}"
-        if len(row) != 101:
-            raise ValueError("CP isolation row overflow")
-        yield row
+class CouplingSweep:
+    """Retain only the small admittance table across the drives of a CP group."""
+
+    def __init__(self):
+        self._group = self._matrix = None
+        self._rows = []
+
+    def add(self, event, solution, matrix_key) -> tuple[Coupling, ...]:
+        """Sample an ordered single drive. Observations of old currents never count."""
+        targets = event.coupling
+        if not targets:
+            return ()
+        group = event.job, event.coupling_line
+        if self._group != group:
+            self._group = group
+            self._matrix = None
+            self._rows.clear()
+        if len(self._rows) == len(targets):
+            raise ValueError("a new CP group is required after a completed sequence")
+        if len(solution.ports) != 1 or solution.ports[0].segment != targets[len(self._rows)][2]:
+            return ()
+        if self._rows and self._matrix != matrix_key:
+            raise ValueError("structure changed between CP drives")
+        self._matrix = matrix_key
+        indices = [s[2] - 1 for s in targets]
+        self._rows.append(solution.currents[indices] / solution.ports[0].voltage)
+        return compute(targets, self._rows) if len(self._rows) == len(targets) else ()

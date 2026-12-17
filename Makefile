@@ -9,7 +9,7 @@ export TORCHINDUCTOR_CACHE_DIR=$(CURDIR)/.build/inductor
 export TORCHINDUCTOR_COMPILE_THREADS=2
 export PYTHONHASHSEED=0
 .NOTPARALLEL:
-.DEFAULT_GOAL := test-core
+.DEFAULT_GOAL := test-backend
 .PHONY: test-compat compat-replay
 # Offline compatibility checks. Optional archives enable extra source checks.
 NEC_MODEL_CACHE ?= $(if $(wildcard .build/model-sources),.build/model-sources,)
@@ -37,7 +37,7 @@ compat-replay:
 .PHONY: test test-core test-probe formats test-formats sweep torch-study test-torch text-io plain capture compare study physics reference reuse performance compile all report pack
 test-core:
 	$(PY) -m unittest tests.test_core tests.test_listing tests.test_screen tests.test_networks
-test: test-core test-torch .build/fused.so
+test: test-backend test-core test-torch .build/fused.so
 	$(PY) -m unittest tests.test_tensor tests.test_results
 	$(SCI) -m unittest tests.test_updates tests.test_extensions
 test-torch: .build/fused.so
@@ -127,19 +127,30 @@ test-backend:
 	$(PY) -m unittest tests.test_backend tests.test_backend_sequences \
 		tests.test_backend_gradients tests.test_kernels tests.test_network_adapter \
 		tests.test_network_reports tests.test_acceptance tests.test_acceptance_scorecard \
-		tests.test_somnec tests.test_ground_kernel tests.test_ground_lifetime \
+		tests.test_somnec tests.test_ground_kernel tests.test_ground_batches tests.test_ground_lifetime \
 		tests.test_surface_adapter tests.test_surface_adapter_reports tests.test_mixed \
-		tests.test_mixed_combinations_reference tests.test_qualification \
+		tests.test_mixed_combinations_reference tests.test_qualification tests.test_qualification_evidence \
 		tests.test_surface_adapter_symmetry tests.test_incident_kernel tests.test_incident \
 		tests.test_incident_reports tests.test_coupling tests.test_manual_surfaces \
 		tests.test_ground_wave tests.test_ground_wave_kernel tests.test_ground_wave_reports \
 		tests.test_discontinuity_kernel tests.test_asymmetry tests.test_normalized_reports \
-		tests.test_impedance_reports tests.test_guide_controls
+		tests.test_impedance_reports tests.test_guide_controls tests.test_listing_controls \
+		tests.test_frequency_cards tests.test_observation_order tests.test_wire_shapes_reference \
+		tests.test_kernel_control tests.test_load_fields tests.test_coastal_reference \
+		tests.test_excitation_fields tests.test_report_options tests.test_signed_power \
+		tests.test_process_boundaries tests.test_near_axis tests.test_network_pivots \
+		tests.test_extension tests.test_ngf_codec tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
+		tests.test_wire_geometry tests.test_wire_geometry_reference tests.test_wire_shapes tests.test_terrain \
+		tests.test_architecture tests.test_plan_domain tests.test_capture tests.test_acceptance_coverage tests.test_card_scope \
+		tests.test_reserve tests.test_reserve_cards tests.test_reserve_checks tests.test_catalog tests.test_fresh \
+		tests.test_plots tests.test_plot_reports tests.test_plot_reference
 measure-backend:
 	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
 		tests.test_somnec tests.test_ground_lifetime tests.test_mixed \
 		tests.test_surface_adapter_symmetry tests.test_incident_reports tests.test_ground_wave_reports \
-		tests.test_asymmetry tests.test_normalized_reports tests.test_impedance_reports tests.test_screen_ground
+		tests.test_asymmetry tests.test_normalized_reports tests.test_impedance_reports tests.test_screen_ground \
+		tests.test_green_reports tests.test_wire_geometry tests.test_wire_shapes tests.test_terrain tests.test_plot_reference \
+		tests.test_listing_controls
 	NECNEO_TRACE_1981="$(BACKEND_STUDY)/trace-1981" $(PY) -m unittest tests.test_kernels_trace
 	$(PY) -m compatibility.acceptance --study "$(BACKEND_STUDY)" \
 		--suite smoke --require-all --check-baseline --output "$(BACKEND_REPORTS)/smoke"
@@ -158,6 +169,10 @@ wheel:
 .PHONY: measure-native
 measure-native:
 	mkdir -p "$(BACKEND_REPORTS)/native"
+	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_frequency_cards \
+		tests.test_near_axis tests.test_network_pivots tests.test_observation_order \
+		tests.test_kernel_control tests.test_load_fields tests.test_impedance_reports \
+		tests.test_excitation_fields tests.test_report_options tests.test_signed_power
 	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_mixed_trace tests.test_incident_kernel_trace \
 		tests.test_ground_wave_kernel_trace tests.test_discontinuity_kernel_trace
 	$(PY) -m tests.test_discontinuity_kernel_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/discontinuity.tsv"
@@ -174,3 +189,18 @@ measure-native:
 		> "$(BACKEND_REPORTS)/native/grid-proof.tsv"
 	$(PY) -m tests.test_ground_kernel_trace --build "$(BACKEND_NATIVE)" --runs "$(BACKEND_STUDY)" \
 		> "$(BACKEND_REPORTS)/native/ground-kernel.tsv"
+	$(PY) -m tests.test_plot_reference --build "$(BACKEND_NATIVE)/reference" --study "$(BACKEND_STUDY)" \
+		> "$(BACKEND_REPORTS)/native/plots.tsv"
+	NECNEO_PLOT_BUILD="$(BACKEND_NATIVE)/reference" $(PY) -m unittest \
+		tests.test_listing_controls.ListingControls.test_native_plot_controls
+	$(PY) -m tests.test_wire_shapes_reference --printed "$(BACKEND_NATIVE)/printed" --build "$(BACKEND_NATIVE)/reference" \
+		> "$(BACKEND_REPORTS)/native/wire-shapes.tsv"
+	$(PY) -m tests.test_wire_geometry_reference --candidate --printed "$(BACKEND_NATIVE)/printed" --build "$(BACKEND_NATIVE)/reference" \
+		> "$(BACKEND_REPORTS)/native/wire-controls.txt"
+	@set -e; work=$$(mktemp -d "$(BACKEND_REPORTS)/interop-XXXXXXXX"); \
+		$(PY) -m tests.test_ngf_interop --build "$(BACKEND_NATIVE)" --runs "$(BACKEND_STUDY)" --output "$$work/captures" \
+		> "$(BACKEND_REPORTS)/native/interop.tsv"; \
+		$(PY) -m tests.test_green_reference --study "$(BACKEND_STUDY)" --interop "$$work/captures" \
+		> "$(BACKEND_REPORTS)/native/green.tsv"
+	$(PY) -m tests.test_green_restart_reference --build "$(BACKEND_NATIVE)" --runs "$(BACKEND_STUDY)" \
+		> "$(BACKEND_REPORTS)/native/green-restart.tsv"

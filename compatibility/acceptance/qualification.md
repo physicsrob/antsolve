@@ -1,9 +1,8 @@
 # Qualifying a NEC-2 backend
 
-This is a protocol for a future independent test. It makes no release claim.
-The [development criteria](criteria.md) are a starting point for review.
-Freeze the approved version, both reference builds and the candidate commit
-before scoring the first reserved model.
+Use an independent, previously unscored model selection. Freeze the
+[comparison criteria](criteria.md), scorer, both reference builds and candidate
+wheel before the first attempt. Passing this assessment does not authorize a release.
 
 ## Select once
 
@@ -43,8 +42,8 @@ development runs with the independent score.
 Use integer arithmetic. A score meets the numerical target exactly when
 `100 × passes >= 99 × selected`. With 75 models, one failure gives 98.67%.
 Seek at least 100 independent public models, across multiple sources, before
-a release decision. The existing reserve comprises 75 models from 19 related
-families. The target estimates compatibility on the selected workload.
+a release decision. The [combined selection](catalog.md) spans 105 eligible
+models in 52 related families across three sources. The target estimates compatibility on the selected workload.
 Correlated variants do not establish a population-wide confidence bound.
 
 ## Decide what to change
@@ -90,8 +89,8 @@ in `input.nec`, an exit code in `status`, captured `stderr` and the complete
 ASCII `listing.out`. Collect every external output in that side's `effects/`
 directory. Leave host scratch files out of the contract. Capture errors
 unchanged. The current gate expects clean completion and empty stderr, and
-compares declared external outputs byte for byte. A file protocol requiring
-its own numeric reader remains unverified until that reader is reviewed.
+checks the exact set of declared outputs. [Reviewed file formats](criteria.md#saved-systems-and-plot-files)
+have their own semantic and precision checks. Other file contents must match byte for byte.
 
 ```sh
 python -m compatibility.acceptance.qualify selection.json \
@@ -112,3 +111,65 @@ native report border for each profile. This catches accidental mixing of
 fixed and free captures. The archive is a normalized extract from the
 review team's run, so attribution still depends on retaining trustworthy
 build and execution records.
+
+## Isolated capture
+
+Use the [catalog instructions](catalog.md) for staging. The [capture driver](capture.py)
+recognizes only the source-reviewed input locks. It authenticates the exact
+wheel, solver builds, staged bytes and manifest. It imports the installed
+numerical dependencies and the frozen wheel directly in an isolated Python
+process. Each native process has its own directory. Linux `prlimit` applies
+a CPU limit of 3,600 seconds, a 16 GiB address space and a 512 MiB limit per
+file. The driver also limits wall time to 4,500 seconds per process. The
+candidate runs with one numerical thread.
+
+```sh
+python -m compatibility.acceptance.capture \
+  --stage "$STAGE" --digest "$PUBLISHED_SHA256" --build-root .build \
+  --wheel "$WHEEL" --output "$CAPTURE" --name phase3
+python -m compatibility.acceptance.qualify "$STAGE/selection.json" \
+  --digest "$PUBLISHED_SHA256" --archive "$CAPTURE" > decision.json
+```
+
+Use a new directory under `.build` for `CAPTURE`. For `GN 2` the pinned
+native generator must complete without diagnostics and produce a correctly
+framed finite table with matching grid dimensions and dielectric parameters.
+The candidate always computes its own grid. Even a failure to create a native
+table leaves the candidate attempt in the archive.
+
+`raw/` retains each working directory, including host scratch units, the
+process streams, exit status and input bytes. `captures/` holds the report,
+registered input, diagnostics and file effects for the offline reader.
+The normalized files can be hard links into the raw working directories.
+Keep both trees unchanged. `runtime.jsonl` gives attempt durations and exit
+status. `settings.json` records software versions, limits and environment.
+
+On interruption, `--resume` with the original arguments skips **every** pair
+whose working directory has been created. An incomplete pair stays incomplete.
+A second attempt at a failed case belongs in a later development run.
+The reference executables are for these bounded, trusted examples only.
+This driver does not isolate a hostile program or arbitrary input.
+
+## Replay a candidate against retained references
+
+After a blind run, use the [regression driver](regression.py) to check an implementation change. Pin the original archive once. Each index entry hashes all the paths and contents of one reference extract, including errors and empty directories. Preserve that index along with the run.
+
+```sh
+python -m compatibility.acceptance.regression \
+  --stage "$STAGE" --digest "$PUBLISHED_SHA256" --archive "$CAPTURE" \
+  index > references.json
+python -m compatibility.acceptance.regression \
+  --stage "$STAGE" --digest "$PUBLISHED_SHA256" --archive "$CAPTURE" \
+  replay --references references.json --wheel "$NEW_WHEEL" \
+  --output "$REPLAY" --jobs 5
+```
+
+Use a new `REPLAY` under `.build`. The driver verifies the published index before copying the reference extracts and again before and after running the candidate. It changes only the wheel hash in the selection. The output includes the derived selection, run settings, provenance and one decision. A below-threshold score exits 1 after saving all records. Use the original or an explicitly reviewed scorer for a separate offline comparison of exactly those files.
+
+```sh
+digest=$(sha256sum "$REPLAY/selection.json" | cut -d' ' -f1)
+python -m compatibility.acceptance.qualify "$REPLAY/selection.json" \
+  --digest "$digest" --archive "$REPLAY" > reviewed-reader.json
+```
+
+For the first comparison use `7a55c3a`. For subsequent assessments also freeze the [reader policy](diagnostic-policy.md) by digest and commit. See the [results](../../docs/qualification.md). A development replay never earns a vote in a later independent sample.

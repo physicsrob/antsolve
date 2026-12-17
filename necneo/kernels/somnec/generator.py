@@ -1,8 +1,8 @@
 """Generate the historical NEC-2 modified Sommerfeld integral tables."""
 
 import cmath
-from functools import lru_cache
 import math
+from functools import lru_cache
 
 import torch
 

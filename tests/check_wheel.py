@@ -43,6 +43,27 @@ import necneo
 if not necneo.__file__.startswith(sys.argv[1]):
     raise ImportError(necneo.__file__)
 from necneo.__main__ import main
+from pathlib import Path
+public = Path(sys.argv[2])
+program = necneo.parse_program((public.parents[2]/"benchmarks/models/half.nec").read_bytes())
+plan = necneo.wire_plan(program)
+*_, (a, b, c) = plan.solve()
+if abs(1/(a+c)[plan.feeds[0]].item()-(84.8163+48.0086j))>0.0001:
+    raise ValueError("incorrect tensor-plan feed")
+screen = (public/"guide10.nec").read_bytes()
+run = necneo.simulate(screen)
+saved = necneo.read_green(run.artifacts["NGF2D.NEC"],dialect="free")
+resume = necneo.simulate(screen.split(b"NX\\n")[1],green=saved)
+for solved in (run, resume):
+    result, = solved.results
+    if result.added_unknowns != 12 or abs(result.impedances[0]-(93.27387+18.9954j))>0.0001:
+        raise ValueError("wrong saved-system continuation")
+plot = necneo.simulate((public/"funet-ra10.nec").read_bytes())
+if len(plot.artifacts["PLTDAT.NEC"].splitlines()) != 362:
+    raise ValueError("missing plot rows")
+boom = necneo.simulate((public/"funet-tonna.nec").read_bytes())
+if len(boom.results[0].solution.currents)!=361 or abs(boom.results[0].impedances[0]-(11.7143-16.3378j))>0.0001:
+    raise ValueError("incorrect boom junctions")
 raise SystemExit(main(['-']))
 """
     decks = [
@@ -60,7 +81,14 @@ raise SystemExit(main(['-']))
     stream = b"".join(deck[: deck.rindex(b"EN")] + b"NX\n" for deck in decks[:-1]) + decks[-1]
     with TemporaryDirectory() as directory:
         completed = subprocess.run(
-            [sys.executable, "-I", "-c", code, str(path.resolve())],
+            [
+                sys.executable,
+                "-I",
+                "-c",
+                code,
+                str(path.resolve()),
+                str(root / "compatibility/models/free"),
+            ],
             input=stream,
             cwd=directory,
             capture_output=True,
@@ -88,7 +116,7 @@ raise SystemExit(main(['-']))
                 raise ValueError(f"wheel report missing {expected!r}")
         if list(Path(directory).iterdir()):
             raise ValueError("unexpected files during a self-contained solve")
-    print(f"Verified {len(source)} Python files and {len(decks)} antenna decks from {path}")
+    print(f"Verified {len(source)} Python files and {len(decks)+3} antenna decks from {path}")
 
 
 if __name__ == "__main__":

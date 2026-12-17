@@ -9,8 +9,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import torch
 
-from necneo import parse_program, simulate
-from necneo.kernels import NEC2, Plan
+from necneo import parse_program, simulate, wire_plan
+from necneo.kernels import NEC2
 
 # Same five lengths/gaps in metres as the earlier design study. Keep the
 # topology and excitation fixed. No approximate quadrature or KH override.
@@ -49,8 +49,7 @@ def from_tensors(plan, q):
 
 
 def check_gradients():
-    (task,) = parse_program(deck(INITIAL)).executions
-    plan = Plan(task.model)
+    plan = wire_plan(parse_program(deck(INITIAL)))
     q = torch.tensor(INITIAL, dtype=torch.float64, requires_grad=True)
     value = from_tensors(plan, q)
     (grad,) = torch.autograd.grad(value, q)
@@ -70,8 +69,7 @@ def check_gradients():
 
 def _trial():
     """Repeat the bounded five-variable study with the current NEC-2 defaults."""
-    (task,) = parse_program(deck(INITIAL)).executions
-    plan = Plan(task.model)
+    plan = wire_plan(parse_program(deck(INITIAL)))
     base = torch.tensor(INITIAL, dtype=torch.float64)
     bounds = base.new_tensor([0.045] * 3 + [0.1] * 2)
     q = torch.zeros_like(base, requires_grad=True)

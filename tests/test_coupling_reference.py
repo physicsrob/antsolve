@@ -2,20 +2,21 @@
 
 import argparse
 import csv
-from pathlib import Path
 import sys
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
 import torch
 
 from compatibility.acceptance import compare
-from compatibility.acceptance.inventory import fixtures, PROFILES
+from compatibility.acceptance.inventory import PROFILES, fixtures
 from compatibility.fortran import driver
 from compatibility.fortran.pilot import listing_hash
 from experiments.reference.deck import fixed, free
 from necneo import simulate
-from necneo.coupling import compute, records
+from necneo.coupling import compute
+from necneo.listing.solution import coupling_records as records
 from tests.test_kernels_variants import builds
 
 

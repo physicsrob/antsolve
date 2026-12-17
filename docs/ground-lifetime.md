@@ -1,6 +1,6 @@
 # GN 2 table lifetime
 
-The January 1981 NEC listing and NEC2DX keep one [Sommerfeld table](somnec.md) across the input stream, including `NX` jobs. The first matrix setup with `GN 2` reads the file. A later setup with `GN 2` tests the same table against the new complex relative permittivity. An intervening perfect-ground solve leaves the table intact.
+The January 1981 NEC listing and NEC2DX keep one [Sommerfeld table](somnec.md) across the input stream, including `NX` jobs. The first matrix setup with `GN 2` reads the file. A later setup with `GN 2` tests the same table against the new complex relative permittivity. An intervening perfect-ground solve leaves the table intact. A [saved system](ngf.md) can carry its own grid. Reading it via `GF` replaces the live table, including for later `NX` jobs. Each new call to `execute` or `simulate` starts with its explicitly supplied input or a fresh grid.
 
 For requested ε and stored εₜ, the acceptance test is **|(εₜ − ε)/ε| < 0.001**. The backend generates the table for the first `GN 2` execution unless the caller supplies one through `simulate(..., ground_table=read_grid(path))`. Native NEC can print earlier solutions before stopping on a mismatch. The backend checks the entire stream in advance and raises `Unsupported` at the offending trigger before returning any results.
 

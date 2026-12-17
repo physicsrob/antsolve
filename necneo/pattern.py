@@ -5,11 +5,12 @@ from dataclasses import dataclass
 import numpy as np
 
 from .kernels import NEC2
-from .program import Grid
+from .kernels.arrays import SnapshotRecord
+from .requests import Grid
 
 
 @dataclass(frozen=True)
-class Pattern:
+class Pattern(SnapshotRecord):
     """Ordered angular samples. All angles in degrees and all gains in dB.
 
     The first and second gains are major/minor or vertical/horizontal as
@@ -34,7 +35,19 @@ def phase_deg(values):
     return np.where(values == 0, 0, np.angle(values) * NEC2.degrees_per_radian)
 
 
+def field_columns(values, wavelength, distance):
+    """RDPAT range factor and unwrapped phasor columns for listing and PL 3."""
+    magnitude, phase = abs(values), phase_deg(values)
+    offset = 0.0
+    if distance >= 1e-20:
+        offset = -360 * ((distance / wavelength) % 1)
+        magnitude /= distance
+        phase += offset
+    return magnitude, phase, offset
+
+
 def _db(gain):
+    # DB10 floors every value below its threshold, including negative gain.
     return np.where(gain >= 1e-20, 10 * np.log10(np.maximum(gain, 1e-300)), -999.99)
 
 
@@ -86,6 +99,8 @@ def pattern(
         null, "", np.where(axial <= 1e-5, "LINEAR", np.where(delta > 0, "LEFT", "RIGHT"))
     )
     if incident is None:
+        if accepted is None or not np.isfinite(accepted) or accepted == 0:
+            raise ValueError("gain requires finite nonzero input power")
         scale = wavelength**2 * NEC2.two_pi / (NEC2.eta * accepted)
     else:
         # RDPAT normalizes scattering by the incident polarization.
@@ -95,8 +110,8 @@ def pattern(
     # radiated power after conductor and network losses.
     average, area = _average(grid, points, scale * (t + p)) if grid.average else (None, None)
     if grid.directive:
-        if radiated is None or radiated <= 0:
-            raise ValueError("directive gain requires positive radiated power")
+        if radiated is None or not np.isfinite(radiated) or radiated == 0:
+            raise ValueError("directive gain requires finite nonzero radiated power")
         scale *= accepted / radiated
     normalization = normalized = None
     if grid.normalization:

@@ -1,0 +1,2 @@
+id	profile	reference_status	candidate_status	reference_stderr	candidate_stderr	comparison
+xnec2c-71f582bacaccfa0f	free	0	1	Note: The following floating-point exceptions are signalling: IEEE_INVALID_FLAG IEEE_DIVIDE_BY_ZERO	nec-neo: line 20 (RP): Half-wave transmission line requires a voltage constraint	reference capture: diagnostics on stderr

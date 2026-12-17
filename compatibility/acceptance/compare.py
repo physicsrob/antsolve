@@ -1,13 +1,16 @@
-"""Apply the predeclared development rules in criteria.md to two independent reads."""
+"""Apply criteria.md and the network pivot diagnostic extension to independent reads."""
 
 from dataclasses import dataclass, field
+from decimal import Decimal
 import math
 import re
 
 import numpy as np
 
 from .. import coupling_reports, ground_wave_reports, impedance_reports, normalized_reports, reports
+from .. import terrain_reports
 from ..surface_reports import formats_match as surface_formats_match, read_report
+from . import coverage, effects
 
 
 @dataclass(frozen=True)
@@ -30,10 +33,11 @@ class Comparison:
     different_fields: int | None = None
     changed_gain_floors: int | None = None
     worst: dict[str, Worst] = field(default_factory=dict)
+    effects: bool | None = None
 
     @property
     def passed(self):
-        return all((self.behavior, self.numerical, self.layout))
+        return all((self.behavior, self.numerical, self.layout)) and self.effects is not False
 
 
 # The reader checks widths and column boundaries. Check the spelling of data
@@ -74,7 +78,7 @@ def _formats_match(kind, line):
         return ground_wave_reports.formats_match(kind, line)
     if kind == "coupling":
         return coupling_reports.formats_match(kind, line)
-    if kind in ("patch", "patch_current"):
+    if kind in ("patch", "patch_current", "suppressed_patch"):
         return surface_formats_match(kind, line)
     if kind in _SCALARS:
         pattern, spec = _SCALARS[kind]
@@ -154,6 +158,7 @@ def _identity(kind, a, b):
         "receive_reference": slice(1),
         "receive_normalized": [0, 1, 4, 5, 6],
         "asymmetry": slice(2),
+        "network_pivot": slice(1),
         "normalization": slice(1),
         "normalized": slice(2),
         "feed": slice(4),
@@ -210,6 +215,10 @@ def _pairs(ref, got):
         a, b = np.asarray(x.rows, dtype=float), np.asarray(y.rows, dtype=float)
         if a.shape != b.shape:
             raise ValueError(f"row or column count differs at {y.identity}")
+        if not y.rows:
+            # Suppressed samples have already been checked for identity,
+            # empty shape and headings. Their separate average still scores.
+            continue
         problem = _identity(y.kind, a, b)
         if problem:
             raise ValueError(f"{problem} at {y.identity}")
@@ -291,6 +300,15 @@ def _score_table(worst, table, a, b):
     elif kind == "asymmetry":
         relative("maximum_asymmetry", a[:, 2], b[:, 2], 0.002, 1e-10)
         relative("rms_asymmetry", a[:, 3], b[:, 3], 0.002, 1e-10)
+    elif kind == "network_pivot":
+        # Compare the printed decimals before conversion to binary discrepancy
+        # units. Subtracting the floats can turn one exact increment into more.
+        reference = [Decimal(f"{v:.8E}") for v in b[:, 1]]
+        errors = [
+            float(abs(Decimal(f"{v:.8E}") - r)) for v, r in zip(a[:, 1], reference, strict=True)
+        ]
+        limits = [float(Decimal(1).scaleb(r.as_tuple().exponent)) for r in reference]
+        measure("network_pivot", errors, limits)
     elif kind in ("normalization", "normalized"):
         measure(kind + "_dB", abs(a[:, -1] - b[:, -1]), 0.02)
     elif kind == "coupling":
@@ -354,12 +372,28 @@ def _score_table(worst, table, a, b):
         raise ValueError(f"no criteria for {kind}")
 
 
-def compare(reference_text, candidate_text, *, reader=read_report):
+def compare(
+    reference_text,
+    candidate_text,
+    *,
+    reader=read_report,
+    reference_files=None,
+    candidate_files=None,
+    deck=None,
+):
     """Compare two complete listings, reference first. None denotes unverified."""
     try:
         ref = reader(reference_text)
     except ValueError as exc:
         return Comparison(None, None, None, f"reference reader: {exc}")
+    try:
+        needed = effects.required(ref, deck)
+        if needed - (reference_files or {}).keys():
+            return Comparison(
+                None, None, None, "unverified file request " + ", ".join(sorted(needed))
+            )
+    except ValueError as exc:
+        return Comparison(None, None, None, f"reference files: {exc}")
     # A literal match on an unsupported diagnostic is not numerical evidence.
     receiving_jobs = {t.job for t in ref.tables if t.kind == "receiving"}
     incident_jobs = {t.job for t in ref.tables if t.kind == "incident"} | receiving_jobs
@@ -367,15 +401,30 @@ def compare(reference_text, candidate_text, *, reader=read_report):
     cylindrical = {(t.job, t.card_number) for t in ref.tables if t.kind == "ground_wave"}
     normalized = {(t.job, t.card_number) for t in ref.tables if t.kind == "normalized"}
     diagnostic_jobs = {t.job for t in ref.tables if t.kind == "asymmetry"}
+    # An isolated source with no network has no admittance pair. In
+    # particular, a missing diagnostic on a network must still fail.
+    isolated = {t.job for t in ref.tables if t.kind == "feed" and len(t.rows) == 1}
+    isolated -= {
+        t.job
+        for t in ref.tables
+        if t.kind in ("terminal", "patch") or (t.kind == "feed" and len(t.rows) != 1)
+    }
+    isolated -= {job for job, _, code, *_ in ref.controls if code in ("NT", "TL")}
+    diagnostic_jobs.update(isolated)
+    terrain = (
+        terrain_reports.verified(ref)
+        if any(code == "RP" and ints[0] >= 2 for _, _, code, ints, _ in ref.controls)
+        else set()
+    )
     for job, number, code, integers, _ in ref.controls:
         kind, _, _, option = integers
+        far = kind == 0 or (job, number, kind) in terrain
         if (
-            code in ("PL", "WG")
-            or (
+            (
                 code == "RP"
                 and not (
-                    (kind == 0 and option in (0, 1, 10, 11, 1000, 1001, 1010, 1011))
-                    or (kind == 0 and (job, number) in normalized)
+                    (far and 0 <= option <= 9999 and option // 100 % 10 == 0)
+                    or (far and (job, number) in normalized)
                     or (kind == 1 and option == 0 and (job, number) in cylindrical)
                 )
             )
@@ -387,6 +436,11 @@ def compare(reference_text, candidate_text, *, reader=read_report):
                         and not (
                             (option == 10 and kind == 0 and job in diagnostic_jobs)
                             or (option == 1 and kind in (0, 5) and job in sweep_jobs)
+                            or (
+                                option == 1
+                                and kind == 0
+                                and impedance_reports.verified_single(ref, deck)
+                            )
                         )
                     )
                     or kind not in (0, 1, 2, 3, 5)
@@ -402,10 +456,22 @@ def compare(reference_text, candidate_text, *, reader=read_report):
             return Comparison(
                 None, None, None, f"unverified reference request {code} {kind} (I4={option})"
             )
-    if any(
-        isinstance(line, str) and line.strip() == "- - - SURFACE PATCH DATA - - -"
-        for line in ref.layout
-    ) and not {"patch", "patch_current"} <= {t.kind for t in ref.tables}:
+    try:
+        coverage.validate(ref, deck)
+    except ValueError as exc:
+        return Comparison(None, None, None, f"reference completeness: {exc}")
+    patch_jobs = {t.job for t in ref.tables if t.kind == "patch"}
+    covered = {t.job for t in ref.tables if t.kind == "patch_current"}
+    covered.update(ref.geometry_only_jobs)
+    covered.update(j for j, _, code, *_ in ref.controls if code == "WG")
+    if (
+        sum(
+            isinstance(line, str) and line.strip() == "- - - SURFACE PATCH DATA - - -"
+            for line in ref.layout
+        )
+        > len(patch_jobs)
+        or patch_jobs - covered
+    ):
         return Comparison(None, None, None, "surface data unverified")
     try:
         got = reader(candidate_text)
@@ -426,5 +492,26 @@ def compare(reference_text, candidate_text, *, reader=read_report):
             floors += int(np.count_nonzero((a[:, 2:5] == -999.99) != (b[:, 2:5] == -999.99)))
         _score_table(worst, table, a, b)
     failed = sorted(name for name, result in worst.items() if result.violations)
-    note = " | ".join(filter(None, (problem, ", ".join(failed))))
-    return Comparison(True, not failed, not problem, note, fields, changed, floors, worst)
+    file_problem = ""
+    try:
+        effects.check(
+            reference_files or {},
+            candidate_files or {},
+            reference_text=reference_text,
+            candidate_text=candidate_text,
+            deck=deck,
+        )
+    except ValueError as exc:
+        file_problem = f"external file: {exc}"
+    note = " | ".join(filter(None, (problem, ", ".join(failed), file_problem)))
+    return Comparison(
+        not file_problem,
+        not failed,
+        not problem,
+        note,
+        fields,
+        changed,
+        floors,
+        worst,
+        not file_problem,
+    )

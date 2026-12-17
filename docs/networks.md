@@ -1,9 +1,6 @@
 # NEC-2 networks
 
-`necneo.networks.solve_network` accepts one assembled wire matrix, including
-any segment loads, and the active NT and TL cards. The wire matrix can reuse
-its LU factors across changes to sources, line parameters or network topology.
-Pass `factors=torch.linalg.lu_factor(matrix)` from the original assembly.
+`necneo.networks.solve_network` uses the loaded structure and the active NT and TL cards. The backend supplies the structure's `solve(rhs)` operation. A change of source, line parameter or circuit topology can reuse the structural LU factors. A diagnostic caller with a dense matrix can pass `factors=torch.linalg.lu_factor(matrix)` from that assembly.
 
 ## Electrical conventions
 

@@ -2,14 +2,23 @@
 
 import csv
 from dataclasses import replace
+import json
 import os
 from pathlib import Path
 import unittest
 
 from compatibility import impedance_reports as impedance, reports
+from compatibility.acceptance import compare
 from compatibility.acceptance.inventory import fixtures
-from compatibility.fortran.build import sha
+from compatibility.acceptance.reserve_cards import serialize
+from compatibility.contracts.probes import ELEVATED
+from compatibility.fortran import driver
+from compatibility.fortran.build import digest, sha
 from compatibility.fortran.pilot import listing_hash
+from compatibility.limits import PROFILES, input_bytes
+from compatibility.models.corpus import records
+from compatibility.surface_reports import read_report
+from tests.native import readers
 
 # Two-frequency ex75 excerpt. The sweep40_1 control has the same first two
 # impedances and selects the first magnitude as its automatic scale.
@@ -114,6 +123,163 @@ class ImpedanceSummaryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             impedance.validate(single)
         impedance.validate(replace(single, tables=(a,)))
+
+    def test_single_requires_matching_input_and_ordered_solution(self):
+        r = example()
+        fr, ex, xq, en = r.controls
+        fr = (1, 1, "FR", (0, 1, 0, 0), fr[-1])
+        feed = r.tables[0]
+        segment = reports.Table(1, 0, "GE", 0.0, "segment", 100, ())
+        frequency, current, power = (
+            replace(feed, kind=k) for k in ("frequency", "current", "power")
+        )
+        tables = segment, frequency, feed, current, power
+        controls = ["FR 0 1 0 0 250 1", "EX 0 1 4 1 1 0 75", "XQ"]
+        for program, width in (("nec", 36), ("nec2dx", 45)):
+            layout = ("",) * 4 + (" " * 33 + "*" * width,)
+            single = reports.Report((fr, ex, xq, en), tables, (), layout)
+            deck = input_bytes(program, controls)
+            self.assertTrue(impedance.verified_single(single, deck))
+            self.assertFalse(impedance.verified_single(replace(single, layout=("",) * 5), deck))
+            for bad in (
+                None,
+                deck.replace(b"GE", b"XX"),
+                deck.replace(b"XQ", b"RP"),
+                deck.replace(b"75.", b"50."),
+                input_bytes(program, [controls[0], "EX 0 1 4 0 1 0 75", "XQ"]),
+                input_bytes(program, ["FR 0 2 0 0 250 1", *controls[1:]]),
+                input_bytes(program, [*controls, "XQ"]),
+            ):
+                with self.subTest(program=program, deck=bad):
+                    self.assertFalse(impedance.verified_single(single, bad))
+            for changed in (
+                tables[:-1],
+                tables[:2] + tables[3:],
+                tables[:2] + (current, feed, power),
+                tables + (feed,),
+                tables + r.tables[-2:],
+                tables + (r.tables[-1],),
+                tables[:2] + (replace(feed, trigger="RP"), current, power),
+                tables[:2] + (replace(feed, card_number=4), current, power),
+                tables[:2] + (replace(feed, frequency_mhz=251.0), current, power),
+                tables[:2] + (replace(feed, rows=feed.rows * 2), current, power),
+                tables[:2] + (replace(feed, rows=((1, 4, 0.0, 1.0),)), current, power),
+                tables[:2] + (replace(feed, kind="RP"),) + tables[2:],
+            ):
+                self.assertFalse(impedance.verified_single(replace(single, tables=changed), deck))
+
+
+@unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "requires both pinned Fortran builds")
+class NativeSingleFrequencyTests(unittest.TestCase):
+    """Small straight-wire cases in free space or above finite ground."""
+
+    def setUp(self):
+        self.build = Path(os.environ["NECNEO_NATIVE"]).resolve()
+        self.readers = dict(readers())
+        base = Path(reports.__file__).parent
+        fixed = json.loads((base / "printed/build.json").read_bytes())["executables"]["nec"]
+        self.assertEqual(digest(self.build / "printed/nec.f"), fixed["source_sha256"])
+        sources = json.loads((base / "fortran/build.json").read_bytes())["sources"]
+        for name in ("dx/nec2dx.f", "dx/NEC2DPAR.INC"):
+            self.assertEqual(
+                digest(self.build / "reference/sources" / name), sources[name]["build_sha256"]
+            )
+
+    def native(self, program, controls, *, elevated=False):
+        fixed = program == "nec"
+        if elevated:
+            rows = records("\n".join([ELEVATED, "GE 1", *controls, "EN"]).encode("ascii"))
+            source, _ = serialize(rows, "fixed" if fixed else "free")
+        else:
+            source = input_bytes(program, controls)
+        deck, ground = driver.prepare(source, PROFILES[program])
+        self.assertIsNone(ground)
+        text = self.readers["fixed-bz" if fixed else "free"](deck)
+        result = compare(text, text, deck=deck)
+        self.assertTrue(result.passed, result.note)
+        return deck, text, read_report(text)
+
+    def test_single_bypasses_summary_for_each_trigger(self):
+        fr, auto = "FR 0 1 0 0 250 1", "EX 0 1 4 1 1"
+        rp = "RP 0 3 1 1000 0 0 45"
+        for program in ("nec", "nec2dx"):
+            _, _, plain = self.native(program, [fr, "EX 0 1 4 0 1", "XQ"])
+            for cards in (
+                [fr, auto, "XQ"],
+                [fr, auto + " 0 75", "XQ"],
+                [fr, auto, "XQ", rp, rp, "XQ"],
+                [auto, fr, rp],
+                [fr, auto, "NE 0 1 1 1 0 0 .3"],
+                [fr, auto, "NH 0 1 1 1 0 0 .3"],
+                ["FR 0 0 0 0 250", auto, "XQ 1"],
+                ["FR 1 1 0 0 250 1", auto, "XQ"],
+                [auto, "XQ"],
+            ):
+                with self.subTest(program=program, cards=cards):
+                    deck, text, report = self.native(program, cards)
+                    self.assertNotIn("INPUT IMPEDANCE DATA", text)
+                    self.assertTrue(impedance.verified_single(report, deck))
+                    (feed,) = [t for t in report.tables if t.kind == "feed"]
+                    baseline = next(t for t in plain.tables if t.kind == "feed")
+                    if cards[0] == fr:
+                        self.assertEqual(feed.rows, baseline.rows)
+
+    def test_finite_ground_and_following_cuts(self):
+        controls = [
+            "FR 0 1 0 0 250",
+            "GN 0 0 0 0 13 .005",
+            "EX 0 1 4 1 1",
+            "XQ",
+            "RP 0 3 1 1000 0 0 45",
+            "RP 0 1 3 1000 60 0 0 45",
+            "XQ",
+        ]
+        for program in ("nec", "nec2dx"):
+            deck, text, report = self.native(program, controls, elevated=True)
+            self.assertTrue(impedance.verified_single(report, deck))
+            self.assertEqual([t.card_number for t in report.tables if t.kind == "RP"], [5, 6])
+            lines = text.splitlines(keepends=True)
+            del lines[report.layout.index(("complex dielectric constant",))]
+            bad = "".join(lines)
+            self.assertFalse(compare(bad, bad, deck=deck).passed)
+
+    def test_summary_and_trigger_corruption_never_passes(self):
+        ex = "EX 0 1 4 1 1 0 75"
+        for program in ("nec", "nec2dx"):
+            one, single, _ = self.native(program, ["FR 0 1 0 0 250 1", ex, "XQ"])
+            two, sweep, report = self.native(program, ["FR 0 2 0 0 250 1", ex, "XQ"])
+            self.assertEqual(report.tables[-2].rows, ((4, 75.0),))
+            self.assertEqual(len(report.tables[-1].rows), 2)
+            end = " ***** DATA CARD NO.  4   EN"
+            start = sweep.rindex("\n", 0, sweep.index("INPUT IMPEDANCE DATA")) + 1
+            summary = sweep[start : sweep.index(end)]
+            first = single.index("- - - ANTENNA INPUT PARAMETERS")
+            second = single.index("- - - CURRENTS AND LOCATION")
+            last = single.index("- - - POWER BUDGET")
+            reordered = single[:first] + single[second:last] + single[first:second] + single[last:]
+            lines = single.splitlines(keepends=True)
+            del lines[read_report(single).layout.index(("current", reports.CUTS["current"][-1]))]
+            self.assertFalse(compare(single, single).passed)
+            self.assertFalse(compare(single, single, deck=two).passed)
+            for deck, good, bad in (
+                (one, single, single.replace(end, summary + end)),
+                (one, single, single.replace("   XQ   0", "   RP   0")),
+                (one, single, single.replace("FREQUENCY= 2.5000E+02", "FREQUENCY= 2.5100E+02")),
+                (one, single, reordered),
+                (one, single, "".join(lines)),
+                (one, single, single[:last] + single[single.index(end) :]),
+                (two, sweep, sweep.replace(summary, "")),
+                (two, sweep, sweep.replace(summary, summary * 2)),
+            ):
+                with self.subTest(program=program, summary=bad.count("INPUT IMPEDANCE DATA")):
+                    self.assertNotEqual(good, bad)
+                    self.assertFalse(compare(good, bad, deck=deck).passed)
+                    self.assertFalse(compare(bad, bad, deck=deck).passed)
+            # Recognition still routes ordinary data through all numerical and layout gates.
+            bad_z = single.replace("5.04108E+01", "4.04108E+01")
+            self.assertFalse(compare(single, bad_z, deck=one).numerical)
+            bad_units = single.replace("IMPEDANCE (OHMS)", "IMPEDANCE (OHM )")
+            self.assertFalse(compare(single, bad_units, deck=one).layout)
 
 
 @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "requires the archived native reports")

@@ -74,3 +74,23 @@ After compatibility, isolate the grid-selection rule around 0.2λ in INTRP and t
 ### Measurement uncertainty
 
 Run the [NBS comparisons](README.md#independent-measurements) alongside any later numerical improvement. Preserve the signed residuals for all six arrays, beamwidths, and front-to-back ratios. A change smaller than the stated range accuracy needs additional evidence. Record antenna height, feed geometry, matching, conductor, boom, ground and illumination assumptions. A model tuned on these six Yagis needs a new independent measurement set.
+
+### Saved systems and the discontinuity source
+
+**Observed restart dependence, December 2026.** The [synthetic dipole](../../tests/test_green_jobs.py) is a straight 0.5 m wire of radius 1 mm in free space at 299.8 MHz. Save its nine-segment system with `WG`, then use `GF`, plain `GE`, `EX 5 1 5 0 1` and `XQ`. Both pinned Fortran builds give 96.1942 + j50.6059 Ω when the reader follows the writer across `NX`. A fresh process reading the native file gives the same answer in the 1981 build and 0.00870511 + j0.00519489 Ω in NEC2DX.
+
+Control the process history with an unrelated ordinary `EX 0` solve on that same geometry before `NX`, holding the imported file and reader deck fixed. At preceding `KH` values of 1, 0.2, 0.05 and 0.001, NEC2DX prints reader resistances of 96.1942, 96.1813, 81.3534 and 0.00870511 Ω. The 1981 reader prints 96.1942 Ω throughout. NEC2DX MAIN skips CMNGF for zero added unknowns. That routine normally assigns RKH and IEXK in /DATAJ/. The [restart tests](../../docs/ngf.md#restart-behavior) separately check this dependence in ordinary near fields.
+
+Before supporting this source after `GF`, trace QDSRC, TBF and EFLD and compare their drive vectors with a direct rebuild. Include both file lifetimes, an extension, conductor loading and an ordinary voltage-source control. Keep the historical results separate from physical validation of a feed model.
+
+### Duplicate conductors and zero-length lines
+
+In the public xnec2c aircraft the same conductor appears twice in reverse. The [two historical basis paths](../../docs/wire-geometry.md#repeated-segments) treat this as a special case. In another model, copies of a Moxon occupy the same positions because both NEC-2 readers apply `GS` to all preceding geometry. The transmission lines infer zero length, and NEC2DX emits nonfinite currents. Preserve these inputs for compatibility diagnosis only.
+
+For later physical validation, separate members by a controlled spacing and vary mesh density at each spacing. Track current balance, power, matrix conditioning and impedance as two wires approach. Compare a single conductor and a properly separated pair against an independent method with resolved conductor surfaces. For lines between coincident ports compare an explicit ideal voltage constraint with a sweep of short, finite electrical lengths. Keep both experiments outside the compatibility score.
+
+### Sign of the input power on closely coupled wires
+
+The [signed power controls](../../docs/signed-power.md) reproduce a cancellation in both historical solvers using two parallel 0.5 m dipoles with 1 mm radii and 3 mm between their axes. Use free space, 80 MHz, `EK` and opposite centre drives of ±1 V. With seven segments on each wire they report +1.9043 × 10⁻¹⁰ W of total input power. Changing the second wire to nine segments and moving its feed to the new centre gives −3.9961 × 10⁻⁸ W. Both report 100% efficiency. In the second [public assessment](../../docs/qualification.md#second-independent-assessment), two anapole designs also gave negative totals with both the historical and reconstructed numerical paths.
+
+For later physical validation, keep equal and unequal segmentation as separate controls. Vary spacing in wire radii, mesh density and feed phase. Compare the signed sum of the port powers with an independently integrated far-field power using the **complex fields** before conversion to dB. Record the current imbalance, matrix condition, centre-to-centre distance and length-to-radius ratio at each step. Check the Hermitian part of the multiport impedance on a passive control and compare against a conductor-surface calculation where available. Retain the original gain floor and sign in the compatibility path.

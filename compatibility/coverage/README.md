@@ -1,5 +1,7 @@
 # Tests and gaps by requirement
 
+This crosswalk records the earlier research prototype. The [current card index](../../docs/cards.md) and [public evaluations](../../docs/qualification.md) cover the installable backend.
+
 **Of 142 historical requirements, 53 have a link to at least one paired candidate and native listing.** Those pairs still differ in printed values. Another 70 have only native evidence in this index. The rest include narrower checks, refusals and open gaps. A requirement can describe many behaviors, so the counts measure what we can investigate. They give no percentage of backward compatibility.
 
 The [crosswalk](crosswalk.tsv) extends the [requirements matrix](../contracts/requirements.tsv) with named examples, the observation each set supports and a specific open check. It includes **469 distinct keys** across both targets. These keys include generated cases, selected measurements, report mutations and unit tests. Several can refer to the same deck. The links were chosen by reading the cases and results. Merely finding a card in a deck would miss a discarded request or a failure on an earlier card.

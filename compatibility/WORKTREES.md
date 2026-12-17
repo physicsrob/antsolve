@@ -14,6 +14,20 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `phase3/phase3` | Integrated saved files, wire and plot behavior, architecture review, development reports and public assessment |
+| `phase3/greens`, `phase3/gf_contacts`, `phase3/plfiles` | Native saved-file exchange, added connections and plot products |
+| `phase3/wiregeom`, `phase3/wire_shapes`, `phase3/segment_order` | Wire declarations, contacts, terrain and transformed segment geometry |
+| `phase3/domain`, `phase3/action_validation`, `phase3/process_boundaries` | Fixed-topology inputs, action validation and worker transfers |
+| `phase3/reserve`, `phase3/catalog` | Source provenance, static preflight and independent model selection |
+| `phase3/qualified-candidate` | Fixed source of the first assessed wheel and reader, commit `7a55c3a` |
+| `phase3/regression-candidate` | Post-assessment integrated backend, commit `7a124d0` |
+| `phase3/diagnostic_rows`, `phase3/echo_checks` | Historical network warnings, frequency visits and observation completeness |
+| `phase3/fresh` | Source verification and input lock for the second independent sample |
+| `phase3/second-candidate` | Source for the second assessment and scorer at `2c5d452`, with the revised wire tensor API |
+| `phase3/load_fields`, `phase3/ex_fields`, `phase3/single_ex`, `phase3/signed_power` | Historical voltage, impedance, loading and signed power controls |
+| `phase3/coastal`, `phase3/worker_snapshots` | Separate generator study, result ownership and batched geometry checks |
+| `phase3/replay-candidate` | Source of the [current wheel and reviewed reader](acceptance/evidence/phase3/dev6/README.md) at `1acd5c0` |
+| `phase3/fr_fields`, `phase3/near_axis`, `phase3/pivot` | Frequency consumption, near-wire observations and historical diagnostic output |
 | `phase2/phase2` | Mixed system, interpreter, reports, cross-profile integration and qualification tools |
 | `phase2/somnec` | Ground-table generation, native grid checks and source controls |
 | `phase2/ground_kernel` | Ground interaction, near fields and additional historical excitation kernels |

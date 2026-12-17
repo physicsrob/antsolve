@@ -10,7 +10,9 @@ The [requirements matrix](requirements.tsv) covers all **33 published mnemonics*
 | Geometry | GA GC GE GF GM GR GS GW GX SC SM SP | [Guide p. 16](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf#page=24), [DATAGN dispatch](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=95) |
 | Program controls | CP EK EN EX FR GD GN KH LD NE NH NT NX PQ PT RP TL WG XQ | [Guide p. 47](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf#page=53), [MAIN dispatch](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=24) |
 
-## Where the candidate stands
+## Earlier feasibility prototype
+
+These parser counts and the candidate column of the matrix refer to the original prototype. Use the [backend card index](../../docs/cards.md) and [program-level comparisons](../../docs/phase3.md) for current support.
 
 [The inventory](inventory.tsv) joins the 92 original free-field fixtures and 19 control programs in [cases.py](../cases.py) with 39 numerical reconstructions in the [public catalog](../models/cases.tsv). It keeps all 150 files, including failures and multiple jobs. These counts are per file. Some examples share geometry.
 

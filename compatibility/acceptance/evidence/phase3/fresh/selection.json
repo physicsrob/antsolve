@@ -1,0 +1,2091 @@
+{
+  "builds": {
+    "candidate": "11256e8df82204babd889cd4606918f6741f955fae9ba9f293f9cec6bc020338",
+    "fixed": "b0bb813cdd26ba93c989f028281b67eac0e2be375f51be82d1b3391fdf8b8d4c",
+    "free": "bc9e396ebc0b6c1d75ca3073d14700f12ab178bfe0ab27b95d9a571442ed79c4"
+  },
+  "criteria_sha256": "3a134ca2b7d24483cf07a930b18bb24d1d9f9b95de7d1efe1c95022ad335d66a",
+  "models": [
+    {
+      "family": "fresh-bruce-80",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "5cb7c01477bafc997ee6af8faf1a54d02f79c8f92adeee466a89e04ef1e8412d",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "1902c6d4325f502a7c2a49e76b9e0fc4448666f8d68d19e5dc6b1a33a61a860d",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-dfd5e6def6bb2c11",
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/bruce_sommerfeld.nec"
+    },
+    {
+      "family": "fresh-broadside-phased",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "d46fbfa6f6cc5d8e4deb76fa80278c74acd86823376ffabdda30c352e75a54a5",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "ab9b2751de0e9e8790b12fa6eb9440f93183dc51c979a92331c5cd92600517ff",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-7a4b045be3fa52ee",
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/gx_one_plane.nec"
+    },
+    {
+      "family": "fresh-parallel-octet",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "d3720ff62d707d64c21f86b8e7c684d787d292be24a34bce789e1386505200df",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "d8d9182a6d24ea93f2ea75bc83cdd7e8a194c9c75258d07b8ad7806b9321151c",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-01e26f7cde643504",
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/gx_three_planes.nec"
+    },
+    {
+      "family": "fresh-terminated-inverted-v",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "LD",
+        "LD.4",
+        "RP",
+        "RP.0",
+        "XQ"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300. pivot or current arrays too small"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "c245cba07d9b34300d307e182fdae6e66f0d3aadc42dde257413d80f5e74515e",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-4b7c08b99f762dc9",
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/inverted_v.nec"
+    },
+    {
+      "family": "fresh-wire-and-faces",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.-1",
+        "GW",
+        "NE",
+        "SP"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "ee157228489b503f2438204ceae691eff9c1ff2a74be29569fa4cdf808ea85c9",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "94657b4dba101a9692fafaca44b2024bae07ad78ee37bf354d923ccd0aa4e327",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-779ecebaef2e39e7",
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/patch_near_field.nec"
+    },
+    {
+      "family": "fresh-salt-top-loading",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "XQ"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "3361ea6a2a7694231159c9accf3a69152f34edb2c9a34c807d7eb572905d0642",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "fad8b0050c28f05fdb941fa44bf364499ca7916428de318eb9102433d4f641e2",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-9d773292e6918f6e",
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/salt_ground.nec"
+    },
+    {
+      "family": "fresh-free-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "51ac5bed9e78b471740c8c04a084d34dd3b91a1ef9b937036cc9a015805fb03a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "fc326b0a01c023d261e3fd534e3d958b1e906623882c6637e06aa5ed46a995d6",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-041ee05c23060113",
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/short_dipole.nec"
+    },
+    {
+      "family": "fresh-b-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "4280f97b7565e5c63ba8bf03deca29df43a56661eed7ccf1b81cedafc2c46da7",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "f8d3f3a0cc61cabd8a2c4358c62cf195009b21319e4740dfed3c4a6185542e8f",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-fe8d1b1312cf5e8b",
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/sommerfeld2.nec"
+    },
+    {
+      "family": "fresh-edz-extended",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "XQ"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "73ca11db7811c383a37b2b6754ebe9569c39e8c1413bd52f62ce490726b46d69",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "a2da78901bcdfe4100720cc8365b8f82c8beb09df25142b038a883ae25f26dad",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-1ad0f099a0e5a239",
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/sommerfeld3.nec"
+    },
+    {
+      "family": "fresh-wire-and-faces",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.-1",
+        "GW",
+        "RP",
+        "RP.0",
+        "SP"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "cb0ac85c1dc694ad88efdf5bff466b866162d5fbb9066e512526bca27dbc0fd7",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "b41ada7804ea9a5da7836dc942a327c3f4e32426bac3b6464d4075666c89c441",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-c5235274531f2570",
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/wire_over_patch.nec"
+    },
+    {
+      "family": "fresh-mid-coil",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.0",
+        "LD.5",
+        "XQ",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "ec5a765bdb37cdc50226a6616951270860f9f1cc506ddae41e1f5cf20b07ae54",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "9b08051fe114f9b014336575c26d9ba77f26ce4d77baa9d7ee4448b2064c827b",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-7718f672b5d6d7de",
+      "source": "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/cu_lossless.nec"
+    },
+    {
+      "family": "fresh-loaded-line-terminal",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.0",
+        "TL",
+        "XQ",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "1ab2e8ee6dd001bd3a2bab4f44c0c27c5ff0605afe3ae93e3af8e630b2285403",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "7e3c968f4185364a205590cb6c9c82bbde91f22ab831d268cd6c32d56969f732",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-392888879a5f7b21",
+      "source": "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/tl_end_load.nec"
+    },
+    {
+      "family": "fresh-single-trap",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.1",
+        "XQ",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "real cannot fit without rounding"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "1089246742768e76b4106c77192b41a86f94406448c47b9adba2bbf674ed6879",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-b774f5007185b3f9",
+      "source": "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/trap_q200.nec"
+    },
+    {
+      "family": "fresh-vlf-mast",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.0",
+        "XQ",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "f55c141db02d75a5adc471f19c2572317c2d48a4700be5345c6d6be8a227001a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "c8ecc5696b95d1d8ee92b403b51c74be290b1f754280c4384c017c08fa474e8f",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-f65275c0e22160d5",
+      "source": "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/vlf_mast.nec"
+    },
+    {
+      "family": "fresh-loaded-lpda",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.0",
+        "LD.5",
+        "TL",
+        "XQ"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "29fb2d019d30752523bf6ba09ad92768da44a16b4900d29a748bf2ed0bc24f23",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "6e97efbefd0e069ef559d74827d0690457b5d3cbd81a0fadfcf16ac3591abc3c",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-dfefef5b279d5c2f",
+      "source": "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/lumped_load_nec2/lpda_order.nec"
+    },
+    {
+      "family": "fresh-corner-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "4704be1be61bb89ada0e72193733c8069a8e4d59ba63bbeb1d4550ad64c5efe6",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "89115ae0e0f306c7d432598a0e49edbd3c504da9a35161c096a0d5871962cd28",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-e2b554f0ffa1edc0",
+      "source": "https://github.com/fffhhhrrr333/NHE2484-Communication-Systems/blob/248b66e85fbbcea0c970556e0b5db88e34cca994/models/E1.nec"
+    },
+    {
+      "family": "fresh-corner-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "bd90fe3eee3990b7c38b336acb59650891b1f70764b686c566a5a9e7970e5cbb",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-cdb2e8a53f74423d",
+      "source": "https://github.com/fffhhhrrr333/NHE2484-Communication-Systems/blob/248b66e85fbbcea0c970556e0b5db88e34cca994/models/E3.nec"
+    },
+    {
+      "family": "fresh-elevated-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0",
+        "XQ"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "bb961a3289514c4300b9ef63244a97319d88948bb128b04ffcb1d3d34daf6a5c",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "79021a4952766c551aad57674683f6f3857cd8f84a95aaff7b916a2526f68440",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-cad5911483ed3769",
+      "source": "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/examples/dipole.nec"
+    },
+    {
+      "family": "fresh-workbench-arrays",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "6d927b0a12ce1e29d98c9ea4860ef54b32bbfac94c8fa8f8a2eade9ed31fe322",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "b334de85cbeec3d3fec94ba9fb02630f60242cbf0bb6e7a69590bfd3a57efffb",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-d75dcd6ef62144fa",
+      "source": "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/examples/geometry-gm-array.nec"
+    },
+    {
+      "family": "fresh-workbench-arrays",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "cd36b56255f658f02c759c2373432a759e8046e35f9d8a5c148e23378c618c2e",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "2162b480c4731aa78b8d5a69a9fbf94cacf64ad3e65cd3dc207fca108bb89a4b",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-a877d94b3ca6be41",
+      "source": "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/examples/geometry-gr-array.nec"
+    },
+    {
+      "family": "fresh-three-section-load",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.0",
+        "LD.1",
+        "LD.4",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "cb72c9ec4dedee75e261d4bd268c65252a7afd760b136cd5e9cec1da35bbf575",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "88f2dd5e47fe44180b0e9c6406d7b22c926ecc214f54529875331d03432c58fe",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-2316660d6f010413",
+      "source": "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/packaging/decks/loaded-dipole-perfect-ground.nec"
+    },
+    {
+      "family": "fresh-real-earth-line-network",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "NT",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "6341d10041e60fd6c33ce66fd0282a7a5729ee09ef01f71da2212750b2ef8c7c",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "a874c496b5026b72aeae09041c6ad076856fe638fccda5ce6d03fb7ac05bcecd",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-6087a438c1c26bc0",
+      "source": "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/packaging/decks/network-and-line-real-ground.nec"
+    },
+    {
+      "family": "fresh-antenlab-uhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "74d7f2b08c5e50662dbad0f8d9a5e81e661032f30cdcc966b4b5948f6f26b868",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "83a2748e06d084af9534df4f9daf7a42d09664e1f8311eb67ed5d94db5c229a6",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-9462ae32306a77c3",
+      "source": "https://github.com/cemmgrgn/AntenLab/blob/95d68a5e713007e472d759fae6447201a00ce367/tasarimlar/yagi_433/yagi_433MHz.nec"
+    },
+    {
+      "family": "fresh-antenlab-uhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "3e9607b4131abd1b9606b0b45fdd0318e0cf18ce31628e7156bad187168b6393",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "21589e4b470f57fbeb93f37e104159bbd0a0c43424e634cd27968574071754d3",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-e5391b9456623a4f",
+      "source": "https://github.com/cemmgrgn/AntenLab/blob/95d68a5e713007e472d759fae6447201a00ce367/tasarimlar/yagi_433_kisa/yagi_433_kisa.nec"
+    },
+    {
+      "family": "fresh-medium-pattern",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "597f64dcc1be00c4e8eaadd0602d218c8c808b2aefabc9b6a8009506a5b2abae",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-8b2b385ad55b2d64",
+      "source": "https://github.com/xXTheKippersXx/straws/blob/b116453f782b9ba62ccb228d0ffbc081e7f83119/benchmarks/05_medium_yagi_pattern.nec"
+    },
+    {
+      "family": "fresh-mesh-reflector",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "XQ",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300. pivot or current arrays too small. integer exceeds fixed field width"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "7858276a8b555b24a3e217244e4849449299b6f4d6dc149e1428910f9bc88b19",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-860307b7ffd28b63",
+      "source": "https://github.com/xXTheKippersXx/straws/blob/b116453f782b9ba62ccb228d0ffbc081e7f83119/benchmarks/06_large_grid.nec"
+    },
+    {
+      "family": "fresh-earth-screen",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "50eed0f6fd5518ff9fef55c6a94fe20b1c5b5d363d21220df16382c3bf9f1d43",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "3dea3352bebbab696ee237dc51665e536c2b5151694d32250f704b6f0ccb96b1",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-204f0750f69764b1",
+      "source": "https://github.com/xXTheKippersXx/straws/blob/b116453f782b9ba62ccb228d0ffbc081e7f83119/tests/decks/vertical_radial_screen.nec"
+    },
+    {
+      "family": "fresh-crossed-pair-cp",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "fixed": {
+        "excluded": "real cannot fit without rounding"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "2a3adc01c256a2173b3d60f1951fe218e125f04db10ad7b028b961fcaadf6fbd",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-4140166fdb06ba4c",
+      "source": "https://github.com/fsclavo/antenna-desk/blob/d43750e0bb6eb71dff9e1ce648fa930951a146f9/spikes/dp1-crossed-yagi/decks/longitudinal-5cm-cp-plus90.nec"
+    },
+    {
+      "family": "fresh-cloverleaf",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "edcb3123937c294b92b4e6dfdea8d0c10238f2c52f8325709d33c630a95634a5",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-89f3ecec34e22fec",
+      "source": "https://github.com/technologywithyusuf/cloverleaf-3lobe-1g2/blob/b4c2d0db5a5083ff55a8311a0a2e660a2f20ae33/models/cloverleaf3_1280_rhcp_sweep.nec"
+    },
+    {
+      "family": "fresh-cloverleaf",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "0e271c42fcc3d56971f7b23156bc8b0d5ce931d3aacc6ffc5904b32652d1258c",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-bf7687aecdcec205",
+      "source": "https://github.com/technologywithyusuf/cloverleaf-3lobe-1g2/blob/b4c2d0db5a5083ff55a8311a0a2e660a2f20ae33/models/cloverleaf3_1280_rhcp_with_coax150.nec"
+    },
+    {
+      "family": "fresh-junction-three",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "XQ"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "b5fe297ba3a0240448f2960078399ed5c60cf669e6178c35416348004514d409",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "78aa7db9fece5c1fcebecc9839ad9b45ad61f98c54070ad12f006d05d40a6459",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-fcf7d4ba5d1d7925",
+      "source": "https://github.com/maurymarkowitz/OpenNEC/blob/8ae388e305db7d1b1e2d0f4075e449e022793405/tests/golden_tests/decks/06_junction_three_wire.nec"
+    },
+    {
+      "family": "fresh-mirror-vertical-pair",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "GX",
+        "XQ"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "9f14e5c591b6732ecb7b23f9f8f3a1af258d58238bd51b99cce89f66997b6b95",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "f8f7159cfd17e8f02a0567d5d5053e304c7f7a3dd91f202ffd985b7b8aa70946",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-ad9166a87a324af8",
+      "source": "https://github.com/maurymarkowitz/OpenNEC/blob/8ae388e305db7d1b1e2d0f4075e449e022793405/tests/golden_tests/decks/10_gx_symmetry.nec"
+    },
+    {
+      "family": "fresh-thick-kernel",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "XQ"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "b46cd9b60fb759d092831d0d3a0c8c7483ea18638a3fff6469dee9f3a830293c",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "bbc60b1ae75dba56a500a9b6a7ad2a57df80a21e2b7e7bb9afd61fc2b366417a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-b927cbb08b51e3c9",
+      "source": "https://github.com/maurymarkowitz/OpenNEC/blob/8ae388e305db7d1b1e2d0f4075e449e022793405/tests/golden_tests/decks/15_issue37_ek_zero.nec"
+    },
+    {
+      "family": "fresh-ori-compact",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "26408f8a4955e371398fb61a91428755b4b4ed231576d34ebce0bf8ef313684a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "4c984e720cb6306b5928032c9e5dd0412471635b01cbb23592ea30470fbec3ea",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-c0cab76da76765a1",
+      "source": "https://github.com/OpenResearchInstitute/Arcanum/blob/6111147691fcea602660c3e8036ec22b47ab3349/docs/nec-import/reference-decks/dumbbell-ori.nec"
+    },
+    {
+      "family": "fresh-ori-beam",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "c0713299cc4afa8733b699437571769e40bf404d64dcfe985b8873e74f296eae",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "5c4cf85c21927773bbc5dfcac23e9211cd009a04e8a63fbf30522af8bcf7c861",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-026ff4bd0fd9bb3d",
+      "source": "https://github.com/OpenResearchInstitute/Arcanum/blob/6111147691fcea602660c3e8036ec22b47ab3349/docs/nec-import/reference-decks/yagi-3el.nec"
+    },
+    {
+      "family": "fresh-free-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "XQ",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "7b8ecdd3462c66b024c7dd0f2b848905432536c275bddc90a7245a3349e9b4b7",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "156596854b5ebe4a02f2f27920464a550534899a25361c0f5bd6a551bc4b9d73",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-8e4636d12c90b5c2",
+      "source": "https://github.com/flintoftid/aegnec2/blob/06c276187e22b004acea371c1558bcc932c8d5bf/tests/testdip1.nec"
+    },
+    {
+      "family": "fresh-plt-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0",
+        "XQ"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "e491df03170d0c771dd51a177e7e1f13363e68435c6052456b6721cb37fe718b",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "5e3c3455e94e92ad75957558c06d39031e9fe1950eb105bc681e14b50fa18d6c",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-d9948033c3d3bc85",
+      "source": "https://github.com/flintoftid/aegnec2/blob/06c276187e22b004acea371c1558bcc932c8d5bf/tests/testvdip.nec"
+    },
+    {
+      "family": "fresh-free-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "82048ec9418d8e51b118e1416e7e6bd7d22fa96bdfb86a935ac0199fd4bb36b1",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "5773feb6ed02714c3f645c895b0390636c764810c62633824eabbf447cdd9b41",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-3bd9d372a64fa1d4",
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/dipole-20m-free-space.nec"
+    },
+    {
+      "family": "fresh-telescoping-dualband",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "18d9d6f3eb50be367f6c0e6a0501a237fa1cc0a4972b79d5ca4adb7903157ebc",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "d6e86c439a6ad0c9201a45db37f003fd65fcbfc357ca0d5f11a69e868ff1f5fe",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-faf7df93105524c9",
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/moxon-dualband-10-6m.nec"
+    },
+    {
+      "family": "fresh-windom-unbalanced",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "0d806db66495953cb3c32d3c0317d60d9487f5ee6dee7022742893f70e1c273b",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "dca489b7adb06f9e9c5fabdd44fe595d9754fa2a98f21913a6f0d2a87ae0bff1",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-2ccceab7652893ce",
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/ocf-dipole-windom.nec"
+    },
+    {
+      "family": "fresh-parallel-traps",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.1",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "835b01149b20df75d1d57b6c7fe25b6ad27f49d9e2253daa62e59b9a80500b2c",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "afac5b5ac528df8c0fa528f01bebbcc9ac210bd700ae47ca596ada9dde735848",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-25e2f2b9353a981a",
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/trap-dipole-40-80m.nec"
+    },
+    {
+      "family": "fresh-tubular-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "5cb86ac58d9841c321903f9533b4de4eb90ff975941ec410ddf5a9d4aa3686ec",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "4559b3652c3c409888323ae47faf888581a68e62ee24f91fa381b14a79c42423",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-5433a338efeb0851",
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/vertical-40m-perfect-ground.nec"
+    },
+    {
+      "family": "fresh-paired-boom-spacing",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "8bed881e17d50ccea924162f31e6805d8f7cefbceb61e7cf7171c08db026018a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "662845f78e87f1c02c5f5fa21c231351503226f0fa92474b5655096a93276a76",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-9ce391902577e0e1",
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/yagi-3el-2m.nec"
+    },
+    {
+      "family": "fresh-folded-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "25da974d30aa5020935e1178eb469a25ccdf5b2ad5fd8d035adfd3513e2d212d",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "45fd720b20725e142d00c505df24c6e736bd399db2b0c7dbafe18ba094ae7d80",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-13df1472b7a9b889",
+      "source": "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded-bc.nec"
+    },
+    {
+      "family": "fresh-folded-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "9f53cfcfeedd9cbaa0228839eca5869e9ed83d873604d756b99e71b96ac52d1d",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "7b70ab8cc6d7f23cd3ebf9417f62ed013a2960c8d97aaa398491987691d127bb",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-0dad70ed2aac8883",
+      "source": "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded-multi.nec"
+    },
+    {
+      "family": "fresh-folded-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "49bdc24c5e09d5998fb30005bcf18bdc03b3c6d98908f17ff5f2350251a3f638",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-f05e14a02f10707b",
+      "source": "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded-refl-multi.nec"
+    },
+    {
+      "family": "fresh-folded-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "02f1b39f1be2e8c99116633398997c0dd4766a3e41b0c92114d301f4f9209388",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-62c1d19adefdc8ab",
+      "source": "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded3-multi.nec"
+    },
+    {
+      "family": "fresh-hb9cv-uhf",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "real cannot fit without rounding"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "2af94e1a5066ea878352e8d39bb5dc79ccd1532375dc074000197c78a5d72ec8",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-ea893d32b6f62946",
+      "source": "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/hb9cv.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "c631b9e0b01e22e023da6598dbdd73827c58d679b596d5411d605462459de577",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-b0262dd83e57a3dc",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/2M5WL/2M5WL_perfectground.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "a73680db91cc46bc4f4aab0c94b8a9ee68edd988276e36933905e590bd143933",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "4ad8befea743ddbb05d784acf101228c8cf20e6940649447a6929c3aa091f23a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-6a839988376e725c",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/2M9SSB/single_freespace.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "multiple-sources",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "80e29efb78e5f905731839b87ec51c70f269049b2ce355930e4cb205f3e2c2bf",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-b99f7b41a49ee835",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/2M9SSB/stacked_freespace.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "6e6005d4bed1d4539506bf23eca4dbc179b4678ac83681d79fae897989df05d3",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "ebaa0829c8f5855fcb05190e5ecc5c75ef8e8a0edc08eaa9160818547493e4b0",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-0fa469859da7c42c",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6M3/6M3_freespace.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "14e340d5a9864b457c9df795a339da9162aa688799d026f055e3cb851a475522",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "5f885d91453d5ae103d349d3bb5aef8242847e7a2cce2a4afcdc0e1c89fbc958",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-c0a58c112f1a9dcd",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6M5X/6M5X_freespace.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "d494414e67115b62d57090c2372adc5e97825bde8c7ddfe62df8b84be3349914",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "57960e0a7eea2acd8d6851a593450a5e3c3336d64f036238f81abb2a231af5d5",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-3dc8567b69ab3195",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6M7JHV/6M7JHV_freespace.nec"
+    },
+    {
+      "family": "fresh-portable-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.0",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "89dc92042425503ecba8830befb36ba09b52168cced3a1b4c978737acaedaa1a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "dca044eea52592bd73faf9fd89c769db7bff88bb5079625562e6f35002e7324a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-9f57eb875a51bd58",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6m%20Moxon/moxon.nec"
+    },
+    {
+      "family": "fresh-vhf-three-stack",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.0",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "multiple-sources",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "d4199a7a04c77625bea3abb2ad78b7b9b88a3568d0abc84466311bd8958b061a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "6afea46d63f49e53ef441abc8aa80f11f2805ab4cedb85cdb06f17e118f4c7c4",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-0d72245d22564c28",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/DSE3/DSE3_4stack_%20coastalsoil.nec"
+    },
+    {
+      "family": "fresh-vhf-three-stack",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "ccea9d25ccaa63e375893e7e1097b0545a5054a113fc70c3762bcb19c39db71e",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "36bfac70d23f66f42b7b9ea0b60ad3d6e573d2e85f0e0a6671b216e7f0164c93",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-c0ad6ee2c10ac3a5",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/DSE3/DSE3_freespace.nec"
+    },
+    {
+      "family": "fresh-loop-fed-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "5b0c45c3a15c5723eab49ff19087a69f2981ca72315e14fe2a7cd7e92fb78d89",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "dc142b2abd56a9bb173f23c9b29f4e2c3ac49eadd423db08db19a8bc786913f2",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-2e4b980c5fd26bb2",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/G0KSC/4.1m_50MHz_freespace.nec"
+    },
+    {
+      "family": "fresh-loop-fed-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "715ce7e1033fdad8ab2924ae7848d414fc795e397793037775e25f758c68579d",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "9f8aa1fde6a82158fd2c8b6e267ffa088e104233d071c3cc145d3a842ede8625",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-8d1ce264cac0ebf6",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/G0KSC/7.3m_50MHz_freespace.nec"
+    },
+    {
+      "family": "fresh-vhf-three-stack",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "multiple-sources",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "ae5f6b2b308b7b5a96c54e7366c71754c0efc9a62b6c2187b9d397e471c82be6",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "127bf219d69b38a9193bbabe0fb7ca481fd46ae2486f174f297a16fc02c567e5",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-4c88236212aa727e",
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/W5UC/W5UC_4stack.nec"
+    },
+    {
+      "family": "fresh-brass-monopole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "a8ca5f4b51edb59e5c96a4932685447b2d17b1400500642595b5de2eb5ba460d",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "3e9b6b2024717bbfd2953559734ebae61b6c9856712971d1e61dc07d85c619a7",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-72c261db8b6751e7",
+      "source": "https://github.com/schlatterbeck/plot-antenna/blob/8abc409d1fb130757ca8651dc4cdfe1e8c74cfe0/test/diphalf.nec"
+    },
+    {
+      "family": "fresh-paired-arc",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "fb0249e7b0bd6a139065eea2387fc5f5707f5c5440ca5084526a890e8c9bab29",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "c7c961a82dd9b41755beffa0cb13f8a548a3d374f1b1d0407d3679123fe948b6",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-7264f28dec9562e1",
+      "source": "https://github.com/schlatterbeck/plot-antenna/blob/8abc409d1fb130757ca8651dc4cdfe1e8c74cfe0/test/geo-bug.nec"
+    },
+    {
+      "family": "fresh-on9pk-array-study",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300. pivot or current arrays too small"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "a464af68b349d53f46004267c58baac0598efdaa04091a7cb92d229ac6657c3c",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-727f3302dc0801dc",
+      "source": "https://github.com/KoenVdH/sommerwire/blob/b78cefe6e9a04dcf8aa2c8bc15280ce5f3849c34/validation/nec2c/decks/balance/b-19-14.175-35.nec"
+    },
+    {
+      "family": "fresh-on9pk-array-study",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "96d981527bdcb4fde45895e767fa31135d067a926e08b5aaabf65aa76775dff3",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "f66c0819a1a42b374dcc6209c139b0c2114b3db29b40191e6863bb21a4311e41",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-458a7f56f16872d5",
+      "source": "https://github.com/KoenVdH/sommerwire/blob/b78cefe6e9a04dcf8aa2c8bc15280ce5f3849c34/validation/nec2c/decks/c10d1.nec"
+    },
+    {
+      "family": "fresh-on9pk-array-study",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "1406038aa6153b7da9e09abef7a11640866cae5e8995ec06617a42dff1a2d7ee",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "b0cf11f6f143bdd9b478fc10636775aa57071f20eb75a3faf7bc6ca13d1eaba7",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-91c9e250898aa571",
+      "source": "https://github.com/KoenVdH/sommerwire/blob/b78cefe6e9a04dcf8aa2c8bc15280ce5f3849c34/validation/nec2c/decks/efficiency/gp.nec"
+    },
+    {
+      "family": "fresh-offset-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "bd745a899d0ee96fabb015fe41d7fd4c52c95c7d7f85aaa95aad7db0899801e0",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "f3a83a83c19fe380f5a83ce82752e7906e652644cad7730717580618ef343c6c",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-279a2399cfc44f21",
+      "source": "https://github.com/bohumir/yagi-logper/blob/3cccb2b7f34ce73cdd9850ab4c4f90edaccc4542/input/D3.nec"
+    },
+    {
+      "family": "fresh-short-feed-standard",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.-1",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "e3e5cc15704f109546c9e7183f17941bdd9c710a7f8f53984d498d4f216945e8",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "36e4182f4d1960c6a1297cd633d144ea87f04d6cf18c897fdbf1613aef73d1dc",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-62ff4d8bb54828b2",
+      "source": "https://github.com/Phoenix-64/NEC2PHASEPAT/blob/216fc2b197e6f1aeef94a33bdf474b94f07f2fc0/example/basic_radiator/basic_radiator.NEC"
+    },
+    {
+      "family": "fresh-split-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "XQ"
+      ],
+      "fixed": {
+        "excluded": "real cannot fit without rounding"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "b4ba272f7f1a58a830886ff109a7696eb3841ca2a43c6a74ef6daa81efa37e9d",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-568286dfc3d14e1a",
+      "source": "https://github.com/TchDuke/EMzonar/blob/da56ad76de9858b8bb470a2847aebb8d8627020a/Examples/%D0%92%D0%BE%D0%BB%D0%BD%D0%BE%D0%B2%D0%BE%D0%B9%20%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB%203%20%D1%8D%D0%BB%D0%B5%D0%BC%D0%B5%D0%BD%D1%82%D0%B0%20145%20%D0%9C%D0%93%D1%86.nec"
+    },
+    {
+      "family": "fresh-vhf-upright",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "XQ",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "real cannot fit without rounding"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "0d19a07e976ff8ef2244a2170116706c15f2303179fd23bbce691a5a9eb9e2b9",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-46d634e45bd64beb",
+      "source": "https://github.com/TchDuke/EMzonar/blob/da56ad76de9858b8bb470a2847aebb8d8627020a/Examples/%D0%A0%D0%B0%D0%B7%D0%B2%D1%91%D1%80%D1%82%D0%BA%D0%B0%20%D0%BF%D0%BE%20%D1%87%D0%B0%D1%81%D1%82%D0%BE%D1%82%D0%B5%3A%20%D0%BF%D0%BE%D0%BB%D0%BE%D1%81%D0%B0%20%D1%88%D1%82%D1%8B%D1%80%D1%8F.nec"
+    },
+    {
+      "family": "fresh-eggbeater",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "08546aeb36cdb53878c798f9150e4fd088a40e7abaf2a0e5216d48b7807522dd",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "49ec139d90ffda5f3039ef406b364f6f1ec79474a933a59a65f65f4e7a277925",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-a152fd5123fed93f",
+      "source": "https://github.com/charlieh0tel/tamago/blob/8d19747d431d6b58dc899cc01c094a11bee98a9f/designs/satellite_pair_circle.2m.nec"
+    },
+    {
+      "family": "fresh-hentenna",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "9dc2cd8eb04676ff0a2c7663f5dddf32c5fc16f39e62078883b1d388013a6d9d",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "8bdc2ebdfab854deb95cbffa341f0cd48866bad36ba6b2613bc0729c5830d7e9",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-bf7dfa78271e6c54",
+      "source": "https://github.com/stevenmburns/antenna-problem-decks/blob/c5e22281a5103ba043ec807c27bd3055140e2176/decks/hentenna-antennaknobs/hentenna.nec"
+    },
+    {
+      "family": "fresh-hexbeam",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "209a003a26bb28831a6b58227b1db83be880f264f03a3b00164cb3727c7ea62f",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-6f74fe8223faa9eb",
+      "source": "https://github.com/stevenmburns/antenna-problem-decks/blob/c5e22281a5103ba043ec807c27bd3055140e2176/decks/hexbeam-5band-antennaknobs/band0_14.3.nec"
+    },
+    {
+      "family": "fresh-hexbeam",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "2e07bb43a7a9680d65a609fc9713cc443bbb5f88ee3db6644d5477883f35169f",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "7c74ad525bbe4ce91d845c6840eac44e9d87a2ccc48d4b55f77884d4445f438e",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-2bd0d0ba6937be03",
+      "source": "https://github.com/stevenmburns/antenna-problem-decks/blob/c5e22281a5103ba043ec807c27bd3055140e2176/decks/hexbeam-antennaknobs/hexbeam.nec"
+    },
+    {
+      "family": "fresh-anapole-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "fixed": {
+        "excluded": "real cannot fit without rounding"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "e81e759664591ee28f7b37c09caa25f0d26e862111a24bf455010dec108cf3f6",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-78e82dde3027c4c2",
+      "source": "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/model1_loops_dualfeed_tuned.nec"
+    },
+    {
+      "family": "fresh-anapole-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "a5b3c97028b52ad291a6c6946af76749b3f1219c93b387d125875623713e2d79",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "0dd019bdbdf6d051097bdd386bdf996e7dfc8c294bedb215516b8eb6acd65eec",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-e8c6454c3c7d754f",
+      "source": "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/model2_series_single_generator.nec"
+    },
+    {
+      "family": "fresh-anapole-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.0",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "fixed": {
+        "excluded": "real cannot fit without rounding"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "4c0ef000a390fc1a22b190c987fb06298e949a30fc15efc08eceb717390af9b8",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-ab57c4df8f7119d9",
+      "source": "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/model3_two_generators_tuned.nec"
+    },
+    {
+      "family": "fresh-anapole-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "19f24e6628d4794ef03d52fb32eececaa25a1af55abdc95197221dba70256c0a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "42266b0e3e8933af445edb71d8bfd825af1151f274dcda392dedbb8d84ac8626",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-4556feb2c547f277",
+      "source": "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/reference_dipole_with_plates.nec"
+    },
+    {
+      "family": "fresh-eggbeater",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "57b6a166027dfd6a7848ac7ecd5cde018d2a56d9edb6abe91032073f5becf4ef",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-7e5609f703608c8f",
+      "source": "https://github.com/Brico-Hams/eggbeater-antenna/blob/b04dc0e7ba058ead09e0b77ac1d25ed1e8e69fd8/sim/k5oe_2m.nec"
+    },
+    {
+      "family": "fresh-carabobo-ports",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "NT",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "fixed": {
+        "excluded": "real cannot fit without rounding"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "3c513cdbe02ed6749daaa62f25e99fb6e8e58cbf73f13b6db2bad3190f4bb99d",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-8b95a9302c2f85e5",
+      "source": "https://github.com/lncgomz/UCNEC/blob/2503071b87fa7e753e63ba975a47ea27353f48fa/dist/kernel/input.nec"
+    },
+    {
+      "family": "fresh-free-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "cbc74befe3a8cb7b04c9b9b416504cf6313667dee7b8e4c2a8f263f93b1ccf10",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "7f208c3dfadd89fb1b15d31eec661becb518e9e4598f3c5027f4b8664c83455e",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-b99132272912d655",
+      "source": "https://github.com/datafl4sh/frico/blob/c3c1c036ee8358ed1ea3867569cad3d7bf037a72/share/examples/dipole/dipole.nec"
+    },
+    {
+      "family": "fresh-quad-chain",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "excluded": "expanded structure exceeds DATAGN storage of 300. pivot or current arrays too small"
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "08729104629c3a57d552d57180a64c1edc9b5f25cb396c9b442fda0a21a97c7b",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-c74360688981404a",
+      "source": "https://gitlab.com/radioteknos/nec2g/-/blob/2389b3f295b51a57d69a2a1694ccfe834de86e72/template/nec2g_template.nec"
+    },
+    {
+      "family": "fresh-elevated-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "9e68126e82d1b438bcb1a54b8182c4d1d5a5bd310eadae18870a052dbd0b8c24",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "4c39b02bbe32588962a74542c2d9f89ab2a846034bc5a03eb50df2fff89dda50",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "fresh-a53e2463aa6fc288",
+      "source": "https://gitlab.com/4ham/antenna_simulation_driver/-/blob/7b6ff79ddf6075c9ab8e3fed2916f0adcbd1d607/tests/fixture_data/dipole_split.nec"
+    }
+  ]
+}

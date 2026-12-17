@@ -5,6 +5,7 @@ import math
 import re
 
 from . import reports
+from .fortran import driver
 
 _KINDS = ("impedance_reference", "impedance")
 _SOURCE = re.compile(r" {45}SOURCE SEGMENT NO\.(.{4})")
@@ -96,6 +97,85 @@ def _check_row(row, feed, segment, scale):
     for raw, ratio in zip((r, x, magnitude), (rn, xn, normalized), strict=True):
         if not math.isclose(raw / scale, ratio, rel_tol=1.6e-5):
             raise ValueError("inconsistent normalized impedance")
+
+
+def _matches_deck(report, deck):
+    """Confirm the single-frequency request independently of the two echoes."""
+    if not deck or len(report.layout) < 5:
+        return False
+    if report.layout[4] == " " * 33 + "*" * 45:
+        profile = driver.DX
+    elif report.layout[4] == " " * 33 + "*" * 36:
+        profile = driver.I3
+    else:
+        return False
+    try:
+        lines = iter(deck.decode("ascii").splitlines())
+        if not any(line.startswith("GE") for line in lines):
+            return False
+        for number, (line, control) in enumerate(zip(lines, report.controls, strict=True), 1):
+            code, integers, values = driver._fields(line, profile)
+            # MAIN echoes six significant digits, even for higher-precision inputs.
+            echoed = tuple(float(f"{v:.5E}") for v in values)
+            if control != (1, number, code, tuple(integers), echoed):
+                return False
+    except ValueError:
+        return False
+    return True
+
+
+def verified_single(report, deck):
+    """Recognize one wire voltage solve where MAIN cannot print a sweep table.
+
+    Only the first XQ, RP, NE or NH solves. Subsequent observations may
+    reuse the solution. The common coverage checks still require every
+    source, segment and observation in order and check explicit FR values.
+    """
+    if not _matches_deck(report, deck):
+        return False
+    codes = [c[2] for c in report.controls]
+    triggers = {"XQ", "RP", "NE", "NH"}
+    first = next((i for i, key in enumerate(codes) if key in triggers), None)
+    if (
+        first is None
+        or codes[-1] != "EN"
+        or set(codes[:first]) - {"EX", "FR", "LD", "GN", "EK", "KH"}
+        or set(codes[first:-1]) - triggers
+        or codes.count("EX") != 1
+        or codes.count("FR") > 1
+    ):
+        return False
+    ex = report.controls[codes.index("EX")]
+    if ex[3][0] != 0 or ex[3][3] != 1:
+        return False
+    if "FR" in codes:
+        mode, count, *_ = report.controls[codes.index("FR")][3]
+        if mode not in (0, 1) or count not in (0, 1):
+            return False
+
+    # MAIN 70, 72 and 119 return to input before 120 when NFRQ=1.
+    # An extra solve, a misplaced feed or a summary invalidates this proof.
+    kinds = [t.kind for t in report.tables]
+    ground = next((ints[0] for _, _, key, ints, _ in reversed(report.controls) if key == "GN"), -1)
+    if ground not in (-1, 0, 1, 2):
+        return False
+    expected = ["segment", "frequency"]
+    if ground in (0, 2):
+        expected.append("soil")
+    expected.extend(("feed", "current", "power"))
+    end = len(expected)
+    if kinds[:end] != expected or set(kinds[end:]) - {"NE", "NH", "RP", "range", "average"}:
+        return False
+    mhz = report.tables[1].frequency_mhz
+    if "FR" not in codes and mhz != 299.8:
+        return False
+    if any(t.identity[:-1] != (1, first + 1, codes[first], mhz) for t in report.tables[1:end]):
+        return False
+    feed = report.tables[end - 3]
+    voltage = ex[4][:2]
+    if math.hypot(*voltage) < 1e-20:
+        voltage = (1.0, 0.0)
+    return len(feed.rows) == 1 and feed.rows[0][2:4] == voltage
 
 
 def validate(report):

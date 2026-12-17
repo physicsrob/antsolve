@@ -85,18 +85,19 @@ def _check_pattern(table, axes, directive):
         raise ValueError("RP gain heading or components differ from the request")
 
 
-def _grid(rp, scaling, normalized, nt, nphi, mode, values):
+def _grid(rp, scaling, normalized, nt, nphi, mode, values, average_only):
     ((component, factor),) = scaling.rows
     if component != mode:
         raise ValueError("normalization component differs from RP")
     theta, phi, dt, dp, _, specified = values
     if abs(specified) > 1e-20 and abs(factor - specified) > 0.005 + 1e-10:
         raise ValueError("normalization factor differs from RP")
-    if min(nt, nphi) < 1 or len(rp.rows) != nt * nphi or len(normalized.rows) != nt * nphi:
+    ordinary_count = 0 if average_only else nt * nphi
+    if min(nt, nphi) < 1 or len(rp.rows) != ordinary_count or len(normalized.rows) != nt * nphi:
         raise ValueError("incomplete normalized grid or unsupported horizon clipping")
-    for index, (ordinary, sample) in enumerate(zip(rp.rows, normalized.rows, strict=True)):
-        angles = theta + (index % nt) * dt, phi + (index // nt) * dp
-        for row in (ordinary, sample):
+    for grid in (rp.rows, normalized.rows):
+        for index, row in enumerate(grid):
+            angles = theta + (index % nt) * dt, phi + (index // nt) * dp
             if any(abs(x - y) > 0.005 + 1e-10 for x, y in zip(row[:2], angles, strict=True)):
                 raise ValueError("wrong normalized RP angles or order")
 
@@ -108,14 +109,14 @@ def validate(report):
     for job, number, code, ints, values in report.controls:
         if code == "FR":
             count = ints[1] or 1
-        if code == "RP" and ints[0] == 0:
+        if code == "RP" and ints[0] in (0, 2, 3, 4, 5, 6):
             option = ints[3]
             axes, mode, directive, average = (option // place % 10 for place in (1000, 100, 10, 1))
-            if mode or directive:
-                if not 0 <= option <= 1511 or mode > 5 or directive > 1 or average > 1:
-                    raise ValueError("unsupported normalized RP option")
+            if not 0 <= option <= 9999 or mode > 5:
+                raise ValueError("unsupported normalized RP option")
+            if mode or directive or average >= 2 or axes > 1:
                 nt, nphi = ints[1] or 1, ints[2] or 1
-                avg = bool(average and nt > 1 and nphi > 1)
+                avg = average if nt > 1 and nphi > 1 else 0
                 requests[job, number] = count, nt, nphi, axes, mode, directive, avg, values
         if code in ("RP", "XQ", "NX"):
             count = 1
@@ -154,7 +155,7 @@ def validate(report):
                 ):
                     raise ValueError("missing or out-of-order RP average or normalization")
                 if mode:
-                    _grid(table, block[-2], block[-1], nt, nphi, mode, values)
+                    _grid(table, block[-2], block[-1], nt, nphi, mode, values, avg == 2)
                 seen += 1
         records = sum(t.kind in ("RP", "average", *_KINDS) for t in tables)
         if seen != count or headers > count or records != count * len(stages):

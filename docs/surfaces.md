@@ -33,6 +33,8 @@ A wire endpoint qualifies if the sum of absolute coordinate differences to the c
 
 `SurfaceGeometry.connections` records the one-based segment, the side (−1 for its start, +1 for its end), and the one-based first child. The adapter rejects ambiguous contacts, including a wire's interior node on a face centre, duplicate attachments to a segment and contact with a resulting child. Saved Green's function attachments follow a different numbering rule and are outside direct construction.
 
+For a repeated cell, `SUBPH` increases the patch count in the original cell by three per contact. A cell containing two contacted faces and one unconnected face therefore has nine patches after subdivision. Three rotational copies yield 27 patches and repeat the same attachment order. The [geometry controls](../tests/test_wire_geometry_reference.py) cover rotation and reflection with one and two contacts.
+
 ## Independent checks
 
 The [reader](../compatibility/surface_reports.py) keeps the submitted specification, totals, headings and units in the listing layout. It decodes two 120-column tables.

@@ -57,7 +57,7 @@ def _reflect(plan, g, delta, field, *, magnetic):
     radius = torch.sqrt(torch.where(off, xy2, 1.0))
     transverse = (torch.stack((-y, x, x * 0), -1) / radius[..., None]) * off[..., None]
     cosine = torch.where(off, z / torch.sqrt(radius**2 + z**2), 1.0)
-    tm, te = plan.reflection(g, cosine)
+    tm, te = plan.reflection(g, cosine, pairwise=True)
     along, across = (te, tm) if magnetic else (tm, te)
     v = transverse[..., None, :]
     return (
@@ -172,7 +172,14 @@ def _patch_wire(plan, g, p, rows, basis):
         radius = torch.where(off, rho, 1.0)
         unit = torch.linalg.cross(direction[None], perp / radius[..., None])
         if sign < 0 and plan.ground != 1:
-            unit = _reflect(plan, g, delta, unit[..., None, :], magnetic=True).squeeze(-2)
+            # A wire source uses HSFLD, including a radial screen. Patch
+            # sources in HINTG/UNERE always use the underlying medium.
+            transverse, tm, te = plan.image_factors(
+                g, delta, torch.linalg.vector_norm(delta, dim=-1)
+            )
+            unit = (
+                te[..., None] * unit + ((tm - te) * dot(unit, transverse))[..., None] * transverse
+            )
         tests = dot(p.tests[rows, :, None], unit[:, None]) * (sign * off[:, None])
         a, b, c = (
             (tests * h[:, None]).flatten(0, 1)
@@ -204,6 +211,7 @@ def assemble(plan, g, basis, wires, p, tile=64):
 
     if not plan.n:
         return torch.cat([_patch_patch(plan, g, p, r) for r in slices(len(p.center))])
+    basis = plan.matrix_basis(basis)
     correction = wires.new_zeros(len(g.center))
     upper = torch.cat(
         [_wire_patch(plan, g, p, r, basis, correction) for r in slices(len(g.center))]
