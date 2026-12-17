@@ -50,8 +50,19 @@ def _grid(code, ints, values, rows):
                 raise ValueError(f"out-of-order incident {code} grid")
 
 
+def _incidence(row, wave, mode, nt, index):
+    theta = wave[0] + index % nt * wave[3]
+    phi = wave[1] + index // nt * wave[4]
+    expected = (theta, phi, wave[2], mode, wave[5])
+    if any(
+        abs(x - y) > tol + 1e-10
+        for x, y, tol in zip(row, expected, (0.005, 0.005, 0.005, 0, 0.0005), strict=True)
+    ):
+        raise ValueError("plane wave differs from echoed EX")
+
+
 def _job(controls, tables, n, m):
-    """Check the echoed single-frequency sweep, including an RP reusing NE."""
+    """Check frequency, EX angle and observation order against the echoed controls."""
 
     def take(kind, serial=0, trigger="GE"):
         table = next(tables, None)
@@ -72,9 +83,10 @@ def _job(controls, tables, n, m):
     pending = finite_ground = False
     for _, serial, code, ints, values in controls:
         if code == "FR":
-            if frequency is not None or ints[1] != 1:
+            spacing, count = ints[:2]
+            if frequency is not None or spacing not in (0, 1) or count < 1:
                 raise ValueError("unsupported incident frequency sweep")
-            frequency = values[0]
+            frequency, step = values[:2]
         elif code == "GN":
             if ints[0] not in (0, 1):
                 raise ValueError("unsupported incident ground")
@@ -93,38 +105,34 @@ def _job(controls, tables, n, m):
             # the EX loop. Only an ordinary RP starts a full multi-angle sweep.
             if nt * nphi > 1 and (code != "RP" or not pending):
                 raise ValueError("unsupported incident sweep reuse or near request")
-            if first:
-                ((mhz, _),) = take("frequency", serial, code)
-                if not math.isclose(mhz, frequency, rel_tol=5.5e-5):
-                    raise ValueError("inconsistent incident frequency")
-                first = False
-            if finite_ground:
-                take("soil", serial, code)
-                finite_ground = False
-            for index in range(nt * nphi if pending else 1):
-                if pending:
-                    (row,) = take("incident", serial, code)
-                    theta = wave[0] + index % nt * wave[3]
-                    phi = wave[1] + index // nt * wave[4]
-                    expected = (theta, phi, wave[2], mode, wave[5])
-                    if any(
-                        abs(x - y) > tol + 1e-10
-                        for x, y, tol in zip(
-                            row, expected, (0.005, 0.005, 0.005, 0, 0.0005), strict=True
-                        )
-                    ):
-                        raise ValueError("plane wave differs from echoed EX")
-                    if n:
-                        currents = take("current", serial, code)
-                        if len(currents) != n or any(
-                            row[:2] != (s[0], s[-1])
-                            for row, s in zip(currents, segments, strict=True)
-                        ):
-                            raise ValueError("incomplete or reordered incident wire currents")
-                    if m:
-                        take("patch_current", serial, code)
-                _grid(code, ints, values, take(code, serial, code))
-            pending = False
+            if count > 1 and (code != "RP" or not first):
+                raise ValueError("unsupported incident frequency sweep trigger")
+            # FR encloses the EX loop. Single-frequency observation reuse can
+            # skip the frequency header and, for the same wave, the currents.
+            expected = frequency
+            for _ in range(count):
+                if first:
+                    ((mhz, _),) = take("frequency", serial, code)
+                    if not math.isclose(mhz, expected, rel_tol=5.5e-5):
+                        raise ValueError("inconsistent incident frequency")
+                    expected = expected * step if spacing else expected + step
+                if finite_ground:
+                    take("soil", serial, code)
+                for index in range(nt * nphi if pending else 1):
+                    if pending:
+                        (row,) = take("incident", serial, code)
+                        _incidence(row, wave, mode, nt, index)
+                        if n:
+                            currents = take("current", serial, code)
+                            if len(currents) != n or any(
+                                c[:2] != (s[0], s[-1])
+                                for c, s in zip(currents, segments, strict=True)
+                            ):
+                                raise ValueError("incomplete or reordered incident wire currents")
+                        if m:
+                            take("patch_current", serial, code)
+                    _grid(code, ints, values, take(code, serial, code))
+            first = finite_ground = pending = False
         elif code == "XQ":
             if pending or any(ints + values):
                 raise ValueError("unsupported active XQ under incident drive")
