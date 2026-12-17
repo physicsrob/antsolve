@@ -4,10 +4,11 @@ from dataclasses import replace
 from types import SimpleNamespace
 import unittest
 
+import numpy as np
 import torch
 
 from necneo import Model, Wire
-from necneo.kernels import Plan
+from necneo.kernels import Plan, fields
 from necneo.kernels.somnec import generate
 
 
@@ -131,3 +132,70 @@ class GroundKernelTests(unittest.TestCase):
         minus, plus = resistance(p.alg.arr([-step, step]))
         self.assertGreater(abs(gradient), 1)
         torch.testing.assert_close(gradient, (plus - minus) / (2 * step), rtol=2e-4, atol=2e-4)
+
+
+class NearFieldTests(unittest.TestCase):
+    def assertPrinted(self, value, row):
+        # Relative precision of E11.4 and half a printed centidegree.
+        np.testing.assert_allclose(abs(value), row[::2], atol=0, rtol=5e-5)
+        np.testing.assert_allclose(np.angle(value, deg=True), row[1::2], atol=0.005, rtol=0)
+
+    def test_nefld_nhfld_with_ek(self):
+        # First point on the native 2 x 2 x 2 grids, all Cartesian components.
+        for ground, e, h in [
+            (
+                -1,
+                (1.3493, 109.01, 1.1059, 113.46, 0.73837, 108.75),
+                (0.0014805, -71.70, 0.0022049, -73.21, 0.0062471, 110.83),
+            ),
+            (
+                0,
+                (1.0951, 126.45, 0.87517, 127.11, 0.78276, 98.04),
+                (0.0011247, -44.42, 0.0028573, -105.76, 0.0051825, 113.48),
+            ),
+            (
+                1,
+                (1.041, 138.89, 0.78232, 135.01, 0.83193, 90.58),
+                (0.0011014, -31.48, 0.0033796, -119.28, 0.0045884, 114.87),
+            ),
+            (
+                2,
+                (1.123, 125.26, 0.84174, 127.25, 0.79248, 93.73),
+                (0.0011382, -43.11, 0.0028862, -104.48, 0.0052378, 114.72),
+            ),
+        ]:
+            with self.subTest(ground=ground):
+                plan = Plan(replace(oblique(), ground=ground))
+                g = plan.geometry()
+                abc = plan.solve(g)[-1]
+                points = [[0.16, -0.21, 0.19], [1.16, -0.06, 0.79]]
+                electric, magnetic = fields(g, abc, points, plan=plan)
+                self.assertPrinted(electric[0], e)
+                self.assertPrinted(magnetic[0], h)
+                if ground == 2:
+                    self.assertPrinted(
+                        electric[1], (0.17902, -146.70, 0.35030, 159.33, 0.034792, -138.53)
+                    )
+                    # The later NEC2DX NHFLD computes a curl of six samples.
+                    e_dx, h_dx = fields(g, abc, points, plan=plan, dx_ground_h=True)
+                    np.testing.assert_array_equal(e_dx, electric)
+                    self.assertPrinted(
+                        h_dx[0], (0.0011425, -42.42, 0.0029089, -108.39, 0.0049078, 113.00)
+                    )
+                    self.assertPrinted(
+                        h_dx[1], (0.0004992, -11.13, 0.00010772, -158.70, 0.00080692, 159.27)
+                    )
+
+    def test_ek_beyond_end_and_invalid_samples(self):
+        wire = Wire(1, 11, (0, 0, 0.21), (0, 0, 0.71), 0.009)
+        p = Plan(Model((wire,), ((1, 6, 1.0),), 299.8, 2, ek=True))
+        g = p.geometry()
+        abc = p.solve(g)[-1]
+        # GXX interchanges the two radii beyond this wire end.
+        electric, _ = fields(g, abc, [[0.003, 0.001, 0.73]], plan=p)
+        self.assertPrinted(electric[0], (1.7501, -131.27, 0.58336, -131.27, 21.883, -135.08))
+        for point in [[0, 0, 0.73], [0.003, 0.001, 0.65], [0.2, 0, -0.01]]:
+            with self.subTest(point=point), self.assertRaises(ValueError):
+                fields(g, abc, [point], plan=p)
+        with self.assertRaisesRegex(ValueError, "stencil"):
+            fields(g, abc, [[0.2, 0, 0.0005]], plan=p, dx_ground_h=True)
