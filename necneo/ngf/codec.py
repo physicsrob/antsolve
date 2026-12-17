@@ -256,6 +256,17 @@ def read_green(data: bytes, *, dialect=None) -> SavedGreen:
     last = reader.record(size + 5 * fmt.words * 8)
     indices = np.frombuffer(last[:size], dtype=fmt.integers).reshape(sections, cell)
     comments = _comments(last[size:], fmt, count)
+    if any(any(not 32 <= ord(ch) <= 126 for ch in row) for row in comments):
+        raise ValueError("invalid NGF comment")
+    # Check the combined record length before an allocation based on the header.
+    if storage.case < 3:
+        expected = 8 + 16 * total * cell
+    elif storage.case == 4:
+        expected = sections * (8 + 16 * cell**2)
+    else:
+        expected = 2 * sections * storage.mode_blocks * (8 + 16 * storage.size)
+    if len(data) - reader.offset != expected:
+        raise ValueError("invalid NGF factor payload length")
     modes = factors.Factors.read(reader, n, m, storage, table, indices, dialect)
     if reader.offset != len(data):
         raise ValueError("trailing NGF data")

@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from ..geometry import endpoints
+from ..geometry import endpoints, segment_data
 from ..kernels import Geometry
 from ..model import Wire
 from ..surfaces import Patch
@@ -19,37 +19,18 @@ def _floats(*columns):
 def wire_records(model, scale, integers):
     """DATAGN center and direction followed by MAIN frequency scaling."""
     ends, _ = endpoints(model)
-    rows = []
-    for wire in model.wires:
-        step = tuple((b - a) / wire.n for a, b in zip(wire.a, wire.b, strict=True))
-        start = wire.a
-        for j in range(wire.n):
-            stop = (
-                wire.b
-                if j == wire.n - 1
-                else tuple(a + d for a, d in zip(start, step, strict=True))
-            )
-            center = tuple((a + b) * 0.5 * scale for a, b in zip(start, stop, strict=True))
-            dx, dy, dz = (b - a for a, b in zip(start, stop, strict=True))
-            squared = dx * dx + dy * dy + dz * dz
-            length = math.sqrt(squared)
-            if length == 0:
-                raise ValueError("zero length NGF segment")
-            length = 0.5 * (squared / length + length)
-            rows.append(
-                (
-                    *center,
-                    length * scale,
-                    wire.radius * scale,
-                    dx / length,
-                    dy / length,
-                    min(1, max(-1, dz / length)),
-                    ends[len(rows), -1],
-                    ends[len(rows), 1],
-                    wire.tag,
-                )
-            )
-            start = stop
+    rows = (
+        (
+            *(v * scale for v in center),
+            length * scale,
+            wire.radius * scale,
+            *direction,
+            ends[i, -1],
+            ends[i, 1],
+            wire.tag,
+        )
+        for i, (wire, center, direction, length) in enumerate(segment_data(model))
+    )
     x, y, z, lengths, r, a, b, c, first, last, tags = zip(*rows, strict=True)
     yield _floats(x, y, z)
     yield _floats(lengths, r, a)
@@ -178,7 +159,10 @@ def joined(segments, links, patches):
         tol = 1e-11 * max(1.0, *map(abs, reference))
         if any(math.dist(q, reference) > tol for q in coords):
             raise ValueError("NGF junction endpoints disagree")
-        point = tuple(math.fsum(axis) / len(coords) for axis in zip(*coords, strict=True))
+        point = tuple(
+            0.0 if 0.0 in axis else math.fsum(axis) / len(coords)
+            for axis in zip(*coords, strict=True)
+        )
         for key in group:
             points[key] = point
     if any(v > 30 for v in Counter(points.values()).values()):
