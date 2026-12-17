@@ -1,6 +1,6 @@
 # Architecture of the NEC-2 simulation backend
 
-**Use one numerical core behind an ordered NEC job interpreter and a typed solver API.** Stabilize both interfaces, the data model and full NEC-2 compatibility before adding new physics or features. The engine has no user interface. The typed design below is a proposal wherever the research tree has no implementation.
+**Use one numerical core behind an ordered NEC job interpreter and a typed solver API.** Stabilize both interfaces and the data model, and meet the [99% compatibility target](ROADMAP.md#how-to-measure-99) before adding new physics or features. The engine has no user interface. The typed design below is a proposal wherever the research tree has no implementation.
 
 ## Decisions from the compatibility study
 
@@ -77,6 +77,8 @@ The practical unit of compatibility is a recorded run. Retain the exact deck and
 ### The numerical core
 
 The [1981 traces](compatibility/trace_1981/README.md) and the [NEC2DX matrix experiment](compatibility/intermediates/README.md) support a small numerical interface. Keep double-precision PyTorch as the default and make every assembly implementation supply the same oriented matrix and right-hand side. On 14 historical and 12 port inputs the ordinary Torch solve on captured Fortran arrays differs from native coefficients by at most 2.06 × 10⁻¹³. Independently assembled coefficients differ by as much as 0.00828. Work first on wavelength, operator formation and output projection. Preserve the optional operator behind this interface.
+
+Match historical constants, approximation choices, cutoff tests and quadrature rules. Allow modern linear algebra, vectorization and parallel reductions. Bitwise agreement is unnecessary. Preserve arithmetic order where it changes an observable decision, as in the [clipped horizon samples](compatibility/joins/README.md#ground-boundary-controls).
 
 Separate the mathematical operator from its numerical representation. The recovered disk path factors the transpose without conjugation and solves accordingly. On three measured jobs the orientation changed pivot choices and weak printed fields without changing any total gain. Include factor orientation and pivot order in diagnostic traces. Evaluate near-zero component levels separately while retaining every raw difference.
 

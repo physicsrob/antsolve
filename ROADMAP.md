@@ -1,12 +1,28 @@
-# Roadmap to full NEC-2 compatibility
+# Roadmap to practical NEC-2 compatibility
 
-**Finish the backend design and establish full backward compatibility before starting new features or improved physics.** The [current research](compatibility/README.md) selects a comparison strategy, demonstrates a partial implementation and measures its gaps. It does not authorize a compatibility claim. This roadmap replaces the earlier proposal preserved in the feasibility kit.
+**Settle the backend design and target a 99% pass rate on representative NEC-2 models before adding features or changing physics.** The [current research](compatibility/README.md) selects a comparison strategy, demonstrates a partial implementation and measures its gaps. It does not authorize a compatibility claim. This roadmap replaces the earlier proposal preserved in the feasibility kit.
 
 ## Define what must agree
 
 Use the January 1981 [Part II listing](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf) and [Part III guide](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf) as the baseline. The [reconstructed executable](compatibility/printed/README.md) is the fixed-column reference. Treat the [qualified NEC2DX build](compatibility/fortran/README.md) as a separate free-field target. Keep the [restored I3 reader](compatibility/lineage/README.md) as a diagnostic. Preserve both the expected and observed behavior when the guide, listing, host or port disagree. Document grammar, precision, constants, capacities and auxiliary-file format for every supported profile.
 
-A complete claim covers every baseline card and option, interactions across cards and jobs, supported sizes, execution order, numerical values, layout, diagnostics and auxiliary files. Track later dialect extensions in separate rows. A feature outside the present implementation remains an open requirement. A crash, an uninitialized value and a compiler-dependent file format each need an explicit disposition. Preserve their fixtures. Avoid implementing a memory fault as a compatibility feature.
+## How to measure 99%
+
+Divide the number of passing models by the number of models selected for acceptance. Count each model once. A pass requires all three layers to agree on the same run.
+
+| Layer | What counts as agreement |
+| --- | --- |
+| Behavior | The same antenna, connectivity, sources, loads, execution sequence and requested observations. |
+| Numerical results | Use the profile's historical constants, approximations, integration rules and branch decisions. Compare physical quantities within limits set in advance for each observable. |
+| Printed output | Match required sections, order, identifiers, units, columns and formatting rules. Allow numerical differences consistent with the agreed tolerance and printed precision. |
+
+Use three suites to decide where to spend time.
+
+- **Acceptance.** Select representative public models by family and intended use before evaluating the candidate. Include common wire antennas, arrays, ground options, loads, networks, sweeps and patterns. Count unsupported, failed and unverified cases in the denominator. Report counts by family and input profile. Duplicate serializations and individual pattern rows earn no extra credit.
+- **Diagnostics.** Use small controlled examples to isolate discrepancies. Keep exact comparisons for debugging. The existing 150-input studies mix controls and real examples, so their exact-match counts do not measure the 99% target.
+- **Edge cases.** Timebox rare discrepancies. Save a minimal example, document the impact and move on. Revisit cases that affect ordinary models or risk a plausible but incorrect result. Reject unsupported inputs clearly.
+
+The [requirements matrix](compatibility/contracts/README.md) tracks gaps beyond the acceptance suite. Rare host-specific diagnostics, historical memory limits and compiler quirks can remain documented exceptions. Keep failures in their original suite even when they are expensive to investigate.
 
 ## What the research has resolved
 
@@ -23,22 +39,22 @@ These assignments are independent until their artifacts meet in the release test
 | Reference and numerical comparison | Use the [captured historical arrays](compatibility/trace_1981/README.md) to isolate the first differing entries in the dipole, parallel wires and finite-range Yagi. Keep the capacity controls separate. Classify weak components crossing the print floor. | Establish component-specific acceptance limits and exact legacy conventions to implement after review. Keep the independent native system available to test the tensor solve. |
 | Geometry and input | Specify [comment case](compatibility/grammar/README.md#comment-labels-in-the-1981-listing), [GM tag conflicts](compatibility/changes/README.md), [ground and junction tests](compatibility/joins/README.md) and [saved patch subdivision](compatibility/patch_join/README.md). Check tapered and mixed connections. | Freeze the lexical record, segment graph, oriented surface data, saved and added ranges and the order in which validation runs. |
 | Interpreter and process state | Model [loaded files](compatibility/ngf/README.md), [network factor lifetime](compatibility/lifetimes/README.md), [table limits](compatibility/limits/README.md) and [frequency scaling history](compatibility/surfaces/README.md). Assert the event trace before integrating the next solver path. | Identify state owned by the declaration group, frequency, job, process and external artifacts. Specify invalidation separately for operators, right-hand sides, terminal factors and observations. |
-| Reports and failure behavior | Extend the independent [reader](compatibility/reports.py) to missing table families in the manual examples. Handle continuation, partial reports, signed zero, overflow and subcomponents below the print floor. | Decide which output and file effects are exact requirements and which are host-specific. Require a disposition for each of the 16 diagnostics still lacking runtime evidence. |
-| Integration and review | Close missing negative and interaction controls in the [requirement matrix](compatibility/contracts/requirements.tsv). Audit test independence, provenance, replay caches and what is safe to share. | Freeze acceptance criteria and approve reference profiles before running reserved families. Maintain a separate product implementation and independent oracle. |
+| Reports and failure behavior | Extend the independent [reader](compatibility/reports.py) to missing table families in the manual examples. Handle continuation, partial reports, signed zero, overflow and subcomponents below the print floor. | Decide which output and file effects are exact requirements and which are host-specific. Keep the 16 unobserved diagnostics in the backlog unless they affect common inputs. |
+| Integration and review | Choose representative families and map common failures to the [requirement matrix](compatibility/contracts/requirements.tsv). Audit test independence, provenance, replay caches and what is safe to share. | Freeze acceptance criteria and approve reference profiles before running reserved families. Maintain a separate product implementation and independent oracle. |
 
-Address the numerical discrepancy and input ambiguity first. A matched report can still describe the wrong antenna. The separate Fortran process is a research reference. Do not silently substitute it for an unsupported candidate solve.
+Prioritize work that prevents a wrong answer or unblocks many ordinary models. Start with electrical scaling and input interpretation. A matched report can still describe the wrong antenna. The separate Fortran process is a research reference. Do not silently substitute it for an unsupported candidate solve.
 
 ## Compatibility milestones
 
 1. **Freeze the design.** Review the [architecture](ARCHITECTURE.md), source representation, profile identifiers, state ownership, operator and factor lifetimes, power conventions, unit boundaries, result schema, diagnostics, file protocol and product provenance. Record decisions and unresolved evidence. Revisit a decision when a counterexample invalidates it.
-2. **Close the first end-to-end examples.** Require the [fixed](compatibility/smoke/fixed.md) and [free](compatibility/smoke/README.md) smoke kits, the two-execution dipole and the control programs to agree through input, geometry, execution, report and side effects. Expand the interpreter under explicit capability checks. Restore historical behavior without replacing approximations with new ones.
-3. **Cover the whole legacy contract.** Implement the missing NEC-2 geometry, excitation, loading, networks, ground, wire and surface interactions, symmetry, receiving, near and far fields, normalization, coupling, file reuse and diagnostics. Exercise documented options together, including boundary capacities. Every unsupported baseline case keeps this milestone open.
+2. **Close the first end-to-end examples.** Use the [fixed](compatibility/smoke/fixed.md) and [free](compatibility/smoke/README.md) smoke kits, the two-execution dipole and the control programs to check input, geometry, execution, reports and side effects under the three-layer policy. Expand the interpreter under explicit capability checks. Restore historical behavior without replacing approximations with new ones.
+3. **Prioritize common failures.** Start with dipoles, Yagis, loops, verticals and arrays. Address ground, loading, transmission lines, networks, sweeps and output options that block those models. Rank surface, file reuse and specialized excitation work by observed impact.
 4. **Qualify release candidates independently.** Freeze the implementation and acceptance rules, then evaluate reserved examples by source and family. Preserve every rejection and mismatch. Require a fresh-machine build and a repeatable comparison against the agreed profiles. A regression suite that was used during development cannot serve as the only independent test.
-5. **Only after full compatibility and design review**, use the [deferred research log](compatibility/validation/log.md) to select new physics work. Treat changes as separately named, opt-in methods and keep the entire legacy regression suite. New design features and optimizations remain deferred. User interfaces are outside the project.
+5. **After meeting the 99% target and reviewing the design**, use the [deferred research log](compatibility/validation/log.md) to select new physics work. Treat changes as separately named, opt-in methods and keep the entire legacy regression suite. New design features and optimizations remain deferred. User interfaces are outside the project.
 
-## Numerical acceptance remains open
+## Choosing numerical tolerances
 
-The [earlier targets](research/numerics.md) tested a PyNEC implementation path. They do not establish a production Fortran tolerance. Do not relax a threshold to pass an observed discrepancy.
+The [earlier targets](research/numerics.md) tested a PyNEC implementation path. They do not establish a production Fortran tolerance. Do not relax a threshold to pass an observed discrepancy. Stop investigating ordinary floating-point variation once it falls within the agreed bounds and preserves behavior. A changed wire connection or a missing pattern row is a behavioral failure even when the numerical difference that triggered it is tiny.
 
 | Boundary | Verification needed before sign-off |
 | --- | --- |

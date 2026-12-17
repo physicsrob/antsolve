@@ -1,6 +1,6 @@
 # Deferred physics research log
 
-**Status, December 2026.** Changes to physics and new features are on hold until architecture, design and full backward compatibility with NEC-2 have been established. Everything here is a measurement, proposed experiment or audit of reference data. Keep original behavior and original failures in the compatibility suite.
+**Status, December 2026.** Changes to physics and new features are on hold until the backend design is settled and the [99% compatibility target](../../ROADMAP.md#how-to-measure-99) is met. Everything here is a measurement, proposed experiment or audit of reference data. Keep original behavior and original failures in the compatibility suite.
 
 For manual citations below, the first page range is printed and the second is the PDF page number in [the supplied edition](README.md). Burke usually compares NEC-4 and 5. A failure of NEC-4 is a hypothesis to test in NEC-2. The [version notes](history.md) identify known differences. The [Fortran](evidence/nec2d.csv) and [PyNEC](evidence/pynec.csv) records are independent observations on the same protocol.
 

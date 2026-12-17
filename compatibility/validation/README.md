@@ -1,6 +1,6 @@
 # Physics validation after NEC-2 compatibility
 
-**Keep the legacy answer reproducible even when it violates a physical check.** This directory is a research archive and a set of tests for a later decision. The active project is settling the backend architecture, design and full NEC-2 compatibility. No solver or physics implementation changed here.
+**Keep the legacy answer reproducible even when it violates a physical check.** This directory is a research archive and a set of tests for a later decision. The active project is settling the backend design and pursuing [99% compatibility on representative NEC-2 models](../../ROADMAP.md#how-to-measure-99). No solver or physics implementation changed here.
 
 [The research log](log.md) lists open questions, negative controls and tests that could settle them. [Version history](history.md) explains which differences to expect between NEC-2, 3, 4 and 5. [The loop reference audit](wait.md) checks a discrepancy in the manual against the original paper.
 

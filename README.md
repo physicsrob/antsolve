@@ -1,6 +1,6 @@
 # NEC-Neo antenna simulation backend
 
-**Settle the architecture and prove full backward compatibility with NEC-2 before changing physics or adding features.** The current deliverable is a reference suite and a partial backend. It accepts a subset of NEC-2 wire programs, runs the existing PyTorch solver and emits ordered listings. All inputs used for acceptance research are public examples or generic constructions. User interfaces are out of scope.
+**Settle the architecture and target [99% compatibility on representative NEC-2 models](ROADMAP.md#how-to-measure-99) before changing physics or adding features.** The current deliverable is a reference suite and a partial backend. It accepts a subset of NEC-2 wire programs, runs the existing PyTorch solver and emits ordered listings. All inputs used for acceptance research are public examples or generic constructions. User interfaces are out of scope.
 
 ## Start here
 

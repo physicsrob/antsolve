@@ -1,6 +1,6 @@
 # NEC-2 compatibility study
 
-**Use the [1981 reconstruction](printed/README.md) for historical fixed-column jobs and [NEC2DX](fortran/README.md) for qualified free-field jobs.** We can build and run both locally. The candidate is a partial wire backend. **Full backward compatibility remains open.** Settle the [architecture](../ARCHITECTURE.md) and close the [legacy requirements](contracts/README.md) before changing physics or starting new features.
+**Use the [1981 reconstruction](printed/README.md) for historical fixed-column jobs and [NEC2DX](fortran/README.md) for qualified free-field jobs.** We can build and run both locally. The candidate is a partial wire backend. Settle the [architecture](../ARCHITECTURE.md) and target [99% agreement across all three layers](../ROADMAP.md#how-to-measure-99) on representative models before changing physics or starting new features. The strict research comparisons below expose differences. The acceptance rate is still unmeasured.
 
 Start with the same twelve examples in [1981 fixed columns](smoke/nec1981-smoke.zip) or [NEC2DX free fields](smoke/nec2dx-smoke.zip). Each kit includes the [standalone checker](smoke/check.py) and the [same expected table](smoke/expected.csv). The numerical records agree across these twelve inputs. Each Fortran program reproduced the 21 frequency headings, 22 complex port rows and 16 sampled pattern summaries. See the [fixed](smoke/fixed.md) or [free](smoke/README.md) instructions.
 
