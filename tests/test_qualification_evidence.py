@@ -4,10 +4,11 @@ import hashlib
 import json
 import unittest
 
-from compatibility.acceptance import catalog, qualify, reserve
+from compatibility.acceptance import catalog, fresh, qualify, reserve
 
 EVIDENCE = qualify.HERE / "evidence" / "phase3"
 FIRST = EVIDENCE / "qualification"
+SECOND = EVIDENCE / "fresh"
 
 
 def read(path):
@@ -108,6 +109,37 @@ class PublishedEvidence(unittest.TestCase):
             "3096a24dc1025c26ac14922be1474d794fbda6198e1754486cc5168ce8c8cf44",
         )
         self.check_decision(FIRST, "decision.json", 41)
+
+    def test_second_selection_provenance_and_readers(self):
+        self.assertEqual(
+            digest(qualify.HERE / "diagnostic-policy.md"),
+            "c45963bb94c96c92b815b2e349057c10a3bd5f5509cd61dbe9e301673c6ff6ab",
+        )
+        index = fresh._index(SECOND / "source-index.json")
+        origins = set()
+        selected = {}
+        entries = 0
+        for source in index["sources"]:
+            entries += len(source["members"])
+            for item in fresh._objects(source):
+                if item not in source["notices"]:
+                    origins.add(source["project"])
+                    selected[item["sha256"]] = fresh._url(source, item)
+        self.assertEqual((len(index["sources"]), entries, len(origins)), (28, 319, 27))
+        audit = read(SECOND / "audit.json")
+        self.assertEqual(selected, {r["original_sha256"]: r["source"] for r in audit})
+        self.assertEqual(len(selected), 82)
+        first = read(FIRST / "audit.json")
+        for key in ("original_sha256", "physical", "geometry", "records"):
+            self.assertTrue({r[key] for r in audit}.isdisjoint(r[key] for r in first))
+        self.assertEqual(
+            read(FIRST / "run.json")["builds"]["fixed"],
+            read(SECOND / "selection.json")["builds"]["fixed"],
+        )
+        self.assertEqual(
+            read(FIRST / "run.json")["builds"]["free"],
+            read(SECOND / "selection.json")["builds"]["free"],
+        )
 
     def check_replay(self, first, replay):
         doc = read(first / "selection.json")

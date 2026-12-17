@@ -21,6 +21,9 @@ git -C .worktrees/main diff --stat baseline-study..main
 | `phase3/reserve`, `phase3/catalog` | Source provenance, static preflight and independent model selection |
 | `phase3/qualified-candidate` | Fixed source of the first assessed wheel and reader, commit `7a55c3a` |
 | `phase3/regression-candidate` | Post-assessment integrated backend, commit `7a124d0` |
+| `phase3/diagnostic_rows`, `phase3/echo_checks` | Historical network warnings, frequency visits and observation completeness |
+| `phase3/fresh` | Source verification and input lock for the second independent sample |
+| `phase3/second-candidate` | Source for the second assessment and scorer at `2c5d452`, with the revised wire tensor API |
 | `phase3/fr_fields`, `phase3/near_axis`, `phase3/pivot` | Frequency consumption, near-wire observations and historical diagnostic output |
 | `phase2/phase2` | Mixed system, interpreter, reports, cross-profile integration and qualification tools |
 | `phase2/somnec` | Ground-table generation, native grid checks and source controls |

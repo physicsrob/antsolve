@@ -36,6 +36,19 @@ The first public assessment exposed input assumptions. A separate code review ch
 
 The [independent assessment](../compatibility/acceptance/evidence/phase3/qualification/freeze.md) and subsequent regression runs have separate records. The later checks include an inactive `RP 4` screen and numeric `PIVOT` diagnostics. The original decision remains available under its original reader.
 
+## Review of tensor inputs
+
+A separate consumer review of the `dev4` wheel found four ways a caller could obtain credible values for the wrong antenna or operating point. The ordinary program interpreter already supplied correctly shaped arrays. We changed the tensor boundary before registering `dev5`. Its wheel passed the original reproductions, all five Python examples and both command-line examples. Interleaving ten programs, including concurrent calls, preserved their results and output bytes.
+
+| Risk | Test and decision |
+| --- | --- |
+| A one-element voltage vector could energize every segment. A single value for a load could also reach the whole wire. | On an 11-segment, 0.5 m dipole the apparent feed impedance changed from 83.67 + j47.12 Ω to 10.70 + j6.93 Ω. Require a final dimension of `plan.n` on both overrides. Test [batches of explicit voltages and loads](../tests/test_backend_gradients.py) against complete decks. |
+| Scalar angles could mix one frequency's phase with another's currents. | Preserve an observation axis of length one. Check a scalar pair against separate solves and vector inputs in [free space and over ground](../tests/test_plan_domain.py). |
+| A three-frequency batch could divide each near-field coordinate by a different wavelength. | Accept one geometry and current solution for the host projection. Keep the segment axis distinct in [line charge](../tests/test_kernels.py) calculations. |
+| A distributed load on a symmetric structure uses the dimensions of the first cell. Moving a copy independently could leave its old load in place. | Check corresponding loaded dimensions across cells and [share design parameters](gradients.md#symmetric-wires-and-distributed-loading). For independent changes, declare the separate wires explicitly. |
+
+These decisions preserve the direct deck interface and allow fixed-topology optimization. The low-level API still relies on the caller to keep the correct geometry paired with each current solution. A shape check cannot detect an exchange of two equally sized arrays.
+
 ## Memory and ownership
 
 The [sweep measurement](../compatibility/stream_check.py) uses the [standard dipole](../benchmarks/models/half.nec) at 290 MHz with a 0.125 MHz step and 3,660 samples per frequency. Each mode runs in a fresh Linux process with one numerical thread. Peak resident set includes the interpreter and PyTorch. CPU timer lines are removed when hashing output. The [raw measurements](../compatibility/acceptance/evidence/phase3/stream.json) contain inputs, sizes and hashes.

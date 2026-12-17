@@ -74,8 +74,8 @@ count. These checks apply only to the reviewed files.
 
 ## Verify offline
 
-Keep the private index and object cache out of the repository. The sealed
-index identifies the project, source commit, license, attribution, notice
+Keep the object cache outside the repository. The [disclosed index](evidence/phase3/fresh/source-index.json)
+identifies the project, source commit, license, attribution, notice
 files and inventory pattern. Each inventoried member has a path, byte
 length, Git blob ID and decision. For every retained model and notice, the
 selector verifies length, SHA-256 and the blob ID. The 82 originals and 77
@@ -106,7 +106,7 @@ resource bounds and lock failures.
 
 ## Register at freeze
 
-Freeze the reviewed scorer, both reference builds, criteria and candidate.
+The [registration](evidence/phase3/fresh/freeze.md) pins the reviewed scorer, both reference builds, criteria and candidate.
 Use a capture revision that accepts this input lock. The registration step
 binds those inputs to the build and criteria digests in a new private
 directory. Publish the resulting selection digest before the first capture.
@@ -117,13 +117,13 @@ python -m compatibility.acceptance.fresh \
 python -m compatibility.acceptance.qualify .build/second-reserve/selection.json
 ```
 
-Retain the source index with the audit. After registration, disclose
-the provenance, decisions and grouped counts. Preserve all notices and
+The [input audit](evidence/phase3/fresh/audit.json) records the source program and profile decisions. Preserve all notices and
 credits when reproducing source material. A reviewer with the disclosed
 index can retrieve the pinned public objects into an empty cache and
 recheck the same locks. The two earlier source caches are still required.
 
 ```sh
+DISCLOSED_INDEX=compatibility/acceptance/evidence/phase3/fresh/source-index.json
 python -m compatibility.acceptance.fresh \
   --fetch-index "$DISCLOSED_INDEX" --sources .build/recreated-second
 ```
