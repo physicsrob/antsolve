@@ -6,11 +6,12 @@ batch dimensions can share topology, source mappings and EK end choices.
 """
 
 from dataclasses import dataclass
+from functools import cached_property
 
 import numpy as np
 import torch
 
-from . import terrain
+from . import domain, terrain
 from .electric import electric
 from .loads import impedance
 from .profile import NEC2
@@ -31,12 +32,21 @@ class Algebra:
     def arr(self, a, kind="float64"):
         return torch.as_tensor(a, dtype=getattr(torch, kind), device=self.device)
 
+    def real_override(self, value):
+        """Do not silently discard an imaginary component when casting."""
+        complex_input = value.is_complex() if torch.is_tensor(value) else np.iscomplexobj(value)
+        if complex_input:
+            raise ValueError("expected real geometry values")
+        try:
+            return self.arr(value)
+        except (TypeError, OverflowError) as error:
+            raise ValueError("expected real geometry values") from error
+
 
 def links(model):
     """Return for each basis its attached segments, sides and end orientations."""
     points = {}
-    ge = getattr(model, "ge", None)
-    grounded = model.ground == 1 if ge is None else ge == 1
+    grounded = domain.grounded(model)
     index = 0
     for w in model.wires:
         for j in range(w.n):
@@ -95,7 +105,10 @@ class Plan:
             raise ValueError("unsupported ground model")
         self.screen = getattr(model, "screen", None)
         if self.screen is not None:
-            if model.ground != 0 or min(self.screen.count, self.screen.radius, self.screen.length) <= 0:
+            if (
+                model.ground != 0
+                or min(self.screen.count, self.screen.radius, self.screen.length) <= 0
+            ):
                 raise ValueError("a radial screen needs GN 0 and positive count, radius and length")
         self.sommerfeld = None
         if model.ground == 2:
@@ -140,54 +153,85 @@ class Plan:
             voltage[self.feeds[-1]] += v
         self.voltage = alg.arr(voltage, "complex128")
         if model.ek:
-            self.ek_ends = {}
             direction = self.ends - self.starts
             direction = direction / torch.sqrt(dot(direction, direction))[:, None]
-            u = direction[self.wid]
-            r = self.radius[self.wid]
-            for sign in (-1, 1):
-                # CMWW and NEFLD use ordinary terms at bends and multiple
-                # junctions. A grounded segment points back to itself. Its
-                # reflected continuation is straight only for a vertical wire.
-                count = 0 * self.idx
-                ordinary = torch.zeros_like(self.idx, dtype=torch.bool)
-                for j, edge, _ in self.conn:
-                    attached = edge == sign
-                    count = count + attached
-                    tilted_image = (j == self.idx) & (u[:, 0] ** 2 + u[:, 1] ** 2 > 1e-8)
-                    ordinary |= attached & (
-                        (abs(dot(u, u[j])) < 0.999999) | tilted_image | (abs(r[j] / r - 1) > 1e-6)
-                    )
-                self.ek_ends[sign] = (~ordinary) & (count < 2)
+            self.ek_ends = self._ek_masks(direction[self.wid], self.radius[self.wid])
+
+    @torch.no_grad()
+    def _ek_masks(self, u, r):
+        masks = {}
+        for sign in (-1, 1):
+            # CMWW and NEFLD use ordinary terms at bends and multiple
+            # junctions. A grounded segment points back to itself. Its
+            # reflected continuation is straight only for a vertical wire.
+            count = 0 * self.idx
+            ordinary = torch.zeros_like(self.idx, dtype=torch.bool)
+            for j, edge, _ in self.conn:
+                attached = edge == sign
+                count = count + attached
+                tilted_image = (j == self.idx) & (u[..., 0] ** 2 + u[..., 1] ** 2 > 1e-8)
+                change = (
+                    (abs(dot(u, u[..., j, :])) < 0.999999)
+                    | tilted_image
+                    | (abs(r[..., j] / r - 1) > 1e-6)
+                )
+                ordinary = ordinary | (attached & change)
+            masks[sign] = (~ordinary) & (count < 2)
+        return masks
+
+    @cached_property
+    def _nodes(self):
+        return domain.Nodes(self.m, self.alg)
 
     def _selection(self, tag):
         return np.flatnonzero(self.tags == tag) if tag else np.arange(self.n)
 
-    def geometry(self, frequency=None, starts=None, ends=None, radii=None):
-        """Normalize geometry. The model stores MHz and a frequency override uses Hz."""
+    def geometry(self, frequency=None, starts=None, ends=None, radii=None, *, frequency_hz=None):
+        """Normalize a fixed geometry. Both frequency keywords use Hz. Model.f uses MHz.
+
+        Override arrays are in metres per resolved wire span. Batch dimensions
+        broadcast. A different set of contacts or EK choices needs a new Plan.
+        """
+        if frequency_hz is not None:
+            if frequency is not None:
+                raise ValueError("specify either frequency or frequency_hz")
+            frequency = frequency_hz
+        moved = starts is not None or ends is not None
+        checked = moved or radii is not None or frequency is not None
         alg = self.alg
-        f_mhz = self.m.f if frequency is None else alg.arr(frequency) / 1e6
+        f_mhz = self.m.f if frequency is None else alg.real_override(frequency) / 1e6
         wavelength = alg.arr(self.profile.wavelength(f_mhz))
-        a = self.starts if starts is None else alg.arr(starts)
-        b = self.ends if ends is None else alg.arr(ends)
+        a = self.starts if starts is None else alg.real_override(starts)
+        b = self.ends if ends is None else alg.real_override(ends)
+        r = self.radius if radii is None else alg.real_override(radii)
+        if checked:
+            domain.check_shapes(a, b, r, wavelength, len(self.m.wires))
         if self.sommerfeld is not None:
             self.sommerfeld.check_wavelength(wavelength)
-            if (starts is not None or ends is not None) and (
-                (a[..., 2] <= 0).any() or (b[..., 2] <= 0).any()
-            ):
+            if moved and ((a[..., 2] <= 0).any() or (b[..., 2] <= 0).any()):
                 raise ValueError("GN 2 requires wires above ground")
         v = b - a
         lengths = torch.sqrt(dot(v, v))
         direction = (v / lengths[..., None])[..., self.wid, :]
         center = (0.5 * (a + b))[..., self.wid, :] + v[..., self.wid, :] * self.offsets[..., None]
-        r = self.radius if radii is None else alg.arr(radii)
-        return Geometry(
+        segment_lengths = lengths / self.count
+        segment_radii = r[..., self.wid]
+        geometry = Geometry(
             center / wavelength[..., None, None],
             direction,
-            (lengths / self.count)[..., self.wid] / wavelength[..., None],
-            r[..., self.wid] / wavelength[..., None],
+            segment_lengths[..., self.wid] / wavelength[..., None],
+            segment_radii / wavelength[..., None],
             wavelength,
         )
+        if checked:
+            domain.check_dimensions(geometry)
+            if moved:
+                self._nodes.check(a, b, segment_lengths)
+            if self.ek_ends is not None and (moved or radii is not None):
+                masks = self._ek_masks(direction, segment_radii)
+                if any((value != self.ek_ends[side]).any() for side, value in masks.items()):
+                    raise ValueError("EK endpoint choice changed, rebuild the plan")
+        return geometry
 
     def basis(self, g):
         """Two endpoint sums give every A+B sin(ks)+C cos(ks) coefficient.
