@@ -317,10 +317,13 @@ class Plan:
             )
         return terms
 
-    def reflection(self, g, cosine):
+    def reflection(self, g, cosine, *, pairwise=False):
+        """TM and TE per far-field direction or per observer/source pair."""
         if self.sommerfeld is None:
             eps, sigma = self.soil
-            wave = g.wavelength[(...,) + (None,) * (cosine.ndim - g.wavelength.ndim)]
+            # Reserve only the physical axes. All leading batch dimensions,
+            # including independent geometries and angles, align on the right.
+            wave = g.wavelength[..., None, None] if pairwise else g.wavelength[..., None]
             relative = eps - 1j * self.profile.soil_loss * sigma * wave
         else:
             self.sommerfeld.check_wavelength(g.wavelength)
@@ -340,7 +343,7 @@ class Plan:
         cosine = torch.where(off_axis, dz / distance, 1.0)
         if self.screen is not None:
             return unit, *terrain.image(self, g, cosine, displacement, g.center[..., sources, :])
-        return unit, *self.reflection(g, cosine)
+        return unit, *self.reflection(g, cosine, pairwise=True)
 
     def interactions(self, g, rows, order="legacy", image=False):
         """Project EFLD from each source onto the requested test directions."""
@@ -586,7 +589,7 @@ class Plan:
             factors = terrain.far(self, g, theta, phi, mode, cliff) if mode >= 2 else None
             reflected = contribution(g.direction * flip, g.center * flip, factors)
             if self.m.ground in (0, 2) and factors is None:
-                tm, te = self.reflection(g, ct + 0 * g.wavelength[..., None])
+                tm, te = self.reflection(g, ct)
                 reflected = (
                     tm[..., None] * reflected + ((te - tm) * dot(reflected, ep))[..., None] * ep
                 )

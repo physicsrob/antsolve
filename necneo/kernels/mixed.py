@@ -57,7 +57,7 @@ def _reflect(plan, g, delta, field, *, magnetic):
     radius = torch.sqrt(torch.where(off, xy2, 1.0))
     transverse = (torch.stack((-y, x, x * 0), -1) / radius[..., None]) * off[..., None]
     cosine = torch.where(off, z / torch.sqrt(radius**2 + z**2), 1.0)
-    tm, te = plan.reflection(g, cosine)
+    tm, te = plan.reflection(g, cosine, pairwise=True)
     along, across = (te, tm) if magnetic else (tm, te)
     v = transverse[..., None, :]
     return (
