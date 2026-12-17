@@ -17,8 +17,9 @@ from .kernels.profile import NEC2
 from .surfaces import build_surfaces
 from .transforms import transform_wires
 from .topology import connect_wires
-from .model import Model, Wire
+from .model import Model
 from .networks import Network
+from .wire_shapes import expand_wire
 
 if TYPE_CHECKING:
     from .ngf import SavedGreen
@@ -153,7 +154,7 @@ class Program:
     completed_triggers: tuple
 
 
-GEOMETRY = frozenset(("GF", "GW", "GE", "GS", "SM", "SP", "SC", "GX", "GM", "GR"))
+GEOMETRY = frozenset("GF GW GA GC GH GE GS SM SP SC GX GM GR".split())
 SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL CP PT PQ PL XQ NE NH RP WG NX EN".split())
 CONTROL = SUPPORTED - GEOMETRY - {"CM", "CE"}
 DIALECTS = ("free", "fixed-bz")
@@ -229,7 +230,7 @@ def _card(number, raw, dialect):
         raise Unsupported(c, f"content beyond column {width}")
     if any(not 32 <= ord(ch) <= 126 for ch in raw):
         raise DeckError(c, "expected printable ASCII")
-    if key not in SUPPORTED or (key == "PL" and dialect != "free"):
+    if key not in SUPPORTED or (key in ("GH", "PL") and dialect != "free"):
         raise Unsupported(c, "card outside the interpreter")
     if dialect != "free" and raw[:2] != key:
         raise DeckError(c, "fixed card label must be uppercase")
@@ -421,6 +422,7 @@ class _Job:
         self.active_wave = None
         self.incident_counts = (0, 0)
         self.geometry = []
+        self.pending_gw = None
         self.ground, self.soil = -1, (13.0, 0.005)
         self.finite_ground_setup = False
         self.ek, self.kh = False, 1.0
@@ -444,6 +446,8 @@ class _Job:
                 self.phase = "geometry"
             return
         if self.phase == "geometry":
+            if self.pending_gw is not None and key != "GC":
+                raise DeckError(c, "zero-radius GW must be followed immediately by GC")
             _require(c, key in GEOMETRY, "expected geometry and GE", DeckError)
             if key == "GF":
                 _require(c, not self.geometry, "GF must be the first geometry card", DeckError)
@@ -475,11 +479,18 @@ class _Job:
                 self.has_surfaces = True
                 self.wire_symmetry = self.cell_segments = 0
                 return
-            if key == "GW":
+            if key in ("GW", "GA", "GH", "GC"):
                 self.wire_symmetry = self.cell_segments = 0
-                _require(c, i[0] >= 0 and i[1] > 0 and f[:3] != f[3:6], "bad wire", DeckError)
-                _require(c, f[6] > 0, "taper or nonpositive radius")
-                self.wires.append(Wire(*i, f[:3], f[3:6], f[6]))
+                if key == "GW" and not f[6]:
+                    self.pending_gw = c
+                    return
+                remaining = 4096 - sum(w.n for w in self.wires)
+                if key == "GC":
+                    _require(c, self.pending_gw, "GC without a zero-radius GW", DeckError)
+                    self.wires.extend(expand_wire(self.pending_gw, remaining, c))
+                    self.pending_gw = None
+                else:
+                    self.wires.extend(expand_wire(c, remaining))
                 return
             if key == "GS":
                 _require(c, len(self.geometry) > 1, "empty geometry", DeckError)
@@ -943,6 +954,8 @@ def parse_program(data: bytes | str, *, dialect: str = "free", green: "SavedGree
             completed_triggers.extend(job.completed_triggers)
         if c.code == "NX":
             job = _Job(job.job + 1, dialect, job.available)
+    if job.pending_gw is not None:
+        raise DeckError(job.pending_gw, "zero-radius GW requires GC")
     if job.phase != "closed":
         raise DeckError(Card(len(cards) + 1, "EOF", ""), "missing EN")
     return Program(
