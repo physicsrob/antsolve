@@ -19,6 +19,21 @@ class Factor(Protocol):
 
 
 @dataclass(frozen=True)
+class Dense:
+    lu: torch.Tensor
+    pivots: torch.Tensor
+
+    @classmethod
+    def factor(cls, matrix):
+        return cls(*torch.linalg.lu_factor(matrix))
+
+    def solve(self, rhs):
+        if rhs.ndim == 1:
+            return torch.linalg.lu_solve(self.lu, self.pivots, rhs[:, None])[:, 0]
+        return torch.linalg.lu_solve(self.lu, self.pivots, rhs)
+
+
+@dataclass(frozen=True)
 class Partition:
     old: tuple[int, ...]
     added: tuple[int, ...]

@@ -10,6 +10,7 @@ import torch
 
 if TYPE_CHECKING:
     from .kernels import Geometry, Plan
+    from .kernels.extension import Factor
 
 
 @dataclass(frozen=True)
@@ -157,7 +158,7 @@ def solve_network(
     plan: Plan,
     geometry: Geometry,
     basis,
-    matrix: torch.Tensor,
+    matrix: torch.Tensor | Factor,
     networks: Iterable[Network],
     *,
     patch_count: int = 0,
@@ -170,7 +171,7 @@ def solve_network(
     Drive voltages are applied at wire segments alone. Solve for the full
     coupled structure for every independent terminal drive.
 
-    The matrix must already include any segment loads. Optional LU factors
+    The matrix or solve object must already include any segment loads. Optional LU factors
     must be from torch.linalg.lu_factor of this matrix. Source currents are
     in plan.feeds order. Connection-point currents are wire currents in amperes.
     Request the EX I4=10 diagnostic with asymmetry=True.
@@ -179,7 +180,8 @@ def solve_network(
     if not cards:
         raise ValueError("Expected at least one network")
     size = plan.n + 2 * patch_count
-    if patch_count < 0 or geometry.center.ndim != 2 or matrix.shape != (size, size):
+    dense = isinstance(matrix, torch.Tensor)
+    if patch_count < 0 or geometry.center.ndim != 2 or (dense and matrix.shape != (size, size)):
         raise ValueError("Expected one geometry and frequency")
     feeds = tuple(i + 1 for i in plan.feeds)
     if not feeds or len(set(feeds)) != len(feeds):
@@ -193,7 +195,7 @@ def solve_network(
     connected = tuple(s for s in terminals if s in feeds)
     segments = feeds + floating
     loc = {s: i for i, s in enumerate(segments)}
-    circuit = matrix.new_zeros((len(segments), len(segments)))
+    circuit = plan.voltage.new_zeros((len(segments), len(segments)))
     declarations = []
     for card in cards:
         i, j = loc[card.first], loc[card.second]
@@ -205,12 +207,16 @@ def solve_network(
         circuit[j, j] += y22
 
     # Columns of the antenna admittance come from unit gap voltages.
-    indices = torch.tensor(segments, device=matrix.device) - 1
-    unit = (indices[:, None] == plan.idx).to(matrix.dtype)
+    indices = torch.tensor(segments, device=circuit.device) - 1
+    unit = (indices[:, None] == plan.idx).to(circuit.dtype)
     rhs = plan.rhs(geometry, unit).T
     if patch_count:
         rhs = torch.cat((rhs, rhs.new_zeros((2 * patch_count, len(segments)))))
-    if factors is None:
+    if not dense:
+        if factors is not None:
+            raise ValueError("pass either a structure solve or a matrix and optional factors")
+        weights = matrix.solve(rhs)
+    elif factors is None:
         weights = torch.linalg.solve(matrix, rhs)
     else:
         weights = torch.linalg.lu_solve(*factors, rhs)

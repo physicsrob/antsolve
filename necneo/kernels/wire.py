@@ -331,7 +331,7 @@ class Plan:
             )
         return result
 
-    def model_loads(self, g, *, start=0):
+    def model_loads(self, g, *, start=0, repeat=True):
         """Sum LD 0–5 cards, returning per-segment loads in ohms.
 
         Host geometry is also accepted for diagnostics on overlapping cards.
@@ -353,6 +353,12 @@ class Plan:
             mask = np.zeros(self.n)
             mask[selected] = 1
             out = out + self.alg.arr(mask) * z
+        if repeat and not start and 0 < self.m.cell_n < self.n:
+            # LOAD fills ZARRAY first, then copies the first cell into every
+            # image. Overlap diagnostics precede this step.
+            cell = self.m.cell_n
+            out = out[..., :cell]
+            out = torch.cat([out] * (self.n // cell), dim=-1)
         return out if torch.is_tensor(g.length) else out.cpu().numpy()
 
     def assemble(self, g, basis, order="legacy", tile=64, loads=None):
