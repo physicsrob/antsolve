@@ -17,6 +17,7 @@ class Profile:
     field_scale: float = 4.771341189  # EKSC and EKSCX
     patch_electric_scale: float = 4.771341188  # UNERE
     patch_radiation_scale: float = 188.365  # FFLDS
+    incident_admittance: float = 2.654420938e-3  # ETMNS, RETA
     four_pi: float = 12.56637062  # HINTG
     radiation_scale: float = 29.97922085  # FFLD
     load_scale: float = 1.883698955e9  # imaginary part of LOAD's TPCJ
