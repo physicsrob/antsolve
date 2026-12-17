@@ -1,6 +1,7 @@
-"""Apply the predeclared development rules in criteria.md to two independent reads."""
+"""Apply criteria.md and the network pivot diagnostic extension to independent reads."""
 
 from dataclasses import dataclass, field
+from decimal import Decimal
 import math
 import re
 
@@ -157,6 +158,7 @@ def _identity(kind, a, b):
         "receive_reference": slice(1),
         "receive_normalized": [0, 1, 4, 5, 6],
         "asymmetry": slice(2),
+        "network_pivot": slice(1),
         "normalization": slice(1),
         "normalized": slice(2),
         "feed": slice(4),
@@ -298,6 +300,15 @@ def _score_table(worst, table, a, b):
     elif kind == "asymmetry":
         relative("maximum_asymmetry", a[:, 2], b[:, 2], 0.002, 1e-10)
         relative("rms_asymmetry", a[:, 3], b[:, 3], 0.002, 1e-10)
+    elif kind == "network_pivot":
+        # Compare the printed decimals before conversion to binary discrepancy
+        # units. Subtracting the floats can turn one exact increment into more.
+        reference = [Decimal(f"{v:.8E}") for v in b[:, 1]]
+        errors = [
+            float(abs(Decimal(f"{v:.8E}") - r)) for v, r in zip(a[:, 1], reference, strict=True)
+        ]
+        limits = [float(Decimal(1).scaleb(r.as_tuple().exponent)) for r in reference]
+        measure("network_pivot", errors, limits)
     elif kind in ("normalization", "normalized"):
         measure(kind + "_dB", abs(a[:, -1] - b[:, -1]), 0.02)
     elif kind == "coupling":
