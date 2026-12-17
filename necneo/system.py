@@ -31,6 +31,21 @@ class System:
         return Geometry(*map(snapshot,(g.center, g.direction, g.length, g.radius, g.wavelength)))
 
 
+def wire_plan(event, dialect, table, saved, active) -> Plan:
+    """Reuse topology and drive mapping when only the incidence changes."""
+    if active is not None and not event.matrix_setup and active.m.sources == event.model.sources:
+        return active
+    wires = replace(event.model, patches=())
+    kh = event.kh
+    if dialect == "free" and saved is not None and saved.model.unknowns == event.model.unknowns:
+        # Unextended GF skips CMNGF in NEC2DX. NEFLD still uses the last
+        # matrix fill's /DATAJ/ values, zero at program start. This is
+        # local to execute() and does not affect the echoed controls.
+        kh = active.kh if active is not None else 0.0
+        wires = replace(wires, ek=active.ek if active is not None else False)
+    return Plan(wires, kh=kh, profile=NEC2, ground_table=table)
+
+
 def _complete(plan, geometry, basis, surface, loads):
     matrix = (
         plan.assemble(geometry, basis, loads=loads)

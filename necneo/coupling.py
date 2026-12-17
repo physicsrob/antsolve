@@ -75,3 +75,32 @@ def compute(segments, admittances) -> tuple[Coupling, ...]:
         except ZeroDivisionError as exc:
             raise ArithmeticError(f"singular CP pair {targets[i]}, {targets[j]}") from exc
     return tuple(rows)
+
+
+class CouplingSweep:
+    """Retain only the small admittance table across the drives of a CP group."""
+
+    def __init__(self):
+        self._group = self._matrix = None
+        self._rows = []
+
+    def add(self, event, solution, matrix_key) -> tuple[Coupling, ...]:
+        """Sample an ordered single drive. Observations of old currents never count."""
+        targets = event.coupling
+        if not targets:
+            return ()
+        group = event.job, event.coupling_line
+        if self._group != group:
+            self._group = group
+            self._matrix = None
+            self._rows.clear()
+        if len(self._rows) == len(targets):
+            raise ValueError("a new CP group is required after a completed sequence")
+        if len(solution.ports) != 1 or solution.ports[0].segment != targets[len(self._rows)][2]:
+            return ()
+        if self._rows and self._matrix != matrix_key:
+            raise ValueError("structure changed between CP drives")
+        self._matrix = matrix_key
+        indices = [s[2] - 1 for s in targets]
+        self._rows.append(solution.currents[indices] / solution.ports[0].voltage)
+        return compute(targets,self._rows) if len(self._rows)==len(targets) else ()

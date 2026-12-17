@@ -8,8 +8,8 @@ import torch
 
 from .arrays import host, snapshot
 from .cards import Unsupported
-from .coupling import compute as compute_coupling
-from .kernels import NEC2, Plan, charge, somnec
+from .coupling import CouplingSweep
+from .kernels import Plan, charge, somnec
 from .kernels.discontinuity import solve as solve_discontinuity
 from .kernels.incident import plane_rhs
 from .networks import solve_network
@@ -17,7 +17,7 @@ from .observations import observe
 from .requests import Program
 from .results import GreenResult, Port, Result, Solution
 from .summaries import Summaries
-from .system import prepare, program_grids
+from .system import prepare, program_grids, wire_plan
 
 
 def _load_warning(model, geom, start=0):
@@ -104,21 +104,21 @@ def _solve(event, plan, system, fill_time, factor_time):
     if not all(np.isfinite(host(x)).all() for x in (current, patch_currents, rho)):
         raise ArithmeticError("nonfinite current or charge")
     solution = Solution(
-        geom,
-        snapshot(current),
-        snapshot(patch_currents),
-        snapshot(rho),
-        ports,
-        accepted if event.incident is None else None,
-        loss,
-        network_loss,
-        networks,
-        terminals,
-        kcl,
-        fill_time,
-        factor_time,
-        _load_warning(plan.m, g, event.green.model.n if event.green else 0),
-        network.asymmetry if event.networks else None,
+        geometry=geom,
+        currents=snapshot(current),
+        patch_currents=snapshot(patch_currents),
+        charge=snapshot(rho),
+        ports=ports,
+        accepted=accepted if event.incident is None else None,
+        loss=loss,
+        network_loss=network_loss,
+        networks=networks,
+        terminals=terminals,
+        kcl_error=kcl,
+        fill_seconds=fill_time,
+        factor_seconds=factor_time,
+        multiply_loaded=_load_warning(plan.m, g, event.green.model.n if event.green else 0),
+        asymmetry=network.asymmetry if event.networks else None,
     )
     return solution, abc, patch_currents
 
@@ -131,66 +131,34 @@ def execute(
     saved = None
     keep = {e.job for e in program.executions if e.writes_green and not e.matrix_setup}
     previous = system = active = None
-    cp_group = cp_matrix = None
+    coupling = CouplingSweep()
     summaries = Summaries()
-    rows = []
     for event in program.executions:
         key = (event.job, event.model, event.kh, event.networks, event.incident, event.source_kind)
         pairs = ()
         try:
             if event.new_solution or event.writes_green:
-                wires = replace(event.model, patches=())
                 incoming = None
                 if event.green is not None and not event.writes_green:
                     incoming = event.green.external if event.green.external is not None else saved
                     if incoming is None:
                         raise AssertionError("missing WG producer")
-                grid = grids.get(event.job) if wires.ground == 2 else None
-                # An incident-angle sweep changes only the right-hand side.
-                # Reuse the source mapping when the wire drives also agree.
-                if event.matrix_setup or active is None or active.m.sources != wires.sources:
-                    kh = event.kh
-                    if (
-                        program.dialect == "free"
-                        and incoming is not None
-                        and incoming.model.unknowns == event.model.unknowns
-                    ):
-                        # Unextended GF skips CMNGF in NEC2DX. NEFLD still
-                        # uses the last matrix fill's /DATAJ/ values, zero
-                        # at program start. The echoed controls stay intact.
-                        kh = active.kh if active is not None else 0.0
-                        wires = replace(wires, ek=active.ek if active is not None else False)
-                    active = Plan(wires, kh=kh, profile=NEC2, ground_table=grid)
+                grid = grids.get(event.job) if event.model.ground == 2 else None
+                active = wire_plan(event, program.dialect, grid, incoming, active)
+                if event.matrix_setup:
+                    # Drop the previous dense factors before allocating a new system.
+                    system = None
                 system, fill, factor, output = prepare(
                     event, active, system, program.dialect, grid, incoming, event.job in keep,
                 )
                 if event.writes_green:
                     saved = output
-                    yield GreenResult(event, output, fill, factor, _load_warning(wires, system.geometry))
+                    yield GreenResult(event, output, fill, factor, _load_warning(active.m, system.geometry))
                     continue
                 plan = active
                 solution, abc, patch_currents = _solve(event, plan, system, fill, factor)
                 previous = key
-                if targets := event.coupling:
-                    # COUPLE samples one ordered drive at a time. Reused
-                    # observations never count as a second drive.
-                    if cp_group != (event.job, event.coupling_line):
-                        cp_group = (event.job, event.coupling_line)
-                        cp_matrix = None
-                        rows = []
-                    if len(rows) == len(targets):
-                        raise ValueError("a new CP group is required after a completed sequence")
-                    if (
-                        len(solution.ports) == 1
-                        and solution.ports[0].segment == targets[len(rows)][2]
-                    ):
-                        if rows and cp_matrix != system.key:
-                            raise ValueError("structure changed between CP drives")
-                        cp_matrix = system.key
-                        indices = [s[2] - 1 for s in targets]
-                        rows.append(solution.currents[indices] / solution.ports[0].voltage)
-                        if len(rows) == len(targets):
-                            pairs = compute_coupling(targets, rows)
+                pairs = coupling.add(event, solution, system.key)
             elif previous != key:
                 raise AssertionError("attempted reuse across a state change")
             observations = tuple(
@@ -200,7 +168,10 @@ def execute(
                 for r in event.requests
             )
             impedance, receiving = summaries.add(event, solution)
-            yield Result(event, solution, observations, pairs, impedance, receiving, system.added_unknowns)
+            yield Result(
+                execution=event, solution=solution, observations=observations, coupling=pairs,
+                impedance_sweep=impedance, receiving=receiving, added_unknowns=system.added_unknowns,
+            )
         except ValueError as exc:
             raise Unsupported(event.trigger, str(exc)) from exc
         except (ArithmeticError, torch.linalg.LinAlgError) as exc:
