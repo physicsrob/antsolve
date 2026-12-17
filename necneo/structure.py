@@ -73,7 +73,8 @@ class GeometryBuilder:
             return
         if key == "GS":
             _require(c, len(self.geometry) > 1, "empty geometry", DeckError)
-            _require(c, not any(i + f[1:]) and f[0] > 0, "unsupported scale")
+            # DATAGN reads only XW1. Neither integer selects a tag range.
+            _require(c, f[0] > 0, "nonpositive scale", DeckError)
 
             def scale(point):
                 result = tuple(x * f[0] for x in point)

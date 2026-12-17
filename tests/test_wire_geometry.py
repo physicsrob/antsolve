@@ -78,6 +78,19 @@ class WireTransforms(unittest.TestCase):
                 [w.a for w in m.wires], [(1, 0, 1), (1, 0, -1), (-1, 0, 1), (-1, 0, -1)]
             )
 
+    def test_scale_ignores_tags_and_scales_only_preceding_geometry(self):
+        m = wire_model(
+            "GW 1 3 1 0 0 1 0 1 .001\nGW 2 3 2 0 0 2 0 1 .001\n"
+            "SP 0 0 1 1 1 0 0 .01\nGS 2 2 2 4\nGW 3 3 3 0 0 3 0 1 .001\nGE"
+        )
+        self.assertEqual([w.b[0] for w in m.wires], [2, 4, 3])
+        self.assertEqual([w.radius for w in m.wires], [0.002, 0.002, 0.001])
+        self.assertEqual(m.patches[0].center, (2, 2, 2))
+        self.assertEqual(m.patches[0].area, 0.04)
+        for scale in (0, -1):
+            with self.subTest(scale=scale), self.assertRaises(DeckError):
+                wire_model(f"GW 1 3 0 0 0 0 0 1 .001\nGS 2 2 {scale}\nGE")
+
     def test_reject_invalid_or_ambiguous_transform_before_allocation(self):
         for op in ("GX 1 100", "GR 1 0", "GR 1 50000", "GM 1 -1", "GM 1 1 0 0 0 0 0 1 8"):
             with self.subTest(op=op), self.assertRaises(DeckError):

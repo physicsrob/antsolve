@@ -19,7 +19,7 @@ from tests.test_mixed_combinations_reference import _card as c, _grid
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = ROOT / "compatibility" / "joins" / "wire-controls.tsv"
-INPUT_SHA = "edc73c1a5fcc6a3b6dd639c97d2058bbc4fb108853d02168c77b9dba6ccc4449"
+INPUT_SHA = "df3bad15ad88dee7961acc0a7bdc8bd5b60677275ce7f1b98f22131d1830fdfa"
 NEAR = [c(key, (0, 2, 1, 2), -0.05, 0.1, 0.15, 0.45, 0.0, 0.27) for key in ("NE", "NH")]
 
 
@@ -68,6 +68,7 @@ def transformations():
         ("rotate_mixed", [one, patch, gr], 0, 21, 4, []),
         ("mirror_mixed", [one, patch, gx], 0, 11, 4, []),
         ("move_mixed", [one, patch, copies], 0, 21, 4, []),
+        ("scale_all", [one, patch, second, c("GS", (2, 2), 0.75, 4)], 0, 1, 4, []),
         ("tap", [cross, stem], 0, 2, 2, ["EK", *NEAR]),
         (
             "cross",
@@ -177,7 +178,7 @@ def terrain():
 def preflight():
     """Only run the reviewed controls, read identically by both dialects."""
     data = dict([*transformations(), *terrain()])
-    if len(data) != 35 or sha(b"".join(data.values())) != INPUT_SHA:
+    if len(data) != 36 or sha(b"".join(data.values())) != INPUT_SHA:
         raise driver.Guarded("wire controls changed")
     for item in data.values():
         if max(map(len, item.splitlines())) > 79 or corpus.fingerprint(
