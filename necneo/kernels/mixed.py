@@ -211,6 +211,7 @@ def assemble(plan, g, basis, wires, p, tile=64):
 
     if not plan.n:
         return torch.cat([_patch_patch(plan, g, p, r) for r in slices(len(p.center))])
+    basis = plan.matrix_basis(basis)
     correction = wires.new_zeros(len(g.center))
     upper = torch.cat(
         [_wire_patch(plan, g, p, r, basis, correction) for r in slices(len(g.center))]

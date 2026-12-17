@@ -101,7 +101,6 @@ class TerrainTests(unittest.TestCase):
             (SOIL, STEP, rp(4)),
             (SOIL, STEP, rp(7)),
             (STEP, SOIL, rp(2)),
-            (SCREEN, "GN -1", rp(4)),
             ("GN 0 -3 0 0 13 .005 .3 .001", rp(0)),
             ("GN 0 8 0 0 13 .005 .3 0", rp(0)),
             (SOIL, "GD 1 0 0 0 4 .008 .26 .15", rp(2)),
@@ -128,6 +127,22 @@ class TerrainTests(unittest.TestCase):
                 self.assertNotEqual(altered, text)
                 self.assertFalse(compare(altered, altered).passed)
         self.assertFalse(compare(text, text.replace("0.26 METERS", "0.22 METERS")).layout)
+
+    def test_inactive_rp4_reports_zero_wires_and_has_no_image_term(self):
+        for prefix, expected in (
+            ((), RadialScreen(0, 0, 0)),
+            ((SCREEN, "GN -1"), RadialScreen(0, 0.3, 0.001)),
+        ):
+            with self.subTest(prefix=prefix):
+                run = simulate(deck(*prefix, DRIVE, rp(4), SCREEN))
+                (result,) = run.results
+                self.assertIsNone(result.execution.model.screen)
+                self.assertEqual(result.execution.requests[0].report_screen, expected)
+                self.assertEqual(gains(run), gains(simulate(deck(DRIVE, rp(0)))))
+                self.assertIn("    0 WIRES", run.listing)
+                self.assertTrue(compare(run.listing, run.listing).passed)
+                altered = run.listing.replace("    0 WIRES", "    1 WIRES")
+                self.assertFalse(compare(altered, altered).passed)
 
     def test_differentiable_segment_weights_and_batch(self):
         (event,) = parse_program(deck(SCREEN, STEP, DRIVE, rp(5))).executions

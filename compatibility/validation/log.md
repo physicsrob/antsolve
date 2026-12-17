@@ -82,3 +82,9 @@ Run the [NBS comparisons](README.md#independent-measurements) alongside any late
 Control the process history with an unrelated ordinary `EX 0` solve on that same geometry before `NX`, holding the imported file and reader deck fixed. At preceding `KH` values of 1, 0.2, 0.05 and 0.001, NEC2DX prints reader resistances of 96.1942, 96.1813, 81.3534 and 0.00870511 Ω. The 1981 reader prints 96.1942 Ω throughout. NEC2DX MAIN skips CMNGF for zero added unknowns. That routine normally assigns RKH and IEXK in /DATAJ/. The [restart tests](../../docs/ngf.md#restart-behavior) separately check this dependence in ordinary near fields.
 
 Before supporting this source after `GF`, trace QDSRC, TBF and EFLD and compare their drive vectors with a direct rebuild. Include both file lifetimes, an extension, conductor loading and an ordinary voltage-source control. Keep the historical results separate from physical validation of a feed model.
+
+### Duplicate conductors and zero-length lines
+
+In the public xnec2c aircraft the same conductor appears twice in reverse. The [two historical basis paths](../../docs/wire-geometry.md#repeated-segments) treat this as a special case. In another model, copies of a Moxon occupy the same positions because both NEC-2 readers apply `GS` to all preceding geometry. The transmission lines infer zero length, and NEC2DX emits nonfinite currents. Preserve these inputs for compatibility diagnosis only.
+
+For later physical validation, separate members by a controlled spacing and vary mesh density at each spacing. Track current balance, power, matrix conditioning and impedance as two wires approach. Compare a single conductor and a properly separated pair against an independent method with resolved conductor surfaces. For lines between coincident ports compare an explicit ideal voltage constraint with a sweep of short, finite electrical lengths. Keep both experiments outside the compatibility score.

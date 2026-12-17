@@ -80,6 +80,18 @@ def links(model):
     ]
 
 
+def _repeated_supports(connections):
+    """Locate two distinct segments sharing both ends, once per fixed mesh."""
+    for left, (j, side, _) in enumerate(connections, 1):
+        on_left = (side == -1) & (j != np.arange(len(j)))
+        if not on_left.any():
+            continue
+        for right, (k, end, _) in enumerate(connections, 1):
+            both = on_left & (end == 1) & (j == k)
+            if both.any():
+                yield left, right, both
+
+
 @dataclass(frozen=True)
 class Geometry:
     """Segment positions, dimensions in wavelengths, direction cosines and wavelength in m."""
@@ -129,7 +141,12 @@ class Plan:
         self.n = model.n
         self.alg = alg = Algebra(device)
         self.idx = torch.arange(self.n, device=device)
-        self.conn = [tuple(alg.arr(a.copy(), "int64") for a in group) for group in links(model)]
+        connections = links(model)
+        self.conn = [tuple(alg.arr(a.copy(), "int64") for a in group) for group in connections]
+        self._repeated = tuple(
+            (left, right, alg.arr(mask, "bool"))
+            for left, right, mask in _repeated_supports(connections)
+        )
         self.starts = alg.arr([w.a for w in model.wires]).reshape(-1, 3)
         self.ends = alg.arr([w.b for w in model.wires]).reshape(-1, 3)
         self.radius = alg.arr([w.radius for w in model.wires])
@@ -355,12 +372,30 @@ class Plan:
         projected = dot(correction, obs[..., None, :]).unbind(-1)
         return tuple(ground.frati * t + c for t, c in zip(tested, projected)), None
 
+    def matrix_basis(self, basis):
+        """TRIO visits both ends. SBF returns its last match on each visit.
+
+        TBF instead keeps each contribution for current recovery. The two
+        differ only for overlapping segments that share both junctions.
+        """
+        if not self._repeated:
+            return basis
+        terms = list(basis)
+        for left, right, mask in self._repeated:
+            j, *abc = terms[left]
+            terms[left] = (
+                j,
+                *(torch.where(mask, y, x) for x, y in zip(abc, basis[right][1:], strict=True)),
+            )
+        return terms
+
     def block(self, g, basis, rows, order, loads=None, *, columns=None):
         """Test a set of rows against all or selected expansion columns.
 
         A basis column also radiates from its neighbours. Restrict EFLD to
         the union of those supports when filling a saved-system extension.
         """
+        basis = self.matrix_basis(basis)
         sources = slice(None)
         if columns is not None:
             support = torch.stack([term[0][columns] for term in basis])
@@ -454,6 +489,8 @@ class Plan:
         """Complex rE components at infinity, theta/phi vectors in radians."""
         if mode not in (0, 2, 3, 4, 5, 6):
             raise ValueError("unsupported far-field mode")
+        if mode == 4 and self.ground == -1:
+            mode = 0
         if mode and (self.ground == -1 or (mode != 4 and cliff is None)):
             raise ValueError("missing far-field ground parameters")
         if mode >= 4 and self.screen is None:

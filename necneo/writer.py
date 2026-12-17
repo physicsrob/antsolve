@@ -62,7 +62,7 @@ def _sections(result, layout, saved):
             yield from fields.ground_wave(obs)
         elif obs.grid.kind == "RP":
             if obs.grid.mode >= 2:
-                yield from structure.terrain(obs.grid, result.execution.model.screen)
+                yield from structure.terrain(obs.grid)
             yield from fields.pattern(obs, float(sol.geometry.wavelength))
         else:
             yield from fields.near(obs)

@@ -38,7 +38,7 @@ class _Stage(IntEnum):
 
 
 class _Job:
-    def __init__(self, job, dialect="free", available=None):
+    def __init__(self, job, dialect="free", available=None, last_screen=None):
         self.job = job
         self.dialect = dialect
         self.available = available
@@ -59,6 +59,8 @@ class _Job:
         self.incident_counts = (0, 0)
         self.ground, self.soil = -1, (13.0, 0.005)
         self.screen = self.cliff = None
+        # RDPAT prints the previous dimensions even after MAIN clears NRADL.
+        self.last_screen = last_screen or RadialScreen(0, 0.0, 0.0)
         self.finite_ground_setup = False
         self.ek, self.kh = False, 1.0
         self.near = self.far = None
@@ -88,6 +90,8 @@ class _Job:
                 self.green = self.available
             self.freqs = _Frequencies(template.f)
             self.ground, self.soil, self.screen = template.ground, template.soil, template.screen
+            if self.screen is not None:
+                self.last_screen = self.screen
             self.tags = tuple(w.tag for w in template.wires for _ in range(w.n))
             self.currents = _selection(self.tags, 0)
             self.phase = "control"
@@ -286,6 +290,7 @@ class _Job:
             _require(c, count > 0 and min(f[2:4]) > 0, "invalid radial screen", DeckError)
             _require(c, not any(f[4:]), "use GD for a second medium with a radial screen")
             self.screen = RadialScreen(count, *f[2:4])
+            self.last_screen = self.screen
         elif self.ground != -1:
             # GN without a screen reassigns the whole second-medium record.
             self.cliff = Cliff(*f[2:]) if any(f[2:]) else None
@@ -301,8 +306,9 @@ class _Job:
                     "patch at or below ground",
                 )
             _require(c, not (self.structure.patch_connections and self.ek), "EK at a patch contact")
-        # GE concerns connections. GN independently requests a ground model.
-        if self.ground == -1 and self.structure.ge != 1:
+        # GE 1 has already checked and connected the ends at the plane.
+        # Only a GN preceding this trigger adds an electrical ground model.
+        if self.ground == -1:
             return
         # CONECT applies the continuation's GE even to the saved segments.
         # A formerly grounded end may therefore become open at z = 0 with
@@ -451,12 +457,17 @@ class _Job:
         observation = _grid(self.far, self.ground != -1, dialect=self.dialect)
         if observation.normalization or observation.directive:
             _require(self.far, not self.incidents, "directive or normalized scattering table")
-        if observation.mode >= 2:
+        if observation.mode == 4 and self.ground == -1:
+            # RDPAT still prints a zero-count screen. FFLD has no image
+            # term in free space, regardless of the requested pattern mode.
+            observation = replace(observation, report_screen=replace(self.last_screen, count=0))
+        elif observation.mode >= 2:
             _require(self.far, self.ground != -1, "RP 2-6 requires ground")
             if observation.mode >= 4:
                 _require(
                     self.far, self.screen is not None, "RP 4-6 requires a radial screen", DeckError
                 )
+                observation = replace(observation, report_screen=self.screen)
             if observation.mode != 4:
                 _require(
                     self.far,
@@ -601,7 +612,7 @@ def parse_program(
             near_replacements.extend(job.near_replacements)
             completed_triggers.extend(job.completed_triggers)
         if c.code == "NX":
-            job = _Job(job.job + 1, dialect, job.available)
+            job = _Job(job.job + 1, dialect, job.available, job.last_screen)
     if job.geometry.pending_gw is not None:
         raise DeckError(job.geometry.pending_gw, "zero-radius GW requires GC")
     if job.phase != "closed":

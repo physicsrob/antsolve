@@ -31,7 +31,13 @@ Here the first medium has relative permittivity 13 and conductivity 0.005 S/m. E
 | 5 | Radial screen plus a linear boundary |
 | 6 | Radial screen plus a circular boundary |
 
-For 2, 3, 5 and 6, the second medium is required. For 4, 5 and 6, the screen is required. The far-field observations retain the ordinary angular sampling, normalization, averaging and gain options.
+For 2, 3, 5 and 6, the second medium is required. For 4, 5 and 6 over ground, the screen is required. The far-field observations retain the ordinary angular sampling, normalization, averaging and gain options.
+
+### A pattern requested before GN
+
+`GE 1` connects a wire end at the plane to its continuation in the basis. Only `GN` selects the electrical environment. In both historical readers an `RP` preceding the first `GN` computes a free-space pattern. A later `GN` cannot change a completed solve. This order occurs in public examples intended for host programs that interpret the cards differently.
+
+For `RP 4` in free space, `RDPAT` still reports a screen with zero wires. It prints zero dimensions initially and retains the previous dimensions after `GN -1`. The screen contributes no field. The [paired controls](../tests/test_wire_geometry_reference.py) compare those two sequences with an ordinary free-space pattern and with a trigger after the screen has been enabled.
 
 ## Historical calculation
 

@@ -22,9 +22,17 @@ For each incident segment, the distance test sums absolute coordinate difference
 
 When `EK` is active, [the wire kernel](../necneo/kernels/wire.py) chooses the approximation separately at each end. A bend, multiple junction or radius change beyond the listing's tolerance uses the ordinary endpoint treatment. For geometry optimization, keep shared endpoints tied together and rebuild the plan if topology or an EK decision changes.
 
+## Repeated segments
+
+The public xnec2c `airplane.nec` file contains the same segment twice, in opposite directions. At 10 MHz a diagnostic run of [instrumented NEC2DX](../compatibility/intermediates/capture.py) agreed on the local fields of all 73,984 segment pairs to within 4.6 × 10⁻⁹ in absolute value. Six basis coefficients in segment columns 117 and 118 accounted for the matrix discrepancy.
+
+[The kernel](../necneo/kernels/wire.py) now distinguishes `TRIO` calling `SBF` for matrix assembly from `TBF` for current reconstruction. If both ends share the same neighbour, `SBF` returns the last matching contribution on both visits. `TBF` retains both contributions separately. The relative matrix error fell from 1.49 × 10⁻³ to 7.34 × 10⁻¹⁴ at 10 MHz. All 11 frequencies passed in both readers. Two [small controls](../tests/test_wire_geometry_reference.py) also cover reversed and parallel duplicates.
+
+Duplicate conductors remain bad antenna models. This behavior exists to reproduce a historical calculation. See the [validation log](../compatibility/validation/log.md) before using such a model for design.
+
 ## Independent checks
 
-The [41 control decks](../tests/test_wire_geometry_reference.py) consist of 24 geometry cases and 17 [ground cases](terrain.md). Both verified Fortran executables read identical input bytes. The [checkpoint table](../compatibility/joins/wire-controls.tsv) records the first feed, first and last total gains and field counts. The native replay also checks every parsed table and the candidate's complete report under the existing acceptance criteria.
+The [51 control decks](../tests/test_wire_geometry_reference.py) consist of 29 geometry cases and 22 [ground cases](terrain.md). Both verified Fortran executables read identical input bytes. The [checkpoint table](../compatibility/joins/wire-controls.tsv) records the first feed, first and last total gains and field counts. The native replay also checks every parsed table and the candidate's complete report under the existing acceptance criteria.
 
 | Control | Segments | Feed impedance in Ω |
 | --- | ---: | ---: |
@@ -32,13 +40,15 @@ The [41 control decks](../tests/test_wire_geometry_reference.py) consist of 24 g
 | Four mirrored dipoles | 28 | 103.448 + j99.5235 |
 | Three rotated dipoles with patches | 21 | 122.146 + j54.7572 |
 | Scale both dipoles and a patch with `GS 2 2 0.75 4` | 14 | 36.9681 − j208.568 |
+| Two joined patches in each of three rotated cells | 21 | 300.551 + j602.36 |
+| Single pole with `GE 1` and no electrical ground | 5 | 18.0294 − j457.709 |
 | Three-way tap | 12 | 29.1176 − j25.9455 |
 | Tap displaced by 30 μm | 12 | 29.1282 − j25.8971 |
 | Four-way crossing | 16 | 118.262 − j102.451 |
 | Collinear unequal radii with EK | 8 | 81.7991 + j12.9792 |
 | Six explicit radials and a monopole | 28 | 37.8541 − j5.6848 |
 
-All 82 comparisons passed. In each profile 16,826 of 16,829 printed fields matched exactly. The three differences were the two near-null cross-polar amplitudes around 10⁻¹⁰ and one associated phase differing by 0.01° in the explicit radial example.
+All 102 comparisons passed. In each profile 21,756 of 21,759 printed fields matched exactly. The three differences were the two near-null cross-polar amplitudes around 10⁻¹⁰ and one associated phase differing by 0.01° in the explicit radial example.
 
 Five geometry-only controls isolate segment order at a four-way junction, after a move, on rotated radials, after reflection and scaling, and at a tap on a moved wire. All 552 fields in these cases matched exactly in each profile. The four-way junction prints β = 0° on segment 7. Compensated summation of those same four ends can give 180°.
 

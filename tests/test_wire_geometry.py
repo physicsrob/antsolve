@@ -114,6 +114,41 @@ class WireTransforms(unittest.TestCase):
 
 
 class WireJoining(unittest.TestCase):
+    def test_overlapping_support_is_only_replaced_during_matrix_fill(self):
+        for duplicate in ("0 0 0 .08 0 0", ".08 0 0 0 0 0"):
+            plan = Plan(
+                wire_model(
+                    "GW 1 1 0 0 0 .08 0 0 .001\n"
+                    f"GW 2 1 {duplicate} .001\n"
+                    "GW 3 3 0 0 0 0 .24 0 .001\nGW 4 2 .08 0 0 .12 0 .12 .001\nGE"
+                )
+            )
+            recovery = plan.basis(plan.geometry())
+            matrix = plan.matrix_basis(recovery)
+            # SBF's final match for a source is its end-2 contribution.
+            # TBF retains both distinct entries for current reconstruction.
+            for i in (0, 1):
+                positions = {
+                    int(side[i]): k for k, (j, side, _) in enumerate(plan.conn, 1) if j[i] == 1 - i
+                }
+                left, right = positions[-1], positions[1]
+                self.assertNotEqual(recovery[left][1][i], recovery[right][1][i])
+                for k in (1, 2, 3):
+                    self.assertEqual(matrix[left][k][i], recovery[right][k][i])
+                    self.assertEqual(matrix[right][k][i], recovery[right][k][i])
+
+    def test_subdivision_repeats_within_each_rotated_cell(self):
+        m = wire_model(
+            "GW 1 7 .18 .13 .1 .18 .13 .6 .001\n"
+            "SP 0 0 .18 .13 .1 90 0 .008\nSP 0 0 .42 .04 .1 38 24 .008\n"
+            "SP 0 0 .18 .13 .6 90 0 .008\nGR 10 3\nGE"
+        )
+        self.assertEqual((m.cell_n, m.cell_patches, m.cell_unknowns, m.unknowns), (7, 9, 25, 75))
+        self.assertEqual(
+            m.patch_connections,
+            ((1, -1, 1), (7, 1, 6), (8, -1, 10), (14, 1, 15), (15, -1, 19), (21, 1, 24)),
+        )
+
     def test_interior_tap_and_crossing_need_actual_nodes(self):
         m = wire_model("GW 1 2 -1 0 0 1 0 0 .002\nGW 2 1 0 0 0 0 1 0 .002\nGE")
         self.assertEqual((m.n, endpoints(m)[1]), (3, ((1, -2, -3),)))

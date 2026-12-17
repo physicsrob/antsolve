@@ -67,10 +67,10 @@ def _screen(screen):
     yield " " * 40 + f"WIRE RADIUS={screen.radius:10.3E} METERS"
 
 
-def terrain(grid, screen):
+def terrain(grid):
     yield "\n\n\n" + " " * 31 + "- - - FAR FIELD GROUND PARAMETERS - - -\n\n"
-    if grid.mode >= 4:
-        yield from _screen(screen)
+    if grid.report_screen is not None:
+        yield from _screen(grid.report_screen)
     if grid.cliff:
         cliff = grid.cliff
         kind = "LINEAR" if grid.mode in (2, 5) else "CIRCLE"

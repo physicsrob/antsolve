@@ -36,7 +36,7 @@ Of 3,660,142 decoded values in passing fixed inventory reports, 13,565 changed a
 | [Restart conventions](../compatibility/acceptance/evidence/phase3/native/green-restart.tsv) | Twelve checks and 3,104 identical printed fields. Carry the image connection through a restart by repeating `GE 1`. See [known traps](ngf.md#restart-behavior). |
 | [Plots](../compatibility/acceptance/evidence/phase3/native/plots.tsv) | 1,808 plot rows from four published arrays and 68 synthetic controls. Seven [additional controls](plots.md) include zero-byte files and average-only patterns. |
 | [Tapers, arcs, loops and helices](../compatibility/acceptance/evidence/phase3/native/wire-shapes.tsv) | 43 native runs with 20,610 equal printed fields. The older grammar lacks `GH`. |
-| [Wire transforms, interior junctions and terrain](../compatibility/acceptance/evidence/phase3/native/wire-controls.txt) | Both programs passed the same 36 controls. Three near-null print differences per profile among 16,277 fields. See the [examples](terrain.md). |
+| [Wire transforms, interior junctions and terrain](../compatibility/acceptance/evidence/phase3/native/wire-controls.txt) | Both programs passed the same 51 controls. Three near-null print differences per profile among 21,759 fields. See the [examples](terrain.md). |
 | [Other controls](../tests/test_listing_controls.py) | Geometry without a solve, empty and spherical near-field grids, normalized and average-only patterns, and ordinary source options. |
 | [Retained measurements](../compatibility/acceptance/evidence/phase3/native/) | Native grid generation, lifetime, operators, incident fields, networks, coupling, ground wave and discontinuity checks were repeated. See [Phase 2](phase2.md) for their scope. |
 

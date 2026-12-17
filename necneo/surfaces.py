@@ -317,5 +317,12 @@ def build_surfaces(cards, wires, *, wire_symmetry=None, saved=None):
         patches, origins, wires, capacity, saved, cards[0] if saved else None
     )
     if contacts and symmetry:
-        raise Unsupported(origins[-1], "wire contact with active surface symmetry")
+        # SUBPH replaces each joined face by four children in place. Only
+        # subdivisions inside the first cell increase the printed MP count.
+        copies = len(patches) // cell
+        for _, _, first in contacts:
+            if first <= cell:
+                cell += 3
+        if len(final) != copies * cell:
+            raise Unsupported(origins[-1], "inconsistent patch contacts across symmetry cells")
     return SurfaceGeometry(final, contacts, symmetry, cell if symmetry else len(final), suppressed)

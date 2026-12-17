@@ -19,7 +19,7 @@ from tests.test_mixed_combinations_reference import _card as c, _grid
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = ROOT / "compatibility" / "joins" / "wire-controls.tsv"
-INPUT_SHA = "7d6e444e2624e3509e22cb686a1ee74bdf71621821c31faf2cc5b73d4be8b788"
+INPUT_SHA = "ce2c8958a1e24fcd181d49dd9e052b6fc3b3a3aa22c53b85bc0a763be3bd7223"
 NEAR = [c(key, (0, 2, 1, 2), -0.05, 0.1, 0.15, 0.45, 0.0, 0.27) for key in ("NE", "NH")]
 
 
@@ -36,6 +36,8 @@ def transformations():
     above = c("GW", (1, 7), 0.18, 0.13, 0.10, 0.18, 0.13, 0.60, 0.001)
     second = c("GW", (2, 7), 0.54, 0.06, -0.22, 0.54, 0.06, 0.22, 0.001)
     patch = c("SP", (0, 0), 0.42, 0.04, 0.10, 38.0, 24.0, 0.008)
+    connected = c("SP", (0, 0), 0.18, 0.13, 0.10, 90.0, 0.0, 0.008)
+    other_end = c("SP", (0, 0), 0.18, 0.13, 0.60, 90.0, 0.0, 0.008)
     gx = c("GX", (10, 100))
     gr = c("GR", (10, 3))
     copies = c("GM", (10, 2), 0.0, 0.0, 30.0, 0.27, -0.09, 0.01)
@@ -43,6 +45,14 @@ def transformations():
     stem = c("GW", (2, 4), 0.0, 0.0, 0.0, 0.0, 0.24, 0.0, 0.002)
     radial = c("GW", (1, 4), 0.0, 0.0, 0.01, 0.24, 0.0, 0.01, 0.001)
     tower = c("GW", (2, 4), 0.0, 0.0, 0.01, 0.0, 0.0, 0.25, 0.001)
+    # Deliberately invalid physical geometry, isolating TRIO's repeated
+    # SBF calls when two single segments meet at both ends.
+    bridge = c("GW", (1, 1), 0, 0, 0, 0.08, 0, 0, 0.001)
+    reverse = c("GW", (2, 1), 0.08, 0, 0, 0, 0, 0, 0.001)
+    arms = [
+        c("GW", (3, 3), 0, 0, 0, 0, 0.24, 0, 0.001),
+        c("GW", (4, 2), 0.08, 0, 0, 0.12, 0, 0.12, 0.001),
+    ]
     for label, geo, ge, tag, seg, extra in [
         ("rotate", [one, gr], 0, 21, 4, []),
         ("mirror_xy", [one, c("GX", (10, 110))], 0, 31, 4, []),
@@ -69,6 +79,11 @@ def transformations():
         ("mirror_mixed", [one, patch, gx], 0, 11, 4, []),
         ("move_mixed", [one, patch, copies], 0, 21, 4, []),
         ("scale_all", [one, patch, second, c("GS", (2, 2), 0.75, 4)], 0, 1, 4, []),
+        ("rotate_contact", [above, connected, gr], 0, 21, 4, []),
+        ("mirror_contact", [patch, above, connected, gx], 0, 11, 4, []),
+        ("rotate_two_contacts", [above, connected, patch, other_end, gr], 0, 1, 3, []),
+        ("duplicate_reversed", [bridge, reverse, *arms], 0, 3, 1, []),
+        ("duplicate_forward", [bridge, bridge, *arms], 0, 3, 1, []),
         ("tap", [cross, stem], 0, 2, 2, ["EK", *NEAR]),
         (
             "cross",
@@ -127,7 +142,13 @@ def terrain():
     angled = c("GD", (0, 0, 0, 0), 6.0, 0.002, 0.29, -0.15)
     drive = c("EX", (0, 1, 4, 0), 1.0)
     base = [one, "GE  1", c("FR", (0, 1, 0, 0), 299.8)]
+    fed_pole = [pole, "GE  1", c("EX", (0, 1, 1, 0), 1.0)]
     for label, lines in [
+        ("ge_without_gn", fed_pole + [rp(0)]),
+        ("late_screen", fed_pole + [c("FR", (0, 2, 0, 0), 200.0, 10.0), rp(0), screen]),
+        ("screen_change", fed_pole + [rp(0), screen, rp(0)]),
+        ("screen_pending", fed_pole + [rp(4), screen]),
+        ("screen_off", fed_pole + [screen, "GN -1", rp(4)]),
         ("screen4", base + [screen, drive, rp(4)]),
         ("radials", base + [screen, drive, *NEAR, rp(0), rp(4)]),
         ("step", base + [cliff, drive, rp(2), rp(3)]),
@@ -205,7 +226,7 @@ def segment_order():
 def preflight():
     """Only run the reviewed controls, read identically by both dialects."""
     data = dict([*transformations(), *terrain(), *segment_order()])
-    if len(data) != 41 or sha(b"".join(data.values())) != INPUT_SHA:
+    if len(data) != 51 or sha(b"".join(data.values())) != INPUT_SHA:
         raise driver.Guarded("wire controls changed")
     for item in data.values():
         if max(map(len, item.splitlines())) > 79 or corpus.fingerprint(

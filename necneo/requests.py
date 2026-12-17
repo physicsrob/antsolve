@@ -7,7 +7,7 @@ from .cards import Card, DeckError, _require
 from .coupling import Segment
 from .kernels.incident import PlaneWave
 from .kernels.profile import NEC2
-from .model import Cliff, Model
+from .model import Cliff, Model, RadialScreen
 from .networks import Network
 from .ngf import SavedGreen
 
@@ -34,6 +34,7 @@ class Grid:
     normalization_db: float = 0.0
     cliff: Cliff | None = None
     average_only: bool = False
+    report_screen: RadialScreen | None = None
 
     def _angles(self, axis):
         # RDPAT initializes one increment before the first point. Repeated

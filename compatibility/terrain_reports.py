@@ -7,7 +7,7 @@ from . import reports
 _START = "- - - FAR FIELD GROUND PARAMETERS - - -"
 _END = "- - - RADIATION PATTERNS - - -"
 _SCREEN = re.compile(
-    r"RADIAL WIRE GROUND SCREEN\n[1-9]\d* WIRES\n"
+    r"RADIAL WIRE GROUND SCREEN\n(0|[1-9]\d*) WIRES\n"
     r"WIRE LENGTH= *\d+\.\d{2} METERS\nWIRE RADIUS= *\d\.\d{3}E[+-]\d{2} METERS\n"
 )
 _CLIFF = re.compile(
@@ -18,12 +18,18 @@ _CLIFF = re.compile(
 )
 
 
-def _mode(block):
+def _mode(block, free_space):
     screen = _SCREEN.match(block)
     if screen:
+        # In free space RDPAT writes exactly zero wires for RP 4. The
+        # saved dimensions may still describe a previously cancelled GN.
+        if (screen[1] == "0") != free_space:
+            return None
         block = block[screen.end() :]
         if not block:
             return 4
+    if free_space:
+        return None
     cliff = _CLIFF.fullmatch(block)
     if cliff:
         return (2 if cliff[1] == "LINEAR" else 3) + (3 if screen else 0)
@@ -39,18 +45,23 @@ def verified(report: reports.Report):
     tables = iter(t for t in report.tables if t.kind == "RP")
     modes = {}
     block = None
+    free_space = False
     for line in report.layout:
         if not isinstance(line, str) or not line.strip():
             continue
         line = line.strip()
-        if line == _START:
+        if line == "- - - ANTENNA ENVIRONMENT - - -":
+            free_space = False
+        elif line == "FREE SPACE":
+            free_space = True
+        elif line == _START:
             block = []
         elif line == _END:
             table = next(tables, None)
             if table is None:
                 return set()
             key = (table.job, table.card_number)
-            mode = _mode("".join(block)) if block else None
+            mode = _mode("".join(block), free_space) if block else None
             modes[key] = mode if modes.get(key, mode) == mode else None
             block = None
         elif block is not None:
