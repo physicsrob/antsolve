@@ -1,0 +1,350 @@
+"""Double-precision wire method of moments for a fixed topology.
+
+Coordinates and wire radii in the model are in metres. Assembly has one
+row per observation and one column per expansion coefficient. Leading
+batch dimensions can share topology, source mappings and EK end choices.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+import torch
+
+from .electric import electric
+from .loads import impedance
+from .profile import NEC2
+
+
+def dot(a, b):
+    return (a * b).sum(-1)
+
+
+class Algebra:
+    """Convert input values without depending on PyTorch's default float type."""
+
+    xp = torch
+
+    def __init__(self, device):
+        self.device = device
+
+    def arr(self, a, kind="float64"):
+        return torch.as_tensor(a, dtype=getattr(torch, kind), device=self.device)
+
+
+def links(model):
+    """Return for each basis its attached segments, sides and end orientations."""
+    points = {}
+    index = 0
+    for w in model.wires:
+        for j in range(w.n):
+            for side in (-1, 1):
+                m = j + (side == 1)
+                key = w.a if m == 0 else w.b if m == w.n else (index - j, m)
+                points.setdefault(key, []).append((index, side))
+            index += 1
+    columns = [[] for _ in range(index)]
+    for key, node in points.items():
+        for i, s in node:
+            for j, u in node:
+                if i != j:
+                    columns[i].append((j, s, u))
+            if len(node) == 1 and model.ground == 1 and len(key) == 3 and key[2] == 0:
+                # Reflected extension. Mirror current is evaluated at this end.
+                columns[i].append((i, s, -s))
+    width = max(map(len, columns))
+    return [
+        np.asarray(
+            [col[k] if k < len(col) else (i, 0, 0) for i, col in enumerate(columns)], dtype=np.int64
+        ).T
+        for k in range(width)
+    ]
+
+
+@dataclass(frozen=True)
+class Geometry:
+    """Segment positions, dimensions in wavelengths, direction cosines and wavelength in m."""
+
+    center: object
+    direction: object
+    length: object
+    radius: object
+    wavelength: object
+
+
+class Plan:
+    """A fixed geometry topology with frequency-dependent basis and interactions."""
+
+    def __init__(self, model, device="cpu", kh=1.0, *, profile=NEC2):
+        if model.ground not in (-1, 0, 1):
+            raise ValueError("unsupported ground model")
+        if model.ek and len({w.radius for w in model.wires}) != 1:
+            raise ValueError("extended kernel requires equal wire radii")
+        self.m = model
+        self.profile = profile
+        self.kh = kh
+        self.ground = model.ground
+        self.soil = model.soil
+        self.ek = model.ek
+        self.ek_ends = None
+        self.n = model.n
+        self.alg = alg = Algebra(device)
+        self.idx = torch.arange(self.n, device=device)
+        self.conn = [tuple(alg.arr(a.copy(), "int64") for a in group) for group in links(model)]
+        self.starts = alg.arr([w.a for w in model.wires])
+        self.ends = alg.arr([w.b for w in model.wires])
+        self.radius = alg.arr([w.radius for w in model.wires])
+        self.count = alg.arr([w.n for w in model.wires])
+        self.wid = alg.arr(
+            np.repeat(np.arange(len(model.wires)), [w.n for w in model.wires]), "int64"
+        )
+        self.offsets = alg.arr(
+            np.concatenate([(np.arange(w.n) + 0.5) / w.n - 0.5 for w in model.wires])
+        )
+        self.tags = np.repeat([w.tag for w in model.wires], [w.n for w in model.wires])
+        voltage = np.zeros(self.n, complex)
+        self.feeds = []
+        for tag, segment, v in model.sources:
+            indices = self._selection(tag)
+            if not 1 <= segment <= len(indices):
+                raise ValueError("source outside geometry")
+            self.feeds.append(int(indices[segment - 1]))
+            voltage[self.feeds[-1]] += v
+        self.voltage = alg.arr(voltage, "complex128")
+        if model.ek:
+            self.ek_ends = {}
+            direction = self.ends - self.starts
+            direction = direction / torch.sqrt(dot(direction, direction))[:, None]
+            u = direction[self.wid]
+            for sign in (-1, 1):
+                # At a bend, EFLD uses ordinary thin-wire end terms.
+                ordinary = 0 * self.idx
+                for j, edge, _ in self.conn:
+                    ordinary = ordinary + ((edge == sign) & (abs(dot(u, u[j])) < 0.999999))
+                self.ek_ends[sign] = ordinary == 0
+
+    def _selection(self, tag):
+        return np.flatnonzero(self.tags == tag) if tag else np.arange(self.n)
+
+    def geometry(self, frequency=None, starts=None, ends=None, radii=None):
+        """Normalize geometry. The model stores MHz and a frequency override uses Hz."""
+        alg = self.alg
+        f_mhz = self.m.f if frequency is None else alg.arr(frequency) / 1e6
+        wavelength = alg.arr(self.profile.wavelength(f_mhz))
+        a = self.starts if starts is None else alg.arr(starts)
+        b = self.ends if ends is None else alg.arr(ends)
+        v = b - a
+        lengths = torch.sqrt(dot(v, v))
+        direction = (v / lengths[..., None])[..., self.wid, :]
+        center = (0.5 * (a + b))[..., self.wid, :] + v[..., self.wid, :] * self.offsets[..., None]
+        r = self.radius if radii is None else alg.arr(radii)
+        return Geometry(
+            center / wavelength[..., None, None],
+            direction,
+            (lengths / self.count)[..., self.wid] / wavelength[..., None],
+            r[..., self.wid] / wavelength[..., None],
+            wavelength,
+        )
+
+    def basis(self, g):
+        """Two endpoint sums give every A+B sin(ks)+C cos(ks) coefficient.
+        Return sparse columns in a padded list of (source index, A,B,C).
+        """
+        d = self.profile.pi * g.length
+        s, c = torch.sin(d), torch.cos(d)
+        u = self.profile.pi * g.radius
+        beta = 1 / (-torch.log(u) - 0.577215664)
+        cap = u * (1 - 0.5 * u * u) / (1 - u * u)
+        sn = 2 * s * c
+        cs = c * c - s * s
+        # SBF/TBF use a short polynomial for 1 - cos(2d) on short wires.
+        q = 4 * d**2
+        omc = torch.where(d <= 0.015, ((1.3888889e-3 * q - 4.1666666667e-2) * q + 0.5) * q, 1 - cs)
+        junction = beta * omc / sn
+        ends = []
+        for side in (-1, 1):
+            adm = 0 * d
+            for j, edge, _ in self.conn:
+                adm = adm + (edge == side) * junction[..., j] / beta
+            ends.append(torch.where(adm == 0, cap, adm))
+        left, right = ends
+        den = sn * (1 - left * right) + cs * (left + right)
+        hl = (omc + right * sn) / den
+        hr = (omc + left * sn) / den
+        terms = [(self.idx, 0 * hl - 1, (hl - hr) / (2 * c), (hl + hr) / (2 * s))]
+        for j, side, other in self.conn:
+            h = torch.where(side < 0, hl, hr)
+            a = -side * other * h * (beta / sn)[..., j] / beta
+            terms.append(
+                (j, a, torch.where(j == self.idx, side, other) * a * s[..., j], -a * c[..., j])
+            )
+        return terms
+
+    def reflection(self, g, cosine):
+        eps, sigma = self.soil
+        wave = g.wavelength[(...,) + (None,) * (cosine.ndim - g.wavelength.ndim)]
+        relative = eps - 1j * self.profile.soil_loss * sigma * wave
+        root = torch.sqrt(relative - 1 + cosine**2)
+        return (
+            (relative * cosine - root) / (relative * cosine + root),
+            (root - cosine) / (root + cosine),
+        )
+
+    def interactions(self, g, rows, order="legacy", image=False):
+        """Project EFLD from each source onto the requested test directions."""
+        if order != "legacy":
+            raise ValueError("only legacy quadrature is supported")
+        src = g.center
+        v = g.direction
+        if image:
+            flip = self.alg.arr([1, 1, -1])
+            src = src * flip
+            v = v * flip
+        obs = g.direction[..., rows, None, :]
+        displacement = g.center[..., rows, None, :] - src[..., None, :, :]
+        z = dot(displacement, v[..., None, :, :])
+        perp = displacement - z[..., None] * v[..., None, :, :]
+        rho = torch.sqrt(dot(perp, perp) + g.radius[..., rows, None] ** 2)
+        if image and self.ground == 0:
+            # Reflect the test vector. The reflection tensor is symmetric.
+            x, y, dz = displacement.unbind(-1)
+            off_axis = x * x + y * y > 1e-12
+            den = torch.sqrt(torch.where(off_axis, x * x + y * y, 1.0))
+            unit = torch.stack((-y, x, 0 * x), -1) / den[..., None] * off_axis[..., None]
+            cosine = torch.where(off_axis, dz / torch.sqrt(z * z + rho * rho), 1.0)
+            tm, te = self.reflection(g, cosine)
+            obs = tm[..., None] * obs + ((te - tm) * dot(obs, unit))[..., None] * unit
+        axial = dot(obs, v[..., None, :, :])
+        radial = dot(obs, perp) / rho
+        h = g.length[..., None, :] / 2
+        diag = (self.idx[rows, None] == self.idx[None, :]) & (not image)
+        responses = electric(
+            z,
+            rho,
+            h,
+            diag,
+            self.kh,
+            self.profile,
+            radius=g.radius[..., None, :],
+            ek_ends=self.ek_ends,
+        )
+        sign = -1 if image else 1
+        return tuple(sign * (axial * ez + radial * er) for ez, er in responses)
+
+    def block(self, g, basis, rows, order, loads=None):
+        a, b, c = self.interactions(g, rows, order)
+        if self.ground in (0, 1):
+            m, n, o = self.interactions(g, rows, order, True)
+            a, b, c = a + m, b + n, c + o
+        if loads is not None:
+            delta = (
+                loads[..., rows, None]
+                / g.length[..., rows, None]
+                * (self.idx[rows, None] == self.idx[None, :])
+            )
+            a, c = a - delta, c - delta
+        result = 0
+        for j, aa, bb, cc in basis:
+            result = (
+                result
+                + a[..., j] * aa[..., None, :]
+                + b[..., j] * bb[..., None, :]
+                + c[..., j] * cc[..., None, :]
+            )
+        return result
+
+    def model_loads(self, g):
+        """Sum LD 0–5 cards, returning per-segment loads in ohms.
+
+        Host geometry is also accepted for diagnostics on overlapping cards.
+        """
+        length = self.alg.arr(g.length)
+        radius = self.alg.arr(g.radius)
+        wave = self.alg.arr(g.wavelength)[..., None]
+        out = torch.zeros_like(length, dtype=torch.complex128)
+        for kind, tag, lo, hi, r, inductance, capacitance in self.m.loads:
+            indices = self._selection(tag)
+            selected = indices[(lo or 1) - 1 : hi or lo or len(indices)]
+            if not len(selected):
+                raise ValueError("load outside geometry")
+            z = impedance(kind, r, inductance, capacitance, length, radius, wave, self.profile)
+            mask = np.zeros(self.n)
+            mask[selected] = 1
+            out = out + self.alg.arr(mask) * z
+        return out if torch.is_tensor(g.length) else out.cpu().numpy()
+
+    def assemble(self, g, basis, order="legacy", tile=64, loads=None):
+        """Assemble the complex matrix in observer rows and expansion columns."""
+        if self.m.loads and loads is None:
+            loads = self.model_loads(g)
+        if tile is not None and tile < 1:
+            raise ValueError("tile size must be positive")
+        if tile is None or tile >= self.n:
+            return self.block(g, basis, slice(None), order, loads)
+        pieces = [
+            self.block(g, basis, slice(i, i + tile), order, loads) for i in range(0, self.n, tile)
+        ]
+        return torch.cat(pieces, -2)
+
+    def rhs(self, g, voltage=None):
+        return -(self.voltage if voltage is None else voltage) / (
+            g.length * g.wavelength[..., None]
+        )
+
+    def currents(self, g, basis, coeff):
+        """Project expansion weights back to three local functions in amperes."""
+        result = []
+        for k in (1, 2, 3):
+            term = coeff * basis[0][k]
+            for group in basis[1:]:
+                j = group[0]
+                values = coeff * group[k]
+                term = term.index_add(-1, j, values)
+            result.append(term * g.wavelength[..., None])
+        return tuple(result)
+
+    def field(self, g, abc, theta, phi):
+        """Complex rE components at infinity, theta/phi vectors in radians."""
+        theta, phi = self.alg.arr(theta), self.alg.arr(phi)
+        st, ct = torch.sin(theta), torch.cos(theta)
+        sp, cp = torch.sin(phi), torch.cos(phi)
+        er = torch.stack((st * cp, st * sp, ct), -1)
+        et = torch.stack((ct * cp, ct * sp, -st), -1)
+        ep = torch.stack((-sp, cp, sp * 0), -1)
+
+        def sinc(x, small):
+            return torch.where(small, 1 - x**2 / 6, torch.sin(x) / torch.where(small, 1, x))
+
+        def contribution(v, pos):
+            # FFLD integrates the three segment functions analytically.
+            u = er @ v.swapaxes(-1, -2)
+            phase = torch.exp(1j * self.profile.two_pi * (er @ pos.swapaxes(-1, -2)))
+            d = self.profile.pi * g.length[..., None, :]
+            a, b, c = (value[..., None, :] for value in abc)
+            plus, minus = d * (1 + u), d * (1 - u)
+            sp = sinc(plus, abs(plus) < 1e-7)
+            sm = sinc(minus, abs(minus) < 1e-7)
+            moment = d * (2 * a * sinc(d * u, abs(u) < 1e-7) - 1j * b * (sp - sm) + c * (sp + sm))
+            return (phase * moment) @ (v + 0j)
+
+        f = contribution(g.direction, g.center)
+        if self.m.ground in (0, 1):
+            flip = self.alg.arr([1, 1, -1])
+            reflected = contribution(g.direction * flip, g.center * flip)
+            if self.m.ground == 0:
+                tm, te = self.reflection(g, ct + 0 * g.wavelength[..., None])
+                reflected = (
+                    tm[..., None] * reflected + ((te - tm) * dot(reflected, ep))[..., None] * ep
+                )
+            f = f - reflected
+        scale = -1j * self.profile.radiation_scale
+        return scale * dot(f, et), scale * dot(f, ep)
+
+    def solve(self, g=None, voltage=None, **options):
+        if g is None:
+            g = self.geometry()
+        basis = self.basis(g)
+        matrix = self.assemble(g, basis, **options)
+        rhs = self.rhs(g, voltage)
+        coeff = torch.linalg.solve(matrix, rhs[..., None])[..., 0]
+        abc = self.currents(g, basis, coeff)
+        return matrix, rhs, coeff, abc
