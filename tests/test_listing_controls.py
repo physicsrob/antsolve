@@ -6,9 +6,11 @@ uses the independent report reader and the ordinary engineering criteria.
 """
 
 import csv
+import json
 import math
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -17,6 +19,8 @@ import numpy as np
 from compatibility.acceptance import compare
 from compatibility.contracts import probes
 from compatibility.diagnostics.replay import decks
+from compatibility.fortran import driver
+from compatibility.fortran.build import digest
 from compatibility.fortran.pilot import listing_hash
 from compatibility.historical.replay import body
 from compatibility.surface_reports import read_report
@@ -26,6 +30,29 @@ WIRE = "CE\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\n"
 PATCH = "CE\nSP 0 1 0 0 0 .1 0 0\nSC 0 0 .1 .1 0\nGE\n"
 FEED = "EX 0 1 4 0 1\n"
 STUDY = os.environ.get("NECNEO_STUDY")
+PLOT_BUILD = os.environ.get("NECNEO_PLOT_BUILD")
+
+# Pinned NEC2DX controls. Each entry gives the cards, plot rows and bytes.
+PLOT_CASES = {
+    "electric_blank": ("PL 2 2 4 1\nNE\n", 0, 0),
+    "magnetic_blank": ("PL 2 2 4 1\nNH 1 2 0 2\n", 0, 0),
+    "electric_one": ("PL 2 2 4 1\nNE 0 1 1 1 .1 0 0\n", 1, 183),
+    "average_only": ("PL 3 1 0 3\nRP 0 3 2 2 0 0 45 90\n", 0, 0),
+    "normalized_only": ("PL 3 1 1 3\nRP 0 3 2 1502 0 0 45 90\n", 0, 0),
+    "single_cut": ("PL 3 1 0 3\nRP 0 3 1 2 0 0 45 90\n", 3, 159),
+    "average": ("PL 3 1 0 3\nRP 0 3 2 1 0 0 45 90\n", 6, 318),
+}
+
+
+def _plot_decks():
+    cases = {
+        name: (WIRE + FEED + cards + "EN\n").encode("ascii")
+        for name, (cards, _, _) in PLOT_CASES.items()
+    }
+    key = probes.sha(b"".join(k.encode() + b"\0" + data for k, data in cases.items()))
+    if key != "40e66c6f73c001a82ce37b9c35c015bae9b5f63b95467e530f8f14940f56bd08":
+        raise driver.Guarded("review the plot controls before running NEC2DX")
+    return cases
 
 
 class ListingControls(unittest.TestCase):
@@ -131,15 +158,49 @@ class ListingControls(unittest.TestCase):
         normalized = simulate(deck.replace("3 2 2", "3 2 1502"))
         self.assertEqual(len(read_report(normalized.listing).tables[-1].rows), 6)
 
-    def test_plot_output_with_no_printed_samples(self):
-        for cards in ("PL 2 2 4 1\nNE\n", "PL 3 1 0 3\nRP 0 3 2 2 0 0 45 90\n"):
-            run = simulate(WIRE + FEED + cards + "EN\n")
-            self.assertEqual(run.artifacts, {"PLTDAT.NEC": b""})
-            score = compare(
-                run.listing, run.listing, deck=run.program.source,
-                reference_files=run.artifacts, candidate_files=run.artifacts,
-            )
-            self.assertTrue(score.passed, score.note)
+    def test_plot_output_with_and_without_printed_samples(self):
+        for name, data in _plot_decks().items():
+            with self.subTest(name=name):
+                run = simulate(data)
+                _, rows, size = PLOT_CASES[name]
+                self.assertEqual(set(run.artifacts), {"PLTDAT.NEC"})
+                blob = run.artifacts["PLTDAT.NEC"]
+                self.assertEqual((len(blob.splitlines()), len(blob)), (rows, size))
+                if not rows:
+                    score = compare(
+                        run.listing, run.listing, deck=data,
+                        reference_files={"PLTDAT.NEC": b""}, candidate_files=run.artifacts,
+                    )
+                    self.assertTrue(score.passed, score.note)
+
+    @unittest.skipUnless(PLOT_BUILD, "requires the pinned NEC2DX executable")
+    def test_native_plot_controls(self):
+        exe = (Path(PLOT_BUILD) / "nec2dx").resolve()
+        manifest = Path(driver.__file__).with_name("build.json")
+        pin = json.loads(manifest.read_text("ascii"))["executables"]["nec2dx"]
+        if digest(exe) != pin["sha256"]:
+            raise driver.Guarded("unexpected NEC2DX executable")
+        for name, data in _plot_decks().items():
+            with self.subTest(name=name), TemporaryDirectory() as folder:
+                work = Path(folder)
+                (work / "case.nec").write_bytes(data)
+                driver.invoke(exe, driver.INPUT, work, timeout=5)
+                self.assertEqual((work / "nec2dx.stderr").read_bytes(), b"")
+                listing = (work / "case.out").read_text("ascii")
+                files = {
+                    f.name: f.read_bytes()
+                    for f in work.iterdir()
+                    if f.name not in (
+                        "case.nec", "case.out", "nec2dx.stdin", "nec2dx.stderr",
+                        "nec2dx.stdout", "nec2dx.status",
+                    )
+                }
+                run = simulate(data)
+                score = compare(
+                    listing, run.listing, deck=data,
+                    reference_files=files, candidate_files=run.artifacts,
+                )
+                self.assertTrue(score.passed, score.note)
 
     def test_normalized_capacity_follows_dialect(self):
         fixed = (

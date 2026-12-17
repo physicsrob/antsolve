@@ -18,7 +18,7 @@ These rules follow the [NEC2DX build](../compatibility/fortran/README.md) at MAI
 | `1 i j` | After any wire rows, `j` = 1, 2, 3 gives complex X, Y or Z surface current density in A/m. A value of 4 gives all three. With `i` = 0 only patch rows are requested. |
 | `2 i j k` | Cartesian NE or NH data. Coordinate `k` = 1, 2, 3 selects X, Y, Z in m. Zero selects X. Field component `j` = 1, 2, 3 selects X, Y, Z and 4 gives all three. `i` = 1 gives complex fields, 2 gives magnitude and phase in degrees. E uses V/m and H uses A/m. |
 | `3 i j k` | Ordinary RP. `i` = 1 or 2 selects the angle θ or φ in degrees. `j` = 1 or 2 writes that angle, the corresponding θ or φ field magnitude and phase in degrees. The range factor follows the listing. `k` = 1, 2 or 3 writes the angle and first, second or total gain in dB. |
-| `3 1 0 3` | Every RP sample contributes a θ and total gain pair. The [four FUNET arrays](../compatibility/models/README.md) use this option. |
+| `3 1 0 3` | Each printed ordinary RP sample contributes a θ and total gain pair. The [four FUNET arrays](../compatibility/models/README.md) use this option. |
 
 Setting both field and gain selectors in PL 3 writes two consecutive rows per direction with the field first. Gain selection uses the ordinary RP row, including power versus directive and the selected polarization basis. The optional normalized table does not replace that row. The RP 1 ground-wave branch bypasses these writes entirely. Examples of valid empty outputs include PL 2 2 5 1, PL 3 1 0 4, PL 4 and PL 5. Some other NEC ports assign these selectors different meanings.
 
@@ -41,13 +41,37 @@ The [four public references](../compatibility/contracts/plots.tsv) contribute 1,
 
 The largest absolute difference across all rows, including the 32 below the resolution cutoff, was less than 1.33 × 10⁻¹⁰ dB. [An additional 68 controls](../tests/test_plot_reference.py) cover PL changes, current selection, complex patch currents, all three field axes, near electric and magnetic grids, ranged far fields, directive gain, sweeps, empty output files and geometry output across NX. The controls reproduced all 554 PLTDAT rows, 21 fort.8 rows and eight zero-length plot files under these checks.
 
+### Empty grids and average-only patterns
+
+[Seven dipole controls](../tests/test_listing_controls.py) isolate the effect of omitting ordinary field rows. Each uses a seven-segment centre-fed wire in free space. The pinned NEC2DX executable created `PLTDAT.NEC` in all seven runs. The independent reader verified the listing and the plot file together for each run.
+
+| PL card | Observation card | Plot rows | Bytes |
+| --- | --- | ---: | ---: |
+| `PL 2 2 4 1` | `NE` | 0 | 0 |
+| `PL 2 2 4 1` | `NH 1 2 0 2` | 0 | 0 |
+| `PL 2 2 4 1` | `NE 0 1 1 1 .1 0 0` | 1 | 183 |
+| `PL 3 1 0 3` | `RP 0 3 2 2 0 0 45 90` | 0 | 0 |
+| `PL 3 1 1 3` | `RP 0 3 2 1502 0 0 45 90` | 0 | 0 |
+| `PL 3 1 0 3` | `RP 0 3 1 2 0 0 45 90` | 3 | 159 |
+| `PL 3 1 0 3` | `RP 0 3 2 1 0 0 45 90` | 6 | 318 |
+
+A zero near-field count leaves the field heading in the listing. For a two-dimensional RP grid, averaging digit 2 retains the average and suppresses ordinary angular rows. Option 1502 also prints six normalized gains while leaving the plot file empty. A single φ cut disables averaging, so all three ordinary samples reach the file.
+
+### Reproduce the checks
+
 Run the offline checks in a checkout with Python, NumPy and PyTorch installed.
 
 ```sh
-python -m unittest tests.test_plots tests.test_plot_reports tests.test_plot_reference
+python -m unittest tests.test_plots tests.test_plot_reports tests.test_plot_reference tests.test_listing_controls
 ```
 
-The full check needs the verified NEC2DX executable at `.build/reference/nec2dx` and the historical [replay directory](../compatibility/reproduce.md). It reads the archived FUNET results and runs the 68 small, pinned controls in isolated directories. Use a fresh output name.
+To rerun only the seven dipole controls against the verified NEC2DX executable at `.build/reference/nec2dx`, use the optional native test. It checks both the executable digest and the deck set before launching a separate process in a fresh temporary directory for each case.
+
+```sh
+NECNEO_PLOT_BUILD=.build/reference python -m unittest tests.test_listing_controls.ListingControls.test_native_plot_controls
+```
+
+The larger check also needs the historical [replay directory](../compatibility/reproduce.md). It reads the archived FUNET results and runs the 68 small, pinned controls in isolated directories. Use a fresh output name.
 
 ```sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
