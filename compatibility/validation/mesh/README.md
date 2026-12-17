@@ -2,7 +2,7 @@
 
 **Local checks can identify where a solution violates power balance. They cannot tell us, on their own, which segment to split next.** Keep them as diagnostics. Preserve the user's mesh for NEC-2 compatibility.
 
-On the [7.1 MHz doublet](../log.md#ladder-line-on-a-doublet) with 10 cm feeder spacing and 1 m segments, the fields carry **122.82%** of the power supplied by the drive. The net outward power through a closed box around the two upper bends is 30.85 µW despite containing only passive wire. The largest positive contribution in a separate calculation of the wire equation occurs on the first metre of each **arm**, right at those bends. Halving those two segments gives 111.58% and 13.80 µW. Halving the two arm tips gives 122.84%. Adding an electrical connection between the upper terminals would change the antenna.
+On the [7.1 MHz doublet](../log.md#ladder-line-on-a-doublet) with 10 cm feeder spacing and 1 m segments, the fields carry **122.82%** of the power supplied by the drive. A box around the two upper bends contains only passive wire, yet the net outward power is 30.85 µW. The largest positive contribution in a separate calculation of the wire equation occurs on the first metre of each **arm**, right at those bends. Halving those two segments gives 111.58% and 13.80 µW. Halving the two arm tips gives 122.84%. Adding an electrical connection between the upper terminals would change the antenna.
 
 ## Which checks answer which questions?
 
