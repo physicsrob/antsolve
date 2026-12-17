@@ -239,10 +239,8 @@ def _grid(c, grounded=False, *, dialect="free"):
         _require(
             c,
             mode in (0, 2, 3, 4, 5, 6)
-            and axis in (0, 1)
+            and 0 <= d <= 9999
             and component <= 5
-            and directive in (0, 1)
-            and averaging in (0, 1, 2)
             and f[4] >= 0
             and (component or not f[5]),
             "unsupported RP mode, normalization or gain option",
@@ -254,6 +252,8 @@ def _grid(c, grounded=False, *, dialect="free"):
             _require(
                 c, (a or 1) * (b or 1) <= limit, f"normalized RP table exceeds {limit} samples"
             )
+        # MAIN treats the axis and directive digits as switches. RDPAT
+        # integrates for any nonzero last digit, hiding samples only for 2.
         average = bool(averaging and a > 1 and b > 1)
         _require(c, not average or (f[2] and f[3]), "zero-area averaging grid", DeckError)
         grid = Grid(

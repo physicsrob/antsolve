@@ -26,7 +26,7 @@ The two count columns show how many passing programs contain the card in the [de
 | `GD` | 0 | 0 | [Second medium and cliff](terrain.md) for subsequent patterns. Reuse the solution when the matrix is unchanged. |
 | `KH` | 1 | 1 | [Interaction cutoff](numerics.md) carried through solve, restart and tensor plan. |
 | `EK` | 14 | 15 | [Extended wire kernel](wire-geometry.md#connections-and-ek). Only `EK -1` disables it. Guarded at patch connections. |
-| `EX` | 141 | 147 | Voltage sources, [incident waves 1–3](incident-kernel.md) and limited [discontinuity feed 5](discontinuity.md). See [single-frequency summaries](single-frequency-ex.md). Excitation 4 is outside the implementation. |
+| `EX` | 141 | 147 | [Voltage sources](excitation-fields.md), [incident waves 1–3](incident-kernel.md) and limited [discontinuity feed 5](discontinuity.md). See [single-frequency summaries](single-frequency-ex.md). Excitation 4 is outside the implementation. |
 | `NT` | 2 | 2 | Reciprocal [two-port networks](networks.md) on wire terminals. |
 | `TL` | 6 | 6 | [Transmission lines](networks.md), including inferred lengths. Singular line admittances are rejected. |
 | `CP` | 1 | 1 | [Isolation](coupling.md) between wire ports through successive single-source calculations. |
@@ -38,7 +38,7 @@ The two count columns show how many passing programs contain the card in the [de
 | `XQ` | 37 | 37 | [Execution trigger](../tests/test_backend_sequences.py) with optional pattern cuts. Observe historical handling of an earlier trigger. |
 | `WG` | 1 | 1 | [Save a single-frequency system](ngf.md). It can be consumed by a later job or returned as file bytes. |
 | `NX` | 4 | 4 | [New job](../ARCHITECTURE.md#state-and-invalidation) within the current program. Saved state and file connections can persist. |
-| `EN` | 141 | 147 | End the program. [Discard deferred requests](../tests/test_observation_order.py) without an execution trigger. |
+| `EN` | 141 | 147 | End the program. [Discard deferred requests](../tests/test_observation_order.py) without an execution trigger. `NX` and `EN` [echo all fields](../tests/test_report_options.py) and branch on the mnemonic alone. |
 | `GH` | — | 0 | NEC2DX [helix and spiral](wire-shapes.md). |
 | `PL` | — | 4 | NEC2DX [plot output](plots.md). Some valid requests produce empty files. |
 

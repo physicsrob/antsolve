@@ -423,7 +423,7 @@ def compare(
             (
                 code == "RP"
                 and not (
-                    (far and option in (0, 1, 2, 10, 11, 12, 1000, 1001, 1002, 1010, 1011, 1012))
+                    (far and 0 <= option <= 9999 and option // 100 % 10 == 0)
                     or (far and (job, number) in normalized)
                     or (kind == 1 and option == 0 and (job, number) in cylindrical)
                 )

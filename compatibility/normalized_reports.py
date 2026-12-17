@@ -112,9 +112,9 @@ def validate(report):
         if code == "RP" and ints[0] in (0, 2, 3, 4, 5, 6):
             option = ints[3]
             axes, mode, directive, average = (option // place % 10 for place in (1000, 100, 10, 1))
-            if mode or directive or average == 2:
-                if not 0 <= option <= 1512 or mode > 5 or directive > 1 or average > 2:
-                    raise ValueError("unsupported normalized RP option")
+            if not 0 <= option <= 9999 or mode > 5:
+                raise ValueError("unsupported normalized RP option")
+            if mode or directive or average >= 2 or axes > 1:
                 nt, nphi = ints[1] or 1, ints[2] or 1
                 avg = average if nt > 1 and nphi > 1 else 0
                 requests[job, number] = count, nt, nphi, axes, mode, directive, avg, values

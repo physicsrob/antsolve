@@ -137,6 +137,7 @@ test-backend:
 		tests.test_impedance_reports tests.test_guide_controls tests.test_listing_controls \
 		tests.test_frequency_cards tests.test_observation_order tests.test_wire_shapes_reference \
 		tests.test_kernel_control tests.test_load_fields tests.test_coastal_reference \
+		tests.test_excitation_fields tests.test_report_options \
 		tests.test_process_boundaries tests.test_near_axis tests.test_network_pivots \
 		tests.test_extension tests.test_ngf_codec tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
 		tests.test_wire_geometry tests.test_wire_geometry_reference tests.test_wire_shapes tests.test_terrain \
@@ -170,7 +171,8 @@ measure-native:
 	mkdir -p "$(BACKEND_REPORTS)/native"
 	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_frequency_cards \
 		tests.test_near_axis tests.test_network_pivots tests.test_observation_order \
-		tests.test_kernel_control tests.test_load_fields tests.test_impedance_reports
+		tests.test_kernel_control tests.test_load_fields tests.test_impedance_reports \
+		tests.test_excitation_fields tests.test_report_options
 	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_mixed_trace tests.test_incident_kernel_trace \
 		tests.test_ground_wave_kernel_trace tests.test_discontinuity_kernel_trace
 	$(PY) -m tests.test_discontinuity_kernel_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/discontinuity.tsv"

@@ -103,9 +103,8 @@ class _Job:
             yield self._save(c)
             return
         if key in ("NX", "EN"):
-            _require(c, not any(i + f), "non-empty terminator")
-            # Pending observations can be discarded at termination. The
-            # control card still appears in the transcript.
+            # MAIN echoes the fields, then branches on the mnemonic alone.
+            # Pending observations can be discarded at termination.
             _require(c, self.ordinal or not self.green, "GF without a calculation")
             self.phase = "closed"
             return
