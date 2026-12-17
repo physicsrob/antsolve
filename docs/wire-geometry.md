@@ -1,0 +1,51 @@
+# Wire geometry compatibility
+
+Use the interpreted model from `parse_program` when segment order, junctions and legacy ground flags matter. A direct low-level `Plan` takes already resolved spans. It assumes fixed topology during subsequent numerical evaluations.
+
+## Expansion and selection
+
+[The transforms](../necneo/transforms.py) follow the order of the input cards. `GR` forms each generation from the preceding generation using the listing's rounded full turn. `GX` reflects through the z, y and x planes in that order. Its tag increment doubles after each selected plane. Both preserve untagged wires.
+
+`GM` rotates about x, y and z and then translates. The starting tag selects a suffix of the segment stream. Zero copies move that suffix in place. A positive count appends successive generations. The [GM zero-tag control](../compatibility/changes/gm-zero.nec) illustrates a consequential dialect difference. The January 1981 build increments a zero tag during a move and selects segment 11 for the feed. NEC2DX preserves a zero tag and selects segment 18. They produce 110.789 + j46.7252 Ω and 43.2299 − j149.792 Ω respectively.
+
+`GS` scales positions and wire radii in metres. All transforms respect the boundary between saved `GF` wires and the new geometry. The historical cell size is retained separately from the full ordered model. Additional geometry can cancel active symmetry while keeping previously generated segments. The segment table uses cumulative `WIRE` steps, the supplied final endpoint and the historical direction-angle conventions.
+
+## Connections and EK
+
+[Connection resolution](../necneo/topology.py) occurs at `GE`, before any load or source selection. A tap into an existing interior node splits the wire representation at that node and retains every original segment number. Crossing between nodes leaves the wires separate.
+
+For each incident segment, the distance test sums absolute coordinate differences and compares them with 0.001 times that segment's length. A well-defined junction must satisfy each incident end's test. The point assigned to the junction is the arithmetic mean of all ends, counting a through-wire twice. Geometry with one-way or non-transitive contacts is rejected. A junction can contain at most 30 incident ends.
+
+`GE 1` takes precedence at the plane. One end within the historical tolerance snaps to z = 0 and connects to its own image. A wire below the allowed tolerance or a segment in the plane is rejected. `GE` controls these connections independently of `GN`, which selects the electrical environment.
+
+When `EK` is active, [the wire kernel](../necneo/kernels/wire.py) chooses the approximation separately at each end. A bend, multiple junction or radius change beyond the listing's tolerance uses the ordinary endpoint treatment. For geometry optimization, keep shared endpoints tied together and rebuild the plan if topology or an EK decision changes.
+
+## Independent checks
+
+The [35 control decks](../tests/test_wire_geometry_reference.py) consist of 18 geometry cases and 17 [ground cases](terrain.md). Both verified Fortran executables read identical input bytes. The [checkpoint table](../compatibility/joins/wire-controls.tsv) records the first feed, first and last total gains and field counts. The native replay also checks every parsed table and the candidate's complete report under the existing acceptance criteria.
+
+| Control | Segments | Feed impedance in Ω |
+| --- | ---: | ---: |
+| Three rotated dipoles | 21 | 122.51 + j57.3012 |
+| Four mirrored dipoles | 28 | 103.448 + j99.5235 |
+| Three rotated dipoles with patches | 21 | 122.146 + j54.7572 |
+| Three-way tap | 12 | 29.1176 − j25.9455 |
+| Tap displaced by 30 μm | 12 | 29.1282 − j25.8971 |
+| Four-way crossing | 16 | 118.262 − j102.451 |
+| Collinear unequal radii with EK | 8 | 81.7991 + j12.9792 |
+| Six explicit radials and a monopole | 28 | 37.8541 − j5.6848 |
+
+All 70 comparisons passed. In each profile 15,824 of 15,827 printed fields matched exactly. The three differences were the two near-null cross-polar amplitudes around 10⁻¹⁰ and one associated phase differing by 0.01° in the explicit radial example.
+
+Of the [46 archived connection probes](../compatibility/joins/README.md), 39 reproduce the complete geometry section, including all 12 driven cases. Six fail in the original. One one-way connection can reach the original geometry report in one input order. Both orders are rejected here. The public [Tonna antenna](../compatibility/models/free/funet-tonna.nec) preserves 361 segments and just two three-way junctions. The drive is tag 2, absolute segment 15. All 13,038 numeric cells matched the archived NEC2DX report, with a feed impedance of 11.7143 − j16.3378 Ω.
+
+## Reproduce
+
+The first command exercises the backend and pinned checkpoints offline. Setting `NECNEO_STUDY` to the recovered archive also checks the connection, horizontal-dipole and Tonna listings. The second command launches the verified historical builds for only the pinned small inputs. The output directory must be new.
+
+```sh
+python -m unittest tests.test_wire_geometry tests.test_terrain tests.test_wire_geometry_reference
+python -m tests.test_wire_geometry_reference --candidate --output .build/wire-controls
+```
+
+Use `--printed` and `--build` to point at the January 1981 and NEC2DX build directories when they are outside the default `.build` tree.
