@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from necneo import Card, DeckError, Unsupported, simulate
+from necneo import Card, DeckError, Unsupported, execute, parse_program, simulate, wire_plan
 
 WIRE = "CE Dipole\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE 0 1\n"
 PLOT = WIRE + "EX 0 1 4 0 1\nXQ\nPL 3 1 1\nRP 0 3 1 1500 0 0 45 0\nEN\n"
@@ -36,6 +36,10 @@ def _worker():
     run = simulate(PLOT)
     _ = run.results, run.saves, run.listing, run.artifacts
     return os.getpid(), run
+
+
+def _streamed_results():
+    return tuple(execute(parse_program(PLOT)))
 
 
 class ProcessBoundaries(unittest.TestCase):
@@ -92,6 +96,44 @@ class ProcessBoundaries(unittest.TestCase):
         self.assertEqual(restored.layout, "nec1981")
         self.assertEqual(restored.artifacts, run.artifacts)
         self.assertIn("RADIATION PATTERNS", restored.listing)
+
+    def test_worker_can_return_streamed_results_without_a_run(self):
+        ctx = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=1, mp_context=ctx) as pool:
+            first, second = pool.submit(_streamed_results).result(timeout=60)
+        self.assertIs(first.solution, second.solution)
+        before, observed = _streamed_results()
+        self.check_arrays(before.solution, first.solution)
+        self.check_arrays(before.solution.geometry, first.solution.geometry)
+        (a,), (b,) = observed.observations, second.observations
+        self.check_arrays(a, b)
+        self.check_arrays(a.pattern, b.pattern)
+
+    def test_selected_measurements_preserve_immutable_buffers_in_isolation(self):
+        first, second = _streamed_results()
+        (observation,) = second.observations
+        for record in (first.solution, first.solution.geometry, observation, observation.pattern):
+            for protocol in PROTOCOLS:
+                with self.subTest(record=type(record).__name__, protocol=protocol):
+                    restored = pickle.loads(pickle.dumps(record, protocol))
+                    self.check_arrays(record, restored)
+
+    def test_different_drives_still_share_geometry_after_transfer(self):
+        deck = WIRE + "EX 0 1 4 0 1\nXQ\nEX 0 1 5 0 1\nXQ\nEN\n"
+        results = tuple(execute(parse_program(deck)))
+        for protocol in PROTOCOLS:
+            with self.subTest(protocol=protocol):
+                first, second = pickle.loads(pickle.dumps(results, protocol))
+                self.assertIsNot(first.solution, second.solution)
+                self.assertIs(first.solution.geometry, second.solution.geometry)
+                self.check_arrays(results[0].solution.geometry, first.solution.geometry)
+
+    def test_low_level_geometry_retains_tensor_inputs(self):
+        plan = wire_plan(parse_program(PLOT), index=0)
+        original = plan.geometry()
+        restored = pickle.loads(pickle.dumps(original))
+        for field in fields(original):
+            self.assertTrue(getattr(original, field.name).equal(getattr(restored, field.name)))
 
     def test_cached_report_and_files_preserve_bytes_and_read_only_arrays(self):
         run = simulate(PLOT, layout="nec1981")

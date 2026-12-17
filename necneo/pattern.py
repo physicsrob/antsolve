@@ -5,11 +5,12 @@ from dataclasses import dataclass
 import numpy as np
 
 from .kernels import NEC2
+from .kernels.arrays import SnapshotRecord
 from .requests import Grid
 
 
 @dataclass(frozen=True)
-class Pattern:
+class Pattern(SnapshotRecord):
     """Ordered angular samples. All angles in degrees and all gains in dB.
 
     The first and second gains are major/minor or vertical/horizontal as
