@@ -1,4 +1,4 @@
-"""Reciprocal NEC-2 two-ports on an assembled wire operator."""
+"""Reciprocal NEC-2 two-ports on the wire terminals of an assembled structure."""
 
 from __future__ import annotations
 
@@ -52,6 +52,7 @@ class NetworkResult:
 
     networks: tuple[Network, ...]
     abc: tuple[torch.Tensor, torch.Tensor, torch.Tensor]
+    patch_coefficients: torch.Tensor
     wire_current: torch.Tensor
     source_current: torch.Tensor
     accepted_power: torch.Tensor
@@ -110,9 +111,14 @@ def solve_network(
     matrix: torch.Tensor,
     networks: Iterable[Network],
     *,
+    patch_count: int = 0,
     factors: tuple[torch.Tensor, torch.Tensor] | None = None,
 ) -> NetworkResult:
-    """Solve all NT/TL cards together using one factorization of the wire matrix.
+    """Solve all NT/TL cards together using one factorization of the structure matrix.
+
+    The last 2 * patch_count unknowns are the T1/T2 surface coefficients.
+    Drive voltages are applied at wire segments alone. Solve for the full
+    coupled structure for every independent terminal drive.
 
     The matrix must already include any segment loads. Optional LU factors
     must be from torch.linalg.lu_factor of this matrix. Source currents are
@@ -121,7 +127,8 @@ def solve_network(
     cards = tuple(networks)
     if not cards:
         raise ValueError("Expected at least one network")
-    if geometry.center.ndim != 2 or matrix.shape != (plan.n, plan.n):
+    size = plan.n + 2 * patch_count
+    if patch_count < 0 or geometry.center.ndim != 2 or matrix.shape != (size, size):
         raise ValueError("Expected one geometry and frequency")
     feeds = tuple(i + 1 for i in plan.feeds)
     if not feeds or len(set(feeds)) != len(feeds):
@@ -150,11 +157,13 @@ def solve_network(
     indices = torch.tensor(segments, device=matrix.device) - 1
     unit = (indices[:, None] == plan.idx).to(matrix.dtype)
     rhs = plan.rhs(geometry, unit).T
+    if patch_count:
+        rhs = torch.cat((rhs, rhs.new_zeros((2 * patch_count, len(segments)))))
     if factors is None:
         weights = torch.linalg.solve(matrix, rhs)
     else:
         weights = torch.linalg.lu_solve(*factors, rhs)
-    columns = plan.currents(geometry, basis, weights.T)
+    columns = plan.currents(geometry, basis, weights[: plan.n].T)
     drive = plan.voltage[indices[: len(feeds)]]
     voltage = drive
     if floating:
@@ -180,6 +189,7 @@ def solve_network(
     return NetworkResult(
         networks=tuple(declarations),
         abc=abc,
+        patch_coefficients=weights[plan.n :] @ voltage,
         wire_current=wire_current,
         source_current=source,
         accepted_power=torch.vdot(drive, source).real / 2,

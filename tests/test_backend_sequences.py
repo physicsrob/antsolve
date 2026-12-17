@@ -8,7 +8,7 @@ from compatibility import lifetimes
 from compatibility.grammar import printed
 from compatibility.sequences.reference import evidence
 from compatibility.sequences.trace import trace
-from necneo import DeckError, Unsupported, parse_program, simulate
+from necneo import DeckError, parse_program, simulate
 
 
 class BackendSequences(unittest.TestCase):
@@ -39,10 +39,6 @@ class BackendSequences(unittest.TestCase):
     def test_control_order_and_restarts(self):
         for probe, expected in evidence():
             with self.subTest(name=probe.name):
-                if probe.name in ("near_with_kernel", "near_over_ground"):
-                    with self.assertRaisesRegex(Unsupported, "near fields"):
-                        parse_program(probe.deck)
-                    continue
                 observed = trace(probe, simulate(probe.deck).listing)
                 for key in ("events", "wavelengths_m", "layout_sha256"):
                     self.assertEqual(observed[key], expected[key])

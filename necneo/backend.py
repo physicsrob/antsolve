@@ -9,6 +9,7 @@ import torch
 
 from .kernels import NEC2, Geometry, Plan, charge, fields, mixed
 from .kernels import somnec
+from .kernels.near import dx_curl
 from .networks import Network, solve_network
 from .pattern import Pattern, pattern
 from .program import Execution, Grid, Program, Unsupported
@@ -170,9 +171,17 @@ def _solve(event, plan, system, fill_time, factor_time):
     network_loss = kcl = 0.0
     if event.networks:
         network = solve_network(
-            plan, g, system.basis, system.matrix, event.networks, factors=system.factors
+            plan,
+            g,
+            system.basis,
+            system.matrix,
+            event.networks,
+            patch_count=len(event.model.patches),
+            factors=system.factors,
         )
         abc = network.abc
+        if system.surface is not None:
+            patch_currents = system.surface.currents(network.patch_coefficients)
         source = network.source_current
         network_loss = float(network.network_loss)
         kcl = float(network.kcl_error)
@@ -228,7 +237,27 @@ def _solve(event, plan, system, fill_time, factor_time):
     return solution, abc, patch_currents
 
 
-def _observe(plan, system, abc, patch_currents, solution, grid):
+def _near(plan, system, abc, currents, points, kind, dialect):
+    # The input profile determines NHFLD. Choosing another print layout
+    # must not change a field that was already computed.
+    magnetic = kind == "NH"
+    curl = magnetic and plan.ground == 2 and dialect == "free"
+    g = system.geometry
+    e, h = fields(g, abc, points, plan=plan, dx_ground_h=curl)
+    values = h if magnetic else e
+    if system.surface is None:
+        return values
+
+    def patches(samples, magnetic=False):
+        return _host(
+            mixed.near_field(plan, g, system.surface, currents, samples, magnetic=magnetic)
+        )
+
+    extra = dx_curl(patches, points, g.wavelength) if curl else patches(points, magnetic)
+    return values + extra
+
+
+def _observe(plan, system, abc, patch_currents, solution, grid, dialect):
     geom = system.geometry
     points = np.array(list(grid.samples()), dtype=float)
     chunks = []
@@ -242,8 +271,7 @@ def _observe(plan, system, abc, patch_currents, solution, grid):
                 et, ep = et + pt, ep + pp
             chunks.append(np.stack((_host(et), _host(ep)), axis=1))
         else:
-            e, h = fields(geom, abc, part, kh=plan.kh)
-            chunks.append(e if grid.kind == "NE" else h)
+            chunks.append(_near(plan, system, abc, patch_currents, part, grid.kind, dialect))
     values = np.concatenate(chunks)
     if not np.isfinite(values).all():
         raise ArithmeticError(f"nonfinite {grid.kind} result")
@@ -319,7 +347,8 @@ def execute(
             elif previous != key:
                 raise AssertionError("attempted reuse across a state change")
             observations = tuple(
-                _observe(plan, system, abc, patch_currents, solution, r) for r in event.requests
+                _observe(plan, system, abc, patch_currents, solution, r, program.dialect)
+                for r in event.requests
             )
             yield Result(event, solution, observations)
         except ValueError as exc:

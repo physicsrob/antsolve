@@ -10,7 +10,7 @@ import warnings
 
 import torch
 
-from .somnec import GroundTable, generate, interpolate
+from .somnec import GroundTable, generate, interpolate, matches
 
 
 def _fbar(p):
@@ -210,7 +210,7 @@ class Sommerfeld:
     def _checked(self, table):
         if not isinstance(table, GroundTable):
             raise ValueError("GN 2 requires a SOMNEC GroundTable")
-        if not abs((table.epsc - self.epsc) / self.epsc) < 1e-3:
+        if not matches(table.epsc, self.epsc):
             raise ValueError("SOMNEC ground table does not match the soil and frequency")
         if any(region.device != torch.device(self.device) for region in table.regions):
             return GroundTable(

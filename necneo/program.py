@@ -553,8 +553,12 @@ class _Job:
         _require(c, self.drives, "execution without a source", DeckError)
         self._check_ground(c)
         if self.surface.patches:
-            _require(c, self.ground in (-1, 1), "finite ground with patches")
-            _require(c, not self.networks, "networks with patches")
+            if self.ground != -1:
+                _require(
+                    c,
+                    all(p.center[2] > 0 for p in self.surface.patches),
+                    "patch at or below ground",
+                )
             _require(c, not (self.surface.connections and self.ek), "EK at a patch contact")
         start = self.stage
         solve = start <= _Stage.SOURCES
@@ -567,11 +571,6 @@ class _Job:
         if not skip_fields:
             take_near = start != _Stage.AFTER_NEAR or c.code in ("NE", "NH")
             if take_near and self.near:
-                _require(
-                    c,
-                    self.ground == -1 and not self.ek and not self.surface.patches,
-                    "near fields only for free-space thin wires",
-                )
                 requests.append(self.near)
                 self.near = None
             if self.far and (sweep or not requests):

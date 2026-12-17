@@ -40,10 +40,44 @@ class PatchGeometry:
 
 def _direct_and_image(plan):
     yield 1, plan.alg.arr((1, 1, 1))
-    if plan.ground == 1:
+    if plan.ground != -1:
         yield -1, plan.alg.arr((1, 1, -1))
-    elif plan.ground != -1:
-        raise ValueError("mixed operator requires free space or perfect ground")
+
+
+def _reflect(plan, g, delta, field, *, magnetic):
+    """Finite-ground image before its minus sign. H interchanges TE and TM.
+
+    UNERE, HINTG and HSFLD all use these reflection coefficients even when
+    the wire-to-wire EFLD calculation uses a SOMNEC table. Field has shape
+    (observations, sources, components, xyz).
+    """
+    x, y, z = delta.unbind(-1)
+    xy2 = x * x + y * y
+    off = xy2 > 1e-12
+    radius = torch.sqrt(torch.where(off, xy2, 1.0))
+    transverse = (torch.stack((-y, x, x * 0), -1) / radius[..., None]) * off[..., None]
+    cosine = torch.where(off, z / torch.sqrt(radius**2 + z**2), 1.0)
+    tm, te = plan.reflection(g, cosine)
+    along, across = (te, tm) if magnetic else (tm, te)
+    v = transverse[..., None, :]
+    return (
+        along[..., None, None] * field
+        + ((across - along)[..., None] * dot(field, v))[..., None] * v
+    )
+
+
+def _patch_fields(plan, g, p, points, *, magnetic):
+    """Return direct and reflected patch responses to both tangents."""
+    for sign, flip in _direct_and_image(plan):
+        delta = points[:, None] - p.center * flip
+        tangent = p.tangent * flip
+        if magnetic:
+            values = _patch_magnetic(delta, tangent[None], p.area, plan.profile)
+        else:
+            values = _patch_electric(delta, tangent, p.area, plan.profile)
+        if sign < 0 and plan.ground != 1:
+            values = _reflect(plan, g, delta, values, magnetic=magnetic)
+        yield sign, values
 
 
 def _patch_electric(delta, tangent, area, profile):
@@ -111,9 +145,7 @@ def _endpoint(plan, g, basis, i, side):
 def _wire_patch(plan, g, p, rows, basis, correction):
     """CMSW. Electric field of patches tested along wire directions."""
     result = 0
-    for sign, flip in _direct_and_image(plan):
-        delta = g.center[rows, None] - p.center * flip
-        field = _patch_electric(delta, p.tangent * flip, p.area, plan.profile)
+    for sign, field in _patch_fields(plan, g, p, g.center[rows], magnetic=False):
         block = dot(g.direction[rows, None, None], field)
         if sign == 1:
             for segment, side, first in plan.m.patch_connections:
@@ -139,6 +171,8 @@ def _patch_wire(plan, g, p, rows, basis):
         off = rho > 1e-10
         radius = torch.where(off, rho, 1.0)
         unit = torch.linalg.cross(direction[None], perp / radius[..., None])
+        if sign < 0 and plan.ground != 1:
+            unit = _reflect(plan, g, delta, unit[..., None, :], magnetic=True).squeeze(-2)
         tests = dot(p.tests[rows, :, None], unit[:, None]) * (sign * off[:, None])
         a, b, c = (
             (tests * h[:, None]).flatten(0, 1)
@@ -149,12 +183,10 @@ def _patch_wire(plan, g, p, rows, basis):
     return result
 
 
-def _patch_patch(plan, p, rows):
+def _patch_patch(plan, g, p, rows):
     """CMSS. Test H and apply the two opposite jump terms to each self block."""
     result = 0
-    for sign, flip in _direct_and_image(plan):
-        delta = p.center[rows, None] - p.center * flip
-        field = _patch_magnetic(delta, (p.tangent * flip)[None], p.area, plan.profile)
+    for sign, field in _patch_fields(plan, g, p, p.center[rows], magnetic=True):
         result = result + sign * dot(p.tests[rows, :, None, None], field[:, None])
     ids = torch.arange(len(p.center), device=p.center.device)
     jump = plan.alg.arr(((-0.5, 0), (0, 0.5)))
@@ -178,7 +210,7 @@ def assemble(plan, g, basis, wires, p, tile=64):
         wires = wires + torch.diag(correction)
     lower = torch.cat(
         [
-            torch.cat((_patch_wire(plan, g, p, r, basis), _patch_patch(plan, p, r)), 1)
+            torch.cat((_patch_wire(plan, g, p, r, basis), _patch_patch(plan, g, p, r)), 1)
             for r in slices(len(p.center))
         ]
     )
@@ -198,6 +230,21 @@ def field(plan, g, p, currents, theta, phi):
         phase = torch.exp(1j * plan.profile.two_pi * (direction @ p.center.T))
         vector = (phase * p.area) @ currents
         transverse = dot(direction, vector)[..., None] * direction - vector
+        if sign < 0 and plan.ground != 1:
+            tm, te = plan.reflection(g, ct)
+            transverse = (
+                tm[..., None] * transverse + ((te - tm) * dot(u, transverse))[..., None] * u
+            )
         field = field + sign * flip * transverse
     scale = 1j * plan.profile.patch_radiation_scale * g.wavelength
     return scale * dot(field, t), scale * dot(field, u)
+
+
+def near_field(plan, g, p, currents, points, *, magnetic):
+    """NEFLD or NHFLD contribution in V/m or A/m from Cartesian surface currents."""
+    weights = dot(currents[:, None], p.tangent)
+    positions = plan.alg.arr(points) / g.wavelength
+    result = 0
+    for sign, field in _patch_fields(plan, g, p, positions, magnetic=magnetic):
+        result = result + sign * (field * weights[..., None]).sum((1, 2))
+    return result
