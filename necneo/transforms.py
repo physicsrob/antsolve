@@ -1,10 +1,16 @@
 """NEC-2 geometry transformations shared by the wire and patch expanders."""
 
 import math
-from dataclasses import replace
+from itertools import pairwise
 
 from .cards import DeckError, Unsupported
 from .kernels.profile import NEC2
+from .topology import vertices
+
+
+def map_wire(wire, position, **changes):
+    """DATAGN transforms every boundary after the original WIRE stepping."""
+    return wire._with_vertices(tuple(map(position, vertices(wire))), **changes)
 
 
 def axes(mask):
@@ -59,17 +65,12 @@ def _mirror(card, wires, first):
             return tuple(-x if i == axis else x for i, x in enumerate(v))
 
         for wire in wires[first:]:
-            a, b = wire.a[axis], wire.b[axis]
-            step = (b - a) / wire.n
-            for j in range(wire.n):
-                end = a + step if j + 1 < wire.n else b
-                if abs(a) + abs(end) <= 1e-5 or a * end < -1e-6:
+            for start, stop in pairwise(vertices(wire)):
+                a, b = start[axis], stop[axis]
+                if abs(a) + abs(b) <= 1e-5 or a * b < -1e-6:
                     raise DeckError(card, "wire in or crossing plane of symmetry")
-                a = end
             tag = wire.tag + increment if wire.tag else 0
-            wires.append(
-                replace(wire, tag=tag, a=reflect(wire.a), b=reflect(wire.b), generated=True)
-            )
+            wires.append(map_wire(wire, reflect, tag=tag, generated=True))
         increment *= 2
 
 
@@ -113,11 +114,10 @@ def transform_wires(card, wires, saved, dialect, symmetry, cell):
         generation = wires[first:]
         for _ in range(max(1, count) if gm else count - 1):
             generation = [
-                replace(
+                map_wire(
                     w,
+                    position,
                     tag=w.tag + increment if w.tag or (gm and dialect == "fixed-bz") else 0,
-                    a=position(w.a),
-                    b=position(w.b),
                     generated=w.generated or bool(count),
                 )
                 for w in generation

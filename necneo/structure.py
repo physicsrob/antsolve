@@ -1,13 +1,12 @@
 """Expand geometry in card order and resolve topology once at GE."""
 
 import math
-from dataclasses import replace
 
 from .cards import GEOMETRY, Card, DeckError, _require
 from .model import Model, Wire
 from .surfaces import build_surfaces
 from .topology import connect_wires
-from .transforms import transform_wires
+from .transforms import map_wire, transform_wires
 from .wire_shapes import expand_wire
 
 
@@ -82,7 +81,7 @@ class GeometryBuilder:
                 return result
 
             self.wires[self.saved_wires :] = [
-                replace(w, a=scale(w.a), b=scale(w.b), radius=scale((w.radius,))[0])
+                map_wire(w, scale, radius=scale((w.radius,))[0])
                 for w in self.wires[self.saved_wires :]
             ]
             return

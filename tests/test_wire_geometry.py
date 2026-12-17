@@ -2,16 +2,18 @@
 
 import os
 import unittest
+from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 
 import numpy as np
 
 from compatibility import joins
 from compatibility.acceptance import compare
-from necneo import DeckError, Unsupported, parse_program, simulate
+from necneo import DeckError, Unsupported, Wire, parse_program, simulate
 from necneo.geometry import endpoints, segment_rows
 from necneo.kernels import Plan
 from necneo.listing.geometry import geometry_records
+from necneo.topology import vertices
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPAT = ROOT / "compatibility"
@@ -37,6 +39,20 @@ def geometry_case(case):
 
 
 class WireTransforms(unittest.TestCase):
+    def test_transformed_wire_retains_one_uniform_solver_span(self):
+        model = wire_model("GW 1 5 0 0 0 0 .3 0 .001\nGM 0 0 90 0 45 .12 .8 0\nGE")
+        (wire,) = model.wires
+        self.assertEqual((wire.n, Plan(model).starts.shape), (5, (1, 3)))
+        plain = Wire(1, 5, wire.a, wire.b, 0.001)
+        self.assertEqual(wire, plain)
+        self.assertEqual(hash(wire), hash(plain))
+        # Replacing the span starts a new WIRE, without old transformed steps.
+        fresh = replace(wire, n=2, a=(0, 0, 0), b=(1, 0, 0))
+        self.assertEqual(tuple(vertices(fresh)), ((0, 0, 0), (0.5, 0, 0), (1, 0, 0)))
+        self.assertEqual(len(tuple(vertices(wire))), 6)
+        with self.assertRaises(FrozenInstanceError):
+            wire.n = 2
+
     def test_radial_screen_and_signed_junction(self):
         m = wire_model("GW 0 12 0 0 .01 30 0 .01 .003\nGR 0 6\nGE 1")
         self.assertEqual((m.n, m.cell_n, m.cell_unknowns, m.symmetry), (72, 12, 12, -1))

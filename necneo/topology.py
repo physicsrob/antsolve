@@ -6,7 +6,9 @@ end coordinates are replaced by their arithmetic mean in segment order.
 """
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from functools import reduce
+from operator import add
 
 from .cards import DeckError, Unsupported
 
@@ -20,13 +22,16 @@ class _Node:
 
 
 def vertices(wire):
-    """WIRE steps cumulatively, replacing the last point with the supplied end."""
+    """Use retained vertices, or step a new WIRE up to its supplied end."""
     v = wire.a
     yield v
-    step = tuple((b - a) / wire.n for a, b in zip(wire.a, wire.b, strict=True))
-    for _ in range(wire.n - 1):
-        v = tuple(a + d for a, d in zip(v, step, strict=True))
-        yield v
+    if wire._interior:
+        yield from wire._interior
+    elif wire.n > 1:
+        step = tuple((b - a) / wire.n for a, b in zip(wire.a, wire.b, strict=True))
+        for _ in range(wire.n - 1):
+            v = tuple(a + d for a, d in zip(v, step, strict=True))
+            yield v
     yield wire.b
 
 
@@ -118,9 +123,7 @@ def _spans(wires, paths, updates):
             yield wire
             continue
         for i, j in zip(steps, steps[1:]):
-            yield replace(
-                wire, n=j - i, a=points[i], b=points[j], generated=wire.generated or i != 0
-            )
+            yield wire._with_vertices(points[i : j + 1], generated=wire.generated or i != 0)
 
 
 def connect_wires(card, wires, ge):
@@ -131,7 +134,10 @@ def connect_wires(card, wires, ge):
     for group in _groups(card, nodes):
         # Interior nodes enter twice, once for each connected segment end.
         values = [node.point for node in group for _ in node.limits]
-        mean = tuple(sum(axis) / len(values) for axis in zip(*values, strict=True))
+        # CONECT adds each end to the running total in segment order.
+        # Python 3.12+ sum() compensates rounding and can change the azimuth
+        # of a vertical segment at a multi-wire junction.
+        mean = tuple(reduce(add, axis) / len(values) for axis in zip(*values, strict=True))
         for node in group:
             updates[node.wire, node.index] = mean
     return list(_spans(wires, paths, updates))
