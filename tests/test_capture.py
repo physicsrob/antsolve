@@ -100,6 +100,24 @@ class Capture(unittest.TestCase):
         self.assertEqual({p.name for p in (out / "effects").iterdir()}, {"other", "fort.8"})
         self.assertTrue((raw / "reference" / "fort.11").exists())
 
+    def test_missing_native_table_retains_candidate_attempt(self):
+        archive = self.folder / "failed-table"
+        with (
+            patch.object(capture, "_side", return_value="0") as spawn,
+            patch.object(capture, "_ground", side_effect=ValueError("bad native grid")),
+            redirect_stdout(io.StringIO()),
+        ):
+            capture.capture(self.plan, archive, None, None)
+        for profile in ("fixed", "free"):
+            folder = archive / "captures" / "soil" / profile
+            self.assertEqual(
+                (folder / "reference" / "capture-error").read_text(), "bad native grid"
+            )
+            self.assertEqual(
+                [call.args[2] for call in spawn.call_args_list if call.args[0] == folder],
+                ["candidate"],
+            )
+
     def test_resume_skips_both_sides_of_interrupted_pairs(self):
         archive = self.folder / "partial"
         with patch.object(capture, "_side", side_effect=KeyboardInterrupt) as spawn:

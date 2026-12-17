@@ -231,34 +231,36 @@ def capture(plan, archive, build, wheel, *, resume=False):
             raise ValueError("capture already exists without a recorded attempt")
         raw.mkdir(parents=True)
         t0 = monotonic()
-        try:
-            medium = ground.get((model, profile))
-            table = _ground(raw / "table", medium, build) if medium else None
-            for side in ("reference", "candidate"):
-                started = monotonic()
-                try:
-                    code = _side(pair, raw, side, deck, profile, build, wheel, table)
-                except (OSError, ValueError) as exc:
-                    code = f"capture error: {exc}"
-                    # An extra member invalidates even an apparently complete capture.
-                    (pair / side).mkdir(parents=True, exist_ok=True)
-                    (pair / side / "capture-error").write_text(str(exc))
-                with (archive / "runtime.jsonl").open("a", encoding="ascii") as stream:
-                    print(
-                        json.dumps(
-                            dict(
-                                id=model,
-                                profile=profile,
-                                side=side,
-                                status=code,
-                                seconds=round(monotonic() - started, 4),
-                            )
-                        ),
-                        file=stream,
-                    )
-        except (OSError, ValueError) as exc:
-            raw.mkdir(parents=True, exist_ok=True)
-            (raw / "error").write_text(str(exc))
+        medium = ground.get((model, profile))
+        for side in ("reference", "candidate"):
+            started = monotonic()
+            try:
+                # The native table is a prerequisite only for the reference.
+                # Even if it fails, retain an independent candidate attempt.
+                table = (
+                    _ground(raw / "table", medium, build)
+                    if medium and side == "reference"
+                    else None
+                )
+                code = _side(pair, raw, side, deck, profile, build, wheel, table)
+            except (OSError, ValueError) as exc:
+                code = f"capture error: {exc}"
+                # An extra member invalidates even an apparently complete capture.
+                (pair / side).mkdir(parents=True, exist_ok=True)
+                (pair / side / "capture-error").write_text(str(exc))
+            with (archive / "runtime.jsonl").open("a", encoding="ascii") as stream:
+                print(
+                    json.dumps(
+                        dict(
+                            id=model,
+                            profile=profile,
+                            side=side,
+                            status=code,
+                            seconds=round(monotonic() - started, 4),
+                        )
+                    ),
+                    file=stream,
+                )
         print(
             f"Completed {n}/{len(plan.decks)} pairs in {monotonic()-t0:.2f} s for this pair",
             flush=True,
