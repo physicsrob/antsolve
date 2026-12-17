@@ -436,6 +436,11 @@ def compare(
                         and not (
                             (option == 10 and kind == 0 and job in diagnostic_jobs)
                             or (option == 1 and kind in (0, 5) and job in sweep_jobs)
+                            or (
+                                option == 1
+                                and kind == 0
+                                and impedance_reports.verified_single(ref, deck)
+                            )
                         )
                     )
                     or kind not in (0, 1, 2, 3, 5)
