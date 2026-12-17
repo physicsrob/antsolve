@@ -43,13 +43,20 @@ def _face(bounds, cuts, order):
 
 
 @cache
-def samples(name, junction, order):
+def samples(name, junction, order, *, half_side=None):
     """Use the original wires for the holes, including after an axial split."""
     if junction and name != "doublet":
         raise ValueError("the junction box is only defined on the doublet")
     center, w = JUNCTION if junction else SOURCE[name]
-    edges = tuple((v - w, v + w) for v in center)
     model = cases()[name]
+    if half_side is not None:
+        if name != "half":
+            raise ValueError("variable box size is only defined on the straight dipole")
+        tip = model.wires[0].b[2]
+        if not tip / model.n < half_side < tip:
+            raise ValueError("the box must enclose the drive and cut both arms")
+        w = half_side
+    edges = tuple((v - w, v + w) for v in center)
     locations, vectors = [], []
     for axis, sign in product(range(3), (-1, 1)):
         value = center[axis] + sign * w
