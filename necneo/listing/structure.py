@@ -51,8 +51,12 @@ def blocks(layout, event):
     model = event.model
     if layout != "nec1981" or model.n + len(model.patches) > 300:
         return None
-    storage = Storage.for_job(model.unknowns, model.cell_unknowns, "fixed-bz",
-        reserve=event.writes_green and event.ordinal == 1)
+    storage = Storage.for_job(
+        model.unknowns,
+        model.cell_unknowns,
+        "fixed-bz",
+        reserve=event.writes_green and event.ordinal == 1,
+    )
     return storage if storage.case >= 3 else None
 
 
@@ -119,5 +123,3 @@ def matrix(result, layout, saved):
         yield f" CP TIME TAKEN FOR FACTORIZATION = {sol.factor_seconds:12.5E}"
     yield "\n\n\n" + " " * 32 + "- - - MATRIX TIMING - - -\n"
     yield " " * 24 + f"FILL={sol.fill_seconds:9.3f} SEC.,  FACTOR={sol.factor_seconds:9.3f} SEC."
-
-

@@ -140,7 +140,9 @@ def patch_data(patches, suppressed=()):
     yield " PATCH     COORD. OF PATCH CENTER       UNIT NORMAL VECTOR      PATCH            COMPONENTS OF UNIT TANGENT VECTORS"
     yield "  NO.      X         Y         Z         X       Y       Z       AREA       X1      Y1      Z1       X2      Y2      Z2"
     for i, patch in enumerate(patches, 1):
-        center = _xyz(patch.center[:2], 10) + "*" * 10 if i in suppressed else _xyz(patch.center, 10)
+        center = (
+            _xyz(patch.center[:2], 10) + "*" * 10 if i in suppressed else _xyz(patch.center, 10)
+        )
         text = f" {i:4d}" + center
         text += " " + _xyz(patch.normal, 8, 4) + f"{patch.area:10.5f}"
         text += " " + _xyz(patch.t1, 8, 4) + " " + _xyz(patch.t2, 8, 4)
@@ -170,7 +172,9 @@ def patch_currents(patches, currents_xyz, wavelength, layout=None):
         yield _row(row, 120)
 
 
-def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count=0, saved_patches=0, extension=()):
+def geometry_records(
+    model, cards, ground_flag, layout="nec1981", *, saved_count=0, saved_patches=0, extension=()
+):
     """Print wires as submitted, then physical midpoints after any scaling."""
     yield "\n\n\n\n" + " " * 33 + "- - - STRUCTURE SPECIFICATION - - -\n"
     yield " " * 37 + "COORDINATES MUST BE INPUT IN"

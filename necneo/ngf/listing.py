@@ -17,7 +17,9 @@ def header(saved, layout, verbose):
     yield _box(f" NO. SEGMENTS ={n:4d}          NO. PATCHES ={m:4d}")
     if saved.sections > 1:
         yield _box(f" NO. SYMMETRIC SECTIONS ={saved.sections:4d}")
-    yield _box(f" N.G.F. MATRIX -  CORE STORAGE ={saved.storage:7d} COMPLEX NUMBERS,  CASE{saved.case:2d}")
+    yield _box(
+        f" N.G.F. MATRIX -  CORE STORAGE ={saved.storage:7d} COMPLEX NUMBERS,  CASE{saved.case:2d}"
+    )
     if saved.case >= 3:
         size = model.cell_unknowns * model.unknowns
         yield _box(f"                   MATRIX SIZE ={size:7d} COMPLEX NUMBERS")
@@ -26,7 +28,9 @@ def header(saved, layout, verbose):
         yield _box(" PERFECT GROUND")
     elif model.ground != -1:
         eps, sigma = model.soil
-        method = "SOMMERFELD SOLUTION" if model.ground == 2 else "REFLECTION COEFFICIENT APPROXIMATION"
+        method = (
+            "SOMMERFELD SOLUTION" if model.ground == 2 else "REFLECTION COEFFICIENT APPROXIMATION"
+        )
         yield _box(f" FINITE GROUND.  {method}")
         yield _box(f" GROUND PARAMETERS - DIELECTRIC CONSTANT ={eps:12.5E}")
         yield _box(f"                     CONDUCTIVITY ={sigma:12.5E} MHOS/M.")

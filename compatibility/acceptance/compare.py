@@ -361,7 +361,15 @@ def _score_table(worst, table, a, b):
         raise ValueError(f"no criteria for {kind}")
 
 
-def compare(reference_text, candidate_text, *, reader=read_report, reference_files=None, candidate_files=None, deck=None):
+def compare(
+    reference_text,
+    candidate_text,
+    *,
+    reader=read_report,
+    reference_files=None,
+    candidate_files=None,
+    deck=None,
+):
     """Compare two complete listings, reference first. None denotes unverified."""
     try:
         ref = reader(reference_text)
@@ -370,7 +378,9 @@ def compare(reference_text, candidate_text, *, reader=read_report, reference_fil
     try:
         needed = effects.required(ref, deck)
         if needed - (reference_files or {}).keys():
-            return Comparison(None, None, None, "unverified file request " + ", ".join(sorted(needed)))
+            return Comparison(
+                None, None, None, "unverified file request " + ", ".join(sorted(needed))
+            )
     except ValueError as exc:
         return Comparison(None, None, None, f"reference files: {exc}")
     # A literal match on an unsupported diagnostic is not numerical evidence.
@@ -384,7 +394,8 @@ def compare(reference_text, candidate_text, *, reader=read_report, reference_fil
     # particular, a missing diagnostic on a network must still fail.
     isolated = {t.job for t in ref.tables if t.kind == "feed" and len(t.rows) == 1}
     isolated -= {
-        t.job for t in ref.tables
+        t.job
+        for t in ref.tables
         if t.kind in ("terminal", "patch") or (t.kind == "feed" and len(t.rows) != 1)
     }
     isolated -= {job for job, _, code, *_ in ref.controls if code in ("NT", "TL")}
@@ -437,10 +448,14 @@ def compare(reference_text, candidate_text, *, reader=read_report, reference_fil
     covered = {t.job for t in ref.tables if t.kind == "patch_current"}
     covered.update(ref.geometry_only_jobs)
     covered.update(j for j, _, code, *_ in ref.controls if code == "WG")
-    if sum(
-        isinstance(line, str) and line.strip() == "- - - SURFACE PATCH DATA - - -"
-        for line in ref.layout
-    ) > len(patch_jobs) or patch_jobs - covered:
+    if (
+        sum(
+            isinstance(line, str) and line.strip() == "- - - SURFACE PATCH DATA - - -"
+            for line in ref.layout
+        )
+        > len(patch_jobs)
+        or patch_jobs - covered
+    ):
         return Comparison(None, None, None, "surface data unverified")
     try:
         got = reader(candidate_text)
@@ -464,10 +479,23 @@ def compare(reference_text, candidate_text, *, reader=read_report, reference_fil
     file_problem = ""
     try:
         effects.check(
-            reference_files or {}, candidate_files or {},
-            reference_text=reference_text, candidate_text=candidate_text, deck=deck,
+            reference_files or {},
+            candidate_files or {},
+            reference_text=reference_text,
+            candidate_text=candidate_text,
+            deck=deck,
         )
     except ValueError as exc:
         file_problem = f"external file: {exc}"
     note = " | ".join(filter(None, (problem, ", ".join(failed), file_problem)))
-    return Comparison(not file_problem, not failed, not problem, note, fields, changed, floors, worst, not file_problem)
+    return Comparison(
+        not file_problem,
+        not failed,
+        not problem,
+        note,
+        fields,
+        changed,
+        floors,
+        worst,
+        not file_problem,
+    )

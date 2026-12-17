@@ -144,23 +144,25 @@ def validate(report, deck=None):
         if code == "PL":
             continue
         previous, group = group, code
-        if code in ("NT","TL"):
+        if code in ("NT", "TL"):
             group = "network"
         # A nonzero XQ leaves the previous declaration group open. The
         # next EX may then be pending until a later structural change.
         if code == "XQ" and ints[0]:
             group = previous
-        if code in ("FR","GN","KH","EK") or (group in ("LD","EX","network") and previous!=group):
+        if code in ("FR", "GN", "KH", "EK") or (
+            group in ("LD", "EX", "network") and previous != group
+        ):
             needs_solve = True
         if code == "EX":
             if previous != "EX":
                 ports.clear()
             tag, position = ints[1:3]
-            selected = [s for s in segments if not tag or s[1]==tag]
+            selected = [s for s in segments if not tag or s[1] == tag]
             if not 1 <= position <= len(selected):
                 raise ValueError("EX outside segmentation table")
-            number, actual_tag = selected[position-1]
-            ports.append((actual_tag,number))
+            number, actual_tag = selected[position - 1]
+            ports.append((actual_tag, number))
         if code == "FR":
             count = ints[1] or 1
         elif code == "GN":

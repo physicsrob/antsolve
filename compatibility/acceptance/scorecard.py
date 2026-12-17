@@ -78,7 +78,14 @@ def evaluate(case, study, simulate, *, unsupported=(), reader=read_report):
     except Exception as exc:
         return incomplete("error", repr(exc))
     try:
-        result = compare(original, text, reader=reader, reference_files=files, candidate_files=products, deck=data)
+        result = compare(
+            original,
+            text,
+            reader=reader,
+            reference_files=files,
+            candidate_files=products,
+            deck=data,
+        )
         digest = listing_hash(text)
     except Exception as exc:
         return incomplete("error", f"comparison failed: {exc!r}")

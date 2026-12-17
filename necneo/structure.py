@@ -101,7 +101,9 @@ class GeometryBuilder:
         if self.saved_wires or (ge and abs(self.wire_symmetry) > 2):
             self.wire_symmetry = self.cell_segments = 0
         surface = build_surfaces(
-            self.geometry, self.wires, wire_symmetry=self.wire_symmetry,
+            self.geometry,
+            self.wires,
+            wire_symmetry=self.wire_symmetry,
             saved=self.saved,
         )
         if self.saved:

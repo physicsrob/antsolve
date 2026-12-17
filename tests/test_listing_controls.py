@@ -68,15 +68,18 @@ class ListingControls(unittest.TestCase):
         self.assertEqual(report.geometry_only_jobs, {1, 2})
         self.assertEqual([(t.job, t.kind) for t in report.tables], [(1, "segment"), (2, "patch")])
         score = compare(
-            run.listing, run.listing, deck=run.program.source,
-            reference_files=run.artifacts, candidate_files=run.artifacts,
+            run.listing,
+            run.listing,
+            deck=run.program.source,
+            reference_files=run.artifacts,
+            candidate_files=run.artifacts,
         )
         self.assertTrue(score.passed, score.note)
 
     def test_jobs_without_a_solve_do_not_shift_later_drives(self):
         deck = PATCH + "NX\n" + WIRE + FEED + "XQ\nNX\n" + WIRE + "EN\n"
         run = simulate(deck)
-        result, = run.results
+        (result,) = run.results
         self.assertEqual(result.execution.job, 2)
         self.assertEqual([m.n for m in run.program.structures], [0, 7, 7])
         self.assertIs(run.program.structures[1].wires, result.execution.model.wires)
@@ -106,10 +109,10 @@ class ListingControls(unittest.TestCase):
             (r * math.sin(t) * math.cos(p), r * math.sin(t) * math.sin(p), r * math.cos(t))
             for t in map(math.radians, (45, 60))
             for p in map(math.radians, (15, 25))
-            for r in (.3, .4)
+            for r in (0.3, 0.4)
         ]
         for kind, result in zip(("NE", "NH"), run.results, strict=True):
-            obs, = result.observations
+            (obs,) = result.observations
             self.assertEqual((obs.grid.kind, obs.grid.mode), (kind, 1))
             np.testing.assert_allclose(obs.points, expected, rtol=1e-10)
             point = " ".join(map(str, expected[0]))
@@ -123,7 +126,7 @@ class ListingControls(unittest.TestCase):
         run = simulate(WIRE + FEED + "NE\nNH 1 2 0 2\nEN\n")
         self.assertIs(run.results[0].solution, run.results[1].solution)
         for result in run.results:
-            obs, = result.observations
+            (obs,) = result.observations
             self.assertEqual(obs.points.shape, (0, 3))
             self.assertEqual(obs.values.shape, (0, 3))
         self.assertTrue(compare(run.listing, run.listing).passed)
@@ -139,7 +142,7 @@ class ListingControls(unittest.TestCase):
     def test_average_only_retains_samples_and_requires_an_average(self):
         deck = WIRE + FEED + "RP 0 3 2 2 0 0 45 90\nEN\n"
         run = simulate(deck)
-        obs, = run.results[0].observations
+        (obs,) = run.results[0].observations
         self.assertEqual(obs.values.shape, (6, 2))
         self.assertAlmostEqual(obs.pattern.average_gain, 0.971059, places=6)
         rp, avg = read_report(run.listing).tables[-2:]
@@ -168,8 +171,11 @@ class ListingControls(unittest.TestCase):
                 self.assertEqual((len(blob.splitlines()), len(blob)), (rows, size))
                 if not rows:
                     score = compare(
-                        run.listing, run.listing, deck=data,
-                        reference_files={"PLTDAT.NEC": b""}, candidate_files=run.artifacts,
+                        run.listing,
+                        run.listing,
+                        deck=data,
+                        reference_files={"PLTDAT.NEC": b""},
+                        candidate_files=run.artifacts,
                     )
                     self.assertTrue(score.passed, score.note)
 
@@ -190,15 +196,23 @@ class ListingControls(unittest.TestCase):
                 files = {
                     f.name: f.read_bytes()
                     for f in work.iterdir()
-                    if f.name not in (
-                        "case.nec", "case.out", "nec2dx.stdin", "nec2dx.stderr",
-                        "nec2dx.stdout", "nec2dx.status",
+                    if f.name
+                    not in (
+                        "case.nec",
+                        "case.out",
+                        "nec2dx.stdin",
+                        "nec2dx.stderr",
+                        "nec2dx.stdout",
+                        "nec2dx.status",
                     )
                 }
                 run = simulate(data)
                 score = compare(
-                    listing, run.listing, deck=data,
-                    reference_files=files, candidate_files=run.artifacts,
+                    listing,
+                    run.listing,
+                    deck=data,
+                    reference_files=files,
+                    candidate_files=run.artifacts,
                 )
                 self.assertTrue(score.passed, score.note)
 
@@ -248,21 +262,36 @@ class CapturedListings(unittest.TestCase):
 
     def test_ordinary_controls(self):
         names = (
-            "no_action", "chain", "copy_all", "copy_one", "copy_pair", "ellipse2", "ellipse3",
-            "near_blank", "ne_sphere", "nh_sphere", "average_only",
+            "no_action",
+            "chain",
+            "copy_all",
+            "copy_one",
+            "copy_pair",
+            "ellipse2",
+            "ellipse3",
+            "near_blank",
+            "ne_sphere",
+            "nh_sphere",
+            "average_only",
         )
         pins = {r["case"]: r for r in _rows("contracts/probes.tsv") if r["profile"] == "nec2dx"}
         for name in names:
             with self.subTest(name=name):
-                self.check_case(f"contracts/nec2dx/{name}", "free", pins[name],
-                                lambda text: probes.sha(probes.normalized(text)))
+                self.check_case(
+                    f"contracts/nec2dx/{name}",
+                    "free",
+                    pins[name],
+                    lambda text: probes.sha(probes.normalized(text)),
+                )
         (sc,) = (
-            r for r in _rows("printed/evidence/probes.tsv")
+            r
+            for r in _rows("printed/evidence/probes.tsv")
             if r["program"] == "nec" and r["name"] == "sc"
         )
         self.check_case("printed-guide/runs/nec/sc", "fixed-bz", sc)
         (rp,) = (
-            r for r in _rows("limits/results.tsv")
+            r
+            for r in _rows("limits/results.tsv")
             if r["program"] == "nec2dx" and r["case"] == "rp1201"
         )
         self.check_case("limits/nec2dx/rp1201", "free", rp)
@@ -270,11 +299,16 @@ class CapturedListings(unittest.TestCase):
     def test_fixed_geometry_only(self):
         # The asymmetric short-first junction remains explicitly unsupported.
         cases = [
-            r for r in _rows("joins/results.tsv")
+            r
+            for r in _rows("joins/results.tsv")
             if r["outcome"] == "geometry" and r["case"] != "short-first"
         ]
         self.assertEqual(len(cases), 27)
         for pin in cases:
             with self.subTest(name=pin["case"]):
-                self.check_case(f"joins/runs/{pin['case']}/nec", "fixed-bz", pin,
-                                lambda text: probes.sha(body(text).encode("ascii")))
+                self.check_case(
+                    f"joins/runs/{pin['case']}/nec",
+                    "fixed-bz",
+                    pin,
+                    lambda text: probes.sha(body(text).encode("ascii")),
+                )

@@ -37,7 +37,9 @@ def untimed(path):
     digest = sha256()
     with path.open("rb") as source:
         for line in source:
-            if not line.lstrip().startswith((b"FILL=", b"RUN TIME =", b"CP TIME TAKEN FOR FACTORIZATION")):
+            if not line.lstrip().startswith(
+                (b"FILL=", b"RUN TIME =", b"CP TIME TAKEN FOR FACTORIZATION")
+            ):
                 digest.update(line)
     return digest.hexdigest()
 
@@ -47,21 +49,28 @@ def measure(count, folder):
     record = "FR 0 1 0 0 299.792458 0.0"
     if src.count(record) != 1 or "RP 0 61 60 0" not in src:
         raise ValueError("unexpected dipole control")
-    deck = folder/"dipole.nec"
-    deck.write_text(src.replace(record,f"FR 0 {count} 0 0 290.0 0.125"),"ascii")
-    row = dict(frequencies=count, samples=count*61*60, input_sha256=sha256(deck.read_bytes()).hexdigest())
-    for mode in ("collect","stream"):
-        destination = folder/(mode+".out")
+    deck = folder / "dipole.nec"
+    deck.write_text(src.replace(record, f"FR 0 {count} 0 0 290.0 0.125"), "ascii")
+    row = dict(
+        frequencies=count,
+        samples=count * 61 * 60,
+        input_sha256=sha256(deck.read_bytes()).hexdigest(),
+    )
+    for mode in ("collect", "stream"):
+        destination = folder / (mode + ".out")
         result = subprocess.check_output(
-            [sys.executable,"-B","-c",_WORKER,mode,deck,destination],cwd=ROOT,
-            env=dict(os.environ,OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1",MKL_NUM_THREADS="1"),
+            [sys.executable, "-B", "-c", _WORKER, mode, deck, destination],
+            cwd=ROOT,
+            env=dict(
+                os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1"
+            ),
             timeout=300,
         )
-        row[mode+"_peak_kib"] = int(result)
+        row[mode + "_peak_kib"] = int(result)
         if mode == "collect":
-            row["untimed_sha256"]=untimed(destination)
-            row["listing_bytes"]=destination.stat().st_size
-        elif row["untimed_sha256"]!=untimed(destination):
+            row["untimed_sha256"] = untimed(destination)
+            row["listing_bytes"] = destination.stat().st_size
+        elif row["untimed_sha256"] != untimed(destination):
             raise ValueError("different output from the streaming and in-memory paths")
     return row
 
@@ -74,8 +83,8 @@ def main():
     records = []
     for n in COUNTS:
         with TemporaryDirectory() as folder:
-            records.append(measure(n,Path(folder)))
-    print(json.dumps(records,indent=2))
+            records.append(measure(n, Path(folder)))
+    print(json.dumps(records, indent=2))
 
 
 if __name__ == "__main__":

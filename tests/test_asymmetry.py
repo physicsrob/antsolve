@@ -124,7 +124,13 @@ class AsymmetryTests(unittest.TestCase):
         for row in map(json.loads, EVIDENCE.read_text("ascii").splitlines()):
             case, exe = row["case"], row["program"]
             if case not in (
-                "mixed", "drive", "sweep", "unconnected", "cancel_nt", "cancel_tl", "clear"
+                "mixed",
+                "drive",
+                "sweep",
+                "unconnected",
+                "cancel_nt",
+                "cancel_tl",
+                "clear",
             ):
                 continue
             selected += 1

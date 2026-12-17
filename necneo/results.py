@@ -120,5 +120,3 @@ class GreenResult:
     @property
     def geometry(self):
         return self.file.geometry
-
-

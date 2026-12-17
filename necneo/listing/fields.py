@@ -96,5 +96,3 @@ def near(obs):
         if len(row) != 105:
             raise ValueError("near-field row overflow")
         yield row
-
-

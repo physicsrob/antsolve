@@ -117,7 +117,10 @@ def records(program, results, layout, elapsed=0.0):
             yield from ngf.header(saved, layout, c.ints[0])
         if c.code == "GE":
             yield from geometry_records(
-                model, geometry, c.ints[0], layout,
+                model,
+                geometry,
+                c.ints[0],
+                layout,
                 saved_count=saved.model.n if saved else 0,
                 saved_patches=len(saved.model.patches) if saved else 0,
                 extension=ngf.extension(saved, current.added_unknowns, layout) if saved else (),

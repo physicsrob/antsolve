@@ -205,5 +205,3 @@ def receiving(data):
         if len(row) != 63:
             raise ValueError("receiving pattern row overflow")
         yield row
-
-

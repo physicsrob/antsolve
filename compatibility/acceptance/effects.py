@@ -48,6 +48,12 @@ def check(ref, got, *, reference_text, candidate_text, deck):
         readers.update(dict.fromkeys(_GREEN.values(), green_reports.compare))
     for name, content in ref.items():
         if name in readers:
-            readers[name](content, got[name], reference_text=reference_text, candidate_text=candidate_text, deck=deck)
+            readers[name](
+                content,
+                got[name],
+                reference_text=reference_text,
+                candidate_text=candidate_text,
+                deck=deck,
+            )
         elif content != got[name]:
             raise ValueError(f"{name} bytes differ")

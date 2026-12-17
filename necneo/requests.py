@@ -276,5 +276,3 @@ def _grid(c, grounded=False, *, dialect="free"):
             "entire pattern below horizon",
         )
     return grid
-
-

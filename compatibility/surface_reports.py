@@ -107,11 +107,16 @@ def formats_match(kind, line):
 
 def _saved_patch_limit(lines, i):
     """Only an earlier GF header in this job can explain SUBPH's overflow."""
-    for j in range(i-1, 0, -1):
+    for j in range(i - 1, 0, -1):
         if lines[j].strip() == "- - - - COMMENTS - - - -":
             break
-        if lines[j].strip() == "** NUMERICAL GREEN'S FUNCTION                                                     **":
-            match = re.fullmatch(r"     \*\* NO\. SEGMENTS =.{4}          NO\. PATCHES =(.{4}) +\*\*", lines[j+1])
+        if (
+            lines[j].strip()
+            == "** NUMERICAL GREEN'S FUNCTION                                                     **"
+        ):
+            match = re.fullmatch(
+                r"     \*\* NO\. SEGMENTS =.{4}          NO\. PATCHES =(.{4}) +\*\*", lines[j + 1]
+            )
             if match:
                 return reports._integer(match[1])
     return 0

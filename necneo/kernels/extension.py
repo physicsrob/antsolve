@@ -61,7 +61,8 @@ class Partition:
         )
         suppressed = tuple(
             model.n + 2 * (patch - 1) + component
-            for patch in model.suppressed_patches for component in (0, 1)
+            for patch in model.suppressed_patches
+            for component in (0, 1)
         )
         return cls(old, added, tuple(sorted(changed)), suppressed)
 
@@ -91,7 +92,7 @@ class Blocks:
             if indices.suppressed:
                 # SUBPH retains the old patch ID. Two multipliers remove its
                 # original test equations, with no replacement at that ID.
-                old_rows = torch.cat((old_rows, selectors[len(changed):].T), dim=1)
+                old_rows = torch.cat((old_rows, selectors[len(changed) :].T), dim=1)
                 d = torch.cat((d, d.new_zeros(len(add), len(indices.suppressed))), dim=1)
             c = torch.cat((c, selectors))
             d = torch.cat((d, d.new_zeros(len(cols), indices.size)))
@@ -147,7 +148,7 @@ class Extension:
         y = torch.linalg.lu_solve(self.lu, self.pivots, drive - self.c @ x)
         result = torch.empty_like(rhs)
         result[old] = x - self.response @ y
-        result[added + replaced] = y[:len(added) + len(replaced)]
+        result[added + replaced] = y[: len(added) + len(replaced)]
         if self.indices.suppressed:
             result[list(self.indices.suppressed)] = 0
         return result

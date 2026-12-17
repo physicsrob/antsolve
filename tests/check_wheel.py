@@ -76,7 +76,14 @@ raise SystemExit(main(['-']))
     stream = b"".join(deck[: deck.rindex(b"EN")] + b"NX\n" for deck in decks[:-1]) + decks[-1]
     with TemporaryDirectory() as directory:
         completed = subprocess.run(
-            [sys.executable, "-I", "-c", code, str(path.resolve()),str(root/"compatibility/models/free")],
+            [
+                sys.executable,
+                "-I",
+                "-c",
+                code,
+                str(path.resolve()),
+                str(root / "compatibility/models/free"),
+            ],
             input=stream,
             cwd=directory,
             capture_output=True,

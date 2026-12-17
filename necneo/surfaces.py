@@ -253,7 +253,7 @@ def _connect(patches, origins, wires, capacity, saved=None, gf=None):
         # CONECT checks newly added patches first. Old patch indices are
         # permanent. SUBPH moves a joined old face to z=10000 m and appends
         # its four children after every patch submitted by the user.
-        prior = {k for _, _, first in saved.patch_connections for k in range(first, first+4)}
+        prior = {k for _, _, first in saved.patch_connections for k in range(first, first + 4)}
         count = saved.n
         for k, patch in enumerate(saved.patches, 1):
             matches = [(i, side) for i, side in contacts(patch) if i > count]
@@ -262,7 +262,7 @@ def _connect(patches, origins, wires, capacity, saved=None, gf=None):
             if k in prior:
                 raise Unsupported(gf, "wire contact on a saved patch subdivision")
             subdivide(patch, gf, matches)
-            output[k-1] = replace(patch, center=(*patch.center[:2], 10000.0))
+            output[k - 1] = replace(patch, center=(*patch.center[:2], 10000.0))
             suppressed.append(k)
     return tuple(output), tuple(connections), tuple(suppressed)
 

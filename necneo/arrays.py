@@ -16,5 +16,3 @@ def snapshot(value):
     if array.dtype.hasobject:
         raise TypeError("object arrays cannot be exported as raw buffers")
     return np.frombuffer(array.tobytes(), dtype=array.dtype).reshape(array.shape)
-
-

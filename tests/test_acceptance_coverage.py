@@ -16,7 +16,9 @@ EX 0 1 6 0 1
 def drop_row(text, kind, n=0):
     layout = read_report(text).layout
     lines = text.splitlines(keepends=True)
-    del lines[[i for i, entry in enumerate(layout) if isinstance(entry, tuple) and entry[0] == kind][n]]
+    del lines[
+        [i for i, entry in enumerate(layout) if isinstance(entry, tuple) and entry[0] == kind][n]
+    ]
     return "".join(lines)
 
 
@@ -69,10 +71,10 @@ class Completeness(unittest.TestCase):
         self.incomplete("".join(lines), deck)
 
     def test_missing_second_feed_or_restarted_solution(self):
-        text,deck = self.listing(b"EX 0 1 3 0 .1\nXQ\n")
-        self.incomplete(drop_row(text,"feed",-1),deck)
+        text, deck = self.listing(b"EX 0 1 3 0 .1\nXQ\n")
+        self.incomplete(drop_row(text, "feed", -1), deck)
         for change in (b"FR 0 1 0 0 305", b"EX 0 1 3 0 .1", b"LD 4 1 5 5 30"):
             with self.subTest(change=change):
-                text,deck = self.listing(b"XQ\n"+change+b"\nXQ\n")
-                start = text.index("\n",text.rindex("   XQ ")) + 1
-                self.incomplete(text[:start]+text[text.index(" ***** DATA CARD",start):],deck)
+                text, deck = self.listing(b"XQ\n" + change + b"\nXQ\n")
+                start = text.index("\n", text.rindex("   XQ ")) + 1
+                self.incomplete(text[:start] + text[text.index(" ***** DATA CARD", start) :], deck)

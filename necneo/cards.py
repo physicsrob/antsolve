@@ -28,7 +28,9 @@ class Card:
 
 
 GEOMETRY = frozenset("GF GW GA GC GH GE GS SM SP SC GX GM GR".split())
-SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN GD EK KH EX NT TL CP PT PQ PL XQ NE NH RP WG NX EN".split())
+SUPPORTED = GEOMETRY | frozenset(
+    "CM CE FR LD GN GD EK KH EX NT TL CP PT PQ PL XQ NE NH RP WG NX EN".split()
+)
 CONTROL = SUPPORTED - GEOMETRY - {"CM", "CE"}
 DIALECTS = ("free", "fixed-bz")
 INT = re.compile(r"[+-]?[0-9]+\.?")

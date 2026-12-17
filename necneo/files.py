@@ -38,7 +38,8 @@ def write_outputs(program, actions, layout, *, output, artifact_dir, stdout, ela
             return stream
 
         report = (
-            stage(output) if output is not None
+            stage(output)
+            if output is not None
             else stack.enter_context(SpooledTemporaryFile(max_size=1 << 20))
         )
         stream = with_artifacts(program, actions, lambda name: stage(base / name))
@@ -50,6 +51,6 @@ def write_outputs(program, actions, layout, *, output, artifact_dir, stdout, ela
         # nothing is visible to the reader until all side files are ready.
         if output is None:
             report.seek(0)
-        _publish((file.name,path) for file,path in reversed(staged))
+        _publish((file.name, path) for file, path in reversed(staged))
         if output is None:
-            copyfileobj(report,stdout)
+            copyfileobj(report, stdout)

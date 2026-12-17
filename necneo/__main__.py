@@ -35,9 +35,13 @@ def main(argv=None):
         start = process_time()
         program = parse_program(data, dialect=args.dialect, green=green)
         write_outputs(
-            program, execute(program, ground_table=grid), layout, output=args.output,
-            artifact_dir=args.artifact_dir, stdout=sys.stdout.buffer if args.output is None else None,
-            elapsed=process_time()-start,
+            program,
+            execute(program, ground_table=grid),
+            layout,
+            output=args.output,
+            artifact_dir=args.artifact_dir,
+            stdout=sys.stdout.buffer if args.output is None else None,
+            elapsed=process_time() - start,
         )
     except Unsupported as exc:
         print(f"nec-neo: unsupported: {exc}", file=sys.stderr)

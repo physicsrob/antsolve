@@ -103,4 +103,4 @@ class CouplingSweep:
         self._matrix = matrix_key
         indices = [s[2] - 1 for s in targets]
         self._rows.append(solution.currents[indices] / solution.ports[0].voltage)
-        return compute(targets,self._rows) if len(self._rows)==len(targets) else ()
+        return compute(targets, self._rows) if len(self._rows) == len(targets) else ()

@@ -359,8 +359,7 @@ def read_report(text, *, extra_section=None, allow_incident=False, allow_discont
         tables.append(Table(job, serial, code, freq, kind, width, rows, labels))
     report = Report(tuple(controls), tuple(tables), tuple(near_replacements), tuple(layout))
     solved = any(
-        t.kind == "feed" or (allow_incident and t.kind in ("incident", "receiving"))
-        for t in tables
+        t.kind == "feed" or (allow_incident and t.kind in ("incident", "receiving")) for t in tables
     )
     if (
         code != "EN"

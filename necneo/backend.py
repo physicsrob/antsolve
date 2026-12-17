@@ -33,7 +33,10 @@ def _load_warning(model, geom, start=0):
         chosen = chosen[(first or 1) - 1 : last or len(chosen)]
         if not seen.isdisjoint(chosen):
             prior = Plan(replace(model, loads=model.loads[:index]))
-            value = host(prior.model_loads(geom,start=start,repeat=False))[chosen] / host(geom.length)[chosen]
+            value = (
+                host(prior.model_loads(geom, start=start, repeat=False))[chosen]
+                / host(geom.length)[chosen]
+            )
             if np.any(abs(value.real) + abs(value.imag) > 1e-20):
                 return True
         seen.update(chosen)
@@ -149,11 +152,19 @@ def execute(
                     # Drop the previous dense factors before allocating a new system.
                     system = None
                 system, fill, factor, output = prepare(
-                    event, active, system, program.dialect, grid, incoming, event.job in keep,
+                    event,
+                    active,
+                    system,
+                    program.dialect,
+                    grid,
+                    incoming,
+                    event.job in keep,
                 )
                 if event.writes_green:
                     saved = output
-                    yield GreenResult(event, output, fill, factor, _load_warning(active.m, system.geometry))
+                    yield GreenResult(
+                        event, output, fill, factor, _load_warning(active.m, system.geometry)
+                    )
                     continue
                 plan = active
                 solution, abc, patch_currents = _solve(event, plan, system, fill, factor)
@@ -169,8 +180,13 @@ def execute(
             )
             impedance, receiving = summaries.add(event, solution)
             yield Result(
-                execution=event, solution=solution, observations=observations, coupling=pairs,
-                impedance_sweep=impedance, receiving=receiving, added_unknowns=system.added_unknowns,
+                execution=event,
+                solution=solution,
+                observations=observations,
+                coupling=pairs,
+                impedance_sweep=impedance,
+                receiving=receiving,
+                added_unknowns=system.added_unknowns,
             )
         except ValueError as exc:
             raise Unsupported(event.trigger, str(exc)) from exc

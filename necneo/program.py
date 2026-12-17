@@ -76,7 +76,7 @@ class _Job:
         if self.phase == "comments":
             _require(c, key in ("CM", "CE"), "expected CM or CE", DeckError)
             self.comments[4:] = []
-            self.comments.append(c.raw[2:80 if self.dialect == "fixed-bz" else 78].rstrip())
+            self.comments.append(c.raw[2 : 80 if self.dialect == "fixed-bz" else 78].rstrip())
             if key == "CE":
                 self.phase = "geometry"
             return
@@ -240,9 +240,7 @@ class _Job:
         terminals = []
         for tag, index in (i[:2], i[2:]):
             eligible = _selection(self.tags, tag)
-            _require(
-                c, 1 <= index <= len(eligible), "network terminal outside geometry", DeckError
-            )
+            _require(c, 1 <= index <= len(eligible), "network terminal outside geometry", DeckError)
             terminals.append(eligible[index - 1])
         _require(c, terminals[0] != terminals[1], "identical terminals", DeckError)
         _require(c, key != "TL" or f[0] != 0, "zero line impedance", DeckError)
@@ -354,10 +352,20 @@ class _Job:
         self.available = GreenSource(model, c.line, tuple(self.comments))
         self.ordinal += 1
         event = Execution(
-            job=self.job, ordinal=self.ordinal, trigger=c, step=1, model=model, kh=self.kh,
+            job=self.job,
+            ordinal=self.ordinal,
+            trigger=c,
+            step=1,
+            model=model,
+            kh=self.kh,
             frequency_header=self.stage == _Stage.FREQUENCY,
-            matrix_setup=setup, new_solution=False, currents=(), charges=(), requests=(),
-            networks=(), green=self.available,
+            matrix_setup=setup,
+            new_solution=False,
+            currents=(),
+            charges=(),
+            requests=(),
+            networks=(),
+            green=self.available,
         )
         self.group = "WG"
         if setup:
@@ -442,9 +450,7 @@ class _Job:
         # A deferred RP sees the ground in effect at observation.
         observation = _grid(self.far, self.ground != -1, dialect=self.dialect)
         if observation.normalization or observation.directive:
-            _require(
-                self.far, not self.incidents, "directive or normalized scattering table"
-            )
+            _require(self.far, not self.incidents, "directive or normalized scattering table")
         if observation.mode >= 2:
             _require(self.far, self.ground != -1, "RP 2-6 requires ground")
             if observation.mode >= 4:
@@ -567,7 +573,9 @@ class _Job:
         self.freqs = self.freqs[-1:]
 
 
-def parse_program(data: bytes | str, *, dialect: str = "free", green: SavedGreen | None = None) -> Program:
+def parse_program(
+    data: bytes | str, *, dialect: str = "free", green: SavedGreen | None = None
+) -> Program:
     """Return a complete sequence or raise with source location before solving."""
     if dialect not in DIALECTS:
         raise ValueError("Choose 'free' or 'fixed-bz' explicitly")

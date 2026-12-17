@@ -20,7 +20,7 @@ OpenFile = Callable[[str], BinaryIO]
 
 def _write(stream, records):
     for row in records:
-        stream.write((row+"\n").encode("ascii"))
+        stream.write((row + "\n").encode("ascii"))
 
 
 def _plot_stream(program, actions, create):
@@ -48,7 +48,7 @@ def _plot_stream(program, actions, create):
         if card.line == line:
             for action in group:
                 if flags[0] and isinstance(action, Result):
-                    _write(stream, plots.records(action,flags))
+                    _write(stream, plots.records(action, flags))
                 yield action
             line, group = next(groups, (None, ()))
     if line is not None:
@@ -59,25 +59,27 @@ def with_artifacts(
     program: Program, actions: Iterable[Action], create: OpenFile
 ) -> Iterator[Action]:
     """Forward each action once. Only the last WG supplies the final file."""
-    if program.dialect=="free" and any(
-        c.code=="PL" or (c.code=="GE" and c.ints[1]) for c in program.cards
+    if program.dialect == "free" and any(
+        c.code == "PL" or (c.code == "GE" and c.ints[1]) for c in program.cards
     ):
-        actions = _plot_stream(program,actions,create)
+        actions = _plot_stream(program, actions, create)
     saved = None
     for action in actions:
-        if isinstance(action,GreenResult):
+        if isinstance(action, GreenResult):
             saved = action.file
         yield action
     if saved is not None:
         create(filename(program.dialect)).write(saved.to_bytes())
 
 
-def collect(program: Program, actions: Iterable[Action]) -> dict[str,bytes]:
+def collect(program: Program, actions: Iterable[Action]) -> dict[str, bytes]:
     """In-memory destinations for the Python API."""
     files = {}
+
     def create(name):
         files[name] = BytesIO()
         return files[name]
-    for _ in with_artifacts(program,actions,create):
+
+    for _ in with_artifacts(program, actions, create):
         pass
-    return {name:stream.getvalue() for name,stream in files.items()}
+    return {name: stream.getvalue() for name, stream in files.items()}

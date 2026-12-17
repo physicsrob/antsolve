@@ -30,9 +30,7 @@ def _near(plan, system, abc, currents, points, kind, dialect):
         return values
 
     def patches(samples, magnetic=False):
-        return host(
-            mixed.near_field(plan, g, system.surface, currents, samples, magnetic=magnetic)
-        )
+        return host(mixed.near_field(plan, g, system.surface, currents, samples, magnetic=magnetic))
 
     extra = dx_curl(patches, points, g.wavelength) if curl else patches(points, magnetic)
     return values + extra
@@ -75,8 +73,10 @@ def observe(plan, system, abc, patch_currents, solution, grid, dialect, incident
         )
         data = replace(
             data,
-            **{field.name: snapshot(value)
-               for field in dataclass_fields(data)
-               if isinstance(value := getattr(data, field.name), np.ndarray)},
+            **{
+                field.name: snapshot(value)
+                for field in dataclass_fields(data)
+                if isinstance(value := getattr(data, field.name), np.ndarray)
+            },
         )
     return Observation(grid, snapshot(points), snapshot(values), data)

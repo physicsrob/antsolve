@@ -28,7 +28,7 @@ class System:
     def host_geometry(self) -> Geometry:
         """Every excitation on this structure shares one read-only snapshot."""
         g = self.geometry
-        return Geometry(*map(snapshot,(g.center, g.direction, g.length, g.radius, g.wavelength)))
+        return Geometry(*map(snapshot, (g.center, g.direction, g.length, g.radius, g.wavelength)))
 
 
 def wire_plan(event, dialect, table, saved, active) -> Plan:
@@ -48,9 +48,7 @@ def wire_plan(event, dialect, table, saved, active) -> Plan:
 
 def _complete(plan, geometry, basis, surface, loads):
     matrix = (
-        plan.assemble(geometry, basis, loads=loads)
-        if plan.n
-        else plan.voltage.new_empty((0, 0))
+        plan.assemble(geometry, basis, loads=loads) if plan.n else plan.voltage.new_empty((0, 0))
     )
     if surface is not None:
         matrix = mixed.assemble(plan, geometry, basis, matrix, surface)
@@ -124,7 +122,9 @@ def prepare(event, plan: Plan, previous, dialect, table, saved: SavedGreen | Non
                 blocks = Blocks.from_matrix(partition, whole)
             filled = process_time()
             factors = blocks.factor(saved)
-    system = System(key, geometry, basis, surface, loads, factors, matrix if retain else None, added)
+    system = System(
+        key, geometry, basis, surface, loads, factors, matrix if retain else None, added
+    )
     return system, filled - before, process_time() - filled, output
 
 
@@ -174,5 +174,3 @@ def program_grids(program, supplied):
         except (ArithmeticError, ValueError) as exc:
             raise Unsupported(first.trigger, f"GN 2 table generation failed: {exc}") from exc
     return {job: initial if grid is None else grid for job, grid in grids.items()}
-
-
