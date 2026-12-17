@@ -8,6 +8,22 @@ def grounded(model):
     return model.ground == 1 if ge is None else ge == 1
 
 
+def check_segment_axis(name, value, n):
+    """Leading batch axes may broadcast. The physical segment axis may not."""
+    if getattr(value, "shape", ())[-1:] != (n,):
+        raise ValueError(f"{name} must have one value per segment, trailing shape ({n},)")
+
+
+def check_currents(abc, n):
+    try:
+        a, b, c = abc
+    except (TypeError, ValueError) as exc:
+        raise ValueError("expected three segment current coefficient arrays") from exc
+    for value in (a, b, c):
+        check_segment_axis("current coefficient", value, n)
+    return a, b, c
+
+
 def check_shapes(starts, ends, radii, wave, count):
     if starts.shape[-2:] != (count, 3) or ends.shape[-2:] != (count, 3):
         raise ValueError(f"wire starts and ends must have trailing shape ({count}, 3)")

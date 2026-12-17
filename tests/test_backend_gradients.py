@@ -7,6 +7,7 @@ import torch
 from compatibility.gradient_check import INITIAL, TUNED, check_gradients, from_deck
 from necneo import Unsupported, execute, parse_program, wire_plan
 from necneo.kernels import somnec
+from necneo.kernels.near import charge
 from tests.test_ground_lifetime import WIRE as SOIL
 
 WIRE = "CE Centre-fed dipole\nGW 1 11 0 0 -.24 0 0 .24 .001\nGE\n"
@@ -53,6 +54,22 @@ class ParsedWirePlan(unittest.TestCase):
                 plan.solve(batch, **{key: plan.voltage.repeat(3, 1)})
         with self.assertRaisesRegex(ValueError, "batch"):
             plan.solve(voltage=plan.voltage.repeat(2, 1), loads=plan.voltage.repeat(3, 1))
+
+    def test_current_projection_needs_full_segment_vectors(self):
+        plan = wire_plan(parse_program(WIRE + DRIVE + "XQ\nEN\n"))
+        g = plan.geometry()
+        _, _, weights, abc = plan.solve(g)
+        with self.assertRaisesRegex(ValueError, "one value per segment"):
+            plan.currents(g, plan.basis(g), weights[plan.feeds])
+        for bad in (
+            tuple(v[plan.feeds] for v in abc),
+            (abc[0], abc[1][:1], abc[2]),
+            abc[:2],
+        ):
+            with self.assertRaisesRegex(ValueError, "segment"):
+                plan.field(g, bad, 1.0, 0.0)
+            with self.assertRaisesRegex(ValueError, "segment"):
+                charge(g, bad, plan.m.f * 1e6)
 
     def test_batched_drive_and_load_overrides_keep_gradients_and_segment_order(self):
         plan = wire_plan(parse_program(WIRE + DRIVE + "XQ\nEN\n"))

@@ -3,6 +3,7 @@
 import numpy as np
 import torch
 
+from .domain import check_currents
 from .electric import electric
 from .profile import NEC2
 from .quadrature import integrate
@@ -11,12 +12,13 @@ from .wire import Geometry, dot
 
 def charge(g, abc, frequency_hz):
     """Center line charge density in C/m from the sine coefficient in A."""
+    _, sine, _ = check_currents(abc, g.length.shape[-1])
     if torch.is_tensor(g.wavelength):
         frequency = torch.as_tensor(frequency_hz, device=g.wavelength.device, dtype=torch.float64)
     else:
         frequency = np.asarray(frequency_hz, dtype=np.float64)
     # Frequency indexes solutions. The last axis indexes segments.
-    return 1j * abc[1] / (frequency * g.wavelength)[..., None]
+    return 1j * sine / (frequency * g.wavelength)[..., None]
 
 
 def _magnetic(z, rho, h, profile):

@@ -490,8 +490,7 @@ class Plan:
             values = self.alg.arr(value, "complex128")
         except (TypeError, OverflowError, ValueError) as exc:
             raise ValueError(f"expected complex {name} per segment") from exc
-        if values.shape[-1:] != (self.n,):
-            raise ValueError(f"{name} must have one value per segment, trailing shape ({self.n},)")
+        domain.check_segment_axis(name, values, self.n)
         if values.numel() == 0 or not torch.isfinite(values).all():
             raise ValueError(f"{name} must contain finite values in every batch")
         try:
@@ -522,6 +521,7 @@ class Plan:
 
     def currents(self, g, basis, coeff):
         """Project expansion weights back to three local functions in amperes."""
+        domain.check_segment_axis("expansion coefficient", coeff, self.n)
         result = []
         for k in (1, 2, 3):
             term = coeff * basis[0][k]
@@ -535,9 +535,11 @@ class Plan:
     def field(self, g, abc, theta, phi, *, mode=0, cliff=None):
         """Complex rE components in V, with paired theta/phi angles in radians.
 
-        The last axis indexes observations. A scalar pair keeps an axis of
+        Pass all three current arrays with one value per segment. The
+        output's last axis indexes observations. A scalar pair keeps an axis of
         length one. Leading dimensions broadcast with the solution batch.
         """
+        abc = domain.check_currents(abc, self.n)
         if mode not in (0, 2, 3, 4, 5, 6):
             raise ValueError("unsupported far-field mode")
         if mode == 4 and self.ground == -1:
