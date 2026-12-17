@@ -33,6 +33,11 @@ STRAIGHT = (
 FINITE = b"GN  0    0    0    0       13.      .005\n"
 RESTART = b"CE Synthetic Green test\nGF\n"
 DRIVE = b"EX  0    1    1    0        1.\nXQ\nEN\n"
+CENTER = b"EX  0    1    5    0        1.\n"
+NEAR = CENTER + (
+    b"NE  0    2    1    1      .004      .002       .04        .1        0.        0.\nEN\n"
+)
+SHORT_KH = b"KH  0    0    0    0        .2\n"
 
 
 def splice(first, second):
@@ -121,24 +126,20 @@ class Jobs(unittest.TestCase):
 
     def test_gf_near_e_uses_the_last_native_matrix_fill_in_this_program_only(self):
         writer = STRAIGHT + b"WG\nEN\n"
-        drive = b"EX  0    1    5    0        1.\n"
-        near = drive + (
-            b"NE  0    2    1    1      .004      .002       .04        .1        0.        0.\nEN\n"
-        )
         # Printed |Ez| in V/m from an unextended NEC2DX continuation.
         prior = (
             (b"", 2.8855),
             (b"EK\n", 2.8820),
-            (b"KH  0    0    0    0        .2\n", 2.8644),
+            (SHORT_KH, 2.8644),
         )
         for dialect in ("free", "fixed-bz"):
             saved = simulate(writer, dialect=dialect).saves[0].file
-            reader = RESTART + b"GE\n" + near
+            reader = RESTART + b"GE\n" + NEAR
             for controls, dx in prior:
-                first = STRAIGHT + controls + drive + b"XQ\nEN\n"
+                first = STRAIGHT + controls + CENTER + b"XQ\nEN\n"
                 for extra in (b"", PARASITIC):
                     with self.subTest(dialect=dialect, prior=controls, extra=extra):
-                        deck = splice(first, RESTART + extra + b"GE\n" + near)
+                        deck = splice(first, RESTART + extra + b"GE\n" + NEAR)
                         run = simulate(deck, dialect=dialect, green=saved)
                         expected = dx if dialect == "free" else 2.8855
                         ez = run.results[-1].observations[0].values[0, 2]

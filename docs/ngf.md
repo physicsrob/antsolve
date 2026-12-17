@@ -117,7 +117,13 @@ export NECNEO_STUDY=.build/recovered-run
 python -m unittest tests.test_ngf_codec tests.test_green_reports tests.test_green_jobs tests.test_extension
 python -m tests.test_ngf_interop --build .build --runs "$NECNEO_STUDY" --output .build/wg-pairs
 python -m tests.test_green_reference --study "$NECNEO_STUDY" --interop .build/wg-pairs
+python -m tests.test_green_restart_reference --build .build --runs "$NECNEO_STUDY"
 ```
+
+The [restart replay](../tests/test_green_restart_reference.py) checks six
+synthetic continuations per profile against each host's own saved files.
+Two compare a fresh process with a prior `KH` setting. Four check both
+choices of ground contact over perfect and finite ground.
 
 The [native replay](../tests/test_ngf_interop.py) uses a closed set of
 fingerprinted deck pairs, grids and executables in isolated directories.
