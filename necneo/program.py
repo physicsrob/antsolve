@@ -16,6 +16,7 @@ from .kernels.incident import PlaneWave
 from .kernels.profile import NEC2
 from .surfaces import build_surfaces
 from .transforms import transform_wires
+from .topology import connect_wires
 from .model import Model, Wire
 from .networks import Network
 
@@ -387,50 +388,6 @@ def _grid(c, grounded=False):
     return grid
 
 
-def _check_joins(card, wires, grounded):
-    """Refuse connectivity that the exact outer-endpoint kernel cannot express.
-
-    NEC2DX CONECT considers *segment* endpoints, testing the L1 distance
-    against the length of the querying segment times 0.001. Check both
-    directions. Even an asymmetric possible join makes the graph uncertain.
-    Never snap coordinates or invent a wire subdivision in this guard.
-    """
-    if len(wires) < 2:
-        return
-    nodes = []
-    for number, wire in enumerate(wires, 1):
-        tolerance = 1e-3 * math.dist(wire.a, wire.b) / wire.n
-        _require(card, math.isfinite(tolerance) and tolerance > 0, "degenerate wire after scaling")
-        nodes.append((wire.a, tolerance, number, 0, True))
-        nodes.append((wire.b, tolerance, number, wire.n, True))
-        for index in range(1, wire.n):
-            point = tuple(
-                a + (b - a) * (index / wire.n) for a, b in zip(wire.a, wire.b, strict=True)
-            )
-            nodes.append((point, tolerance, number, index, False))
-
-    # Only compare pairs inside a slab of the longest coordinate axis.
-    def extent(axis):
-        values = [node[0][axis] for node in nodes]
-        return max(values) - min(values)
-
-    axis = max(range(3), key=extent)
-    nodes.sort(key=lambda node: node[0][axis])
-    bound = max(node[1] for node in nodes)
-    for i, (p, t, w, ep, outer) in enumerate(nodes):
-        for j in range(i + 1, len(nodes)):
-            q, u, v, eq, other = nodes[j]
-            if q[axis] - p[axis] > bound:
-                break
-            if w == v or sum(abs(a - b) for a, b in zip(p, q, strict=True)) > max(t, u):
-                continue
-            if p == q and outer and other and not (grounded and p[2] == 0):
-                continue
-            raise Unsupported(
-                card, f"unverified segment connection at wire {w} node {ep} and wire {v} node {eq}"
-            )
-
-
 class _Stage(IntEnum):
     """NEC2DX MAIN's IGO restart points for the voltage-driven subset."""
 
@@ -538,7 +495,7 @@ class _Job:
                     for w in self.wires[self.saved_wires :]
                 ]
                 return
-            _require(c, i[0] in (0, 1) and i[1] in (0, 1, 2) and not any(f), "unsupported GE")
+            _require(c, i[0] in (-1, 0, 1) and i[1] in (0, 1, 2) and not any(f), "unsupported GE")
             self.ge = i[0]
             _require(
                 c,
@@ -546,7 +503,11 @@ class _Job:
                 "segment count exceeds implementation limits",
             )
             _require(c, self.geometry, "empty geometry", DeckError)
-            _check_joins(c, self.wires, self.ge)
+            self.wires = connect_wires(c, self.wires, self.ge)
+            if self.ge and self.wire_symmetry == 2:
+                self.cell_segments *= 2
+                if self.cell_segments == sum(w.n for w in self.wires):
+                    self.wire_symmetry = self.cell_segments = 0
             if self.saved_wires or (self.ge and abs(self.wire_symmetry) > 2):
                 self.wire_symmetry = self.cell_segments = 0
             self.surface = build_surfaces(
@@ -729,27 +690,13 @@ class _Job:
 
     def _check_ground(self, c):
         # GE concerns connections. GN independently requests a ground model.
-        # Isolated endpoints clear of the plane do not need a GE 1 join.
-        if self.ge or self.ground != -1:
-            for w in self.wires:
-                tolerance = 0.001 * math.dist(w.a, w.b) / w.n
-                for z in (w.a[2], w.b[2]):
-                    _require(c, z >= 0, "wire below ground", DeckError)
-                    _require(
-                        c,
-                        z > tolerance or (z == 0 and self.ground == self.ge == 1),
-                        "unverified ground contact",
-                    )
-                _require(c, max(w.a[2], w.b[2]) > tolerance, "wire in ground plane", DeckError)
-                if self.ge == 1 and w.n > 1:
-                    # CONECT tests both ends of every segment. On a straight
-                    # uniform wire the lowest interior node is next to the low end.
-                    low, high = sorted((w.a[2], w.b[2]))
-                    _require(
-                        c,
-                        low + (high - low) / w.n > tolerance,
-                        "interior segment endpoint within ground tolerance",
-                    )
+        if self.ground == -1 and self.ge != 1:
+            return
+        for w in self.wires:
+            z = min(w.a[2], w.b[2])
+            _require(c, z >= 0, "wire below ground", DeckError)
+            _require(c, z > 0 or self.ground == 1, "unverified ground contact")
+            _require(c, max(w.a[2], w.b[2]) > 0, "wire in ground plane", DeckError)
 
     def _model(self, freq, sources):
         if self.ground in (0, 2) and self.soil[1] < 0:
@@ -759,7 +706,7 @@ class _Job:
         return Model(
             tuple(self.wires), sources, freq, self.ground, self.active_loads, self.ek, self.soil,
             self.surface.patches, self.surface.connections,
-            self.wire_symmetry or self.surface.symmetry, self.surface.cell_patches, self.cell_segments,
+            self.wire_symmetry or self.surface.symmetry, self.surface.cell_patches, self.cell_segments, ge=self.ge,
         )
 
     def _save(self, c):

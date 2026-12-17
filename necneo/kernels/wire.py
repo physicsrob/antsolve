@@ -34,12 +34,17 @@ class Algebra:
 def links(model):
     """Return for each basis its attached segments, sides and end orientations."""
     points = {}
+    ge = getattr(model, "ge", None)
+    grounded = model.ground == 1 if ge is None else ge == 1
     index = 0
     for w in model.wires:
         for j in range(w.n):
             for side in (-1, 1):
                 m = j + (side == 1)
                 key = w.a if m == 0 else w.b if m == w.n else (index - j, m)
+                if grounded and len(key) == 3 and key[2] == 0:
+                    # GE 1 supersedes connections between wires on the plane.
+                    key = (index, side, 0)
                 points.setdefault(key, []).append((index, side))
             index += 1
     columns = [[] for _ in range(index)]
@@ -48,7 +53,7 @@ def links(model):
             for j, u in node:
                 if i != j:
                     columns[i].append((j, s, u))
-            if len(node) == 1 and model.ground == 1 and len(key) == 3 and key[2] == 0:
+            if len(node) == 1 and grounded and len(key) == 3 and key[2] == 0:
                 # Reflected extension. Mirror current is evaluated at this end.
                 columns[i].append((i, s, -s))
     for segment, side, _ in getattr(model, "patch_connections", ()):
@@ -96,8 +101,6 @@ class Plan:
             self.sommerfeld = Sommerfeld(model, profile, device, ground_table)
         elif ground_table is not None:
             raise ValueError("a ground table requires GN 2")
-        if model.ek and len({w.radius for w in model.wires}) != 1:
-            raise ValueError("extended kernel requires equal wire radii")
         self.m = model
         self.profile = profile
         self.kh = kh
@@ -136,6 +139,7 @@ class Plan:
             direction = self.ends - self.starts
             direction = direction / torch.sqrt(dot(direction, direction))[:, None]
             u = direction[self.wid]
+            r = self.radius[self.wid]
             for sign in (-1, 1):
                 # CMWW and NEFLD use ordinary terms at bends and multiple
                 # junctions. A grounded segment points back to itself. Its
@@ -146,7 +150,9 @@ class Plan:
                     attached = edge == sign
                     count = count + attached
                     tilted_image = (j == self.idx) & (u[:, 0] ** 2 + u[:, 1] ** 2 > 1e-8)
-                    ordinary |= attached & ((abs(dot(u, u[j])) < 0.999999) | tilted_image)
+                    ordinary |= attached & (
+                        (abs(dot(u, u[j])) < 0.999999) | tilted_image | (abs(r[j] / r - 1) > 1e-6)
+                    )
                 self.ek_ends[sign] = (~ordinary) & (count < 2)
 
     def _selection(self, tag):
