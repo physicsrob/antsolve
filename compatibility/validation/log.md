@@ -44,6 +44,41 @@ For manual citations below, the first page range is printed and the second is th
 
 For an independent angular integration use both polarizations of the unrounded NEC-Neo fields. Divide ∫(|rEθ|² + |rEφ|²) dΩ / (2η₀) by ½ Re(V I*) at the source. This is the full-sphere mean of **linear power gain**, the [average gain test](https://antenna2.github.io/cebik/content/amod/amod20.html). The `pct_12` and `pct_24` columns use 12 and 24 Gauss–Legendre points in cos θ and twice as many equally spaced azimuths without a duplicate endpoint. They agree to the displayed precision. The Fortran averages differ from the field integral by less than 0.006 percentage points.
 
+### Local power balance at the feeder bends
+
+**An apparently good global balance can hide opposing local errors.** On the 20 m doublet with 10 cm feeder spacing, halving the segments at both ends of the line and at the arm junctions twice gives 99.94% globally. The region where the feeder joins the arms appears to supply an extra 3.31 µW. The source region passes on 4.09 µW less than the accepted power. The other regions contribute about +0.71 µW. Another halving changes the impedance by 31 Ω and the global ratio drops to 95.99%.
+
+For a single excitation and frequency, request `NE` then `NH` on identical Cartesian grids. Use the unrounded [complex field samples](../../docs/backend.md#field-requests) from the same solution. The two requests can occur in separate results.
+
+```python
+import numpy as np
+
+e, h = [o for result in run.results for o in result.observations]
+assert (e.grid.kind, h.grid.kind) == ("NE", "NH")
+np.testing.assert_array_equal(e.points, h.points)
+watts_per_m2 = 0.5 * np.cross(e.values, h.values.conj()).real
+```
+
+The time-averaged Poynting vector can be large along a healthy feeder. Integrate its **outward normal component over every face**, including both ends. In free space a region containing only passive, perfectly conducting wire should give zero net real power. In the box containing the drive, subtract accepted power. Account for any dissipated power in a lossy model. See [King, Fikioris and Mack, §1.3, equations 1.13–1.20](https://assets.cambridge.org/97805214/31071/excerpt/9780521431071_excerpt.pdf#page=5).
+
+**Experiment.** Start from 1 m segments on the arms and line. Each step bisects the two arm segments next to the junctions and both end segments of each feeder conductor. Keep the 10 cm bridge, drive and geometry fixed. The junction and source each sit inside a 1 m cube. Three more adjoining boxes enclose the remaining feeder and the two arms. The [measurements](evidence/local-power.csv) give the following outward discrepancies in µW.
+
+| Segments | Length next to bend | Far / input | Junction | Source | Feeder | Arms combined |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 49 | 100 cm | 122.82% | +30.85 | −0.31 | −0.23 | −5.65 |
+| 55 | 50 cm | 109.51% | +12.34 | −1.55 | −0.01 | +0.43 |
+| 61 | 25 cm | 99.94% | +3.31 | −4.09 | +0.02 | +0.69 |
+| 67 | 12.5 cm | 95.99% | +0.99 | −6.59 | +0.02 | +0.66 |
+| 73 | 6.25 cm | 95.04% | +0.87 | −7.56 | +0.02 | +0.65 |
+
+**Checks.** Run the [research script](local_power.py) with `OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 .venv/bin/python -m compatibility.validation.local_power`. The faces crossing wires exclude the 1 mm radius PEC interiors. The integration uses polar angle and log radius there to resolve the fields close to the wires. Doubling the quadrature order from 8 to 16 changed each listed regional result by less than 0.002 µW. At order 16 the sum of outward fluxes agreed with the independently integrated far field within 0.00014 µW. Opposite faces shared between boxes cancel in this sum, so also check individual regions under quadrature refinement. Varying the junction cube side from 0.5 to 1.5 m preserved the surplus on the 49-, 61- and 73-segment meshes. Its magnitude depends on the boundary.
+
+**Pointwise test on a perfect electric conductor (PEC).** Away from an impressed field, both components of the total electric field tangent to the metal must vanish. This follows from [the PEC boundary condition, equation 1.14](https://assets.cambridge.org/97805214/31071/excerpt/9780521431071_excerpt.pdf#page=6). It also implies zero normal real power flux there. The converse need not hold.
+
+Append `--surface` to the command above for [two fixed probes](evidence/pec-surface.csv). On the arm the point is (0.2, 0.05, 15.001) m with outward normal +z. On the feeder it is (0.001, 0.05, 8.25) m with outward normal +x. Approach each surface from 1 µm and 10 nm outside and evaluate at the nominal 1 mm radius. Only the surface limit is required to satisfy the boundary condition. The 61-segment feeder sample has a normal real flux of −3.1 × 10⁻⁹ W/m². The field along the wire is 1.74 µV/m, yet the field tangent around its circumference is 0.930 V/m. Both components have the same physical target of zero.
+
+**Implication for refinement.** Keep the physical residuals and the numerical integration checks separate. The [thin-wire model](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf#page=11) represents axial current and cannot resolve its variation around the circumference. These probes test the returned fields against the ideal physical cylinder. They do not establish the cause of a discrepancy or guarantee that shorter segments can remove it. Track the signed balance of each region as well as the sum. Report a persistent discrepancy when refinement stops helping. Keep the source geometry fixed and preserve the original mesh in compatibility runs.
+
 ### Segment length, feed width and resonance
 
 **Documented restriction and local signal.** The [NEC-2 guide](https://www.nec2.org/part_3/secii.html) discusses segment length/radius and EK at bends. §§2.1–2.3, pp. 5–26 / 7–28, distinguish three effects.
