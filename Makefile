@@ -115,3 +115,28 @@ report:
 pack:
 	$(PY) -m experiments.decks
 all: reference compare study physics text-io formats reuse performance compile sweep torch-study report pack test test-probe test-formats
+
+# Installable backend. The installed wheel needs only PyTorch and NumPy.
+# Tests also read the checkout's public inputs and historical expectations.
+.PHONY: test-backend measure-backend wheel
+BACKEND_STUDY ?= .build/recovered-run
+BACKEND_REPORTS ?= .build/backend-reports
+BACKEND_VARIANTS ?= .build/variants
+test-backend:
+	$(PY) -m unittest tests.test_backend tests.test_backend_sequences \
+		tests.test_backend_gradients tests.test_kernels tests.test_network_adapter \
+		tests.test_network_reports tests.test_acceptance tests.test_acceptance_scorecard
+measure-backend:
+	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay
+	NECNEO_TRACE_1981="$(BACKEND_STUDY)/trace-1981" $(PY) -m unittest tests.test_kernels_trace
+	$(PY) -m compatibility.acceptance --study "$(BACKEND_STUDY)" \
+		--suite smoke --check-baseline --output "$(BACKEND_REPORTS)/smoke"
+	$(PY) -m compatibility.acceptance --study "$(BACKEND_STUDY)" \
+		--suite inventory --check-baseline --output "$(BACKEND_REPORTS)/inventory"
+.PHONY: measure-variants
+measure-variants:
+	$(PY) -m compatibility.acceptance --study "$(BACKEND_VARIANTS)" \
+		--suite variants --require-all --check-baseline --output "$(BACKEND_REPORTS)/variants"
+wheel:
+	uv --cache-dir "$(CURDIR)/.build/uv-cache" build -p "$(PY)" --offline --no-build-isolation --wheel
+	$(PY) -m tests.check_wheel dist/nec_neo-*.whl

@@ -44,9 +44,9 @@ class Result:
             different_fields=s.different_fields,
             changed_gain_floors=s.changed_gain_floors,
             note=s.note,
-            input_sha256=f.input_sha256,
             reference_untimed_sha256=f.listing_sha256,
             candidate_untimed_sha256=self.candidate_sha256,
+            input_sha256=f.input_sha256,
         )
 
 
@@ -142,3 +142,26 @@ def write(output: Path, results):
             writer.writeheader()
             writer.writerows(rows)
     return counts
+
+
+def regressions(baseline: Path, results):
+    """Keep every previously passing profile/model green, independent of exact bits."""
+    with baseline.open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    by_key = {(r["profile"], r["model"]): r for r in rows}
+    if len(rows) != len(by_key):
+        raise ValueError("duplicate model in baseline")
+    problems = []
+    for result in results:
+        case = result.case
+        key = case.profile, case.model
+        row = by_key.get(key)
+        if (
+            not row
+            or row["input_sha256"] != case.input_sha256
+            or row["reference_untimed_sha256"] != case.listing_sha256
+        ):
+            raise ValueError(f"missing or different baseline reference for {key}")
+        if row["status"] == "pass" and not result.score.passed:
+            problems.append(f"{case.profile} {case.model} now {result.status}: {result.score.note}")
+    return problems

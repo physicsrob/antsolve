@@ -2,6 +2,8 @@
 
 Compare the backend with historical Fortran on exactly the same input bytes. A model passes only if **behavior, numerical results and printed layout** all pass on the same listing. The [provisional criteria](criteria.md) were set before the first package replay. These examples are for development. They cannot establish the [99% release target](../../ROADMAP.md#how-to-measure-99).
 
+See the [measured results](../../docs/phase1.md) and the checked-in [inventory](evidence/inventory/summary.tsv), [smoke](evidence/smoke/summary.tsv) and [variant](evidence/variants/summary.tsv) baselines.
+
 ## Run
 
 Use the project environment and a completed [historical replay](../reproduce.md). From a worktree under `.worktrees/`, the local commands are
@@ -25,8 +27,25 @@ The command calls `necneo.simulate` once per selected profile and model with a v
 | `inventory` (default) | 150 | 111 diagnostics and all 39 public examples. Keep the 19 control programs and multiple variants of the same design visible. |
 | `public` | 39 | The [published and off-the-shelf regressions](../models/README.md), grouped by antenna family or job type. Includes difficult external-file, surface and scattering cases. |
 | `smoke` | 12 | The [exact shareable kit](../smoke/README.md), including three sweeps whose deck bytes differ from the similarly named inventory programs. |
+| `variants` | 192 | [Seeded variations](../../docs/numerics.md#additional-wire-variants) of 12 familiar wire families. Pass their separate directory to `--study`. |
 
 Do not add the suite totals. Smoke and inventory overlap, and public is a subset of inventory. Diagnostics use their original study groups. The public families in [inventory.py](inventory.py) are reporting categories, with multi-job files counted once. The inventory overrepresents some families and boundary cases.
+
+## Replaying the additional wire variants
+
+The `variants` suite reads ordinary reports saved alongside the [fixed](evidence/nec.tsv) and [free](evidence/nec2dx.tsv) diagnostic measurements. The original workspace already has these input and report pairs in `.build/variants`. To regenerate them elsewhere, start from the root of a checkout with the [four verified builds](../../docs/numerics.md#additional-wire-variants). Choose a fresh `--save` directory. The default `--build` expects `.build/printed` and `.build/reference`. The commands below assume the diagnostic builds are under the replay directory.
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+for program in nec nec2dx
+do
+  .venv/bin/python -m tests.test_kernels_variants --program "$program" \
+    --runs .build/recovered-run --save .build/variants > ".build/$program.tsv"
+done
+make measure-variants
+```
+
+The generated decks and ordinary listings must match the checked-in hashes before any comparison. These saved copies contain two files per case. The generation step checks the original exit status and stderr. The two input encodings use different rounding and require separate native controls.
 
 ## Read the scorecard
 
@@ -36,7 +55,7 @@ The output directory receives three TSV files, replacing any previous files with
 * `summary.tsv` gives model counts by profile, cohort and family. The `joint` rows count each ID once and require both profiles to pass. A joint ID may have different failures across profiles, so failure columns can overlap. The `passed` count always uses all three layers together. The denominator is `models`, including every guard, unsupported case, missing reference, failure and unverified listing.
 * `observables.tsv` records each observable's worst error relative to its allowed limit, the absolute error and limit in the observable's units, the location and the number of violations. The reported row uses one-based numbering within the section. A layout failure can still yield useful numbers. Misaligned sections, ports or observation grids prevent numerical scoring.
 
-A normal run exits nonzero on missing or stale evidence and unexpected errors. Other failures remain visible in the scorecard and totals. Use `--require-all` to exit nonzero for **any** non-passing case. Regression tests run independently of the recovered replay with `python -m unittest tests.test_acceptance tests.test_acceptance_scorecard`.
+A normal run exits nonzero on missing or stale evidence and unexpected errors. Other failures remain visible in the scorecard and totals. Use `--check-baseline` to fail if any previously passing profile and model now fails, even if another improvement leaves the total unchanged. It verifies the input and reference hashes, and allows different candidate hashes within the specified limits. The public subset uses the inventory baseline. Use `--require-all` to exit nonzero for **any** non-passing case. Regression tests run independently of the recovered replay with `python -m unittest tests.test_acceptance tests.test_acceptance_scorecard`.
 
 For a single pair, use `from compatibility.acceptance import compare` and `score = compare(reference_text, candidate_text)`. Inspect `score.passed`, `score.note` and `score.worst`. The default [network-aware reader](../network_reports.py) extends the independent [wire reader](../reports.py). An optional `reader=` callback must decode both listings to the same report type. For an injected backend, call `scorecard.evaluate(case, study_path, simulate, unsupported=Unsupported)` for each case from `inventory.fixtures()`.
 

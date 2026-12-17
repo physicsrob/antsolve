@@ -117,6 +117,14 @@ class ReportChecks(unittest.TestCase):
         for col, change in [(3, "-35.00"), (4, "-35.00"), (10, "1.00000E-03")]:
             self.assertFalse(compare(self.text, replace_field(self.text, "RP", col, change)).passed)
 
+    def test_invalid_magnitudes_and_null_codes_cannot_hide_behind_tolerances(self):
+        negative = replace_field(self.text, "RP", 8, lambda x: f"{-x:.5E}", row=1)
+        negative = replace_field(negative, "RP", 9, lambda x: f"{x-180:.2f}", row=1)
+        self.assertIn("negative printed magnitude", compare(self.text, negative).note)
+        for column, value in [(3, "-800.00"), (4, "-200.01"), (5, "1.10000")]:
+            invalid = replace_field(self.text, "RP", column, value)
+            self.assertFalse(compare(self.text, invalid).passed)
+
     def test_no_relative_division_by_zero_in_budget(self):
         key = "NETWORK LOSS  = 0.0000E+00"
         self.assertIn(key, self.text)

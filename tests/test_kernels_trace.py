@@ -9,6 +9,7 @@ import unittest
 import numpy as np
 import torch
 
+from necneo import simulate
 from necneo.kernels import Plan
 
 
@@ -56,6 +57,13 @@ def measure(root):
         np.testing.assert_allclose(angles.numpy(), ref.radians, atol=1e-14, rtol=0)
         field = torch.stack(plan.field(g, abc, *angles.T), dim=-1).numpy()
 
+        # In addition to the isolated kernel, exercise the package parser,
+        # LU reuse path and unrounded structured observations from these bytes.
+        (result,) = simulate(case.data, dialect="fixed-bz").results
+        (obs,) = result.observations
+        np.testing.assert_allclose(
+            obs.points * plan.profile.radians_per_degree, ref.radians, atol=1e-14, rtol=0
+        )
         yield dict(
             name=case.name,
             segments=plan.n,
@@ -70,6 +78,9 @@ def measure(root):
             current_rel=relative(current - ref.currents, ref.currents),
             abs_dZ_ohm=abs(z - ref.z),
             rE_rel=relative(field - ref.field, ref.field),
+            api_current_rel=relative(result.solution.currents - ref.currents, ref.currents),
+            api_abs_dZ_ohm=abs(result.impedances[0] - ref.z),
+            api_rE_rel=relative(obs.values - ref.field, ref.field),
         )
 
 
@@ -86,6 +97,7 @@ class TraceTests(unittest.TestCase):
             with self.subTest(name=row["name"]):
                 self.assertLess(row["backward"], 1e-12)
                 self.assertLess(row["abs_dZ_ohm"], 1e-6)
+                self.assertLess(row["api_abs_dZ_ohm"], 1e-6)
                 for key, error in row.items():
                     if key.endswith("_rel"):
                         self.assertLess(error, 1e-8, key)

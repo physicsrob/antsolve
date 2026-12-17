@@ -35,3 +35,8 @@ The [earlier feasibility experiments](../../research/numerics.md) motivate the o
 ## Printed output
 
 Use the independent [report reader](../reports.py). Require the same ordered sections, headings, labels, units, widths, fixed columns and literal records. Check decimal precision and exponent spelling on the decoded wire data rows. Allow the executable banner, valid elapsed times, LF versus CRLF, and numerical differences within the limits above. Missing disk-storage diagnostics fail layout even if all decoded values agree. Keep untimed hashes and exact changed-cell counts for investigation. Neither exact floating-point equality nor matching a timing value is a gate.
+
+
+## Representation checks added after the first run
+
+Mutation tests caught two invalid representations that survived the numerical checks. A negative field magnitude with a 180° phase shift gives the same complex number. An invented −800 dB gain can fall below the comparison floor. Reject negative magnitudes, axial ratios outside [0, 1] and gains below −200 dB unless they use the −999.99 code. These additional checks follow the printed DB10 and RDPAT domains. The engineering tolerances above are unchanged.

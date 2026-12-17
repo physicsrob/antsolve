@@ -1,5 +1,6 @@
 """Select one previously studied serialization per model ID and profile."""
 
+import csv
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -7,7 +8,6 @@ from ..fortran.build import sha
 from ..fortran.pilot import listing_hash
 from ..printed_candidate import rows, trials
 from ..smoke import fixed, kit
-
 
 PROFILES = {"fixed": ("fixed-bz", "nec1981"), "free": ("free", "nec2d")}
 
@@ -42,13 +42,15 @@ class Fixture:
     @property
     def cohort(self):
         group = self.model.split("/")[0]
-        return group if group in ("public", "smoke") else "diagnostic"
+        return group if group in ("public", "smoke", "variants") else "diagnostic"
 
     @property
     def family(self):
         group, name = self.model.split("/")
         if group == "public":
             return _PUBLIC_FAMILY[name]
+        if group == "variants":
+            return name.rsplit("_", 1)[0]
         if group == "smoke":
             if name.startswith("fr_"):
                 return "sweep"
@@ -62,18 +64,37 @@ class Fixture:
         if self.guard:
             raise ValueError(self.guard)
         path = study / self.report
-        fixed_format = self.profile == "fixed"
+        fixed_format = self.profile == "fixed" and self.cohort != "variants"
         data = path.with_name("nec.stdin" if fixed_format else "case.nec").read_bytes()
         text = path.read_text(encoding="ascii")
         if sha(data) != self.input_sha256 or listing_hash(text) != self.listing_sha256:
             raise ValueError(f"reference deck or listing fingerprint differs in {path.parent}")
         # Public free reports were copied with only the input and output files.
-        if fixed_format or self.cohort != "public":
+        if self.cohort != "variants" and (fixed_format or self.cohort != "public"):
             engine = "nec" if fixed_format else "nec2dx"
             status = path.with_name(engine + ".status").read_text().strip()
             if status != "0" or path.with_name(engine + ".stderr").read_bytes():
                 raise ValueError(f"unclean Fortran run in {path.parent}")
         return data, text
+
+
+def _variants(profile):
+    # These are the original seeded stress-study geometries. The ordinary
+    # listings were checked against traced runs before saving the two files.
+    engine = "nec" if profile == "fixed" else "nec2dx"
+    pin = Path(__file__).with_name("evidence") / f"{engine}.tsv"
+    with pin.open(encoding="ascii", newline="") as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            name = row["name"]
+            if row["program"] != engine or row["family"] != name.rsplit("_", 1)[0]:
+                raise ValueError("bad variant manifest")
+            yield Fixture(
+                profile,
+                f"variants/{name}",
+                row["input_sha256"],
+                f"{engine}/{name}/case.out",
+                row["listing_sha256"],
+            )
 
 
 def _smoke(profile):
@@ -135,14 +156,24 @@ def _free():
 
 def fixtures(suite="inventory", profile="both", names=()):
     """Keep the smoke kit separate. Its order probes differ from the study controls."""
-    if profile not in (*PROFILES, "both") or suite not in ("inventory", "public", "smoke"):
+    if profile not in (*PROFILES, "both") or suite not in (
+        "inventory",
+        "public",
+        "smoke",
+        "variants",
+    ):
         raise ValueError(f"unknown profile or suite {profile} {suite}")
-    total = {"inventory": 150, "public": 39, "smoke": 12}[suite]
+    total = {"inventory": 150, "public": 39, "smoke": 12, "variants": 192}[suite]
     selected = []
     ids = None
     missing = set(names)
     for key in PROFILES if profile == "both" else (profile,):
-        available = _smoke(key) if suite == "smoke" else (_fixed() if key == "fixed" else _free())
+        if suite == "smoke":
+            available = _smoke(key)
+        elif suite == "variants":
+            available = _variants(key)
+        else:
+            available = _fixed() if key == "fixed" else _free()
         cases = [f for f in available if suite != "public" or f.cohort == "public"]
         current = {f.model for f in cases}
         if len(cases) != total or len(current) != total or (ids is not None and ids != current):

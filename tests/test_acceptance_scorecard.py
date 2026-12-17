@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 
 from compatibility.acceptance.__main__ import main
 from compatibility.acceptance.inventory import Fixture, fixtures
-from compatibility.acceptance.scorecard import evaluate, summary, write
+from compatibility.acceptance.scorecard import evaluate, regressions, summary, write
 from compatibility.cases import cases
 from compatibility.fortran.build import sha
 from compatibility.fortran.pilot import listing_hash
@@ -41,6 +41,11 @@ class Inventories(unittest.TestCase):
             fixtures(names=["missing"])
         smoke = fixtures("smoke")
         self.assertEqual(len(smoke), 24)
+        variants = fixtures("variants")
+        self.assertEqual(len(variants), 384)
+        self.assertEqual({x.cohort for x in variants}, {"variants"})
+        self.assertEqual(len({x.family for x in variants}), 12)
+        self.assertEqual(set(Counter(x.family for x in variants).values()), {32})
         for f in smoke:
             name = f.model.split("/")[1]
             if name.startswith("fr_"):
@@ -67,6 +72,23 @@ class Scorecard(unittest.TestCase):
         (self.root / "nec2dx.status").write_text("0\n")
         (self.root / "nec2dx.stderr").write_bytes(b"")
         self.simulate = Mock(return_value=SimpleNamespace(listing=self.report))
+
+    def test_regression_gate_uses_model_identity_and_reference_bytes(self):
+        passing = evaluate(self.case, self.root, self.simulate)
+        baseline = self.root / "scorecard.tsv"
+        write(self.root, [passing])
+        self.assertEqual(regressions(baseline, [passing]), [])
+        self.assertEqual(regressions(baseline, [replace(passing, candidate_sha256="new")]), [])
+        absent = evaluate(
+            self.case, self.root, Mock(side_effect=Unsupported("gone")), unsupported=Unsupported
+        )
+        self.assertIn("unsupported", regressions(baseline, [absent])[0])
+        with self.assertRaisesRegex(ValueError, "different baseline"):
+            regressions(
+                baseline, [replace(passing, case=replace(self.case, input_sha256="changed"))]
+            )
+        write(self.root, [absent])
+        self.assertEqual(regressions(baseline, [passing]), [])
 
     def test_authenticated_bytes_and_exact_profile(self):
         result = evaluate(self.case, self.root, self.simulate)

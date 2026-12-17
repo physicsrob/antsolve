@@ -112,6 +112,18 @@ def _angle(x, y, period=360):
 
 def _identity(kind, a, b):
     """a is the candidate and b is the reference. Both are row-major tables."""
+    # Check the domain of the printed representation before reconstructing
+    # phasors or masking weak components. A negative magnitude offset by half
+    # a turn is the same phasor but not a valid NEC-2 magnitude column.
+    magnitudes = {"current": (8,), "charge": (8,), "NE": (3, 5, 7), "NH": (3, 5, 7), "RP": (8, 10)}
+    if kind in magnitudes and np.any(a[:, magnitudes[kind]] < 0):
+        return "negative printed magnitude"
+    if kind == "RP":
+        db = a[:, 2:5]
+        if np.any((db < -200.0) & (db != -999.99)):
+            return "invalid gain floor code"
+        if np.any((a[:, 5] < 0) | (a[:, 5] > 1)):
+            return "invalid axial ratio"
     columns = {
         "segment": [0, 8, 9, 10, 11],
         "feed": slice(4),
