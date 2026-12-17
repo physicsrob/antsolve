@@ -60,17 +60,34 @@ def dx_curl(electric, points_in_metres, wavelength):
     return 4.2246e-4j * curl / (2 * delta)
 
 
-def fields(g, abc, points, *, order="legacy", kh=1.0, profile=NEC2, plan=None, dx_ground_h=False):
+def _observation_radius(g, delta, z):
+    """NEFLD and NHFLD choose one AX per observer, in segment order."""
+    inside = (abs(z) <= 0.5001 * g.length) & (
+        dot(delta, delta) - z.square() <= 0.9 * g.radius * g.radius
+    )
+    if not inside.any():
+        return g.radius.new_zeros((len(delta), 1))
+    found, first = inside.max(dim=-1, keepdim=True)
+    return torch.where(found, g.radius[first], 0.0)
+
+
+def fields(
+    g, abc, points, *, order="legacy", kh=1.0, profile=NEC2, plan=None, dx_ground_h=False, only=None
+):
     """Project physical wire currents onto Cartesian points in metres.
 
     Return host arrays E in V/m and H in A/m. Pass the wire plan for
     extended-kernel ends, KH and ground. Without it, assume ordinary
-    free-space wires. Observations must be off-axis and outside the wires.
+    free-space wires. Points on and inside a wire use NEC-2's historical
+    observation radius convention, without resolving conductor interiors.
+    Set only="E" or "H" to skip the other field and return None in its slot.
     For GN 2, dx_ground_h selects NEC2DX's NHFLD finite difference. The
     default follows the January 1981 listing's direct magnetic projection.
     """
     if order != "legacy":
         raise ValueError("only legacy quadrature is supported")
+    if only not in (None, "E", "H"):
+        raise ValueError("expected E or H")
     points = np.asarray(points, dtype=float)
     if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
         raise ValueError("expected finite Cartesian positions in metres")
@@ -86,18 +103,21 @@ def fields(g, abc, points, *, order="legacy", kh=1.0, profile=NEC2, plan=None, d
 
     g = Geometry(*map(real, (g.center, g.direction, g.length, g.radius, g.wavelength)))
     amplitudes = tuple(torch.as_tensor(v, device=device, dtype=torch.complex128) for v in abc)
-    curl_h = ground == 2 and dx_ground_h
+    curl_h = ground == 2 and dx_ground_h and only != "E"
+    need_e = only != "H" or curl_h
+    direct_h = only != "E" and not curl_h
     if ground == 2:
         plan.sommerfeld.check_wavelength(g.wavelength)
     half = g.length / 2
 
-    def ray(delta, u):
-        z = dot(delta, u)
-        perpendicular = delta - z[..., None] * u
-        rho = torch.linalg.vector_norm(perpendicular, dim=-1)
-        if (rho <= 1e-10).any() or ((rho < g.radius * (1 - 1e-10)) & (abs(z) <= half)).any():
-            raise ValueError("near-field observation on the axis or inside a wire")
-        unit = perpendicular / rho[..., None]
+    def electric_ray(u, z, rho, axis, unit):
+        if ek_ends is not None:
+            # EKSCX divides by RHX at a non-extended end. Exact zeros
+            # there give nonfinite native fields, even beyond the wire.
+            ordinary = ~(ek_ends[-1] & ek_ends[1])
+            near = True if kh is None else abs(z) < kh
+            if (ordinary & (rho == 0) & near).any():
+                raise ValueError("singular on-axis EK field beyond a wire junction")
         responses = electric(
             z,
             rho,
@@ -111,51 +131,69 @@ def fields(g, abc, points, *, order="legacy", kh=1.0, profile=NEC2, plan=None, d
         axial, radial = (
             sum(v * term for v, term in zip(amplitudes, basis)) for basis in zip(*responses)
         )
-        e = axial[..., None] * u + radial[..., None] * unit
+        # Beyond a wire end the axial field remains finite at RH=0.
+        # EFLD suppresses transverse terms and HSFLD skips the H integral.
+        e = axial[..., None] * u + torch.where(axis, 0j, radial)[..., None] * unit
         constant = None
         if ground == 2:
             ez, er = responses[0]
-            constant = ez[..., None] * u + er[..., None] * unit
-        h = None
-        if not curl_h:
+            constant = ez[..., None] * u + torch.where(axis, 0j, er)[..., None] * unit
+        return e, constant
+
+    def ray(delta, u, z, ax):
+        perpendicular = delta - z[..., None] * u
+        rho = torch.sqrt(dot(perpendicular, perpendicular) + ax.square())
+        axis = rho <= 1e-10
+        safe = torch.where(axis, 1.0, rho)
+        unit = perpendicular / safe[..., None]
+        e = constant = h = None
+        if need_e:
+            e, constant = electric_ray(u, z, rho, axis, unit)
+        if direct_h:
             azimuthal = sum(
-                v * term for v, term in zip(amplitudes, _magnetic(z, rho, half, profile))
+                v * term for v, term in zip(amplitudes, _magnetic(z, safe, half, profile))
             )
-            h = azimuthal[..., None] * torch.linalg.cross(u[None, ...], unit)
-        return e, h, constant
+            h = torch.where(axis, 0j, azimuthal)[..., None] * torch.linalg.cross(u[None, ...], unit)
+        return e, h, constant, axis
 
     def project(sample):
         xyz = real(sample)[:, None, :] / g.wavelength
-        e, h, constant = ray(xyz - g.center, g.direction)
+        delta = xyz - g.center
+        z = dot(delta, g.direction)
+        ax = _observation_radius(g, delta, z)
+        e, h, constant, _ = ray(delta, g.direction, z, ax)
         if ground != -1:
             flip = real([1, 1, -1])
             delta, u = xyz - g.center * flip, g.direction * flip
-            ei, hi, ki = ray(delta, u)
-            if ground in (0, 2) and not curl_h:
+            ei, hi, ki, image_axis = ray(delta, u, dot(delta, u), ax)
+            if ground == 0 or (ground == 2 and direct_h):
                 # HSFLD uses simple reflection for both finite ground modes.
-                unit, tm, te = plan.image_factors(g, delta, torch.linalg.vector_norm(delta, dim=-1))
-                hi = te[..., None] * hi + ((tm - te) * dot(hi, unit))[..., None] * unit
-                if ground == 0:
+                distance = torch.sqrt(dot(delta, delta) + ax.square())
+                unit, tm, te = plan.image_factors(g, delta, distance)
+                if direct_h:
+                    hi = te[..., None] * hi + ((tm - te) * dot(hi, unit))[..., None] * unit
+                if ground == 0 and need_e:
                     ei = tm[..., None] * ei + ((te - tm) * dot(ei, unit))[..., None] * unit
-            if ground == 2:
-                # The off-wire observation radius AX in NEFLD is zero.
+            if ground == 2 and need_e:
                 soil = plan.sommerfeld
                 correction = soil.correction(
-                    delta, u[None, ...], real(0), g.length, constant - soil.frati * ki
+                    delta, u[None, ...], ax, g.length, constant - soil.frati * ki
                 )
                 ei = soil.frati * ei - sum(
                     a[..., None] * term for a, term in zip(amplitudes, correction.unbind(-2))
                 )
-            e = e - ei
-            if not curl_h:
-                h = h - hi
+            if need_e:
+                e = e - ei
+            if direct_h:
+                # HSFLD resets the segment's accumulated H on the image axis.
+                h = torch.where(image_axis[..., None], 0j, h - hi)
 
         def total(field):
-            return (field.sum(1) / g.wavelength).detach().cpu().numpy()
+            return None if field is None else (field.sum(1) / g.wavelength).detach().cpu().numpy()
 
-        return total(e), None if curl_h else total(h)
+        return total(e), total(h)
 
-    e, h = project(points)
+    e, h = (None, None) if curl_h and only == "H" else project(points)
     if curl_h:
         h = dx_curl(lambda sample: project(sample)[0], points, g.wavelength)
     return e, h

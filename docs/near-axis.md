@@ -1,0 +1,25 @@
+# Near fields on a wire or its extended axis
+
+**Use these values for compatibility checks.** NEC-2 does not resolve fields in a conductor. The reported field can change sharply across a historical cutoff. On the nine-segment dipole in the [controls](../tests/test_near_axis.py), the axial electric magnitude changes from 414.53 V/m to 5.9349 × 10⁶ V/m as the point moves from 5 to 6 μm past the tip.
+
+For each point the native `NEFLD` and direct `NHFLD` routines scan segments in order. The first segment of length `L` and radius `a` satisfying both tests supplies the observation radius `AX = a`.
+
+* The axial distance from the segment center is at most `0.5001 L`.
+* The squared perpendicular distance is at most `0.9 a²`.
+
+Otherwise `AX = 0`. Every wire contribution at this point, including images, uses `RH = sqrt(perpendicular_distance² + AX²)`. The numerator of the transverse direction stays unchanged. Reversing two unequal-radius wires at a joint can therefore change the field. Beyond the wire, `RH ≤ 10⁻¹⁰` wavelengths suppresses the radial electric and azimuthal magnetic terms. The axial electric term remains. The [Sommerfeld-ground convention](ground.md#near-fields) still depends on the input profile.
+
+At a bend the extended kernel can divide by zero at a non-extended end when the point lies exactly on that wire’s extended axis. Both native programs returned `NaN` on the electric control. The backend raises `Unsupported` there and handles the finite direct magnetic request separately.
+
+## Verification
+
+The reconstructed [January 1981 source](../compatibility/printed/README.md) selects `AX` in `nec.f` lines 5498–5512 and 6009–6023. The [NEC2DX source](../compatibility/fortran/README.md) uses `nec2dx.f` lines 6065–6079 and 6627–6641. The projection rules are in `EFLD`, `EKSC`, `EKSCX` and `HSFLD`.
+
+The 12 paired controls matched all 3,475 printed fields in each profile. A separate diagnostic replay of the already assessed public model `xnec2c-99b961411714ef11` used the saved reference listings. Each profile passed the unchanged comparison over 21 frequencies, 4,725 electric points and 14,763 pattern samples. This replay leaves the original assessment unchanged.
+
+Run the offline checks or point the paired replay at both pinned local builds.
+
+```sh
+python3 -m unittest tests.test_near_axis tests.test_kernels tests.test_ground_kernel
+NECNEO_NATIVE=.build python3 -m unittest tests.test_near_axis
+```

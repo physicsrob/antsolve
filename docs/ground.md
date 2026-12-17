@@ -45,7 +45,7 @@ The two native programs differ on `GN 2` magnetic fields. The input dialect sele
 | `fixed-bz` | The 1981 listing calls HSFLD and applies simple reflection to the magnetic image. |
 | `free` | NEC2DX samples NEFLD at ±0.001 wavelength along each axis. It takes the central-difference curl in wavelength coordinates and multiplies by j 4.2246 × 10⁻⁴. |
 
-The low-level projection defaults to the 1981 method. Pass `dx_ground_h=True` to request the NEC2DX calculation. Off-axis observations must lie outside the wire and, for grounded models, on or above the plane. Those checks also apply to the six finite-difference samples. In NEC2DX, a GN 2 magnetic observation less than 0.001 wavelength above the plane would put one sample below ground and is rejected.
+The low-level projection defaults to the 1981 method. Pass `dx_ground_h=True` to request the NEC2DX calculation. For grounded models each observation must lie on or above the plane. The [wire observation radius](near-axis.md) is selected separately for each of the six finite-difference samples. In NEC2DX, a GN 2 magnetic observation less than 0.001 wavelength above the plane would put one sample below ground and is rejected.
 
 ## Native comparisons
 
