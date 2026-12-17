@@ -1,6 +1,6 @@
 # Reproduce the compatibility results
 
-Use the project root as the current directory. The [standalone kit](smoke/README.md) works independently with Python 3.10+. The [local Git layout](WORKTREES.md) explains the separate repository on the research machine. Source downloads, raw job directories and native executables live under ignored `.build/` paths.
+Use the project root as the current directory. The [fixed](smoke/fixed.md) and [free](smoke/README.md) kits work independently with Python 3.10+. The [local Git layout](WORKTREES.md) explains the separate repository on the research machine. Source downloads, raw job directories and native executables live under ignored `.build/` paths.
 
 ## Inspect or run a small job
 
@@ -11,7 +11,8 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 PY=.venv/bin/python
 SCI=.venv-scipy/bin/python
 
-python3 -m compatibility.smoke.kit
+python3 -B -S -m compatibility.smoke.kit
+python3 -B -S -m compatibility.smoke.fixed
 python3 -m compatibility.contracts.audit --paired
 python3 -B -S -m compatibility.coverage --show geometry.ground
 python3 -B -S -m compatibility.diagnostics --check --show 29
@@ -83,7 +84,7 @@ PDF="$HOME/Downloads/628476707-NEC5-Validation-Manual-092419.pdf"
   --science-python "$SCI" --nec5-pdf "$PDF" --output .build/replay-b
 ```
 
-A successful run means the **saved observations reproduced**, including expected rejections, unsupported jobs, reference failures and numerical disagreement. Exact comparisons include the build record, the pilot, new examples, manual transcriptions, sampled ground data, lexical and execution probes, plot and binary file cases, standalone kit, reader projections and physical diagnostics. Raw wall and CPU timing numbers vary and are omitted from the comparison digests. The source files retain the measured times. The reference builds are for audited inputs only. Their preflight checks and subprocess timeouts do not provide an untrusted-input sandbox.
+A successful run means the **saved observations reproduced**, including expected rejections, unsupported jobs, reference failures and numerical disagreement. Exact comparisons include the build record, the pilot, new examples, manual transcriptions, sampled ground data, lexical and execution probes, plot and binary file cases, standalone kits, reader projections and physical diagnostics. Raw wall and CPU timing numbers vary and are omitted from the comparison digests. The source files retain the measured times. The reference builds are for audited inputs only. Their preflight checks and subprocess timeouts do not provide an untrusted-input sandbox.
 
 ## Inspect a historical comparison
 

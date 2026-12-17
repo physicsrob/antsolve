@@ -101,6 +101,12 @@ def package(csv_data):
         "reference.json": provenance(),
     }
     files.update({f"decks/{name}.nec": data for name, data, _ in cases()})
+    return bundle(files)
+
+
+def bundle(files):
+    """Produce a reproducible ZIP from a mapping of relative paths to file bytes."""
+    files = dict(files)
     files["SHA256SUMS"] = "".join(f"{sha(files[name])}  {name}\n" for name in sorted(files)).encode(
         "ascii"
     )

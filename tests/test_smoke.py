@@ -1,4 +1,4 @@
-"""Offline checks for the shareable NEC2DX kit. No compiler or scientific stack needed."""
+"""Offline checks for both shareable kits. No compiler or scientific stack needed."""
 
 import csv
 import io
@@ -7,7 +7,9 @@ from collections import Counter
 import unittest
 from zipfile import ZipFile
 
-from compatibility.smoke import check, kit
+from compatibility.lineage.cards import fixed_records
+from compatibility.models.corpus import fingerprint, records
+from compatibility.smoke import check, fixed, kit
 
 
 class SmokeTests(unittest.TestCase):
@@ -38,6 +40,29 @@ class SmokeTests(unittest.TestCase):
                 run = reference["runs"][name]
                 self.assertEqual(run["untimed_listing_sha256"], row["listing_sha256"])
                 self.assertEqual(run["grid_sha256"] is not None, name == "horizontal_g2")
+
+    def test_recovered_kit_has_the_same_numerical_inputs(self):
+        raw = (kit.HERE / fixed.ARCHIVE).read_bytes()
+        self.assertEqual(fixed.package(self.csv_data), raw)
+        with ZipFile(io.BytesIO(raw)) as archive:
+            self.assertEqual(len(archive.namelist()), 18)
+            manifest = archive.read("SHA256SUMS").decode("ascii").splitlines()
+            files = sorted(set(archive.namelist()) - {"SHA256SUMS"})
+            self.assertEqual(manifest, [f"{kit.sha(archive.read(k))}  {k}" for k in files])
+            reference = json.loads(archive.read("reference.json"))
+            self.assertEqual(set(reference["executables"]), {"nec", "somnec"})
+            self.assertEqual(archive.read("somnec.in"), b"      13.0     0.005      7.15    0\n")
+            self.assertEqual(archive.read("expected.csv"), self.csv_data)
+            self.assertEqual(archive.read("check.py"), (kit.HERE / "check.py").read_bytes())
+            for (name, data, row), (other, free, _) in zip(fixed.cases(), self.cases, strict=True):
+                with self.subTest(case=name):
+                    self.assertEqual(name, other)
+                    self.assertEqual(archive.read(f"decks/{name}.nec"), data)
+                    self.assertNotEqual(data, free)
+                    self.assertEqual(fingerprint(fixed_records(data)), fingerprint(records(free)))
+                    run = reference["runs"][name]
+                    self.assertEqual(run["input_sha256"], kit.sha(data))
+                    self.assertEqual(run["untimed_listing_sha256"], row["printed_sha256"])
 
     def test_selected_numbers_against_pilot(self):
         self.assertEqual(

@@ -176,6 +176,7 @@ def replay(args):
         "--check",
     )
     run("smoke.kit", "--build", build)
+    run("smoke.fixed", "--printed", printed)
 
     study, public = output / "study", output / "public"
     run("study", "--build", build, "--out", study)
