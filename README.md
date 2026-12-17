@@ -1,6 +1,6 @@
 # NEC-Neo antenna simulation backend
 
-**NEC-Neo reads a subset of NEC-2 wire antenna decks, solves them with double-precision PyTorch and writes NEC-2 reports.** The Python API returns unrounded currents, impedances, powers and fields. The package has no Fortran, PyNEC or user interface dependency.
+**NEC-Neo reads a subset of NEC-2 wire, surface and mixed antenna decks, solves them with double-precision PyTorch and writes NEC-2 reports.** The Python API returns unrounded currents, impedances, powers and fields. The package has no Fortran, PyNEC or user interface dependency.
 
 ## Run a dipole
 
@@ -22,13 +22,15 @@ print(result.impedances[0])  # about 84.8163 + j48.0086 ohms
 print(result.observations[0].pattern.total_db.max())  # about 2.18 dBi
 ```
 
-The [backend guide](docs/backend.md) covers supported options, units, control flow and errors. The [wire solver](docs/numerics.md), [network equations](docs/networks.md) and [geometry derivative check](docs/gradients.md) describe the implementation.
+The [backend guide](docs/backend.md) includes a dipole over lossy soil and a cylinder with two attached wires. See [wire conventions](docs/numerics.md), [Sommerfeld ground](docs/ground.md), [wire and patch coupling](docs/mixed.md), [networks](docs/networks.md) and [geometry derivatives](docs/gradients.md) for the implementation.
 
 ## Compatibility status
 
-The [first package replay](docs/phase1.md) passed all three checks on **111 of 150 development models in both profiles**, including 17 of the 39 public examples. Both profiles also passed 11 of 12 smoke cases and all 192 seeded wire variants. The suites overlap and the generated variants share families with development cases. Keep their scores separate. The [99% release target](ROADMAP.md#how-to-measure-99) on a representative set remains open. No personal model is used for acceptance.
+[Phase 2](docs/phase2.md) passed all three checks on **137 of 150 development models in both profiles**, up from [111 in Phase 1](docs/phase1.md). Both profiles passed 33 of the 39 public examples, including examples 1 through 9 of the NEC-2 manual. They also passed all 12 smoke cases and 192 seeded wire variants. Keep the overlapping suites separate.
 
-- Inspect the [model scorecard](compatibility/acceptance/evidence/inventory/scorecard.tsv), [comparison rules](compatibility/acceptance/criteria.md) and [replay commands](compatibility/acceptance/README.md). The historical references are the [1981 reconstruction](compatibility/printed/README.md) and [NEC2DX](compatibility/fortran/README.md).
+Twelve models lack a safe reference comparison in one dialect. Of the other 138, only example 10 still fails. Its [direct electrical result](docs/screen-ground.md) checks out, but the original file-based workflow remains unsupported. All 150 still count. The [99% release target](ROADMAP.md#how-to-measure-99) awaits [independent qualification](compatibility/acceptance/qualification.md). No personal models or reserved inputs contribute to the score.
+
+- Inspect the [model scorecard](compatibility/acceptance/evidence/phase2/inventory/scorecard.tsv), [comparison rules](compatibility/acceptance/criteria.md) and [replay commands](compatibility/acceptance/README.md). The historical references are the [1981 reconstruction](compatibility/printed/README.md) and [NEC2DX](compatibility/fortran/README.md).
 - Try the standalone cases in [1981 fixed columns](compatibility/smoke/nec1981-smoke.zip) or [NEC2DX free fields](compatibility/smoke/nec2dx-smoke.zip). Both contain a checker and expected table. See the [fixed](compatibility/smoke/fixed.md) and [free](compatibility/smoke/README.md) instructions, or browse the [39 public inputs](compatibility/models/README.md).
 - Review the [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [evidence by requirement](compatibility/coverage/README.md). The [source and reference study](compatibility/README.md) records the earlier prototype, including its numerical differences.
 - Follow the [offline replay instructions](compatibility/reproduce.md) and [local Git workflow](compatibility/WORKTREES.md).

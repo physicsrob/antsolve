@@ -133,12 +133,30 @@ class ReportChecks(unittest.TestCase):
             self.assertEqual(compare(self.text, text).numerical, expected)
 
     def test_unparsed_request_cannot_pass_even_with_identical_text(self):
-        text = self.text.replace("   RP   0", "   RP   1")
+        text = self.text.replace("   RP   0", "   RP   2")
         self.assertNotEqual(text, self.text)
         result = compare(text, text)
         self.assertFalse(result.passed)
         self.assertIsNone(result.layout)
         self.assertIn("unverified", result.note)
+
+    def test_unsupported_diagnostics_cannot_pass_as_literal_text(self):
+        for code, flag in (("EX", 1), ("EX", 10), ("RP", 500)):
+            lines = self.text.splitlines(keepends=True)
+            i = next(
+                i
+                for i, line in enumerate(lines)
+                if "DATA CARD NO." in line and f"   {code} " in line
+            )
+            row = lines[i]
+            start = row.index(f"   {code} ") + 3 + 2 + 4 + 6 + 6
+            lines[i] = row[:start] + f" {flag:5d}" + row[start + 6 :]
+            text = "".join(lines)
+            with self.subTest(code=code, flag=flag):
+                score = compare(text, text)
+                self.assertFalse(score.passed)
+                self.assertIsNone(score.numerical)
+                self.assertIn("normalization" if flag == 500 else "unverified", score.note)
 
     def test_network_declarations_require_endpoint_order_and_line_type(self):
         start = self.text.index("- - - ANTENNA INPUT PARAMETERS - - -")
@@ -170,7 +188,8 @@ class ReportChecks(unittest.TestCase):
         terminal = block.replace(
             "ANTENNA INPUT PARAMETERS", "STRUCTURE EXCITATION DATA AT NETWORK CONNECTION POINTS"
         )
-        reference = self.text[:start] + terminal + "\n\n" + self.text[start:]
+        # Network headings begin fifteen columns before a feed heading.
+        reference = self.text[: start - 15] + terminal + "\n\n" + " " * 42 + self.text[start:]
         candidate = replace_field(reference, "feed", 2, "2.00000E+00")
         result = compare(reference, candidate)
         self.assertTrue(result.behavior and result.layout, result.note)

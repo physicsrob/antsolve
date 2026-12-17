@@ -1,9 +1,9 @@
-"""Reciprocal NEC-2 two-ports on an assembled wire operator."""
+"""Reciprocal NEC-2 two-ports on the wire terminals of an assembled structure."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from math import isfinite
+from math import isfinite, sqrt
 from typing import TYPE_CHECKING, Iterable
 
 import torch
@@ -47,11 +47,60 @@ class Network:
 
 
 @dataclass(frozen=True)
+class Asymmetry:
+    """NETWK relative errors and the one-based segment pair at the maximum."""
+
+    first: int
+    second: int
+    maximum: float
+    rms: float
+
+
+def _asymmetry(wire, order, loc):
+    """Read the unmodified terminal response, observing at i and driving at j."""
+    n = len(order)
+    if not 2 <= n <= 30:
+        raise ValueError("Expected 2 to 30 distinct segments for the asymmetry diagnostic")
+    # NETWK drives a unit field, then divides by that segment's length.
+    # Our unit-voltage columns differ from those values by a common sign.
+    y = wire.detach().tolist()
+    peak = total = 0.0
+    for i, first in enumerate(order):
+        for second in order[:i]:
+            a, b = loc[first], loc[second]
+            if not y[a][b]:
+                raise ArithmeticError(f"Undefined relative asymmetry at segments {first}, {second}")
+            error = abs((y[a][b] - y[b][a]) / y[a][b])
+            total += error * error
+            if error >= peak:  # NETWK retains the last pair in a tie.
+                peak, pair = error, (first, second)
+    if not isfinite(total):
+        raise ArithmeticError("Nonfinite relative asymmetry")
+    return Asymmetry(*pair, peak, sqrt(2 * total / (n * (n - 1))))
+
+
+def asymmetry_records(asymmetry: Asymmetry | None):
+    """Emit NETWK format 58 immediately before the connection-point heading."""
+    if asymmetry is None:
+        return
+    first = (
+        "   MAXIMUM RELATIVE ASYMMETRY OF THE DRIVING POINT ADMITTANCE MATRIX IS"
+        f"{asymmetry.maximum:10.3E} FOR SEGMENTS{asymmetry.first:5d} AND{asymmetry.second:5d}"
+    )
+    second = f"   RMS RELATIVE ASYMMETRY IS{asymmetry.rms:10.3E}"
+    if len(first) != 108 or len(second) != 38:
+        raise ValueError("Asymmetry diagnostic row overflow")
+    yield "\n\n\n" + first
+    yield second
+
+
+@dataclass(frozen=True)
 class NetworkResult:
     """Single-frequency solution. Terminal arrays follow NEC-2 report order."""
 
     networks: tuple[Network, ...]
     abc: tuple[torch.Tensor, torch.Tensor, torch.Tensor]
+    patch_coefficients: torch.Tensor
     wire_current: torch.Tensor
     source_current: torch.Tensor
     accepted_power: torch.Tensor
@@ -61,6 +110,7 @@ class NetworkResult:
     terminal_voltage: torch.Tensor
     terminal_current: torch.Tensor
     terminal_power: torch.Tensor
+    asymmetry: Asymmetry | None = None
 
 
 def _admittance(card: Network, geometry: Geometry, two_pi: float):
@@ -110,18 +160,26 @@ def solve_network(
     matrix: torch.Tensor,
     networks: Iterable[Network],
     *,
+    patch_count: int = 0,
     factors: tuple[torch.Tensor, torch.Tensor] | None = None,
+    asymmetry: bool = False,
 ) -> NetworkResult:
-    """Solve all NT/TL cards together using one factorization of the wire matrix.
+    """Solve all NT/TL cards together using one factorization of the structure matrix.
+
+    The last 2 * patch_count unknowns are the T1/T2 surface coefficients.
+    Drive voltages are applied at wire segments alone. Solve for the full
+    coupled structure for every independent terminal drive.
 
     The matrix must already include any segment loads. Optional LU factors
     must be from torch.linalg.lu_factor of this matrix. Source currents are
     in plan.feeds order. Connection-point currents are wire currents in amperes.
+    Request the EX I4=10 diagnostic with asymmetry=True.
     """
     cards = tuple(networks)
     if not cards:
         raise ValueError("Expected at least one network")
-    if geometry.center.ndim != 2 or matrix.shape != (plan.n, plan.n):
+    size = plan.n + 2 * patch_count
+    if patch_count < 0 or geometry.center.ndim != 2 or matrix.shape != (size, size):
         raise ValueError("Expected one geometry and frequency")
     feeds = tuple(i + 1 for i in plan.feeds)
     if not feeds or len(set(feeds)) != len(feeds):
@@ -150,15 +208,24 @@ def solve_network(
     indices = torch.tensor(segments, device=matrix.device) - 1
     unit = (indices[:, None] == plan.idx).to(matrix.dtype)
     rhs = plan.rhs(geometry, unit).T
+    if patch_count:
+        rhs = torch.cat((rhs, rhs.new_zeros((2 * patch_count, len(segments)))))
     if factors is None:
         weights = torch.linalg.solve(matrix, rhs)
     else:
         weights = torch.linalg.lu_solve(*factors, rhs)
-    columns = plan.currents(geometry, basis, weights.T)
+    columns = plan.currents(geometry, basis, weights[: plan.n].T)
     drive = plan.voltage[indices[: len(feeds)]]
     voltage = drive
-    if floating:
+    diagnostic = None
+    if floating or asymmetry:
         wire = (columns[0] + columns[2]).T[indices]
+    if asymmetry:
+        # NETWK visits each distinct network endpoint first, then appends
+        # any voltage sources that were absent from the network declarations.
+        order = tuple(terminals) + tuple(s for s in feeds if s not in terminals)
+        diagnostic = _asymmetry(wire, order, loc)
+    if floating:
         voltage = torch.cat((drive, _floating_voltages(wire, circuit, drive)))
 
     abc = tuple(voltage @ component for component in columns)
@@ -180,6 +247,7 @@ def solve_network(
     return NetworkResult(
         networks=tuple(declarations),
         abc=abc,
+        patch_coefficients=weights[plan.n :] @ voltage,
         wire_current=wire_current,
         source_current=source,
         accepted_power=torch.vdot(drive, source).real / 2,
@@ -189,4 +257,5 @@ def solve_network(
         terminal_voltage=terminal_voltage,
         terminal_current=terminal_current,
         terminal_power=(terminal_voltage.conj() * terminal_current).real / 2,
+        asymmetry=diagnostic,
     )

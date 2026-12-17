@@ -40,3 +40,98 @@ Use the independent [report reader](../reports.py). Require the same ordered sec
 ## Representation checks added after the first run
 
 Mutation tests caught two invalid representations that survived the numerical checks. A negative field magnitude with a 180° phase shift gives the same complex number. An invented −800 dB gain can fall below the comparison floor. Reject negative magnitudes, axial ratios outside [0, 1] and gains below −200 dB unless they use the −999.99 code. These additional checks follow the printed DB10 and RDPAT domains. The engineering tolerances above are unchanged.
+
+## Phase 2 extension for surface rows
+
+These rules were set before testing the new mixed operator. The Phase 1 limits
+above still apply, including every feed, every resolved pattern sample and both
+complex far fields.
+
+Require patch data and current tables in order, with matching row counts and
+one-based identifiers. Allow one printed increment in each coordinate of a
+patch center (0.00001 m in geometry or 0.001 wavelength in currents), in area
+(0.00001 m²) and in every normal and tangent component (0.0001). Check labels,
+units, line breaks, field widths and precision, including the separate line
+for the current row identifier. Reject a negative tangential magnitude.
+
+Compare surface current density in A/m in both representations. Use the
+segment-current engineering limit of 0.00001, a floor of 1e−12 A/m and the
+same one-millionth table floor per representation as above. For each of
+the two tangential phasors add 0.0001 plus 0.01° in radians to the relative
+limit. For each of the three Cartesian phasors add 0.01 for the printed
+three-significant-digit components. The higher-precision tangential checks
+apply independently, even when the Cartesian values print identically.
+
+The ground-table format is an additional diagnostic. Compare the complex
+dielectric and all four components throughout each of the three grids against
+the original generator. Confirm each profile's dimensions, component order,
+grid coordinates and record structure before using a historical table for
+interpolation tests. Model acceptance uses the candidate's own generated table.
+
+## Surface-only and receiving structures
+
+For plane waves require the incident-wave declaration at every solution.
+Match the printed theta, phi, polarization angle, handedness or linear type,
+axial ratio and incidence order exactly. Do not require or invent an antenna
+feed or a transmitter power budget for an incident wave. Check the same
+geometry, wire and surface current, near-field and far-field limits as above.
+Apply the same dB and null rules to the printed scattering pattern. No
+absolute phase rotation, row rescaling or input-power fit is allowed.
+
+## Segment coupling
+
+For an ordinary CP isolation table match both tag-relative addresses and
+both resolved absolute segment numbers in order. Compare maximum coupling
+in dB to 0.011 dB (0.01 dB plus one printed increment). Apply the same
+complex impedance rule as for a voltage port separately to the load and
+input impedances. Require the table immediately after the solve completing
+the requested set of single-source drives. Extra, missing, reordered or
+incomplete pairs prevent a pass. Specialized diagnostic or normalized
+tables without independent criteria remain unverified.
+
+## Cylindrical ground-wave fields
+
+Treat RP 1 as its own table. Require the same printed radius, azimuth and
+height for each sample in height-first order. Verify the table at every
+requested frequency, including observations of retained currents. Test
+the three complex electric fields in V/m (theta, phi and radial) at
+every point with the near E limits above. The printed magnitudes and
+phases have the same precision as near E. Use no fitted phase offset,
+gain floor or angular mask. A radiation pattern cannot substitute for
+the radiated fields near ground.
+
+## Directive and normalized power patterns
+
+Require the requested power or directive label, choice of polarizations,
+normalization component and ordered angles. Preserve the original RP field,
+gain, polarization and averaging checks. For a normalized table, require
+all points in the prescribed three-column arrangement, exactly one
+normalization factor and 0.02 dB agreement on that factor and each
+normalized value. Values at the printed floor have the factor subtracted
+as in RDPAT. These extra checks are intentionally conservative. Reject
+normalization with a truncated grid.
+
+For the optional driving-point admittance diagnostic require both segment
+identifiers in the same order and compare the maximum and RMS separately.
+Each dimensionless error may differ by 0.002 relative (including the
+four-significant-digit print increment) or 1e−10 absolute. Require both
+records immediately before the network connection data.
+
+## Discontinuity feeds, receiving currents and impedance sweeps
+
+Require the EX 5 discontinuity marker in the segment field, the correct
+source segment and the ordinary feed limits. Check the separate reported
+segment-center currents as before. In a multi-frequency impedance summary
+match every frequency, the reference segment and normalization mode.
+Compare the complex reference, rectangular and polar impedances with
+the feed limits. For normalized impedance use a dimensionless floor of
+1e−9. The polar phase adds 0.01° in radians to the relative allowance.
+Require a positive reference impedance and nonnegative magnitudes.
+
+PT 2 reports receive current for a selected segment at each incident angle.
+Match the absolute segment, incidence order, coordinates, polarization and
+grid exactly. Check complex currents and the normalization factor with
+segment limits, allowing 0.01° in phasors. Compare normalized magnitudes
+with 0.00011 relative or 1e−6 absolute, and normalized dB within 0.02 dB
+where either normalized magnitude reaches 0.001. Keep the phasor test
+at all samples and reject malformed fields or missing normalized tables.

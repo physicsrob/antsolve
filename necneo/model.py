@@ -1,6 +1,8 @@
-"""A wire model at one frequency. Coordinates and radii in metres, frequency in MHz."""
+"""A wire and surface model at one frequency. Coordinates and radii in metres, frequency in MHz."""
 
 from dataclasses import dataclass
+
+from .surfaces import Patch
 
 Point = tuple[float, float, float]
 
@@ -25,6 +27,22 @@ class Model:
     loads: tuple[tuple[int, int, int, int, float, float, float], ...] = ()
     ek: bool = False
     soil: tuple[float, float] = (13.0, 0.005)
+
+    patches: tuple[Patch, ...] = ()
+    patch_connections: tuple[tuple[int, int, int], ...] = ()
+
+    symmetry: int = 0
+    cell_patches: int = 0
+
+    @property
+    def cell_unknowns(self) -> int:
+        """Size of the historical symmetric cell in the report."""
+        return self.n + 2 * (self.cell_patches if self.symmetry else len(self.patches))
+
+    @property
+    def unknowns(self) -> int:
+        """One expansion per wire segment, two tangential components per patch."""
+        return self.n + 2 * len(self.patches)
 
     @property
     def n(self) -> int:

@@ -6,8 +6,8 @@ import re
 
 import numpy as np
 
-from .. import reports
-from ..network_reports import read_report
+from .. import coupling_reports, ground_wave_reports, impedance_reports, normalized_reports, reports
+from ..surface_reports import formats_match as surface_formats_match, read_report
 
 
 @dataclass(frozen=True)
@@ -64,6 +64,18 @@ _DISK_TIME = re.compile(r" CP TIME TAKEN FOR FACTORIZATION = +\d\.\d{5}E[+-]\d\d
 
 
 def _formats_match(kind, line):
+    if kind == "feed_discontinuity":
+        return line[6:8] == " *" and _formats_match("feed", line[:6] + "  " + line[8:])
+    if kind in ("impedance_reference", "impedance"):
+        return impedance_reports.formats_match(kind, line)
+    if kind in ("normalization", "normalized"):
+        return normalized_reports.formats_match(kind, line)
+    if kind == "ground_wave":
+        return ground_wave_reports.formats_match(kind, line)
+    if kind == "coupling":
+        return coupling_reports.formats_match(kind, line)
+    if kind in ("patch", "patch_current"):
+        return surface_formats_match(kind, line)
     if kind in _SCALARS:
         pattern, spec = _SCALARS[kind]
         match = pattern.fullmatch(line)
@@ -115,7 +127,15 @@ def _identity(kind, a, b):
     # Check the domain of the printed representation before reconstructing
     # phasors or masking weak components. A negative magnitude offset by half
     # a turn is the same phasor but not a valid NEC-2 magnitude column.
-    magnitudes = {"current": (8,), "charge": (8,), "NE": (3, 5, 7), "NH": (3, 5, 7), "RP": (8, 10)}
+    magnitudes = {
+        "patch_current": (4, 6),
+        "current": (8,),
+        "charge": (8,),
+        "ground_wave": (3, 5, 7),
+        "NE": (3, 5, 7),
+        "NH": (3, 5, 7),
+        "RP": (8, 10),
+    }
     if kind in magnitudes and np.any(a[:, magnitudes[kind]] < 0):
         return "negative printed magnitude"
     if kind == "RP":
@@ -126,13 +146,26 @@ def _identity(kind, a, b):
             return "invalid axial ratio"
     columns = {
         "segment": [0, 8, 9, 10, 11],
+        "patch": [0],
+        "patch_current": [0],
+        "impedance_reference": slice(1),
+        "impedance": slice(1),
+        "receiving": [0, 1, 4, 5, 6, 7],
+        "receive_reference": slice(1),
+        "receive_normalized": [0, 1, 4, 5, 6],
+        "asymmetry": slice(2),
+        "normalization": slice(1),
+        "normalized": slice(2),
         "feed": slice(4),
+        "coupling": slice(6),
+        "incident": slice(None),
         "terminal": slice(2),
         "NT": slice(None),
         "TL": [0, 1, 2, 3, 4, 6, 7, 8, 9, 10],
         "current": slice(2),
         "charge": slice(2),
         "RP": slice(2),
+        "ground_wave": slice(3),
         "NE": slice(3),
         "NH": slice(3),
         "range": slice(2),
@@ -141,6 +174,13 @@ def _identity(kind, a, b):
     }.get(kind)
     if columns is not None and not np.array_equal(a[:, columns], b[:, columns]):
         return "identity, declaration or observation differs"
+    if kind == "patch":
+        increments = np.array([1e-5] * 3 + [1e-4] * 3 + [1e-5] + [1e-4] * 6)
+        if np.any(abs(a[:, 1:] - b[:, 1:]) > increments + 1e-12):
+            return "patch centers, area or orientation differ"
+    if kind == "patch_current":
+        if np.any(abs(a[:, 1:4] - b[:, 1:4]) > 1e-3 + 1e-12):
+            return "patch wavelength coordinates differ"
     if kind == "segment":
         if np.any(abs(a[:, [1, 2, 3, 4, 7]] - b[:, [1, 2, 3, 4, 7]]) > 1e-5 + 1e-12):
             return "segment dimensions differ"
@@ -213,7 +253,7 @@ def _score_table(worst, table, a, b):
             floor = max(floor, 1e-6 * float(abs(y).max()))
         measure(label, abs(x - y), np.maximum(floor, rate * abs(y)))
 
-    if kind in ("segment", "NT", "TL"):
+    if kind in ("segment", "patch", "incident", "NT", "TL"):
         return  # All columns were checked by _identity.
     if kind in ("feed", "terminal"):
         fields = ((4, "current_A", 1e-9), (6, "impedance_ohm", 1e-3), (8, "admittance_S", 1e-9))
@@ -222,6 +262,41 @@ def _score_table(worst, table, a, b):
         for i, name, floor in fields:
             relative(f"{kind}_{name}", _rect(a, i), _rect(b, i), 1.1e-4, floor)
         relative(f"{kind}_power_W", a[:, 10], b[:, 10], 1.1e-4, 1e-9)
+    elif kind == "impedance_reference":
+        relative("impedance_reference_ohm", a[:, 1], b[:, 1], 1.1e-4, 1e-3)
+    elif kind == "impedance":
+        for pos, label, floor in ((1, "sweep_Z_ohm", 1e-3), (5, "sweep_normalized_Z", 1e-9)):
+            relative(label, _rect(a, pos), _rect(b, pos), 1.1e-4, floor)
+            relative(
+                label + "_polar",
+                _phasor(a, pos + 2),
+                _phasor(b, pos + 2),
+                1.1e-4 + math.radians(0.01),
+                floor,
+            )
+    elif kind == "receiving":
+        relative(
+            "receive_current_A",
+            _phasor(a, 2),
+            _phasor(b, 2),
+            1.1e-4 + math.radians(0.01),
+            1e-12,
+            table_floor=True,
+        )
+    elif kind == "receive_reference":
+        relative("receive_factor_A", a[:, 1], b[:, 1], 1.1e-4, 1e-12)
+    elif kind == "receive_normalized":
+        relative("receive_magnitude", a[:, 3], b[:, 3], 1.1e-4, 1e-6)
+        measure("receive_dB", abs(a[:, 2] - b[:, 2]), 0.02, np.maximum(a[:, 3], b[:, 3]) >= 0.001)
+    elif kind == "asymmetry":
+        relative("maximum_asymmetry", a[:, 2], b[:, 2], 0.002, 1e-10)
+        relative("rms_asymmetry", a[:, 3], b[:, 3], 0.002, 1e-10)
+    elif kind in ("normalization", "normalized"):
+        measure(kind + "_dB", abs(a[:, -1] - b[:, -1]), 0.02)
+    elif kind == "coupling":
+        measure("coupling_dB", abs(a[:, 6] - b[:, 6]), 0.011)
+        relative("coupling_load_ohm", _rect(a, 7), _rect(b, 7), 1.1e-4, 1e-3)
+        relative("coupling_input_ohm", _rect(a, 9), _rect(b, 9), 1.1e-4, 1e-3)
     elif kind in ("current", "charge"):
         floor = 1e-12 if kind == "current" else 1e-21
         relative(kind, _rect(a, 6), _rect(b, 6), 1.1e-4, floor, table_floor=True)
@@ -233,6 +308,13 @@ def _score_table(worst, table, a, b):
             floor,
             table_floor=True,
         )
+    elif kind == "patch_current":
+        for name, reader, indices, rate in (
+            ("patch_tangential_A_m", _phasor, (4, 6), 1.1e-4 + math.radians(0.01)),
+            ("patch_cartesian_A_m", _rect, (8, 10, 12), 0.01001),
+        ):
+            x, y = (np.column_stack([reader(z, i) for i in indices]) for z in (a, b))
+            relative(name, x, y, rate, 1e-12, table_floor=True)
     elif kind == "power":
         relative("budget_W", a[:4, 0], b[:4, 0], 2e-4, 1e-9, table_floor=True)
         measure("efficiency_points", abs(a[4, 0] - b[4, 0]), 0.02)
@@ -244,7 +326,7 @@ def _score_table(worst, table, a, b):
         measure("range_phase_deg", _angle(a[:, 2], b[:, 2]), 0.02)
     elif kind == "average":
         relative("average_gain", a[:, 0], b[:, 0], 1.1e-4, 1e-9)
-    elif kind in ("NE", "NH", "RP"):
+    elif kind in ("NE", "NH", "RP", "ground_wave"):
         indexes = (8, 10) if kind == "RP" else (3, 5, 7)
         rate = (1.1e-4 if kind == "RP" else 2e-4) + math.radians(0.01)
         floor = 1e-15 if kind == "NH" else 1e-12
@@ -278,15 +360,52 @@ def compare(reference_text, candidate_text, *, reader=read_report):
         ref = reader(reference_text)
     except ValueError as exc:
         return Comparison(None, None, None, f"reference reader: {exc}")
-    for _, _, code, integers, _ in ref.controls:
-        if code in ("PL", "WG", "CP") or (code in ("EX", "RP") and integers[0] != 0):
+    # A literal match on an unsupported diagnostic is not numerical evidence.
+    receiving_jobs = {t.job for t in ref.tables if t.kind == "receiving"}
+    incident_jobs = {t.job for t in ref.tables if t.kind == "incident"} | receiving_jobs
+    sweep_jobs = {t.job for t in ref.tables if t.kind == "impedance"}
+    cylindrical = {(t.job, t.card_number) for t in ref.tables if t.kind == "ground_wave"}
+    normalized = {(t.job, t.card_number) for t in ref.tables if t.kind == "normalized"}
+    diagnostic_jobs = {t.job for t in ref.tables if t.kind == "asymmetry"}
+    for job, number, code, integers, _ in ref.controls:
+        kind, _, _, option = integers
+        if (
+            code in ("PL", "WG")
+            or (
+                code == "RP"
+                and not (
+                    (kind == 0 and option in (0, 1, 10, 11, 1000, 1001, 1010, 1011))
+                    or (kind == 0 and (job, number) in normalized)
+                    or (kind == 1 and option == 0 and (job, number) in cylindrical)
+                )
+            )
+            or (
+                code == "EX"
+                and (
+                    (
+                        option
+                        and not (
+                            (option == 10 and kind == 0 and job in diagnostic_jobs)
+                            or (option == 1 and kind in (0, 5) and job in sweep_jobs)
+                        )
+                    )
+                    or kind not in (0, 1, 2, 3, 5)
+                    or (kind in (1, 2, 3) and job not in incident_jobs)
+                )
+            )
+            or (
+                code in ("PT", "PQ")
+                and kind not in (-2, -1, 0)
+                and not (code == "PT" and kind == 2 and job in receiving_jobs)
+            )
+        ):
             return Comparison(
-                None, None, None, f"unverified reference request {code} {integers[0]}"
+                None, None, None, f"unverified reference request {code} {kind} (I4={option})"
             )
     if any(
         isinstance(line, str) and line.strip() == "- - - SURFACE PATCH DATA - - -"
         for line in ref.layout
-    ):
+    ) and not {"patch", "patch_current"} <= {t.kind for t in ref.tables}:
         return Comparison(None, None, None, "surface data unverified")
     try:
         got = reader(candidate_text)

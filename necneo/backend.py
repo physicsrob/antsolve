@@ -7,9 +7,16 @@ from typing import Iterator
 import numpy as np
 import torch
 
-from .kernels import NEC2, Geometry, Plan, charge, fields
-from .networks import Network, solve_network
+from .coupling import Coupling, compute as compute_coupling
+from .kernels import NEC2, Geometry, Plan, charge, fields, mixed
+from .kernels import somnec
+from .kernels.discontinuity import solve as solve_discontinuity
+from .kernels.ground_wave import field as ground_wave_field
+from .kernels.near import dx_curl
+from .kernels.incident import plane_rhs
+from .networks import Asymmetry, Network, solve_network
 from .pattern import Pattern, pattern
+from .summaries import ImpedanceSweep, ReceivingPattern, Summaries
 from .program import Execution, Grid, Program, Unsupported
 
 
@@ -39,15 +46,20 @@ class Port:
 class Solution:
     """Wire currents in A, line charge in C/m and powers in W.
 
+    Patch currents are Cartesian surface densities in A/m, one (x,y,z)
+    triple per patch. Wire-only jobs return an empty (0,3) array.
     Geometry is normalized to the wavelength in metres. Source currents
     include the external circuit. Terminal currents describe the wire only.
+    With an incident wave there are no ports or feed-based power budget.
+    The accepted and radiated power attributes are then None.
     """
 
     geometry: Geometry
     currents: np.ndarray
+    patch_currents: np.ndarray
     charge: np.ndarray
     ports: tuple[Port, ...]
-    accepted: float
+    accepted: float | None
     loss: float
     network_loss: float
     networks: tuple[Network, ...]
@@ -56,9 +68,12 @@ class Solution:
     fill_seconds: float
     factor_seconds: float
     multiply_loaded: bool
+    asymmetry: Asymmetry | None = None
 
     @property
-    def radiated(self) -> float:
+    def radiated(self) -> float | None:
+        if self.accepted is None:
+            return None
         return self.accepted - self.loss - self.network_loss
 
 
@@ -66,8 +81,10 @@ class Solution:
 class Observation:
     """RP points are (theta, phi) in degrees and values are complex rE in V.
 
+    RP 1 returns (rho in m, phi in degrees, z in m) with complex theta,
+    phi and radial E in V/m at that point, including propagation phase.
     NE/NH points are Cartesian metres and values are complex XYZ components
-    in V/m or A/m. The pattern is present on RP observations only.
+    in V/m or A/m. Only RP 0 includes a pattern.
     """
 
     grid: Grid
@@ -83,6 +100,9 @@ class Result:
     execution: Execution
     solution: Solution
     observations: tuple[Observation, ...]
+    coupling: tuple[Coupling, ...] = ()
+    impedance_sweep: ImpedanceSweep | None = None
+    receiving: ReceivingPattern | None = None
 
     @property
     def frequency_mhz(self) -> float:
@@ -98,6 +118,7 @@ class _System:
     key: tuple
     geometry: Geometry
     basis: list
+    surface: mixed.PatchGeometry | None
     matrix: torch.Tensor
     factors: tuple[torch.Tensor, torch.Tensor]
 
@@ -141,24 +162,46 @@ def _prepare(event, plan, system):
     before = process_time()
     geometry = plan.geometry()
     basis = plan.basis(geometry)
-    matrix = plan.assemble(geometry, basis, order="legacy", tile=64)
+    matrix = (
+        plan.assemble(geometry, basis, order="legacy", tile=64)
+        if plan.n
+        else plan.voltage.new_empty((0, 0))
+    )
+    surface = None
+    if event.model.patches:
+        surface = mixed.PatchGeometry.from_model(event.model.patches, geometry.wavelength, plan.alg)
+        matrix = mixed.assemble(plan, geometry, basis, matrix, surface)
     filled = process_time()
     factors = torch.linalg.lu_factor(matrix)
     factored = process_time()
-    return _System(key, geometry, basis, matrix, factors), filled - before, factored - filled
+    return (
+        _System(key, geometry, basis, surface, matrix, factors),
+        filled - before,
+        factored - filled,
+    )
 
 
 def _solve(event, plan, system, fill_time, factor_time):
     if tuple(i + 1 for i in plan.feeds) != tuple(i for _, i in event.feeds):
         raise AssertionError("mismatched feed selection")
     g = system.geometry
+    patch_currents = system.matrix.new_empty((0, 3))
     networks = terminals = ()
     network_loss = kcl = 0.0
     if event.networks:
         network = solve_network(
-            plan, g, system.basis, system.matrix, event.networks, factors=system.factors
+            plan,
+            g,
+            system.basis,
+            system.matrix,
+            event.networks,
+            patch_count=len(event.model.patches),
+            factors=system.factors,
+            asymmetry=event.asymmetry,
         )
         abc = network.abc
+        if system.surface is not None:
+            patch_currents = system.surface.currents(network.patch_coefficients)
         source = network.source_current
         network_loss = float(network.network_loss)
         kcl = float(network.kcl_error)
@@ -173,9 +216,19 @@ def _solve(event, plan, system, fill_time, factor_time):
                 strict=True,
             )
         )
+    elif event.source_kind == 5:
+        abc, source = solve_discontinuity(plan, g, system.basis, system.factors)
     else:
-        coeff = torch.linalg.lu_solve(*system.factors, plan.rhs(g)[:, None])[:, 0]
-        abc = plan.currents(g, system.basis, coeff)
+        if event.incident is not None:
+            rhs = plane_rhs(event.incident, g, system.surface, plan.ground, plan.soil, plan.profile)
+        else:
+            rhs = plan.rhs(g)
+            if system.surface is not None:
+                rhs = torch.cat((rhs, rhs.new_zeros(2 * len(event.model.patches))))
+        coeff = torch.linalg.lu_solve(*system.factors, rhs[:, None])[:, 0]
+        abc = plan.currents(g, system.basis, coeff[: plan.n])
+        if system.surface is not None:
+            patch_currents = system.surface.currents(coeff[plan.n :])
         source = (abc[0] + abc[2])[plan.feeds]
     ports = tuple(
         Port(tag, i, complex(plan.voltage[i - 1]), complex(c))
@@ -186,16 +239,19 @@ def _solve(event, plan, system, fill_time, factor_time):
     loss = float(0.5 * (abs(current) ** 2 * plan.model_loads(g).real).sum())
     geom = Geometry(*map(_snapshot, (g.center, g.direction, g.length, g.radius, g.wavelength)))
     rho = charge(g, abc, plan.m.f * 1e6)
-    if not np.isfinite([accepted, loss, network_loss, kcl]).all() or accepted <= 0:
+    if not np.isfinite([accepted, loss, network_loss, kcl]).all() or (
+        event.incident is None and accepted <= 0
+    ):
         raise ArithmeticError("invalid accepted power or loss")
-    if not (np.isfinite(_host(current)).all() and np.isfinite(_host(rho)).all()):
+    if not all(np.isfinite(_host(x)).all() for x in (current, patch_currents, rho)):
         raise ArithmeticError("nonfinite current or charge")
     solution = Solution(
         geom,
         _snapshot(current),
+        _snapshot(patch_currents),
         _snapshot(rho),
         ports,
-        accepted,
+        accepted if event.incident is None else None,
         loss,
         network_loss,
         networks,
@@ -204,28 +260,69 @@ def _solve(event, plan, system, fill_time, factor_time):
         fill_time,
         factor_time,
         _load_warning(plan.m, g),
+        network.asymmetry if event.networks else None,
     )
-    return solution, abc
+    return solution, abc, patch_currents
 
 
-def _observe(plan, geom, abc, solution, grid):
+def _near(plan, system, abc, currents, points, kind, dialect):
+    # The input profile determines NHFLD. Choosing another print layout
+    # must not change a field that was already computed.
+    magnetic = kind == "NH"
+    curl = magnetic and plan.ground == 2 and dialect == "free"
+    g = system.geometry
+    if plan.n:
+        e, h = fields(g, abc, points, plan=plan, dx_ground_h=curl)
+        values = h if magnetic else e
+    else:
+        if plan.ground != -1 and (points[:, 2] < 0).any():
+            raise ValueError("near-field observation below ground")
+        values = np.zeros_like(points, dtype=np.complex128)
+    if system.surface is None:
+        return values
+
+    def patches(samples, magnetic=False):
+        return _host(
+            mixed.near_field(plan, g, system.surface, currents, samples, magnetic=magnetic)
+        )
+
+    extra = dx_curl(patches, points, g.wavelength) if curl else patches(points, magnetic)
+    return values + extra
+
+
+def _observe(plan, system, abc, patch_currents, solution, grid, dialect, incident):
+    geom = system.geometry
     points = np.array(list(grid.samples()), dtype=float)
     chunks = []
     for start in range(0, len(points), 128):
         part = points[start : start + 128]
-        if grid.kind == "RP":
+        if grid.kind == "RP" and grid.mode == 1:
+            rho, phi, z = plan.alg.arr(part).T
+            field = ground_wave_field(plan, geom, abc, rho, phi * NEC2.radians_per_degree, z)
+            chunks.append(np.stack(tuple(map(_host, field)), axis=1))
+        elif grid.kind == "RP":
             theta, phi = plan.alg.arr(part * NEC2.radians_per_degree).T
             et, ep = plan.field(geom, abc, theta, phi)
+            if system.surface is not None:
+                pt, pp = mixed.field(plan, geom, system.surface, patch_currents, theta, phi)
+                et, ep = et + pt, ep + pp
             chunks.append(np.stack((_host(et), _host(ep)), axis=1))
         else:
-            e, h = fields(geom, abc, part, kh=plan.kh)
-            chunks.append(e if grid.kind == "NE" else h)
+            chunks.append(_near(plan, system, abc, patch_currents, part, grid.kind, dialect))
     values = np.concatenate(chunks)
     if not np.isfinite(values).all():
         raise ArithmeticError(f"nonfinite {grid.kind} result")
     data = None
-    if grid.kind == "RP":
-        data = pattern(grid, points, values, solution.accepted, float(geom.wavelength))
+    if grid.kind == "RP" and grid.mode == 0:
+        data = pattern(
+            grid,
+            points,
+            values,
+            solution.accepted,
+            float(geom.wavelength),
+            incident=incident,
+            radiated=solution.radiated,
+        )
         for item in dataclass_fields(data):
             array = getattr(data, item.name)
             if isinstance(array, np.ndarray):
@@ -235,23 +332,97 @@ def _observe(plan, geom, abc, solution, grid):
     return Observation(grid, points, values, data)
 
 
-def execute(program: Program) -> Iterator[Result]:
-    """Yield one result per action. Reuse factors only on explicit drive restarts."""
-    previous = system = None
+def _program_grid(program, supplied):
+    """Validate the single historical unit 21 table before solving any jobs."""
+    if supplied is not None and not isinstance(supplied, somnec.GroundTable):
+        raise ValueError("expected a SOMNEC GroundTable")
+    first = None
+    expected = supplied.epsc if supplied is not None else None
     for event in program.executions:
-        key = (event.job, event.model, event.kh, event.networks)
+        model = event.model
+        if model.ground != 2:
+            continue
+        eps, sigma = model.soil
+        epsc = complex(eps, -sigma * NEC2.wavelength(model.f) * NEC2.soil_loss)
+        if first is None:
+            first = event
+            if expected is None:
+                expected = epsc
+        if not somnec.matches(expected, epsc):
+            raise Unsupported(
+                event.trigger,
+                f"GN 2 requires a single matching SOMNEC table across jobs and frequencies "
+                f"(job {event.job}, {model.f:g} MHz)",
+            )
+    if first is None:
+        if supplied is not None:
+            raise ValueError("a ground table requires GN 2")
+        return None
+    if supplied is not None:
+        # Own a snapshot even when execute() yields between jobs.
+        return somnec.GroundTable(
+            supplied.epsc, tuple(region.detach().cpu().clone() for region in supplied.regions)
+        )
+    try:
+        return somnec.generate(*first.model.soil, first.model.f)
+    except (ArithmeticError, ValueError) as exc:
+        raise Unsupported(first.trigger, f"GN 2 table generation failed: {exc}") from exc
+
+
+def execute(
+    program: Program, *, ground_table: somnec.GroundTable | None = None
+) -> Iterator[Result]:
+    """Yield one result per action. A GN 2 table lasts through all NX jobs."""
+    table = _program_grid(program, ground_table)
+    previous = system = None
+    cp_group = cp_matrix = None
+    summaries = Summaries()
+    rows = []
+    for event in program.executions:
+        key = (event.job, event.model, event.kh, event.networks, event.incident, event.source_kind)
+        pairs = ()
         try:
             if event.new_solution:
-                plan = Plan(event.model, kh=event.kh, profile=NEC2)
+                wires = replace(event.model, patches=())
+                plan = Plan(
+                    wires,
+                    kh=event.kh,
+                    profile=NEC2,
+                    ground_table=table if wires.ground == 2 else None,
+                )
                 system, fill, factor = _prepare(event, plan, system)
-                solution, abc = _solve(event, plan, system, fill, factor)
+                solution, abc, patch_currents = _solve(event, plan, system, fill, factor)
                 previous = key
+                if targets := event.coupling:
+                    # COUPLE samples one ordered drive at a time. Reused
+                    # observations never count as a second drive.
+                    if cp_group != (event.job, event.coupling_line):
+                        cp_group = (event.job, event.coupling_line)
+                        cp_matrix = None
+                        rows = []
+                    if len(rows) == len(targets):
+                        raise ValueError("a new CP group is required after a completed sequence")
+                    if (
+                        len(solution.ports) == 1
+                        and solution.ports[0].segment == targets[len(rows)][2]
+                    ):
+                        if rows and cp_matrix != system.key:
+                            raise ValueError("structure changed between CP drives")
+                        cp_matrix = system.key
+                        indices = [s[2] - 1 for s in targets]
+                        rows.append(solution.currents[indices] / solution.ports[0].voltage)
+                        if len(rows) == len(targets):
+                            pairs = compute_coupling(targets, rows)
             elif previous != key:
                 raise AssertionError("attempted reuse across a state change")
             observations = tuple(
-                _observe(plan, system.geometry, abc, solution, r) for r in event.requests
+                _observe(
+                    plan, system, abc, patch_currents, solution, r, program.dialect, event.incident
+                )
+                for r in event.requests
             )
-            yield Result(event, solution, observations)
+            impedance, receiving = summaries.add(event, solution)
+            yield Result(event, solution, observations, pairs, impedance, receiving)
         except ValueError as exc:
             raise Unsupported(event.trigger, str(exc)) from exc
         except (ArithmeticError, torch.linalg.LinAlgError) as exc:

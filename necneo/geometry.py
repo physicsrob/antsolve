@@ -3,6 +3,7 @@
 from math import atan2, degrees, hypot
 
 from .kernels import links
+from .surfaces import patch_data, patch_records, patch_total
 
 
 def endpoints(model):
@@ -25,10 +26,12 @@ def endpoints(model):
                 junctions[signed] = None
         else:
             result[i, s] = 0
+    for segment, side, first_patch in model.patch_connections:
+        result[segment - 1, side] = 10000 + first_patch
     return result, tuple(junctions)
 
 
-def geometry_records(model, cards, ground_flag):
+def geometry_records(model, cards, ground_flag, layout="nec1981"):
     """Print wires as submitted, then physical midpoints after any scaling."""
     yield "\n\n\n\n" + " " * 33 + "- - - STRUCTURE SPECIFICATION - - -\n"
     yield " " * 37 + "COORDINATES MUST BE INPUT IN"
@@ -37,7 +40,11 @@ def geometry_records(model, cards, ground_flag):
     yield "  WIRE                                                                               NO. OF    FIRST  LAST     TAG"
     yield "  NO.        X1         Y1         Z1          X2         Y2         Z2      RADIUS   SEG.     SEG.   SEG.     NO."
     n = k = 0
+    patch_lines = patch_records(cards, layout) if model.patches else {}
     for card in cards:
+        if card.code in ("SP", "SM", "SC", "GM", "GR", "GX"):
+            yield from patch_lines[card.line]
+            continue
         if card.code == "GS":
             yield f"      STRUCTURE SCALED BY FACTOR{card.reals[0]:10.5f}"
             continue
@@ -56,7 +63,13 @@ def geometry_records(model, cards, ground_flag):
     if ground_flag == 1:
         yield "\n   GROUND PLANE SPECIFIED."
         yield "\n   WHERE WIRE ENDS TOUCH GROUND, CURRENT WILL BE INTERPOLATED TO IMAGE IN GROUND PLANE.\n"
-    yield f"\n   TOTAL SEGMENTS USED={n:5d}     NO. SEG. IN A SYMMETRIC CELL={n:5d}     SYMMETRY FLAG=  0"
+    yield f"\n   TOTAL SEGMENTS USED={n:5d}     NO. SEG. IN A SYMMETRIC CELL={n:5d}     SYMMETRY FLAG={model.symmetry:3d}"
+    if model.patches:
+        yield patch_total(model.patches, model.cell_patches, model.symmetry)
+    if not n:
+        yield from patch_data(model.patches)
+        yield "\n\n\n\n\n"
+        return
     yield "\n\n         - MULTIPLE WIRE JUNCTIONS -"
     yield " JUNCTION    SEGMENTS  (- FOR END 1, + FOR END 2)"
     ends, junctions = endpoints(model)
@@ -85,4 +98,5 @@ def geometry_records(model, cards, ground_flag):
                 raise ValueError("segmentation row overflow")
             yield row
             k += 1
+    yield from patch_data(model.patches)
     yield "\n\n\n\n\n"

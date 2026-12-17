@@ -1,13 +1,16 @@
 """Project already computed results into NEC-2 report records."""
 
 from itertools import groupby
+from math import log10
 from time import process_time
 
-
+from .coupling import records as coupling_records
 from .geometry import geometry_records
 from .kernels import NEC2
+from .networks import asymmetry_records
 from .pattern import phase_deg
-from .program import CONTROL
+from .program import CONTROL, GEOMETRY
+from .surfaces import patch_currents
 
 LAYOUTS = ("nec2d", "nec1981")
 
@@ -38,7 +41,7 @@ def _load_row(load, layout):
     labels = (tag, lo, hi)
     row = "".join(f"{i:{n}d}" if i else " " * n for i, n in zip(labels, (8, 5, 5), strict=True))
     if not any(labels):
-        row = "     ALL" + " " * 10
+        row = "    ALL".ljust(18) if layout == "nec1981" else "     ALL".ljust(18)
     slots = (r, x, c, 0, 0, 0)
     if kind == 4:
         slots = (0, 0, 0, r, x, 0)
@@ -75,10 +78,14 @@ def _load_row(load, layout):
 
 def _blocks(layout, model):
     """Reproduce the 1981 FBLOCK partition in the report. The solve stays in memory."""
-    n = model.n
-    if layout != "nec1981" or n * n <= 4000 or n > 300:
+    n, total = model.cell_unknowns, model.unknowns
+    if layout != "nec1981" or n * total <= 4000 or model.n + len(model.patches) > 300:
         return None
-    width = 4000 // (2 * n)
+    width = 4000 // ((2 if n == total else 1) * total)
+    return _partition(n, width)
+
+
+def _partition(n, width):
     count = 1 + (n - 1) // width
     return count, width, n - (count - 1) * width
 
@@ -104,23 +111,27 @@ def _matrix(result, layout):
     else:
         eps, sigma = model.soil
         imag = -NEC2.soil_loss * sigma * float(sol.geometry.wavelength)
-        yield " " * 40 + "FINITE GROUND.  REFLECTION COEFFICIENT APPROXIMATION"
+        method = (
+            "SOMMERFELD SOLUTION" if model.ground == 2 else "REFLECTION COEFFICIENT APPROXIMATION"
+        )
+        yield " " * 40 + "FINITE GROUND.  " + method
         yield " " * 40 + f"RELATIVE DIELECTRIC CONST.={eps:7.3f}"
         yield " " * 40 + f"CONDUCTIVITY={sigma:10.3E} MHOS/METER"
         yield " " * 40 + f"COMPLEX DIELECTRIC CONSTANT={eps:12.5E}{imag:12.5E}"
-    if _blocks(layout, model):
+    if _blocks(layout, model) and model.cell_unknowns**2 > 4000:
         yield f" CP TIME TAKEN FOR FACTORIZATION = {sol.factor_seconds:12.5E}"
     yield "\n\n\n" + " " * 32 + "- - - MATRIX TIMING - - -\n"
     yield " " * 24 + f"FILL={sol.fill_seconds:9.3f} SEC.,  FACTOR={sol.factor_seconds:9.3f} SEC."
 
 
-def _ports(ports):
+def _ports(ports, *, discontinuity=False):
     yield "   TAG   SEG.    VOLTAGE (VOLTS)         CURRENT (AMPS)         IMPEDANCE (OHMS)        ADMITTANCE (MHOS)      POWER"
     yield "   NO.   NO.    REAL        IMAG.       REAL        IMAG.       REAL        IMAG.       REAL        IMAG.     (WATTS)"
     for port in ports:
         if port.current == 0 or port.voltage == 0:
             raise ArithmeticError(f"undefined port ratio on segment {port.segment}")
-        row = f"{port.tag:6d}{port.segment:6d}"
+        segment = f" *{port.segment:4d}" if discontinuity else f"{port.segment:6d}"
+        row = f"{port.tag:6d}{segment}"
         for x in (port.voltage, port.current, port.impedance, port.admittance):
             row += f"{x.real:12.5E}{x.imag:12.5E}"
         row += f"{port.power:12.5E}"
@@ -149,6 +160,7 @@ def _networks(solution, tags):
             if len(row) != 123:
                 raise ValueError("network row overflow")
             yield row
+    yield from asymmetry_records(solution.asymmetry)
     yield "\n\n\n" + " " * 27 + "- - - STRUCTURE EXCITATION DATA AT NETWORK CONNECTION POINTS - - -\n"
     yield from _ports(solution.terminals)
 
@@ -156,10 +168,22 @@ def _networks(solution, tags):
 def _solution(result):
     event, solved = result.execution, result.solution
     tags = event.tags
-    if solved.networks:
-        yield from _networks(solved, tags)
-    yield "\n\n\n" + " " * 42 + "- - - ANTENNA INPUT PARAMETERS - - -\n"
-    yield from _ports(solved.ports)
+    if event.incident is not None:
+        wave = event.incident
+        kind = ("LINEAR", "RIGHT", "LEFT")[wave.kind - 1]
+        yield "\n\n\n" + " " * 40 + "- - - EXCITATION - - -"
+        row = (
+            f"    PLANE WAVE    THETA={wave.theta:7.2f} DEG,  PHI={wave.phi:7.2f} DEG,  "
+            f"ETA={wave.eta:7.2f} DEG,  TYPE -{kind:<6}=  AXIAL RATIO={wave.axial_ratio:6.3f}"
+        )
+        if len(row) != 107:
+            raise ValueError("incident wave row overflow")
+        yield "\n" + row
+    else:
+        if solved.networks:
+            yield from _networks(solved, tags)
+        yield "\n\n\n" + " " * 42 + "- - - ANTENNA INPUT PARAMETERS - - -\n"
+        yield from _ports(solved.ports, discontinuity=event.source_kind == 5)
     g = solved.geometry
     for kind, rows, values in (
         ("current", event.currents, solved.currents),
@@ -179,6 +203,10 @@ def _solution(result):
         for absolute in rows:
             i = absolute - 1
             yield _current_row(absolute, tags[i], g.center[i], g.length[i], values[i])
+    if event.model.patches:
+        yield from patch_currents(event.model.patches, solved.patch_currents, g.wavelength)
+    if event.incident is not None:
+        return
     pin = solved.accepted
     radiated = solved.radiated
     yield "\n\n\n" + " " * 40 + "- - - POWER BUDGET - - -\n"
@@ -201,7 +229,8 @@ def _pattern(obs, wavelength):
         offset = -360 * ((distance / wavelength) % 1)
         yield " " * 54 + f"RANGE={distance:13.6E} METERS"
         yield " " * 54 + f"EXP(-JKR)/R={1/distance:12.5E} AT PHASE{offset:7.2f} DEGREES\n\n"
-    yield "  - - ANGLES - -           - POWER GAINS -       - - - POLARIZATION - - -    - - - E(THETA) - - -    - - - E(PHI) - - -"
+    label = "- DIRECTIVE" if obs.grid.directive else "    - POWER"
+    yield f"  - - ANGLES - -       {label} GAINS -       - - - POLARIZATION - - -    - - - E(THETA) - - -    - - - E(PHI) - - -"
     labels = "VERT.   HOR. " if obs.grid.vertical_horizontal else "MAJOR   MINOR"
     yield f"  THETA     PHI        {labels}   TOTAL      AXIAL     TILT   SENSE     MAGNITUDE    PHASE      MAGNITUDE    PHASE "
     yield " DEGREES  DEGREES       DB      DB      DB        RATIO     DEG.              VOLTS/M    DEGREES      VOLTS/M    DEGREES"
@@ -225,6 +254,50 @@ def _pattern(obs, wavelength):
         average, area = gains.average_gain, gains.solid_angle_sr / NEC2.pi
         yield f"\n\n   AVERAGE POWER GAIN={average:12.5E}       SOLID ANGLE USED IN AVERAGING=({area:7.4f})*PI STERADIANS.\n\n"
 
+    if obs.grid.normalization:
+        yield from _normalized(obs)
+
+
+def _normalized(obs):
+    """RDPAT fills up to three vertical groups, with shorter groups on the right."""
+    labels = (" MAJOR AXIS ", " MINOR AXIS ", "   VERTICAL ", " HORIZONTAL ", "      TOTAL ")
+    yield "\n\n" + " " * 37 + "- - - - NORMALIZED GAIN - - - -\n"
+    yield " " * 37 + labels[obs.grid.normalization - 1] + "GAIN"
+    yield " " * 38 + f"NORMALIZATION FACTOR ={obs.pattern.normalization_db:9.2f} DB\n"
+    yield "    - - ANGLES - -      GAIN           - - ANGLES - -      GAIN           - - ANGLES - -      GAIN"
+    yield "    THETA     PHI        DB            THETA     PHI        DB            THETA     PHI        DB"
+    yield "   DEGREES  DEGREES                   DEGREES  DEGREES                   DEGREES  DEGREES"
+    values = obs.pattern.normalized_db
+    n, extra = divmod(len(values), 3)
+    heights = [n + int(j < extra) for j in range(3)]
+    for row in range(heights[0]):
+        groups = []
+        index = row
+        for count in heights:
+            if row < count:
+                j, i = divmod(index, obs.grid.counts[0])
+                theta = obs.grid.start[0] + i * obs.grid.step[0]
+                phi = obs.grid.start[1] + j * obs.grid.step[1]
+                cell = f" {theta:9.2f}{phi:9.2f} {values[index]:9.2f}"
+                if len(cell) != 29:
+                    raise ValueError("normalized gain row overflow")
+                groups.append(cell)
+            index += count
+        yield "      ".join(groups)
+
+
+def _ground_wave(obs):
+    yield "\n\n\n" + " " * 29 + "- - - RADIATED FIELDS NEAR GROUND - - -\n"
+    yield "        - - - LOCATION - - -          - - E(THETA) - -        - - E(PHI) - -        - - E(RADIAL) - -"
+    yield "       RHO      PHI         Z            MAG      PHASE         MAG      PHASE         MAG      PHASE"
+    yield "     METERS   DEGREES    METERS        VOLTS/M   DEGREES      VOLTS/M   DEGREES      VOLTS/M   DEGREES\n"
+    for (rho, phi, z), values in zip(obs.points, obs.values, strict=True):
+        row = f"   {rho:9.2f}  {phi:7.2f}  {z:9.2f} "
+        row += "".join(f"   {abs(v):11.4E}  {float(phase_deg(v)):7.2f}" for v in values)
+        if len(row) != 102:
+            raise ValueError("ground-wave row overflow")
+        yield row
+
 
 def _near(obs):
     name, prefix, units = (
@@ -244,11 +317,73 @@ def _near(obs):
         yield row
 
 
+def _impedance(sweep):
+    yield "\n\n\n" + " " * 36 + "- - - INPUT IMPEDANCE DATA - - -"
+    yield " " * 45 + f"SOURCE SEGMENT NO.{sweep.segment:4d}"
+    yield " " * 45 + f"NORMALIZATION FACTOR={sweep.reference_ohm:12.5E}\n"
+    yield "       FREQ.             -  -  UNNORMALIZED IMPEDANCE  -  -                     -  -  NORMALIZED IMPEDANCE  -  -"
+    yield "                   RESISTANCE    REACTANCE      MAGNITUDE    PHASE       RESISTANCE    REACTANCE      MAGNITUDE    PHASE"
+    yield "        MHZ           OHMS          OHMS           OHMS     DEGREES                                               DEGREES\n"
+    for mhz, z, normalized in zip(
+        sweep.frequencies_mhz, sweep.impedances, sweep.normalized, strict=True
+    ):
+        row = f"   {mhz:9.3f}"
+        phase = float(phase_deg(z))
+        for value in (z, normalized):
+            row += f"    {value.real:12.5E}  {value.imag:12.5E}   {abs(value):12.5E}  {phase:7.2f}"
+        if len(row) != 120:
+            raise ValueError("impedance summary row overflow")
+        yield row
+
+
+def _receiving(data):
+    wave = data.waves[0]
+    kind = ("LINEAR", "RIGHT", "LEFT")[wave.kind - 1]
+    parameters = (
+        f"ETA={wave.eta:7.2f} DEGREES",
+        f"TYPE -{kind:<6}",
+        f"AXIAL RATIO={wave.axial_ratio:6.3f}",
+    )
+    yield "\n\n\n" + " " * 33 + "- - - RECEIVING PATTERN PARAMETERS - - -"
+    for label in parameters:
+        yield " " * 43 + label
+    yield "\n           THETA      PHI          -  CURRENT  -         SEG"
+    yield "           (DEG)     (DEG)       MAGNITUDE    PHASE      NO.\n"
+    for wave, i in zip(data.waves, data.currents, strict=True):
+        row = (
+            " " * 10
+            + f"{wave.theta:7.2f}   {wave.phi:7.2f}    {abs(i):11.4E}   {float(phase_deg(i)):7.2f}    {data.segment:5d}"
+        )
+        if len(row) != 61:
+            raise ValueError("receiving current row overflow")
+        yield row
+    yield "\n\n\n" + " " * 32 + "- - - NORMALIZED RECEIVING PATTERN - - -"
+    yield " " * 41 + f"NORMALIZATION FACTOR={data.reference_a:11.4E}"
+    for label in parameters:
+        yield " " * 41 + label
+    yield " " * 41 + f"SEGMENT NO.={data.segment:5d}\n"
+    yield "                     THETA      PHI         -  PATTERN  -"
+    yield "                     (DEG)     (DEG)        DB        MAGNITUDE\n"
+    for wave, value in zip(data.waves, data.normalized, strict=True):
+        db = 20 * log10(value) if value >= 1e-20 else -999.99
+        row = " " * 20 + f"{wave.theta:7.2f}   {wave.phi:7.2f}    {db:7.2f}    {value:11.4E}"
+        if len(row) != 63:
+            raise ValueError("receiving pattern row overflow")
+        yield row
+
+
 def _sections(result, layout):
     event, sol = result.execution, result.solution
     if event.ordinal == 1 and (blocks := _blocks(layout, event.model)):
         count, width, last = blocks
         yield f"\n\n MATRIX FILE STORAGE -  NO. BLOCKS={count:5d} COLUMNS PER BLOCK={width:5d} COLUMNS IN LAST BLOCK={last:5d}"
+        rows = event.model.cell_unknowns
+        if rows != event.model.unknowns:
+            if rows * rows <= 4000:
+                yield " SUBMATRICIES FIT IN CORE"
+            else:
+                count, width, last = _partition(rows, 4000 // (2 * rows))
+                yield f" SUBMATRIX PARTITIONING -  NO. BLOCKS={count:5d} COLUMNS PER BLOCK={width:5d} COLUMNS IN LAST BLOCK={last:5d}"
     if event.frequency_header:
         yield "\n\n\n\n" + " " * 33 + "- - - - - - FREQUENCY - - - - - -\n"
         yield " " * 36 + f"FREQUENCY={event.model.f:11.4E} MHZ"
@@ -258,13 +393,22 @@ def _sections(result, layout):
             yield "\n" + " " * 20 + "THE EXTENDED THIN WIRE KERNEL WILL BE USED"
     if event.matrix_setup:
         yield from _matrix(result, layout)
+    if event.receiving_segment:
+        if result.receiving:
+            yield from _receiving(result.receiving)
+        return
     if event.new_solution:
         yield from _solution(result)
+        yield from coupling_records(result.coupling)
     for obs in result.observations:
-        if obs.grid.kind == "RP":
+        if obs.grid.kind == "RP" and obs.grid.mode == 1:
+            yield from _ground_wave(obs)
+        elif obs.grid.kind == "RP":
             yield from _pattern(obs, float(sol.geometry.wavelength))
         else:
             yield from _near(obs)
+    if result.impedance_sweep:
+        yield from _impedance(result.impedance_sweep)
 
 
 def records(program, results, layout, elapsed=0.0):
@@ -295,10 +439,10 @@ def records(program, results, layout, elapsed=0.0):
             first, count = False, 0
         if c.code in ("CM", "CE"):
             yield " " * 25 + c.raw[2 : 2 + comment_width].ljust(comment_width)
-        if c.code in ("GW", "GS"):
+        if c.code in GEOMETRY and c.code != "GE":
             geometry.append(c)
         if c.code == "GE":
-            yield from geometry_records(jobs[job], geometry, c.ints[0])
+            yield from geometry_records(jobs[job], geometry, c.ints[0], layout)
         if c.code in CONTROL:
             count += 1
             yield _echo(count, c)

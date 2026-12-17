@@ -1,6 +1,6 @@
-# NEC-Neo wire antenna backend
+# NEC-Neo antenna simulation backend
 
-NEC-Neo runs a subset of NEC-2 wire antenna programs on the CPU. It accepts free-field NEC2DX decks and fixed-column January 1981 decks, solves in double precision with PyTorch, returns unrounded numerical results and writes ordered NEC-2 reports. This is a development build. It has no user interface.
+NEC-Neo runs a subset of NEC-2 wire, surface and mixed antenna programs on the CPU. It accepts free-field NEC2DX decks and fixed-column January 1981 decks, solves in double precision with PyTorch, returns unrounded numerical results and writes ordered NEC-2 reports. This is a development build. It has no user interface.
 
 ## Install and solve a dipole
 
@@ -42,20 +42,60 @@ Input dialects and output layouts are independent. Choose them explicitly when m
 
 ## Program and results
 
-- `parse_program(data, dialect=...)` resolves the full input and retains its source bytes, raw cards, line numbers and scheduled executions. `execute(program)` yields results in request order. `simulate` collects them and formats `run.listing` only on first access.
-- Each `Result` identifies its job, trigger and step through `execution`. A frequency sweep emits a result per step. Additional observations can share a previous `solution`. Use `result.impedances` for complex ohms in source order.
-- `solution.currents` and `solution.charge` are complex arrays in A and C/m for every segment, including rows omitted by print controls. Arrays are indexed from zero. Deck and port numbers start at one. Geometry is normalized to `solution.geometry.wavelength` in metres.
-- `solution.ports` contains source phasors. `solution.terminals` contains wire phasors at network connection points. Their currents can differ at the same segment. `accepted`, `loss`, `network_loss` and `radiated` are watts. `kcl_error` is the dimensionless floating-terminal current residual.
-- `observation.grid.kind` selects RP, NE or NH. RP rows contain θ and φ in degrees in `points`, complex far-field rE components in volts in `values`, and gain and polarization in `pattern`. Finite range applies to the printed field only. Near-field rows give XYZ in metres and complex E in V/m or H in A/m. The first coordinate varies fastest.
-- `run.results` contains read-only host arrays for analysis and printing. For geometry derivatives, use the lower-level `necneo.kernels.Plan` with tensor endpoints. Changing the topology, segment count or a historical branch can invalidate a local gradient.
+`parse_program(data, dialect=...)` retains the source bytes, cards and line numbers and schedules ordered executions. `execute(program)` yields results. `simulate` collects them. A result identifies its job, trigger, frequency step and active excitation through `result.execution`. A frequency or angle sweep can produce several results under one card. Repeated observations can share one solution and a change in drive can reuse one factorization.
+
+### Read unrounded quantities
+
+| Access | Meaning |
+| --- | --- |
+| `result.frequency_mhz`, `result.impedances` | Frequency in MHz and complex input impedances in Ω, in source order |
+| `result.solution.currents` and `.charge` | One complex center current in A and charge in C/m per segment, including rows omitted from the report |
+| `result.solution.patch_currents` | One Cartesian complex surface current density in A/m per patch, shape `(m, 3)`. A wire-only case has shape `(0, 3)`. |
+| `result.solution.ports` and `.terminals` | Source and network-connection phasors. Source current includes the external circuit. A terminal reports the conductor current. |
+| `result.solution.accepted`, `.loss`, `.network_loss` and `.radiated` | Power in W. Incident waves have no voltage ports and return `None` for accepted and radiated power. |
+| `result.solution.geometry` | Wire centers, lengths and radii divided by wavelength. `wavelength` is in metres. `result.execution.model` retains the physical wire and patch geometry. |
+| `result.execution.incident` | Active plane wave, with polarization and angles in degrees. Voltage drives have `None`. |
+| `result.observations` | Ordered field requests with `grid`, `points`, complex `values` and an optional `pattern` |
+| `result.coupling`, `result.impedance_sweep`, `result.receiving` | [Coupling](coupling.md), impedance or receiving summary on the completing solve. Earlier results still carry their own currents. |
+| `result.solution.asymmetry`, `.kcl_error` | Optional [admittance diagnostic](networks.md) and dimensionless current residual at floating network nodes |
+
+Deck, segment and patch identifiers start at one. Python arrays start at zero. Results are read-only host data. Geometry derivatives use the lower-level [wire plan](gradients.md) with tensor inputs. Changing topology, segment count or a selected integration branch can invalidate a local derivative. The deck parser, report formatter and upper-level result arrays do not carry a PyTorch computation graph.
+
+### Field requests
+
+* `RP 0` returns (θ, φ) in degrees and complex (rEθ, rEφ) in V. The optional observation distance affects the printed field. `pattern` gives component gains, total gain, axial ratio, tilt and polarization sense. When requested it includes average power gain, solid angle, the normalization factor and normalized dB levels. [Normalized tables](normalized-reports.md) can use a different polarization component from the one printed alongside the angular grid.
+* [`RP 1`](ground-wave-kernel.md) returns (ρ in m, φ in degrees, z in m) and complex (Eθ, Eφ, Er) in V/m at the observation point, including propagation phase. Height varies fastest. It has no gain pattern.
+* Cartesian `NE` and `NH` return (x, y, z) in metres and the complex Cartesian field in V/m or A/m. X varies fastest. The input profile determines the historical [magnetic-field convention over Sommerfeld ground](ground.md#near-fields), even when the output layout is changed.
+
+### Try ground and surface models
+
+From the checkout the following examples run a horizontal dipole above lossy soil and two wires attached to a cylinder.
+
+```python
+from pathlib import Path
+from necneo import simulate
+
+ground, = simulate(Path("benchmarks/models/horizontal_g2.nec").read_bytes()).results
+print(ground.impedances[0])  # about 49.7710 - j15.5037 ohms
+
+drives = simulate(Path("compatibility/models/free/guide06.nec").read_bytes()).results
+print(drives[0].solution.patch_currents.shape)  # (56, 3)
+print(drives[1].coupling[0].db)  # about -13.709 dB
+```
+
+`GN 2` [generates a Sommerfeld table](somnec.md) for the first requested medium. To supply an existing native double-precision file, call `simulate(data, ground_table=read_grid(path))` after importing `read_grid` from `necneo`, or pass `--ground-table PATH` to the file adapter. The solver uses one table across all frequencies and `NX` jobs in a stream. It rejects a relative complex-permittivity mismatch of 0.001 or more. See [table lifetime](ground-lifetime.md) for narrow sweeps, negative conductivity and examples. Preflight checks the entire stream. A later table mismatch can therefore prevent publication of results a native solver would have printed before stopping.
 
 ## Current scope
 
-The interpreter supports CM/CE, uniform GW wires, GS, GE, FR sweeps, voltage sources (EX 0), free space, perfect ground and simple reflection (GN −1, 1 and 0), ordinary LD 0–5 loads, EK on equal radii, KH, reciprocal NT and TL, PT/PQ selections, XQ, ordinary RP power patterns, Cartesian NE/NH, NX and EN. Support depends on the options and combinations. The wire kernel requires exact outer endpoint joins. Near fields are limited to exterior, off-axis points on ordinary free-space models. A multiwire junction, sweep, shared solution or network is still one program.
+These capabilities are conditional on options and combinations. The [development replay](phase2.md) lists measured coverage.
 
-Sommerfeld ground (GN 2), surface patches, unverified near-contacts, incident waves, specialized excitations, normalized or directive RP tables, saved matrices and plot files remain outside this subset. The fixed layout projects the historical matrix block counts for 64–300 segments and labels the emulation in the banner. The CPU timing fields measure the current backend. It creates no Fortran scratch files.
+* The interpreter supports `CM CE`, uniform `GW`, `GS GE`, [surface declarations and patch transformations](surfaces.md), `FR`, `NX` and `EN`. Supported joins include exact outer wire endpoints and selected patch-center contacts. Geometry is limited to 4,096 unknowns, counting two per expanded patch. `GM GR GX` currently operate on patches before any wire is declared.
+* Supported ground modes are free space, perfect ground, simple reflection and historical Sommerfeld/Norton (`GN −1, 1, 0, 2`). The [mixed operator](mixed.md) retains NEC-2's separate patch image rules. Wire near-field samples must be outside the conductor and off its axis. Guarded cases include buried wires, ambiguous near-contacts, `EK` at patch contacts and `RP 1` following a change from finite to perfect ground.
+* Voltage jobs cover `EX 0`, ordinary `LD 0–5`, `EK` on compatible radii, `KH`, reciprocal `NT TL`, selected `CP` sequences and the [`EX 5` discontinuity source](discontinuity.md) on a single free-space wire. They support ordinary `PT PQ` selections, `XQ`, both field grids and the listed `RP` modes. A normalized impedance sweep requires one wire feed and at most 40 frequencies. A normalized gain grid requires at most 1,200 points without horizon clipping.
+* [`EX 1–3`](incident-kernel.md) cover linearly and elliptically polarized incidence. Multiple incident angles share a structure factorization. Plain `XQ` with `PT 2` can report a single segment across at most 200 incidences at one frequency. The backend rejects zero counts for that table, a plane wave appended to an already solved open excitation group, and incident sweeps combined with networks or near fields.
+* Wire transformations, taper, interior wire contacts, numerical Green’s function files (`WG GF`), plot files (`PL`) and several specialized controls remain unsupported. The fixed layout projects the historical matrix partition count when applicable and labels emulation in the banner. The solve stays in memory and creates no native scratch files. Timing fields measure the current backend.
 
-Invalid input raises `DeckError` and unsupported combinations raise its subclass `Unsupported`. Both include the line and card when available. Numerical failure raises `ArithmeticError`. The command returns 0 on success, 3 for unsupported input, 2 for usage errors and 1 for other handled failures. It finishes rendering before writing and refuses an existing output file. There is no solver fallback. The collected interface is intended for trusted local decks. Large frequency sweeps, dense matrices and long listings can require substantial memory.
+Invalid input raises `DeckError`. Unsupported combinations raise its subclass `Unsupported`. Both include the line and card when available. Numerical failure raises `ArithmeticError`. The command returns 0 on success, 3 for unsupported input, 2 for usage errors and 1 for other handled failures. It finishes rendering before writing and refuses an existing output file. There is no fallback solver. Use trusted local decks. Large frequency sweeps, dense matrices and long listings can require substantial memory.
 
 ## Implementation provenance
 

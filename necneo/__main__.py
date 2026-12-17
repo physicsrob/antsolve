@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
 
-from . import Unsupported, simulate
+from . import Unsupported, read_grid, simulate
 from .program import DIALECTS
 from .writer import LAYOUTS
 
@@ -20,15 +20,21 @@ def _publish(path, data):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="nec-neo", description="Run a NEC-2 wire antenna deck.")
+    parser = argparse.ArgumentParser(prog="nec-neo", description="Run a NEC-2 antenna deck.")
     parser.add_argument("deck", help="NEC-2 input file or - for stdin")
     parser.add_argument("-o", "--output", type=Path, help="new report file (default stdout)")
     parser.add_argument("--dialect", choices=DIALECTS, default="free")
     parser.add_argument("--layout", choices=LAYOUTS, help="override the report layout")
+    parser.add_argument(
+        "--ground-table", type=Path, help="use an explicit double-precision SOMNEC file for GN 2"
+    )
     args = parser.parse_args(argv)
     try:
         data = sys.stdin.buffer.read() if args.deck == "-" else Path(args.deck).read_bytes()
-        report = simulate(data, dialect=args.dialect, layout=args.layout).listing.encode("ascii")
+        grid = read_grid(args.ground_table) if args.ground_table else None
+        report = simulate(
+            data, dialect=args.dialect, layout=args.layout, ground_table=grid
+        ).listing.encode("ascii")
         if args.output is None:
             sys.stdout.buffer.write(report)
         else:

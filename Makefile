@@ -122,15 +122,27 @@ all: reference compare study physics text-io formats reuse performance compile s
 BACKEND_STUDY ?= .build/recovered-run
 BACKEND_REPORTS ?= .build/backend-reports
 BACKEND_VARIANTS ?= .build/variants
+BACKEND_NATIVE ?= .build
 test-backend:
 	$(PY) -m unittest tests.test_backend tests.test_backend_sequences \
 		tests.test_backend_gradients tests.test_kernels tests.test_network_adapter \
-		tests.test_network_reports tests.test_acceptance tests.test_acceptance_scorecard
+		tests.test_network_reports tests.test_acceptance tests.test_acceptance_scorecard \
+		tests.test_somnec tests.test_ground_kernel tests.test_ground_lifetime \
+		tests.test_surface_adapter tests.test_surface_adapter_reports tests.test_mixed \
+		tests.test_mixed_combinations_reference tests.test_qualification \
+		tests.test_surface_adapter_symmetry tests.test_incident_kernel tests.test_incident \
+		tests.test_incident_reports tests.test_coupling tests.test_manual_surfaces \
+		tests.test_ground_wave tests.test_ground_wave_kernel tests.test_ground_wave_reports \
+		tests.test_discontinuity_kernel tests.test_asymmetry tests.test_normalized_reports \
+		tests.test_impedance_reports tests.test_guide_controls
 measure-backend:
-	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay
+	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
+		tests.test_somnec tests.test_ground_lifetime tests.test_mixed \
+		tests.test_surface_adapter_symmetry tests.test_incident_reports tests.test_ground_wave_reports \
+		tests.test_asymmetry tests.test_normalized_reports tests.test_impedance_reports tests.test_screen_ground
 	NECNEO_TRACE_1981="$(BACKEND_STUDY)/trace-1981" $(PY) -m unittest tests.test_kernels_trace
 	$(PY) -m compatibility.acceptance --study "$(BACKEND_STUDY)" \
-		--suite smoke --check-baseline --output "$(BACKEND_REPORTS)/smoke"
+		--suite smoke --require-all --check-baseline --output "$(BACKEND_REPORTS)/smoke"
 	$(PY) -m compatibility.acceptance --study "$(BACKEND_STUDY)" \
 		--suite inventory --check-baseline --output "$(BACKEND_REPORTS)/inventory"
 .PHONY: measure-variants
@@ -139,4 +151,26 @@ measure-variants:
 		--suite variants --require-all --check-baseline --output "$(BACKEND_REPORTS)/variants"
 wheel:
 	uv --cache-dir "$(CURDIR)/.build/uv-cache" build -p "$(PY)" --offline --no-build-isolation --wheel
-	$(PY) -m tests.check_wheel dist/nec_neo-*.whl
+	$(PY) -m tests.check_wheel dist/nec_neo-$$(sed -n 's/^version = "\([^"]*\)"/\1/p' pyproject.toml)-*.whl
+
+
+# Optional diagnostics use locally verified Fortran builds and trusted controls.
+.PHONY: measure-native
+measure-native:
+	mkdir -p "$(BACKEND_REPORTS)/native"
+	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_mixed_trace tests.test_incident_kernel_trace \
+		tests.test_ground_wave_kernel_trace tests.test_discontinuity_kernel_trace
+	$(PY) -m tests.test_discontinuity_kernel_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/discontinuity.tsv"
+	$(PY) -m tests.test_ground_wave_kernel_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/ground-wave.tsv"
+	$(PY) -m tests.test_mixed_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/mixed.tsv"
+	$(PY) -m tests.test_incident_kernel_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/incident.tsv"
+	$(PY) -m tests.test_coupling_reference --build "$(BACKEND_NATIVE)" --runs "$(BACKEND_STUDY)" \
+		> "$(BACKEND_REPORTS)/native/coupling.tsv"
+	$(PY) -m tests.test_mixed_combinations_reference --candidate \
+		--printed "$(BACKEND_NATIVE)/printed" --build "$(BACKEND_NATIVE)/reference"
+	$(PY) -m tests.test_ground_lifetime_reference --build "$(BACKEND_NATIVE)" \
+		> "$(BACKEND_REPORTS)/native/lifetime.tsv"
+	$(PY) -m tests.test_somnec_reference --build "$(BACKEND_NATIVE)" --extra 36 \
+		> "$(BACKEND_REPORTS)/native/grid-proof.tsv"
+	$(PY) -m tests.test_ground_kernel_trace --build "$(BACKEND_NATIVE)" --runs "$(BACKEND_STUDY)" \
+		> "$(BACKEND_REPORTS)/native/ground-kernel.tsv"

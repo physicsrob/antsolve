@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from ..fortran.pilot import listing_hash
-from ..network_reports import read_report
+from ..surface_reports import read_report
 from .compare import Comparison, compare
 from .inventory import Fixture, PROFILES
 
