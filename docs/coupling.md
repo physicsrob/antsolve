@@ -28,7 +28,7 @@ The optimum load on segment 17 is 55.5310 − j24.7681 Ω. With that load the in
 
 ## Supported sequence
 
-* Declare two to five distinct segments using one or more consecutive `CP` cards, up to two tag and ordinal pairs per card. The ordinal is one-based within the tag. Tag zero selects an absolute segment number. Each result includes the declared pair and the resolved absolute number.
+* Declare two to five distinct segments using one or more `CP` cards, up to two tag and ordinal pairs per card. Print controls `PT` and `PQ` may separate them. The ordinal is one-based within the tag. Tag zero selects an absolute segment number. Each result includes the declared pair and the resolved absolute number.
 * At one frequency, drive each target in order with a separate ordinary voltage source. The backend counts a solution when its single source matches the next target. Reusing the solution for another observation adds no drive. An incomplete sequence produces no table.
 * Keep the operator fixed between those drives. This path excludes network cards, incident waves and frequency sweeps. After completion use a new CP group or cancel CP with a separate empty `CP` card before another solve. The historical routine can index past the final target on an extra solve.
 
