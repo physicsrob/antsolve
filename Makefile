@@ -135,7 +135,7 @@ test-backend:
 		tests.test_ground_wave tests.test_ground_wave_kernel tests.test_ground_wave_reports \
 		tests.test_discontinuity_kernel tests.test_asymmetry tests.test_normalized_reports \
 		tests.test_impedance_reports tests.test_guide_controls tests.test_listing_controls \
-		tests.test_frequency_cards \
+		tests.test_frequency_cards tests.test_observation_order tests.test_wire_shapes_reference \
 		tests.test_extension tests.test_ngf_codec tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
 		tests.test_wire_geometry tests.test_wire_geometry_reference tests.test_wire_shapes tests.test_terrain \
 		tests.test_architecture tests.test_plan_domain tests.test_capture tests.test_acceptance_coverage \
