@@ -100,6 +100,7 @@ def prepare(original, profile, *, native_capacity=False):
         raise Guarded("expected printable ASCII records delimited by LF or CRLF")
     output = []
     segments = sources = loads = networks = 0
+    sweep_count, normalized = 1, False
     soils, frequencies = [], []
     ports = set()
     for line in original.decode("ascii").splitlines(keepends=True):
@@ -111,12 +112,26 @@ def prepare(original, profile, *, native_capacity=False):
             if i[1] <= 0:
                 raise Guarded("nonpositive wire segmentation")
             segments += i[1]
+        elif key == "GE" and profile in (FIXED, CONTROL) and f and f[0] > 0:
+            # Sun-4 DATAGN would write to the caller's IRESRV parameter.
+            raise Guarded("positive GE F1 would assign to a storage constant")
         elif key == "FR":
             frequencies.append((i[1], f[0]))
+            sweep_count = i[1]
         elif key == "GN":
             soils.append((i[0], f[0], f[1]))
         elif key == "EX":
             sources += 1
+            if i[0] in (0, 5):
+                normalized = bool(i[3] % 10)
+        elif key in ("XQ", "RP"):
+            # These are the sweep triggers in the audited fixture subset.
+            # FNORM has 200 slots. Output reads four values at stride five.
+            if sweep_count > 40 and normalized:
+                raise Guarded("normalized sweep exceeds 40 safe impedance rows")
+            sweep_count = 1
+        elif key == "NX":
+            sweep_count, normalized = 1, False
         elif key == "LD":
             loads += 1
         elif key in ("NT", "TL"):
