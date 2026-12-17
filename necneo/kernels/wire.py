@@ -135,11 +135,17 @@ class Plan:
             direction = direction / torch.sqrt(dot(direction, direction))[:, None]
             u = direction[self.wid]
             for sign in (-1, 1):
-                # At a bend, EFLD uses ordinary thin-wire end terms.
-                ordinary = 0 * self.idx
+                # CMWW and NEFLD use ordinary terms at bends and multiple
+                # junctions. A grounded segment points back to itself. Its
+                # reflected continuation is straight only for a vertical wire.
+                count = 0 * self.idx
+                ordinary = torch.zeros_like(self.idx, dtype=torch.bool)
                 for j, edge, _ in self.conn:
-                    ordinary = ordinary + ((edge == sign) & (abs(dot(u, u[j])) < 0.999999))
-                self.ek_ends[sign] = ordinary == 0
+                    attached = edge == sign
+                    count = count + attached
+                    tilted_image = (j == self.idx) & (u[:,0]**2 + u[:,1]**2 > 1e-8)
+                    ordinary |= attached & ((abs(dot(u,u[j])) < 0.999999) | tilted_image)
+                self.ek_ends[sign] = (~ordinary) & (count < 2)
 
     def _selection(self, tag):
         return np.flatnonzero(self.tags == tag) if tag else np.arange(self.n)
