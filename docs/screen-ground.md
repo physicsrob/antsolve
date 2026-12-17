@@ -1,10 +1,6 @@
 # Guide 10 with an explicit radial screen
 
-**The direct solve reproduces the electrical results of guide 10.** The original
-[two-job deck](../compatibility/lineage/printed/guide10.nec) still needs
-rotational wire replication, a saved numerical Green’s function and a later
-extension of that structure. This check leaves the deck’s compatibility status
-unchanged.
+**The direct solve reproduces the electrical results of guide 10.** This Phase 2 control isolates the electromagnetic calculation. Phase 3 also runs the original [two-job deck](../compatibility/lineage/printed/guide10.nec), including the rotational copies, [saved factors and extension](ngf.md).
 
 In the first job, `GR` repeats a 30 m radial six times and `WG` saves the
 screen. The second job uses `GF` to recover it and attaches a 7.5 m vertical

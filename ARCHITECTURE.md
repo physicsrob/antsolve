@@ -1,191 +1,81 @@
 # Architecture of the NEC-2 simulation backend
 
-**Use one numerical core behind an ordered NEC job interpreter and a typed solver API.** Stabilize both interfaces and the data model, and meet the [99% compatibility target](ROADMAP.md#how-to-measure-99) before adding new physics or features. The engine has no user interface. The typed design below is a proposal wherever the research tree has no implementation.
+**One ordered NEC program drives one numerical implementation.** The API can return a complete solution, yield successive actions, or write a report and the requested files. Each path uses the same geometry, matrix assembly, drives and observations. The [review](docs/architecture-review.md) explains the decisions and the [backend guide](docs/backend.md) gives runnable examples.
 
-## Decisions from the compatibility study
+## What ships
 
-| Decision | Evidence and consequence |
+The [package definition](pyproject.toml) selects only `necneo` and its subpackages. Runtime dependencies are NumPy and PyTorch. The distribution contains no reference executable, compiler, user interface, bundled decks or experimental extension.
+
+| Location | Responsibility |
 | --- | --- |
-| Choose the grammar per input, and the report dialect independently. | [One column](compatibility/lineage/README.md) can change the segment count by a factor of ten. Preserve original bytes, line numbers and field positions. Distinguish fixed I3, fixed I3 with blank-as-zero, Sun-4 I4 geometry and the free parser. Record any adaptation. |
-| Version each comparison target. | Use the [1981 reconstruction](compatibility/printed/README.md) for historical fixed inputs and [NEC2DX](compatibility/fortran/README.md) for qualified free inputs. Keep guide intent, program behavior, port extensions and host adaptations distinct. The [package profile](necneo/kernels/profile.py) preserves the independent historical constants. The earlier PyNEC constants remain in the research tree. |
-| Interpret a program, including state changes that print nothing. | [Source and load groups can remain pending](compatibility/sequences/README.md). Track the current group, restart point, pending drives and loads, active operator, solved state, field requests and print selections separately. Model a job boundary and a process boundary separately because the grid and numerical Green's function files can outlive a job. |
-| Keep the solver unaware of card order. | The [execution stream](necneo/program.py) carries the effective state and separate decisions to announce a frequency, rebuild an operator, solve and project a field. The [backend](necneo/backend.py) reuses both the matrix and its LU factors on drive-only restarts. Results and report events are different objects. |
-| Validate capabilities before committing output. | Reject an unverified connection, source or ground model with the line number. Retain raw values and reportable failures. The current batch path resolves the whole file, buffers output and opens a new destination only after rendering. A future streaming path needs equivalent all-or-nothing handling. |
-| Test the output independently. | Keep the [report reader](compatibility/reports.py), native execution and candidate writer separate. Compare job identity, control echoes, topology, units, sample order and layout first. Evaluate printed values, application projections, diagnostics and external files independently. |
-| Separate backward compatibility from physical validity. | Preserve known anomalies. The [physics log](compatibility/validation/log.md) defines later experiments against theory, invariants and measurements. No replacement kernel is enabled. |
+| [necneo](necneo/) | Public Python API, NEC interpretation, execution and file adaptation |
+| [necneo/kernels](necneo/kernels/) | Tensor operations, wire and surface operators, drives, fields, quadrature and ground tables |
+| [necneo/ngf](necneo/ngf/) | Native saved-system codec, symmetry, factor conversions and file-specific records |
+| [necneo/listing](necneo/listing/) | Explicit geometry, structure, solution and field layouts |
+| [tests](tests/) | Offline product tests, architecture checks, evidence readers and opt-in native drivers |
+| [compatibility](compatibility/) | Reproducible historical builds, source inventories, independent report readers, acceptance and qualification |
+| [benchmarks](benchmarks/), [experiments](experiments/), [research](research/) | Example inputs, original prototypes, measurements and feasibility notes |
+| [docs](docs/) | Supported behavior, engineering decisions, validation and evidence by phase |
 
-The [installed package](docs/backend.md) accepts a subset of wire, surface and mixed jobs. A record retains its text and line, decoded numbers and the full original file. The package resolves tag-relative terminals and [solves NT and TL networks](docs/networks.md) with voltage sources. Full field spans, durable public factor objects, numerical Green's function files, side-file effects and an exhaustive error contract remain design work. See the [current evidence](docs/phase2.md) and [release criteria](ROADMAP.md).
+Keep the two sides of the comparison independent. Production code never imports a research package or uses a second solver on failure. Readers in `compatibility` parse the original text and file records. The test harness sits outside both paths.
 
-## Implemented boundaries
-
-`necneo` is the only installed package. Its [interpreter](necneo/program.py) and [model](necneo/model.py) turn original bytes into ordered, immutable requests. They borrow the measured rules of the older wire interpreter. The interpreter owns active and pending declaration groups. A change in the excitation or circuit may use existing structure factors. A change in frequency or structure invalidates them. Repeated observations use the previously solved currents. The [backend](necneo/backend.py) checks the effective model and job alongside each reuse decision. State is local to one execution iterator.
-
-The [PyTorch kernels](necneo/kernels) accept physical geometry in metres. The [mixed operator](docs/mixed.md) adds two source and test directions per expanded patch, with a separate contact map. The complete structure has one complex128 dense matrix. A [network](necneo/networks.py) acts on wire terminals using the same factors. [Incident waves](docs/incident-kernel.md) replace the drive. Tensor overrides for continuous wire geometry preserve derivatives under the [tested conditions](docs/gradients.md). A geometry change requires fresh electrical geometry, basis, matrix and factors.
-
-[Sommerfeld table state](docs/ground-lifetime.md) belongs to the input stream across `NX`, with one compatible complex permittivity. The [generator](docs/somnec.md) uses scalar adaptive integration and a bounded cache of immutable values. The numerical path takes explicit grids and interpolates in PyTorch. [Magnetic near fields](docs/ground.md#near-fields) over this ground depend on the input profile. Changing the printed layout never changes that choice.
-
-`execute(program)` yields structured results with read-only host data. It keeps mutable solver storage separate from returned geometry. `simulate` collects results and defers formatting. The [writer](necneo/writer.py) receives the ordered program and results only. It cannot trigger another solve. The [file adapter](necneo/__main__.py) renders the entire job before publishing a new output file. The [independent comparator](compatibility/acceptance/README.md) loads authenticated native decks and listings from outside the wheel. It has no role in simulating an input.
-
-The [earlier prototype](compatibility/backend.py) remains available for the archived research comparisons. Its NumPy and experimental extension paths are outside the installed simulation backend.
-
-## A concrete use case
-
-An application evaluates an antenna at 101 frequencies, tries 20 relative phases at each frequency, and then requests one high-resolution pattern. The expensive mistake would be to factor 2,020 matrices. At a fixed geometry, material model and frequency, the interaction matrix is independent of those voltage phasors. Factor once per distinct operator. Solve for the independent source columns once, combine the resulting currents or complex fields for all phases, and normalize power separately. Request the expensive pattern on the selected solution. If a legacy job asks for all patterns, emit them all in its requested order.
-
-This decomposition already has several precedents in NEC's [control stages](https://www.nec2.org/part_3/control.html) and [Numerical Green's Function facility](https://www.nec2.org/part_3/ngf.html). The opportunity is to expose the lifetimes explicitly, prove when reuse is valid, and make the savings available to callers without rewriting decks.
-
-## Boundaries
+## Data flow
 
 ```text
-NEC bytes → source records → ordered interpreter ──────────────┐
-                                                             ↓
-Typed model + analysis request → geometry → electrical state → operator
-                                                               ↓
-                                                     factor or preconditioner
-                                                               ↓
-                                      source columns → coefficient solution
-                                                               ↓
-                            physical currents → ports, fields, power, diagnostics
-                                                               ↓
-                                      structured results → ordered report writer
+deck bytes ──► cards ──► ordered Program ──► execute ──► Result or GreenResult
+                             │                  │                    │
+                 connected geometry       System + Plan            ├──► host measurements
+                 execution schedule       factors + drives         ├──► NEC listing
+                 file dependencies        fields                   └──► WG, PL, GE products
 ```
 
-| Object | Contains | Lifetime and identity |
-| --- | --- | --- |
-| Source document | Original bytes, record type, field spans, blanks, comments, file offsets | One input revision, with a specified dialect |
-| Execution event | Sequence number, job, solve request, observations, state version | One interpreter transition, retained for report ordering |
-| Geometry | Original endpoints, expanded SI elements in input order, pre- and post-connection coordinates, signed links, tags, symmetry and saved-element ranges | Until topology, physical geometry, saved input or profile changes |
-| Electrical state | Frequency in Hz, wavelength and scale history, normalized lengths, areas and radii, sparse A/B/C maps, image conventions, grid identity, load response | Per frequency, formulation and relevant history |
-| Operator | Tested field map M, basis, source injection and current reconstruction maps | Reusable for new source amplitudes and independent right-hand sides |
-| Factorization | LU, pivots, residual diagnostics, partition plan and storage backend | Tied to operator identity, scalar type, numerical path and device |
-| Solution | Source metadata, coefficients, physical currents, per-port power and impedances | Can service additional observations |
-| Observation | Requested points, sample ordinals, fields, accepted power, normalization source, retained range, units and warnings | Bound to solution, request and measurement conventions |
-| Report | Projection of execution events and their results into a selected format | Streaming, deterministic order, no solver state |
+1. [cards.py](necneo/cards.py) reads fixed-column `fixed-bz` or free-field `free` input. Each card retains its raw record and line number. `Program.source` keeps the original bytes. Choose the reader explicitly. A blank or a column shift can change the antenna.
+2. [structure.py](necneo/structure.py) expands declarations and transformations in order. At each `GE` it resolves connections, symmetry, patch subdivisions and segment numbering once. `Program.structures` includes geometry-only jobs. A [Model](necneo/model.py) represents physical geometry. A solved action's model adds the effective frequency, medium, loading and excitation.
+3. [program.py](necneo/program.py) turns the deck into immutable [requests](necneo/requests.py). Each `Execution` carries the original trigger, job and ordinal, frequency step, source and network state, requested grids and print selections. `frequency_header`, `matrix_setup` and `new_solution` are independent decisions. An echoed card may schedule no action. One card may schedule many.
+4. [backend.py](necneo/backend.py) executes that sequence. [system.py](necneo/system.py) selects an active wire plan, builds a dense operator or extends a saved one, and owns its factors. The drive path handles voltage sources, [networks](docs/networks.md), [plane waves](docs/incident-kernel.md) and [discontinuities](docs/discontinuity.md). [observations.py](necneo/observations.py) evaluates selected fields. Sweep summaries accumulate scalar measurements or a small port matrix.
+5. [results.py](necneo/results.py) represents unrounded quantities. Host arrays are detached and backed by immutable bytes. Several actions can share a `Solution`. A save returns a `GreenResult` without manufacturing currents. [api.py](necneo/api.py) collects actions into `Run` for repeat access.
+6. [writer.py](necneo/writer.py) matches actions to cards, preserving order and echoes even when there is no solve. [products.py](necneo/products.py) handles file lifetimes on the same stream. The in-memory API supplies byte buffers. The [file adapter](necneo/files.py) stages temporary files. Neither presentation path constructs a new operator.
 
-Choose the input and output dialects independently. One fixed-width reader scales the literal `3` differently in geometry and control fields. The measured C++ reader can silently reinterpret a fixed record. A leading zero in the coordinate fields changed every current row as text without changing a single value. Reuse the numerical state across print styles and test the writers against unrounded data.
+## Public boundary
 
-**Ordering and reuse are different concerns.** Emit every requested event even when two events refer to the same numerical solution. Determine state transitions in order. Independent frequencies may run in parallel after that step. A historical sweep may rescale the previous geometry at each frequency. A fresh solve at each frequency changes some [printed fields](compatibility/surfaces/README.md#two-controls). Keep ordered scale values in the execution plan. Bound the result buffer and apply backpressure. Isolate per-job scratch space and make files carried across jobs explicit.
+Use `simulate(data, …)` for a complete deck. `run.actions` includes every physical action, `run.results` only solved or observed results, and `run.saves` only saves. Use `run.listing` for the selected layout and `run.render(layout=…)` for a different layout. `run.artifacts` maps native names to the final bytes in that simulated process. These projections are lazy and may surface a formatting or encoding error separately from a successful solve.
 
-### The compatibility layer
+Use `parse_program(data, …)` followed by `execute(program, …)` to work one action at a time. A new iterator starts a separate simulation. The program holds the complete schedule. The iterator keeps the active operator and currents, the most recent saved system when needed and the current summaries. A caller can retain selected results without retaining the entire sweep.
 
-Keep a lexical record of original signs, field widths, blanks and raw numbers before interpreting defaults. Card groups have replacement, accumulation and termination semantics. Implement a state machine with explicit commit points for geometry, excitation, networks, loads and pending observation requests. Resolve tag-relative references only after the relevant geometry is finalized. Diagnostics should point back to the source line and expanded segment. Distinguish an unsupported card from an invalid card. Reject an unsupported dependent job before producing plausible partial output.
+`read_grid(path)` and `read_green(payload)` import an explicitly supplied ground table or saved system. Public data classes describe observations and interpretation. A hand-constructed `Model` alone lacks card history, restart choices, print selections and file dependencies. Use the program boundary for deck compatibility. See [geometry derivatives](docs/gradients.md) for the lower-level tensor path.
 
-Define a compatibility profile as a versioned combination of input grammar, execution rules, physical constants, historical kernel choices, solver tolerances and report dialect. A Fortran profile requires evidence from a pinned Fortran build. A PyNEC parity test cannot establish it. Preserve interpretable quirks under named profiles. Do not silently copy all quirks of the first available reference. The [execution and endpoint experiments](research/compatibility.md) demonstrate why. The probe found a near-connection rule that changes under a rigid rotation. Retain both the supplied endpoints and the resolved coordinates. Record every displacement and any pair that satisfies only one segment’s threshold. Resolve the graph before looking up a cached operator.
+## State and invalidation
 
-### Contracts exposed by the reference runs
+NEC card grouping and the earliest required recomputation are separate. For example, an `XQ` cut can leave a source group open, and a later near-field request can be pending through a frequency change. The [control-order probes](compatibility/sequences/README.md) exercise these transitions. The interpreter owns the policy. The executor checks identities before reuse.
 
-| Boundary | Rule for the implementation | First test that should fail if the rule is broken |
-| --- | --- | --- |
-| Expansion and tags | Resolve addresses against the finalized element order and the selected MOVE rule. Keep the absolute element ID alongside the input tag and ordinal. | [Copying a zero tag](compatibility/changes/README.md) selects 11 or 18 depending on the target. |
-| Connection search | Expand using the target arithmetic. Query each end with its own segment length and the ordered search. Save directed links before averaging or snapping. | [Two 5 m wires](compatibility/joins/README.md) have identical rounded coordinates and different ground links. Reordering unequal wires can trigger a diagnostic. |
-| Solution state | Version the declared network separately from the terminal system actually factored and solved. Capture provenance when reporting a reused result. | After [an incident wave and XQ](compatibility/lifetimes/README.md), two definitions print while just one affects the current. |
-| Saved geometry | Identify a loaded file by content and format. Keep saved symmetry and dimensions apart from the combined report, added-element numbering and constraints. | [Transforms](compatibility/ngf/README.md) leave saved wires in place. A [saved patch join](compatibility/patch_join/README.md) retains the old ID and adds ten unknowns. |
-| Ground | Identify both the sampled grid and the algorithm using it. Keep units, frequency, soil convention and executable version with the observation. | Two [NEC-81 implementations](compatibility/ground_reference/README.md) give opposite reactance signs at the same low height even after controlling for the table. |
-| Projection | Attach retained samples to the request by ordinal. Carry the requested, computed and printed angles separately, and record which samples set the reference level. | [Two cuts](compatibility/limits/README.md) print a 2.14 dB maximum but a −9.15 dB normalization reference. |
-| Output and storage | Declare the matrix path, requested scratch files, actual side effects and per-table representation. Report genuine timings only. | The [earlier prototype](compatibility/printed_candidate/README.md) omitted storage notices. The package labels its historical partition as emulated and records the actual LU time. |
+| Change | State consequence |
+| --- | --- |
+| Print flags, pattern grid, near samples or second medium for field projection | Reuse existing solution when the schedule permits. Recompute requested observations only. |
+| New voltage or incidence, changed external circuit | Reuse compatible structural factors. Recompute the drive and currents. |
+| New frequency, loading, integration cutoff, EK or electrical ground | Follow the scheduled restart and rebuild affected factors. Even identical numeric frequencies can need separate printed entries. |
+| Geometry changes | Resolve topology and numbering first. Use a new structural system. |
+| `WG` | Save the current single-frequency operator and context. Keep a full matrix beyond factorization only when a later save can need it. |
+| `GF` | Consume the named producer in the program or the explicitly supplied file. Preserve the stored block. Use a Schur complement for added unknowns, changed bases and replaced patch constraints. |
+| `NX` | Start a new job. A saved system, live ground grid and plot-file connection can persist. NEC2DX also retains a previous fill's kernel settings for near fields in one [unextended GF case](docs/ngf.md#restart-behavior). |
+| End of execution | No hidden process-global cache or file lookup carries into another call. |
 
-The practical unit of compatibility is a recorded run. Retain the exact deck and input-file hashes, selected profile, state transitions, effective source and operator, emitted records, termination and resulting artifacts. Check a failure against the expected stopping point and output prefix. A process can return zero after an invalid card. An unsafe memory access observed in historical source gets a bounded refusal and an explicit incompatibility record.
+The structural identity includes the job, source-free physical model and integration cutoff. The solution identity adds source, network and wave state. Active factor objects implement a small [solve protocol](necneo/kernels/extension.py). Dense factors, imported factors and an extension all consume right-hand sides in physical order. A saved system is bound to its own frequency, geometry and historical file dialect. A change in display layout cannot change the physics or file encoding.
 
-### The numerical core
+[GN 2](docs/ground-lifetime.md) uses one active Sommerfeld grid with the historical complex-permittivity test. A `GF` containing a grid can replace it. The implementation checks the requested media before yielding the first action. The normal deck path generates its own grid. The paired qualification process runs the original generator separately for the reference.
 
-The [1981 traces](compatibility/trace_1981/README.md) and the [NEC2DX matrix experiment](compatibility/intermediates/README.md) support a small numerical interface. Use double-precision PyTorch as the development baseline and make every assembly implementation supply the same oriented matrix and right-hand side. On 14 historical and 12 port inputs the ordinary Torch solve on captured Fortran arrays differs from native coefficients by at most 2.06 × 10⁻¹³. The original independently assembled coefficients differed by as much as 0.00828. The [package wire kernel](docs/numerics.md) reduces that maximum to 6.06 × 10⁻¹¹ on the same 14 historical inputs.
+## Numerical contract
 
-Match historical constants, approximation choices, cutoff tests and quadrature rules. Allow modern linear algebra, vectorization and parallel reductions. Bitwise agreement is unnecessary. Preserve arithmetic order where it changes an observable decision, as in the [clipped horizon samples](compatibility/joins/README.md#ground-boundary-controls).
+* Use CPU `float64` and `complex128`. The wire basis, integration decisions, image terms and [independently rounded constants](necneo/kernels/profile.py) follow the pinned NEC-2 profiles. Double precision avoids introducing a second precision policy while testing historical conventions. Report precision is a later decision.
+* Physical coordinates and radii are in metres. `Model.f` and `result.frequency_mhz` are in MHz. `Plan.geometry(frequency_hz=…)` takes Hz. Segment geometry in a solution is divided by wavelength. Angles in the public grids are degrees. Tensor far-field angles are radians.
+* The dense system uses observation rows and expansion columns. Wire unknowns precede tangential patch pairs. Expansion coefficients are projected to physical segment currents in A and surface current density in A/m. Input port currents include the external network. A terminal's wire current can differ. Accepted power is the sum of ½ Re(V I*) over source ports. Radiated power subtracts wire and network losses. Incident-wave results have no transmitter power budget.
+* Ordinary far fields are complex `rE` in V. `RP 1` returns the propagated cylindrical observation in V/m. Near electric and magnetic fields use Cartesian V/m and A/m. Magnitude, phase, polarization, normalization and printed gain floors are derived quantities.
 
-Separate the mathematical operator from its numerical representation. The recovered disk path factors the transpose without conjugation and solves accordingly. On three measured jobs the orientation changed pivot choices and weak printed fields without changing any total gain. Include factor orientation and pivot order in diagnostic traces. Evaluate near-zero component levels separately while retaining every raw difference.
+The [PyTorch plan](necneo/kernels/wire.py) accepts continuous geometry overrides for a fixed resolved wire topology. Its output tensors can carry gradients. Feed ordinals, contact classes, segmentation and EK end choices are discrete. Validate new geometry in eager execution. Changing a differentiable input requires a fresh graph for affected quantities. Serialized operators are fixed with respect to the geometry that produced them. The [Yagi check](docs/gradients.md) is a developer experiment.
 
-Represent basis maps sparsely and geometry in contiguous arrays. For a wire solve, the electrical state exposes functions to inject impressed voltages, form tested-field blocks, project coefficients to physical currents and evaluate complex fields. This also defines the reverse operations needed for gradients. See the [equations](research/numerics.md).
+## Failure, cost and verification
 
-- Build dense blocks by partitioning observer rows, evaluating constant, sine and cosine source fields together and applying the sparse source support. Select specialized kernels outside the innermost loops. Keep a slow path for unusual ends, high valence or unsupported vector shapes.
-- Develop with float64 geometry and complex128 fields and matrices. Ship pivoted general complex LU first. Retain matrix norm, condition estimate, residual and an estimate of numerical quality. A successful factorization alone says little about physical validity.
-- Keep source and measurement maps explicit. Return both the expansion coefficients and physical center currents where requested. Expose port admittance and impedance with stated termination and reference assumptions. Avoid explicit inverses when linear solves suffice.
-- Keep the expert operator interface small. It needs block evaluation, application, conjugate-transpose application and access to the preconditioner or factors. A matrix export is optional and includes orientation, units and normalization. This supports dense, structured or iterative implementations.
-- Represent surfaces as separate element and testing families, including wire–patch coupling in **both** directions, new junction constraints and reconstruction maps. The operator contract must allow the coefficient count and observation count to differ.
+An invalid deck raises `DeckError`. An unimplemented combination raises `Unsupported`, a subclass of `DeckError`. Both retain source context where available. Invalid arguments and imported files can raise `ValueError`. Numerical failures raise `ArithmeticError`. A streamed consumer can receive valid earlier actions before a later numerical failure. The file adapter finishes all processing before exposing final names. It refuses to overwrite and attempts rollback on a publication error. This requires hard-link support and provides no crash-atomic multi-file transaction.
 
-### Precision policy
+A complex128 dense matrix alone takes 16 N² bytes. At the present limit of 4,096 unknowns that is 256 MiB before factors, assembly and scratch. Ordinary wire assembly uses 64-row tiles and field projection uses 128-sample batches. The mixed saved-system path can temporarily assemble the full extended operator to form its new blocks. A single observation grid and the schedule still occupy memory even when results are streamed. See the [measured review](docs/architecture-review.md#memory-and-ownership).
 
-Keep the precision of geometry, assembly, factorization and residual checks explicit at the solver boundary. Record the actual dtypes and device with the run. Keep precision independent of the NEC input and report formats.
-
-Double precision is the compatibility baseline. The [14-system CPU comparison](compatibility/trace_1981/README.md#solve-precision) makes mixed precision a promising option to benchmark later. Choose the production default from end-to-end accuracy, runtime and peak memory on representative hardware. Test assembly as well as solving. A mixed solve needs a residual check and a fallback to double precision if refinement stalls. The current backend exposes no precision switch.
-
-### Reuse and invalidation
-
-Prefer explicit objects owned by the caller. An optional workspace can cache them within a byte budget. Keys must encode every dependency that affects the value. Repeated physical geometry with reordered segments requires a verified permutation or a fresh operator. Geometry comparisons for cache reuse use exact versioned identity after normalization. Near-equality is a modeling decision with its own diagnostic.
-
-| Change | Retain | Recompute or validate |
-| --- | --- | --- |
-| Output precision, report sections | All solved state | Writer only |
-| Observation grid | Coefficients, currents, input power | Field projections on the new grid |
-| Phases or amplitudes in a solved port span | Operator, factors, solved source columns | Complex linear combination, accepted power and derived gains |
-| A new excitation column | Operator and factors when its impressed-field model permits | New right-hand side, backsolve, observations |
-| A two-port or terminating impedance on prepared terminals | Base antenna operator, unit responses and projected complex field columns at unchanged angles | Terminal admittance system, source current including network current, power and gain |
-| One lumped series load | Unloaded operator, optionally its factors | Sparse row update with a small-system conditioning check and full residual |
-| A disconnected moving subassembly | Frozen block and its factors | Both coupling blocks, changed block, reduced solve, induced currents |
-| Changed connectivity, touching parts, segmentation or tags affecting a load | Only independently verified components | Rebuild affected support, mappings and dependent operators |
-| Frequency, medium, ground model or kernel | Unscaled geometry and verified connection graph | Recompute electrical geometry, including historical scaling history, interactions and factors. Key grid reuse by soil, frequency and generator. |
-| Changed input Green's function file | Deck bytes and unaffected syntax | Re-read immutable geometry, partition, saved factors and fields. Resolve all dependent addresses and invalidate affected jobs. |
-| Numeric precision or device | Model and source semantics | Device data, factors, tolerances, reproducibility metadata |
-
-For an ideal voltage source sharing its segment with a network, keep source current distinct from wire current. In the [example 5 experiment](research/numerics.md) they differ by a factor of eight in magnitude. Compile network cards into a small nodal admittance system where possible. When a lossless line is a multiple of half a wavelength, use an explicit voltage constraint or return a typed unsupported condition.
-
-For a stationary environment E and a movable assembly A, split M into blocks. Compute `U = solve(M_EE, M_EA)` and `v = solve(M_EE, q_E)`, then solve
-
-```text
-(M_AA − M_AE U) x_A = q_A − M_AE v
-x_E = v − U x_A
-```
-
-This is ordinary block Gaussian elimination. It is exact for a nonsingular, unchanged environment block in exact arithmetic. A badly conditioned environment block can spoil the reduction even when the complete matrix is usable. Fall back to full pivoting and record why. Extend the partition to include any basis support that crosses the cut, or invalidate it. The [experiment](research/performance.md) validates the disconnected case. It does not validate arbitrary geometric edits.
-
-## Language and runtime choice
-
-**Keep one implementation of the simulation in PyTorch.** Use Python for deck interpretation, topology, plan construction and formatting. Use real float64 and complex128 tensors for parameters, electrical geometry, basis weights, operator entries, factors, responses, observations and objectives. Let an application call ordinary PyTorch optimizers. Keep Python control flow out of the repeated segment-pair work. The current NumPy path is useful for checking the mathematics during development.
-
-The [measured CPU implementation](research/pytorch.md) isolates assembly as a registered operation. A small C++17 loop accepts normalized segment coordinates, directions, dimensions and sparse basis data and fills a tensor owned by PyTorch. The operator handles ordinary free-space wires. The rest of the calculation, including loads, is shared. Select the ordinary tensor implementation for supported configurations where acceleration does not apply. Reject unsupported physics explicitly. The experimental `torch-op` selector requests acceleration where available. It uses the tensor implementation outside the extension domain. Expose the actual dispatch in the future public contract.
-
-A kernel must declare its domain, shapes, dtypes, memory and mutation rules. Supply a shape implementation for tracing, a checked reference expression, numerical and registration tests, and an explicit derivative contract. The experimental backward operation recomputes blocks using the tensor formulas. It gives first derivatives with much less retained data, at additional runtime cost. Do not infer support for higher derivatives or arbitrary batching from a successful first-order test. Keep unsupported transformations explicit. Reuse tensor operations and the same testing interface for any later CPU or device-specific kernels.
-
-The integration decision follows a like-for-like timing. On an irregular 1,024-segment array, the same fill loop with four workers and one solve thread took 93.74 ms through currents in the direct C++ and NumPy program and 95.25 ms in PyTorch. The narrower interface preserves differentiation and reuse without maintaining a parallel native solver. A genuinely constrained deployment such as a cold executable per tiny deck or a host without Python warrants a separate test. Keep the optimized C interface private until an embedding requirement and a supported ownership model are clear.
-
-### What a caller sees
-
-These calls work in the research tree with the extension built. A request for a new field grid can use the solved terminal columns. Changes to terminal amplitudes do not trigger new electromagnetic solves.
-
-```python
-import torch
-from experiments.reference.deck import parse
-from experiments.reference.models import MODELS
-from experiments.tensor.responses import Responses
-from experiments.tensor.torch_op import cpu_plan
-
-model = parse((MODELS / "phased.nec").read_text(), "free")
-responses = Responses(cpu_plan(model))
-look = responses.observe([torch.pi / 2], [0.0])
-drives = torch.tensor([[1, 1], [1, 1j], [1, -1]], dtype=torch.complex128)
-solutions = responses.solve(drives)
-e_theta, e_phi, gain_dbi = look(solutions)
-```
-
-The production version should expose preparation, LU and observation objects independently so that the caller can decide which to retain. Once a caller requests derivatives, a cached tensor must remain consistent with the parameter values and the current computation graph. Never reuse a detached factor across an edit to a differentiable input. A fixed antenna can be prepared once for drive-only derivatives. A change to a wire position that enters the operator needs a new graph, or an explicit adjoint that accounts for the affected entries.
-
-For batches, keep a Python process resident for multiple jobs, with explicit limits on threads and workspace. Preserve an ordinary one-job invocation for existing scripts and account for import latency in its timing. Keep byte-level compatibility separate from tensor semantics. [The report path](research/compatibility.md) can already take `plan_factory=cpu_plan`. The proposed ordered interpreter would execute the same plans for each committed request and emit the selected dialect in order.
-
-## Numerical modes
-
-Only compatibility work and its diagnostics are active. Design mode is deferred until the release criteria are met.
-
-1. **Compatibility.** Use documented segmentation, extended-kernel selection, constants, quadrature and ground branches of a named target. Keep signed input, original observation order and selected report precision. Produce structured warnings alongside any legacy text.
-2. **Design.** Give continuous parameters a declared domain. Hold topology fixed. Remove or control nonsmooth distance switches and make quadrature error explicit. Supply vector–Jacobian products for the assembly and observations. Recheck candidates in the intended compatibility profile.
-3. **Diagnostic.** Expose intermediate arrays, timings, energy and refinement checks. Use the independent ground integral and selected analytic or measured examples to separate agreement from accuracy.
-
-The modes may share kernels. A change to a physical approximation must leave a record and change the identity of the electrical state. Handle undefined gains, singular loads and exact nulls as typed conditions.
-
-## Resource policy
-
-A dense complex128 matrix costs 16N² bytes before factors and scratch. At 4,096 unknowns this is 256 MiB. At 16,384 it is 4 GiB. Estimate memory before dispatch, cap the number of concurrent frequencies and avoid nested BLAS and matrix-fill thread pools. Permit in-place factorization when no concurrent caller needs the original. Stream observations in tiles. A gradient implementation can recompute Jacobian contractions on tiles and use conjugate-transpose solves with the forward factors.
-
-Start with measured CPU dispatch by geometry family, size and requested outputs. In the [59-case timing study](research/speed.md), four-thread PyTorch won four jobs through currents and 55 with full patterns. Where equal separations are guaranteed, use that identity for the bare interactions only. A straight horizontal wire above a uniform plane preserves the identity for its ground image. A tilted wire generally does not. Reevaluate thresholds per supported machine. A future GPU backend must keep the complete solve and its repeated queries resident to justify transfers and compilation. Compare against the optimized CPU plus reuse. A future large-problem path needs a demonstrated preconditioner and an error-controlled fast matrix application. [Measurements and caveats](research/performance.md)
-
-## What we would postpone
-
-An optimizing compiler, a new persistent cache format, multi-machine distribution, simulation services, a generalized CAD language and hardware-specific public APIs can wait. The existing NEC-2 file protocols remain in scope. Resolve the remaining target conflicts and document implementation provenance before a release. See the [roadmap](ROADMAP.md).
+Run `make test-backend` for the product and offline acceptance checks. `make wheel` also verifies package contents and tests ten decks by loading the archive in isolation. Use the [comparison rules](compatibility/acceptance/criteria.md), [replay](compatibility/acceptance/README.md) and [qualification protocol](compatibility/acceptance/qualification.md) for evidence. The [physics research log](compatibility/validation/log.md) remains separate.
