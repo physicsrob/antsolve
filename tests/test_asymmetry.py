@@ -95,6 +95,8 @@ class AsymmetryTests(unittest.TestCase):
         self.assertIn(("asymmetry", 108), report.layout)
         self.assertIn(("asymmetry", 38), report.layout)
         first, second = [line for line in listing.splitlines() if "RELATIVE ASYMMETRY" in line]
+        missing = listing.replace(first + "\n" + second, "")
+        self.assertFalse(compare(missing, missing).passed)
         for altered in (
             listing.replace(first, ""),
             listing.replace(second, ""),
@@ -121,7 +123,9 @@ class AsymmetryTests(unittest.TestCase):
         selected = 0
         for row in map(json.loads, EVIDENCE.read_text("ascii").splitlines()):
             case, exe = row["case"], row["program"]
-            if case not in ("mixed", "drive", "sweep"):
+            if case not in (
+                "mixed", "drive", "sweep", "unconnected", "cancel_nt", "cancel_tl", "clear"
+            ):
                 continue
             selected += 1
             directory = root / "lifetimes" / case / exe
@@ -133,4 +137,4 @@ class AsymmetryTests(unittest.TestCase):
             run = simulate(source, dialect="fixed-bz", layout="nec1981" if printed else "nec2d")
             score = compare(native, run.listing)
             self.assertTrue(score.passed, score.note)
-        self.assertEqual(selected, 6)
+        self.assertEqual(selected, 14)

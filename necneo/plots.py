@@ -65,7 +65,7 @@ def _near(obs, polar, component, axis):
 
 
 def _far(obs, wavelength, axis, field, gain):
-    if axis not in (1, 2):
+    if axis not in (1, 2) or obs.grid.average_only:
         return
     if field in (1, 2):
         mag, phase, _ = field_columns(obs.values, wavelength, obs.grid.distance)
@@ -95,19 +95,18 @@ def plot_artifacts(program, results) -> dict[str, bytes]:
         c.code == "PL" or (c.code == "GE" and c.ints[1]) for c in program.cards
     ):
         return {}
-    models = {e.job: e.model for e in reversed(program.executions)}
     groups = groupby(results, lambda r: r.execution.trigger.line)
     line, group = next(groups, (None, ()))
     files = {}
     name = "fort.8"
     flags = (0, 0, 0, 0)
-    job = 0
+    structures = iter(program.structures)
     for card in program.cards:
         if card.code == "GE":
-            job += 1
+            model = next(structures)
             # DATAGN writes geometry before MAIN clears the old flags.
-            if (card.ints[1] or flags[0] == 1) and models[job].n:
-                files.setdefault(name, []).extend(_geometry(models[job]))
+            if (card.ints[1] or flags[0] == 1) and model.n:
+                files.setdefault(name, []).extend(_geometry(model))
             flags = (0, 0, 0, 0)
         elif card.code == "PL":
             flags = card.ints

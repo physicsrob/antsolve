@@ -141,7 +141,9 @@ class ReportChecks(unittest.TestCase):
         self.assertIn("unverified", result.note)
 
     def test_unsupported_diagnostics_cannot_pass_as_literal_text(self):
-        for code, flag in (("EX", 1), ("EX", 10), ("RP", 500)):
+        # EX 10 on one isolated feed is an ordinary solve. EX 11 also
+        # asks for an impedance summary, absent from this listing.
+        for code, flag in (("EX", 1), ("EX", 11), ("RP", 500)):
             lines = self.text.splitlines(keepends=True)
             i = next(
                 i

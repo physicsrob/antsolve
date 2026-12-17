@@ -213,6 +213,10 @@ def _pairs(ref, got):
         a, b = np.asarray(x.rows, dtype=float), np.asarray(y.rows, dtype=float)
         if a.shape != b.shape:
             raise ValueError(f"row or column count differs at {y.identity}")
+        if not y.rows:
+            # Suppressed samples have already been checked for identity,
+            # empty shape and headings. Their separate average still scores.
+            continue
         problem = _identity(y.kind, a, b)
         if problem:
             raise ValueError(f"{problem} at {y.identity}")
@@ -376,6 +380,15 @@ def compare(reference_text, candidate_text, *, reader=read_report, reference_fil
     cylindrical = {(t.job, t.card_number) for t in ref.tables if t.kind == "ground_wave"}
     normalized = {(t.job, t.card_number) for t in ref.tables if t.kind == "normalized"}
     diagnostic_jobs = {t.job for t in ref.tables if t.kind == "asymmetry"}
+    # An isolated source with no network has no admittance pair. In
+    # particular, a missing diagnostic on a network must still fail.
+    isolated = {t.job for t in ref.tables if t.kind == "feed" and len(t.rows) == 1}
+    isolated -= {
+        t.job for t in ref.tables
+        if t.kind in ("terminal", "patch") or (t.kind == "feed" and len(t.rows) != 1)
+    }
+    isolated -= {job for job, _, code, *_ in ref.controls if code in ("NT", "TL")}
+    diagnostic_jobs.update(isolated)
     terrain = (
         terrain_reports.verified(ref)
         if any(code == "RP" and ints[0] >= 2 for _, _, code, ints, _ in ref.controls)
@@ -388,7 +401,7 @@ def compare(reference_text, candidate_text, *, reader=read_report, reference_fil
             (
                 code == "RP"
                 and not (
-                    (far and option in (0, 1, 10, 11, 1000, 1001, 1010, 1011))
+                    (far and option in (0, 1, 2, 10, 11, 12, 1000, 1001, 1002, 1010, 1011, 1012))
                     or (far and (job, number) in normalized)
                     or (kind == 1 and option == 0 and (job, number) in cylindrical)
                 )
@@ -422,6 +435,7 @@ def compare(reference_text, candidate_text, *, reader=read_report, reference_fil
         return Comparison(None, None, None, f"reference completeness: {exc}")
     patch_jobs = {t.job for t in ref.tables if t.kind == "patch"}
     covered = {t.job for t in ref.tables if t.kind == "patch_current"}
+    covered.update(ref.geometry_only_jobs)
     covered.update(j for j, _, code, *_ in ref.controls if code == "WG")
     if sum(
         isinstance(line, str) and line.strip() == "- - - SURFACE PATCH DATA - - -"

@@ -44,18 +44,13 @@ class BackendSequences(unittest.TestCase):
                     self.assertEqual(observed[key], expected[key])
 
     def test_voltage_driven_network_lifetimes(self):
-        # EX I4=10 requests a diagnostic outside the backend's current subset.
-        # Clear just this field, keeping the original excitations and control order.
+        # Keep EX I4=10 intact, including solves after cancelling NT or TL.
         for row in map(json.loads, lifetimes.EVIDENCE.read_text("ascii").splitlines()):
             if row["program"] != "nec" or "W" in row["controls"]:
                 continue
             name = row["case"]
             with self.subTest(name=name):
-                lines = lifetimes.deck(name).splitlines(keepends=True)
-                data = b"".join(
-                    line[:15] + b"    0" + line[20:] if line.startswith(b"EX") else line
-                    for line in lines
-                )
+                data = lifetimes.deck(name)
                 if name == "stop":
                     with self.assertRaises(DeckError):
                         parse_program(data, dialect="fixed-bz")

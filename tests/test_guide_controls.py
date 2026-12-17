@@ -214,7 +214,7 @@ class GuideSummaries(unittest.TestCase):
             "EK\nEX 5 1 4\nXQ",
             "EX 5 1 4\nEX 0 1 3\nXQ",
             "EX 1 201 1 0 0 0 0 .1\nPT 2 1 4 4\nXQ",
-            "EX 0 1 4\nRP 0 1201 1 1500 0 0 .1 0",
+            "EX 0 1 4\nRP 0 20001 1 1500 0 0 .001 0",
         ):
             with self.subTest(cards=cards), self.assertRaises(Unsupported):
                 parse_program(DIPOLE + cards + "\nEN\n")

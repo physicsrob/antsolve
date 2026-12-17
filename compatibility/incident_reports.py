@@ -40,15 +40,25 @@ def _grid(code, ints, values, rows):
     counts = ints[1:3] if code == "RP" else ints[1:]
     axes = len(counts)
     mode = ints[0]
-    if mode and not (code == "RP" and 2 <= mode <= 6):
+    spherical = code in ("NE", "NH") and mode == 1
+    if mode and not spherical and not (code == "RP" and 2 <= mode <= 6):
         raise ValueError(f"unsupported incident {code} mode")
-    if min(counts) < 1 or math.prod(counts) != len(rows):
+    if code == "RP" and ints[3] % 10 == 2 and min(counts) > 1 and not rows:
+        return
+    if min(counts) < (1 if code == "RP" else 0) or math.prod(counts) != len(rows):
         raise ValueError(f"unsupported or incomplete incident {code} grid")
     half_increment = 0.005 if code == "RP" else 0.00005
     for index, row in enumerate(rows):
+        points = []
         for axis, n in enumerate(counts):
-            point = values[axis] + index % n * values[axis + axes]
+            points.append(values[axis] + index % n * values[axis + axes])
             index //= n
+        if spherical:
+            radius, phi, theta = points
+            phi, theta = math.radians(phi), math.radians(theta)
+            rho = radius * math.sin(theta)
+            points = (rho * math.cos(phi), rho * math.sin(phi), radius * math.cos(theta))
+        for axis, point in enumerate(points):
             if abs(row[axis] - point) > half_increment + 1e-10:
                 raise ValueError(f"out-of-order incident {code} grid")
 
@@ -108,6 +118,7 @@ def _job(controls, tables, n, m):
         raise ValueError("empty incident geometry")
 
     wave = frequency = voltage = None
+    spacing, count, step = 0, 1, 0.0
     first = True
     pending = finite_ground = False
     for _, serial, code, ints, values in controls:
@@ -161,8 +172,11 @@ def _job(controls, tables, n, m):
         elif code in ("NE", "NH", "RP", "XQ"):
             if code == "XQ" and any(ints + values):
                 raise ValueError("unsupported incident XQ cut")
-            if wave is None or frequency is None:
-                raise ValueError("missing incident excitation or frequency")
+            if wave is None:
+                raise ValueError("missing incident excitation")
+            if frequency is None:
+                # MAIN defaults to a single one-metre wavelength without FR.
+                frequency = 299.8
             # NEC returns to the card reader after NFPAT, before advancing
             # the EX loop. Both RP and plain XQ can complete an angle sweep.
             if nt * nphi > 1 and (code not in ("RP", "XQ") or not pending):
@@ -190,6 +204,8 @@ def _job(controls, tables, n, m):
                             take("patch_current", serial, code)
                     if code != "XQ":
                         _grid(code, ints, values, take(code, serial, code))
+                        if code == "RP" and ints[3] % 10 and min(ints[1:3]) > 1:
+                            take("average", serial, code)
             first = finite_ground = pending = False
         elif code not in ("NX", "EN"):
             raise ValueError(f"unsupported incident control {code}")
@@ -204,6 +220,7 @@ def validate(report, patch_counts, *, receiving_jobs=()):
         job for job, _, code, ints, _ in report.controls if code == "EX" and ints[0] in (1, 2, 3)
     )
     jobs.difference_update(receiving_jobs)
+    jobs.difference_update(report.geometry_only_jobs)
     if not jobs:
         return
     counts = [
