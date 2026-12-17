@@ -1,6 +1,6 @@
 # Phase 2 compatibility results
 
-The [installable backend](backend.md) passes **137 of 150 development models in both profiles**, up from [111 in Phase 1](phase1.md). This includes every smoke test, all 12 public surface models and examples 1 through 9 of the NEC-2 manual. The [independent release assessment](../compatibility/acceptance/qualification.md) is still ahead. The 75 reserved models remain unopened and no personal antenna contributes to these scores.
+The [installable backend](backend.md) passes **137 of 150 development models in both profiles**, up from [111 in Phase 1](phase1.md). This includes every smoke test, all 12 public surface models and examples 1 through 9 of the NEC-2 manual. The [independent release assessment](../compatibility/acceptance/qualification.md) is still ahead. No personal antenna contributes to these scores. The [source-integrity test](../tests/test_public_models.py) reads the 75 reserved decks and their CSVs to verify the acquisition catalog. None of the 75 was simulated or scored.
 
 ## What passed
 
@@ -15,6 +15,8 @@ A model passes when the same run agrees in behavior, numerical results and print
 | [Seeded wire variants](../compatibility/acceptance/evidence/variants/scorecard.tsv) | 192/192 | 192/192 | 192/192 | **192/192** |
 
 Public and diagnostic cases partition the inventory. The smoke kit overlaps the inventory. The variants sample 12 known wire families. Keep these suites separate. Each multi-job manual deck counts once.
+
+All [81 NEC2DX control sequences](../tests/test_backend_replay.py) also passed the complete listing comparison, including the two near-field cases declined in Phase 1. The [fixed-topology Yagi experiment](gradients.md) reproduced its earlier gradients and optimization result, with realized gain increasing from 6.955 to 9.032 dBi. Both experiments are diagnostics.
 
 **The development score is 91.33%.** Twelve models lack a usable historical run in one profile. Of the 138 with both references, only guide 10 remains unsupported. All 150 stay in the denominator. That conditional count and the regression suites cannot establish the 99% goal on representative unseen models.
 
@@ -80,3 +82,5 @@ make wheel
 ```
 
 `measure-backend` and `measure-variants` read pinned reference inputs and output. `measure-native` runs verified local diagnostic builds only on trusted controls. All measurements default to `.build/backend-reports`. Set `PY`, `BACKEND_STUDY`, `BACKEND_VARIANTS`, `BACKEND_NATIVE` and `BACKEND_REPORTS` as Make variables for other locations. A wheel build requires the local offline build tools. The wheel check exercises seven decks from the package archive. No reference builds, test models or user files ship in that archive.
+
+The separate historical regression suite `make test-compat` includes a cached source-integrity check when the model archive is present. Use `make test-compat NEC_MODEL_CACHE=` to skip that archive check. The development replay uses neither the reserved decks nor their CSV values.
