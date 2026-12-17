@@ -1,7 +1,5 @@
 """Copy results into caller-visible buffers without exposing mutable solver state."""
 
-from dataclasses import fields
-
 import numpy as np
 import torch
 
@@ -20,17 +18,17 @@ def snapshot(value):
     return np.frombuffer(array.tobytes(), dtype=array.dtype).reshape(array.shape)
 
 
-def restore_snapshots(*records):
-    """Restore immutable buffers on freshly unpickled result records.
+class SnapshotRecord:
+    """Preserve immutable host arrays when transferring individual records.
 
-    NumPy's protocol 4 restores writable arrays. A read-only flag alone
-    would let callers re-enable writes. Protocol 5 can preserve the byte
-    backing already, as can earlier visits to the same shared solution.
+    Each record restores its own arrays once, even when shared between
+    results. Tensor geometry keeps its original PyTorch representation.
     """
-    for record in records:
-        if record is None:
-            continue
-        for field in fields(record):
-            value = getattr(record, field.name)
+
+    def __setstate__(self, state):
+        for name, value in state.items():
+            # NumPy restores writable arrays under protocol 4. Protocol 5
+            # can already preserve the original immutable byte backing.
             if isinstance(value, np.ndarray) and value.flags.writeable:
-                object.__setattr__(record, field.name, snapshot(value))
+                value = snapshot(value)
+            object.__setattr__(self, name, value)

@@ -6,9 +6,9 @@ from time import process_time
 
 import torch
 
-from .arrays import snapshot
 from .cards import Unsupported
 from .kernels import NEC2, Geometry, Plan, mixed, somnec
+from .kernels.arrays import snapshot
 from .kernels.extension import Blocks, Dense, Factor, Partition
 from .ngf import SavedGreen, save_green
 from .requests import Program

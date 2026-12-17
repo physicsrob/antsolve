@@ -7,6 +7,7 @@ import numpy as np
 
 from .coupling import Coupling
 from .kernels import Geometry
+from .kernels.arrays import SnapshotRecord
 from .networks import Asymmetry, Network
 from .ngf import SavedGreen
 from .pattern import Pattern
@@ -37,7 +38,7 @@ class Port:
 
 
 @dataclass(frozen=True)
-class Solution:
+class Solution(SnapshotRecord):
     """Wire currents in A, line charge in C/m and powers in W.
 
     Patch currents are Cartesian surface densities in A/m, one (x,y,z)
@@ -75,7 +76,7 @@ class Solution:
 
 
 @dataclass(frozen=True)
-class Observation:
+class Observation(SnapshotRecord):
     """RP points are (theta, phi) in degrees and values are complex rE in V.
 
     RP 1 returns (rho in m, phi in degrees, z in m) with complex theta,

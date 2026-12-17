@@ -5,8 +5,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from .arrays import host, snapshot
 from .kernels import NEC2, fields, mixed
+from .kernels.arrays import host, snapshot
 from .kernels.ground_wave import field as ground_wave_field
 from .kernels.near import dx_curl
 from .pattern import pattern

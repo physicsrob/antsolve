@@ -6,7 +6,6 @@ from time import process_time
 from types import MappingProxyType
 from typing import Mapping
 
-from .arrays import restore_snapshots
 from .backend import execute
 from .kernels.somnec import GroundTable
 from .ngf import SavedGreen
@@ -79,11 +78,6 @@ class Run:
 
     @classmethod
     def _restore(cls, program, actions, layout, cpu_seconds, listing, files):
-        for action in actions:
-            if isinstance(action, Result):
-                restore_snapshots(action.solution, action.solution.geometry)
-                for observation in action.observations:
-                    restore_snapshots(observation, observation.pattern)
         run = cls(program, actions, layout, cpu_seconds)
         if listing is not None:
             run.__dict__["listing"] = listing

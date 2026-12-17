@@ -12,6 +12,7 @@ import numpy as np
 import torch
 
 from . import domain, terrain
+from .arrays import SnapshotRecord
 from .electric import electric
 from .loads import impedance
 from .profile import NEC2
@@ -93,7 +94,7 @@ def _repeated_supports(connections):
 
 
 @dataclass(frozen=True)
-class Geometry:
+class Geometry(SnapshotRecord):
     """Segment positions, dimensions in wavelengths, direction cosines and wavelength in m."""
 
     center: object

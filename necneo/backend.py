@@ -6,10 +6,10 @@ from typing import Iterator
 import numpy as np
 import torch
 
-from .arrays import host, snapshot
 from .cards import Unsupported
 from .coupling import CouplingSweep
 from .kernels import Plan, charge, somnec
+from .kernels.arrays import host, snapshot
 from .kernels.discontinuity import solve as solve_discontinuity
 from .kernels.incident import plane_rhs
 from .networks import solve_network
