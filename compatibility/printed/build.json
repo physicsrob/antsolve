@@ -1,0 +1,108 @@
+{
+  "calibration_sha256": {
+    "corrections.tsv": "eb62216d5152c3ef6801330029cef18a950bbc919f00de99a4f1ebce8a55eef9",
+    "font.tsv": "4e435169aa7b3915aa3761efceb77b8f526ee0fdfba886b281c18c35e6db6692",
+    "pages.tsv": "b4bfc3bb6a4172f1e272b27ac10a2ea5a3cd36156fec29e712039a19960a87d5"
+  },
+  "compiler": "GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+  "compiler_sha256": "73b5f3dd221a402a0b599d7d9492bad8f9d5f128da3e65b33c806dbd6a8128ac",
+  "executables": {
+    "nec": {
+      "common_bytes": {
+        "cmb": 64000,
+        "crnt": 28800,
+        "data": 26488,
+        "dataj": 248,
+        "ggrid": 17248,
+        "netcx": 2248,
+        "save": 5368,
+        "scratm": 9600,
+        "vsorc": 2184,
+        "zload": 4816
+      },
+      "log_sha256": "efc36c4af6e90d0d79e4d47678087e5d14a3c76cc284661cdcff8f0c4daf4317",
+      "rank_warnings": 18,
+      "sha256": "b0bb813cdd26ba93c989f028281b67eac0e2be375f51be82d1b3391fdf8b8d4c",
+      "source_sha256": "ddb40f0461c4da4faba2b6373f839158da4c7414acd4cabcd95b8ed5723069f4",
+      "warnings": 18
+    },
+    "nec-gnu": {
+      "common_bytes": {
+        "cmb": 64000,
+        "crnt": 28800,
+        "data": 26488,
+        "dataj": 248,
+        "ggrid": 17248,
+        "netcx": 2248,
+        "save": 5368,
+        "scratm": 9600,
+        "vsorc": 2184,
+        "zload": 4816
+      },
+      "log_sha256": "89458f1fb556dbd95c87b4a57d7e156d3d15daf413c81a31471b12557fdcd6e5",
+      "rank_warnings": 18,
+      "sha256": "ed44c7482aa1d46eb39a887499d1fdc1db3eea83b0338c1b418a269be4c26254",
+      "source_sha256": "3c858d73a78baf02fff07945e1ea22174d04d70d6687c90b9db8433251f11526",
+      "warnings": 18
+    },
+    "nec-in-core": {
+      "common_bytes": {
+        "cmb": 1440000,
+        "crnt": 28800,
+        "data": 26488,
+        "dataj": 248,
+        "ggrid": 17248,
+        "netcx": 2248,
+        "save": 5368,
+        "scratm": 9600,
+        "vsorc": 2184,
+        "zload": 4816
+      },
+      "log_sha256": "96c48e9dffde5135ddf0710a460aee212ec53b8aab262ccae128429fb39abd61",
+      "rank_warnings": 18,
+      "sha256": "f85aad88d5493588bc3daac20b80676a4b5b26007f2c2c8e6e0d72502e5279ad",
+      "source_sha256": "b18d6bfc7732b46de10e4007eb6ea5848168a1793d6917db685bbd0acfb1fb72",
+      "warnings": 18
+    },
+    "somnec": {
+      "common_bytes": {
+        "ggrid": 17248
+      },
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rank_warnings": 0,
+      "sha256": "fd4d8f22439d00c1a674d408ed261e555ae0774fcd66c9dd53ec03cf81bb040a",
+      "source_sha256": "f6a55312053aaa3866a3d703cb68532462eb979cae8cb982769bdf7131c32b14",
+      "warnings": 0
+    },
+    "somnec-gnu": {
+      "common_bytes": {
+        "ggrid": 17248
+      },
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rank_warnings": 0,
+      "sha256": "05eac732eb5870bf555d6104bfd4c4815e5c674ab1cd2b8c3110ccfd245e651c",
+      "source_sha256": "1af6f47098a0b94d6a3f4338f7c55972c3f709851a55653e6e67d9f72432eb8e",
+      "warnings": 0
+    }
+  },
+  "flags": [
+    "-std=legacy",
+    "-O0",
+    "-fno-align-commons",
+    "-fno-automatic",
+    "-ffp-contract=off",
+    "-ffixed-line-length-72",
+    "-fdefault-real-8",
+    "-fdefault-double-8",
+    "-fdefault-integer-8",
+    "-B/usr/lib/gcc/x86_64-linux-gnu/13/",
+    "-B/usr/libexec/gcc/x86_64-linux-gnu/13/"
+  ],
+  "listing_sha256": "761bbc392b717201964efbc40bf56e696cb90efe7100850fd84095d3787c51aa",
+  "pdf_sha256": "c4c631b86ee6b4f1d4b8d6add4687a515ead0551a6e17b196b78d3361c0dd403",
+  "pdf_url": "https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf",
+  "source_sha256": {
+    "nec": "cc22c61ce1bbb5915176d2e48a746857f417c4523a26e6d849b3093d70ce03b0",
+    "somnec": "b1fb0852f992363840020dab8639b8d190c024ac5cbd9c707c4b904af9d402e1"
+  }
+}
