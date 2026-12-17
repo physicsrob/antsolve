@@ -160,10 +160,22 @@ def _networks(solution, tags):
 def _solution(result):
     event, solved = result.execution, result.solution
     tags = event.tags
-    if solved.networks:
-        yield from _networks(solved, tags)
-    yield "\n\n\n" + " " * 42 + "- - - ANTENNA INPUT PARAMETERS - - -\n"
-    yield from _ports(solved.ports)
+    if event.incident is not None:
+        wave = event.incident
+        kind = ("LINEAR", "RIGHT", "LEFT")[wave.kind - 1]
+        yield "\n\n\n" + " " * 40 + "- - - EXCITATION - - -"
+        row = (
+            f"    PLANE WAVE    THETA={wave.theta:7.2f} DEG,  PHI={wave.phi:7.2f} DEG,  "
+            f"ETA={wave.eta:7.2f} DEG,  TYPE -{kind:<6}=  AXIAL RATIO={wave.axial_ratio:6.3f}"
+        )
+        if len(row) != 107:
+            raise ValueError("incident wave row overflow")
+        yield "\n" + row
+    else:
+        if solved.networks:
+            yield from _networks(solved, tags)
+        yield "\n\n\n" + " " * 42 + "- - - ANTENNA INPUT PARAMETERS - - -\n"
+        yield from _ports(solved.ports)
     g = solved.geometry
     for kind, rows, values in (
         ("current", event.currents, solved.currents),
@@ -185,6 +197,8 @@ def _solution(result):
             yield _current_row(absolute, tags[i], g.center[i], g.length[i], values[i])
     if event.model.patches:
         yield from patch_currents(event.model.patches, solved.patch_currents, g.wavelength)
+    if event.incident is not None:
+        return
     pin = solved.accepted
     radiated = solved.radiated
     yield "\n\n\n" + " " * 40 + "- - - POWER BUDGET - - -\n"

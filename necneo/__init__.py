@@ -5,6 +5,7 @@ from functools import cached_property
 from time import process_time
 
 from .backend import Observation, Port, Result, Solution, execute
+from .kernels.incident import PlaneWave
 from .kernels.somnec import GroundTable, read_grid
 from .model import Model, Wire
 from .surfaces import Patch
@@ -19,6 +20,7 @@ __all__ = [
     "Observation",
     "Patch",
     "Pattern",
+    "PlaneWave",
     "Port",
     "Program",
     "Result",

@@ -10,6 +10,7 @@ from enum import IntEnum
 import math
 import re
 
+from .kernels.incident import PlaneWave
 from .kernels.profile import NEC2
 from .surfaces import build_surfaces
 from .model import Model, Wire
@@ -89,6 +90,7 @@ class Execution:
     charges: tuple
     requests: tuple[Grid, ...]
     networks: tuple[Network, ...]
+    incident: PlaneWave | None = None
 
     @property
     def tags(self):
@@ -246,6 +248,27 @@ def _frequencies(c):
         yield value
 
 
+def _incidence(card):
+    """Expand the incident grid in MAIN order, with theta advancing first."""
+    kind, nt, np, option = card.ints
+    _require(card, nt >= 0 and np >= 0 and option == 0, "unsupported plane-wave options")
+    nt, np = nt or 1, np or 1
+    _require(card, nt * np <= 100_000, "incident count exceeds implementation limits")
+    start, phi, eta, dt, dp, ratio = card.reals
+    for _ in range(np):
+        theta = start
+        for _ in range(nt):
+            _require(
+                card,
+                math.isfinite(theta) and math.isfinite(phi),
+                "incident angle overflow",
+                DeckError,
+            )
+            yield PlaneWave(kind, theta, phi, eta, ratio)
+            theta += dt
+        phi += dp
+
+
 def _grid(c, grounded=False):
     mode, a, b, d = c.ints
     f = c.reals
@@ -343,6 +366,8 @@ class _Job:
         self.phase = "comments"
         self.wires, self.drives, self.loads = [], [], []
         self.networks = []
+        self.incidents = ()
+        self.active_wave = None
         self.geometry = []
         self.ground, self.soil = -1, (13.0, 0.005)
         self.ek, self.kh = False, 1.0
@@ -398,7 +423,7 @@ class _Job:
             _require(c, self.geometry, "empty geometry", DeckError)
             _check_joins(c, self.wires, self.ge)
             self.surface = build_surfaces(self.geometry, self.wires)
-            _require(c, self.wires, "surface-only excitation")
+            _require(c, self.wires or self.surface.patches, "empty geometry", DeckError)
             self.tags = tuple(w.tag for w in self.wires for _ in range(w.n))
             self.currents = _selection(self.tags, 0)
             self.phase = "control"
@@ -426,9 +451,18 @@ class _Job:
         if key == "EX":
             if prev != "EX":
                 self.drives.clear()
+                self.incidents = ()
                 self.fed = set()
                 self.stage = min(self.stage, _Stage.SOURCES)
-            _require(c, i[0] == i[3] == 0 and not any(f[2:]), "only applied voltage sources")
+            if i[0] in (1, 2, 3):
+                self.drives.clear()
+                self.fed.clear()
+                self.incidents = tuple(_incidence(c))
+                return
+            _require(c, not self.incidents, "voltage and plane wave in one excitation group")
+            _require(
+                c, i[0] == i[3] == 0 and not any(f[2:]), "unsupported excitation or source option"
+            )
             eligible = _selection(self.tags, i[1])
             _require(c, 1 <= i[2] <= len(eligible), "source outside geometry", DeckError)
             feed = eligible[i[2] - 1]
@@ -550,7 +584,20 @@ class _Job:
             self.group = "RP"
             _grid(c)
             self.far = c
-        _require(c, self.drives, "execution without a source", DeckError)
+        _require(c, self.drives or self.incidents, "execution without a source", DeckError)
+        if self.incidents:
+            _require(c, not self.networks, "networks with incident waves")
+            _require(
+                c,
+                len(self.incidents) * len(self.freqs) <= 100_000,
+                "frequency and incidence count exceeds implementation limits",
+            )
+            if len(self.incidents) > 1:
+                _require(
+                    c,
+                    self.near is None and self.stage <= _Stage.SOURCES,
+                    "multiple incidences with retained or near observations",
+                )
         self._check_ground(c)
         if self.surface.patches:
             if self.ground != -1:
@@ -602,22 +649,28 @@ class _Job:
                 )
             if not solve and not requests:
                 continue
-            self.ordinal += 1
-            yield Execution(
-                self.job,
-                self.ordinal,
-                c,
-                step,
-                self.solved,
-                self.kh,
-                start == _Stage.FREQUENCY,
-                start <= _Stage.MATRIX,
-                solve,
-                self.currents,
-                self.charges,
-                tuple(requests),
-                self.active_networks,
-            )
+            # One solve per incidence. A changed wave changes only the
+            # right-hand side. A later observation keeps the solved wave.
+            waves = (self.incidents or (None,)) if solve else (self.active_wave,)
+            for index, wave in enumerate(waves):
+                self.active_wave = wave
+                self.ordinal += 1
+                yield Execution(
+                    self.job,
+                    self.ordinal,
+                    c,
+                    step,
+                    self.solved,
+                    self.kh,
+                    index == 0 and start == _Stage.FREQUENCY,
+                    index == 0 and start <= _Stage.MATRIX,
+                    solve,
+                    self.currents,
+                    self.charges,
+                    tuple(requests),
+                    self.active_networks,
+                    wave,
+                )
         # A completed sweep leaves the last solution active for later fields.
         if not sweep:
             self.completed_triggers.append(c.line)

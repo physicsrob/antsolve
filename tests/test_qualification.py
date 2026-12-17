@@ -125,8 +125,8 @@ class Registration(unittest.TestCase):
         fixed = self.pair.parent / "fixed"
         self.write_pair(fixed)
         self.assertEqual(self.score()["summary"]["passed"], 0)
-        for side in ("candidate","reference"):
-            (fixed/side/"listing.out").write_bytes(self.fixed)
+        for side in ("candidate", "reference"):
+            (fixed / side / "listing.out").write_bytes(self.fixed)
         self.assertEqual(self.score()["summary"]["passed"], 1)
         listing = self.pair / "candidate" / "listing.out"
         listing.write_bytes(self.report.replace(b"POWER BUDGET", b"POWER BADGET"))
@@ -160,11 +160,11 @@ class Registration(unittest.TestCase):
 
     def test_unregistered_side_files_and_second_attempts_cannot_pass(self):
         for item in ("candidate/fort.21", "reference/other.out", "attempt2"):
-            path=self.pair/item
+            path = self.pair / item
             path.write_bytes(b"")
-            self.assertEqual(self.score()["summary"]["passed"],0)
+            self.assertEqual(self.score()["summary"]["passed"], 0)
             path.unlink()
-        self.assertEqual(self.score()["summary"]["passed"],1)
+        self.assertEqual(self.score()["summary"]["passed"], 1)
 
     def test_unregistered_results_or_wrong_build_are_rejected(self):
         self.run["builds"]["candidate"] = digest(b"new")

@@ -66,6 +66,10 @@ def geometry_records(model, cards, ground_flag):
     yield f"\n   TOTAL SEGMENTS USED={n:5d}     NO. SEG. IN A SYMMETRIC CELL={n:5d}     SYMMETRY FLAG=  0"
     if model.patches:
         yield patch_total(model.patches)
+    if not n:
+        yield from patch_data(model.patches)
+        yield "\n\n\n\n\n"
+        return
     yield "\n\n         - MULTIPLE WIRE JUNCTIONS -"
     yield " JUNCTION    SEGMENTS  (- FOR END 1, + FOR END 2)"
     ends, junctions = endpoints(model)

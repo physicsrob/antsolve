@@ -136,17 +136,17 @@ class BackendTests(unittest.TestCase):
     def test_extended_kernel_ground_contact(self):
         # CMWW and NEFLD treat a tilted image like a bend. The earlier
         # mask compared the segment to itself, changing even the sign of X.
-        for x, expected in ((0, 23.6083-62.7795j), (.25, 27.4704-7.12267j)):
-            for side in (-1,1):
-                ends = ("0 0 0", f"{x} 0 .4")[:: -side]
+        for x, expected in ((0, 23.6083 - 62.7795j), (0.25, 27.4704 - 7.12267j)):
+            for side in (-1, 1):
+                ends = ("0 0 0", f"{x} 0 .4")[::-side]
                 feed = 1 if side == -1 else 7
                 deck = f"CE\nGW 1 7 {' '.join(ends)} .003\nGE 1\nGN 1\nFR 0 1 0 0 149.9\nEK\n"
                 deck += f"EX 0 1 {feed} 0 1\nNE 0 1 1 1 -.14 -.25 1.08\nEN\n"
                 with self.subTest(side=side, x=x):
                     (result,) = necneo.simulate(deck).results
-                    self.assertAlmostEqual(result.impedances[0],expected,delta=.0001)
-                    plan=Plan(result.execution.model)
-                    self.assertEqual(bool(plan.ek_ends[side][feed-1]), x == 0)
+                    self.assertAlmostEqual(result.impedances[0], expected, delta=0.0001)
+                    plan = Plan(result.execution.model)
+                    self.assertEqual(bool(plan.ek_ends[side][feed - 1]), x == 0)
 
     def test_parse_before_solving_even_across_jobs(self):
         deck = WIRE + "XQ\nNX\n" + WIRE + "GN 2 4 0 0 13 .005\nXQ\nEN\n"

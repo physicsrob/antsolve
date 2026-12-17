@@ -77,3 +77,14 @@ feed or a transmitter power budget for an incident wave. Check the same
 geometry, wire and surface current, near-field and far-field limits as above.
 Apply the same dB and null rules to the printed scattering pattern. No
 absolute phase rotation, row rescaling or input-power fit is allowed.
+
+## Segment coupling
+
+For an ordinary CP isolation table match both tag-relative addresses and
+both resolved absolute segment numbers in order. Compare maximum coupling
+in dB to 0.011 dB (0.01 dB plus one printed increment). Apply the same
+complex impedance rule as for a voltage port separately to the load and
+input impedances. Require the table immediately after the solve completing
+the requested set of single-source drives. Extra, missing, reordered or
+incomplete pairs prevent a pass. Specialized diagnostic or normalized
+tables without independent criteria remain unverified.

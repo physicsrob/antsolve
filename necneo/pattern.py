@@ -55,7 +55,9 @@ def _average(grid, points, gain):
     return float((weights @ gain) / extent), float(extent)
 
 
-def pattern(grid: Grid, points, values, accepted: float, wavelength: float) -> Pattern:
+def pattern(
+    grid: Grid, points, values, accepted: float | None, wavelength: float, *, incident=None
+) -> Pattern:
     # RDPAT evaluates polarization and its thresholds before multiplying the
     # normalized far-field components by the wavelength for the report.
     et, ep = (values / wavelength).T
@@ -74,7 +76,11 @@ def pattern(grid: Grid, points, values, accepted: float, wavelength: float) -> P
     sense = np.where(
         null, "", np.where(axial <= 1e-5, "LINEAR", np.where(delta > 0, "LEFT", "RIGHT"))
     )
-    scale = wavelength**2 * NEC2.two_pi / (NEC2.eta * accepted)
+    if incident is None:
+        scale = wavelength**2 * NEC2.two_pi / (NEC2.eta * accepted)
+    else:
+        # RDPAT normalizes scattering by the incident polarization.
+        scale = 4 * NEC2.pi / (1 + incident.axial_ratio**2)
     first, second = (t, p) if grid.vertical_horizontal else (major, minor)
     linear = scale * (t + p)
     average, area = _average(grid, points, linear) if grid.average else (None, None)

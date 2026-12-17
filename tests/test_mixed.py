@@ -131,8 +131,6 @@ class MixedBackend(unittest.TestCase):
         self.assertTrue(compare(run.listing, run.listing).passed)
 
     def test_reject_ambiguous_or_unimplemented_cases(self):
-        with self.assertRaisesRegex(Unsupported, "surface-only"):
-            parse_program(example(1))
         joined = patch_join.deck("up", True).replace(b"XQ", b"EK\nXQ")
         with self.assertRaisesRegex(Unsupported, "EK at a patch contact"):
             parse_program(joined)

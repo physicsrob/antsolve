@@ -138,6 +138,7 @@ def _identity(kind, a, b):
         "patch": [0],
         "patch_current": [0],
         "feed": slice(4),
+        "incident": slice(None),
         "terminal": slice(2),
         "NT": slice(None),
         "TL": [0, 1, 2, 3, 4, 6, 7, 8, 9, 10],
@@ -231,7 +232,7 @@ def _score_table(worst, table, a, b):
             floor = max(floor, 1e-6 * float(abs(y).max()))
         measure(label, abs(x - y), np.maximum(floor, rate * abs(y)))
 
-    if kind in ("segment", "patch", "NT", "TL"):
+    if kind in ("segment", "patch", "incident", "NT", "TL"):
         return  # All columns were checked by _identity.
     if kind in ("feed", "terminal"):
         fields = ((4, "current_A", 1e-9), (6, "impedance_ohm", 1e-3), (8, "admittance_S", 1e-9))
@@ -303,10 +304,21 @@ def compare(reference_text, candidate_text, *, reader=read_report):
         ref = reader(reference_text)
     except ValueError as exc:
         return Comparison(None, None, None, f"reference reader: {exc}")
-    for _, _, code, integers, _ in ref.controls:
-        if code in ("PL", "WG", "CP") or (code in ("EX", "RP") and integers[0] != 0):
+    # A literal match on an unsupported diagnostic is not numerical evidence.
+    incident_jobs = {t.job for t in ref.tables if t.kind == "incident"}
+    for job, _, code, integers, _ in ref.controls:
+        kind, _, _, option = integers
+        if (
+            code in ("PL", "WG", "CP")
+            or (code == "RP" and (kind != 0 or option not in (0, 1, 1000, 1001)))
+            or (
+                code == "EX"
+                and (option or kind not in (0, 1, 2, 3) or (kind and job not in incident_jobs))
+            )
+            or (code in ("PT", "PQ") and kind not in (-2, -1, 0))
+        ):
             return Comparison(
-                None, None, None, f"unverified reference request {code} {integers[0]}"
+                None, None, None, f"unverified reference request {code} {kind} (I4={option})"
             )
     if any(
         isinstance(line, str) and line.strip() == "- - - SURFACE PATCH DATA - - -"

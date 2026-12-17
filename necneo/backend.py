@@ -10,6 +10,7 @@ import torch
 from .kernels import NEC2, Geometry, Plan, charge, fields, mixed
 from .kernels import somnec
 from .kernels.near import dx_curl
+from .kernels.incident import plane_rhs
 from .networks import Network, solve_network
 from .pattern import Pattern, pattern
 from .program import Execution, Grid, Program, Unsupported
@@ -45,6 +46,8 @@ class Solution:
     triple per patch. Wire-only jobs return an empty (0,3) array.
     Geometry is normalized to the wavelength in metres. Source currents
     include the external circuit. Terminal currents describe the wire only.
+    With an incident wave there are no ports or feed-based power budget.
+    The accepted and radiated power attributes are then None.
     """
 
     geometry: Geometry
@@ -52,7 +55,7 @@ class Solution:
     patch_currents: np.ndarray
     charge: np.ndarray
     ports: tuple[Port, ...]
-    accepted: float
+    accepted: float | None
     loss: float
     network_loss: float
     networks: tuple[Network, ...]
@@ -63,7 +66,9 @@ class Solution:
     multiply_loaded: bool
 
     @property
-    def radiated(self) -> float:
+    def radiated(self) -> float | None:
+        if self.accepted is None:
+            return None
         return self.accepted - self.loss - self.network_loss
 
 
@@ -147,7 +152,11 @@ def _prepare(event, plan, system):
     before = process_time()
     geometry = plan.geometry()
     basis = plan.basis(geometry)
-    matrix = plan.assemble(geometry, basis, order="legacy", tile=64)
+    matrix = (
+        plan.assemble(geometry, basis, order="legacy", tile=64)
+        if plan.n
+        else plan.voltage.new_empty((0, 0))
+    )
     surface = None
     if event.model.patches:
         surface = mixed.PatchGeometry.from_model(event.model.patches, geometry.wavelength, plan.alg)
@@ -197,9 +206,12 @@ def _solve(event, plan, system, fill_time, factor_time):
             )
         )
     else:
-        rhs = plan.rhs(g)
-        if system.surface is not None:
-            rhs = torch.cat((rhs, rhs.new_zeros(2 * len(event.model.patches))))
+        if event.incident is not None:
+            rhs = plane_rhs(event.incident, g, system.surface, plan.ground, plan.soil, plan.profile)
+        else:
+            rhs = plan.rhs(g)
+            if system.surface is not None:
+                rhs = torch.cat((rhs, rhs.new_zeros(2 * len(event.model.patches))))
         coeff = torch.linalg.lu_solve(*system.factors, rhs[:, None])[:, 0]
         abc = plan.currents(g, system.basis, coeff[: plan.n])
         if system.surface is not None:
@@ -214,7 +226,9 @@ def _solve(event, plan, system, fill_time, factor_time):
     loss = float(0.5 * (abs(current) ** 2 * plan.model_loads(g).real).sum())
     geom = Geometry(*map(_snapshot, (g.center, g.direction, g.length, g.radius, g.wavelength)))
     rho = charge(g, abc, plan.m.f * 1e6)
-    if not np.isfinite([accepted, loss, network_loss, kcl]).all() or accepted <= 0:
+    if not np.isfinite([accepted, loss, network_loss, kcl]).all() or (
+        event.incident is None and accepted <= 0
+    ):
         raise ArithmeticError("invalid accepted power or loss")
     if not all(np.isfinite(_host(x)).all() for x in (current, patch_currents, rho)):
         raise ArithmeticError("nonfinite current or charge")
@@ -224,7 +238,7 @@ def _solve(event, plan, system, fill_time, factor_time):
         _snapshot(patch_currents),
         _snapshot(rho),
         ports,
-        accepted,
+        accepted if event.incident is None else None,
         loss,
         network_loss,
         networks,
@@ -243,8 +257,13 @@ def _near(plan, system, abc, currents, points, kind, dialect):
     magnetic = kind == "NH"
     curl = magnetic and plan.ground == 2 and dialect == "free"
     g = system.geometry
-    e, h = fields(g, abc, points, plan=plan, dx_ground_h=curl)
-    values = h if magnetic else e
+    if plan.n:
+        e, h = fields(g, abc, points, plan=plan, dx_ground_h=curl)
+        values = h if magnetic else e
+    else:
+        if plan.ground != -1 and (points[:, 2] < 0).any():
+            raise ValueError("near-field observation below ground")
+        values = np.zeros_like(points, dtype=np.complex128)
     if system.surface is None:
         return values
 
@@ -257,7 +276,7 @@ def _near(plan, system, abc, currents, points, kind, dialect):
     return values + extra
 
 
-def _observe(plan, system, abc, patch_currents, solution, grid, dialect):
+def _observe(plan, system, abc, patch_currents, solution, grid, dialect, incident):
     geom = system.geometry
     points = np.array(list(grid.samples()), dtype=float)
     chunks = []
@@ -277,7 +296,9 @@ def _observe(plan, system, abc, patch_currents, solution, grid, dialect):
         raise ArithmeticError(f"nonfinite {grid.kind} result")
     data = None
     if grid.kind == "RP":
-        data = pattern(grid, points, values, solution.accepted, float(geom.wavelength))
+        data = pattern(
+            grid, points, values, solution.accepted, float(geom.wavelength), incident=incident
+        )
         for item in dataclass_fields(data):
             array = getattr(data, item.name)
             if isinstance(array, np.ndarray):
@@ -331,7 +352,7 @@ def execute(
     table = _program_grid(program, ground_table)
     previous = system = None
     for event in program.executions:
-        key = (event.job, event.model, event.kh, event.networks)
+        key = (event.job, event.model, event.kh, event.networks, event.incident)
         try:
             if event.new_solution:
                 wires = replace(event.model, patches=())
@@ -347,7 +368,9 @@ def execute(
             elif previous != key:
                 raise AssertionError("attempted reuse across a state change")
             observations = tuple(
-                _observe(plan, system, abc, patch_currents, solution, r, program.dialect)
+                _observe(
+                    plan, system, abc, patch_currents, solution, r, program.dialect, event.incident
+                )
                 for r in event.requests
             )
             yield Result(event, solution, observations)

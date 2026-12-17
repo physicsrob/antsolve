@@ -55,7 +55,7 @@ def links(model):
         # TBF/SBF replace a patch connection code by the segment itself.
         # The mixed operator adds the singular endpoint term separately.
         columns[segment - 1].append((segment - 1, side, -side))
-    width = max(map(len, columns))
+    width = max(map(len, columns), default=0)
     return [
         np.asarray(
             [col[k] if k < len(col) else (i, 0, 0) for i, col in enumerate(columns)], dtype=np.int64
@@ -109,8 +109,8 @@ class Plan:
         self.alg = alg = Algebra(device)
         self.idx = torch.arange(self.n, device=device)
         self.conn = [tuple(alg.arr(a.copy(), "int64") for a in group) for group in links(model)]
-        self.starts = alg.arr([w.a for w in model.wires])
-        self.ends = alg.arr([w.b for w in model.wires])
+        self.starts = alg.arr([w.a for w in model.wires]).reshape(-1, 3)
+        self.ends = alg.arr([w.b for w in model.wires]).reshape(-1, 3)
         self.radius = alg.arr([w.radius for w in model.wires])
         self.count = alg.arr([w.n for w in model.wires])
         self.wid = alg.arr(
@@ -118,6 +118,8 @@ class Plan:
         )
         self.offsets = alg.arr(
             np.concatenate([(np.arange(w.n) + 0.5) / w.n - 0.5 for w in model.wires])
+            if model.wires
+            else []
         )
         self.tags = np.repeat([w.tag for w in model.wires], [w.n for w in model.wires])
         voltage = np.zeros(self.n, complex)
@@ -143,8 +145,8 @@ class Plan:
                 for j, edge, _ in self.conn:
                     attached = edge == sign
                     count = count + attached
-                    tilted_image = (j == self.idx) & (u[:,0]**2 + u[:,1]**2 > 1e-8)
-                    ordinary |= attached & ((abs(dot(u,u[j])) < 0.999999) | tilted_image)
+                    tilted_image = (j == self.idx) & (u[:, 0] ** 2 + u[:, 1] ** 2 > 1e-8)
+                    ordinary |= attached & ((abs(dot(u, u[j])) < 0.999999) | tilted_image)
                 self.ek_ends[sign] = (~ordinary) & (count < 2)
 
     def _selection(self, tag):
