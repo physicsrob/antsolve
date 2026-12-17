@@ -75,7 +75,7 @@ def segment_rows(model, ends=None):
             k += 1
 
 
-def geometry_records(model, cards, ground_flag, layout="nec1981"):
+def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count=0):
     """Print wires as submitted, then physical midpoints after any scaling."""
     yield "\n\n\n\n" + " " * 33 + "- - - STRUCTURE SPECIFICATION - - -\n"
     yield " " * 37 + "COORDINATES MUST BE INPUT IN"
@@ -84,32 +84,45 @@ def geometry_records(model, cards, ground_flag, layout="nec1981"):
     yield "  WIRE                                                                               NO. OF    FIRST  LAST     TAG"
     yield "  NO.        X1         Y1         Z1          X2         Y2         Z2      RADIUS   SEG.     SEG.   SEG.     NO."
     n = k = 0
-    patch_lines = patch_records(cards, layout) if model.patches else {}
+    declared = []
+    for wire in model.wires:
+        if n >= saved_count and not wire.generated:
+            declared.append(n + 1)
+        n += wire.n
+    patch_lines = patch_records(cards, layout)
     for card in cards:
+        if card.code == "GF":
+            continue
         if card.code in ("SP", "SM", "SC", "GM", "GR", "GX"):
             yield from patch_lines[card.line]
             continue
         if card.code == "GS":
             yield f"      STRUCTURE SCALED BY FACTOR{card.reals[0]:10.5f}"
             continue
+        first = declared[k]
         k += 1
         tag, count = card.ints
         row = f" {k:5d}" + "".join(f"{x:11.5f}" for x in card.reals[:3])
         radius = card.reals[6]
         row += " " + "".join(f"{x:11.5f}" for x in (*card.reals[3:6], radius))
-        row += f"  {count:5d}    {n+1:5d} {n+count:5d}   {tag:5d}"
+        row += f"  {count:5d}    {first:5d} {first+count-1:5d}   {tag:5d}"
         if len(row) != 114:
             raise ValueError("wire specification overflow")
         yield row
-        n += count
-    if n != model.n:
+    if k != len(declared):
         raise AssertionError("inconsistent expanded geometry")
     if ground_flag == 1:
         yield "\n   GROUND PLANE SPECIFIED."
         yield "\n   WHERE WIRE ENDS TOUCH GROUND, CURRENT WILL BE INTERPOLATED TO IMAGE IN GROUND PLANE.\n"
-    yield f"\n   TOTAL SEGMENTS USED={n:5d}     NO. SEG. IN A SYMMETRIC CELL={n:5d}     SYMMETRY FLAG={model.symmetry:3d}"
+    yield f"\n   TOTAL SEGMENTS USED={n:5d}     NO. SEG. IN A SYMMETRIC CELL={model.cell_n:5d}     SYMMETRY FLAG={model.symmetry:3d}"
     if model.patches:
         yield patch_total(model.patches, model.cell_patches, model.symmetry)
+    elif model.cell_n and model.cell_n < n:
+        order = n // model.cell_n
+        if model.symmetry < 0:
+            yield f" STRUCTURE HAS{order:4d} FOLD ROTATIONAL SYMMETRY\n"
+        else:
+            yield f" STRUCTURE HAS{order.bit_length()-1:2d} PLANES OF SYMMETRY\n"
     if not n:
         yield from patch_data(model.patches)
         yield "\n\n\n\n\n"

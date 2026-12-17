@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 import math
 
 from .kernels.profile import NEC2
+from .transforms import axes, multiplicity, rotation
 
 Point = tuple[float, float, float]
 
@@ -68,7 +69,7 @@ class _Face:
     continuation_line: int | None = None
 
 
-def _declarations(cards):
+def _declarations(cards, *, expanded_wires=False):
     """Yield a complete face or a geometry operation in input order."""
     from .program import DeckError, Unsupported
 
@@ -80,7 +81,7 @@ def _declarations(cards):
         if code == "GW":
             has_wires = True
         if code in ("GM", "GR", "GX"):
-            if has_wires:
+            if has_wires and not expanded_wires:
                 raise Unsupported(card, "transformations after wire declarations")
             if card.ints[1] < 0 or (code == "GR" and not card.ints[1]):
                 raise DeckError(card, "invalid geometry transformation count")
@@ -178,38 +179,13 @@ def _expand(card, face):
                 yield Patch(p, t1, t2, area)
 
 
-def _axes(mask):
-    """REFLC visits Z first, doubling the current patch list at each plane."""
-    return tuple(i for i, flag in ((2, mask % 10), (1, mask // 10 % 10), (0, mask // 100)) if flag)
-
-
-def _multiplicity(card):
-    count = card.ints[1]
-    if card.code == "GX":
-        return 2 ** len(_axes(count))
-    return count + 1 if card.code == "GM" else count
-
-
-def _move(card):
-    """MOVE rotates X, then Y, then Z. Only the centre gets the translation."""
-    x, y, z = (v * NEC2.radians_per_degree for v in card.reals[:3])
-    sx, sy, sz = map(math.sin, (x, y, z))
-    cx, cy, cz = map(math.cos, (x, y, z))
-    rows = (
-        (cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx),
-        (sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx),
-        (-sy, cy * sx, cy * cx),
-    )
-    return lambda v: tuple(_dot(v, row) for row in rows)
-
-
 def _transform(card, patches, symmetry):
     """Append each generation to patches and return the new symmetry flag."""
     from .program import DeckError, Unsupported
 
     count = card.ints[1]
     if card.code == "GX":
-        for axis in _axes(count):
+        for axis in axes(count):
 
             def reflect(v):
                 return tuple(-x if i == axis else x for i, x in enumerate(v))
@@ -222,29 +198,12 @@ def _transform(card, patches, symmetry):
                 )
         return 2 if count % 10 else int(bool(count))
 
-    if card.code == "GM":
-        # In-place MOVE after REFLC has different symmetry flags across builds.
-        if not count and symmetry:
-            raise Unsupported(card, "in-place GM with active symmetry")
-        rotate = _move(card)
-        shift = card.reals[3:6]
-
-        def position(v):
-            return tuple(x + d for x, d in zip(rotate(v), shift, strict=True))
-
-        copies = max(1, count)
-        symmetry = 0
-    else:
-        angle = NEC2.two_pi / count
-        cosine, sine = math.cos(angle), math.sin(angle)
-
-        def rotate(v):
-            x, y, z = v
-            return x * cosine - y * sine, x * sine + y * cosine, z
-
-        position = rotate
-        copies = count - 1
-        symmetry = -1
+    if card.code == "GM" and not count and symmetry:
+        # With no wires the two builds can disagree on in-place MOVE symmetry.
+        raise Unsupported(card, "in-place GM with active symmetry")
+    rotate, position = rotation(card)
+    copies = max(1, count) if card.code == "GM" else count - 1
+    symmetry = 0 if card.code == "GM" else -1
 
     size = len(patches)
     for _ in range(copies):
@@ -316,14 +275,14 @@ def _connect(patches, origins, wires, capacity):
     return tuple(output), tuple(connections)
 
 
-def build_surfaces(cards, wires):
+def build_surfaces(cards, wires, *, wire_symmetry=None):
     """Expand geometry cards and join patches to the final, scaled wires."""
     from .program import DeckError, Unsupported
 
     capacity = (4096 - sum(w.n for w in wires)) // 2
     patches, origins = [], []
     symmetry = cell = 0
-    for card, face in _declarations(cards):
+    for card, face in _declarations(cards, expanded_wires=wire_symmetry is not None):
         if card.code == "GS":
             scale = card.reals[0]
             if scale <= 0:
@@ -336,8 +295,10 @@ def build_surfaces(cards, wires):
         elif face is None:
             cell = len(patches)
             if not cell:
+                if wires and wire_symmetry is not None:
+                    continue
                 raise DeckError(card, "no patches to transform")
-            if cell * _multiplicity(card) > capacity:
+            if cell * multiplicity(card) > capacity:
                 raise Unsupported(card, "patch expansion exceeds implementation limits")
             symmetry = _transform(card, patches, symmetry)
             origins.extend([card] * (len(patches) - cell))
@@ -356,8 +317,10 @@ def build_surfaces(cards, wires):
     if not patches:
         return SurfaceGeometry((), ())
     if wires:
-        symmetry = 0
+        symmetry = wire_symmetry or 0
     final, contacts = _connect(patches, origins, wires, capacity)
+    if contacts and symmetry:
+        raise Unsupported(origins[-1], "wire contact with active surface symmetry")
     return SurfaceGeometry(final, contacts, symmetry, cell if symmetry else len(final))
 
 
@@ -386,9 +349,9 @@ def _transformation_records(card, layout):
                 74,
             ),
         )
-    axes = "".join(" " + axis if i in _axes(count) else "  " for i, axis in enumerate("XYZ"))
+    labels = "".join(" " + axis if i in axes(count) else "  " for i, axis in enumerate("XYZ"))
     return (
-        _row(f"      STRUCTURE REFLECTED ALONG THE AXES{axes}.  TAGS INCREMENTED BY{tag:5d}", 73),
+        _row(f"      STRUCTURE REFLECTED ALONG THE AXES{labels}.  TAGS INCREMENTED BY{tag:5d}", 73),
     )
 
 
@@ -396,12 +359,12 @@ def patch_records(cards, layout="nec1981"):
     """Return surface and transformation records keyed by input line number."""
     records = {}
     number = 1
-    for card, face in _declarations(cards):
+    for card, face in _declarations(cards, expanded_wires=True):
         if card.code == "GS":
             continue
         if face is None:
             records[card.line] = _transformation_records(card, layout)
-            number = (number - 1) * _multiplicity(card) + 1
+            number = (number - 1) * multiplicity(card) + 1
             continue
         x, y, z = face.first
         first = f" {number:5d}{face.kind}{x:10.5f}{y:11.5f}{z:11.5f} " + _xyz(face.second)

@@ -1,6 +1,6 @@
 """A wire and surface model at one frequency. Coordinates and radii in metres, frequency in MHz."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .surfaces import Patch
 
@@ -14,6 +14,8 @@ class Wire:
     a: Point
     b: Point
     radius: float
+    # Only direct GW declarations have a specification line.
+    generated: bool = field(default=False, kw_only=True, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
