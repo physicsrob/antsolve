@@ -45,10 +45,19 @@ if not necneo.__file__.startswith(sys.argv[1]):
 from necneo.__main__ import main
 raise SystemExit(main(['-']))
 """
+    decks = [
+        (root / path).read_bytes()
+        for path in (
+            "benchmarks/models/half.nec",
+            "benchmarks/models/horizontal_g2.nec",
+            "compatibility/models/free/udel-patch04.nec",
+        )
+    ]
+    stream = b"".join(deck[: deck.rindex(b"EN")] + b"NX\n" for deck in decks[:-1]) + decks[-1]
     with TemporaryDirectory() as directory:
         completed = subprocess.run(
             [sys.executable, "-I", "-c", code, str(path.resolve())],
-            input=(root / "benchmarks/models/half.nec").read_bytes(),
+            input=stream,
             cwd=directory,
             capture_output=True,
             timeout=60,
@@ -56,9 +65,19 @@ raise SystemExit(main(['-']))
         if completed.returncode:
             raise ValueError(completed.stderr.decode())
         result = completed.stdout.decode("ascii")
-        if "8.48163E+01 4.80086E+01" not in result or " RUN TIME =" not in result:
-            raise ValueError("bad dipole result")
-    print(f"Verified {len(source)} Python files and a dipole run from {path}")
+        for expected in (
+            "8.48163E+01 4.80086E+01",
+            "SOMMERFELD SOLUTION",
+            "4.97710E+01-1.55037E+01",
+            "SURFACE PATCH CURRENTS",
+            "7.34811E+01 2.24365E+01",
+            " RUN TIME =",
+        ):
+            if expected not in result:
+                raise ValueError(f"wheel report missing {expected!r}")
+        if list(Path(directory).iterdir()):
+            raise ValueError("unexpected files during a self-contained solve")
+    print(f"Verified {len(source)} Python files and three antenna models from {path}")
 
 
 if __name__ == "__main__":
