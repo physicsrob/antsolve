@@ -14,6 +14,10 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `api/layout`, `api/diagnostics`, `api/wheel`, `api/audit` | [Installed physical wire API](../docs/design.md), layout checks, diagnostics, installation and independent audit |
+| `research/meshing-replay`, `research/meshing-audit`, `research/meshing-audit-checks`, `research/meshing-energy` | [Mesh selection study](../experiments/meshing/README.md), independent assembly, decision verification and energy audit |
+| `research/meshing-qa`, `research/meshing-client`, `research/meshing-review` | Selection failures, differentiable reuse, test cases and review |
+| `research/meshing-local`, `research/meshing-steps-qa`, `research/meshing-free`, `research/meshing-second` | [Follow-up](../experiments/meshing/confirmation.md) on local motions, step size and free-space power |
 | `research/design-physical`, `research/design-mesh`, `research/design-search` | [Physical wire prototype](../experiments/design/README.md), frozen cuts and geometry optimization |
 | `research/design-checks`, `research/design-review` | [Physical diagnostics](../experiments/design/diagnostics.md) and [independent API review](../experiments/design/review.md) |
 | `research/design-native`, `research/design-switch`, `research/design-balance` | [Historical replays](../experiments/design/native.md), fixed-mesh kernel transition and free-space power checks |
@@ -88,6 +92,8 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
 
+The local `.build/physical-api.bundle` captures the [dev8 package](acceptance/evidence/dev8/README.md) and [mesh study](../experiments/meshing/README.md) on `main` with both existing tags. The wheel and source archive are in `dist/` in the original workspace. The bundle excludes build products and reference archives.
+
 The local `.build/native-design.bundle` captures the [design study](../experiments/design/results.md) and its predecessors on `main` with the two existing tags. See the [reproduction commands](../experiments/design/README.md#reproduce-the-study) for a clean checkout. The historical replay additionally needs the pinned builds.
 
 The local `.build/mesh-study.bundle` captures the [mesh research](validation/mesh/README.md) integrated on `main` with the two existing tags. The numerical tests require the normal Python environment. The optional historical comparison needs the reference executables from the original workspace.
@@ -101,6 +107,6 @@ A local Git bundle is available at `.build/nec-neo.bundle` in the original works
 The original workspace also holds local executables at `.build/printed/nec` and `.build/printed/somnec`, a two-report [dipole example](reproduce.md#inspect-a-historical-comparison) under `.build/half-1981/` and the integrated replay at `.build/recovered-run/`. Use `run=.build/recovered-run` in those instructions to inspect existing reports. Regenerate ignored files on another host.
 
 ```sh
-git -C .worktrees/main bundle verify ../../.build/compatibility-dev7.bundle
-git clone .build/compatibility-dev7.bundle /path/to/new/nec-neo
+git -C .worktrees/main bundle verify ../../.build/physical-api.bundle
+git clone -b main .build/physical-api.bundle /path/to/new/nec-neo
 ```

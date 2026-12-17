@@ -95,6 +95,12 @@ The [physical wire prototype](../../experiments/design/README.md) used the uncha
 
 **Future controls.** Retain both drive representations, a known reference plane and the same physical comparison geometry. Check the port, full complex fields and conservation together. Track approximation switches even on fixed meshes. One [28.4 MHz interaction](../../experiments/design/switch.md) changed branch with a 0.121 mm guide displacement. Keep the original finite differences and its measured jump as controls for a future method.
 
+### Does stable impedance close the power budget?
+
+**Check both independently.** On the [routed free-space doublet](../../experiments/meshing/README.md#what-the-power-check-caught) with 98 segments, impedance varied at most 4.03% across four additional meshes. Gain in the chosen direction varied by 9.84%. At 28.4 MHz the far power exceeded the accepted power by 12.83%. Moving one adjacent boundary on each conductor can also change which end of the feeder appears more sensitive. Keep the measurement, frequency, placement and physical terminals with every comparison.
+
+When revisiting the wire physics, repeat the independent boundary motions and signed energy checks before comparing the two formulations on these same layouts. Retain the original NEC-2 choices and numerical controls. Above real soil, include the power entering the ground before using conservation as a test.
+
 ### Segment length, feed width and resonance
 
 **Documented restriction and local signal.** The [NEC-2 guide](https://www.nec2.org/part_3/secii.html) discusses segment length/radius and EK at bends. §§2.1–2.3, pp. 5–26 / 7–28, distinguish three effects.

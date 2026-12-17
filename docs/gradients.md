@@ -4,7 +4,7 @@ For new work, use the [wire design guide](design.md#keep-the-cuts-fixed-while-ch
 
 **Continuous geometry optimization worked with the historical solver.** This experiment varied three element lengths and two gaps of the [free-space Yagi](../benchmarks/models/yagi.nec). All wires retained their orientation, 21 segments, 1 mm radius and connectivity. A 1 V source drove the centre of the second element at 299.792458 MHz.
 
-The installed dev7 wheel reproduced the [recorded gradients, final geometry and Fortran comparison](../compatibility/acceptance/evidence/phase3/gradient_check.json). The [optimization review](review-tensors.md) measures step time and peak memory on existing antennas and explains why field projection must use the same geometry as the solve.
+Both dev7 and dev8 wheels reproduced the [recorded gradients, final geometry and Fortran comparison](../compatibility/acceptance/evidence/phase3/gradient_check.json). The [optimization review](review-tensors.md) measures step time and peak memory on existing antennas and explains why field projection must use the same geometry as the solve.
 
 The [test program](../compatibility/gradient_check.py) constructs the plan with [`wire_plan(parse_program(deck))`](backend.md#use-a-wire-calculation-in-pytorch), passes float64 endpoints to `Plan.geometry`, calls `Plan.solve` and projects the complex far field. It uses the same legacy integration and KH decisions as the compatibility path. Its scalar objective is realized gain toward +x for a 50 Ω source, computed as power gain times `1 − |(Z − 50)/(Z + 50)|²`. The tensor calculation retains the derivative through endpoints, basis, matrix, solve, currents, power and field. The public text-deck path returns read-only host arrays.
 

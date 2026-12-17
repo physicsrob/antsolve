@@ -2,29 +2,19 @@
 
 import argparse
 import cmath
-import csv
-from hashlib import sha256
 from pathlib import Path
 
 from necneo.design import solve
 from necneo.design.diagnostics import power_balance
 from .search import cases, write_rows
 from .steps import layouts
-
-# Initial search at 201e498 and follow-up at b32cef3.
-HASHES = {
-    "search": "386697d17105f76b10be777fbad83928dd457c000bfbd4d9ff3688fd1528b96a",
-    "steps": "95a9920bc07a0a41e11adf1e8aee0340c9fd66dbb542fd22762f238b068ce79b",
-}
+from .verify import frozen
 
 
 def _candidates(study):
-    raw = (Path(__file__).parent / "evidence" / f"{study}.csv").read_bytes()
-    if sha256(raw).hexdigest() != HASHES[study]:
-        raise ValueError(f"Expected the frozen observations in {study}.csv")
     return {
         (r["family"], r["geometry"], int(r["factor"]), float(r["hz"])): r
-        for r in csv.DictReader(raw.decode("ascii").splitlines())
+        for r in frozen(study)
         if r["factor"] == r["parts"] and int(r["factor"]) <= 4 and r["family"] != "doublet_soil"
     }
 

@@ -10,7 +10,7 @@ make check-compatibility
 
 The command builds the current working files in a clean directory and checks the wheel contents. Uncommitted changes to `necneo` count. An old wheel in `dist/` cannot substitute for them. One wheel supplies the in-memory calls, CLI executions and standalone package example. The scorer uses retained historical reports. It never launches Fortran or downloads a model.
 
-The [dev7 verification](evidence/dev7/README.md) shows a completed run, its [summary](evidence/dev7/summary.json) and the deliberate failures used to check the comparison logic.
+The [dev8 verification](evidence/dev8/README.md) records the installed wire API and [completed comparison](evidence/dev8/summary.json). The [dev7 verification](evidence/dev7/README.md) also covers deliberate failures used to test the comparison logic.
 
 ## What runs
 
