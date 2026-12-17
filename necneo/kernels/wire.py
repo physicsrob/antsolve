@@ -51,6 +51,10 @@ def links(model):
             if len(node) == 1 and model.ground == 1 and len(key) == 3 and key[2] == 0:
                 # Reflected extension. Mirror current is evaluated at this end.
                 columns[i].append((i, s, -s))
+    for segment, side, _ in getattr(model, "patch_connections", ()):
+        # TBF/SBF replace a patch connection code by the segment itself.
+        # The mixed operator adds the singular endpoint term separately.
+        columns[segment - 1].append((segment - 1, side, -side))
     width = max(map(len, columns))
     return [
         np.asarray(

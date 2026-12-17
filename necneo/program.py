@@ -1,4 +1,4 @@
-"""Read complete decks and schedule wire solves in card order.
+"""Read complete decks and schedule solves in card order.
 
 The two input dialects are explicit. Preserve the original bytes alongside
 the decoded fields. Resolve every job before assembling the first matrix.
@@ -10,6 +10,8 @@ from enum import IntEnum
 import math
 import re
 
+from .kernels.profile import NEC2
+from .surfaces import build_surfaces
 from .model import Model, Wire
 from .networks import Network
 
@@ -113,7 +115,7 @@ class Program:
     completed_triggers: tuple
 
 
-GEOMETRY = frozenset(("GW", "GE", "GS"))
+GEOMETRY = frozenset(("GW", "GE", "GS", "SM", "SP", "SC"))
 SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL PT PQ XQ NE NH RP NX EN".split())
 CONTROL = SUPPORTED - GEOMETRY - {"CM", "CE"}
 DIALECTS = ("free", "fixed-bz")
@@ -190,7 +192,7 @@ def _card(number, raw, dialect):
     if any(not 32 <= ord(ch) <= 126 for ch in raw):
         raise DeckError(c, "expected printable ASCII")
     if key not in SUPPORTED:
-        raise Unsupported(c, "card outside the wire interpreter")
+        raise Unsupported(c, "card outside the interpreter")
     if dialect != "free" and raw[:2] != key:
         raise DeckError(c, "fixed card label must be uppercase")
     if key in ("CM", "CE"):
@@ -341,6 +343,7 @@ class _Job:
         self.phase = "comments"
         self.wires, self.drives, self.loads = [], [], []
         self.networks = []
+        self.geometry = []
         self.ground, self.soil = -1, (13.0, 0.005)
         self.ek, self.kh = False, 1.0
         self.freqs = (299.8,)
@@ -361,14 +364,18 @@ class _Job:
                 self.phase = "geometry"
             return
         if self.phase == "geometry":
-            _require(c, key in GEOMETRY, "expected wire geometry and GE", DeckError)
+            _require(c, key in GEOMETRY, "expected geometry and GE", DeckError)
+            if key != "GE":
+                self.geometry.append(c)
+            if key in ("SP", "SM", "SC"):
+                return
             if key == "GW":
                 _require(c, i[0] >= 0 and i[1] > 0 and f[:3] != f[3:6], "bad wire", DeckError)
                 _require(c, f[6] > 0, "taper or nonpositive radius")
                 self.wires.append(Wire(*i, f[:3], f[3:6], f[6]))
                 return
-            _require(c, self.wires, "empty geometry", DeckError)
             if key == "GS":
+                _require(c, len(self.geometry) > 1, "empty geometry", DeckError)
                 _require(c, not any(i + f[1:]) and f[0] > 0, "unsupported scale")
 
                 def scale(point):
@@ -388,7 +395,10 @@ class _Job:
                 sum(w.n for w in self.wires) <= 4096,
                 "segment count exceeds implementation limits",
             )
+            _require(c, self.geometry, "empty geometry", DeckError)
             _check_joins(c, self.wires, self.ge)
+            self.surface = build_surfaces(self.geometry, self.wires)
+            _require(c, self.wires, "surface-only excitation")
             self.tags = tuple(w.tag for w in self.wires for _ in range(w.n))
             self.currents = _selection(self.tags, 0)
             self.phase = "control"
@@ -479,12 +489,12 @@ class _Job:
         elif key == "GN":
             _require(
                 c,
-                i[0] in (-1, 0, 1) and not any(i[1:] + f[2:]),
-                "GN 2 and special ground options are unsupported",
+                i[0] in (-1, 0, 1, 2) and not any(i[1:] + f[2:]),
+                "special ground options are unsupported",
             )
             self.ground = i[0]
-            if self.ground == 0:
-                _require(c, f[0] > 0 and f[1] >= 0, "unsupported soil")
+            if self.ground in (0, 2):
+                _require(c, f[0] > 0, "unsupported soil")
                 self.soil = f[:2]
         else:
             raise Unsupported(c, "missing card handler")
@@ -542,6 +552,10 @@ class _Job:
             self.far = c
         _require(c, self.drives, "execution without a source", DeckError)
         self._check_ground(c)
+        if self.surface.patches:
+            _require(c, self.ground in (-1, 1), "finite ground with patches")
+            _require(c, not self.networks, "networks with patches")
+            _require(c, not (self.surface.connections and self.ek), "EK at a patch contact")
         start = self.stage
         solve = start <= _Stage.SOURCES
         # An ordinary solve-only XQ goes straight to the next frequency.
@@ -555,7 +569,7 @@ class _Job:
             if take_near and self.near:
                 _require(
                     c,
-                    self.ground == -1 and not self.ek,
+                    self.ground == -1 and not self.ek and not self.surface.patches,
                     "near fields only for free-space thin wires",
                 )
                 requests.append(self.near)
@@ -569,6 +583,13 @@ class _Job:
                 if start <= _Stage.MATRIX:
                     self.active_loads = tuple(self.loads)
                 self.active_networks = tuple(self.networks)
+                if self.ground in (0, 2) and self.soil[1] < 0:
+                    # MAIN converts a negative imaginary permittivity once at
+                    # the first matrix setup and retains the conductivity.
+                    self.soil = (
+                        self.soil[0],
+                        -self.soil[1] / (NEC2.soil_loss * NEC2.wavelength(freq)),
+                    )
                 self.solved = Model(
                     tuple(self.wires),
                     tuple(self.drives),
@@ -577,6 +598,8 @@ class _Job:
                     self.active_loads,
                     self.ek,
                     self.soil,
+                    self.surface.patches,
+                    self.surface.connections,
                 )
             if not solve and not requests:
                 continue

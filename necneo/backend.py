@@ -7,7 +7,7 @@ from typing import Iterator
 import numpy as np
 import torch
 
-from .kernels import NEC2, Geometry, Plan, charge, fields
+from .kernels import NEC2, Geometry, Plan, charge, fields, mixed
 from .networks import Network, solve_network
 from .pattern import Pattern, pattern
 from .program import Execution, Grid, Program, Unsupported
@@ -39,12 +39,15 @@ class Port:
 class Solution:
     """Wire currents in A, line charge in C/m and powers in W.
 
+    Patch currents are Cartesian surface densities in A/m, one (x,y,z)
+    triple per patch. Wire-only jobs return an empty (0,3) array.
     Geometry is normalized to the wavelength in metres. Source currents
     include the external circuit. Terminal currents describe the wire only.
     """
 
     geometry: Geometry
     currents: np.ndarray
+    patch_currents: np.ndarray
     charge: np.ndarray
     ports: tuple[Port, ...]
     accepted: float
@@ -98,6 +101,7 @@ class _System:
     key: tuple
     geometry: Geometry
     basis: list
+    surface: mixed.PatchGeometry | None
     matrix: torch.Tensor
     factors: tuple[torch.Tensor, torch.Tensor]
 
@@ -142,16 +146,25 @@ def _prepare(event, plan, system):
     geometry = plan.geometry()
     basis = plan.basis(geometry)
     matrix = plan.assemble(geometry, basis, order="legacy", tile=64)
+    surface = None
+    if event.model.patches:
+        surface = mixed.PatchGeometry.from_model(event.model.patches, geometry.wavelength, plan.alg)
+        matrix = mixed.assemble(plan, geometry, basis, matrix, surface)
     filled = process_time()
     factors = torch.linalg.lu_factor(matrix)
     factored = process_time()
-    return _System(key, geometry, basis, matrix, factors), filled - before, factored - filled
+    return (
+        _System(key, geometry, basis, surface, matrix, factors),
+        filled - before,
+        factored - filled,
+    )
 
 
 def _solve(event, plan, system, fill_time, factor_time):
     if tuple(i + 1 for i in plan.feeds) != tuple(i for _, i in event.feeds):
         raise AssertionError("mismatched feed selection")
     g = system.geometry
+    patch_currents = system.matrix.new_empty((0, 3))
     networks = terminals = ()
     network_loss = kcl = 0.0
     if event.networks:
@@ -174,8 +187,13 @@ def _solve(event, plan, system, fill_time, factor_time):
             )
         )
     else:
-        coeff = torch.linalg.lu_solve(*system.factors, plan.rhs(g)[:, None])[:, 0]
-        abc = plan.currents(g, system.basis, coeff)
+        rhs = plan.rhs(g)
+        if system.surface is not None:
+            rhs = torch.cat((rhs, rhs.new_zeros(2 * len(event.model.patches))))
+        coeff = torch.linalg.lu_solve(*system.factors, rhs[:, None])[:, 0]
+        abc = plan.currents(g, system.basis, coeff[: plan.n])
+        if system.surface is not None:
+            patch_currents = system.surface.currents(coeff[plan.n :])
         source = (abc[0] + abc[2])[plan.feeds]
     ports = tuple(
         Port(tag, i, complex(plan.voltage[i - 1]), complex(c))
@@ -188,11 +206,12 @@ def _solve(event, plan, system, fill_time, factor_time):
     rho = charge(g, abc, plan.m.f * 1e6)
     if not np.isfinite([accepted, loss, network_loss, kcl]).all() or accepted <= 0:
         raise ArithmeticError("invalid accepted power or loss")
-    if not (np.isfinite(_host(current)).all() and np.isfinite(_host(rho)).all()):
+    if not all(np.isfinite(_host(x)).all() for x in (current, patch_currents, rho)):
         raise ArithmeticError("nonfinite current or charge")
     solution = Solution(
         geom,
         _snapshot(current),
+        _snapshot(patch_currents),
         _snapshot(rho),
         ports,
         accepted,
@@ -205,10 +224,11 @@ def _solve(event, plan, system, fill_time, factor_time):
         factor_time,
         _load_warning(plan.m, g),
     )
-    return solution, abc
+    return solution, abc, patch_currents
 
 
-def _observe(plan, geom, abc, solution, grid):
+def _observe(plan, system, abc, patch_currents, solution, grid):
+    geom = system.geometry
     points = np.array(list(grid.samples()), dtype=float)
     chunks = []
     for start in range(0, len(points), 128):
@@ -216,6 +236,9 @@ def _observe(plan, geom, abc, solution, grid):
         if grid.kind == "RP":
             theta, phi = plan.alg.arr(part * NEC2.radians_per_degree).T
             et, ep = plan.field(geom, abc, theta, phi)
+            if system.surface is not None:
+                pt, pp = mixed.field(plan, geom, system.surface, patch_currents, theta, phi)
+                et, ep = et + pt, ep + pp
             chunks.append(np.stack((_host(et), _host(ep)), axis=1))
         else:
             e, h = fields(geom, abc, part, kh=plan.kh)
@@ -242,14 +265,15 @@ def execute(program: Program) -> Iterator[Result]:
         key = (event.job, event.model, event.kh, event.networks)
         try:
             if event.new_solution:
-                plan = Plan(event.model, kh=event.kh, profile=NEC2)
+                wires = replace(event.model, patches=())
+                plan = Plan(wires, kh=event.kh, profile=NEC2)
                 system, fill, factor = _prepare(event, plan, system)
-                solution, abc = _solve(event, plan, system, fill, factor)
+                solution, abc, patch_currents = _solve(event, plan, system, fill, factor)
                 previous = key
             elif previous != key:
                 raise AssertionError("attempted reuse across a state change")
             observations = tuple(
-                _observe(plan, system.geometry, abc, solution, r) for r in event.requests
+                _observe(plan, system, abc, patch_currents, solution, r) for r in event.requests
             )
             yield Result(event, solution, observations)
         except ValueError as exc:

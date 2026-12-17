@@ -35,10 +35,6 @@ class BackendTests(unittest.TestCase):
                 for name, rows in expected.items():
                     with self.subTest(profile=dialect, case=name):
                         deck = z.read(f"decks/{name}.nec")
-                        if name == "horizontal_g2":
-                            with self.assertRaisesRegex(necneo.Unsupported, r"line 5 .*GN"):
-                                necneo.simulate(deck, dialect=dialect)
-                            continue
                         run = necneo.simulate(deck, dialect=dialect)
                         self.assertEqual(run.program.source, deck)
                         check.compare(rows, run.listing)
@@ -138,7 +134,7 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(run.listing.count("RADIATION PATTERNS"), 1)
 
     def test_parse_before_solving_even_across_jobs(self):
-        deck = WIRE + "XQ\nNX\n" + WIRE + "GN 2 0 0 0 13 .005\nXQ\nEN\n"
+        deck = WIRE + "XQ\nNX\n" + WIRE + "GN 2 4 0 0 13 .005\nXQ\nEN\n"
         with patch.object(Plan, "assemble", side_effect=AssertionError("solved too soon")):
             with self.assertRaises(necneo.Unsupported) as caught:
                 necneo.simulate(deck)

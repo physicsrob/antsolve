@@ -7,7 +7,8 @@ from time import process_time
 from .geometry import geometry_records
 from .kernels import NEC2
 from .pattern import phase_deg
-from .program import CONTROL
+from .program import CONTROL, GEOMETRY
+from .surfaces import patch_currents
 
 LAYOUTS = ("nec2d", "nec1981")
 
@@ -75,8 +76,8 @@ def _load_row(load, layout):
 
 def _blocks(layout, model):
     """Reproduce the 1981 FBLOCK partition in the report. The solve stays in memory."""
-    n = model.n
-    if layout != "nec1981" or n * n <= 4000 or n > 300:
+    n = model.unknowns
+    if layout != "nec1981" or n * n <= 4000 or model.n + len(model.patches) > 300:
         return None
     width = 4000 // (2 * n)
     count = 1 + (n - 1) // width
@@ -104,7 +105,10 @@ def _matrix(result, layout):
     else:
         eps, sigma = model.soil
         imag = -NEC2.soil_loss * sigma * float(sol.geometry.wavelength)
-        yield " " * 40 + "FINITE GROUND.  REFLECTION COEFFICIENT APPROXIMATION"
+        method = (
+            "SOMMERFELD SOLUTION" if model.ground == 2 else "REFLECTION COEFFICIENT APPROXIMATION"
+        )
+        yield " " * 40 + "FINITE GROUND.  " + method
         yield " " * 40 + f"RELATIVE DIELECTRIC CONST.={eps:7.3f}"
         yield " " * 40 + f"CONDUCTIVITY={sigma:10.3E} MHOS/METER"
         yield " " * 40 + f"COMPLEX DIELECTRIC CONSTANT={eps:12.5E}{imag:12.5E}"
@@ -179,6 +183,8 @@ def _solution(result):
         for absolute in rows:
             i = absolute - 1
             yield _current_row(absolute, tags[i], g.center[i], g.length[i], values[i])
+    if event.model.patches:
+        yield from patch_currents(event.model.patches, solved.patch_currents, g.wavelength)
     pin = solved.accepted
     radiated = solved.radiated
     yield "\n\n\n" + " " * 40 + "- - - POWER BUDGET - - -\n"
@@ -295,7 +301,7 @@ def records(program, results, layout, elapsed=0.0):
             first, count = False, 0
         if c.code in ("CM", "CE"):
             yield " " * 25 + c.raw[2 : 2 + comment_width].ljust(comment_width)
-        if c.code in ("GW", "GS"):
+        if c.code in GEOMETRY and c.code != "GE":
             geometry.append(c)
         if c.code == "GE":
             yield from geometry_records(jobs[job], geometry, c.ints[0])
