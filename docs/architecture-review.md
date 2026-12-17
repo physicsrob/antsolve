@@ -22,7 +22,7 @@ Run [`make check-compatibility`](../compatibility/acceptance/check.md) after a c
 
 ## Design brief for a native Python API
 
-**The user describes what they would build. The solver determines how it behaves.** This is a direction for future work. The [current API](backend.md) and the NEC-2 interpreter remain unchanged.
+**The user describes what they would build. The solver determines how it behaves.** A [runnable prototype](../experiments/design/README.md) now exercises this proposal in the checkout. The [installed API](backend.md) and the NEC-2 interpreter remain unchanged.
 
 ### First example — a multiband doublet
 
@@ -39,6 +39,13 @@ Keep the midpoint current check as a **separate solver diagnostic**. In a symmet
 Also check [power balance on a lossless free-space copy](../compatibility/validation/log.md#ladder-line-on-a-doublet). The wires and joints describe the real connection. The mesh determines the lengths of the segments meeting at each bend. Vary those lengths without changing the antenna, and check the full-sphere power integral and shack impedance before using a result to guide a design. The example over real ground has a different power budget.
 
 The [routed doublet study](../compatibility/validation/mesh/design.md) sketches a future Python interface and exercises the existing tensor solver. Keeping the voltage across the same terminals can still leave a choice about how to represent its physical extent. Save that choice with the mesh. Keep the mesh fixed for each derivative and recheck after a change. At 7.1 MHz the guide-position derivative of shack resistance changed by 31% across three meshes even though each derivative agreed closely with finite differences. [Local power tests](../compatibility/validation/mesh/README.md) can identify suspect regions. After the first split, repeating a rule based on signed power contributions worsened the balance on four of five examples.
+
+### Decisions from the physical wire prototype
+
+1. **Keep two ways to enter the same numerical kernel.** Historical programs retain their interpreter. The [physical layout](../experiments/design/physical.py) consists of named wire routes, shared points and one voltage rise. A pair of ordinary wires can carry common mode. The caller can vary dimensions in Python and differentiate the resulting tensors. No transmission-line object, deck round trip or optimizer state is needed in the solver.
+2. **Give the mesh a separate lifetime.** [Compile](../experiments/design/mesh.py) it from an initial layout and reuse it through each comparison. Joint incidence, drive support and cut fractions must be inspectable. Rebuild the physical points and resolve the excitation with every new geometry. A default tied to the highest frequency changed an existing 7.1 MHz result when the caller extended a sweep. Keep that convenience experimental.
+3. **Bind the result to the solve.** Keep geometry, drive, environment, frequencies and current expansion together. The [review](../experiments/design/review.md) found a plausible stale result after replacing only the voltage. The [solution](../experiments/design/solver.py) now derives port quantities from its bound state. Angle projections reuse that state. The [diagnostics](../experiments/design/diagnostics.md) consume it separately.
+4. **Keep design policy with the caller.** All [twelve remeshed selections](../experiments/design/results.md) improved their own baselines, yet 26 of 292 smaller comparisons reversed. Preserve per-band impedance and fields and compare finalists on several common meshes. The [power results](../experiments/design/balance.md) leave the choice of a physical feed approximation open. Keep automatic refinement and additional physics out of this prototype.
 
 ## Findings and changes
 

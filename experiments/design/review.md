@@ -24,3 +24,11 @@ Rebuild the layout at **every** optimizer evaluation. After changing a length te
 * Two parallel 0.5 m wires of radius 1 mm, axes 3 mm apart, gave **−9.612 mW** at 300 MHz. Place a 1 V drive from x = 0.22 to 0.28 m, with seven cuts on each side. Changing only the passive wire from nine cuts to fifteen gave **+1.083 mW**. Signed power and fields remained available. Gain correctly rejected negative power.
 
 Keep the physical compiler thin. Build the existing wire plan directly for optimization. Leave decks, networks, restarts and historical output with the interpreter. Before migration, retain drive support, environment, cuts and numerical conventions with each result. Keep search policy and diagnostics outside the solver. This review proposes no UI, new physics, automatic refinement or claim of physical accuracy.
+
+## Integration follow-up
+
+The following changes were made on `main` after the independent review.
+
+* The [mesh tests](../../tests/test_design_mesh.py) exercise translated pairs, invalid manual route records and clearance of cylindrical wires and drives above ground. Values within four floating-point spacings of a positive integer cut count use that integer. Specify identical counts directly where matching is required.
+* [Physical checks](../../tests/test_design_physical.py) catch the buried tip and reject vacuum soil with guidance to use `ground=None`. The [result checks](../../tests/test_design_solver.py) cover nonfinite projections, the signed-power control, mirrored common mode, changing input tensors and attempts to replace public result properties independently.
+* Sweeps still use their own highest frequency when no mesh or length is supplied. Reusing the sweep mesh recovers the same spot result. The [station example](README.md#what-will-the-tuner-see) states the initial length explicitly. Physical orientation and reconstruction at each evaluation remain the caller's responsibility.

@@ -37,7 +37,7 @@ class SearchTests(unittest.TestCase):
 
     def test_nonmonotone_scores_and_repeatability(self):
         def run():
-            return search(lambda x: -(x[0] - 0.3) ** 2, (0.0,), (-1.0,), (1.0,))
+            return search(lambda x: -((x[0] - 0.3) ** 2), (0.0,), (-1.0,), (1.0,))
 
         trials, best = run()
         self.assertEqual(run(), (trials, best))

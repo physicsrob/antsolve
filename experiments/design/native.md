@@ -45,7 +45,8 @@ For a lower bound, decrease both magnitudes and increase every source power by h
 The [tests](../../tests/test_design_native.py) regenerate the input hashes, check the stored comparisons and recompute these bounds without running Fortran. To repeat the full replay from the repository root with the pinned builds under `.build`, run
 
 ```sh
+out=$(mktemp -d)
 env -u PYTHONPATH OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-    python -m experiments.design.native --build .build > /tmp/design-native.csv
-cmp /tmp/design-native.csv experiments/design/evidence/native.csv
+    .venv/bin/python -m experiments.design.native --build .build > "$out/native.csv"
+cmp "$out/native.csv" experiments/design/evidence/native.csv
 ```

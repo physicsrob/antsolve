@@ -69,6 +69,8 @@ against [independently rebuilt models](rebuild.py) at order 24.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-.venv/bin/python -m experiments.design.balance > experiments/design/evidence/balance.csv
+out=$(mktemp -d)
+.venv/bin/python -m experiments.design.balance > "$out/balance.csv"
+cmp "$out/balance.csv" experiments/design/evidence/balance.csv
 .venv/bin/python -m unittest tests.test_design_balance
 ```

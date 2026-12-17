@@ -89,6 +89,12 @@ At a second frequency the [signed-work rule](mesh/signed.md) nominated four best
 
 **Deferred test.** Establish an independent physical reference for a feed of specified extent. Compare impedance at the same reference plane, complex field patterns and regional power across independent mesh sequences. Test both the dipole and the feeder junctions before using any stopping rule. Any new physics stays separate from the historical profiles.
 
+### Does a better design score imply better physical consistency?
+
+The [physical wire prototype](../../experiments/design/README.md) used the unchanged kernel to optimize three familiar antennas. The [first and selected changes](../../experiments/design/results.md) improved on all four comparison meshes per antenna. On every mesh the dipole and Yagi nonetheless radiated a slightly smaller fraction of their accepted power after optimization. For the selected 4× Yagi, changing only the subdivision of the voltage span reduced a 10.275% deficit to 0.00455% with almost unchanged directivity along +x. In the [free-space copy of the routed doublet](../../experiments/design/balance.md#free-space-copy-of-the-routed-doublet) that change reversed the sign of the error. Ground losses remain outside this check.
+
+**Future controls.** Retain both drive representations, a known reference plane and the same physical comparison geometry. Check the port, full complex fields and conservation together. Track approximation switches even on fixed meshes. One [28.4 MHz interaction](../../experiments/design/switch.md) changed branch with a 0.121 mm guide displacement. Keep the original finite differences and its measured jump as controls for a future method.
+
 ### Segment length, feed width and resonance
 
 **Documented restriction and local signal.** The [NEC-2 guide](https://www.nec2.org/part_3/secii.html) discusses segment length/radius and EK at bends. §§2.1–2.3, pp. 5–26 / 7–28, distinguish three effects.

@@ -24,6 +24,8 @@ print(result.observations[0].pattern.total_db.max())  # about 2.18 dBi
 
 The [backend guide](docs/backend.md) includes a dipole over lossy soil and a cylinder with two attached wires. See [wire conventions](docs/numerics.md), [Sommerfeld ground](docs/ground.md), [wire and patch coupling](docs/mixed.md), [networks](docs/networks.md) and [geometry derivatives](docs/gradients.md) for the implementation.
 
+For geometry optimization, the [checkout-only Python prototype](experiments/design/README.md) describes a doublet and both feeder conductors as physical wires. The [design study](experiments/design/results.md) checks whether improvements on a dipole, Yagi and doublet survive changes to the mesh.
+
 ## Compatibility status
 
 Run **`make check-compatibility`** with the local reference archive to build a fresh wheel and check for regressions against `compatibility-dev6`. The [procedure and exceptions](compatibility/acceptance/check.md) explain what counts as a regression. Without the archive, use `make test-backend`.

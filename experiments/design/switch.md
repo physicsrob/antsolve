@@ -39,6 +39,8 @@ The guide crossing lies outside the search box. The arms stayed at 10 m througho
 Reproduce from the repository root with one CPU thread.
 
 ```sh
+out=$(mktemp -d)
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-  python -m experiments.design.switch > experiments/design/evidence/switch.csv
+  .venv/bin/python -m experiments.design.switch > "$out/switch.csv"
+cmp "$out/switch.csv" experiments/design/evidence/switch.csv
 ```

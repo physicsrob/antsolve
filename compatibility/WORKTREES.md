@@ -14,6 +14,9 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `research/design-physical`, `research/design-mesh`, `research/design-search` | [Physical wire prototype](../experiments/design/README.md), frozen cuts and geometry optimization |
+| `research/design-checks`, `research/design-review` | [Physical diagnostics](../experiments/design/diagnostics.md) and [independent API review](../experiments/design/review.md) |
+| `research/design-native`, `research/design-switch`, `research/design-balance` | [Historical replays](../experiments/design/native.md), fixed-mesh kernel transition and free-space power checks |
 | `research/mesh-laws`, `research/mesh-wire`, `research/mesh-theory` | [Local power study](validation/mesh/README.md), Maxwell identities, axial filament limits and independent line work |
 | `research/mesh-prediction`, `research/mesh-cuts`, `research/mesh-repeat` | Frozen first choices, nested power boxes and a second refinement test |
 | `research/mesh-design` | Feed placement, mesh provenance and fixed-topology optimization study |
@@ -84,6 +87,8 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 ```
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
+
+The local `.build/native-design.bundle` captures the [design study](../experiments/design/results.md) and its predecessors on `main` with the two existing tags. See the [reproduction commands](../experiments/design/README.md#reproduce-the-study) for a clean checkout. The historical replay additionally needs the pinned builds.
 
 The local `.build/mesh-study.bundle` captures the [mesh research](validation/mesh/README.md) integrated on `main` with the two existing tags. The numerical tests require the normal Python environment. The optional historical comparison needs the reference executables from the original workspace.
 
