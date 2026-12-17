@@ -52,6 +52,8 @@ python3 -B -m compatibility.validation.score .build/validation-native/nec2d.csv 
 
 [Capture](capture.py) constructs the physical models from [the protocol](protocol.py) and uses the existing public PyNEC API. [The scorer](score.py) accepts another engine's table with the archived header. Preserve one row per case, the requested frequency in MHz, segment count, signed complex port impedances in Ω, and applicable outputs. Blank columns denote inapplicable quantities. Missing, repeated, nonfinite and mislabeled cases fail data validation. Keep the input files, engine identity, run options and any failed requests alongside a new table. Report unsupported cases separately. A rounded report heading cannot replace a precise frequency in the input manifest.
 
+For a separate **doublet with a physical feeder**, see the [power balance experiment](log.md#ladder-line-on-a-doublet) and [runnable deck](evidence/doublet.nec). These controls are outside the 235-probe archive and the compatibility score.
+
 ### Open two-wire line
 
 Burke §2.1, pp. 7–10, PDF 9–12, figs. 2.1.6–7. Two parallel PEC wires in free space run from z = −5 to +5 m. Diameter is 2 mm. Drive the centers with +1 and −1 V in the same wire orientation. There is no bridging wire. Nominal frequency is 299.8 MHz. Vary spacing between axes from 1.1 to 10 diameters. Use 101, 201 and 401 segments per wire with and without EK. The wire meshes, step sizes and selected spacings are our controls.

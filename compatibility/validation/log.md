@@ -22,6 +22,28 @@ For manual citations below, the first page range is printed and the second is th
 - For the line, check that the last two slope estimates differ by less than 0.1%, the last two meshes by less than 1% and common-mode leakage by less than 10⁻⁵. Repeat at a second electrical length and change the termination geometry to bound end effects. Compare spacing/diameter 1.1 against 10 and reserve intermediate spacings. Try a cylinder surface reference with independent axial and azimuthal refinement before attributing the difference to the wire kernel.
 - Appendix A, pp. 51–54 / 53–56, figs. A.1–7, offers a separate check of a segment potential at radial distances a, 3a, 10a, 100a and displaced axial points. Hold evaluation position and normalization fixed. A better self term alone cannot establish a better terminal result.
 
+### Ladder line on a doublet
+
+**A lossless doublet can pass the historical comparison while failing power balance.** In this [25-segment deck](evidence/doublet.nec), the antenna system accepts 114.62 µW from the source and the far-field integral gives 185.76 µW, or **162.07%**. The [1981 reconstruction](../printed/README.md), [NEC2DX](../fortran/README.md) and NEC-Neo all print an average power gain of 1.62072 over 4π and a budget efficiency of 100.00%. The budget and [Solution.radiated](../../necneo/results.py) subtract modeled losses from input power. Those losses are zero here. A straight 20 m dipole with 101 segments and a center drive gives 99.997% by integration.
+
+**Connection.** Two 10 m arms run in opposite x directions at z = 15 m. Their inner ends are separated along y by the line spacing. Each joins one 14 m feeder conductor directly. A single driven segment spans the two lower ends. Connecting the upper ends to one another would short the two terminals. All wires are perfectly conducting with 1 mm radius in free space at 7.1 MHz. Use the ordinary thin-wire kernel and a 1 V peak `EX 0` source. The failing deck uses 5 cm spacing, a 5 cm source segment and 2 m segments elsewhere.
+
+[Cebik, *Modeling Loads and Transmission Lines*, part 3, §A](https://antenna2.github.io/cebik/content/load/loadtl3.html) distinguishes the short source wire from the short segments on either side of each antenna bend. His suggested length ratio of about 2:1 or closer at a bend is a modeling guideline. The [NEC-2 guide, §II.1, pp. 3–6](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf#page=11) discusses shared endpoints, matching segment boundaries on parallel wires and limits on short segments at bends. Burke §2.1, p. 7 / 9, removes the end connections in his [open-line probe](README.md#open-two-wire-line) to separate spacing effects from termination errors. Our spacings are 25 and 50 wire diameters. These results alone cannot identify the underlying error.
+
+**Does placement matter at fixed segment count?** Hold the spacing and source length at 10 cm. A 1 m mesh on the arms and feeders gives 122.82%. Starting from that mesh, replace the nearest 2 m at a selected end by successive lengths of 10, 20, 40, 60 and 70 cm going away from the bend. At the antenna, refine both the arms and the feeder. At the source, refine only the feeder. Keep the two feeder meshes aligned. For each row the uniform control has exactly the same number of segments on each conductor as its tapered counterpart.
+
+| Ends refined | Segments per arm / per feeder wire | Uniform power ratio | Tapered power ratio |
+| --- | ---: | ---: | ---: |
+| Antenna | 13 / 17 | 117.60% | 101.37% |
+| Source | 10 / 17 | 122.40% | 116.37% |
+| Both | 13 / 20 | 117.15% | 96.04% |
+
+**Near unity alone cannot validate an impedance.** The antenna-only taper gives 342 − j1101 Ω. With uniform 10 cm segments everywhere the result is 365 − j1159 Ω and 94.63%. Further uniform refinement of the arms and feeder to 201 / 281 gives 368 − j1167 Ω and 93.85%. Moving the lower end 3 m in +x at fixed line length gives 93.84% on that mesh. Preserve these as sensitivity checks. Before trusting a future improvement, check power, impedance and pattern stability together and seek an independent feed reference. Use a lossless free-space copy for this check. Over real ground, power can enter the earth.
+
+**Reproduce the [measurements](evidence/ladder.csv).** Run the [probe](ladder.py) from the repository root with `OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 .venv/bin/python -m compatibility.validation.ladder`. Append `--build .build` to include both local Fortran builds. Columns `pct_1981` and `pct_dx` are 100 times the full-sphere average power gain from `RP 0 91 181 1002 0 0 2 2` on a 2° grid. The 1981 build has a 300-segment limit. Blank cells indicate omitted runs.
+
+For an independent angular integration use both polarizations of the unrounded NEC-Neo fields. Divide ∫(|rEθ|² + |rEφ|²) dΩ / (2η₀) by ½ Re(V I*) at the source. This is the full-sphere mean of **linear power gain**, the [average gain test](https://antenna2.github.io/cebik/content/amod/amod20.html). The `pct_12` and `pct_24` columns use 12 and 24 Gauss–Legendre points in cos θ and twice as many equally spaced azimuths without a duplicate endpoint. They agree to the displayed precision. The Fortran averages differ from the field integral by less than 0.006 percentage points.
+
 ### Segment length, feed width and resonance
 
 **Documented restriction and local signal.** The [NEC-2 guide](https://www.nec2.org/part_3/secii.html) discusses segment length/radius and EK at bends. §§2.1–2.3, pp. 5–26 / 7–28, distinguish three effects.

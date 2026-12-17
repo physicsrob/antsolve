@@ -36,6 +36,8 @@ In a **follow-up optimization example**, vary arm lengths and feeder routing wit
 
 Keep the midpoint current check as a **separate solver diagnostic**. In a symmetric free-space fixture, sum the complex currents at the feeder midpoint with both conductors oriented toward the antenna. Check cancellation with the line centered and a sign reversal under mirrored displacements. This tests symmetry and current orientation without asking the station owner to measure currents along the line.
 
+Also check [power balance on a lossless free-space copy](../compatibility/validation/log.md#ladder-line-on-a-doublet). The wires and joints describe the real connection. The mesh determines the lengths of the segments meeting at each bend. Vary those lengths without changing the antenna, and check the full-sphere power integral and shack impedance before using a result to guide a design. The example over real ground has a different power budget.
+
 ## Findings and changes
 
 | Finding | Decision and verification |
