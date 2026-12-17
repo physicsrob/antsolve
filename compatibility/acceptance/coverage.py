@@ -7,7 +7,7 @@ own more specialized readers.
 """
 
 from collections import defaultdict
-from math import prod
+from math import cos, floor, log10, sin
 
 from ..reports import ECHO
 
@@ -85,6 +85,54 @@ def _pattern(grid, rows, grounded):
             raise ValueError("wrong RP angles or row order")
 
 
+def _half_digit(value, places=5):
+    """Control echoes have E13.5 precision, frequency headers E11.4."""
+    return 0.5 * 10.0 ** (floor(log10(abs(value))) - places) if value else 0.0
+
+
+def _frequencies(tables, count, sweep):
+    """Check the visits of a consumed FR, allowing its printed echo to round."""
+    ratio, expected, step = sweep
+    headers = [t.frequency_mhz for t in tables if t.kind == "frequency"]
+    if len(headers) != count:
+        raise ValueError("missing or extra frequency headers")
+    error, delta = _half_digit(expected), _half_digit(step)
+    for actual in headers:
+        if abs(actual - expected) > error + _half_digit(actual, 4) + 1e-12 * actual:
+            raise ValueError("wrong frequency or sweep order")
+        if ratio:
+            # Propagate both errors through the product, including their product.
+            error = error * abs(step) + (abs(expected) + error) * delta
+            expected *= step
+        else:
+            error += delta
+            expected += step
+
+
+def _near(grid, rows):
+    """NFPAT visits X first and prints Cartesian coordinates even for mode 1."""
+    (mode, nx, ny, nz), values = grid
+    if mode not in (0, 1) or min(nx, ny, nz) < 0 or len(rows) != nx * ny * nz:
+        raise ValueError("invalid or incomplete near-field grid")
+    rounding = tuple(map(_half_digit, values))
+    for index, row in enumerate(rows):
+        offsets = index % nx, index // nx % ny, index // (nx * ny)
+        points = [values[j] + i * values[j + 3] for j, i in enumerate(offsets)]
+        errors = [rounding[j] + i * rounding[j + 3] for j, i in enumerate(offsets)]
+        if mode:
+            radius, phi, theta = points
+            degree = 1.745329252e-2  # NFPAT, both builds
+            phi, theta = phi * degree, theta * degree
+            rho = radius * sin(theta)
+            points = rho * cos(phi), rho * sin(phi), radius * cos(theta)
+            # An angular uncertainty in radians moves a point by at most r*d.
+            z_error = errors[0] + abs(radius) * degree * errors[2]
+            xy_error = z_error + abs(rho) * degree * errors[1]
+            errors = xy_error, xy_error, z_error
+        if any(abs(row[j] - points[j]) > 0.000050001 + errors[j] for j in range(3)):
+            raise ValueError("wrong near-field coordinates or row order")
+
+
 def _print_rows(segments, ints):
     mode, tag, first, last = ints
     if mode == -1:
@@ -95,7 +143,7 @@ def _print_rows(segments, ints):
     return selected[first - 1 : last or first]
 
 
-def _check_solutions(tables, count, prints, needs_solve, ports):
+def _check_solutions(tables, count, prints, needs_solve, ports, networks):
     kinds = [t.kind for t in tables]
     feeds = kinds.count("feed")
     if (count > 1 or needs_solve) and feeds != count:
@@ -103,10 +151,12 @@ def _check_solutions(tables, count, prints, needs_solve, ports):
     for table in tables:
         if table.kind == "feed" and [row[:2] for row in table.rows] != ports:
             raise ValueError("missing or out-of-order EX feeds")
-    if count > 1 and kinds.count("frequency") != count:
-        raise ValueError("missing or extra frequency headers")
     if kinds.count("power") != feeds:
         raise ValueError("missing or extra power budget")
+    if networks:
+        declarations = sum(len(t.rows) for t in tables if t.kind in ("NT", "TL"))
+        if declarations != networks * feeds or kinds.count("terminal") != feeds:
+            raise ValueError("missing or extra network declarations or terminal tables")
     for kind, expected in prints.items():
         if kinds.count(kind) != (feeds if expected else 0):
             raise ValueError(f"missing or extra {kind} tables")
@@ -123,6 +173,9 @@ def validate(report, deck=None):
     groups = defaultdict(list)
     for table in report.tables:
         groups[table.job, table.card_number].append(table)
+    counts = report.segment_counts()
+    if len(counts) != report.controls[-1][0]:
+        raise ValueError("missing or extra segment count")
     incident = {t.job for t in report.tables if t.kind in ("incident", "receiving")}
     environment = _environment(report.layout)
     active = None
@@ -131,12 +184,18 @@ def validate(report, deck=None):
             continue  # The plane-wave reader checks each incidence separately.
         if job != active:
             active, count, near, far, grounded = job, 1, None, None, False
+            sweep = None
             needs_solve = True
             ports = []
+            networks = 0
             group = None
             segments = tuple(
                 (r[0], r[-1]) for t in groups[job, 0] if t.kind == "segment" for r in t.rows
             )
+            if len(segments) != counts[job - 1] or any(
+                number != i for i, (number, _) in enumerate(segments, 1)
+            ):
+                raise ValueError("incomplete or out-of-order segment table")
             prints = {"current": segments, "charge": ()}
         if code in ("PT", "PQ"):
             prints["current" if code == "PT" else "charge"] = _print_rows(segments, ints)
@@ -146,6 +205,12 @@ def validate(report, deck=None):
         previous, group = group, code
         if code in ("NT", "TL"):
             group = "network"
+            # A new group replaces the preceding network. A first card with
+            # I2=-1 cancels it. NETWK prints each active card once per solve.
+            if previous != group:
+                networks = 0
+            if ints[1] != -1:
+                networks += 1
         # A nonzero XQ leaves the previous declaration group open. The
         # next EX may then be pending until a later structural change.
         if code == "XQ" and ints[0]:
@@ -165,9 +230,10 @@ def validate(report, deck=None):
             ports.append((actual_tag, number))
         if code == "FR":
             count = ints[1] or 1
+            sweep = ints[0], values[0], values[1]
         elif code == "GN":
             grounded = ints[0] != -1
-        if code not in ("RP", "XQ", "NE", "NH"):
+        if code not in ("RP", "XQ", "NE", "NH", "WG"):
             continue
         tables = groups[job, serial]
         if (
@@ -183,7 +249,7 @@ def validate(report, deck=None):
         if medium is not None:
             grounded = medium
         if code in ("NE", "NH"):
-            near = (code, prod(ints[1:]))
+            near = (code, (ints, values))
             if count > 1:
                 if tables:
                     raise ValueError("premature observation during a frequency sweep")
@@ -192,7 +258,15 @@ def validate(report, deck=None):
             far = None if ints[0] == 1 else (ints[1] or 1, ints[2] or 1, ints[3], values)
         elif code == "XQ" and ints[0]:
             far = (91, 2 if ints[0] == 3 else 1, 0, (0, 90 if ints[0] == 2 else 0, 1, 90))
-        feeds = _check_solutions(tables, count, prints, needs_solve, ports)
+        if sweep is not None:
+            _frequencies(tables, count, sweep)
+            sweep = None
+        if code == "WG":
+            # The saved operator consumes the frequency header. A subsequent
+            # drive can use it without repeating that header.
+            count = 1
+            continue
+        feeds = _check_solutions(tables, count, prints, needs_solve, ports, networks)
         needs_solve = False
         # A solve-only XQ may leave a previously deferred request pending.
         if code == "XQ" and not ints[0] and feeds and previous not in ("NE", "NH"):
@@ -217,6 +291,8 @@ def validate(report, deck=None):
                 raise ValueError("wrong observation order")
             if kind == "RP":
                 _pattern(spec, table.rows, grounded)
+            elif kind in ("NE", "NH"):
+                _near(spec, table.rows)
             elif len(table.rows) != spec:
                 raise ValueError(f"missing or extra {kind} rows")
         count, near = 1, None

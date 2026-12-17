@@ -1,8 +1,11 @@
 """A matching pair of incomplete reports must never count as a success."""
 
+import os
+from pathlib import Path
 import unittest
 
 from compatibility.acceptance import compare
+from compatibility.acceptance.inventory import fixtures
 from compatibility.surface_reports import read_report
 from necneo import simulate
 
@@ -19,6 +22,35 @@ def drop_row(text, kind, n=0):
     del lines[
         [i for i, entry in enumerate(layout) if isinstance(entry, tuple) and entry[0] == kind][n]
     ]
+    return "".join(lines)
+
+
+def repeat_first_visit(text):
+    """Replace the entire middle frequency visit, preserving all row counts."""
+    lines = text.splitlines(keepends=True)
+    first, second, third = [
+        i for i, item in enumerate(read_report(text).layout) if item == ("frequency",)
+    ]
+    lines[second:third] = lines[first:second]
+    return "".join(lines)
+
+
+def repeat_near_point(text, kind):
+    lines = text.splitlines(keepends=True)
+    first = next(
+        i
+        for i, item in enumerate(read_report(text).layout)
+        if isinstance(item, tuple) and item[0] == kind
+    )
+    lines[first + 1] = lines[first]
+    return "".join(lines)
+
+
+def drop_section(text, first, following):
+    lines = text.splitlines(keepends=True)
+    start = next(i for i, line in enumerate(lines) if line.strip() == first)
+    end = next(i for i, line in enumerate(lines) if i > start and line.strip() == following)
+    del lines[start:end]
     return "".join(lines)
 
 
@@ -78,3 +110,75 @@ class Completeness(unittest.TestCase):
                 text, deck = self.listing(b"XQ\n" + change + b"\nXQ\n")
                 start = text.index("\n", text.rindex("   XQ ")) + 1
                 self.incomplete(text[:start] + text[text.index(" ***** DATA CARD", start) :], deck)
+
+    def test_frequency_visits_follow_the_echoed_sweep(self):
+        for fr in (b"0 3 0 0 18.068 .05", b"0 3 0 0 250 -15", b"1 3 0 0 200 1.1"):
+            with self.subTest(fr=fr):
+                text, deck = self.listing(b"FR " + fr + b"\nRP 0 2 1 0 30 5 10\n")
+                self.incomplete(repeat_first_visit(text), deck)
+        # A repeated frequency is legal if requested. FR can replace an
+        # unconsumed sweep, and an unused trailing FR has no printed visits.
+        self.listing(b"FR 1 2 0 0 220 1.1\nFR 0 3 0 0 250 0\nXQ\nFR 0 2 0 0 100 20\n")
+        # The multiplier echoes as 1.00002. Its rounding can account for the
+        # third visit printing 100.01 MHz, but cannot account for 100.02 MHz.
+        text, deck = self.listing(b"FR 1 3 0 0 100.0001 1.00002499\nXQ\n")
+        expected = "FREQUENCY= 1.0001E+02"
+        self.assertIn(expected, text)
+        self.incomplete(text.replace(expected, "FREQUENCY= 1.0002E+02"), deck)
+
+    def test_saved_system_consumes_the_frequency_header_before_a_drive(self):
+        deck = WIRE.replace(b"EX ", b"FR 0 1 0 0 299.8\nWG\nEX ") + b"XQ\nEN\n"
+        run = simulate(deck)
+        result = compare(
+            run.listing,
+            run.listing,
+            deck=deck,
+            reference_files=run.artifacts,
+            candidate_files=run.artifacts,
+        )
+        self.assertTrue(result.passed, result.note)
+
+    def test_near_coordinates_and_order_even_when_counts_agree(self):
+        for code, grid in (
+            (b"NE", b"0 2 2 2 1 2 3 -.1 .2 .3"),
+            (b"NH", b"1 2 2 2 1 30 60 .2 45 -15"),
+        ):
+            with self.subTest(code=code):
+                text, deck = self.listing(b"FR 0 2 0 0 290 10\n" + code + b" " + grid + b"\nXQ\n")
+                self.incomplete(repeat_near_point(text, code.decode("ascii")), deck)
+        # The control echo rounds 123.45649 to 123.456, whereas the first
+        # printed observation is 123.4565. The two listings must still agree.
+        text, deck = self.listing(b"NE 0 2 1 1 123.45649 2 3 .01\n")
+        self.assertIn("123.4565", text)
+        altered = text.replace("123.4565", "123.4564", 1)
+        self.assertFalse(compare(text, altered, deck=deck).behavior)
+
+    def test_segment_total_survives_matching_current_omission(self):
+        text, deck = self.listing(b"XQ\n")
+        self.incomplete(drop_row(drop_row(text, "segment", -1), "current", -1), deck)
+
+    def test_network_declarations_and_terminals_required_until_cancelled(self):
+        text, deck = self.listing(b"TL 1 2 1 10 300 .25\nXQ\nNT 0 -1\nXQ\n")
+        start = "- - - NETWORK DATA - - -"
+        terminal = "- - - STRUCTURE EXCITATION DATA AT NETWORK CONNECTION POINTS - - -"
+        end = "- - - ANTENNA INPUT PARAMETERS - - -"
+        for a, b in ((start, terminal), (terminal, end), (start, end)):
+            self.incomplete(drop_section(text, a, b), deck)
+
+    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs archived public reports")
+    def test_public_reports_reject_matching_corruption(self):
+        root = Path(os.environ["NECNEO_STUDY"])
+        changes = {
+            "funet-delta": repeat_first_visit,
+            "funet-lpda": lambda t: drop_section(
+                t, "- - - NETWORK DATA - - -", "- - - ANTENNA INPUT PARAMETERS - - -"
+            ),
+            "guide01-04": lambda t: repeat_near_point(t, "NE"),
+            "udel-wire01": lambda t: drop_row(drop_row(t, "segment", -1), "current", -1),
+        }
+        for case in fixtures("public", names=tuple(changes)):
+            with self.subTest(model=case.model, profile=case.profile):
+                deck, text = case.load(root)
+                baseline = compare(text, text, deck=deck)
+                self.assertTrue(baseline.passed, baseline.note)
+                self.incomplete(changes[case.model.split("/")[1]](text), deck)
