@@ -122,6 +122,7 @@ def _solve(event, plan, system, fill_time, factor_time):
         factor_seconds=factor_time,
         multiply_loaded=_load_warning(plan.m, g, event.green.model.n if event.green else 0),
         asymmetry=network.asymmetry if event.networks else None,
+        network_pivots=network.network_pivots if event.networks else (),
     )
     return solution, abc, patch_currents
 

@@ -44,6 +44,8 @@ class Solution:
     triple per patch. Wire-only jobs return an empty (0,3) array.
     Geometry is normalized to the wavelength in metres. Source currents
     include the external circuit. Terminal currents describe the wire only.
+    Network pivot warnings give one-based elimination steps and squared
+    pivot magnitudes in the floating-terminal equations.
     With an incident wave there are no ports or feed-based power budget.
     The accepted and radiated power attributes are then None.
     """
@@ -63,6 +65,7 @@ class Solution:
     factor_seconds: float
     multiply_loaded: bool
     asymmetry: Asymmetry | None = None
+    network_pivots: tuple[tuple[int, float], ...] = ()
 
     @property
     def radiated(self) -> float | None:

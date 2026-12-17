@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING, Iterable
 
 import torch
 
+from .kernels.factr import factr
+
 if TYPE_CHECKING:
     from .kernels import Geometry, Plan
     from .kernels.extension import Factor
@@ -97,6 +99,7 @@ class NetworkResult:
     terminal_current: torch.Tensor
     terminal_power: torch.Tensor
     asymmetry: Asymmetry | None = None
+    network_pivots: tuple[tuple[int, float], ...] = ()
 
 
 def _admittance(card: Network, geometry: Geometry, two_pi: float):
@@ -128,7 +131,22 @@ def _admittance(card: Network, geometry: Geometry, two_pi: float):
     )
 
 
-def _floating_voltages(wire, circuit, drive):
+@torch.no_grad()
+def _network_pivots(block, lengths):
+    """Small FACTR pivots for NETWK's unit-field equations.
+
+    Changing from unit gap voltages to unit fields multiplies each floating
+    column by minus its segment length in wavelengths. Only the diagnostic
+    uses that matrix. The original voltage solve stays on its autograd path.
+    """
+    scaled = -block * lengths
+    lu = scaled if len(block) == 1 else factr(scaled)[0]
+    diagonal = lu.diagonal()
+    squared = diagonal.real.square() + diagonal.imag.square()
+    return tuple((i, v) for i, v in enumerate(squared.tolist(), 1) if v < 1e-10)
+
+
+def _floating_voltages(wire, circuit, drive, lengths):
     """Enforce zero external current at every floating junction."""
     d = len(drive)
     total = wire + circuit
@@ -136,7 +154,8 @@ def _floating_voltages(wire, circuit, drive):
     scale = torch.maximum(wire[d:, d:].abs().amax(), circuit[d:, d:].abs().amax())
     if block.abs().amax() <= 1e-12 * scale or not torch.linalg.cond(block) <= 1e12:
         raise ArithmeticError("Poorly conditioned floating terminals")
-    return torch.linalg.solve(block, -(total[d:, :d] @ drive))
+    voltages = torch.linalg.solve(block, -(total[d:, :d] @ drive))
+    return voltages, _network_pivots(block, lengths)
 
 
 def solve_network(
@@ -209,6 +228,7 @@ def solve_network(
     drive = plan.voltage[indices[: len(feeds)]]
     voltage = drive
     diagnostic = None
+    pivots = ()
     if floating or asymmetry:
         wire = (columns[0] + columns[2]).T[indices]
     if asymmetry:
@@ -217,7 +237,9 @@ def solve_network(
         order = tuple(terminals) + tuple(s for s in feeds if s not in terminals)
         diagnostic = _asymmetry(wire, order, loc)
     if floating:
-        voltage = torch.cat((drive, _floating_voltages(wire, circuit, drive)))
+        lengths = geometry.length[indices[len(feeds) :]]
+        voltages, pivots = _floating_voltages(wire, circuit, drive, lengths)
+        voltage = torch.cat((drive, voltages))
 
     abc = tuple(voltage @ component for component in columns)
     wire_current = abc[0] + abc[2]
@@ -249,4 +271,5 @@ def solve_network(
         terminal_current=terminal_current,
         terminal_power=(terminal_voltage.conj() * terminal_current).real / 2,
         asymmetry=diagnostic,
+        network_pivots=pivots,
     )
