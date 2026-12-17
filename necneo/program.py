@@ -196,7 +196,9 @@ class _Job:
             raise Unsupported(c, "only a single discontinuity source is supported")
         self.source_kind = i[0]
         self.asymmetry = i[3] == 10
-        self.impedance_reference = f[2] if i[3] == 1 else None
+        # MAIN 207 uses F3 only for impedance normalization. A nonpositive
+        # reference selects the sweep maximum. F4–F6 belong to incident waves.
+        self.impedance_reference = max(0.0, f[2]) if i[3] == 1 else None
         if i[0] in (1, 2, 3):
             # XQ 1..3 can leave EX open after a solve. MAIN then retains
             # the old currents while RDPAT sees the pending EX settings.
@@ -211,13 +213,11 @@ class _Job:
             self.incidents = tuple(_incidence(c))
             return
         _require(c, not self.incidents, "voltage and plane wave in one excitation group")
+        _require(c, i[0] in (0, 5), "unsupported excitation type")
         _require(
             c,
-            i[0] in (0, 5)
-            and (i[3] == 0 or (i[3] == 10 and i[0] == 0) or (i[3] == 1 and f[2] >= 0))
-            and not any(f[3:])
-            and (not f[2] or i[3] == 1),
-            "unsupported excitation or source option",
+            i[3] in (0, 1) or (i[0] == 0 and i[3] == 10),
+            "unsupported voltage source option",
         )
         eligible = _selection(self.tags, i[1])
         _require(c, 1 <= i[2] <= len(eligible), "source outside geometry", DeckError)
