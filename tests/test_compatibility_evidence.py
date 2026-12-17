@@ -17,6 +17,47 @@ from compatibility.scorecard import ARCHIVE, audit, index
 
 
 class FrozenComparisons(unittest.TestCase):
+    def test_optional_solver_dispatch_evidence(self):
+        canonical = {}
+        for suite in ("study", "public"):
+            for (profile, family, name), item in index(ARCHIVE / suite / "comparison.csv").items():
+                if (
+                    profile == "nec2dx"
+                    and item["identity"] == "matched"
+                    and (suite == "study" or family == "dx")
+                ):
+                    canonical[family, name] = item
+        data = index(ARCHIVE.parent / "dispatch.csv", ("family", "name", "backend"))
+        self.assertEqual(len(canonical), 107)
+        self.assertEqual(len(data), 214)
+        for backend, invoked, identical, changes in (
+            ("torch-op", 97, 90, 3105),
+            ("numpy", 0, 70, 5566),
+        ):
+            counts = Counter()
+            for key, item in canonical.items():
+                row = data[key + (backend,)]
+                self.assertEqual(row["input_sha256"], item["input_sha256"])
+                self.assertEqual(row["torch_sha256"], item["candidate_untimed_sha256"])
+                self.assertEqual(row["setups"], item["setups"])
+                self.assertEqual(row["printed_fields"], item["printed_fields"])
+                self.assertEqual(float(row["max_port_ohm"]), 0.0)
+                fields = {
+                    k: int(n)
+                    for k, n in (tok.split("=") for tok in row["differences_by_column"].split())
+                }
+                self.assertNotIn("RP.total", fields)
+                self.assertEqual(sum(fields.values()), int(row["different_fields"]))
+                counts.update(
+                    setups=int(row["setups"]),
+                    invoked=int(row["operator_calls"]),
+                    identical=int(not fields),
+                    changes=sum(fields.values()),
+                )
+            self.assertEqual(
+                counts, dict(setups=136, invoked=invoked, identical=identical, changes=changes)
+            )
+
     def test_full_denominators_and_independent_readers(self):
         groups, readers = audit()
         expected = {

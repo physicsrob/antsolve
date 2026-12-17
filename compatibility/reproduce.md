@@ -100,4 +100,15 @@ python3 -m compatibility.models.replay --build .build/reference \
 
 The [frequency sensitivity test](frequency/README.md) requires the original study and public listings together. Its 27 observations include 18 jobs with deliberately changed frequencies. The full replay runs them separately from the same-input comparisons.
 
+### Optional CPU extension comparison
+
+The [dispatch experiment](dispatch.py) reads the baseline Torch listings from a completed replay. It runs separately so the standard native replay can use pure Torch without compiling the extension. Use the recorded CPU and toolchain to expect byte-level equality. Omit `--check` on another host and examine the resulting table.
+
+```sh
+make .build/fused.so
+"$PY" -m compatibility.dispatch .build/replay-a --out .build/backend-check.csv --check
+```
+
+In [dispatch.csv](dispatch.csv), `differences_by_column` uses names for RP and one-based column numbers for other tables. `NE.4` is the first electric component magnitude. Counts include nulls. The row hashes omit timing lines. A zero in the operator column means plain tensor assembly or NumPy, according to the selected backend.
+
 Additional instructions cover the [historical source](fortran/README.md), [grammar](grammar/README.md), [card state](sequences/README.md), [file behavior and errors](contracts/native.md), [deferred physics checks](validation/README.md) and [manual equation audit](validation/wait.md). On a different compiler or host, save fresh outputs under a new name and compare the differences explicitly. Do not replace the archived numerical evidence to make a replay pass.
