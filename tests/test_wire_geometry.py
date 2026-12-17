@@ -149,6 +149,7 @@ class WireJoining(unittest.TestCase):
         m = sol.execution.model
         self.assertEqual((m.n, endpoints(m)[1]), (361, ((5, -6, -192), (186, -187, 361))))
         self.assertEqual(sol.execution.feeds, ((2, 15),))
+        self.assertAlmostEqual(sol.impedances[0], 11.7143 - 16.3378j, delta=0.00008)
         self.assertEqual([len(r.observations[0].points) for r in run.results], [1, 1, 361, 361])
         if STUDY:
             ref = Path(STUDY) / "public/nec2dx/dx/funet-tonna"
