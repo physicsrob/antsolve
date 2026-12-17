@@ -153,7 +153,7 @@ class Program:
 
 
 GEOMETRY = frozenset(("GF", "GW", "GE", "GS", "SM", "SP", "SC", "GX", "GM", "GR"))
-SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL CP PT PQ XQ NE NH RP WG NX EN".split())
+SUPPORTED = GEOMETRY | frozenset("CM CE FR LD GN EK KH EX NT TL CP PT PQ PL XQ NE NH RP WG NX EN".split())
 CONTROL = SUPPORTED - GEOMETRY - {"CM", "CE"}
 DIALECTS = ("free", "fixed-bz")
 INT = re.compile(r"[+-]?[0-9]+\.?")
@@ -228,7 +228,7 @@ def _card(number, raw, dialect):
         raise Unsupported(c, f"content beyond column {width}")
     if any(not 32 <= ord(ch) <= 126 for ch in raw):
         raise DeckError(c, "expected printable ASCII")
-    if key not in SUPPORTED:
+    if key not in SUPPORTED or (key == "PL" and dialect != "free"):
         raise Unsupported(c, "card outside the interpreter")
     if dialect != "free" and raw[:2] != key:
         raise DeckError(c, "fixed card label must be uppercase")
@@ -244,6 +244,8 @@ def _card(number, raw, dialect):
         raise DeckError(c, str(e)) from e
     if any(abs(i) > 2147483647 for i in ints) or not all(map(math.isfinite, reals)):
         raise DeckError(c, "out-of-range value")
+    if key == "GE" and ints[1] and dialect != "free":
+        raise Unsupported(c, "geometry plot requires the free dialect")
     return Card(number, key, raw, ints, reals)
 
 
@@ -267,6 +269,18 @@ def _print_rows(c, tags):
     last = last or first
     _require(c, 1 <= first <= last <= len(eligible), "bad print range", DeckError)
     return eligible[first - 1 : last]
+
+
+def _plot_request(c):
+    """Validate the NEC2DX unit-8 selectors, including its empty-file cases."""
+    mode, i, j, k = c.ints
+    valid = (
+        (mode in (0, 4, 5) and i == j == k == 0)
+        or (mode == 1 and 0 <= i <= 2 and 0 <= j <= 4 and k == 0)
+        or (mode == 2 and i in (1, 2) and 1 <= j <= 5 and 0 <= k <= 3)
+        or (mode == 3 and 1 <= i <= 3 and 0 <= j <= 3 and 0 <= k <= 4)
+    )
+    _require(c, valid and not any(c.reals), "unsupported PL request")
 
 
 def _frequencies(c):
@@ -524,7 +538,7 @@ class _Job:
                     for w in self.wires[self.saved_wires :]
                 ]
                 return
-            _require(c, i[0] in (0, 1) and not i[1] and not any(f), "unsupported GE")
+            _require(c, i[0] in (0, 1) and i[1] in (0, 1, 2) and not any(f), "unsupported GE")
             self.ge = i[0]
             _require(
                 c,
@@ -561,6 +575,11 @@ class _Job:
             # control card still appears in the transcript.
             _require(c, self.ordinal, "no calculation requested", DeckError)
             self.phase = "closed"
+            return
+        if key == "PL":
+            # Like PT, this changes output only. The original declaration
+            # group remains open until a controller that changes IFLOW.
+            _plot_request(c)
             return
         if key in ("PQ", "PT"):
             if key == "PQ":

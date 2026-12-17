@@ -34,6 +34,17 @@ def phase_deg(values):
     return np.where(values == 0, 0, np.angle(values) * NEC2.degrees_per_radian)
 
 
+def field_columns(values, wavelength, distance):
+    """RDPAT range factor and unwrapped phasor columns for listing and PL 3."""
+    magnitude, phase = abs(values), phase_deg(values)
+    offset = 0.0
+    if distance >= 1e-20:
+        offset = -360 * ((distance / wavelength) % 1)
+        magnitude /= distance
+        phase += offset
+    return magnitude, phase, offset
+
+
 def _db(gain):
     return np.where(gain >= 1e-20, 10 * np.log10(np.maximum(gain, 1e-300)), -999.99)
 
