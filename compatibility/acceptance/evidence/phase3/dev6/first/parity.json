@@ -1,0 +1,16 @@
+{
+  "candidate": "219231bbd23aa988e5475c6994cb9e10bd1e4ef866f7f96d41ad98abed2c4931",
+  "changes": {
+    "identical_listings": 185,
+    "identical_rejections": 1,
+    "new_listings": 0
+  },
+  "input_pairs": 186,
+  "models": 105,
+  "newly_completed": [],
+  "passed": 104,
+  "prior_candidate": "c1cf0a71574074063d8159f1c6d5af844f5744787ed67c7c0702f79b0a199912",
+  "reference_index_sha256": "ae1e6bef874063e93b48a1f504a585fb62445e7cf4e83ca66b1448fc769370c0",
+  "untimed_candidates_sha256": "d114726ea65a632ad9e3ce2793d4c1c49ea85372da37ac938b9c4cce7850aae9",
+  "workload": "qualification"
+}

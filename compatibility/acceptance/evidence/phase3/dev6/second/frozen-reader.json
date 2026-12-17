@@ -1,0 +1,4142 @@
+{
+  "models": [
+    {
+      "family": "fresh-bruce-80",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-dfd5e6def6bb2c11",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "01a5b5f7188218233e6c869feedb6f3d3055bb49f69eb946d4538bf6d0f728ef",
+          "changed_fields": 4,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 4590,
+          "reference_sha256": "dfd2c36e67e39235df05893ad23ada4cec35a08a9e65a253ec1cd8aba0e4caef"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "aeb2849a4f0a7c3d8df6b9f491ec05d640e8d8f2ca46b7904ad99d26687a81df",
+          "changed_fields": 4,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 4590,
+          "reference_sha256": "9235400f5b810300bd3cfb848acdfaeb6a57a3400839ba12849dc8c5c3c34ee6"
+        }
+      },
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/bruce_sommerfeld.nec"
+    },
+    {
+      "family": "fresh-broadside-phased",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "id": "fresh-7a4b045be3fa52ee",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "49ca9cc2f1efdef091ce5046318a81f88131d5e869dead73786e5c7e2a8d7a77",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 5351,
+          "reference_sha256": "8b340957294878df329374778b6c7a28fe11ba1bd985d798d8aa22741ee585c0"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "0c8c5febcd54bdba481375c89dd49c6d22ddf93d134d66e7add27256b62be654",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 5351,
+          "reference_sha256": "3df239a521e41dbde2c02dd4b18f2e7bd0868eb17779f897fd41e15ff180f41b"
+        }
+      },
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/gx_one_plane.nec"
+    },
+    {
+      "family": "fresh-parallel-octet",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "GX",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-01e26f7cde643504",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "22f5aa7fe96d48a638fd067c32ea2be99a6e2ee70ac72080d033623f95dc72a0",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 10038,
+          "reference_sha256": "c4b50cb2432c23de147674133b78431fb18105717542eeadef76f242e4bab13b"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "91ec3f302da5c2d23c33a917dc26f00ac4543d977f2fe4e5a69cceea0a03a5d6",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 10038,
+          "reference_sha256": "c51ebb5b96f5f671b32a9a80e76c4ec6901e4b85e1c67016a3eb73d6f36c301f"
+        }
+      },
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/gx_three_planes.nec"
+    },
+    {
+      "family": "fresh-terminated-inverted-v",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "LD",
+        "LD.4",
+        "RP",
+        "RP.0",
+        "XQ"
+      ],
+      "id": "fresh-4b7c08b99f762dc9",
+      "results": {
+        "free": {
+          "behavior": null,
+          "candidate_sha256": "da38be708ce78a444a94c69e0090a13d305b07f02b64a807a67a616bb3de1d67",
+          "changed_fields": null,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": null,
+          "layout": null,
+          "note": "unverified reference request EX 0 (I4=1)",
+          "numerical": null,
+          "passed": false,
+          "printed_fields": null,
+          "reference_sha256": "eb9550b855b0ce1c9b7aa461c5726f131835d3e8bb2a5a7c54dff6c96208a1ef"
+        }
+      },
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/inverted_v.nec"
+    },
+    {
+      "family": "fresh-wire-and-faces",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.-1",
+        "GW",
+        "NE",
+        "SP"
+      ],
+      "id": "fresh-779ecebaef2e39e7",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "2d853840636de1188b883bd3b4897292429cf3632347d6458baeb9a06efa5917",
+          "changed_fields": 10,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 229,
+          "reference_sha256": "f4171780b8e4a3d433a015def0ed84ae9131637a685f0fa619a969848f05928f"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "a0c0c252e26013777d7c69c679c149d569392c7a4e697a40034ec0caf672594f",
+          "changed_fields": 10,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 229,
+          "reference_sha256": "81480c194d233eed68080b761c6b9740c767fd51a6dcbb4d28fdc1f59e8c40ca"
+        }
+      },
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/patch_near_field.nec"
+    },
+    {
+      "family": "fresh-salt-top-loading",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "XQ"
+      ],
+      "id": "fresh-9d773292e6918f6e",
+      "results": {
+        "fixed": {
+          "note": "reference capture: unexpected capture member",
+          "passed": false
+        },
+        "free": {
+          "note": "reference capture: unexpected capture member",
+          "passed": false
+        }
+      },
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/salt_ground.nec"
+    },
+    {
+      "family": "fresh-free-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-041ee05c23060113",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "14fe577bdc6556dc2cf8729d1b445817e4fb625abc5a001b4a1bc658f1dc9234",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 516,
+          "reference_sha256": "8c8b9963275ac33ef969670e545dd14708b1b76c0fbe9f46cb57298f60d4c998"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "1bcc66bfd611a503f16c03a526de765bfed3f8d3d4901d425473493f7b547b4b",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 516,
+          "reference_sha256": "39cab5f5b4bbcc2d5a3f9938a521e1561d2b29fc0ca355b25e33a84563ae50f9"
+        }
+      },
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/short_dipole.nec"
+    },
+    {
+      "family": "fresh-b-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "id": "fresh-fe8d1b1312cf5e8b",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "ab1a1471b6dbf0d2822b343c63a5c77e92bc5df63c98888e7d25147b8e642005",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 5063,
+          "reference_sha256": "767e16223dd30c20541d8f89c3d8ab528efc5ba8c74e71de2f73ce865236d584"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "3468cddf42f1dd80384688b97449361bc54b1de225269b6a891106aa31137515",
+          "changed_fields": 2,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 5063,
+          "reference_sha256": "ccb689eb27387d61e5b14f0365c84f50d0b7d0cb43561c9491da14db93fe6aae"
+        }
+      },
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/sommerfeld2.nec"
+    },
+    {
+      "family": "fresh-edz-extended",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "XQ"
+      ],
+      "id": "fresh-1ad0f099a0e5a239",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "120d9e93c708c739407db18d5769607b6bef2e9566b8a5c796f9eb65e2f9032c",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 702,
+          "reference_sha256": "88645345a55310f1e28ddf9e1d6e470b159794b647822c5fc924a2c4d74fcf10"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "7331e18e5b0f9e8327d1007e5f501670069c36b36925cdce9fc75c0fa9b6b93e",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 702,
+          "reference_sha256": "c7d1446b38da0c4a552ca3098fed7ce4a1c75030e0febe8e48908dbfe1f4afd5"
+        }
+      },
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/sommerfeld3.nec"
+    },
+    {
+      "family": "fresh-wire-and-faces",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.-1",
+        "GW",
+        "RP",
+        "RP.0",
+        "SP"
+      ],
+      "id": "fresh-c5235274531f2570",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "07a12fa87ad916462d807440c16d9686b2700a945c1f6883bf4cf54322728b5f",
+          "changed_fields": 392,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 8764,
+          "reference_sha256": "c37dfdd130fd950ca4da9e9b620ff5f3d13faccd43a25c76ecf5d9959a745a3e"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "08f460c22dca00bccf0a08048200346de9fbcdc7be4b07e25ea48cf99cd00718",
+          "changed_fields": 392,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 8764,
+          "reference_sha256": "6477879978d242b51a5dd1ca305a7ed9328b35b3500694f66860b721643190bf"
+        }
+      },
+      "source": "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/wire_over_patch.nec"
+    },
+    {
+      "family": "fresh-mid-coil",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.0",
+        "LD.5",
+        "XQ",
+        "sweep"
+      ],
+      "id": "fresh-7718f672b5d6d7de",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "6f5abdb87d59208657855ac0edb156c8e9d10ff82976f9591fb5203ea0b45bcd",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 3926,
+          "reference_sha256": "d987336194e1d6aed9f6e5ef81f16838679484b8c66ec64602bd7498429bf84e"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "3f7efc391fde0b388d5ca2101c4c16701fee3205210edbcea51ec09b304ae914",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 3926,
+          "reference_sha256": "6c0a437872897aa2d40539bb7f44d85d37e59638755318ae69f8ae24a9322b1c"
+        }
+      },
+      "source": "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/cu_lossless.nec"
+    },
+    {
+      "family": "fresh-loaded-line-terminal",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.0",
+        "TL",
+        "XQ",
+        "sweep"
+      ],
+      "id": "fresh-392888879a5f7b21",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "452b0f2412337e7030d1d4889c03cc4d2e8c6ce19cc9b03db9a8fb6d6d66a6bd",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2859,
+          "reference_sha256": "849aa8b22dce7cd4f189b2835881bccad265b66bd14eb7a680c8aff37ef36571"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "0119dcfd483e9bf82ba46032a471c2d81abd032fdaeafe4835cd3ede25fe649c",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2859,
+          "reference_sha256": "bf7e054d7500b775b2799e6e427aa0a3134595197cfa47779cefb38fd4f88395"
+        }
+      },
+      "source": "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/tl_end_load.nec"
+    },
+    {
+      "family": "fresh-single-trap",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.1",
+        "XQ",
+        "sweep"
+      ],
+      "id": "fresh-b774f5007185b3f9",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "f6bb489c8e4c88734b498dcf0d9da67a7c61c41b630da6f66175a2f339f7a99f",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 8624,
+          "reference_sha256": "34a044cc6335cf0f4643934364951f820ac9cb39fab4dfd8bae42abd225c632a"
+        }
+      },
+      "source": "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/trap_q200.nec"
+    },
+    {
+      "family": "fresh-vlf-mast",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.0",
+        "XQ",
+        "sweep"
+      ],
+      "id": "fresh-f65275c0e22160d5",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "4a0f1f2fbec3ec83087f1443444bd70c448e2d5fd8edbad51ab252049a7eb2d9",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1020,
+          "reference_sha256": "7b52d62fcc0a433176c478ccf9aa669c4879d0de6c52a7f41399f2beb3191a69"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "7be02697ce766d9b27622dbf2658c680a9daf3481bf166cbae489044aa5cfd6f",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1020,
+          "reference_sha256": "e2fcbf1e8c1043c47191a9ccba95bb195e6f83f298d7e23900b38f79c864605e"
+        }
+      },
+      "source": "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/vlf_mast.nec"
+    },
+    {
+      "family": "fresh-loaded-lpda",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.0",
+        "LD.5",
+        "TL",
+        "XQ"
+      ],
+      "id": "fresh-dfefef5b279d5c2f",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "99ed64083a56e39690629cd89b67dd0f20bf0b1103b838b55ea93f758fb19574",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1503,
+          "reference_sha256": "d01aa526ac6457d8778f22f15cc771877f6e809ef298492606cec371df4617b5"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b222d9b725a94db06526d8d1b7475effd56cf162cbe422902ef337fb86b46d19",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1503,
+          "reference_sha256": "5f478d1f9597205ed8f98024ae1ba288803334b0ac267a104be4e62e5da6bf5a"
+        }
+      },
+      "source": "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/lumped_load_nec2/lpda_order.nec"
+    },
+    {
+      "family": "fresh-corner-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-e2b554f0ffa1edc0",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "51a46f6c0f39015bb56052b5ef6f6d8cfad01095b11db688eec5473d5d1ba414",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 159938,
+          "reference_sha256": "ce6830304770d627faecb5c6a0ae46b3e595009a9c5e517f846911723ad99ee6"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "57652f96abd2362069345a293435e06ae2451cd8c746f59e832732c748f25479",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 159938,
+          "reference_sha256": "18fc121ae8f54893de95e752197c65adf2b8841c2ef08907c7cca032035529ba"
+        }
+      },
+      "source": "https://github.com/fffhhhrrr333/NHE2484-Communication-Systems/blob/248b66e85fbbcea0c970556e0b5db88e34cca994/models/E1.nec"
+    },
+    {
+      "family": "fresh-corner-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-cdb2e8a53f74423d",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "51b2d1054cb2632ccadb2ce0dc56bf2f9faa3d559d41580e563bb6b8daa7e686",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 18230,
+          "reference_sha256": "3b9db85438e561e726f89747a2b839066cdde7dc47da952e0cfcd3102672b045"
+        }
+      },
+      "source": "https://github.com/fffhhhrrr333/NHE2484-Communication-Systems/blob/248b66e85fbbcea0c970556e0b5db88e34cca994/models/E3.nec"
+    },
+    {
+      "family": "fresh-elevated-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0",
+        "XQ"
+      ],
+      "id": "fresh-cad5911483ed3769",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "cd13a06c3794a155f97109eebec4200cc2a2537e549629d9c9bd455ad66e6a1b",
+          "changed_fields": 28,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 8690,
+          "reference_sha256": "83b4aa975afad2a00a6d0f4a3af5e364234857f1c9d8462a693a77daa676d837"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "ee9e158337c3fa5b78a0a013b1d23c5005fa8b5120cc1e8930ebb13743b503d7",
+          "changed_fields": 28,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 8690,
+          "reference_sha256": "01da0b8b729c152412e74ada1aa4ffc459e807476afb472099ff41c5ea413fdf"
+        }
+      },
+      "source": "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/examples/dipole.nec"
+    },
+    {
+      "family": "fresh-workbench-arrays",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-d75dcd6ef62144fa",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "3c56edbc60700398dec67bbf71a65d40b3e7ffd9e0054a0eadcb8798542e8817",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 8784,
+          "reference_sha256": "fa5ceac63246ec8fdec431ac811256862b1acc956326c04c7a7840b434f5d5e7"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "78a767e3132f1c31eea69ce31aaaaae89a56ac53eef21b07643a6e0252af1a73",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 8784,
+          "reference_sha256": "23e1708beb59eb97a28f56c5c78878816e913a819bb1d7a3d6a3ecf0b5573ad0"
+        }
+      },
+      "source": "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/examples/geometry-gm-array.nec"
+    },
+    {
+      "family": "fresh-workbench-arrays",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-a877d94b3ca6be41",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "5331b55af099b8bbea179c942d160d53b3017eada9db84472d96ec3b986dd56e",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 8894,
+          "reference_sha256": "597f440ef35c34d8fd2946715d9e4d704fa41051c7555862cddf3be0b178a5c6"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "286014d233653a58ec92991f14c8b67002bc2ad4a76f83b98c533ba7fcec0f65",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 8894,
+          "reference_sha256": "46d0b6cb2242709a3d0c53bc537a5d46e40f6f67e4c0432bbf1c147d125cfa18"
+        }
+      },
+      "source": "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/examples/geometry-gr-array.nec"
+    },
+    {
+      "family": "fresh-three-section-load",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.0",
+        "LD.1",
+        "LD.4",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-2316660d6f010413",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "aa904b8f726307c25d728f38f89271dac891bb5464799d9d43fc51003141c26e",
+          "changed_fields": 33,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 7936,
+          "reference_sha256": "648a5460afeae75b828a28683c91ec54b143082b1e36dd4cc769a758c8d969d0"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "c110a5ea753bd1f2b7e4f493e4f8d16cc770e9444819244ef2ec20f6c84bb0de",
+          "changed_fields": 33,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 7936,
+          "reference_sha256": "f58785abb8bbfd08613c2a4d0cb06f081cb87a2796085acccfc90fcb33d59370"
+        }
+      },
+      "source": "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/packaging/decks/loaded-dipole-perfect-ground.nec"
+    },
+    {
+      "family": "fresh-real-earth-line-network",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "NT",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "fresh-6087a438c1c26bc0",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "23c85966c6791923c1ef46c7e153d7f2f0e3c32839895abefc809bd9013f0d16",
+          "changed_fields": 17,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 5412,
+          "reference_sha256": "3493a2b5d3a791dd04b413a4121be8ce1fb3dbe2008db30dfeb560adcd7a9306"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "652928a3c4e2d256cc2042779227165bbe2d714cb860fad74bf7834912d7a2df",
+          "changed_fields": 16,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 5412,
+          "reference_sha256": "c5ca5c8c343cba32fe4e32ef3f8911733ea28b9bfc2aba03a006cd407642fa2d"
+        }
+      },
+      "source": "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/packaging/decks/network-and-line-real-ground.nec"
+    },
+    {
+      "family": "fresh-antenlab-uhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-9462ae32306a77c3",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "c49d7746ff69cbdea28bdd14fdeb137eaf98b8e24ad9cf6c66af7fea400bfc18",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2400722,
+          "reference_sha256": "e65040dec4a73fecbdc16daf9bfb5e4fc184593c51a955de3c3681d4a70f89f4"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "2149f0261db274916864782b478c4c50ee6130bed1bc7cee566ccd89bdb76751",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2400722,
+          "reference_sha256": "15fc07e1d08723e2fabee71551223603f4d904be0776d937070088ba4065a5c4"
+        }
+      },
+      "source": "https://github.com/cemmgrgn/AntenLab/blob/95d68a5e713007e472d759fae6447201a00ce367/tasarimlar/yagi_433/yagi_433MHz.nec"
+    },
+    {
+      "family": "fresh-antenlab-uhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-e5391b9456623a4f",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "46e7ce4d89f92a6557a27ec1bd4b7c08a82ba3840c0403f6f8835709dfc91d4c",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2382672,
+          "reference_sha256": "0cad2491a0a99ed3305a268d2c09470b6e6a99515e8bc231bf2cf6625e6aa908"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "e64f90cb46d0c5ff636e647a1c5868d5588cf324f66f7f7704fa2fe6b65dbd42",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2382672,
+          "reference_sha256": "9b1d006339ec3edeff4023bb6ce5bf9a5b6cc7a091390ac8e2d6c9d5e6b073e3"
+        }
+      },
+      "source": "https://github.com/cemmgrgn/AntenLab/blob/95d68a5e713007e472d759fae6447201a00ce367/tasarimlar/yagi_433_kisa/yagi_433_kisa.nec"
+    },
+    {
+      "family": "fresh-medium-pattern",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-8b2b385ad55b2d64",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "44c3ce003fa12bdd399d50892dfe8f4b170fd29047be2c0aa8c1c67a4d720826",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 791040,
+          "reference_sha256": "29128abe069bc5cbf64217b9a637995051814bb61bf401805322f6af257b910f"
+        }
+      },
+      "source": "https://github.com/xXTheKippersXx/straws/blob/b116453f782b9ba62ccb228d0ffbc081e7f83119/benchmarks/05_medium_yagi_pattern.nec"
+    },
+    {
+      "family": "fresh-mesh-reflector",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "XQ",
+        "sweep"
+      ],
+      "id": "fresh-860307b7ffd28b63",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "5cbdfd94ac13658ea56b46c7c07ffaa4ea88daefa46ab9ffcf337b4309a9eabf",
+          "changed_fields": 42,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 64440,
+          "reference_sha256": "4bad864532185d48b98cdc4ef86bef79ebef5062b670d77697fdaf196d91cf06"
+        }
+      },
+      "source": "https://github.com/xXTheKippersXx/straws/blob/b116453f782b9ba62ccb228d0ffbc081e7f83119/benchmarks/06_large_grid.nec"
+    },
+    {
+      "family": "fresh-earth-screen",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-204f0750f69764b1",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "378d4e40eb9ba1d2e2b1a896b9ab1b3edc9fe8541481279ec2cd1bdf349070a2",
+          "changed_fields": 2,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1206,
+          "reference_sha256": "4bea18404e44f3e023cce9ba9ec739df77d5c96810f6343f89507902c46fc027"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "445dbe599d03da8361e0713256f4a9c5cb513cfd258ba7129bea759be3ab694c",
+          "changed_fields": 2,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1206,
+          "reference_sha256": "e888e8477464d04250dab495ba69f1af229e4c37e56f530b1c78d05230dc5775"
+        }
+      },
+      "source": "https://github.com/xXTheKippersXx/straws/blob/b116453f782b9ba62ccb228d0ffbc081e7f83119/tests/decks/vertical_radial_screen.nec"
+    },
+    {
+      "family": "fresh-crossed-pair-cp",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "id": "fresh-4140166fdb06ba4c",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "1ff3a2b609668a34986a76931fe4378835f9b177c7741afc26e3c49aa08f680f",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 34509,
+          "reference_sha256": "b5b5b253952860419bd05fa879c759ac6fcd582dc45bfe4b8fca14abbc90ccdd"
+        }
+      },
+      "source": "https://github.com/fsclavo/antenna-desk/blob/d43750e0bb6eb71dff9e1ce648fa930951a146f9/spikes/dp1-crossed-yagi/decks/longitudinal-5cm-cp-plus90.nec"
+    },
+    {
+      "family": "fresh-cloverleaf",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-89f3ecec34e22fec",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "5bad3487f6e3fc0b59add70fdda51a1887f68f60857012359e845cf98da06eec",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 211500,
+          "reference_sha256": "226754eb7e5981a83e8b5f7cc752dee74558c71bccd071aed90caa4093c0b28b"
+        }
+      },
+      "source": "https://github.com/technologywithyusuf/cloverleaf-3lobe-1g2/blob/b4c2d0db5a5083ff55a8311a0a2e660a2f20ae33/models/cloverleaf3_1280_rhcp_sweep.nec"
+    },
+    {
+      "family": "fresh-cloverleaf",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-bf7687aecdcec205",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "ec28bed654fff1666032826fa7e86bbdd3d1d3da0f4a4f263ff2e1972a486b5b",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 221418,
+          "reference_sha256": "21234afd6783e382995519e8ea048d736cab133e7599526a69f900457e8ec02d"
+        }
+      },
+      "source": "https://github.com/technologywithyusuf/cloverleaf-3lobe-1g2/blob/b4c2d0db5a5083ff55a8311a0a2e660a2f20ae33/models/cloverleaf3_1280_rhcp_with_coax150.nec"
+    },
+    {
+      "family": "fresh-junction-three",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "XQ"
+      ],
+      "id": "fresh-fcf7d4ba5d1d7925",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "b93f8867a00617094e61b6d00b01a7942c4b95f91d27a5dd8d164d5835965d7e",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 348,
+          "reference_sha256": "a13bda215a8894e8569b9f5c99eed31f0e26dcfe362cbd144dbe681f0aa6adde"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "5a356dac6ccecaa6b631f53352b2b2986bf3841b47cbcba67df20f743e06e4a9",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 348,
+          "reference_sha256": "f75d0610f09236257ef84c501eb6dd1efa86994fc0d3c1ebaa1208b2846919df"
+        }
+      },
+      "source": "https://github.com/maurymarkowitz/OpenNEC/blob/8ae388e305db7d1b1e2d0f4075e449e022793405/tests/golden_tests/decks/06_junction_three_wire.nec"
+    },
+    {
+      "family": "fresh-mirror-vertical-pair",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "GX",
+        "XQ"
+      ],
+      "id": "fresh-ad9166a87a324af8",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "db006d550268a84050f416eb412d227660f7f648e35f9fdaac2cca3b5316ec94",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 414,
+          "reference_sha256": "bc7a657eefb62c235b40ec99cf3b9d1a02ba9dfcc630df5171cfe86512e7e2ba"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "d7fd13f233acd8cc94be008f03f1b522db5767adc0a695bebbf72af51b387a45",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 414,
+          "reference_sha256": "b1bac42753330a036ed92452306f6236fee47647388d1770eb1737321fa15f06"
+        }
+      },
+      "source": "https://github.com/maurymarkowitz/OpenNEC/blob/8ae388e305db7d1b1e2d0f4075e449e022793405/tests/golden_tests/decks/10_gx_symmetry.nec"
+    },
+    {
+      "family": "fresh-thick-kernel",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "XQ"
+      ],
+      "id": "fresh-b927cbb08b51e3c9",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "b144a9cbc1e6b17c727cd852a4eed91f5f7e4f4e6098660246cd8f0356923ff4",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 260,
+          "reference_sha256": "9913cc893e50d26cd9e7bb0e9f2c5f77b467be68560a24f976f6c79b6c9c59ce"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "29d0400a63cf789b015681287edfc97ddd929c74af00d6c5a10298b51b3373bf",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 260,
+          "reference_sha256": "5222847fdc1020d314a8bb603af19c1289a67ea4c9c73a03de3168ebe5dc82e0"
+        }
+      },
+      "source": "https://github.com/maurymarkowitz/OpenNEC/blob/8ae388e305db7d1b1e2d0f4075e449e022793405/tests/golden_tests/decks/15_issue37_ek_zero.nec"
+    },
+    {
+      "family": "fresh-ori-compact",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-c0cab76da76765a1",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "304914bef6ad60c47ce5163efd847a5ca01965f5253dbe8e57ee4bc47d40e3d1",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 33486,
+          "reference_sha256": "13844eea254420d2301350d49960cf713d2e5e5a908bc8f010e39d618d417bf8"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "49443758ea7bc87a09350fcf41a594c28207deeff527ed43348fd0e8beb54789",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 33486,
+          "reference_sha256": "6eb32feeb4f0811cb3b69def2655bdf75e402085c5d674b77e62465db26be271"
+        }
+      },
+      "source": "https://github.com/OpenResearchInstitute/Arcanum/blob/6111147691fcea602660c3e8036ec22b47ab3349/docs/nec-import/reference-decks/dumbbell-ori.nec"
+    },
+    {
+      "family": "fresh-ori-beam",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-026ff4bd0fd9bb3d",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "fc20a6dc215db119b34a7d1f73c8e23079077c08ca40281a4e3ba80dd495b6bd",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 33024,
+          "reference_sha256": "010f402d7bd796bae3dd5a0a278d4f209344e45691a6029dd241fac3de34c7a4"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "414062db1a4288a6f7b43b679997d37c91989bc777f7b1ef3c2937e61fef46a7",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 33024,
+          "reference_sha256": "2ab3d05060eb61b6fd8a6f9cfc9b333756ead90616a3ca92f6f6772c74655dd5"
+        }
+      },
+      "source": "https://github.com/OpenResearchInstitute/Arcanum/blob/6111147691fcea602660c3e8036ec22b47ab3349/docs/nec-import/reference-decks/yagi-3el.nec"
+    },
+    {
+      "family": "fresh-free-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "XQ",
+        "sweep"
+      ],
+      "id": "fresh-8e4636d12c90b5c2",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "879fbeda5105b4521925f52d6e3287fbeb5434b90fefea2b39c530e683de4d3d",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 5040,
+          "reference_sha256": "ebe2b7a5333d709d377ab9e83dfa13bfb66a89c0b243d6e65c6cb6c399b05168"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "223cfbe8e8696d700e4f88de08c8c4ab8cf0754de5d3bdc8f072aeae4c808e91",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 5040,
+          "reference_sha256": "2f78c323130907635756bf781da28c922b02ede319bb4b1a62fa46cfbeaa238a"
+        }
+      },
+      "source": "https://github.com/flintoftid/aegnec2/blob/06c276187e22b004acea371c1558bcc932c8d5bf/tests/testdip1.nec"
+    },
+    {
+      "family": "fresh-plt-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0",
+        "XQ"
+      ],
+      "id": "fresh-d9948033c3d3bc85",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "033b879e1da0d2143afc2660afed7a9dd6900e504cb7b32db749454f93a05d6a",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 4571,
+          "reference_sha256": "e1cfa212b7ff67cd8f11586faeffc676f4a1b750df0ed6bb9c35fe88e625809d"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "8b2cba9677b1c56cb46d56a2bdf243dd44217ef17224490ad2e7c2c2348f819b",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 4571,
+          "reference_sha256": "0b78742eaed698db0f32c79ac98bea546f675c1f56f7e3315047290cd1b9ad48"
+        }
+      },
+      "source": "https://github.com/flintoftid/aegnec2/blob/06c276187e22b004acea371c1558bcc932c8d5bf/tests/testvdip.nec"
+    },
+    {
+      "family": "fresh-free-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-3bd9d372a64fa1d4",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "bc5bf12c0b7446670d99a7e22fc6c61a6903c241a1ef1229380a30a5241f5c55",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2232,
+          "reference_sha256": "d47cfddb6c0beacd5e3e50a33ee19de0b84079d3884c6605b874a3ffa5542451"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "d12a5246e4429e9ac007fdc9a2c5ca97df27fac3d73b8fa82ba66546efc5cdc7",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2232,
+          "reference_sha256": "d5b6d64fcb9c3e9ffe1d2f05e55fbafdfac399ab297b430863b355087d697984"
+        }
+      },
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/dipole-20m-free-space.nec"
+    },
+    {
+      "family": "fresh-telescoping-dualband",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-faf7df93105524c9",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "6fed5da3466284a4970ea8071aee554fb17c46e2c281dfb49c256719988550b5",
+          "changed_fields": 157,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 36826,
+          "reference_sha256": "cde73568a1a245fe839f0b04e38a5479b951d3afb80f7b008a148e03635d9590"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "1bc77243e4393cc5ab0a3606332b874886d6a5d5843ba5e04420efe487aad652",
+          "changed_fields": 157,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 36826,
+          "reference_sha256": "89436b1bd3a3b448b1457f1b1962a76e379dde8bfa3aed8032d7b345cdbb26df"
+        }
+      },
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/moxon-dualband-10-6m.nec"
+    },
+    {
+      "family": "fresh-windom-unbalanced",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-2ccceab7652893ce",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "489449ded474b7495ce8211ce02560d9d0ffc73e721b9fb4c168bebe802336c2",
+          "changed_fields": 80,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 18174,
+          "reference_sha256": "09b59ec019d2ab97a0af1a1709cccd66e29837870708d8194ee139823e242dd9"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b24d55dd6bbeb9c9f6ea7f259e3e691f3bb1f209b3bc80d2c1d94ac2f062ad53",
+          "changed_fields": 77,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 18174,
+          "reference_sha256": "012b6985b4abf30592b311541b2b0f3cb2a181ab86ca6d77ded433dd07212a41"
+        }
+      },
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/ocf-dipole-windom.nec"
+    },
+    {
+      "family": "fresh-parallel-traps",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.1",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-25e2f2b9353a981a",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "28a3eca9f86a536507dda97b9d89bd992a286ac0c770782c7475a9469943f64e",
+          "changed_fields": 77,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 17910,
+          "reference_sha256": "92b287f3caeb3ee83b820bb44f502b60afb7baadd1c4b8d12e288e2a5763cb11"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "8a7d97861113624d6707da9e3f6c39faf5665a48744722f5ea13ddd924c572c7",
+          "changed_fields": 65,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 17910,
+          "reference_sha256": "6d465ed669774cc7bdc0b460988523f32fa9d382650754d4d79d594aaa0c6121"
+        }
+      },
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/trap-dipole-40-80m.nec"
+    },
+    {
+      "family": "fresh-tubular-vertical",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-5433a338efeb0851",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "db47cfe60255432f3848749d8ce076116f75f35c0854440ad0fd94ca1d5fd0c2",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1668,
+          "reference_sha256": "b5398c6bc856e599dce926a3d78c9b64c979ffb3c1dcb5b0d28146e6c11fa840"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "22e8c30ffb77096fd29de636d502c976564d4b6b6b21dc9534659cc77d6ad575",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1668,
+          "reference_sha256": "0be1e56ee96e498720a4aa0d668f0722d90b98c8a8c1a6281fb1f5645242d889"
+        }
+      },
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/vertical-40m-perfect-ground.nec"
+    },
+    {
+      "family": "fresh-paired-boom-spacing",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-9ce391902577e0e1",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "ec999f3a312b3c4a67f0abe2c23f9ef8937c1c8a2cf9cce3a81d0815a42c0dc5",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2496,
+          "reference_sha256": "ab8e21702b5e75ac3aa00b8d009331da03f03c1a6559a134b165d54020dbae15"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b8ba58fa7ef1d0c86370661b428c566786459f1fa55af4e1cb397a0dc5d78d27",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2496,
+          "reference_sha256": "3aade4794efafce69d64ffd659b9e5c6cf02a327a8e61e9a68cdf545bd0365b1"
+        }
+      },
+      "source": "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/yagi-3el-2m.nec"
+    },
+    {
+      "family": "fresh-folded-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-13df1472b7a9b889",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "98f7b78c843cd397c99d071e785f3ab5a8f12e8ad89d7edfb71b128b2823228e",
+          "changed_fields": 6175,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 965,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 697014,
+          "reference_sha256": "6808ce3822fc67076f87d3e003927fdd992f8430c8fdf08cda3d9f5a06f9fe31"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "d046a9feba26878cac83a20b1df2444c172c733609b87a14e0107e292020987d",
+          "changed_fields": 5880,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 936,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 697014,
+          "reference_sha256": "4d30921e911f966b26980510e909c84fbdd25f8638547b562353b860a384a15d"
+        }
+      },
+      "source": "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded-bc.nec"
+    },
+    {
+      "family": "fresh-folded-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-0dad70ed2aac8883",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "5b4aa6e152f201f5b1c320fc255553e6ada5a51dcb35cae7f8c29d82d92de89d",
+          "changed_fields": 1117,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 963,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 732978,
+          "reference_sha256": "01e6db5603fda6b9fb9ad6e7640200a3c4d6b9adc0ba107288e50a99bc5d6ece"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "8e8a0f1a3457ddfd698e47d3a104bfa466e1d15c4526b4bc25243fd74fb89f52",
+          "changed_fields": 1131,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 940,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 732978,
+          "reference_sha256": "48fb01be2469acdb53920f12f01983a06a95513f2c6f2c48a3cc253b1efac1e3"
+        }
+      },
+      "source": "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded-multi.nec"
+    },
+    {
+      "family": "fresh-folded-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-f05e14a02f10707b",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "bf9b50e71f4d7149b44651765b9e7c2a1e890567dbfac27328cd4cd510d4571c",
+          "changed_fields": 5980,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 1018,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 789810,
+          "reference_sha256": "d54fef8c196652db7508ee82f0413e1263ddff6e2994249145ecf6a94238bba9"
+        }
+      },
+      "source": "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded-refl-multi.nec"
+    },
+    {
+      "family": "fresh-folded-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-62c1d19adefdc8ab",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "873e4b7e3e1d7a6fa17004cb8c9c530da01fbba64988ba35a7ace6369f9670b9",
+          "changed_fields": 1079,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 898,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 759396,
+          "reference_sha256": "aca4d6126aea0edd60db92ff627c87ee7576d48dcf845e0d52763a172c06c98d"
+        }
+      },
+      "source": "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded3-multi.nec"
+    },
+    {
+      "family": "fresh-hb9cv-uhf",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0",
+        "TL",
+        "sweep"
+      ],
+      "id": "fresh-ea893d32b6f62946",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "4f14ddba01accc01b47bc969fe7a819c74eae8e397a8c50084cf6d3606148b04",
+          "changed_fields": 21,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 693729,
+          "reference_sha256": "ea4bdd13a47ea13701c6d45e3f9a04a138ffb68ebc40b57f29ca92c902c46f22"
+        }
+      },
+      "source": "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/hb9cv.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-b0262dd83e57a3dc",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6c595f555e70b553d0d6154dedd34a3ed44b6abe4a868d98fba5e747684b5f63",
+          "changed_fields": 515,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2179260,
+          "reference_sha256": "d1290d21b2fb0b63db0746636d3d44c2ea2941b9a1c5de0f5dc7264b902966a8"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/2M5WL/2M5WL_perfectground.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-6a839988376e725c",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "f0438a8905bb069247669615543ed1c37b54860be72acf8434633f002b6890de",
+          "changed_fields": 348,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 594588,
+          "reference_sha256": "6c9ff20377e64ae0ff48738f019ea2932ac2415cf96938e46cba7e527597dc91"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "fab7afd6b27dd353ff658c2fdeb38b3c529d6891128d928cbfee9ea114adc887",
+          "changed_fields": 304,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 594588,
+          "reference_sha256": "d95dd43d6ba5892e7600c4547e4dbea7d70270794898982c8dd7e4862341d00e"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/2M9SSB/single_freespace.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "multiple-sources",
+        "sweep"
+      ],
+      "id": "fresh-b99f7b41a49ee835",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "cf80ea1dbff97e8a79a8fbb69ffb69e65b9eb755cef4c0421927d52865bf75a1",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1110629,
+          "reference_sha256": "32f7ccdc124f41971b71571fc3d663aac7cb216a4551f9e9dea431cce7089250"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/2M9SSB/stacked_freespace.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-0fa469859da7c42c",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "7bb7ab929bbede5a339e500bbb70d37cad9eb17fe3d996eb83c707e386287dbe",
+          "changed_fields": 153,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 358356,
+          "reference_sha256": "c010dd0737cfb0c471371698dbacb42c26148c752eeb65657ac30e3b6a4f49e3"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b3ddb764fbf72ac2932bbe872c6df35a1659cea8f97fbad047ce25c9e6277c8f",
+          "changed_fields": 136,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 358356,
+          "reference_sha256": "b3c9ebab7ed6d1b2e58d2ebb09c407caa212cee2432f1d9671b1bc041c9d4210"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6M3/6M3_freespace.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-c0a58c112f1a9dcd",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "3c748db6a9a0e578885224d4bdeceb7d6d27cd989b9b95b3b9cd6dcb37025931",
+          "changed_fields": 174,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 363060,
+          "reference_sha256": "c5db5306355c0b9ae01e4190d44881912ac71050b030a22a534ee99a666f58f0"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "db8a6e268977133605b60050f259ecb2012acac074877c96c41e7ea772dfbde6",
+          "changed_fields": 158,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 363060,
+          "reference_sha256": "356d81dd8e8d671f560284e43e9908e0fa431be845b6a5eaf46fc45b6e7ca374"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6M5X/6M5X_freespace.nec"
+    },
+    {
+      "family": "fresh-m2-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-3dc8567b69ab3195",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "56acf8d1e89f2610d3ddcb05ed68a283721350c643bd53f97a5791fa53df58db",
+          "changed_fields": 140,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 367764,
+          "reference_sha256": "47ab255a847558feef49b2ec1b7bdb5bc80b98efc9bb8612146439569aaf326b"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "5ae3d0f11eddce25a27919577fca3556d0c07b5e4b099acda961ff31211fd76f",
+          "changed_fields": 143,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 367764,
+          "reference_sha256": "f1815034cd545fb75b22022c2608d7b8f398a590b6187ef1bd6303e117948f2c"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6M7JHV/6M7JHV_freespace.nec"
+    },
+    {
+      "family": "fresh-portable-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.0",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-9f57eb875a51bd58",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "b6b21bb1c1c994080945e72a70617eb7f1a0a40d87f128889c341b6c7fdf250b",
+          "changed_fields": 9026,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 6,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1437516,
+          "reference_sha256": "747922442eb751e93e9952a8953d4a9360994bee80598bc00af441c9ad8da7fe"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "d7b1da05274ff1385f78b1512cdf9594b44438b6e397b1e4997b7a503bf754fe",
+          "changed_fields": 9031,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 5,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 1437516,
+          "reference_sha256": "a86eb235e0a3c0a57c18546cde21a7f5c2a6a62e49740990f7c4a8d867672cbc"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6m%20Moxon/moxon.nec"
+    },
+    {
+      "family": "fresh-vhf-three-stack",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.0",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "multiple-sources",
+        "sweep"
+      ],
+      "id": "fresh-0d72245d22564c28",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "056ad9b4c5364adc3a777930be6abfd6ae3bf392195e9106d21a98efccea018e",
+          "changed_fields": 95,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 703994,
+          "reference_sha256": "f125053c71c02c19fac8ed3816b9b08e30ea896af219c4bf6b7f9d12dadc266f"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "739b7272f6e2fe7e13fd7a6b3eaddbc71b513d2190fbe5e4627dfc24f2e6b7f2",
+          "changed_fields": 103,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 703994,
+          "reference_sha256": "125c61ad1eed0267baa668d9b98b260e79c9498385d6841c27a5c3e6db61ce76"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/DSE3/DSE3_4stack_%20coastalsoil.nec"
+    },
+    {
+      "family": "fresh-vhf-three-stack",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-c0ad6ee2c10ac3a5",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "1dadc790af7dcbb56a6fd6a0fca66c5e7f2c0645b360e527841a5f77865436ef",
+          "changed_fields": 141,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 358356,
+          "reference_sha256": "42539fb4b94b14439c6906ff1f2f3d426ae77cb681fba80b9fe1d1dc4f34a411"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "0f0ca4fba3ccd9796c5bdcae6510fff5c664a01634aa8f9f78be421bba9af555",
+          "changed_fields": 122,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 358356,
+          "reference_sha256": "377f79e311185e44fef7c65723f6f60ed831386daa8cda430ec188824f4034e5"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/DSE3/DSE3_freespace.nec"
+    },
+    {
+      "family": "fresh-loop-fed-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-2e4b980c5fd26bb2",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "984579fadf2d63c524661980c0c5679973579d07ff7f2a7a03eed17597a6e718",
+          "changed_fields": 3638,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 373364,
+          "reference_sha256": "5a5e3abfa7f25865f8f6ddab589512ab1c235836249e7b7bed9f89ff169788e1"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "5f1a72a25a07da327d0e47d81a74b946ae3159166bfaeb93a476118b02ab7e35",
+          "changed_fields": 3825,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 373364,
+          "reference_sha256": "94d4c780c3ebc8f5b796c92e45c7c38b2fb68abc780e1468b73033763c9b5803"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/G0KSC/4.1m_50MHz_freespace.nec"
+    },
+    {
+      "family": "fresh-loop-fed-vhf",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-8d1ce264cac0ebf6",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "1fb8b1fa09309ca3005f77abc2064d050fcc56ffa4e5f43868d21b20269b6efc",
+          "changed_fields": 3281,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 376724,
+          "reference_sha256": "2f2e3d67da1bb7d05ccf1709e49249dd79af5b3cd454ae00d8890bfb66960d2a"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "766db41d5924b85e55a9c7c353decda535b27430c566f64d3f40178ecc00e9ac",
+          "changed_fields": 3401,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 376724,
+          "reference_sha256": "f36d3e23ec6436d9d4a6be0dde556ab4c43c78169f54d5178c2775a6aea427c5"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/G0KSC/7.3m_50MHz_freespace.nec"
+    },
+    {
+      "family": "fresh-vhf-three-stack",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.5",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "multiple-sources",
+        "sweep"
+      ],
+      "id": "fresh-4c88236212aa727e",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "860ac69318d1621a91a55dbb6af50d4d4546b90480afabf7f77c236d3832e9a9",
+          "changed_fields": 244,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 703974,
+          "reference_sha256": "220d0ad9af4d567335781597640ffe8f7560659ddbb3a595af6b1e5bf0e28926"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "dced230e6596527a783b7ff08cccd89b1ea1b17143c1af4e216e47d6dc9956f1",
+          "changed_fields": 241,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 703974,
+          "reference_sha256": "acde0bc3ea78ffb1fbf7d2534ac46d193a1c2c18d6b6318f603b3270252fa964"
+        }
+      },
+      "source": "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/W5UC/W5UC_4stack.nec"
+    },
+    {
+      "family": "fresh-brass-monopole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-72c261db8b6751e7",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "bcc738c4026e5174cba4e2485c27d9a51cf9de8724203e980fdfd22af083d62c",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 16904,
+          "reference_sha256": "d2f0c73e20f75021d0c548280f06c858c5585569e706174a42b9b9dad36a26a4"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "c6127cea3554c99e0bc793ce36d1fb607696be97ad1bfd0ba8a753a2f540a1a8",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 16904,
+          "reference_sha256": "b0501b96c6ccb48cf073c0e22ef559d6368c61d1da9fdccac79ce045cdedeee4"
+        }
+      },
+      "source": "https://github.com/schlatterbeck/plot-antenna/blob/8abc409d1fb130757ca8651dc4cdfe1e8c74cfe0/test/diphalf.nec"
+    },
+    {
+      "family": "fresh-paired-arc",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GA",
+        "GM",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-7264f28dec9562e1",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "fd7ea27ebd005bc9d69db311178422b23b3531da6f9a3f6145f6d3f6f2b6ac6c",
+          "changed_fields": 52,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 49,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 35246,
+          "reference_sha256": "90c23790a8838870818b2bb2291bcdc98d42d5016123c7fca13805fb64bc3c9d"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "f89ac413c0e96f9082bde51958c28ccb49f024b8e63b7d5f365564f0ff973ef5",
+          "changed_fields": 51,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 46,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 35246,
+          "reference_sha256": "caef6b5d89c12624c509237e9e9a16d056d1c7154b5c9413bbeebc1894167876"
+        }
+      },
+      "source": "https://github.com/schlatterbeck/plot-antenna/blob/8abc409d1fb130757ca8651dc4cdfe1e8c74cfe0/test/geo-bug.nec"
+    },
+    {
+      "family": "fresh-on9pk-array-study",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-727f3302dc0801dc",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "ca097a287466aa6cddace9a58a976281899ed0b7640934723bde80e2b9bcbab4",
+          "changed_fields": 146,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 65284,
+          "reference_sha256": "1a09e995343100e52968f2575141819c3491af49e9e356700d830dd46c99a148"
+        }
+      },
+      "source": "https://github.com/KoenVdH/sommerwire/blob/b78cefe6e9a04dcf8aa2c8bc15280ce5f3849c34/validation/nec2c/decks/balance/b-19-14.175-35.nec"
+    },
+    {
+      "family": "fresh-on9pk-array-study",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-458a7f56f16872d5",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "69422974cb6d1642be7221a3add99ed220c95e89afa8e94fb68a433c73bcce67",
+          "changed_fields": 182,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 5060,
+          "reference_sha256": "731e202c8081bc05a9f1d8bc60f5035d4e9c5e14707f343737a2dec5fb90fab1"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "3d31ffdc7a60bd454348eea24073c5a5c92af75429604c19743e16d638d7b625",
+          "changed_fields": 182,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 5060,
+          "reference_sha256": "44f3c41464cf8bf87802b151412a183191b181b9a439f9e8f04e9caf83c0442a"
+        }
+      },
+      "source": "https://github.com/KoenVdH/sommerwire/blob/b78cefe6e9a04dcf8aa2c8bc15280ce5f3849c34/validation/nec2c/decks/c10d1.nec"
+    },
+    {
+      "family": "fresh-on9pk-array-study",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-91c9e250898aa571",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "7d18b1e22516c76f66917641bb8d7f7e62dcbc8bd7f9dc6fdc348bce0e98d93c",
+          "changed_fields": 1353,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 42518,
+          "reference_sha256": "2db8962aa2c191cc1869e16ddcac7715ee64420cb759038718e42480493b3a48"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "9e3488c20fcd29e583a4656d470765da552c7ed91088b667a58b89ca7a7c54b3",
+          "changed_fields": 1357,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 42518,
+          "reference_sha256": "2be69cd038e509143f6b41039819b4eb05b70241feb3e7eac21cfd6e6b4cdacd"
+        }
+      },
+      "source": "https://github.com/KoenVdH/sommerwire/blob/b78cefe6e9a04dcf8aa2c8bc15280ce5f3849c34/validation/nec2c/decks/efficiency/gp.nec"
+    },
+    {
+      "family": "fresh-offset-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-279a2399cfc44f21",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "d227c07e7bfcf24591b35118182ad8740a82a48d106dcfdf04eedbb69fc188f0",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 11160,
+          "reference_sha256": "95437f57f5df0fca4471ce0ad4d587cd4e5b3754003e07eae4bbf0d5e5e7809e"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "c4eb7f81d8021a3068c8b29b4e17b04e6ffdb1b356cccd34b3da4f4ca02c80d8",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 11160,
+          "reference_sha256": "d0542fd4d18f27a69688b84f119dc66c1a04c64c3dfe3f697c6d52c2f106f6f1"
+        }
+      },
+      "source": "https://github.com/bohumir/yagi-logper/blob/3cccb2b7f34ce73cdd9850ab4c4f90edaccc4542/input/D3.nec"
+    },
+    {
+      "family": "fresh-short-feed-standard",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.-1",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-62ff4d8bb54828b2",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "5cd664b74e5bbaa55577eabb7bf5e1485fb5f48bd4b1bfc351c5f969fd017f80",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 897,
+          "reference_sha256": "681813123f0453ffc6e6eccd45619b6abb0b90c26009bde34e62cced1dff5692"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "9ead6374e23b7985c2751addc655c04c5aab1dc2cb1a7ca3e1f3005b2476aa64",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 897,
+          "reference_sha256": "04adbedb75e9eeb1212c00c1846712b0d18f40834771d09266ac85aa63aeabe4"
+        }
+      },
+      "source": "https://github.com/Phoenix-64/NEC2PHASEPAT/blob/216fc2b197e6f1aeef94a33bdf474b94f07f2fc0/example/basic_radiator/basic_radiator.NEC"
+    },
+    {
+      "family": "fresh-split-yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "XQ"
+      ],
+      "id": "fresh-568286dfc3d14e1a",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "b75c9974cd8ecebdafcde0fd4e6de508b05d404b06365ffc56aebcafffdc13a2",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 3120,
+          "reference_sha256": "ed6adfe320a41f0f96dfff0495eff9de3b68cd675b2fa7f63208c8366d7a40d5"
+        }
+      },
+      "source": "https://github.com/TchDuke/EMzonar/blob/da56ad76de9858b8bb470a2847aebb8d8627020a/Examples/%D0%92%D0%BE%D0%BB%D0%BD%D0%BE%D0%B2%D0%BE%D0%B9%20%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB%203%20%D1%8D%D0%BB%D0%B5%D0%BC%D0%B5%D0%BD%D1%82%D0%B0%20145%20%D0%9C%D0%93%D1%86.nec"
+    },
+    {
+      "family": "fresh-vhf-upright",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.1",
+        "GW",
+        "XQ",
+        "sweep"
+      ],
+      "id": "fresh-46d634e45bd64beb",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "126fdd8f58b278e9bafd50832e21b43208b66549c7900d7ed44a105ab4e65b97",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 11288,
+          "reference_sha256": "ebefdc8e7e834b3208d03246c039664b9c06f0e7d18028894bda83af959af037"
+        }
+      },
+      "source": "https://github.com/TchDuke/EMzonar/blob/da56ad76de9858b8bb470a2847aebb8d8627020a/Examples/%D0%A0%D0%B0%D0%B7%D0%B2%D1%91%D1%80%D1%82%D0%BA%D0%B0%20%D0%BF%D0%BE%20%D1%87%D0%B0%D1%81%D1%82%D0%BE%D1%82%D0%B5%3A%20%D0%BF%D0%BE%D0%BB%D0%BE%D1%81%D0%B0%20%D1%88%D1%82%D1%8B%D1%80%D1%8F.nec"
+    },
+    {
+      "family": "fresh-eggbeater",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL"
+      ],
+      "id": "fresh-a152fd5123fed93f",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "4d0dc2badfb24b62bbbce81626df0e8b48b7a95056fc9c6a602f315bd1d11f1d",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2479,
+          "reference_sha256": "10abb010a5a72e35bbd7b2a8b8daf7d467f36b8692413b0a85d13c469c52f647"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "f1991237881d87afc712c737f00e8cfe5633c655b289a2d05a395631a8fb3a2b",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 2479,
+          "reference_sha256": "e952e8fd50c78ac7ac54c419b59eefa457f9c3ee8f071b86f76385891e4c941f"
+        }
+      },
+      "source": "https://github.com/charlieh0tel/tamago/blob/8d19747d431d6b58dc899cc01c094a11bee98a9f/designs/satellite_pair_circle.2m.nec"
+    },
+    {
+      "family": "fresh-hentenna",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-bf7dfa78271e6c54",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "923f525b00be65cd944b06c85c854693d635b65c6a3b8cdb607de936d60eac81",
+          "changed_fields": 152,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 11072,
+          "reference_sha256": "47d0bf6eb4aa8c8e2e689dc897dd5ae16746256e4a6d6b41f41c39766d063048"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "8dd528a775cdd311f861892cf2b2ff0cba1079722891b09d3ce2bb750232a04e",
+          "changed_fields": 152,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 11072,
+          "reference_sha256": "ac74e0d6473e93d73c7d65f51664ee1e6207db3ba9642e6b9fe2b9088574db66"
+        }
+      },
+      "source": "https://github.com/stevenmburns/antenna-problem-decks/blob/c5e22281a5103ba043ec807c27bd3055140e2176/decks/hentenna-antennaknobs/hentenna.nec"
+    },
+    {
+      "family": "fresh-hexbeam",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "id": "fresh-6f74fe8223faa9eb",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6ec2462e96e73df77db925473e0d8b60c10bd502212243319d45f47da7b7011c",
+          "changed_fields": 119,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 15274,
+          "reference_sha256": "8827e4d9b8ca291c0017586435ca26b222ea78f827bbc4d66592896aa3b64365"
+        }
+      },
+      "source": "https://github.com/stevenmburns/antenna-problem-decks/blob/c5e22281a5103ba043ec807c27bd3055140e2176/decks/hexbeam-5band-antennaknobs/band0_14.3.nec"
+    },
+    {
+      "family": "fresh-hexbeam",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-2bd0d0ba6937be03",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "4d350f15718072648eba0183f86f7cc65d23b69947fab82a0ed169395bfcb5e5",
+          "changed_fields": 86,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 10390,
+          "reference_sha256": "cb5c5d1f41120303bb5437badb3061c142c0ca9dc0d64a29a781da61a311f304"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "ee89eaa31796a69dbd716a0f37cd22bf2b8708ee6932796ea723e5071199c2b4",
+          "changed_fields": 78,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 10390,
+          "reference_sha256": "3dd401bf7bcf0df9c533398c8aeea8a6aed81cd1339a5cc59119715cd14be077"
+        }
+      },
+      "source": "https://github.com/stevenmburns/antenna-problem-decks/blob/c5e22281a5103ba043ec807c27bd3055140e2176/decks/hexbeam-antennaknobs/hexbeam.nec"
+    },
+    {
+      "family": "fresh-anapole-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "id": "fresh-78e82dde3027c4c2",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "9797c93e27ac4060fabe9c583f45d75452bc37dacdcf5f6dc8caf7e6d2987b68",
+          "changed_fields": 5483,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 37820,
+          "reference_sha256": "5f9d76d21c2dd2fb65a8fc1f70d63354aea02a3762ce9a0d21960d01f0e08010"
+        }
+      },
+      "source": "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/model1_loops_dualfeed_tuned.nec"
+    },
+    {
+      "family": "fresh-anapole-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-e8c6454c3c7d754f",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "789093ee6ac4afa5a82126f6ebdad44e430f49c79c93bce737f644d0faa0b98a",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 38920,
+          "reference_sha256": "8c00b3d4026b254bc583f433785670a36728c81f4a9662dbf5d64a6a80555f82"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "8abde3ea9af22a6ed6fcdf48db03c2a110ac46aab83b06770c84faaeadef4612",
+          "changed_fields": 0,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 38920,
+          "reference_sha256": "b510178c449bd320f40d416c3fb294d79bab2d22318e4234d24d96442703a4ff"
+        }
+      },
+      "source": "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/model2_series_single_generator.nec"
+    },
+    {
+      "family": "fresh-anapole-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "LD",
+        "LD.0",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "id": "fresh-ab57c4df8f7119d9",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "3250399b64864571c53a0dfa7a1b67817b6eb1ba36b816dbc713161a2c099a26",
+          "changed_fields": 157,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 38755,
+          "reference_sha256": "f14e345077fa98b018d2c2e3264798fe94175d397d30f7c3905669ee38aefbc2"
+        }
+      },
+      "source": "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/model3_two_generators_tuned.nec"
+    },
+    {
+      "family": "fresh-anapole-study",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-4556feb2c547f277",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "5618d3ed25c0f17b9bd5df552d95869f5964fafcf6548afe17867af23bd5a51b",
+          "changed_fields": 5614,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 33332,
+          "reference_sha256": "881cf65a889520772eb9b212d55db527be8b51e8a3dbe37167ed3f6dbd1a7d0d"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "677934b3d147e0a6579562707cd0abca7e64bf1b4e5c1a7830ef98b90400b245",
+          "changed_fields": 5614,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 33332,
+          "reference_sha256": "cb4a35030ae2cb728ef52d2aa4e632c4b8b38e069690799df05cbc4b8a5115d8"
+        }
+      },
+      "source": "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/reference_dipole_with_plates.nec"
+    },
+    {
+      "family": "fresh-eggbeater",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "TL"
+      ],
+      "id": "fresh-7e5609f703608c8f",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "840b0335f2f86f7c14619d979638e104bb90d61fb3d386b55c82fc1649d36de6",
+          "changed_fields": 1,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 13535,
+          "reference_sha256": "099d4974a689ce2e4078b04c967d9983c737e02b027bd5ecf2ce9bed0b059f3b"
+        }
+      },
+      "source": "https://github.com/Brico-Hams/eggbeater-antenna/blob/b04dc0e7ba058ead09e0b77ac1d25ed1e8e69fd8/sim/k5oe_2m.nec"
+    },
+    {
+      "family": "fresh-carabobo-ports",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "NT",
+        "RP",
+        "RP.0",
+        "multiple-sources"
+      ],
+      "id": "fresh-8b95a9302c2f85e5",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6a3a77a327c09ed57b5d35f757597fef63aed057bb4305599018f7f3e22cf03a",
+          "changed_fields": 12,
+          "discrepancies": {
+            "terminal_impedance_ohm": {
+              "error": 5354213294.219796,
+              "limit": 2028524947.5798447,
+              "location": "(1, 5, 'RP', 500.0, 'terminal') row 1",
+              "violations": 1
+            }
+          },
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "terminal_impedance_ohm",
+          "numerical": false,
+          "passed": false,
+          "printed_fields": 705,
+          "reference_sha256": "53cfc1f2de3f7fa6c2164f8c26fb43f386eb117b40424c55c44d06210afba79f"
+        }
+      },
+      "source": "https://github.com/lncgomz/UCNEC/blob/2503071b87fa7e753e63ba975a47ea27353f48fa/dist/kernel/input.nec"
+    },
+    {
+      "family": "fresh-free-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "NE",
+        "NH",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-b99132272912d655",
+      "results": {
+        "fixed": {
+          "behavior": true,
+          "candidate_sha256": "562c001e3dddbdc8cffe9991625f134c9a94153f65fb87030dea5196683479a6",
+          "changed_fields": 878,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 264903,
+          "reference_sha256": "8c07cda2d382de46617e0482187c2917bbed87d300036b55decd537a3c97fb27"
+        },
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "6d435da31ec28a4962d669ad9ff5071351b2846c7805ccab84995fbb52103e53",
+          "changed_fields": 880,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 264903,
+          "reference_sha256": "d9d70e37a2cedbad2226a1f1095be7fb4b6c6d96e5fca4dfc3865a72b7f6f0bd"
+        }
+      },
+      "source": "https://github.com/datafl4sh/frico/blob/c3c1c036ee8358ed1ea3867569cad3d7bf037a72/share/examples/dipole/dipole.nec"
+    },
+    {
+      "family": "fresh-quad-chain",
+      "features": [
+        "EK",
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "id": "fresh-c74360688981404a",
+      "results": {
+        "free": {
+          "behavior": true,
+          "candidate_sha256": "94521202b9af5f599206217a67b3df19073e1c15be1d7e18854d22513a7125af",
+          "changed_fields": 1774,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": 0,
+          "layout": true,
+          "note": "",
+          "numerical": true,
+          "passed": true,
+          "printed_fields": 157412,
+          "reference_sha256": "a2d0cfa5cbab736be86666bb4a4f2fec1fcdec8a52a9842d5b22831379396e4a"
+        }
+      },
+      "source": "https://gitlab.com/radioteknos/nec2g/-/blob/2389b3f295b51a57d69a2a1694ccfe834de86e72/template/nec2g_template.nec"
+    },
+    {
+      "family": "fresh-elevated-linear",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.2",
+        "GW",
+        "LD",
+        "LD.5",
+        "RP",
+        "RP.0"
+      ],
+      "id": "fresh-a53e2463aa6fc288",
+      "results": {
+        "fixed": {
+          "behavior": null,
+          "candidate_sha256": "17effa5131b6893c3c69954f735429ca00d450392dde65b57c91595235061660",
+          "changed_fields": null,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": null,
+          "layout": null,
+          "note": "unverified reference request RP 0 (I4=1003)",
+          "numerical": null,
+          "passed": false,
+          "printed_fields": null,
+          "reference_sha256": "f00e7a39427d4fe833c8cc046985a2c7ddb21709850065a07b4163482ec12d9f"
+        },
+        "free": {
+          "behavior": null,
+          "candidate_sha256": "e9ef8a0945e311cbb064a860ee78b71bf1af743a73f9ba76c702c202c0ddd7e3",
+          "changed_fields": null,
+          "discrepancies": {},
+          "effects": true,
+          "gain_floor_changes": null,
+          "layout": null,
+          "note": "unverified reference request RP 0 (I4=1003)",
+          "numerical": null,
+          "passed": false,
+          "printed_fields": null,
+          "reference_sha256": "2fc56267f0e6f9db2be69f3244c6b7f0252a577dba38a012ac76d31ee0f55745"
+        }
+      },
+      "source": "https://gitlab.com/4ham/antenna_simulation_driver/-/blob/7b6ff79ddf6075c9ab8e3fed2916f0adcbd1d607/tests/fixture_data/dipole_split.nec"
+    }
+  ],
+  "run": {
+    "builds": {
+      "candidate": "219231bbd23aa988e5475c6994cb9e10bd1e4ef866f7f96d41ad98abed2c4931",
+      "fixed": "b0bb813cdd26ba93c989f028281b67eac0e2be375f51be82d1b3391fdf8b8d4c",
+      "free": "bc9e396ebc0b6c1d75ca3073d14700f12ab178bfe0ab27b95d9a571442ed79c4"
+    },
+    "id": "regression-219231bbd23a",
+    "selection_sha256": "cc714720d5176d0d10d2865da60627807ba62c58d1ce9b7835b1d15a5c3294cb"
+  },
+  "summary": {
+    "family": {
+      "fresh-anapole-study": {
+        "models": 4,
+        "passed": 4
+      },
+      "fresh-antenlab-uhf": {
+        "models": 2,
+        "passed": 2
+      },
+      "fresh-b-vertical": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-brass-monopole": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-broadside-phased": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-bruce-80": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-carabobo-ports": {
+        "models": 1,
+        "passed": 0
+      },
+      "fresh-cloverleaf": {
+        "models": 2,
+        "passed": 2
+      },
+      "fresh-corner-study": {
+        "models": 2,
+        "passed": 2
+      },
+      "fresh-crossed-pair-cp": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-earth-screen": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-edz-extended": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-eggbeater": {
+        "models": 2,
+        "passed": 2
+      },
+      "fresh-elevated-linear": {
+        "models": 2,
+        "passed": 1
+      },
+      "fresh-folded-study": {
+        "models": 4,
+        "passed": 4
+      },
+      "fresh-free-linear": {
+        "models": 4,
+        "passed": 4
+      },
+      "fresh-hb9cv-uhf": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-hentenna": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-hexbeam": {
+        "models": 2,
+        "passed": 2
+      },
+      "fresh-junction-three": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-loaded-line-terminal": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-loaded-lpda": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-loop-fed-vhf": {
+        "models": 2,
+        "passed": 2
+      },
+      "fresh-m2-vhf": {
+        "models": 6,
+        "passed": 6
+      },
+      "fresh-medium-pattern": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-mesh-reflector": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-mid-coil": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-mirror-vertical-pair": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-offset-yagi": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-on9pk-array-study": {
+        "models": 3,
+        "passed": 3
+      },
+      "fresh-ori-beam": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-ori-compact": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-paired-arc": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-paired-boom-spacing": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-parallel-octet": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-parallel-traps": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-plt-vertical": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-portable-vhf": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-quad-chain": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-real-earth-line-network": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-salt-top-loading": {
+        "models": 1,
+        "passed": 0
+      },
+      "fresh-short-feed-standard": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-single-trap": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-split-yagi": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-telescoping-dualband": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-terminated-inverted-v": {
+        "models": 1,
+        "passed": 0
+      },
+      "fresh-thick-kernel": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-three-section-load": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-tubular-vertical": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-vhf-three-stack": {
+        "models": 3,
+        "passed": 3
+      },
+      "fresh-vhf-upright": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-vlf-mast": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-windom-unbalanced": {
+        "models": 1,
+        "passed": 1
+      },
+      "fresh-wire-and-faces": {
+        "models": 2,
+        "passed": 2
+      },
+      "fresh-workbench-arrays": {
+        "models": 2,
+        "passed": 2
+      }
+    },
+    "feature": {
+      "EK": {
+        "models": 21,
+        "passed": 21
+      },
+      "EX": {
+        "models": 82,
+        "passed": 78
+      },
+      "EX.0": {
+        "models": 82,
+        "passed": 78
+      },
+      "FR": {
+        "models": 81,
+        "passed": 77
+      },
+      "GA": {
+        "models": 5,
+        "passed": 5
+      },
+      "GM": {
+        "models": 11,
+        "passed": 11
+      },
+      "GN": {
+        "models": 28,
+        "passed": 25
+      },
+      "GN.-1": {
+        "models": 3,
+        "passed": 3
+      },
+      "GN.0": {
+        "models": 5,
+        "passed": 4
+      },
+      "GN.1": {
+        "models": 9,
+        "passed": 9
+      },
+      "GN.2": {
+        "models": 11,
+        "passed": 9
+      },
+      "GR": {
+        "models": 1,
+        "passed": 1
+      },
+      "GW": {
+        "models": 81,
+        "passed": 77
+      },
+      "GX": {
+        "models": 3,
+        "passed": 3
+      },
+      "LD": {
+        "models": 36,
+        "passed": 34
+      },
+      "LD.0": {
+        "models": 6,
+        "passed": 6
+      },
+      "LD.1": {
+        "models": 3,
+        "passed": 3
+      },
+      "LD.4": {
+        "models": 2,
+        "passed": 1
+      },
+      "LD.5": {
+        "models": 30,
+        "passed": 29
+      },
+      "NE": {
+        "models": 14,
+        "passed": 14
+      },
+      "NH": {
+        "models": 13,
+        "passed": 13
+      },
+      "NT": {
+        "models": 2,
+        "passed": 1
+      },
+      "RP": {
+        "models": 67,
+        "passed": 64
+      },
+      "RP.0": {
+        "models": 67,
+        "passed": 64
+      },
+      "SP": {
+        "models": 2,
+        "passed": 2
+      },
+      "TL": {
+        "models": 6,
+        "passed": 6
+      },
+      "XQ": {
+        "models": 17,
+        "passed": 15
+      },
+      "multiple-sources": {
+        "models": 10,
+        "passed": 9
+      },
+      "sweep": {
+        "models": 33,
+        "passed": 33
+      }
+    },
+    "meets_99_percent": false,
+    "models": 82,
+    "passed": 78,
+    "profile": {
+      "fixed": {
+        "models": 60,
+        "passed": 58
+      },
+      "free": {
+        "models": 82,
+        "passed": 78
+      }
+    },
+    "source": {
+      "https://github.com/Brico-Hams/eggbeater-antenna/blob/b04dc0e7ba058ead09e0b77ac1d25ed1e8e69fd8/sim/k5oe_2m.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/KoenVdH/sommerwire/blob/b78cefe6e9a04dcf8aa2c8bc15280ce5f3849c34/validation/nec2c/decks/balance/b-19-14.175-35.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/KoenVdH/sommerwire/blob/b78cefe6e9a04dcf8aa2c8bc15280ce5f3849c34/validation/nec2c/decks/c10d1.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/KoenVdH/sommerwire/blob/b78cefe6e9a04dcf8aa2c8bc15280ce5f3849c34/validation/nec2c/decks/efficiency/gp.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/model1_loops_dualfeed_tuned.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/model2_series_single_generator.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/model3_two_generators_tuned.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/LucaFiorini21/anapole-antenna/blob/8157b7df64cf81aeff32b374fd65f11267256fb8/simulations/nec/reference_dipole_with_plates.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/OpenResearchInstitute/Arcanum/blob/6111147691fcea602660c3e8036ec22b47ab3349/docs/nec-import/reference-decks/dumbbell-ori.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/OpenResearchInstitute/Arcanum/blob/6111147691fcea602660c3e8036ec22b47ab3349/docs/nec-import/reference-decks/yagi-3el.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/Phoenix-64/NEC2PHASEPAT/blob/216fc2b197e6f1aeef94a33bdf474b94f07f2fc0/example/basic_radiator/basic_radiator.NEC": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/TchDuke/EMzonar/blob/da56ad76de9858b8bb470a2847aebb8d8627020a/Examples/%D0%92%D0%BE%D0%BB%D0%BD%D0%BE%D0%B2%D0%BE%D0%B9%20%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB%203%20%D1%8D%D0%BB%D0%B5%D0%BC%D0%B5%D0%BD%D1%82%D0%B0%20145%20%D0%9C%D0%93%D1%86.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/TchDuke/EMzonar/blob/da56ad76de9858b8bb470a2847aebb8d8627020a/Examples/%D0%A0%D0%B0%D0%B7%D0%B2%D1%91%D1%80%D1%82%D0%BA%D0%B0%20%D0%BF%D0%BE%20%D1%87%D0%B0%D1%81%D1%82%D0%BE%D1%82%D0%B5%3A%20%D0%BF%D0%BE%D0%BB%D0%BE%D1%81%D0%B0%20%D1%88%D1%82%D1%8B%D1%80%D1%8F.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/bohumir/yagi-logper/blob/3cccb2b7f34ce73cdd9850ab4c4f90edaccc4542/input/D3.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/cemmgrgn/AntenLab/blob/95d68a5e713007e472d759fae6447201a00ce367/tasarimlar/yagi_433/yagi_433MHz.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/cemmgrgn/AntenLab/blob/95d68a5e713007e472d759fae6447201a00ce367/tasarimlar/yagi_433_kisa/yagi_433_kisa.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/charlieh0tel/tamago/blob/8d19747d431d6b58dc899cc01c094a11bee98a9f/designs/satellite_pair_circle.2m.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/datafl4sh/frico/blob/c3c1c036ee8358ed1ea3867569cad3d7bf037a72/share/examples/dipole/dipole.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/fffhhhrrr333/NHE2484-Communication-Systems/blob/248b66e85fbbcea0c970556e0b5db88e34cca994/models/E1.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/fffhhhrrr333/NHE2484-Communication-Systems/blob/248b66e85fbbcea0c970556e0b5db88e34cca994/models/E3.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/examples/dipole.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/examples/geometry-gm-array.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/examples/geometry-gr-array.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/packaging/decks/loaded-dipole-perfect-ground.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/fizhoo/NEC-Workbench/blob/1bdce56c4fbb7832e0c7df97d52c8a5a056efc72/packaging/decks/network-and-line-real-ground.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/flintoftid/aegnec2/blob/06c276187e22b004acea371c1558bcc932c8d5bf/tests/testdip1.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/flintoftid/aegnec2/blob/06c276187e22b004acea371c1558bcc932c8d5bf/tests/testvdip.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/fsclavo/antenna-desk/blob/d43750e0bb6eb71dff9e1ce648fa930951a146f9/spikes/dp1-crossed-yagi/decks/longitudinal-5cm-cp-plus90.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/cu_lossless.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/tl_end_load.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/trap_q200.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/load_power/vlf_mast.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/king-aj3/EMStudioFree/blob/e94ab9a4a70f2863ea0777e3eff9050fcd913c40/tests/validation/data/lumped_load_nec2/lpda_order.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/lncgomz/UCNEC/blob/2503071b87fa7e753e63ba975a47ea27353f48fa/dist/kernel/input.nec": {
+        "models": 1,
+        "passed": 0
+      },
+      "https://github.com/maurymarkowitz/OpenNEC/blob/8ae388e305db7d1b1e2d0f4075e449e022793405/tests/golden_tests/decks/06_junction_three_wire.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/maurymarkowitz/OpenNEC/blob/8ae388e305db7d1b1e2d0f4075e449e022793405/tests/golden_tests/decks/10_gx_symmetry.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/maurymarkowitz/OpenNEC/blob/8ae388e305db7d1b1e2d0f4075e449e022793405/tests/golden_tests/decks/15_issue37_ek_zero.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/2M5WL/2M5WL_perfectground.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/2M9SSB/single_freespace.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/2M9SSB/stacked_freespace.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6M3/6M3_freespace.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6M5X/6M5X_freespace.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6M7JHV/6M7JHV_freespace.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/6m%20Moxon/moxon.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/DSE3/DSE3_4stack_%20coastalsoil.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/DSE3/DSE3_freespace.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/G0KSC/4.1m_50MHz_freespace.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/G0KSC/7.3m_50MHz_freespace.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/microphonon/antenna-modeling/blob/d1084a4e03033843a9b8b200698a8e9844f6912d/W5UC/W5UC_4stack.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded-bc.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded-multi.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded-refl-multi.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/folded3-multi.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/schlatterbeck/antenna-optimizer/blob/7ecb4f9cb7dd7c71b97fd75611356b4896108edc/test/hb9cv.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/schlatterbeck/plot-antenna/blob/8abc409d1fb130757ca8651dc4cdfe1e8c74cfe0/test/diphalf.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/schlatterbeck/plot-antenna/blob/8abc409d1fb130757ca8651dc4cdfe1e8c74cfe0/test/geo-bug.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/stevenmburns/antenna-problem-decks/blob/c5e22281a5103ba043ec807c27bd3055140e2176/decks/hentenna-antennaknobs/hentenna.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/stevenmburns/antenna-problem-decks/blob/c5e22281a5103ba043ec807c27bd3055140e2176/decks/hexbeam-5band-antennaknobs/band0_14.3.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/stevenmburns/antenna-problem-decks/blob/c5e22281a5103ba043ec807c27bd3055140e2176/decks/hexbeam-antennaknobs/hexbeam.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/technologywithyusuf/cloverleaf-3lobe-1g2/blob/b4c2d0db5a5083ff55a8311a0a2e660a2f20ae33/models/cloverleaf3_1280_rhcp_sweep.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/technologywithyusuf/cloverleaf-3lobe-1g2/blob/b4c2d0db5a5083ff55a8311a0a2e660a2f20ae33/models/cloverleaf3_1280_rhcp_with_coax150.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/dipole-20m-free-space.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/moxon-dualband-10-6m.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/ocf-dipole-windom.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/trap-dipole-40-80m.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/vertical-40m-perfect-ground.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/thornthunder/EMWS/blob/0dee3d347d5f7151b37429f944ee47adea79bc0d/examples/yagi-3el-2m.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/bruce_sommerfeld.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/gx_one_plane.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/gx_three_planes.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/inverted_v.nec": {
+        "models": 1,
+        "passed": 0
+      },
+      "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/patch_near_field.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/salt_ground.nec": {
+        "models": 1,
+        "passed": 0
+      },
+      "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/short_dipole.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/sommerfeld2.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/sommerfeld3.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/testharness/data/wire_over_patch.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/xXTheKippersXx/straws/blob/b116453f782b9ba62ccb228d0ffbc081e7f83119/benchmarks/05_medium_yagi_pattern.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/xXTheKippersXx/straws/blob/b116453f782b9ba62ccb228d0ffbc081e7f83119/benchmarks/06_large_grid.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://github.com/xXTheKippersXx/straws/blob/b116453f782b9ba62ccb228d0ffbc081e7f83119/tests/decks/vertical_radial_screen.nec": {
+        "models": 1,
+        "passed": 1
+      },
+      "https://gitlab.com/4ham/antenna_simulation_driver/-/blob/7b6ff79ddf6075c9ab8e3fed2916f0adcbd1d607/tests/fixture_data/dipole_split.nec": {
+        "models": 1,
+        "passed": 0
+      },
+      "https://gitlab.com/radioteknos/nec2g/-/blob/2389b3f295b51a57d69a2a1694ccfe834de86e72/template/nec2g_template.nec": {
+        "models": 1,
+        "passed": 1
+      }
+    }
+  }
+}

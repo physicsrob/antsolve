@@ -4,6 +4,10 @@
 
 See the [backend guide](backend.md) to run the examples, the [architecture review](architecture-review.md) for the design decisions and the [public assessments](qualification.md) for independent results and later replays. This phase implements historical conventions. Proposed corrections stay in the [research log](../compatibility/validation/log.md).
 
+## Public workloads
+
+The [independent assessments](qualification.md) passed 41/105 and 66/82 public programs. Replaying `0.1.0.dev6` on the same inputs gave 104/105 and 80/82 with the reviewed readers. These later scores include fixes made after studying the failures. A singular transmission line, a ground-generator warning and a terminal with current near 10⁻¹⁵ A remain failures. Keep development and independent evidence separate and defer new physics.
+
 ## Development evidence
 
 A pass requires behavior, engineering agreement and report layout together, plus any required file effects. Each model earns one joint vote only when both historical profiles pass in the inventory. The [independent selection](../compatibility/acceptance/catalog.md) uses its own predeclared profile applicability rules.

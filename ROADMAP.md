@@ -30,7 +30,9 @@ The [requirements matrix](compatibility/contracts/README.md) tracks gaps beyond 
 
 The [architecture review](docs/architecture-review.md) settled the package boundaries and the lifetime of parsed geometry, numerical systems, solutions, host arrays and output products. The [public adapter](docs/backend.md#use-a-wire-calculation-in-pytorch) admits ordinary wire solves for differentiation and guards inputs requiring additional state. Keep a single numerical implementation.
 
-The [first assessment](docs/qualification.md) identified repeated assumptions about unused input fields, trigger order and wire connections. Its original result and the post-fix regression use the same 105 models. The latter measures repairs. A new independent decision requires different public designs, [registration](compatibility/acceptance/qualification.md) and a frozen candidate. Keep the full first decision, including a nonfinite reference, in every report.
+The [two independent assessments](docs/qualification.md) passed 41/105 and 66/82 previously unseen programs, respectively. Their [development replays](compatibility/acceptance/evidence/phase3/dev6/README.md) measure repairs on disclosed examples. Both historical first attempts remain below the 99% objective. All programs that informed implementation or review now belong to the development suite. A new independent decision needs different public designs and [registration](compatibility/acceptance/qualification.md) before any candidate run.
+
+Keep the existing design while seeking a new public workload. Prefer a broad selection of at least 100 independent designs spread across sources, with input types that reflect actual use. Prioritize distinct geometry and feed families over minor variations. Screen for overlap before any solve. Maintain separate checks on manual examples, file handoffs, surface models, incident waves, gradients and rare options. A curated suite of voltage-driven wires leaves other options underrepresented.
 
 ## What the earlier research resolved
 

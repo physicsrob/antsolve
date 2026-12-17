@@ -24,6 +24,9 @@ git -C .worktrees/main diff --stat baseline-study..main
 | `phase3/diagnostic_rows`, `phase3/echo_checks` | Historical network warnings, frequency visits and observation completeness |
 | `phase3/fresh` | Source verification and input lock for the second independent sample |
 | `phase3/second-candidate` | Source for the second assessment and scorer at `2c5d452`, with the revised wire tensor API |
+| `phase3/load_fields`, `phase3/ex_fields`, `phase3/single_ex`, `phase3/signed_power` | Historical voltage, impedance, loading and signed power controls |
+| `phase3/coastal`, `phase3/worker_snapshots` | Separate generator study, result ownership and batched geometry checks |
+| `phase3/replay-candidate` | Source of the [current wheel and reviewed reader](acceptance/evidence/phase3/dev6/README.md) at `1acd5c0` |
 | `phase3/fr_fields`, `phase3/near_axis`, `phase3/pivot` | Frequency consumption, near-wire observations and historical diagnostic output |
 | `phase2/phase2` | Mixed system, interpreter, reports, cross-profile integration and qualification tools |
 | `phase2/somnec` | Ground-table generation, native grid checks and source controls |

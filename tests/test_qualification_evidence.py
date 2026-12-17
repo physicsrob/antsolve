@@ -1,5 +1,6 @@
 """Check published results without access to private captures or a Fortran build."""
 
+import csv
 import hashlib
 import json
 import unittest
@@ -9,6 +10,7 @@ from compatibility.acceptance import catalog, fresh, qualify, reserve
 EVIDENCE = qualify.HERE / "evidence" / "phase3"
 FIRST = EVIDENCE / "qualification"
 SECOND = EVIDENCE / "fresh"
+REPLAYS = EVIDENCE / "dev6"
 
 
 def read(path):
@@ -96,6 +98,22 @@ class PublishedEvidence(unittest.TestCase):
                     self.assertTrue(outcome["note"])
         self.assertEqual(qualify.summarize(decision["models"]), decision["summary"])
         self.assertEqual(decision["summary"]["passed"], passes)
+        failures = root / "failures.tsv"
+        if file == "decision.json" and failures.exists():
+            with failures.open("r", encoding="utf8", newline="") as stream:
+                notes = [
+                    (r["id"], r["profile"], r["comparison"])
+                    for r in csv.DictReader(stream, delimiter="\t")
+                ]
+            self.assertCountEqual(
+                notes,
+                [
+                    (m["id"], p, outcome["note"])
+                    for m in decision["models"]
+                    for p, outcome in m["results"].items()
+                    if not outcome["passed"]
+                ],
+            )
 
     def test_first_selection_and_decision(self):
         self.assertEqual(digest(FIRST / "catalog-index.json"), catalog.INDEX_SHA256)
@@ -178,6 +196,108 @@ class PublishedEvidence(unittest.TestCase):
         self.assertEqual(provenance["kind"], "development regression")
         self.assertEqual(provenance["original_selection_sha256"], digest(first / "selection.json"))
         self.assertEqual(provenance["references_sha256"], digest(first / "references.json"))
+
+    def check_review(self, original, replay, frozen_passes, reviewed_passes, gains):
+        self.check_replay(original, replay)
+        self.check_decision(replay, "frozen-reader.json", frozen_passes)
+        self.check_decision(replay, "decision.json", reviewed_passes)
+        self.assertEqual(read(replay / "settings.json"), read(original / "settings.json"))
+        self.assertEqual(
+            read(replay / "run.json")["builds"]["candidate"],
+            "219231bbd23aa988e5475c6994cb9e10bd1e4ef866f7f96d41ad98abed2c4931",
+        )
+        # The reader comparisons share the same raw report on each side.
+        changed = set()
+        before = read(replay / "frozen-reader.json")["models"]
+        after = read(replay / "decision.json")["models"]
+        for a, b in zip(before, after, strict=True):
+            for profile, old in a["results"].items():
+                new = b["results"][profile]
+                for key in ("reference_sha256", "candidate_sha256"):
+                    self.assertEqual(old.get(key), new.get(key))
+                if old["passed"] != new["passed"]:
+                    self.assertTrue(new["passed"])
+                    self.assertIn("reference_sha256", new)
+                    changed.add((b["id"], profile))
+        self.assertEqual(changed, gains)
+        parity = read(replay / "parity.json")
+        self.assertEqual(parity["candidate"], read(replay / "run.json")["builds"]["candidate"])
+        self.assertEqual(parity["reference_index_sha256"], digest(original / "references.json"))
+        self.assertEqual(parity["input_pairs"], sum(len(m["results"]) for m in after))
+        self.assertEqual(parity["input_pairs"], sum(parity["changes"].values()))
+        self.assertEqual(parity["passed"], reviewed_passes)
+        return parity
+
+    def test_first_set_after_tensor_and_card_review(self):
+        replay = REPLAYS / "first"
+        self.assertEqual(
+            digest(replay / "decision.json"),
+            "2734965981d5cf21591565787f11161f496c7db5fba31b113aa2e33b684fa95b",
+        )
+        parity = self.check_review(
+            FIRST,
+            replay,
+            102,
+            104,
+            {
+                ("xnec2c-0ccef1f7c33ba234", "free"),
+                ("xnec2c-f7b99a509c5e04a5", "fixed"),
+                ("xnec2c-f7b99a509c5e04a5", "free"),
+            },
+        )
+        prior = read(REPLAYS / "dev5-parity.json")
+        self.assertEqual(prior["candidate"], read(SECOND / "run.json")["builds"]["candidate"])
+        self.assertEqual(prior["untimed_candidates_sha256"], parity["untimed_candidates_sha256"])
+        self.assertEqual(
+            parity["changes"],
+            dict(identical_listings=185, identical_rejections=1, new_listings=0),
+        )
+        for current, previous in (
+            ("frozen-reader.json", "frozen-reader.json"),
+            ("decision.json", "reviewed-reader.json"),
+        ):
+            old = read(EVIDENCE / "regression" / previous)
+            new = read(replay / current)
+            self.assertEqual(new["summary"], old["summary"])
+            for item in (old, new):
+                for model in item["models"]:
+                    for outcome in model["results"].values():
+                        # Candidate runtime records are included in this raw digest.
+                        outcome.pop("candidate_sha256", None)
+            self.assertEqual(new["models"], old["models"])
+
+    def test_second_set_development_replay(self):
+        replay = REPLAYS / "second"
+        self.assertEqual(
+            digest(replay / "decision.json"),
+            "8e3ea570c102bc9604ba4cadeebf1c8baff199318b8c63df0999709f9e70ce0b",
+        )
+        parity = self.check_review(
+            SECOND,
+            replay,
+            78,
+            80,
+            {
+                ("fresh-4b7c08b99f762dc9", "free"),
+                ("fresh-a53e2463aa6fc288", "fixed"),
+                ("fresh-a53e2463aa6fc288", "free"),
+            },
+        )
+        self.assertEqual(
+            parity["prior_candidate"], read(SECOND / "run.json")["builds"]["candidate"]
+        )
+        failures = read(SECOND / "decision.json")["models"]
+        rejected = [
+            f"{m['id']}/{p}"
+            for m in failures
+            for p, r in m["results"].items()
+            if r["note"].startswith("candidate capture: unclean exit")
+        ]
+        self.assertCountEqual(parity["newly_completed"], rejected)
+        self.assertEqual(parity["changes"]["new_listings"], 21)
+        self.assertEqual(parity["changes"]["identical_listings"], 121)
+        for p in qualify.PROFILES:
+            self.assertEqual(parity["separate_coastal_study"][p]["different_fields"], 0)
 
     def test_development_replays_preserve_first_workload_and_count_each_program_once(self):
         replay = EVIDENCE / "regression"

@@ -4,6 +4,17 @@ A program earns one vote only if it agrees with historical Fortran in **every ap
 
 See the [protocol](../compatibility/acceptance/qualification.md), [comparison rules](../compatibility/acceptance/criteria.md) and [development results](phase3.md) for the definitions. These measurements concern compatibility with NEC-2. Physical accuracy requires [other evidence](../compatibility/validation/README.md).
 
+## Current decision
+
+**Keep `0.1.0.dev6` in development.** Both independent runs missed the 99% objective. No new physics was introduced. The [reviewed architecture](architecture-review.md) is ready for continued compatibility work.
+
+| Public workload | First attempt on unseen inputs | Current wheel with original reader | Same wheel and files with reviewed reader |
+| --- | ---: | ---: | ---: |
+| 105 programs from three sources | [41/105](../compatibility/acceptance/evidence/phase3/qualification/decision.json) | [102/105](../compatibility/acceptance/evidence/phase3/dev6/first/frozen-reader.json) | [104/105](../compatibility/acceptance/evidence/phase3/dev6/first/decision.json) |
+| 82 other programs from 27 projects | [66/82](../compatibility/acceptance/evidence/phase3/fresh/decision.json) | [78/82](../compatibility/acceptance/evidence/phase3/dev6/second/frozen-reader.json) | [80/82](../compatibility/acceptance/evidence/phase3/dev6/second/decision.json) |
+
+All four current-wheel results are [development replays](../compatibility/acceptance/evidence/phase3/dev6/README.md). Both sets informed the implementation. Keep the sets separate. A future independent assessment needs different public designs, representative source and family coverage, and a registration before running a candidate.
+
 ## First independent assessment
 
 **41 of 105 programs passed (39.05%).** This was the first evaluation of `0.1.0.dev3` on this selection. The [registration](../compatibility/acceptance/evidence/phase3/qualification/freeze.md) preceded all 186 comparisons. The [decision](../compatibility/acceptance/evidence/phase3/qualification/decision.json) preserves each result by program, reader, family and feature. A compact [failure list](../compatibility/acceptance/evidence/phase3/qualification/failures.tsv) includes the original error streams. Every selected program remains in the denominator, including one where NEC2DX reported a floating-point exception.
@@ -53,6 +64,8 @@ The first reader could not verify a historical `RP 4` screen in free space, even
 
 The reviewed replay passed every applicable profile in 51 of 52 families. Across its passing reports, 939,602 of 80,304,583 printed values differed at display precision. These include changes at deep nulls. All resolved numerical checks passed. The [development replay details](../compatibility/acceptance/evidence/phase3/regression/README.md) identify the wheel, scorers and archives. After the first assessment the models informed the implementation and review, so **104/105 cannot serve as independent evidence of 99% compatibility**.
 
+The [current dev6 replay](../compatibility/acceptance/evidence/phase3/dev6/first/parity.json) reproduced all 185 completed listings from `dev4` after excluding timing records. The Moxon rejection stayed unchanged. Both the original and reviewed readers retained their prior decisions.
+
 ## Second independent assessment
 
 **66 of 82 programs passed (80.49%).** The [new public set](../compatibility/acceptance/fresh.md) came from 27 projects, with no earlier design selected. It contained 55 families, of which 43 passed every applicable comparison. The [registration](../compatibility/acceptance/evidence/phase3/fresh/freeze.md) fixed the inputs, `0.1.0.dev5` build and scoring code before the first attempt. The [decision](../compatibility/acceptance/evidence/phase3/fresh/decision.json) counts 51 of 60 January 1981 programs and 66 of 82 NEC2DX programs. A single failure in this sample puts the result below 99%.
@@ -72,3 +85,22 @@ The [failure list](../compatibility/acceptance/evidence/phase3/fresh/failures.ts
 | 1 | A [single-frequency impedance request](single-frequency-ex.md) had no final summary in the original Fortran output. The reader could not verify it. |
 | 1 | Both [native ground generators](coastal-reference.md) reported underflow on standard error. Capture stopped before either solver could start. |
 | 1 | A network terminal carried about 10⁻¹⁵ A. Its derived impedance exceeded the numerical discrepancy limit. |
+
+### What changed on the second set
+
+The [same 142 native extracts](../compatibility/acceptance/evidence/phase3/dev6/second/regression.json) were paired with one execution of `0.1.0.dev6` each. The two replay rows below use exactly the same files on both sides.
+
+| Build and reader | Fixed | Free | Joint | All members of family passed |
+| --- | ---: | ---: | ---: | ---: |
+| [Independent dev5](../compatibility/acceptance/evidence/phase3/fresh/decision.json) | 51/60 | 66/82 | 66/82 (80.49%) | 43/55 |
+| [Development dev6 with the original reader](../compatibility/acceptance/evidence/phase3/dev6/second/frozen-reader.json) | 58/60 | 78/82 | 78/82 (95.12%) | 51/55 |
+| [Same files with the reviewed reader](../compatibility/acceptance/evidence/phase3/dev6/second/decision.json) | 59/60 | 80/82 | 80/82 (97.56%) | 53/55 |
+
+The [build comparison](../compatibility/acceptance/evidence/phase3/dev6/second/parity.json) found 21 new listings in place of rejections. Each of the 121 programs and profile combinations that had already produced a listing retained the same output after removing timing lines. The changes cover the [kernel switch](wire-geometry.md#connections-and-ek), [load fields](load-fields.md), [voltage fields](excitation-fields.md), [job boundaries](../tests/test_report_options.py), [signed power](signed-power.md) and [pattern switches](normalized-reports.md). Both passive anapole models give negative total input and radiated power, −15.026 µW and −16.415 µW respectively. Their complex fields agree within the predeclared limits. All 2,701 total gains in each report are at the −999.99 dB floor. This is a [modeling warning](../compatibility/validation/log.md#sign-of-the-input-power-on-closely-coupled-wires).
+
+The original reader could not verify `EX 0` with `I4=1` in a [single-frequency job](single-frequency-ex.md) or `RP 1003` in either profile. The reviewed reader checks the absence of a sweep summary against the requested solves, and requires the individual samples and average on that two-dimensional grid. These changes account for the last two program votes. No tolerance changed. Among the 139 passing profile reports, 83,104 of 32,895,994 printed numerical fields differ at display precision, including 5,826 gain-floor changes.
+
+### Two remaining failures
+
+* **Coastal ground, `fresh-9d773292e6918f6e`.** Both native generators signaled underflow and denormals. The capture rule stopped the reference runs, so the program remains a failure. A [separate native study](coastal-reference.md) used the unchanged grids and found 2,330 matching printed fields in each profile. The current wheel produced those same values. Replacing the failed captures with later outputs would change the experiment.
+* **Network terminal, `fresh-8b95a9302c2f85e5`.** The second source sets an imaginary voltage of 10⁻¹⁵ V. At terminal segment 20 the wire currents differ by about 2.9 × 10⁻¹⁹ A near 10⁻¹⁵ A. Division by that current produces an impedance of about 1.84 × 10¹³ Ω. The complex discrepancy is 5.35 × 10⁹ Ω against the existing limit of 2.03 × 10⁹ Ω. Both main feed impedances agree at printed precision. This was the only failing observable in 705 numeric fields. Keep the failure and the tolerance. Chasing a particular floating-point evaluation order has low value here.

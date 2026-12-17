@@ -1,0 +1,21 @@
+{
+  "environment": {
+    "LANG": "C",
+    "LC_ALL": "C",
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "PATH": "/bin:/usr/bin"
+  },
+  "limits": {
+    "as": 17179869184,
+    "core": 0,
+    "cpu": 3600,
+    "fsize": 536870912
+  },
+  "numpy": "2.5.5",
+  "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "torch": "2.13.0+cpu",
+  "wall_seconds": 4500
+}

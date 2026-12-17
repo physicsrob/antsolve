@@ -2,7 +2,7 @@
 
 Compare the backend with historical Fortran on exactly the same input bytes. A model passes only if **behavior, numerical results and printed layout** all pass on the same listing. The [provisional criteria](criteria.md) were set before the first package replay. These examples are for development. They cannot establish the [99% release target](../../ROADMAP.md#how-to-measure-99).
 
-See [Phase 3](../../docs/phase3.md) for the current [inventory](evidence/phase3/inventory/summary.tsv), [smoke](evidence/phase3/smoke/summary.tsv), [variant](evidence/phase3/variants/summary.tsv) and [native](evidence/phase3/native/) results. The earlier [Phase 1](../../docs/phase1.md) and [Phase 2](../../docs/phase2.md) baselines remain available. The [qualification protocol](qualification.md) governs independent public models. The [first unmodified decision](evidence/phase3/qualification/decision.json) is separate from subsequent regression runs.
+See [Phase 3](../../docs/phase3.md) for the current [inventory](evidence/phase3/inventory/summary.tsv), [smoke](evidence/phase3/smoke/summary.tsv), [variant](evidence/phase3/variants/summary.tsv) and [native](evidence/phase3/native/) results. The earlier [Phase 1](../../docs/phase1.md) and [Phase 2](../../docs/phase2.md) baselines remain available. The [qualification protocol](qualification.md) governs independent public models. The [first decision](evidence/phase3/qualification/decision.json) and [second decision](evidence/phase3/fresh/decision.json) remain separate from [regression runs](evidence/phase3/dev6/README.md). See the [interpretation by program and profile](../../docs/qualification.md).
 
 ## Run
 

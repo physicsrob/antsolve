@@ -13,7 +13,7 @@ make measure-variants BACKEND_VARIANTS=.build/variants
 make measure-native BACKEND_NATIVE=.build BACKEND_STUDY=.build/recovered-run
 ```
 
-To reproduce from the canonical worktree, pass `PY=../../.venv/bin/python` and prefix the input paths with `../../`, including `BACKEND_NATIVE=../../.build`. Reports default to `.build/backend-reports` in the calling checkout. The full [trace checks](../docs/numerics.md#unrounded-comparison) need the archived unrounded arrays. The [variant generation commands](acceptance/README.md#replaying-the-additional-wire-variants) use separate, guarded Fortran jobs. See the [public model assessment](../docs/qualification.md) for the source selections, frozen registration and a candidate-only replay using the original reference captures. The remaining instructions describe the reference study and its earlier prototype.
+To reproduce from the canonical worktree, pass `PY=../../.venv/bin/python` and prefix the input paths with `../../`, including `BACKEND_NATIVE=../../.build`. Reports default to `.build/backend-reports` in the calling checkout. The full [trace checks](../docs/numerics.md#unrounded-comparison) need the archived unrounded arrays. The [variant generation commands](acceptance/README.md#replaying-the-additional-wire-variants) use separate, guarded Fortran jobs. See the [public model assessment](../docs/qualification.md) for both source selections, frozen registrations and [candidate-only replays](acceptance/evidence/phase3/dev6/README.md) using the original reference captures. The remaining instructions describe the reference study and its earlier prototype.
 
 ## Inspect or run a small job
 

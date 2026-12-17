@@ -1,0 +1,52 @@
+{
+  "candidate": "219231bbd23aa988e5475c6994cb9e10bd1e4ef866f7f96d41ad98abed2c4931",
+  "changes": {
+    "identical_listings": 121,
+    "identical_rejections": 0,
+    "new_listings": 21
+  },
+  "input_pairs": 142,
+  "models": 82,
+  "newly_completed": [
+    "fresh-0dad70ed2aac8883/fixed",
+    "fresh-0dad70ed2aac8883/free",
+    "fresh-13df1472b7a9b889/fixed",
+    "fresh-13df1472b7a9b889/free",
+    "fresh-279a2399cfc44f21/fixed",
+    "fresh-279a2399cfc44f21/free",
+    "fresh-62c1d19adefdc8ab/free",
+    "fresh-7264f28dec9562e1/fixed",
+    "fresh-7264f28dec9562e1/free",
+    "fresh-78e82dde3027c4c2/free",
+    "fresh-a53e2463aa6fc288/fixed",
+    "fresh-a53e2463aa6fc288/free",
+    "fresh-ab57c4df8f7119d9/free",
+    "fresh-b99132272912d655/fixed",
+    "fresh-b99132272912d655/free",
+    "fresh-dfd5e6def6bb2c11/fixed",
+    "fresh-dfd5e6def6bb2c11/free",
+    "fresh-ea893d32b6f62946/free",
+    "fresh-f05e14a02f10707b/free",
+    "fresh-fe8d1b1312cf5e8b/fixed",
+    "fresh-fe8d1b1312cf5e8b/free"
+  ],
+  "passed": 80,
+  "prior_candidate": "11256e8df82204babd889cd4606918f6741f955fae9ba9f293f9cec6bc020338",
+  "reference_index_sha256": "c4c40ef6e60e2981efdfdcc88c0aba12c4bed4a17ca477ebe9f311f31dfe7b57",
+  "separate_coastal_study": {
+    "fixed": {
+      "candidate_untimed": "66394c22e0eb13c8ed6fdcbb8ed3b2ce385924b47d4753b037aa00589034743f",
+      "different_fields": 0,
+      "printed_fields": 2330,
+      "reference_untimed": "b22936cab068fa957e08cb31d5794e7425322318519de155e79d413f48e0bb44"
+    },
+    "free": {
+      "candidate_untimed": "3fc26fea43e37418864720f1dd047d2624f4b3d1fb5215a4589eaa70128fef1f",
+      "different_fields": 0,
+      "printed_fields": 2330,
+      "reference_untimed": "c4473d9ea3e731df85eeb3911f1c4d58ad1cd2d7b3c5febf52ba2d584c8c5eff"
+    }
+  },
+  "untimed_candidates_sha256": "45fac1f0cfa8fc32ab82ff54535aa8161682b9234ecf2f4b4dd9fd203bac3b50",
+  "workload": "fresh"
+}
