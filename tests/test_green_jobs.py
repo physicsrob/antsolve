@@ -1,6 +1,7 @@
 """Saved systems are program actions and may be reused by later jobs."""
 
 import unittest
+from itertools import product
 from unittest.mock import patch
 
 import numpy as np
@@ -16,6 +17,22 @@ DIPOLE = "CE Fixed source-free system\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\nFR 0 1 
 FEED = "EX 0 1 4 0 1\nXQ\n"
 SAVE = DIPOLE + "WG\nEN\n"
 READ = "CE Restart\nGF\nGE\n" + FEED + "EN\n"
+
+# Synthetic cards that read identically under both pinned profiles.
+MONOPOLE = (
+    b"CE Synthetic Green test\n"
+    b"GW  1    9        0.        0.        0.        0.        0.       .25      .001\n"
+    b"GE  1\nFR  0    1    0    0     299.8\n"
+)
+PARASITIC = b"GW  2    7        .2        0.       .05        .2        0.       .35      .001\n"
+STRAIGHT = (
+    b"CE Synthetic Green test\n"
+    b"GW  1    9        0.        0.      -.25        0.        0.       .25      .001\n"
+    b"GE\nFR  0    1    0    0     299.8\n"
+)
+FINITE = b"GN  0    0    0    0       13.      .005\n"
+RESTART = b"CE Synthetic Green test\nGF\n"
+DRIVE = b"EX  0    1    1    0        1.\nXQ\nEN\n"
 
 
 def splice(first, second):
@@ -53,6 +70,94 @@ class Jobs(unittest.TestCase):
             self.assertEqual(actual.added_unknowns,0)
             self.assertEqual(dict(restart.artifacts),{})
             self.assertIn("NUMBER OF NEW UNKNOWNS IS   0",restart.listing)
+
+    def test_continuation_reconnects_ground_and_preserves_native_timing_sections(self):
+        # Both native hosts printed these impedances. GE acts on the
+        # saved segments again, while the original operator stays frozen.
+        cases = (
+            (b"GN  1\n", b"", 41.949 + 24.455j, 75.5171 + 44.3274j),
+            (b"GN  1\n", PARASITIC, 40.5243 + 22.5259j, 73.1034 + 41.2057j),
+            (FINITE, b"", 33.6176 - 330.018j, 62.2863 - 598.102j),
+            (FINITE, PARASITIC, 32.7399 - 331.035j, 60.7435 - 599.795j),
+        )
+        for dialect, (ground, extra, image, open_end) in product(("free", "fixed-bz"), cases):
+            writer = MONOPOLE + ground + b"WG\nEN\n"
+            saved = simulate(writer, dialect=dialect).saves[0].file
+            for ge in (b"GE  1", b"GE", b"GE -1"):
+                with self.subTest(dialect=dialect, ground=ground, extra=extra, ge=ge):
+                    reader = RESTART + extra + ge + b"\n" + DRIVE
+                    run = simulate(reader, green=saved, dialect=dialect)
+                    (result,) = run.results
+                    grounded = ge == b"GE  1"
+                    z = image if grounded else open_end
+                    self.assertAlmostEqual(result.impedances[0], z, delta=0.001)
+                    self.assertEqual(result.added_unknowns, 7 if extra else 0)
+                    report = read_report(run.listing)
+                    rows = next(t.rows for t in report.tables if t.kind == "segment")
+                    self.assertEqual(rows[0][8], int(grounded))
+                    self.assertIn("ANTENNA ENVIRONMENT", run.listing)
+                    self.assertEqual(
+                        "MATRIX TIMING" in run.listing, dialect == "fixed-bz" or bool(extra)
+                    )
+                    inline = simulate(splice(writer, reader), dialect=dialect)
+                    self.assertAlmostEqual(inline.results[0].impedances[0], z, delta=0.001)
+
+    def test_unextended_gf_timer_follows_the_requested_layout(self):
+        writer = MONOPOLE + FINITE + b"WG\nEN\n"
+        reader = RESTART + b"GE  1\n" + DRIVE
+        for dialect in ("free", "fixed-bz"):
+            run = simulate(splice(writer, reader), dialect=dialect)
+            self.assertEqual(run.render(layout="nec2d").count("MATRIX TIMING"), 1)
+            self.assertEqual(run.render(layout="nec1981").count("MATRIX TIMING"), 2)
+
+    def test_open_finite_ground_contact_requires_a_saved_grounded_end(self):
+        writer = MONOPOLE + FINITE + b"WG\nEN\n"
+        saved = simulate(writer).saves[0].file
+        added = PARASITIC.replace(b".05", b" 0.")
+        with self.assertRaisesRegex(Unsupported, "unverified ground contact"):
+            parse_program(RESTART + added + b"GE\n" + DRIVE, green=saved)
+        with self.assertRaisesRegex(Unsupported, "unverified ground contact"):
+            parse_program(writer.replace(b"GE  1", b"GE"))
+
+    def test_gf_near_e_uses_the_last_native_matrix_fill_in_this_program_only(self):
+        writer = STRAIGHT + b"WG\nEN\n"
+        drive = b"EX  0    1    5    0        1.\n"
+        near = drive + (
+            b"NE  0    2    1    1      .004      .002       .04        .1        0.        0.\nEN\n"
+        )
+        # Printed |Ez| in V/m from an unextended NEC2DX continuation.
+        prior = (
+            (b"", 2.8855),
+            (b"EK\n", 2.8820),
+            (b"KH  0    0    0    0        .2\n", 2.8644),
+        )
+        for dialect in ("free", "fixed-bz"):
+            saved = simulate(writer, dialect=dialect).saves[0].file
+            reader = RESTART + b"GE\n" + near
+            for controls, dx in prior:
+                first = STRAIGHT + controls + drive + b"XQ\nEN\n"
+                for extra in (b"", PARASITIC):
+                    with self.subTest(dialect=dialect, prior=controls, extra=extra):
+                        deck = splice(first, RESTART + extra + b"GE\n" + near)
+                        run = simulate(deck, dialect=dialect, green=saved)
+                        expected = dx if dialect == "free" else 2.8855
+                        ez = run.results[-1].observations[0].values[0, 2]
+                        self.assertAlmostEqual(abs(ez), 2.8914 if extra else expected, delta=0.00005)
+            # The same file in a fresh call sees no previous matrix fill.
+            run = simulate(reader, dialect=dialect, green=saved)
+            ez = run.results[0].observations[0].values[0, 2]
+            expected = 1232.2 if dialect == "free" else 2.8855
+            self.assertAlmostEqual(abs(ez), expected, delta=expected * 5e-5)
+
+    def test_discontinuity_after_gf_is_rejected_for_both_file_lifetimes(self):
+        writer = STRAIGHT + b"WG\nEN\n"
+        reader = RESTART + b"GE\nEX  5    1    5    0        1.\nXQ\nEN\n"
+        for dialect in ("free", "fixed-bz"):
+            saved = simulate(writer, dialect=dialect).saves[0].file
+            for deck, green in ((reader, saved), (splice(writer, reader), None)):
+                with self.subTest(dialect=dialect, imported=green is not None):
+                    with self.assertRaisesRegex(Unsupported, "EX 5 after GF"):
+                        parse_program(deck, green=green, dialect=dialect)
 
     def test_multiple_actions_cannot_reuse_earlier_file(self):
         before = ngf.write_deck("single")

@@ -74,3 +74,11 @@ After compatibility, isolate the grid-selection rule around 0.2λ in INTRP and t
 ### Measurement uncertainty
 
 Run the [NBS comparisons](README.md#independent-measurements) alongside any later numerical improvement. Preserve the signed residuals for all six arrays, beamwidths, and front-to-back ratios. A change smaller than the stated range accuracy needs additional evidence. Record antenna height, feed geometry, matching, conductor, boom, ground and illumination assumptions. A model tuned on these six Yagis needs a new independent measurement set.
+
+### Saved systems and the discontinuity source
+
+**Observed restart dependence, December 2026.** The [synthetic dipole](../../tests/test_green_jobs.py) is a straight 0.5 m wire of radius 1 mm in free space at 299.8 MHz. Save its nine-segment system with `WG`, then use `GF`, plain `GE`, `EX 5 1 5 0 1` and `XQ`. Both pinned Fortran builds give 96.1942 + j50.6059 Ω when the reader follows the writer across `NX`. A fresh process reading the native file gives the same answer in the 1981 build and 0.00870511 + j0.00519489 Ω in NEC2DX.
+
+Control the process history with an unrelated ordinary `EX 0` solve on that same geometry before `NX`, holding the imported file and reader deck fixed. At preceding `KH` values of 1, 0.2, 0.05 and 0.001, NEC2DX prints reader resistances of 96.1942, 96.1813, 81.3534 and 0.00870511 Ω. The 1981 reader prints 96.1942 Ω throughout. NEC2DX MAIN skips CMNGF for zero added unknowns. That routine normally assigns RKH and IEXK in /DATAJ/. The [restart tests](../../docs/ngf.md#restart-behavior) separately check this dependence in ordinary near fields.
+
+Before supporting this source after `GF`, trace QDSRC, TBF and EFLD and compare their drive vectors with a direct rebuild. Include both file lifetimes, an extension, conductor loading and an ordinary voltage-source control. Keep the historical results separate from physical validation of a feed model.
