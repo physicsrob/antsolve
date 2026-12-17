@@ -40,3 +40,30 @@ Use the independent [report reader](../reports.py). Require the same ordered sec
 ## Representation checks added after the first run
 
 Mutation tests caught two invalid representations that survived the numerical checks. A negative field magnitude with a 180° phase shift gives the same complex number. An invented −800 dB gain can fall below the comparison floor. Reject negative magnitudes, axial ratios outside [0, 1] and gains below −200 dB unless they use the −999.99 code. These additional checks follow the printed DB10 and RDPAT domains. The engineering tolerances above are unchanged.
+
+## Phase 2 extension for surface rows
+
+These rules were set before testing the new mixed operator. The Phase 1 limits
+above still apply, including every feed, every resolved pattern sample and both
+complex far fields.
+
+Require patch data and current tables in order, with matching row counts and
+one-based identifiers. Allow one printed increment in each coordinate of a
+patch center (0.00001 m in geometry or 0.001 wavelength in currents), in area
+(0.00001 m²) and in every normal and tangent component (0.0001). Check labels,
+units, line breaks, field widths and precision, including the separate line
+for the current row identifier. Reject a negative tangential magnitude.
+
+Compare surface current density in A/m in both representations. Use the
+segment-current engineering limit of 0.00001, a floor of 1e−12 A/m and the
+same one-millionth table floor per representation as above. For each of
+the two tangential phasors add 0.0001 plus 0.01° in radians to the relative
+limit. For each of the three Cartesian phasors add 0.01 for the printed
+three-significant-digit components. The higher-precision tangential checks
+apply independently, even when the Cartesian values print identically.
+
+The ground-table format is an additional diagnostic. Compare the complex
+dielectric and all four components throughout each of the three grids against
+the original generator. Confirm each profile's dimensions, component order,
+grid coordinates and record structure before using a historical table for
+interpolation tests. Model acceptance uses the candidate's own generated table.
