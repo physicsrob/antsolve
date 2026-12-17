@@ -40,7 +40,7 @@ class Storage:
             return cls(1 if count == cell else 2, 1, cell, cell, 0, 0, 0, total)
         width = min(cell, limit // count)
         if cell == count:
-            width = min(width // 2, available // count)
+            width = min(limit // (2 * count), available // count)
         if not width:
             raise ValueError("NGF matrix too large for the native block layout")
         blocks = (cell - 1) // width + 1

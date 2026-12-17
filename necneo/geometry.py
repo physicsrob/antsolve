@@ -32,15 +32,8 @@ def endpoints(model):
     return result, tuple(junctions)
 
 
-def segment_rows(model, ends=None):
-    """Yield geometry in metres, angles in degrees and the signed ICON values.
-
-    Each row is x, y, z, length, alpha, beta, radius, previous, number,
-    following and tag. The previous and following numbers are signed.
-    """
-    if ends is None:
-        ends, _ = endpoints(model)
-    k = 0
+def segment_data(model):
+    """DATAGN wire, centre in metres, unit direction and length in metres."""
     for wire in model.wires:
         step = tuple((b - a) / wire.n for a, b in zip(wire.a, wire.b, strict=True))
         start = wire.a
@@ -58,21 +51,24 @@ def segment_rows(model, ends=None):
                 raise ValueError("degenerate segment")
             # DATAGN applies a final Newton step before computing direction.
             length = (squared / length + length) * 0.5
-            alpha = asin(max(-1.0, min(dz / length, 1.0))) * NEC2.degrees_per_radian
-            beta = atan2(dy, dx) * NEC2.degrees_per_radian if dx or dy else 0.0
-            yield (
-                *center,
-                length,
-                alpha,
-                beta,
-                wire.radius,
-                ends[k, -1],
-                k + 1,
-                ends[k, 1],
-                wire.tag,
-            )
+            direction = (dx / length, dy / length, max(-1.0, min(dz / length, 1.0)))
+            yield wire, center, direction, length
             start = stop
-            k += 1
+
+
+def segment_rows(model, ends=None):
+    """Yield geometry in metres, angles in degrees and the signed ICON values.
+
+    Each row is x, y, z, length, alpha, beta, radius, previous, number,
+    following and tag. The previous and following numbers are signed.
+    """
+    if ends is None:
+        ends, _ = endpoints(model)
+    for k, (wire, center, direction, length) in enumerate(segment_data(model)):
+        dx, dy, dz = direction
+        alpha = asin(dz) * NEC2.degrees_per_radian
+        beta = atan2(dy, dx) * NEC2.degrees_per_radian if dx or dy else 0.0
+        yield (*center, length, alpha, beta, wire.radius, ends[k, -1], k + 1, ends[k, 1], wire.tag)
 
 
 def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count=0):
