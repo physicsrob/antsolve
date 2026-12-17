@@ -49,6 +49,8 @@ class Solution(SnapshotRecord):
     pivot magnitudes in the floating-terminal equations.
     With an incident wave there are no ports or feed-based power budget.
     The accepted and radiated power attributes are then None.
+    Feed-based power is signed. Negative total power on a passive model
+    calls for checking the geometry and numerical resolution before use.
     """
 
     geometry: Geometry

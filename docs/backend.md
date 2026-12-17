@@ -87,13 +87,15 @@ Use `execute` for networks, saved systems, mixed surfaces, incident waves or dis
 | `result.solution.currents` and `.charge` | One complex center current in A and charge in C/m per segment, including rows omitted from the report |
 | `result.solution.patch_currents` | One Cartesian complex surface current density in A/m per patch, shape `(m, 3)`. A wire-only case has shape `(0, 3)`. |
 | `result.solution.ports` and `.terminals` | Source and network-connection phasors. Source current includes the external circuit. A terminal reports the conductor current. |
-| `result.solution.accepted`, `.loss`, `.network_loss` and `.radiated` | Power in W. Incident waves have no voltage ports and return `None` for accepted and radiated power. |
+| `result.solution.accepted`, `.loss`, `.network_loss` and `.radiated` | Signed power in W. Incident waves have no voltage ports and return `None` for accepted and radiated power. |
 | `result.solution.network_pivots` | Ordered pairs of elimination step and squared pivot magnitude for small [network pivots](network-pivots.md) |
 | `result.solution.geometry` | Wire centers, lengths and radii divided by wavelength. `wavelength` is in metres. `result.execution.model` retains the physical wire and patch geometry. |
 | `result.execution.incident` | Active plane wave, with polarization and angles in degrees. Voltage drives have `None`. |
 | `result.observations` | Ordered field requests with `grid`, `points`, complex `values` and an optional `pattern` |
 | `result.coupling`, `result.impedance_sweep`, `result.receiving` | [Coupling](coupling.md), impedance or receiving summary on the completing solve. Earlier results still carry their own currents. |
 | `result.solution.asymmetry`, `.kcl_error` | Optional [admittance diagnostic](networks.md) and dimensionless current residual at floating network nodes |
+
+Check the [signed power budget](signed-power.md) before comparing gain or optimizing a design. NEC-2 can produce negative total input or radiated power even for a passive model. Treat this as a warning about the model or its numerical resolution. A dB floor or a printed efficiency of 100% can hide it.
 
 Deck, segment and patch identifiers start at one. Python arrays start at zero. Results are read-only host data. Geometry derivatives use the lower-level [wire plan](gradients.md) with tensor inputs. Changing topology, segment count or a selected integration branch can invalidate a local derivative. The deck parser, report formatter and upper-level result arrays do not carry a PyTorch computation graph.
 
@@ -147,7 +149,7 @@ The command stages files beside the report, or in the working directory for stan
 
 ### Process workers
 
-For local worker pools, return a complete `Run` or extract just the values of interest before returning. [Process tests](../tests/test_process_boundaries.py) check that invalid decks return a typed exception and leave the worker available. A transferred `Run` retains its read-only host arrays, previously rendered listing and file bytes. Unrequested products stay lazy. The same Python environment is assumed on each side. Use NEC inputs, reports and explicit file bytes for long-term storage.
+Local worker pools can return a complete `Run`, individual `Result` objects or just the values of interest. [Process tests](../tests/test_process_boundaries.py) check that invalid decks return a typed exception and leave the worker available. Result records preserve their read-only arrays and shared solutions. Bare arrays sent separately follow NumPy’s serialization rules. A transferred `Run` retains its previously rendered listing and file bytes. Unrequested products stay lazy. Use the same Python environment on each side and keep NEC inputs, reports and explicit file bytes for long-term storage.
 
 ## Current scope
 

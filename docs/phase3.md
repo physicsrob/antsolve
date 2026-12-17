@@ -39,6 +39,7 @@ Of 3,660,142 decoded values in passing fixed inventory reports, 13,565 changed a
 | [Wire transforms, interior junctions and terrain](../compatibility/acceptance/evidence/phase3/native/wire-controls.txt) | Both programs passed the same 51 controls. Three near-null print differences per profile among 21,759 fields. See the [examples](terrain.md). |
 | [Network pivots](network-pivots.md) | All 12 synthetic comparisons, including asymmetry controls, passed. The [reader policy](../compatibility/acceptance/diagnostic-policy.md) identifies the additional numerical diagnostic. |
 | [Near fields at the axis](near-axis.md) | Both readers passed the same twelve controls with 3,475 matching printed values each. |
+| [Additional card controls](cards.md) | Fourteen comparisons on `EK`, 36 on [loading](load-fields.md), 40 on [voltage sources](excitation-fields.md), 30 on [pattern switches and termination](../tests/test_report_options.py), 26 on [impedance summaries](single-frequency-ex.md) and 16 on [signed power](signed-power.md). |
 | [Other controls](../tests/test_listing_controls.py) | Geometry without a solve, empty and spherical near-field grids, normalized and average-only patterns, and ordinary source options. |
 | [Retained measurements](../compatibility/acceptance/evidence/phase3/native/) | Native grid generation, lifetime, operators, incident fields, networks, coupling, ground wave and discontinuity checks were repeated. See [Phase 2](phase2.md) for their scope. |
 
