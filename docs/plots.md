@@ -27,3 +27,32 @@ Setting both field and gain selectors in PL 3 writes two consecutive rows per di
 The [acceptance comparison](../compatibility/acceptance/criteria.md) requires the listing and side files from one run. The file reader is independent of the backend parser, kernels and writer. It checks the native GNU list-directed representation, including ASCII text, line endings, row count and order, field widths, precision, signs, finite values and complex punctuation. Each scalar double occupies 26 columns, each complex value 54 and each integer 12. File records retain the computed precision of the solve. The coordinates, field components and gains must agree with their own listing within its print precision.
 
 When comparing the unrounded side files, require identical signed connection IDs. Use 10⁻¹⁰ relative plus 10⁻¹² absolute for coordinates and geometric quantities. Compare complex wire and patch currents at 10⁻⁵ relative and complex near and far fields at 10⁻⁴ relative, with the usual absolute floors and one-millionth table floor. Apply 0.01 dB to gain samples within 60 dB of the reference total peak in either run. Keep the ordinary complex field checks at every sample. No extra printed-precision allowance applies to the numerical file comparison.
+
+## Native checks
+
+The [four public references](../compatibility/contracts/plots.tsv) contribute 1,808 rows. The [plot reader](../compatibility/plot_reports.py) verifies the hash of each file, the exact input bytes, a clean native exit and the matching untimed listing. Candidate and reference files need separate numerical comparisons because the two solvers differ at some low-order digits.
+
+| NEC2DX deck | Rows | Resolved gains | Largest resolved difference in dB |
+| --- | ---: | ---: | ---: |
+| [Auerbach](../compatibility/models/free/funet-auerbach.nec) | 722 | 720 | 2.36 × 10⁻¹² |
+| [RA10](../compatibility/models/free/funet-ra10.nec) | 362 | 361 | 7.32 × 10⁻¹³ |
+| [RA20](../compatibility/models/free/funet-ra20.nec) | 362 | 358 | 1.28 × 10⁻¹¹ |
+| [RA20×4](../compatibility/models/free/funet-ra20x4.nec) | 362 | 337 | 1.39 × 10⁻¹¹ |
+
+The largest absolute difference across all rows, including the 32 below the resolution cutoff, was less than 1.33 × 10⁻¹⁰ dB. [An additional 68 controls](../tests/test_plot_reference.py) cover PL changes, current selection, complex patch currents, all three field axes, near electric and magnetic grids, ranged far fields, directive gain, sweeps, empty output files and geometry output across NX. The controls reproduced all 554 PLTDAT rows, 21 fort.8 rows and eight zero-length plot files under these checks.
+
+Run the offline checks in a checkout with Python, NumPy and PyTorch installed.
+
+```sh
+python -m unittest tests.test_plots tests.test_plot_reports tests.test_plot_reference
+```
+
+The full check needs the verified NEC2DX executable at `.build/reference/nec2dx` and the historical [replay directory](../compatibility/reproduce.md). It reads the archived FUNET results and runs the 68 small, pinned controls in isolated directories. Use a fresh output name.
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m tests.test_plot_reference --build .build/reference \
+  --study .build/recovered-run > .build/plot-checks.tsv
+```
+
+The output includes hashes of the input, reference listing, reference files and computed files. Compare the companion NEC-2 reports separately using the [development scorecard](../compatibility/acceptance/README.md).
