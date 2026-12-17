@@ -10,7 +10,13 @@ The reader expects a current row per wire segment and a [surface current row](su
 
 The RP sweep runs through frequencies, then incident φ, then incident θ. For each solution, the independent RP observation grid varies θ fastest. For NE and NH the Cartesian grid varies X fastest. The reader checks both row counts and observation coordinates. Missing, duplicate or reordered tables, a missing frequency or a truncated listing fail the read.
 
-The tested profile uses one explicit FR card per job. Multi-frequency runs use a single ordinary RP trigger. Near-field requests and later trigger reuse require a single frequency and one incident angle. Free space, perfect ground and ordinary finite ground are covered. An active XQ solve, Sommerfeld ground, combined feed and incident drives in one job, and selected current output remain outside this reader profile.
+The ordinary incident profile uses one explicit FR card per job. Multi-frequency runs use a single ordinary RP trigger. Near-field requests and later trigger reuse require a single frequency and one incident angle. Free space, perfect ground and ordinary finite ground are covered. A plain XQ can print incident currents without requesting an observation. A subsequent voltage drive can reuse the matrix for an ordinary RP, including a normalized gain table. XQ cuts, Sommerfeld ground and arbitrary switches between excitation types remain outside this reader profile.
+
+## Receiving summaries
+
+With PT 2 the [receiving reader](../compatibility/receiving_reports.py) binds each pair of current and normalized tables to one XQ, a tag-relative wire segment and a single-frequency EX grid of at most 200 incidences. It checks the peak current, normalized magnitudes and dB values, labels, row order and polarization. An operator change can reuse a previous EX or a new EX can replace it. A second explicit EX before execution is ambiguous. Ordinary incident XQ tables before or after a PT 2 sweep must have the expected current rows, including a PT 0 selection if present.
+
+The [control tests](../tests/test_guide_controls.py) cover mixed jobs, replacements after FR and GN, and corrupted angle, polarization, segment and normalization data. The independent reader checks the printed evidence. The backend also declines unsupported combinations before solving.
 
 ## Evidence
 

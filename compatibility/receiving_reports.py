@@ -4,7 +4,7 @@ from collections import defaultdict
 import math
 import re
 
-from . import reports
+from . import incident_reports, reports
 
 _CURRENT = "RECEIVING PATTERN PARAMETERS"
 _NORMAL = "NORMALIZED RECEIVING PATTERN"
@@ -106,34 +106,50 @@ def validate(report):
             raise ValueError("receiving table without a PT 2 command")
         if table.job not in jobs:
             continue
-        if table.kind in ("incident", "patch"):
-            raise ValueError("unexpected excitation or geometry under PT 2")
+        if table.kind == "patch":
+            raise ValueError("unexpected geometry under PT 2")
         if table.kind == "segment":
             segments[table.job] = table.rows
         groups[table.job, table.card_number].append(table)
     for job in jobs:
         wave = segment = retained = None
+        selected = segments.get(job, ())
+        explicit = False
         count = 0
         for j, number, code, ints, values in report.controls:
             if job != j:
                 continue
             if code == "EX":
-                if wave:
+                if explicit:
                     raise ValueError("unconsumed EX before receiving pattern")
                 retained = (ints, values) if ints[0] in _TYPE.values() else None
                 wave = retained
+                explicit = bool(wave)
             if code in ("FR", "GN", "LD", "KH", "EK") and retained:
+                # A changed operator can reuse the previous drive. Only a new
+                # explicit EX must be consumed before it can be replaced.
                 wave = retained
             if code == "PT":
                 segment = None
+                selected = segments.get(job, ())
+                _, tag, first, last = ints
+                eligible = [row for row in selected if not tag or row[-1] == tag]
                 if ints[0] == 2:
-                    _, tag, first, last = ints
-                    ids = [row[0] for row in segments.get(job, ()) if not tag or row[-1] == tag]
-                    if not (1 <= first <= len(ids) and last in (0, first)):
+                    if not (1 <= first <= len(eligible) and last in (0, first)):
                         raise ValueError("bad receiving segment")
-                    segment = ids[first - 1]
+                    segment = eligible[first - 1][0]
+                elif ints[0] == 0 and first:
+                    if not 1 <= first <= (last or first) <= len(eligible):
+                        raise ValueError("bad ordinary current range")
+                    selected = eligible[first - 1 : last or first]
+                elif ints[0] not in (-2, 0):
+                    raise ValueError("unsupported PT selection in receiving job")
             tables = groups[job, number]
-            if code == "XQ" and wave and segment:
+            if code == "XQ" and wave and not segment and not any(ints + values):
+                incident_reports.ordinary_xq(tables, wave, selected)
+                wave = None
+                explicit = False
+            elif code == "XQ" and wave and segment:
                 measured = tuple(t.kind for t in tables)
                 if (
                     measured[-3:] != _KINDS
@@ -176,7 +192,8 @@ def validate(report):
                         raise ValueError("inconsistent normalized receiving level")
                 count += 1
                 wave = None
-            elif any(t.kind in _KINDS for t in tables):
+                explicit = False
+            elif any(t.kind in _KINDS or t.kind == "incident" for t in tables):
                 raise ValueError("receiving data without a matching EX and PT 2")
         if not count or wave:
             raise ValueError("incomplete receiving job")

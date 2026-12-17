@@ -161,6 +161,40 @@ class GuideSummaries(unittest.TestCase):
         self.assertEqual(a.execution.incident, b.execution.incident)
         self.assertNotEqual(a.receiving.reference_a, b.receiving.reference_a)
 
+    def test_explicit_incidence_supersedes_retained_after_fr_or_gn(self):
+        wire = DIPOLE.replace("-.2 0 0 .2", ".3 0 0 .7")
+        for change in ("FR 0 1 0 0 175", "GN 0 0 0 0 13 .005"):
+            deck = (
+                wire
+                + "FR 0 1 0 0 149.9\nPT 2 1 4 0\nEX 1 3 2 0 20 25 10 15 20\nXQ\n"
+                + change
+                + "\nEX 3 4 1 0 40 10 5 10 0 .4\nXQ\nEN\n"
+            )
+            run = simulate(deck)
+            self.assertEqual([len(r.receiving.waves) for r in run.results if r.receiving], [6, 4])
+            self.assertTrue(compare(run.listing, run.listing).passed)
+            with self.assertRaises(ValueError):
+                read_report(run.listing.replace("TYPE -LEFT  ", "TYPE -RIGHT "))
+
+    def test_plain_xq_among_receiving_and_voltage_drives(self):
+        wave = "EX 1 1 1 0 30 10 10\nXQ\n"
+        receive = "PT 2 1 4 0\nEX 3 1 1 0 80 20 30 5 4 .3\nXQ\n"
+        for cards in (
+            wave,
+            wave + receive,
+            receive + "PT 0 1 4 0\n" + wave,
+            wave + "EX 0 1 4 0 .7\nRP 0 4 2 0 15 20 18 70\n",
+            wave + "EX 0 1 4 0 .7\nRP 0 4 2 1511 15 20 18 70\n",
+        ):
+            with self.subTest(cards=cards):
+                run = simulate(DIPOLE + "FR 0 1 0 0 149.9\n" + cards + "EN\n")
+                self.assertTrue(compare(run.listing, run.listing).passed)
+                with self.assertRaises(ValueError):
+                    read_report(run.listing.replace("THETA=  30.00", "THETA=  30.01"))
+                row = next(s for s in run.listing.splitlines() if s.startswith("     4    1  "))
+                with self.assertRaises(ValueError):
+                    read_report(run.listing.replace(row + "\n", "", 1))
+
     def test_pending_ex_cannot_apply_new_normalization_to_old_fields(self):
         for source in ("EX 0 1 4 0 .7", "EX 1 1 1 0 30 10 10"):
             with (

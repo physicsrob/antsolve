@@ -21,7 +21,7 @@ _SEGMENTS = re.compile(
 
 def section(lines, i, layout, identity):
     """Read the fixed F7.2 angles, A6 polarization and F6.3 axial ratio."""
-    if identity[2] not in ("NE", "NH", "RP") or identity[3] is None:
+    if identity[2] not in ("NE", "NH", "RP", "XQ") or identity[3] is None:
         raise ValueError("incident wave without an active trigger or frequency")
     if i + 2 >= len(lines) or lines[i] or lines[i + 2] or not (m := _WAVE.fullmatch(lines[i + 1])):
         raise ValueError("malformed plane-wave excitation")
@@ -61,6 +61,32 @@ def _incidence(row, wave, mode, nt, index):
         raise ValueError("plane wave differs from echoed EX")
 
 
+def _currents(rows, segments):
+    if len(rows) != len(segments) or any(
+        c[:2] != (s[0], s[-1]) for c, s in zip(rows, segments, strict=True)
+    ):
+        raise ValueError("incomplete or reordered incident wire currents")
+
+
+def ordinary_xq(tables, wave, segments):
+    """Check the ordinary XQ that can precede or follow a PT 2 sweep."""
+    (mode, nt, nphi, option), values = wave
+    kinds = tuple(t.kind for t in tables)
+    if (
+        option
+        or min(nt, nphi) < 1
+        or 2 * nt * nphi > len(kinds)
+        or kinds[-2 * nt * nphi :] != ("incident", "current") * (nt * nphi)
+        or kinds[: -2 * nt * nphi] not in ((), ("frequency",), ("soil",), ("frequency", "soil"))
+    ):
+        raise ValueError("incomplete or misplaced incident XQ")
+    rows = tables[-2 * nt * nphi :]
+    for i in range(nt * nphi):
+        (row,) = rows[2 * i].rows
+        _incidence(row, values, mode, nt, i)
+        _currents(rows[2 * i + 1].rows, segments)
+
+
 def _job(controls, tables, n, m):
     """Check frequency, EX angle and observation order against the echoed controls."""
 
@@ -78,7 +104,7 @@ def _job(controls, tables, n, m):
     if not n and not m:
         raise ValueError("empty incident geometry")
 
-    wave = frequency = None
+    wave = frequency = voltage = None
     first = True
     pending = finite_ground = False
     for _, serial, code, ints, values in controls:
@@ -94,16 +120,46 @@ def _job(controls, tables, n, m):
             pending = True
         elif code == "EX":
             mode, nt, nphi, _ = ints
+            if mode == 0 and not (pending or first or m) and count == 1 and n:
+                # A closed incident group may be followed by an ordinary
+                # voltage drive using the same matrix and frequency.
+                eligible = [s for s in segments if not nt or s[-1] == nt]
+                if not 1 <= nphi <= len(eligible) or ints[3]:
+                    raise ValueError("invalid voltage drive after incident wave")
+                target = eligible[nphi - 1]
+                voltage = (target[-1], target[0])
+                wave = None
+                pending = True
+                continue
             if mode not in (1, 2, 3) or min(nt, nphi) < 1:
                 raise ValueError("unsupported incident excitation")
             wave = values
             pending = True
-        elif code in ("NE", "NH", "RP"):
+        elif code == "RP" and voltage:
+            if not pending or wave is not None or values[4]:
+                raise ValueError("unsupported voltage observation after incident wave")
+            (port,) = take("feed", serial, code)
+            if port[:2] != voltage:
+                raise ValueError("wrong voltage drive after incident wave")
+            _currents(take("current", serial, code), segments)
+            take("power", serial, code)
+            _grid(code, ints, values, take(code, serial, code))
+            if ints[3] % 10 and min(ints[1:3]) > 1:
+                take("average", serial, code)
+            if ints[3] // 100 % 10:
+                take("normalization", serial, code)
+                take("normalized", serial, code)
+            pending = False
+        elif code == "XQ" and not pending and not any(ints + values):
+            continue
+        elif code in ("NE", "NH", "RP", "XQ"):
+            if code == "XQ" and any(ints + values):
+                raise ValueError("unsupported incident XQ cut")
             if wave is None or frequency is None:
                 raise ValueError("missing incident excitation or frequency")
             # NEC returns to the card reader after NFPAT, before advancing
-            # the EX loop. Only an ordinary RP starts a full multi-angle sweep.
-            if nt * nphi > 1 and (code != "RP" or not pending):
+            # the EX loop. Both RP and plain XQ can complete an angle sweep.
+            if nt * nphi > 1 and (code not in ("RP", "XQ") or not pending):
                 raise ValueError("unsupported incident sweep reuse or near request")
             if count > 1 and (code != "RP" or not first):
                 raise ValueError("unsupported incident frequency sweep trigger")
@@ -123,19 +179,12 @@ def _job(controls, tables, n, m):
                         (row,) = take("incident", serial, code)
                         _incidence(row, wave, mode, nt, index)
                         if n:
-                            currents = take("current", serial, code)
-                            if len(currents) != n or any(
-                                c[:2] != (s[0], s[-1])
-                                for c, s in zip(currents, segments, strict=True)
-                            ):
-                                raise ValueError("incomplete or reordered incident wire currents")
+                            _currents(take("current", serial, code), segments)
                         if m:
                             take("patch_current", serial, code)
-                    _grid(code, ints, values, take(code, serial, code))
+                    if code != "XQ":
+                        _grid(code, ints, values, take(code, serial, code))
             first = finite_ground = pending = False
-        elif code == "XQ":
-            if pending or any(ints + values):
-                raise ValueError("unsupported active XQ under incident drive")
         elif code not in ("NX", "EN"):
             raise ValueError(f"unsupported incident control {code}")
     if first or pending or next(tables, None) is not None:
