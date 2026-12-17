@@ -95,11 +95,14 @@ def _print_rows(segments, ints):
     return selected[first - 1 : last or first]
 
 
-def _check_solutions(tables, count, prints, first):
+def _check_solutions(tables, count, prints, needs_solve, ports):
     kinds = [t.kind for t in tables]
     feeds = kinds.count("feed")
-    if (count > 1 or first) and feeds != count:
+    if (count > 1 or needs_solve) and feeds != count:
         raise ValueError("missing or extra feed solutions")
+    for table in tables:
+        if table.kind == "feed" and [row[:2] for row in table.rows] != ports:
+            raise ValueError("missing or out-of-order EX feeds")
     if count > 1 and kinds.count("frequency") != count:
         raise ValueError("missing or extra frequency headers")
     if kinds.count("power") != feeds:
@@ -128,7 +131,8 @@ def validate(report, deck=None):
             continue  # The plane-wave reader checks each incidence separately.
         if job != active:
             active, count, near, far, grounded = job, 1, None, None, False
-            first = True
+            needs_solve = True
+            ports = []
             group = None
             segments = tuple(
                 (r[0], r[-1]) for t in groups[job, 0] if t.kind == "segment" for r in t.rows
@@ -140,6 +144,23 @@ def validate(report, deck=None):
         if code == "PL":
             continue
         previous, group = group, code
+        if code in ("NT","TL"):
+            group = "network"
+        # A nonzero XQ leaves the previous declaration group open. The
+        # next EX may then be pending until a later structural change.
+        if code == "XQ" and ints[0]:
+            group = previous
+        if code in ("FR","GN","KH","EK") or (group in ("LD","EX","network") and previous!=group):
+            needs_solve = True
+        if code == "EX":
+            if previous != "EX":
+                ports.clear()
+            tag, position = ints[1:3]
+            selected = [s for s in segments if not tag or s[1]==tag]
+            if not 1 <= position <= len(selected):
+                raise ValueError("EX outside segmentation table")
+            number, actual_tag = selected[position-1]
+            ports.append((actual_tag,number))
         if code == "FR":
             count = ints[1] or 1
         elif code == "GN":
@@ -169,8 +190,8 @@ def validate(report, deck=None):
             far = None if ints[0] == 1 else (ints[1] or 1, ints[2] or 1, ints[3], values)
         elif code == "XQ" and ints[0]:
             far = (91, 2 if ints[0] == 3 else 1, 0, (0, 90 if ints[0] == 2 else 0, 1, 90))
-        feeds = _check_solutions(tables, count, prints, first)
-        first = False
+        feeds = _check_solutions(tables, count, prints, needs_solve, ports)
+        needs_solve = False
         # A solve-only XQ may leave a previously deferred request pending.
         if code == "XQ" and not ints[0] and feeds and previous not in ("NE", "NH"):
             if any(t.kind in ("NE", "NH", "RP", "average") for t in tables):

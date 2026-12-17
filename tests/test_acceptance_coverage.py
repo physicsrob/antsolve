@@ -67,3 +67,12 @@ class Completeness(unittest.TestCase):
         start = read_report(text).layout.index(("RP", 120))
         lines[start], lines[start + 1] = lines[start + 1], lines[start]
         self.incomplete("".join(lines), deck)
+
+    def test_missing_second_feed_or_restarted_solution(self):
+        text,deck = self.listing(b"EX 0 1 3 0 .1\nXQ\n")
+        self.incomplete(drop_row(text,"feed",-1),deck)
+        for change in (b"FR 0 1 0 0 305", b"EX 0 1 3 0 .1", b"LD 4 1 5 5 30"):
+            with self.subTest(change=change):
+                text,deck = self.listing(b"XQ\n"+change+b"\nXQ\n")
+                start = text.index("\n",text.rindex("   XQ ")) + 1
+                self.incomplete(text[:start]+text[text.index(" ***** DATA CARD",start):],deck)
