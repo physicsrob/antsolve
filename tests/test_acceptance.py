@@ -189,7 +189,7 @@ class ReportChecks(unittest.TestCase):
             "ANTENNA INPUT PARAMETERS", "STRUCTURE EXCITATION DATA AT NETWORK CONNECTION POINTS"
         )
         # Network headings begin fifteen columns before a feed heading.
-        reference = self.text[:start-15] + terminal + "\n\n" + " "*42 + self.text[start:]
+        reference = self.text[: start - 15] + terminal + "\n\n" + " " * 42 + self.text[start:]
         candidate = replace_field(reference, "feed", 2, "2.00000E+00")
         result = compare(reference, candidate)
         self.assertTrue(result.behavior and result.layout, result.note)

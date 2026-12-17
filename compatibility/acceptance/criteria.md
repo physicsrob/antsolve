@@ -116,3 +116,22 @@ identifiers in the same order and compare the maximum and RMS separately.
 Each dimensionless error may differ by 0.002 relative (including the
 four-significant-digit print increment) or 1e−10 absolute. Require both
 records immediately before the network connection data.
+
+## Discontinuity feeds, receiving currents and impedance sweeps
+
+Require the EX 5 discontinuity marker in the segment field, the correct
+source segment and the ordinary feed limits. Check the separate reported
+segment-center currents as before. In a multi-frequency impedance summary
+match every frequency, the reference segment and normalization mode.
+Compare the complex reference, rectangular and polar impedances with
+the feed limits. For normalized impedance use a dimensionless floor of
+1e−9. The polar phase adds 0.01° in radians to the relative allowance.
+Require a positive reference impedance and nonnegative magnitudes.
+
+PT 2 reports receive current for a selected segment at each incident angle.
+Match the absolute segment, incidence order, coordinates, polarization and
+grid exactly. Check complex currents and the normalization factor with
+segment limits, allowing 0.01° in phasors. Compare normalized magnitudes
+with 0.00011 relative or 1e−6 absolute, and normalized dB within 0.02 dB
+where either normalized magnitude reaches 0.001. Keep the phasor test
+at all samples and reject malformed fields or missing normalized tables.

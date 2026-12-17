@@ -11,7 +11,9 @@ from . import (
     asymmetry_reports,
     coupling_reports,
     ground_wave_reports,
+    impedance_reports,
     incident_reports,
+    receiving_reports,
     network_reports,
     normalized_reports,
     reports,
@@ -100,6 +102,10 @@ def formats_match(kind, line):
 
 
 def _section(lines, i, title, layout, identity):
+    if title == "INPUT IMPEDANCE DATA":
+        return impedance_reports._section(lines, i, title, layout, identity)
+    if title in receiving_reports.TITLES:
+        return receiving_reports.section(lines, i, title, layout, identity)
     if title == "NORMALIZED GAIN":
         return normalized_reports._section(lines, i, title, layout, identity)
     if title == "RADIATED FIELDS NEAR GROUND":
@@ -147,7 +153,9 @@ def _section(lines, i, title, layout, identity):
 
 def read_report(text):
     """Keep patch specifications literal, bind one current table to each solution."""
-    report = reports.read_report(text, extra_section=_section, allow_incident=True)
+    report = reports.read_report(
+        text, extra_section=_section, allow_incident=True, allow_discontinuity=True
+    )
     totals = []
     for line in report.layout:
         if isinstance(line, str) and (m := _TOTAL.fullmatch(line)):
@@ -172,7 +180,9 @@ def read_report(text):
             expected = None
     if totals != list(sizes.values()) or expected is not None:
         raise ValueError("missing or incomplete surface listing")
-    incident_reports.validate(report, sizes)
+    receiving_jobs = receiving_reports.validate(report)
+    incident_reports.validate(report, sizes, receiving_jobs=receiving_jobs)
+    impedance_reports.validate(report)
     report = asymmetry_reports.validate(report)
     normalized_reports.validate(report)
     ground_wave_reports.validate(report)

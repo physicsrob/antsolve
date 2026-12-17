@@ -6,7 +6,7 @@ import re
 
 import numpy as np
 
-from .. import coupling_reports, ground_wave_reports, normalized_reports, reports
+from .. import coupling_reports, ground_wave_reports, impedance_reports, normalized_reports, reports
 from ..surface_reports import formats_match as surface_formats_match, read_report
 
 
@@ -64,6 +64,10 @@ _DISK_TIME = re.compile(r" CP TIME TAKEN FOR FACTORIZATION = +\d\.\d{5}E[+-]\d\d
 
 
 def _formats_match(kind, line):
+    if kind == "feed_discontinuity":
+        return line[6:8] == " *" and _formats_match("feed", line[:6] + "  " + line[8:])
+    if kind in ("impedance_reference", "impedance"):
+        return impedance_reports.formats_match(kind, line)
     if kind in ("normalization", "normalized"):
         return normalized_reports.formats_match(kind, line)
     if kind == "ground_wave":
@@ -144,6 +148,11 @@ def _identity(kind, a, b):
         "segment": [0, 8, 9, 10, 11],
         "patch": [0],
         "patch_current": [0],
+        "impedance_reference": slice(1),
+        "impedance": slice(1),
+        "receiving": [0, 1, 4, 5, 6, 7],
+        "receive_reference": slice(1),
+        "receive_normalized": [0, 1, 4, 5, 6],
         "asymmetry": slice(2),
         "normalization": slice(1),
         "normalized": slice(2),
@@ -253,6 +262,32 @@ def _score_table(worst, table, a, b):
         for i, name, floor in fields:
             relative(f"{kind}_{name}", _rect(a, i), _rect(b, i), 1.1e-4, floor)
         relative(f"{kind}_power_W", a[:, 10], b[:, 10], 1.1e-4, 1e-9)
+    elif kind == "impedance_reference":
+        relative("impedance_reference_ohm", a[:, 1], b[:, 1], 1.1e-4, 1e-3)
+    elif kind == "impedance":
+        for pos, label, floor in ((1, "sweep_Z_ohm", 1e-3), (5, "sweep_normalized_Z", 1e-9)):
+            relative(label, _rect(a, pos), _rect(b, pos), 1.1e-4, floor)
+            relative(
+                label + "_polar",
+                _phasor(a, pos + 2),
+                _phasor(b, pos + 2),
+                1.1e-4 + math.radians(0.01),
+                floor,
+            )
+    elif kind == "receiving":
+        relative(
+            "receive_current_A",
+            _phasor(a, 2),
+            _phasor(b, 2),
+            1.1e-4 + math.radians(0.01),
+            1e-12,
+            table_floor=True,
+        )
+    elif kind == "receive_reference":
+        relative("receive_factor_A", a[:, 1], b[:, 1], 1.1e-4, 1e-12)
+    elif kind == "receive_normalized":
+        relative("receive_magnitude", a[:, 3], b[:, 3], 1.1e-4, 1e-6)
+        measure("receive_dB", abs(a[:, 2] - b[:, 2]), 0.02, np.maximum(a[:, 3], b[:, 3]) >= 0.001)
     elif kind == "asymmetry":
         relative("maximum_asymmetry", a[:, 2], b[:, 2], 0.002, 1e-10)
         relative("rms_asymmetry", a[:, 3], b[:, 3], 0.002, 1e-10)
@@ -326,7 +361,9 @@ def compare(reference_text, candidate_text, *, reader=read_report):
     except ValueError as exc:
         return Comparison(None, None, None, f"reference reader: {exc}")
     # A literal match on an unsupported diagnostic is not numerical evidence.
-    incident_jobs = {t.job for t in ref.tables if t.kind == "incident"}
+    receiving_jobs = {t.job for t in ref.tables if t.kind == "receiving"}
+    incident_jobs = {t.job for t in ref.tables if t.kind == "incident"} | receiving_jobs
+    sweep_jobs = {t.job for t in ref.tables if t.kind == "impedance"}
     cylindrical = {(t.job, t.card_number) for t in ref.tables if t.kind == "ground_wave"}
     normalized = {(t.job, t.card_number) for t in ref.tables if t.kind == "normalized"}
     diagnostic_jobs = {t.job for t in ref.tables if t.kind == "asymmetry"}
@@ -345,12 +382,22 @@ def compare(reference_text, candidate_text, *, reader=read_report):
             or (
                 code == "EX"
                 and (
-                    (option and not (option == 10 and kind == 0 and job in diagnostic_jobs))
-                    or kind not in (0, 1, 2, 3)
-                    or (kind and job not in incident_jobs)
+                    (
+                        option
+                        and not (
+                            (option == 10 and kind == 0 and job in diagnostic_jobs)
+                            or (option == 1 and kind in (0, 5) and job in sweep_jobs)
+                        )
+                    )
+                    or kind not in (0, 1, 2, 3, 5)
+                    or (kind in (1, 2, 3) and job not in incident_jobs)
                 )
             )
-            or (code in ("PT", "PQ") and kind not in (-2, -1, 0))
+            or (
+                code in ("PT", "PQ")
+                and kind not in (-2, -1, 0)
+                and not (code == "PT" and kind == 2 and job in receiving_jobs)
+            )
         ):
             return Comparison(
                 None, None, None, f"unverified reference request {code} {kind} (I4={option})"

@@ -1,6 +1,7 @@
 """Project already computed results into NEC-2 report records."""
 
 from itertools import groupby
+from math import log10
 from time import process_time
 
 from .coupling import records as coupling_records
@@ -40,7 +41,7 @@ def _load_row(load, layout):
     labels = (tag, lo, hi)
     row = "".join(f"{i:{n}d}" if i else " " * n for i, n in zip(labels, (8, 5, 5), strict=True))
     if not any(labels):
-        row = "     ALL" + " " * 10
+        row = "    ALL".ljust(18) if layout == "nec1981" else "     ALL".ljust(18)
     slots = (r, x, c, 0, 0, 0)
     if kind == 4:
         slots = (0, 0, 0, r, x, 0)
@@ -123,13 +124,14 @@ def _matrix(result, layout):
     yield " " * 24 + f"FILL={sol.fill_seconds:9.3f} SEC.,  FACTOR={sol.factor_seconds:9.3f} SEC."
 
 
-def _ports(ports):
+def _ports(ports, *, discontinuity=False):
     yield "   TAG   SEG.    VOLTAGE (VOLTS)         CURRENT (AMPS)         IMPEDANCE (OHMS)        ADMITTANCE (MHOS)      POWER"
     yield "   NO.   NO.    REAL        IMAG.       REAL        IMAG.       REAL        IMAG.       REAL        IMAG.     (WATTS)"
     for port in ports:
         if port.current == 0 or port.voltage == 0:
             raise ArithmeticError(f"undefined port ratio on segment {port.segment}")
-        row = f"{port.tag:6d}{port.segment:6d}"
+        segment = f" *{port.segment:4d}" if discontinuity else f"{port.segment:6d}"
+        row = f"{port.tag:6d}{segment}"
         for x in (port.voltage, port.current, port.impedance, port.admittance):
             row += f"{x.real:12.5E}{x.imag:12.5E}"
         row += f"{port.power:12.5E}"
@@ -181,7 +183,7 @@ def _solution(result):
         if solved.networks:
             yield from _networks(solved, tags)
         yield "\n\n\n" + " " * 42 + "- - - ANTENNA INPUT PARAMETERS - - -\n"
-        yield from _ports(solved.ports)
+        yield from _ports(solved.ports, discontinuity=event.source_kind == 5)
     g = solved.geometry
     for kind, rows, values in (
         ("current", event.currents, solved.currents),
@@ -315,6 +317,61 @@ def _near(obs):
         yield row
 
 
+def _impedance(sweep):
+    yield "\n\n\n" + " " * 36 + "- - - INPUT IMPEDANCE DATA - - -"
+    yield " " * 45 + f"SOURCE SEGMENT NO.{sweep.segment:4d}"
+    yield " " * 45 + f"NORMALIZATION FACTOR={sweep.reference_ohm:12.5E}\n"
+    yield "       FREQ.             -  -  UNNORMALIZED IMPEDANCE  -  -                     -  -  NORMALIZED IMPEDANCE  -  -"
+    yield "                   RESISTANCE    REACTANCE      MAGNITUDE    PHASE       RESISTANCE    REACTANCE      MAGNITUDE    PHASE"
+    yield "        MHZ           OHMS          OHMS           OHMS     DEGREES                                               DEGREES\n"
+    for mhz, z, normalized in zip(
+        sweep.frequencies_mhz, sweep.impedances, sweep.normalized, strict=True
+    ):
+        row = f"   {mhz:9.3f}"
+        phase = float(phase_deg(z))
+        for value in (z, normalized):
+            row += f"    {value.real:12.5E}  {value.imag:12.5E}   {abs(value):12.5E}  {phase:7.2f}"
+        if len(row) != 120:
+            raise ValueError("impedance summary row overflow")
+        yield row
+
+
+def _receiving(data):
+    wave = data.waves[0]
+    kind = ("LINEAR", "RIGHT", "LEFT")[wave.kind - 1]
+    parameters = (
+        f"ETA={wave.eta:7.2f} DEGREES",
+        f"TYPE -{kind}",
+        f"AXIAL RATIO={wave.axial_ratio:6.3f}",
+    )
+    yield "\n\n\n" + " " * 33 + "- - - RECEIVING PATTERN PARAMETERS - - -"
+    for label in parameters:
+        yield " " * 43 + label
+    yield "\n           THETA      PHI          -  CURRENT  -         SEG"
+    yield "           (DEG)     (DEG)       MAGNITUDE    PHASE      NO.\n"
+    for wave, i in zip(data.waves, data.currents, strict=True):
+        row = (
+            " " * 10
+            + f"{wave.theta:7.2f}   {wave.phi:7.2f}    {abs(i):11.4E}   {float(phase_deg(i)):7.2f}    {data.segment:5d}"
+        )
+        if len(row) != 61:
+            raise ValueError("receiving current row overflow")
+        yield row
+    yield "\n\n\n" + " " * 32 + "- - - NORMALIZED RECEIVING PATTERN - - -"
+    yield " " * 41 + f"NORMALIZATION FACTOR={data.reference_a:11.4E}"
+    for label in parameters:
+        yield " " * 41 + label
+    yield " " * 41 + f"SEGMENT NO.={data.segment:5d}\n"
+    yield "                     THETA      PHI         -  PATTERN  -"
+    yield "                     (DEG)     (DEG)        DB        MAGNITUDE\n"
+    for wave, value in zip(data.waves, data.normalized, strict=True):
+        db = 20 * log10(value) if value >= 1e-20 else -999.99
+        row = " " * 20 + f"{wave.theta:7.2f}   {wave.phi:7.2f}    {db:7.2f}    {value:11.4E}"
+        if len(row) != 63:
+            raise ValueError("receiving pattern row overflow")
+        yield row
+
+
 def _sections(result, layout):
     event, sol = result.execution, result.solution
     if event.ordinal == 1 and (blocks := _blocks(layout, event.model)):
@@ -336,6 +393,10 @@ def _sections(result, layout):
             yield "\n" + " " * 20 + "THE EXTENDED THIN WIRE KERNEL WILL BE USED"
     if event.matrix_setup:
         yield from _matrix(result, layout)
+    if event.receiving_segment:
+        if result.receiving:
+            yield from _receiving(result.receiving)
+        return
     if event.new_solution:
         yield from _solution(result)
         yield from coupling_records(result.coupling)
@@ -346,6 +407,8 @@ def _sections(result, layout):
             yield from _pattern(obs, float(sol.geometry.wavelength))
         else:
             yield from _near(obs)
+    if result.impedance_sweep:
+        yield from _impedance(result.impedance_sweep)
 
 
 def records(program, results, layout, elapsed=0.0):

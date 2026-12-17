@@ -142,12 +142,13 @@ def _job(controls, tables, n, m):
         raise ValueError("missing or extra incident solution")
 
 
-def validate(report, patch_counts):
+def validate(report, patch_counts, *, receiving_jobs=()):
     """Only incident jobs use the additional plane-wave checks."""
     jobs = {t.job for t in report.tables if t.kind == "incident"}
     jobs.update(
         job for job, _, code, ints, _ in report.controls if code == "EX" and ints[0] in (1, 2, 3)
     )
+    jobs.difference_update(receiving_jobs)
     if not jobs:
         return
     counts = [

@@ -10,6 +10,7 @@ from .kernels.incident import PlaneWave
 from .kernels.somnec import GroundTable, read_grid
 from .model import Model, Wire
 from .networks import Asymmetry
+from .summaries import ImpedanceSweep, ReceivingPattern
 from .surfaces import Patch
 from .pattern import Pattern
 from .program import DeckError, Program, Unsupported, parse_program
@@ -20,6 +21,7 @@ __all__ = [
     "Coupling",
     "DeckError",
     "GroundTable",
+    "ImpedanceSweep",
     "Model",
     "Observation",
     "Patch",
@@ -27,6 +29,7 @@ __all__ = [
     "PlaneWave",
     "Port",
     "Program",
+    "ReceivingPattern",
     "Result",
     "Run",
     "Solution",

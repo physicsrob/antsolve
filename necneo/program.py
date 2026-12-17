@@ -102,6 +102,10 @@ class Execution:
     coupling: tuple[Segment, ...] = ()
     coupling_line: int = 0
     asymmetry: bool = False
+    source_kind: int = 0
+    impedance_reference: float | None = None
+    receiving_segment: int | None = None
+    group_size: int = 1
 
     @property
     def tags(self):
@@ -412,6 +416,9 @@ class _Job:
         self.coupling = ()
         self.coupling_line = 0
         self.asymmetry = False
+        self.source_kind = 0
+        self.impedance_reference = None
+        self.receiving_segment = None
         self.incidents = ()
         self.active_wave = None
         self.geometry = []
@@ -490,7 +497,16 @@ class _Job:
         if key in ("PQ", "PT"):
             if key == "PQ":
                 self.charges = _print_rows(c, self.tags)
+            elif i[0] == 2:
+                _require(
+                    c, not any(f) and i[2] > 0 and i[3] in (0, i[2]), "PT 2 requires one segment"
+                )
+                eligible = _selection(self.tags, i[1])
+                _require(c, i[2] <= len(eligible), "PT 2 segment outside geometry", DeckError)
+                self.receiving_segment = eligible[i[2] - 1]
+                self.currents = ()
             else:
+                self.receiving_segment = None
                 self.currents = _print_rows(c, self.tags)
             return
         if key in ("XQ", "RP", "NE", "NH"):
@@ -524,7 +540,11 @@ class _Job:
                 self.incidents = ()
                 self.fed = set()
                 self.stage = min(self.stage, _Stage.SOURCES)
+            if self.drives and (self.source_kind == 5 or i[0] == 5):
+                raise Unsupported(c, "only a single discontinuity source is supported")
+            self.source_kind = i[0]
             self.asymmetry = i[3] == 10
+            self.impedance_reference = f[2] if i[3] == 1 else None
             if i[0] in (1, 2, 3):
                 self.drives.clear()
                 self.fed.clear()
@@ -533,7 +553,10 @@ class _Job:
             _require(c, not self.incidents, "voltage and plane wave in one excitation group")
             _require(
                 c,
-                i[0] == 0 and i[3] in (0, 10) and not any(f[2:]),
+                i[0] in (0, 5)
+                and (i[3] == 0 or (i[3] == 10 and i[0] == 0) or (i[3] == 1 and f[2] >= 0))
+                and not any(f[3:])
+                and (not f[2] or i[3] == 1),
                 "unsupported excitation or source option",
             )
             eligible = _selection(self.tags, i[1])
@@ -658,6 +681,44 @@ class _Job:
             _grid(c)
             self.far = c
         _require(c, self.drives or self.incidents, "execution without a source", DeckError)
+        if self.source_kind == 5:
+            _require(
+                c,
+                len(self.wires) == 1
+                and not self.surface.patches
+                and self.ground == -1
+                and not self.ek
+                and not self.networks
+                and not self.coupling
+                and all(ld[0] == 5 for ld in self.loads)
+                and 1 < self.drives[0][1] < len(self.tags),
+                "EX 5 requires a single free-space wire with an interior feed and optional LD 5",
+            )
+        if self.impedance_reference is not None:
+            _require(
+                c,
+                len(self.drives) == 1
+                and not self.networks
+                and not self.coupling
+                and not self.surface.patches
+                and len(self.freqs) <= 40,
+                "impedance summary requires one wire feed and at most 40 frequencies",
+            )
+        if self.receiving_segment:
+            _require(
+                c,
+                self.incidents
+                and not sweep
+                and not self.surface.patches
+                and not self.charges
+                and c.code == "XQ"
+                and not c.ints[0]
+                and self.stage <= _Stage.SOURCES
+                and len(self.incidents) <= 200
+                and self.near is None
+                and self.far is None,
+                "PT 2 requires a single-frequency incident wire sweep of up to 200 waves and plain XQ",
+            )
         if self.asymmetry:
             _require(
                 c,
@@ -733,6 +794,7 @@ class _Job:
                 if start <= _Stage.MATRIX:
                     self.active_loads = tuple(self.loads)
                 self.active_networks = tuple(self.networks)
+                self.active_source_kind = self.source_kind
                 self.finite_ground_setup |= self.ground in (0, 2)
                 if self.ground in (0, 2) and self.soil[1] < 0:
                     # MAIN converts a negative imaginary permittivity once at
@@ -779,10 +841,14 @@ class _Job:
                     wave,
                     self.coupling,
                     self.coupling_line,
-                    self.asymmetry,
+                    asymmetry=self.asymmetry,
+                    source_kind=self.active_source_kind,
+                    impedance_reference=self.impedance_reference if sweep else None,
+                    receiving_segment=self.receiving_segment,
+                    group_size=len(waves) * len(self.freqs),
                 )
         # A completed sweep leaves the last solution active for later fields.
-        if not sweep:
+        if not sweep or self.impedance_reference is not None:
             self.completed_triggers.append(c.line)
         self.freqs = self.freqs[-1:]
 

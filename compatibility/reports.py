@@ -118,7 +118,7 @@ def _row(line, kind):
     return tuple(fields)
 
 
-def _table(lines, i, kind, layout):
+def _table(lines, i, kind, layout, *, allow_discontinuity=False):
     rows, labels = [], []
     width = 0
     while i < len(lines):
@@ -143,8 +143,12 @@ def _table(lines, i, kind, layout):
             if width and len(line) != width:
                 raise ValueError("inconsistent row widths")
             width = len(line)
-            rows.append(_row(line, kind))
-            layout[i] = (kind, width)
+            if allow_discontinuity and kind == "feed" and line[6:8] == " *":
+                rows.append(_row(line[:6] + "  " + line[8:], kind))
+                layout[i] = ("feed_discontinuity", width)
+            else:
+                rows.append(_row(line, kind))
+                layout[i] = (kind, width)
         elif rows:
             raise ValueError(f"unrecognized row in {kind}")
         elif line.strip():
@@ -157,7 +161,7 @@ def _table(lines, i, kind, layout):
     return width, tuple(rows), i, tuple(labels)
 
 
-def read_report(text, *, extra_section=None, allow_incident=False):
+def read_report(text, *, extra_section=None, allow_incident=False, allow_discontinuity=False):
     """Associate tables with their control-card echo and most recent frequency."""
     text = text.replace("\r\n", "\n")
     if BAD_CHARACTER.search(text):
@@ -167,7 +171,7 @@ def read_report(text, *, extra_section=None, allow_incident=False):
     controls, tables, near_replacements = [], [], []
     job, serial, code, freq = 1, 0, None, None
     i = 0
-    trailer = in_comments = False
+    trailer = in_comments = discontinuity = False
     while i < len(lines):
         line = lines[i]
         i += 1
@@ -225,6 +229,8 @@ def read_report(text, *, extra_section=None, allow_incident=False):
             code = m[2]
             ints = (_integer(m[3]),) + tuple(_integer(m[4][k : k + 6]) for k in range(0, 18, 6))
             reals = tuple(_value(m[5][k : k + 13]) for k in range(0, 78, 13))
+            if code in ("NX", "EX"):
+                discontinuity = code == "EX" and ints[0] == 5
             controls.append((job, serial, code, ints, reals))
             continue
         if line.lstrip().startswith("WHEN MULTIPLE FREQUENCIES ARE REQUESTED"):
@@ -305,12 +311,22 @@ def read_report(text, *, extra_section=None, allow_incident=False):
                 )
                 layout[i], layout[i + 1] = ("range",), ("range factor",)
                 i += 2
-        width, rows, i, labels = _table(lines, i, kind, layout)
+        first = i
+        width, rows, i, labels = _table(
+            lines, i, kind, layout, allow_discontinuity=allow_discontinuity
+        )
+        if kind == "feed" and allow_discontinuity:
+            stars = layout[first:i].count(("feed_discontinuity", width))
+            if stars != (len(rows) if discontinuity else 0):
+                raise ValueError("discontinuity marker differs from EX")
         tables.append(Table(job, serial, code, freq, kind, width, rows, labels))
     if (
         code != "EN"
         or not trailer
-        or not any(t.kind == "feed" or (allow_incident and t.kind == "incident") for t in tables)
+        or not any(
+            t.kind == "feed" or (allow_incident and t.kind in ("incident", "receiving"))
+            for t in tables
+        )
     ):
         raise ValueError("incomplete listing or unsupported excitation")
     return Report(tuple(controls), tuple(tables), tuple(near_replacements), tuple(layout))

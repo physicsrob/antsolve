@@ -10,11 +10,13 @@ import torch
 from .coupling import Coupling, compute as compute_coupling
 from .kernels import NEC2, Geometry, Plan, charge, fields, mixed
 from .kernels import somnec
+from .kernels.discontinuity import solve as solve_discontinuity
 from .kernels.ground_wave import field as ground_wave_field
 from .kernels.near import dx_curl
 from .kernels.incident import plane_rhs
 from .networks import Asymmetry, Network, solve_network
 from .pattern import Pattern, pattern
+from .summaries import ImpedanceSweep, ReceivingPattern, Summaries
 from .program import Execution, Grid, Program, Unsupported
 
 
@@ -99,6 +101,8 @@ class Result:
     solution: Solution
     observations: tuple[Observation, ...]
     coupling: tuple[Coupling, ...] = ()
+    impedance_sweep: ImpedanceSweep | None = None
+    receiving: ReceivingPattern | None = None
 
     @property
     def frequency_mhz(self) -> float:
@@ -212,6 +216,8 @@ def _solve(event, plan, system, fill_time, factor_time):
                 strict=True,
             )
         )
+    elif event.source_kind == 5:
+        abc, source = solve_discontinuity(plan, g, system.basis, system.factors)
     else:
         if event.incident is not None:
             rhs = plane_rhs(event.incident, g, system.surface, plan.ground, plan.soil, plan.profile)
@@ -370,9 +376,10 @@ def execute(
     table = _program_grid(program, ground_table)
     previous = system = None
     cp_group = cp_matrix = None
+    summaries = Summaries()
     rows = []
     for event in program.executions:
-        key = (event.job, event.model, event.kh, event.networks, event.incident)
+        key = (event.job, event.model, event.kh, event.networks, event.incident, event.source_kind)
         pairs = ()
         try:
             if event.new_solution:
@@ -414,7 +421,8 @@ def execute(
                 )
                 for r in event.requests
             )
-            yield Result(event, solution, observations, pairs)
+            impedance, receiving = summaries.add(event, solution)
+            yield Result(event, solution, observations, pairs, impedance, receiving)
         except ValueError as exc:
             raise Unsupported(event.trigger, str(exc)) from exc
         except (ArithmeticError, torch.linalg.LinAlgError) as exc:
