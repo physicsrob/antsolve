@@ -37,3 +37,30 @@ class RepeatTests(unittest.TestCase):
                         for tag, i in eligible[group - 1]
                     ]
                     np.testing.assert_allclose(after[indices], before[old], atol=2e-15, rtol=0)
+
+    def test_conditional_predictions_and_outcomes(self):
+        predicted = repeat.read("repeat-predictions")
+        outcomes = repeat.read("repeat-outcomes")
+        self.assertEqual((len(predicted), len(outcomes)), (88, 88))
+        for name, order in repeat.original_order():
+            rows = [r for r in predicted if r["case"] == name]
+            results = [r for r in outcomes if r["case"] == name]
+            for table in (rows, results):
+                keys = [(int(r["first"]), int(r["group"])) for r in table]
+                self.assertEqual(keys, [(order[0], i) for i in sorted(order[1:])])
+            for k in (16, 32):
+                scores = [float(r["excess_W"]) * float(r[f"V{k}_W"]) for r in rows]
+                ranking = sorted(range(len(rows)), key=lambda i: -scores[i])
+                for rank, i in enumerate(ranking, 1):
+                    self.assertEqual(int(rows[i][f"rank{k}"]), rank)
+                    self.assertEqual(int(rows[i][f"direction{k}"]), np.sign(scores[i]))
+            errors = [round(abs(float(r["defect_pp"])), 6) for r in results]
+            for p, r, d in zip(rows, results, errors, strict=True):
+                self.assertEqual(order[int(p["original_rank32"]) - 1], int(p["group"]))
+                defect = 100 * (float(r["far_W"]) / float(r["accepted_W"]) - 1)
+                before = abs(float(p["defect_pp"]))
+                self.assertAlmostEqual(float(r["defect_pp"]), defect)
+                self.assertAlmostEqual(float(r["change_abs_pp"]), abs(defect) - before)
+                self.assertEqual(int(r["observed"]), np.sign(round(before, 6) - d))
+                self.assertEqual(int(r["rank"]), 1 + sum(e < d for e in errors))
+                self.assertEqual(int(r["tied_others"]), errors.count(d) - 1)
