@@ -21,6 +21,26 @@ The twelve models common to both experiments have identical numeric records in t
 - Projecting the native current functions on the native geometry and angles gives a relative field difference near 11.44 ppm on all 13 free-space or perfect-ground examples. The historical field multiplier uses 2 × 3.141592654 × 29.97922085, from FFLD in the hosted listing. Applying its ratio to the Torch multiplier only in the comparison leaves at most 2.27 × 10⁻⁹ on those 13 examples. The simple-soil case retains 1.60 × 10⁻⁶. The [separate ground controls](../intermediates/README.md#what-the-controls-establish) investigate this term.
 - These fields precede the range-dependent phase. On the 10 km Yagi, the candidate's full pre-range field difference is 0.00767. The propagated [printed difference](../printed_candidate/results.tsv) is 0.666.
 
+## Solve precision
+
+The [CPU experiment](precision.py) reuses the 14 native matrices and drive vectors. It changes only the linear solve. Each result uses the same double-precision historical basis to recover feed current and impedance. The [measurements](precision.tsv) compare complex impedance with the unrounded native value. A printed match requires both components to round to the same six significant digits.
+
+| PyTorch solve | Worst relative impedance error | Printed matches |
+| --- | ---: | ---: |
+| Double | 2.01 × 10⁻¹³ | 14/14 |
+| Single | 1.02 × 10⁻⁴ | 4/14 |
+| Single with one refinement step | 1.05 × 10⁻⁸ | 14/14 |
+
+The mixed path computes the residual in complex128, reuses the complex64 LU factors to solve for a correction and adds it in complex128. This retains the original matrix. The experiment measures neither peak memory nor speed, single-precision assembly or GPU behavior. Printed matches are a diagnostic only. The [earlier 64-case study](../../research/performance.md#precision-and-scale) also tested a second correction.
+
+After running the trace command below, rerun this check from the repository root. The comparison uses the pinned host and single-threaded libraries. Other devices or libraries can change the final digits.
+
+```sh
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  .venv/bin/python -m compatibility.trace_1981.precision .build/trace-1981 > .build/precision.tsv
+diff -u compatibility/trace_1981/precision.tsv .build/precision.tsv
+```
+
 ## Why matrix capacity matters
 
 In [three storage controls](capacity.tsv) the recovered program assembled exactly the same matrix M and drive at its published 4,000-complex capacity and at 90,000. The geometry, bare interactions and both basis maps also agree. **The two paths factor different orientations of M.** Each solves the original equation. Different rounding during the solves can move very weak polarization components across a reporting threshold.

@@ -76,7 +76,7 @@ The practical unit of compatibility is a recorded run. Retain the exact deck and
 
 ### The numerical core
 
-The [1981 traces](compatibility/trace_1981/README.md) and the [NEC2DX matrix experiment](compatibility/intermediates/README.md) support a small numerical interface. Keep double-precision PyTorch as the default and make every assembly implementation supply the same oriented matrix and right-hand side. On 14 historical and 12 port inputs the ordinary Torch solve on captured Fortran arrays differs from native coefficients by at most 2.06 × 10⁻¹³. Independently assembled coefficients differ by as much as 0.00828. Work first on wavelength, operator formation and output projection. Preserve the optional operator behind this interface.
+The [1981 traces](compatibility/trace_1981/README.md) and the [NEC2DX matrix experiment](compatibility/intermediates/README.md) support a small numerical interface. Use double-precision PyTorch as the development baseline and make every assembly implementation supply the same oriented matrix and right-hand side. On 14 historical and 12 port inputs the ordinary Torch solve on captured Fortran arrays differs from native coefficients by at most 2.06 × 10⁻¹³. Independently assembled coefficients differ by as much as 0.00828. Work first on wavelength, operator formation and output projection. Preserve the optional operator behind this interface.
 
 Match historical constants, approximation choices, cutoff tests and quadrature rules. Allow modern linear algebra, vectorization and parallel reductions. Bitwise agreement is unnecessary. Preserve arithmetic order where it changes an observable decision, as in the [clipped horizon samples](compatibility/joins/README.md#ground-boundary-controls).
 
@@ -85,10 +85,16 @@ Separate the mathematical operator from its numerical representation. The recove
 Represent basis maps sparsely and geometry in contiguous arrays. For a wire solve, the electrical state exposes functions to inject impressed voltages, form tested-field blocks, project coefficients to physical currents and evaluate complex fields. This also defines the reverse operations needed for gradients. See the [equations](research/numerics.md).
 
 - Build dense blocks by partitioning observer rows, evaluating constant, sine and cosine source fields together and applying the sparse source support. Select specialized kernels outside the innermost loops. Keep a slow path for unusual ends, high valence or unsupported vector shapes.
-- Use double precision geometry and complex128 as the default. Ship pivoted general complex LU first. Retain matrix norm, condition estimate, residual and an estimate of numerical quality. A successful factorization alone says little about physical validity.
+- Develop with float64 geometry and complex128 fields and matrices. Ship pivoted general complex LU first. Retain matrix norm, condition estimate, residual and an estimate of numerical quality. A successful factorization alone says little about physical validity.
 - Keep source and measurement maps explicit. Return both the expansion coefficients and physical center currents where requested. Expose port admittance and impedance with stated termination and reference assumptions. Avoid explicit inverses when linear solves suffice.
 - Keep the expert operator interface small. It needs block evaluation, application, conjugate-transpose application and access to the preconditioner or factors. A matrix export is optional and includes orientation, units and normalization. This supports dense, structured or iterative implementations.
 - Represent surfaces as separate element and testing families, including wire–patch coupling in **both** directions, new junction constraints and reconstruction maps. The operator contract must allow the coefficient count and observation count to differ.
+
+### Precision policy
+
+Keep the precision of geometry, assembly, factorization and residual checks explicit at the solver boundary. Record the actual dtypes and device with the run. Keep precision independent of the NEC input and report formats.
+
+Double precision is the compatibility baseline. The [14-system CPU comparison](compatibility/trace_1981/README.md#solve-precision) makes mixed precision a promising option to benchmark later. Choose the production default from end-to-end accuracy, runtime and peak memory on representative hardware. Test assembly as well as solving. A mixed solve needs a residual check and a fallback to double precision if refinement stalls. The current backend exposes no precision switch.
 
 ### Reuse and invalidation
 
