@@ -1,0 +1,26 @@
+program	kind	field	differences	signed_zeros	max_printed_delta	largest_abs_value
+nec	NE	Ey_abs	9	0	5.6385E-17	1.1956E-16
+nec	NE	Ey_phase	9	0	331.48	167.59
+nec	patch	t1_abs	18	0	1E-15	2.7083E-11
+nec	patch	t1_phase	12	0	342.00	179.51
+nec	patch	t2_abs	16	0	1E-15	1.9625E-11
+nec	patch	t2_phase	12	0	259.81	162.50
+nec	patch	x_im	6	1	5.46E-17	2.68E-15
+nec	patch	x_re	4	4	2.273E-16	2.10E-16
+nec	patch	y_im	24	0	2.181E-17	2.34E-17
+nec	patch	y_re	24	0	6.103E-18	6.94E-18
+nec	patch	z_im	0	1	0.00	0.00
+nec	patch	z_re	0	1	0.00	0.00
+nec	pattern	first_dB	1	0	0.01	182.09
+nec	pattern	phi_abs	752	0	1E-14	2.33894E-9
+nec	pattern	phi_phase	530	0	353.66	179.14
+nec	pattern	theta_abs	331	0	2E-14	4.99584E-9
+nec	pattern	theta_phase	185	0	353.66	177.14
+nec	pattern	tilt	1	48	180.00	90.00
+nec	power	NETWORK LOSS	2	0	1.38778E-17	7.3726E-18
+nec-in-core	pattern	phi_abs	327	0	1E-14	2.33894E-9
+nec-in-core	pattern	phi_phase	240	0	327.21	179.68
+nec-in-core	pattern	theta_abs	148	0	9.0E-16	4.76067E-12
+nec-in-core	pattern	theta_phase	113	0	327.21	179.68
+nec-in-core	pattern	tilt	0	21	0.00	0.00
+nec-in-core	power	NETWORK LOSS	1	0	1.3011E-18	4.7705E-18

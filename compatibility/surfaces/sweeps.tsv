@@ -1,0 +1,9 @@
+name	mhz	sweep_nec_vs_dx	sweep_core_vs_dx	fresh_nec_vs_dx	fresh_core_vs_dx	nec_vs_fresh	nec_sweep_loss_W	nec_fresh_loss_W	core_vs_fresh	core_sweep_loss_W	core_fresh_loss_W	dx_vs_fresh	dx_sweep_loss_W	dx_fresh_loss_W
+funet-lpda	12	1	0	1	0	0	6.5052E-18	6.5052E-18	0	-7.3726E-18	-7.3726E-18	0	-7.3726E-18	-7.3726E-18
+funet-lpda	16	1	1	1	0	1	-5.2042E-18	8.6736E-19	1	-4.7705E-18	3.4694E-18	1	-3.4694E-18	3.4694E-18
+funet-quad	18.068	0	0	0	0	0	-	-	0	-	-	0	-	-
+funet-quad	18.118	0	0	0	0	0	-	-	0	-	-	0	-	-
+funet-quad	18.168	0	0	0	0	0	-	-	0	-	-	0	-	-
+udel-patch10	250	394	0	394	0	0	-	-	0	-	-	0	-	-
+udel-patch10	300	492	447	471	0	473	-	-	447	-	-	0	-	-
+udel-patch10	350	439	402	433	0	468	-	-	402	-	-	0	-	-
