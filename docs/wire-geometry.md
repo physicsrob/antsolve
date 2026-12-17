@@ -14,6 +14,10 @@ Both historical programs step `WIRE` cumulatively and substitute the supplied fi
 
 ## Connections and EK
 
+A job starts with the ordinary kernel. An `EK` card enables the extended kernel unless the first integer is −1. This includes blank `EK`, `EK 0` and `EK 1`. The other fields stay in the echo. Both historical programs set `IEXK` at label 320 and clear it only for −1. A switch rebuilds the matrix without necessarily printing a new frequency banner.
+
+The [seven switches and restarts](../tests/test_kernel_control.py) compare a centre-fed 0.5 m dipole with 11 segments and a 3 mm radius under both native readers. At 299.8 MHz its impedance is 89.2214 + j49.5933 Ω with the ordinary kernel and 89.0987 + j49.3074 Ω with the extended kernel. Switching back recovers the original value.
+
 [Connection resolution](../necneo/topology.py) occurs at `GE`, before any load or source selection. A tap into an existing interior node splits the wire representation at that node and retains every original segment number. Crossing between nodes leaves the wires separate.
 
 For each incident segment, the distance test sums absolute coordinate differences and compares them with 0.001 times that segment's length. A well-defined junction must satisfy each incident end's test. `CONECT` adds the ends in segment order, counting a through-wire twice, then divides by the number of ends. The order matters for a vertical segment whose printed azimuth depends on a tiny horizontal displacement. Geometry with one-way or non-transitive contacts is rejected. A junction can contain at most 30 incident ends.

@@ -21,12 +21,12 @@ The two count columns show how many passing programs contain the card in the [de
 | `GF` | 1 | 1 | [Read a saved structure](ngf.md). The saved matrix constrains frequency, medium, and permissible continuations. |
 | `GE` | 141 | 147 | [Resolve connections](wire-geometry.md) before control cards. `GE 1` and electrical ground are independent. |
 | `FR` | 130 | 136 | [Additive and multiplicative sweeps](frequency-cards.md). A later card can replace a pending sweep. |
-| `LD` | 7 | 12 | [Loading](../necneo/program.py) types 0 through 5 on selected wires, with separate rules for saved segments. |
+| `LD` | 7 | 12 | [Loading](load-fields.md) types 0 through 5 on selected wires, with separate rules for saved segments. |
 | `GN` | 41 | 40 | Free space, perfect ground, reflection approximation or [Sommerfeld ground](ground.md). A radial screen requires reflection ground. |
 | `GD` | 0 | 0 | [Second medium and cliff](terrain.md) for subsequent patterns. Reuse the solution when the matrix is unchanged. |
 | `KH` | 1 | 1 | [Interaction cutoff](numerics.md) carried through solve, restart and tensor plan. |
-| `EK` | 14 | 15 | [Extended wire kernel](wire-geometry.md#connections-and-ek), selected by endpoint. Guarded at patch connections. |
-| `EX` | 141 | 147 | Voltage sources, [incident waves 1–3](incident-kernel.md) and limited [discontinuity feed 5](discontinuity.md). Excitation 4 is outside the implementation. |
+| `EK` | 14 | 15 | [Extended wire kernel](wire-geometry.md#connections-and-ek). Only `EK -1` disables it. Guarded at patch connections. |
+| `EX` | 141 | 147 | Voltage sources, [incident waves 1–3](incident-kernel.md) and limited [discontinuity feed 5](discontinuity.md). See [single-frequency summaries](single-frequency-ex.md). Excitation 4 is outside the implementation. |
 | `NT` | 2 | 2 | Reciprocal [two-port networks](networks.md) on wire terminals. |
 | `TL` | 6 | 6 | [Transmission lines](networks.md), including inferred lengths. Singular line admittances are rejected. |
 | `CP` | 1 | 1 | [Isolation](coupling.md) between wire ports through successive single-source calculations. |

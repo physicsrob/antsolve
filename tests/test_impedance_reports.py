@@ -5,11 +5,10 @@ from dataclasses import replace
 import json
 import os
 from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 
 from compatibility import impedance_reports as impedance, reports
-from compatibility.acceptance import compare, reserve
+from compatibility.acceptance import compare
 from compatibility.acceptance.inventory import fixtures
 from compatibility.acceptance.reserve_cards import serialize
 from compatibility.contracts.probes import ELEVATED
@@ -19,6 +18,7 @@ from compatibility.fortran.pilot import listing_hash
 from compatibility.limits import PROFILES, input_bytes
 from compatibility.models.corpus import records
 from compatibility.surface_reports import read_report
+from tests.native import readers
 
 # Two-frequency ex75 excerpt. The sweep40_1 control has the same first two
 # impedances and selects the first magnitude as its automatic scale.
@@ -169,15 +169,13 @@ class ImpedanceSummaryTests(unittest.TestCase):
                 self.assertFalse(impedance.verified_single(replace(single, tables=changed), deck))
 
 
-@unittest.skipUnless(
-    os.environ.get("NECNEO_SINGLE_EX_BUILD"), "requires both pinned Fortran builds"
-)
+@unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "requires both pinned Fortran builds")
 class NativeSingleFrequencyTests(unittest.TestCase):
     """Small straight-wire cases in free space or above finite ground."""
 
     def setUp(self):
-        self.build = Path(os.environ["NECNEO_SINGLE_EX_BUILD"]).resolve()
-        reserve.build_hashes(self.build)
+        self.build = Path(os.environ["NECNEO_NATIVE"]).resolve()
+        self.readers = dict(readers())
         base = Path(reports.__file__).parent
         fixed = json.loads((base / "printed/build.json").read_bytes())["executables"]["nec"]
         self.assertEqual(digest(self.build / "printed/nec.f"), fixed["source_sha256"])
@@ -196,13 +194,7 @@ class NativeSingleFrequencyTests(unittest.TestCase):
             source = input_bytes(program, controls)
         deck, ground = driver.prepare(source, PROFILES[program])
         self.assertIsNone(ground)
-        binary = self.build / ("printed" if fixed else "reference") / program
-        with TemporaryDirectory() as folder:
-            work = Path(folder)
-            (work / "case.nec").write_bytes(deck)
-            driver.invoke(binary, deck if fixed else driver.INPUT, work, timeout=5)
-            self.assertFalse((work / f"{program}.stderr").read_bytes())
-            text = (work / ("nec.stdout" if fixed else "case.out")).read_text("ascii")
+        text = self.readers["fixed-bz" if fixed else "free"](deck)
         result = compare(text, text, deck=deck)
         self.assertTrue(result.passed, result.note)
         return deck, text, read_report(text)

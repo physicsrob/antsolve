@@ -1,19 +1,17 @@
 """Historical observation order on a dipole, with an optional paired native replay."""
 
-import json
 import os
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 
 from compatibility.acceptance import compare
 from compatibility.fortran import driver
-from compatibility.fortran.build import digest, sha
+from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
 from necneo import simulate
+from tests.native import readers
 
 NATIVE = os.environ.get("NECNEO_NATIVE")
-PROFILES = {"free": ("reference/nec2dx", "fortran"), "fixed-bz": ("printed/nec", "printed")}
+PROFILES = ("free", "fixed-bz")
 MODEL = b"""CE Observation order probe
 GW  1    9        0.        0.      -.25        0.        0.       .25      .001
 GE
@@ -148,19 +146,7 @@ class ObservationOrder(unittest.TestCase):
         key = sha(b"".join(deck(sequence) for sequence in CASES))
         if key != "4289b1412c7b72ece3d4440b2b70ec06276e450ef8e9207013b37de324f96c1c":
             raise driver.Guarded("review observation controls before invoking Fortran")
-        for dialect, (binary, profile) in PROFILES.items():
-            exe = (Path(NATIVE) / binary).resolve()
-            manifest = Path(driver.__file__).parents[1] / profile / "build.json"
-            pin = json.loads(manifest.read_text("ascii"))["executables"][exe.name]
-            if digest(exe) != pin["sha256"]:
-                raise driver.Guarded(f"unexpected executable {exe}")
-            fixed = dialect == "fixed-bz"
+        for dialect, reference in readers():
             for sequence in CASES:
-                with self.subTest(dialect=dialect, sequence=sequence), TemporaryDirectory() as tmp:
-                    work = Path(tmp)
-                    data = deck(sequence)
-                    (work / "case.nec").write_bytes(data)
-                    driver.invoke(exe, data if fixed else driver.INPUT, work, timeout=5)
-                    self.assertEqual((work / f"{exe.name}.stderr").read_bytes(), b"")
-                    text = (work / ("nec.stdout" if fixed else "case.out")).read_text("ascii")
-                    self.check_listing(sequence, dialect, text)
+                with self.subTest(dialect=dialect, sequence=sequence):
+                    self.check_listing(sequence, dialect, reference(deck(sequence)))

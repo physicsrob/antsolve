@@ -1,18 +1,16 @@
 """FR field and trigger semantics on one synthetic seven-segment dipole."""
 
-import json
 import os
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from compatibility.acceptance import compare
 from compatibility.contracts.probes import record
 from compatibility.fortran import driver
-from compatibility.fortran.build import digest, sha
+from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
 from necneo import DeckError, Unsupported, parse_program, simulate
+from tests.native import readers
 
 GEOMETRY = "CE\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\n"
 SOURCE = "EX 0 1 4 0 1\n"
@@ -98,25 +96,10 @@ class FrequencyCards(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "needs both pinned Fortran builds")
     def test_native_frequency_cards(self):
-        root = Path(os.environ["NECNEO_NATIVE"]).resolve()
-        manifests = Path(driver.__file__).parents[1]
-        for dialect, folder, program, manifest in (
-            ("free", "reference", "nec2dx", "fortran"),
-            ("fixed-bz", "printed", "nec", "printed"),
-        ):
-            exe = root / folder / program
-            pin = json.loads((manifests / manifest / "build.json").read_text("ascii"))
-            if digest(exe) != pin["executables"][program]["sha256"]:
-                raise driver.Guarded(f"unexpected {program} executable")
+        for dialect, reference in readers():
             for name, data in _decks(dialect).items():
-                with self.subTest(dialect=dialect, name=name), TemporaryDirectory() as folder:
-                    work = Path(folder)
-                    fixed = dialect == "fixed-bz"
-                    if not fixed:
-                        (work / "case.nec").write_bytes(data)
-                    driver.invoke(exe, data if fixed else driver.INPUT, work, timeout=5)
-                    self.assertEqual((work / f"{program}.stderr").read_bytes(), b"")
-                    text = (work / ("nec.stdout" if fixed else "case.out")).read_text("ascii")
+                with self.subTest(name=name, dialect=dialect):
+                    text = reference(data)
                     run = simulate(data, dialect=dialect)
                     score = compare(text, run.listing, deck=data)
                     self.assertTrue(score.passed, score.note)

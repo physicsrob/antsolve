@@ -1,17 +1,15 @@
 """Active LD fields and cancellation on a seven-segment dipole."""
 
-import json
 import os
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 
 from compatibility.acceptance import compare
 from compatibility.contracts.probes import record
 from compatibility.fortran import driver
-from compatibility.fortran.build import digest, sha
+from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
 from necneo import DeckError, Unsupported, parse_program, simulate
+from tests.native import readers
 
 # Space-separated fixed-column records are accepted by both profiles.
 BASE = (
@@ -85,28 +83,12 @@ class LoadFields(unittest.TestCase):
         key = sha(b"".join(data for pair in CASES.values() for data in pair))
         if key != "542b9e2034d0d28d55ad94f245dba40d36fa6d7bf5e74b747001232c3ac1490f":
             raise driver.Guarded("review synthetic LD controls before native replay")
-        root = Path(os.environ["NECNEO_NATIVE"]).resolve()
-        for dialect, folder, solver, manifest in (
-            ("free", "reference", "nec2dx", "fortran"),
-            ("fixed-bz", "printed", "nec", "printed"),
-        ):
-            exe = root / folder / solver
-            path = Path(driver.__file__).parents[1] / manifest / "build.json"
-            pin = json.loads(path.read_text("ascii"))["executables"][solver]["sha256"]
-            if digest(exe) != pin:
-                raise driver.Guarded(f"unexpected {solver} executable")
-            fixed = dialect == "fixed-bz"
+        for dialect, reference in readers():
             for name, pair in CASES.items():
                 with self.subTest(name=name, dialect=dialect):
                     native = []
                     for data in pair:
-                        with TemporaryDirectory() as directory:
-                            work = Path(directory)
-                            (work / "case.nec").write_bytes(data)
-                            driver.invoke(exe, data if fixed else driver.INPUT, work, timeout=5)
-                            self.assertEqual((work / f"{solver}.stderr").read_bytes(), b"")
-                            output = work / ("nec.stdout" if fixed else "case.out")
-                            native.append(output.read_text("ascii"))
+                        native.append(reference(data))
                         listing = simulate(data, dialect=dialect).listing
                         score = compare(native[-1], listing, deck=data)
                         self.assertTrue(score.passed, score.note)

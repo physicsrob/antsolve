@@ -59,7 +59,7 @@ and binary hashes before running only the small synthetic controls in
 temporary directories.
 
 ```sh
-NECNEO_SINGLE_EX_BUILD=.build \
+NECNEO_NATIVE=.build \
   python -m unittest tests.test_impedance_reports.NativeSingleFrequencyTests
 ```
 

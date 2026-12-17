@@ -1,9 +1,6 @@
 """NETWK pivot diagnostics on tiny parallel dipoles in free space."""
 
-import json
 import os
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -12,11 +9,12 @@ import torch
 
 from compatibility.acceptance import compare
 from compatibility.fortran import driver
-from compatibility.fortran.build import digest, sha
+from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
 from necneo import simulate
 from necneo.kernels.factr import factr
 from necneo.networks import _network_pivots
+from tests.native import readers
 from tests.test_mixed_combinations_reference import _card as c
 
 PIN = "f2027a74efc22dd1c7c6d1cbba06e6cfe387299140928d1146790d4821b41fdf"
@@ -100,25 +98,10 @@ class NetworkPivots(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "needs both pinned Fortran builds")
     def test_native_row_values_and_positions(self):
-        root = Path(os.environ["NECNEO_NATIVE"]).resolve()
-        for dialect, folder, solver, manifest in (
-            ("free", "reference", "nec2dx", "fortran"),
-            ("fixed-bz", "printed", "nec", "printed"),
-        ):
-            exe = root / folder / solver
-            path = Path(driver.__file__).parents[1] / manifest / "build.json"
-            pin = json.loads(path.read_text("ascii"))["executables"][solver]["sha256"]
-            if digest(exe) != pin:
-                raise driver.Guarded(f"unexpected {solver} executable")
+        for dialect, reference in readers():
             for name, data in _decks().items():
-                with self.subTest(name=name, dialect=dialect), TemporaryDirectory() as folder:
-                    work = Path(folder)
-                    fixed = dialect == "fixed-bz"
-                    (work / "case.nec").write_bytes(data)
-                    driver.invoke(exe, data if fixed else driver.INPUT, work, timeout=5)
-                    self.assertEqual((work / f"{solver}.stderr").read_bytes(), b"")
-                    text = (work / ("nec.stdout" if fixed else "case.out")).read_text("ascii")
-                    self.assertIn(" RUN TIME =", text)
+                with self.subTest(name=name, dialect=dialect):
+                    text = reference(data)
                     self.assertEqual([line for _, line in _warnings(text)], ROWS[name])
                     listing = simulate(data, dialect=dialect).listing
                     self.assertEqual(_warnings(listing), _warnings(text))
