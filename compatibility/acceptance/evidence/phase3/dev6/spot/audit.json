@@ -1,0 +1,282 @@
+[
+  {
+    "bytes": 276,
+    "credit": "I2KFX via DL5SAY, OpenNEC",
+    "family": "straight-dipole",
+    "features": [
+      "EX",
+      "EX.0",
+      "FR",
+      "GW",
+      "PT",
+      "RP",
+      "RP.0"
+    ],
+    "fixed": {
+      "exclusions": [],
+      "input_sha256": "97ada9ef3f0b0685067d881a252c47a83be433b70d0cb250ddf3ada25effc7aa",
+      "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3.",
+      "sizes": {
+        "equations": 21,
+        "frequency_visits": 4,
+        "max_basis": 3,
+        "max_junction": 2,
+        "observation_bound": 724,
+        "patches": 0,
+        "segments": 21,
+        "triggers": 4
+      }
+    },
+    "free": {
+      "exclusions": [],
+      "input_sha256": "3edc2f9220f04d7df43a86a11a30445391e39c4b1f606b3dc953c5987ad093c7",
+      "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT.",
+      "sizes": {
+        "equations": 21,
+        "frequency_visits": 4,
+        "max_basis": 3,
+        "max_junction": 2,
+        "observation_bound": 724,
+        "patches": 0,
+        "segments": 21,
+        "triggers": 4
+      }
+    },
+    "geometry": "7a087296d41c75e2fe64d06607e96b5a10e9b45b67e502cf5e6723e07bb7175d",
+    "git_blob": "a4d74ca7b1b89777e4f2e3ac1172f8fe54a75738",
+    "id": "spot-3fee54348103adda",
+    "layout": null,
+    "member": "DIP_7.NEC",
+    "original_sha256": "3fee54348103adda91a894df8731625316ccb3e244d43f2d4485bef0470ec440",
+    "physical": "be474e394b630b812821829b81a7ac7a12b0adf18ff6abf65d53b18e68a875f2",
+    "records": "3f232ae239e91342d363cb35adaa8ae6170c79ba4ebcfd20a3691e8528b102a2",
+    "selected": true,
+    "shape": "a1dd6bc97a2efa72ec8244fb447116e2aefd29a31b720d1688ae7c5a00d9a2c7",
+    "source": "https://raw.githubusercontent.com/maurymarkowitz/OpenNEC/8ae388e305db7d1b1e2d0f4075e449e022793405/examples/DL5SAY%20collection/DIP_7.NEC"
+  },
+  {
+    "bytes": 1023,
+    "credit": "DL5SAY collection, OpenNEC",
+    "family": "curved-dipole",
+    "features": [
+      "EX",
+      "EX.0",
+      "FR",
+      "GS",
+      "GW",
+      "PT",
+      "RP",
+      "RP.0"
+    ],
+    "fixed": {
+      "exclusions": [],
+      "input_sha256": "27bcc1f85531e82a0e2b512c20f42158763791e2d6f3783125ee0b969e35f7f4",
+      "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3.",
+      "sizes": {
+        "equations": 72,
+        "frequency_visits": 4,
+        "max_basis": 3,
+        "max_junction": 2,
+        "observation_bound": 724,
+        "patches": 0,
+        "segments": 72,
+        "triggers": 4
+      }
+    },
+    "free": {
+      "exclusions": [],
+      "input_sha256": "a97c0cd4bbf0bd30ccd49f80d5b1fb116c996bd89220a6c14992f04fba16c4d2",
+      "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT.",
+      "sizes": {
+        "equations": 72,
+        "frequency_visits": 4,
+        "max_basis": 3,
+        "max_junction": 2,
+        "observation_bound": 724,
+        "patches": 0,
+        "segments": 72,
+        "triggers": 4
+      }
+    },
+    "geometry": "85c0d3f6403a834559402b1e2929720315fabd536965a6e6e0e063cce6f622ff",
+    "git_blob": "3074e6fe53e6d0ae183c471de88dc697db4192f3",
+    "id": "spot-d659fde05c570808",
+    "layout": "5aa15c871ed4b6d1e7f869805fd64527d1ccfca283a15796edaeebc4dab39321",
+    "member": "dip_curv_6m.nec",
+    "original_sha256": "d659fde05c570808c584f0a0e838aa59c9f13ac1b3a9ad3ede764a088dd6be36",
+    "physical": "e41a364789aacd04801a176b2a2866c854b31d498c424733a04996aa5d998e6e",
+    "records": "8806112df5b27d16f57cecd107c4f96e60ad2a43c612761561b6323f9fa2d55a",
+    "selected": true,
+    "shape": "56180b599b6d725b48e9e7ab24e118e0ce57613d8fcbf5bb9ee99d85b322f4bd",
+    "source": "https://raw.githubusercontent.com/maurymarkowitz/OpenNEC/8ae388e305db7d1b1e2d0f4075e449e022793405/examples/DL5SAY%20collection/dip_curv_6m.nec"
+  },
+  {
+    "bytes": 424,
+    "credit": "DL5SAY collection, OpenNEC",
+    "family": "ground-plane",
+    "features": [
+      "EX",
+      "EX.0",
+      "FR",
+      "GN",
+      "GN.0",
+      "GW",
+      "RP",
+      "RP.0"
+    ],
+    "fixed": {
+      "exclusions": [],
+      "input_sha256": "04856c883d128b900fe5077a21cc9af3b65f7c24315e5536b8f4e7ce6b472e21",
+      "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3.",
+      "sizes": {
+        "equations": 50,
+        "frequency_visits": 1,
+        "max_basis": 6,
+        "max_junction": 5,
+        "observation_bound": 91,
+        "patches": 0,
+        "segments": 50,
+        "triggers": 1
+      }
+    },
+    "free": {
+      "exclusions": [],
+      "input_sha256": "d8d9d0f3a601b5e510bbd65b69e5fcf7bd902512b062d28abd56a02b1c75b931",
+      "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT.",
+      "sizes": {
+        "equations": 50,
+        "frequency_visits": 1,
+        "max_basis": 6,
+        "max_junction": 5,
+        "observation_bound": 91,
+        "patches": 0,
+        "segments": 50,
+        "triggers": 1
+      }
+    },
+    "geometry": "4d431d2e0530321e56e5d912305521b9e928a293667dd8a9a0e1fc4f78324039",
+    "git_blob": "6c0d45540192322aeb75e837fefe9b2cb57d8365",
+    "id": "spot-f503458893b0ed85",
+    "layout": "9d5debf520ca7483fcdfc7ae033f3d222cfb977b93906abc9c7c55b6196a7035",
+    "member": "MYGP.NEC",
+    "original_sha256": "f503458893b0ed8505dc804a6181f84fc7412d4aeaf0a9f770b92f51d3faac09",
+    "physical": "105904dc21b36254d7b42f34cd3f196683f7f88c9f412c2603ab5b7fbf42762a",
+    "records": "459b2aa576d6120e05dd7656a3396f05358942b82818d1529fa04e6910522fb3",
+    "selected": true,
+    "shape": "c44c414ab0869e061ed4e98f16713def41590de60ddfecbf953763c0a822bbb2",
+    "source": "https://raw.githubusercontent.com/maurymarkowitz/OpenNEC/8ae388e305db7d1b1e2d0f4075e449e022793405/examples/DL5SAY%20collection/MYGP.NEC"
+  },
+  {
+    "bytes": 749,
+    "credit": "DL5SAY collection, OpenNEC",
+    "family": "skywire",
+    "features": [
+      "EX",
+      "EX.0",
+      "FR",
+      "GM",
+      "GN",
+      "GN.1",
+      "GW",
+      "RP",
+      "RP.0"
+    ],
+    "fixed": {
+      "exclusions": [],
+      "input_sha256": "e73d22cbdb47fca88955da3f923ffe2f21246a5bb54734693e56d754da572f97",
+      "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3.",
+      "sizes": {
+        "equations": 84,
+        "frequency_visits": 1,
+        "max_basis": 3,
+        "max_junction": 2,
+        "observation_bound": 181,
+        "patches": 0,
+        "segments": 84,
+        "triggers": 1
+      }
+    },
+    "free": {
+      "exclusions": [],
+      "input_sha256": "1b5637f5ba84290efd32384e6b43d253fcd1391513fb8eb20706020ac60df114",
+      "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT.",
+      "sizes": {
+        "equations": 84,
+        "frequency_visits": 1,
+        "max_basis": 3,
+        "max_junction": 2,
+        "observation_bound": 181,
+        "patches": 0,
+        "segments": 84,
+        "triggers": 1
+      }
+    },
+    "geometry": "9eb9bb09651b3f7a05307f98381e6717c2c62d5268b5c506f0c7647bbf44790d",
+    "git_blob": "8a48ce167a0d8a8f9af0ef9c71e31e2046676025",
+    "id": "spot-d9305e9c08face3a",
+    "layout": "efee66539c25ed2df670630cb52de0876d682fdabe61fb45dd740ba118406b24",
+    "member": "SKYWIRE.NEC",
+    "original_sha256": "d9305e9c08face3a614f6637eaa66422c39bd2a1c9735b2db5e22094d02a1468",
+    "physical": "91571759107b92856bb42c964bb79df0c5da275f703dddce1e11f4df97b3e4a1",
+    "records": "2728a32c7fcc90c296c3fbd66a57a39eaf62c96aa55696a702719e5a4cba53bc",
+    "selected": true,
+    "shape": null,
+    "source": "https://raw.githubusercontent.com/maurymarkowitz/OpenNEC/8ae388e305db7d1b1e2d0f4075e449e022793405/examples/DL5SAY%20collection/SKYWIRE.NEC"
+  },
+  {
+    "bytes": 707,
+    "credit": "WB0DGF, W8IO",
+    "family": "yagi",
+    "features": [
+      "EX",
+      "EX.0",
+      "FR",
+      "GS",
+      "GW",
+      "RP",
+      "RP.0",
+      "sweep"
+    ],
+    "fixed": {
+      "exclusions": [],
+      "input_sha256": "3e93f51a82ce01f7da44cd1f6b33e0037c1c439ce3559f2ace906d596495a8b8",
+      "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3.",
+      "sizes": {
+        "equations": 104,
+        "frequency_visits": 10,
+        "max_basis": 3,
+        "max_junction": 2,
+        "observation_bound": 3600,
+        "patches": 0,
+        "segments": 104,
+        "triggers": 2
+      }
+    },
+    "free": {
+      "exclusions": [],
+      "input_sha256": "6a88cd13cb04b45e41eb46de9e8d1b963559fba4b9dd285de2472d6183d7d93a",
+      "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT.",
+      "sizes": {
+        "equations": 104,
+        "frequency_visits": 10,
+        "max_basis": 3,
+        "max_junction": 2,
+        "observation_bound": 3600,
+        "patches": 0,
+        "segments": 104,
+        "triggers": 2
+      }
+    },
+    "geometry": "85503e4c6bd2053cf8705c717d3c960240645e3af1f31a71096ca60312628a28",
+    "git_blob": "a66522600202818958da72b9e4c7e7254952efff",
+    "id": "spot-fb86c643b077d716",
+    "layout": "9f2e9c3c72cda57d109592a01df69a469375250066ca6e1ed933f0c15c36fba7",
+    "member": "28DX.NEC",
+    "original_sha256": "fb86c643b077d7162f82eb0075af55a975294431712244f13c355d9f67a4eb04",
+    "physical": "1a87c0ec91e4b9cdaae0d9112710232f81dd0f1cc8d83b70141ca9e45c26d755",
+    "records": "c2836cdcc0f0029dc0380468cdf9fdc4d8e9d7122b3ab0e7ac4a2e35e93498a6",
+    "selected": true,
+    "shape": "7129c4c4355cfa026fc38df1d509405d641dbf11f96ff95f4c7dc72132853867",
+    "source": "https://www.w8io.com/28DX.NEC"
+  }
+]

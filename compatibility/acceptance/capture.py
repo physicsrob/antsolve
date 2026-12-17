@@ -79,6 +79,8 @@ def _stage(folder, digest):
         catalog.PLAN_SHA256,
         catalog.COMBINED_SHA256,
         fresh.PLAN_SHA256,
+        # Five bounded wire programs, registered in evidence/phase3/dev6/spot.
+        "948811eb3da2578bce7b421ebe881515f42855d6eff93cba11bcd13610f925a2",
     }
     if plan.digest() not in supported:
         raise ValueError("inputs do not belong to a reviewed selection")

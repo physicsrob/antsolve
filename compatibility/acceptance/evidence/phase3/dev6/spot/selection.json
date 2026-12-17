@@ -1,0 +1,135 @@
+{
+  "builds": {
+    "candidate": "219231bbd23aa988e5475c6994cb9e10bd1e4ef866f7f96d41ad98abed2c4931",
+    "fixed": "b0bb813cdd26ba93c989f028281b67eac0e2be375f51be82d1b3391fdf8b8d4c",
+    "free": "bc9e396ebc0b6c1d75ca3073d14700f12ab178bfe0ab27b95d9a571442ed79c4"
+  },
+  "criteria_sha256": "3a134ca2b7d24483cf07a930b18bb24d1d9f9b95de7d1efe1c95022ad335d66a",
+  "models": [
+    {
+      "family": "straight-dipole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GW",
+        "PT",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "97ada9ef3f0b0685067d881a252c47a83be433b70d0cb250ddf3ada25effc7aa",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "3edc2f9220f04d7df43a86a11a30445391e39c4b1f606b3dc953c5987ad093c7",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "spot-3fee54348103adda",
+      "source": "https://raw.githubusercontent.com/maurymarkowitz/OpenNEC/8ae388e305db7d1b1e2d0f4075e449e022793405/examples/DL5SAY%20collection/DIP_7.NEC"
+    },
+    {
+      "family": "curved-dipole",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GS",
+        "GW",
+        "PT",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "27bcc1f85531e82a0e2b512c20f42158763791e2d6f3783125ee0b969e35f7f4",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "a97c0cd4bbf0bd30ccd49f80d5b1fb116c996bd89220a6c14992f04fba16c4d2",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "spot-d659fde05c570808",
+      "source": "https://raw.githubusercontent.com/maurymarkowitz/OpenNEC/8ae388e305db7d1b1e2d0f4075e449e022793405/examples/DL5SAY%20collection/dip_curv_6m.nec"
+    },
+    {
+      "family": "ground-plane",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GN",
+        "GN.0",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "04856c883d128b900fe5077a21cc9af3b65f7c24315e5536b8f4e7ce6b472e21",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "d8d9d0f3a601b5e510bbd65b69e5fcf7bd902512b062d28abd56a02b1c75b931",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "spot-f503458893b0ed85",
+      "source": "https://raw.githubusercontent.com/maurymarkowitz/OpenNEC/8ae388e305db7d1b1e2d0f4075e449e022793405/examples/DL5SAY%20collection/MYGP.NEC"
+    },
+    {
+      "family": "skywire",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GM",
+        "GN",
+        "GN.1",
+        "GW",
+        "RP",
+        "RP.0"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "e73d22cbdb47fca88955da3f923ffe2f21246a5bb54734693e56d754da572f97",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "1b5637f5ba84290efd32384e6b43d253fcd1391513fb8eb20706020ac60df114",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "spot-d9305e9c08face3a",
+      "source": "https://raw.githubusercontent.com/maurymarkowitz/OpenNEC/8ae388e305db7d1b1e2d0f4075e449e022793405/examples/DL5SAY%20collection/SKYWIRE.NEC"
+    },
+    {
+      "family": "yagi",
+      "features": [
+        "EX",
+        "EX.0",
+        "FR",
+        "GS",
+        "GW",
+        "RP",
+        "RP.0",
+        "sweep"
+      ],
+      "fixed": {
+        "effects": [],
+        "input_sha256": "3e93f51a82ce01f7da44cd1f6b33e0037c1c439ce3559f2ace906d596495a8b8",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, I3/I5 and right-aligned F10.5 or E10.3."
+      },
+      "free": {
+        "effects": [],
+        "input_sha256": "6a88cd13cb04b45e41eb46de9e8d1b963559fba4b9dd285de2472d6183d7d93a",
+        "serialization": "Original order, comments replaced by CE, explicit decimal points, space-delimited PARSIT."
+      },
+      "id": "spot-fb86c643b077d716",
+      "source": "https://www.w8io.com/28DX.NEC"
+    }
+  ]
+}
