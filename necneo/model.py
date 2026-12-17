@@ -36,6 +36,7 @@ class Model:
     symmetry: int = 0
     cell_patches: int = 0
     cell_segments: int = 0
+    ge: int | None = None  # explicit plane interpolation at GE, independent of GN
 
     @property
     def cell_n(self) -> int:
