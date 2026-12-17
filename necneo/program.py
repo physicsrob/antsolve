@@ -706,8 +706,7 @@ class _Job:
         return Model(
             tuple(self.wires), sources, freq, self.ground, self.active_loads, self.ek, self.soil,
             self.surface.patches, self.surface.connections,
-            self.wire_symmetry or self.surface.symmetry, self.surface.cell_patches, self.cell_segments,
-            ge=self.ge,
+            self.wire_symmetry or self.surface.symmetry, self.surface.cell_patches, self.cell_segments, ge=self.ge,
         )
 
     def _save(self, c):

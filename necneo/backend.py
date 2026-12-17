@@ -1,7 +1,6 @@
 """Run the ordered NEC-2 program and return unrounded results, independently of printing."""
 
 from dataclasses import dataclass, fields as dataclass_fields, replace
-from time import process_time
 from typing import Iterator
 
 import numpy as np
@@ -14,6 +13,8 @@ from .kernels.discontinuity import solve as solve_discontinuity
 from .kernels.ground_wave import field as ground_wave_field
 from .kernels.near import dx_curl
 from .kernels.incident import plane_rhs
+from .ngf import SavedGreen
+from .system import prepare
 from .networks import Asymmetry, Network, solve_network
 from .pattern import Pattern, pattern
 from .summaries import ImpedanceSweep, ReceivingPattern, Summaries
@@ -103,6 +104,7 @@ class Result:
     coupling: tuple[Coupling, ...] = ()
     impedance_sweep: ImpedanceSweep | None = None
     receiving: ReceivingPattern | None = None
+    added_unknowns: int = 0
 
     @property
     def frequency_mhz(self) -> float:
@@ -114,13 +116,18 @@ class Result:
 
 
 @dataclass(frozen=True)
-class _System:
-    key: tuple
-    geometry: Geometry
-    basis: list
-    surface: mixed.PatchGeometry | None
-    matrix: torch.Tensor
-    factors: tuple[torch.Tensor, torch.Tensor]
+class GreenResult:
+    """A WG factorization has no drive, feed, currents or power budget."""
+
+    execution: Execution
+    file: SavedGreen
+    fill_seconds: float
+    factor_seconds: float
+    multiply_loaded: bool
+
+    @property
+    def geometry(self):
+        return self.file.geometry
 
 
 def _host(value):
@@ -135,7 +142,7 @@ def _snapshot(value):
     return np.frombuffer(array.tobytes(), dtype=array.dtype).reshape(array.shape)
 
 
-def _load_warning(model, geom):
+def _load_warning(model, geom, start=0):
     """LOAD warns if an earlier card already gave a segment nonzero impedance."""
     if len(model.loads) < 2:
         return False
@@ -143,49 +150,23 @@ def _load_warning(model, geom):
     seen = set()
     for index, (_, tag, first, last, *_) in enumerate(model.loads):
         chosen = np.flatnonzero(tags == tag) if tag else np.arange(len(tags))
+        if start and (tag or not first):
+            chosen = chosen[chosen >= start]
         chosen = chosen[(first or 1) - 1 : last or len(chosen)]
         if not seen.isdisjoint(chosen):
             prior = Plan(replace(model, loads=model.loads[:index]))
-            value = _host(prior.model_loads(geom))[chosen] / _host(geom.length)[chosen]
+            value = _host(prior.model_loads(geom,start=start,repeat=False))[chosen] / _host(geom.length)[chosen]
             if np.any(abs(value.real) + abs(value.imag) > 1e-20):
                 return True
         seen.update(chosen)
     return False
 
 
-def _prepare(event, plan, system):
-    key = (event.job, replace(event.model, sources=()), event.kh)
-    if not event.matrix_setup:
-        if system is None or system.key != key:
-            raise AssertionError("invalid structure reuse")
-        return system, 0.0, 0.0
-    before = process_time()
-    geometry = plan.geometry()
-    basis = plan.basis(geometry)
-    matrix = (
-        plan.assemble(geometry, basis, order="legacy", tile=64)
-        if plan.n
-        else plan.voltage.new_empty((0, 0))
-    )
-    surface = None
-    if event.model.patches:
-        surface = mixed.PatchGeometry.from_model(event.model.patches, geometry.wavelength, plan.alg)
-        matrix = mixed.assemble(plan, geometry, basis, matrix, surface)
-    filled = process_time()
-    factors = torch.linalg.lu_factor(matrix)
-    factored = process_time()
-    return (
-        _System(key, geometry, basis, surface, matrix, factors),
-        filled - before,
-        factored - filled,
-    )
-
-
 def _solve(event, plan, system, fill_time, factor_time):
     if tuple(i + 1 for i in plan.feeds) != tuple(i for _, i in event.feeds):
         raise AssertionError("mismatched feed selection")
     g = system.geometry
-    patch_currents = system.matrix.new_empty((0, 3))
+    patch_currents = plan.voltage.new_empty((0, 3))
     networks = terminals = ()
     network_loss = kcl = 0.0
     if event.networks:
@@ -193,10 +174,9 @@ def _solve(event, plan, system, fill_time, factor_time):
             plan,
             g,
             system.basis,
-            system.matrix,
+            system.factors,
             event.networks,
             patch_count=len(event.model.patches),
-            factors=system.factors,
             asymmetry=event.asymmetry,
         )
         abc = network.abc
@@ -225,7 +205,7 @@ def _solve(event, plan, system, fill_time, factor_time):
             rhs = plan.rhs(g)
             if system.surface is not None:
                 rhs = torch.cat((rhs, rhs.new_zeros(2 * len(event.model.patches))))
-        coeff = torch.linalg.lu_solve(*system.factors, rhs[:, None])[:, 0]
+        coeff = system.factors.solve(rhs)
         abc = plan.currents(g, system.basis, coeff[: plan.n])
         if system.surface is not None:
             patch_currents = system.surface.currents(coeff[plan.n :])
@@ -236,7 +216,7 @@ def _solve(event, plan, system, fill_time, factor_time):
     )
     current = abc[0] + abc[2]
     accepted = sum(port.power for port in ports)
-    loss = float(0.5 * (abs(current) ** 2 * plan.model_loads(g).real).sum())
+    loss = float(0.5 * (abs(current) ** 2 * system.loads.real).sum())
     geom = Geometry(*map(_snapshot, (g.center, g.direction, g.length, g.radius, g.wavelength)))
     rho = charge(g, abc, plan.m.f * 1e6)
     if not np.isfinite([accepted, loss, network_loss, kcl]).all() or (
@@ -259,7 +239,7 @@ def _solve(event, plan, system, fill_time, factor_time):
         kcl,
         fill_time,
         factor_time,
-        _load_warning(plan.m, g),
+        _load_warning(plan.m, g, event.green.model.n if event.green else 0),
         network.asymmetry if event.networks else None,
     )
     return solution, abc, patch_currents
@@ -371,9 +351,11 @@ def _program_grid(program, supplied):
 
 def execute(
     program: Program, *, ground_table: somnec.GroundTable | None = None
-) -> Iterator[Result]:
+) -> Iterator[Result | GreenResult]:
     """Yield one result per action. A GN 2 table lasts through all NX jobs."""
     table = _program_grid(program, ground_table)
+    saved = None
+    keep = {e.job for e in program.executions if e.writes_green and not e.matrix_setup}
     previous = system = None
     cp_group = cp_matrix = None
     summaries = Summaries()
@@ -382,15 +364,25 @@ def execute(
         key = (event.job, event.model, event.kh, event.networks, event.incident, event.source_kind)
         pairs = ()
         try:
-            if event.new_solution:
+            if event.new_solution or event.writes_green:
                 wires = replace(event.model, patches=())
-                plan = Plan(
-                    wires,
-                    kh=event.kh,
-                    profile=NEC2,
-                    ground_table=table if wires.ground == 2 else None,
+                incoming = None
+                if event.green is not None and not event.writes_green:
+                    incoming = event.green.external if event.green.external is not None else saved
+                    if incoming is None:
+                        raise AssertionError("missing WG producer")
+                grid = table if wires.ground == 2 else None
+                if incoming is not None and wires.ground == 2:
+                    grid = incoming.ground_table
+                active = Plan(wires, kh=event.kh, profile=NEC2, ground_table=grid)
+                system, fill, factor, output = prepare(
+                    event, active, system, program.dialect, grid, incoming, event.job in keep,
                 )
-                system, fill, factor = _prepare(event, plan, system)
+                if event.writes_green:
+                    saved = output
+                    yield GreenResult(event, output, fill, factor, _load_warning(wires, system.geometry))
+                    continue
+                plan = active
                 solution, abc, patch_currents = _solve(event, plan, system, fill, factor)
                 previous = key
                 if targets := event.coupling:
@@ -422,7 +414,7 @@ def execute(
                 for r in event.requests
             )
             impedance, receiving = summaries.add(event, solution)
-            yield Result(event, solution, observations, pairs, impedance, receiving)
+            yield Result(event, solution, observations, pairs, impedance, receiving, system.added_unknowns)
         except ValueError as exc:
             raise Unsupported(event.trigger, str(exc)) from exc
         except (ArithmeticError, torch.linalg.LinAlgError) as exc:
