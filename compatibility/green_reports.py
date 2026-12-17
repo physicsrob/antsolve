@@ -249,24 +249,20 @@ def _decode(data):
     if (
         min(n, nw, m, mp) < 0
         or not 0 < size <= total <= 5000
-        or tape.fixed
-        and n + m > 300
+        or (tape.fixed and n + m > 300)
         or total % size
         or total // size > 16
         or (nw * (total // size), mp * (total // size)) != (n, m)
         or (size == total) != (symmetry == 0)
-        or symmetry > 0
-        and total // size not in (2, 4, 8)
+        or (symmetry > 0 and total // size not in (2, 4, 8))
         or not 1 <= count <= 5
         or not 0 <= loads <= (30 if tape.fixed else 300)
         or (loads and not n)
         or plane not in (1, 2)
         or ground not in (0, 1, 2)
-        or plane == 1
-        and ground
+        or (plane == 1 and ground)
         or radials < 0
-        or radials
-        and (plane != 2 or ground != 0)
+        or (radials and (plane != 2 or ground != 0))
         or min(wave, freq) <= 0
         or not np.isclose(wave * freq, 299.8, rtol=1e-10, atol=1e-12)
     ):
@@ -385,10 +381,36 @@ def _check_geometry(snapshot, tables):
             raise ValueError("WG and listing patch geometry differ")
 
 
+def _title(names):
+    # MAIN overwrites the fifth slot on every further CM or CE record.
+    return tuple(names if len(names) <= 5 else names[:4] + names[-1:])
+
+
+def _listing_title(layout, job, width):
+    for i, row in enumerate(layout):
+        if row == " " * 37 + "- - - - COMMENTS - - - -":
+            job -= 1
+            if job == 0:
+                names = []
+                for line in layout[i + 1 :]:
+                    if not line:
+                        continue
+                    if (
+                        not isinstance(line, str)
+                        or len(line) != 25 + width
+                        or not line.startswith(" " * 25)
+                    ):
+                        break
+                    names.append(line[25:].rstrip(" "))
+                return _title(names)
+    raise ValueError("missing WG title")
+
+
 def _check_deck(snapshot, deck, jobs):
     job = 1
     names = []
     requested = []
+    labels = ()
     width = 78 if snapshot.fixed else 76
     for line in deck.decode("ascii").splitlines():
         code = line[:2].upper()
@@ -399,7 +421,7 @@ def _check_deck(snapshot, deck, jobs):
             names.append(line[2 : 2 + width].rstrip(" "))
         elif code == "WG":
             requested.append(job)
-            labels = tuple(names if len(names) <= 5 else names[:4] + names[-1:])
+            labels = _title(names)
         elif code == "EN":
             break
     if requested != jobs or labels != snapshot.comments:
@@ -414,6 +436,8 @@ def _bind(snapshot, text, deck):
     if deck is not None:
         _check_deck(snapshot, deck, [job for job, _ in saves])
     job, serial = saves[-1]
+    if _listing_title(report.layout, job, 78 if snapshot.fixed else 76) != snapshot.comments:
+        raise ValueError("WG and listing comments differ")
     tables = {t.kind: t.rows for t in report.tables if t.job == job and t.card_number <= serial}
     _check_geometry(snapshot, tables)
     if "frequency" not in tables or not np.allclose(
