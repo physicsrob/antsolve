@@ -99,3 +99,20 @@ every point with the near E limits above. The printed magnitudes and
 phases have the same precision as near E. Use no fitted phase offset,
 gain floor or angular mask. A radiation pattern cannot substitute for
 the radiated fields near ground.
+
+## Directive and normalized power patterns
+
+Require the requested power or directive label, choice of polarizations,
+normalization component and ordered angles. Preserve the original RP field,
+gain, polarization and averaging checks. For a normalized table, require
+all points in the prescribed three-column arrangement, exactly one
+normalization factor and 0.02 dB agreement on that factor and each
+normalized value. Values at the printed floor have the factor subtracted
+as in RDPAT. These extra checks are intentionally conservative. Reject
+normalization with a truncated grid.
+
+For the optional driving-point admittance diagnostic require both segment
+identifiers in the same order and compare the maximum and RMS separately.
+Each dimensionless error may differ by 0.002 relative (including the
+four-significant-digit print increment) or 1e−10 absolute. Require both
+records immediately before the network connection data.

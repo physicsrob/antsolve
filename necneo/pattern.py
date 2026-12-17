@@ -25,6 +25,8 @@ class Pattern:
     sense: np.ndarray
     average_gain: float | None = None
     solid_angle_sr: float | None = None
+    normalization_db: float | None = None
+    normalized_db: np.ndarray | None = None
 
 
 def phase_deg(values):
@@ -56,7 +58,14 @@ def _average(grid, points, gain):
 
 
 def pattern(
-    grid: Grid, points, values, accepted: float | None, wavelength: float, *, incident=None
+    grid: Grid,
+    points,
+    values,
+    accepted: float | None,
+    wavelength: float,
+    *,
+    incident=None,
+    radiated=None,
 ) -> Pattern:
     # RDPAT evaluates polarization and its thresholds before multiplying the
     # normalized far-field components by the wavelength for the report.
@@ -82,15 +91,30 @@ def pattern(
         # RDPAT normalizes scattering by the incident polarization.
         scale = 4 * NEC2.pi / (1 + incident.axial_ratio**2)
     first, second = (t, p) if grid.vertical_horizontal else (major, minor)
-    linear = scale * (t + p)
-    average, area = _average(grid, points, linear) if grid.average else (None, None)
+    # Average power gain always uses input power. Directive gain uses
+    # radiated power after conductor and network losses.
+    average, area = _average(grid, points, scale * (t + p)) if grid.average else (None, None)
+    if grid.directive:
+        if radiated is None or radiated <= 0:
+            raise ValueError("directive gain requires positive radiated power")
+        scale *= accepted / radiated
+    normalization = normalized = None
+    if grid.normalization:
+        component = (major, minor, t, p, t + p)[grid.normalization - 1]
+        gain = _db(component * scale)
+        normalization = (
+            grid.normalization_db if abs(grid.normalization_db) > 1e-20 else float(gain.max())
+        )
+        normalized = gain - normalization
     return Pattern(
         _db(first * scale),
         _db(second * scale),
-        _db(linear),
+        _db((t + p) * scale),
         axial,
         tilt * NEC2.degrees_per_radian,
         sense,
         average,
         area,
+        normalization,
+        normalized,
     )

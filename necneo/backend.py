@@ -13,7 +13,7 @@ from .kernels import somnec
 from .kernels.ground_wave import field as ground_wave_field
 from .kernels.near import dx_curl
 from .kernels.incident import plane_rhs
-from .networks import Network, solve_network
+from .networks import Asymmetry, Network, solve_network
 from .pattern import Pattern, pattern
 from .program import Execution, Grid, Program, Unsupported
 
@@ -66,6 +66,7 @@ class Solution:
     fill_seconds: float
     factor_seconds: float
     multiply_loaded: bool
+    asymmetry: Asymmetry | None = None
 
     @property
     def radiated(self) -> float | None:
@@ -192,6 +193,7 @@ def _solve(event, plan, system, fill_time, factor_time):
             event.networks,
             patch_count=len(event.model.patches),
             factors=system.factors,
+            asymmetry=event.asymmetry,
         )
         abc = network.abc
         if system.surface is not None:
@@ -252,6 +254,7 @@ def _solve(event, plan, system, fill_time, factor_time):
         fill_time,
         factor_time,
         _load_warning(plan.m, g),
+        network.asymmetry if event.networks else None,
     )
     return solution, abc, patch_currents
 
@@ -306,7 +309,13 @@ def _observe(plan, system, abc, patch_currents, solution, grid, dialect, inciden
     data = None
     if grid.kind == "RP" and grid.mode == 0:
         data = pattern(
-            grid, points, values, solution.accepted, float(geom.wavelength), incident=incident
+            grid,
+            points,
+            values,
+            solution.accepted,
+            float(geom.wavelength),
+            incident=incident,
+            radiated=solution.radiated,
         )
         for item in dataclass_fields(data):
             array = getattr(data, item.name)

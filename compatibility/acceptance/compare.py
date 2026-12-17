@@ -6,7 +6,7 @@ import re
 
 import numpy as np
 
-from .. import coupling_reports, ground_wave_reports, reports
+from .. import coupling_reports, ground_wave_reports, normalized_reports, reports
 from ..surface_reports import formats_match as surface_formats_match, read_report
 
 
@@ -64,6 +64,8 @@ _DISK_TIME = re.compile(r" CP TIME TAKEN FOR FACTORIZATION = +\d\.\d{5}E[+-]\d\d
 
 
 def _formats_match(kind, line):
+    if kind in ("normalization", "normalized"):
+        return normalized_reports.formats_match(kind, line)
     if kind == "ground_wave":
         return ground_wave_reports.formats_match(kind, line)
     if kind == "coupling":
@@ -142,6 +144,9 @@ def _identity(kind, a, b):
         "segment": [0, 8, 9, 10, 11],
         "patch": [0],
         "patch_current": [0],
+        "asymmetry": slice(2),
+        "normalization": slice(1),
+        "normalized": slice(2),
         "feed": slice(4),
         "coupling": slice(6),
         "incident": slice(None),
@@ -248,6 +253,11 @@ def _score_table(worst, table, a, b):
         for i, name, floor in fields:
             relative(f"{kind}_{name}", _rect(a, i), _rect(b, i), 1.1e-4, floor)
         relative(f"{kind}_power_W", a[:, 10], b[:, 10], 1.1e-4, 1e-9)
+    elif kind == "asymmetry":
+        relative("maximum_asymmetry", a[:, 2], b[:, 2], 0.002, 1e-10)
+        relative("rms_asymmetry", a[:, 3], b[:, 3], 0.002, 1e-10)
+    elif kind in ("normalization", "normalized"):
+        measure(kind + "_dB", abs(a[:, -1] - b[:, -1]), 0.02)
     elif kind == "coupling":
         measure("coupling_dB", abs(a[:, 6] - b[:, 6]), 0.011)
         relative("coupling_load_ohm", _rect(a, 7), _rect(b, 7), 1.1e-4, 1e-3)
@@ -318,6 +328,8 @@ def compare(reference_text, candidate_text, *, reader=read_report):
     # A literal match on an unsupported diagnostic is not numerical evidence.
     incident_jobs = {t.job for t in ref.tables if t.kind == "incident"}
     cylindrical = {(t.job, t.card_number) for t in ref.tables if t.kind == "ground_wave"}
+    normalized = {(t.job, t.card_number) for t in ref.tables if t.kind == "normalized"}
+    diagnostic_jobs = {t.job for t in ref.tables if t.kind == "asymmetry"}
     for job, number, code, integers, _ in ref.controls:
         kind, _, _, option = integers
         if (
@@ -325,13 +337,18 @@ def compare(reference_text, candidate_text, *, reader=read_report):
             or (
                 code == "RP"
                 and not (
-                    (kind == 0 and option in (0, 1, 1000, 1001))
+                    (kind == 0 and option in (0, 1, 10, 11, 1000, 1001, 1010, 1011))
+                    or (kind == 0 and (job, number) in normalized)
                     or (kind == 1 and option == 0 and (job, number) in cylindrical)
                 )
             )
             or (
                 code == "EX"
-                and (option or kind not in (0, 1, 2, 3) or (kind and job not in incident_jobs))
+                and (
+                    (option and not (option == 10 and kind == 0 and job in diagnostic_jobs))
+                    or kind not in (0, 1, 2, 3)
+                    or (kind and job not in incident_jobs)
+                )
             )
             or (code in ("PT", "PQ") and kind not in (-2, -1, 0))
         ):

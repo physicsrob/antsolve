@@ -6,6 +6,7 @@ from time import process_time
 from .coupling import records as coupling_records
 from .geometry import geometry_records
 from .kernels import NEC2
+from .networks import asymmetry_records
 from .pattern import phase_deg
 from .program import CONTROL, GEOMETRY
 from .surfaces import patch_currents
@@ -157,6 +158,7 @@ def _networks(solution, tags):
             if len(row) != 123:
                 raise ValueError("network row overflow")
             yield row
+    yield from asymmetry_records(solution.asymmetry)
     yield "\n\n\n" + " " * 27 + "- - - STRUCTURE EXCITATION DATA AT NETWORK CONNECTION POINTS - - -\n"
     yield from _ports(solution.terminals)
 
@@ -225,7 +227,8 @@ def _pattern(obs, wavelength):
         offset = -360 * ((distance / wavelength) % 1)
         yield " " * 54 + f"RANGE={distance:13.6E} METERS"
         yield " " * 54 + f"EXP(-JKR)/R={1/distance:12.5E} AT PHASE{offset:7.2f} DEGREES\n\n"
-    yield "  - - ANGLES - -           - POWER GAINS -       - - - POLARIZATION - - -    - - - E(THETA) - - -    - - - E(PHI) - - -"
+    label = "- DIRECTIVE" if obs.grid.directive else "    - POWER"
+    yield f"  - - ANGLES - -       {label} GAINS -       - - - POLARIZATION - - -    - - - E(THETA) - - -    - - - E(PHI) - - -"
     labels = "VERT.   HOR. " if obs.grid.vertical_horizontal else "MAJOR   MINOR"
     yield f"  THETA     PHI        {labels}   TOTAL      AXIAL     TILT   SENSE     MAGNITUDE    PHASE      MAGNITUDE    PHASE "
     yield " DEGREES  DEGREES       DB      DB      DB        RATIO     DEG.              VOLTS/M    DEGREES      VOLTS/M    DEGREES"
@@ -248,6 +251,37 @@ def _pattern(obs, wavelength):
     if obs.grid.average:
         average, area = gains.average_gain, gains.solid_angle_sr / NEC2.pi
         yield f"\n\n   AVERAGE POWER GAIN={average:12.5E}       SOLID ANGLE USED IN AVERAGING=({area:7.4f})*PI STERADIANS.\n\n"
+
+    if obs.grid.normalization:
+        yield from _normalized(obs)
+
+
+def _normalized(obs):
+    """RDPAT fills up to three vertical groups, with shorter groups on the right."""
+    labels = (" MAJOR AXIS ", " MINOR AXIS ", "   VERTICAL ", " HORIZONTAL ", "      TOTAL ")
+    yield "\n\n" + " " * 37 + "- - - - NORMALIZED GAIN - - - -\n"
+    yield " " * 37 + labels[obs.grid.normalization - 1] + "GAIN"
+    yield " " * 38 + f"NORMALIZATION FACTOR ={obs.pattern.normalization_db:9.2f} DB\n"
+    yield "    - - ANGLES - -      GAIN           - - ANGLES - -      GAIN           - - ANGLES - -      GAIN"
+    yield "    THETA     PHI        DB            THETA     PHI        DB            THETA     PHI        DB"
+    yield "   DEGREES  DEGREES                   DEGREES  DEGREES                   DEGREES  DEGREES"
+    values = obs.pattern.normalized_db
+    n, extra = divmod(len(values), 3)
+    heights = [n + int(j < extra) for j in range(3)]
+    for row in range(heights[0]):
+        groups = []
+        index = row
+        for count in heights:
+            if row < count:
+                j, i = divmod(index, obs.grid.counts[0])
+                theta = obs.grid.start[0] + i * obs.grid.step[0]
+                phi = obs.grid.start[1] + j * obs.grid.step[1]
+                cell = f" {theta:9.2f}{phi:9.2f} {values[index]:9.2f}"
+                if len(cell) != 29:
+                    raise ValueError("normalized gain row overflow")
+                groups.append(cell)
+            index += count
+        yield "      ".join(groups)
 
 
 def _ground_wave(obs):

@@ -52,6 +52,9 @@ class Grid:
     distance: float = 0.0
     above_ground: bool = False
     mode: int = 0
+    directive: bool = False
+    normalization: int = 0
+    normalization_db: float = 0.0
 
     def _angles(self, axis):
         # RDPAT initializes one increment before the first point. Repeated
@@ -98,6 +101,7 @@ class Execution:
     incident: PlaneWave | None = None
     coupling: tuple[Segment, ...] = ()
     coupling_line: int = 0
+    asymmetry: bool = False
 
     @property
     def tags(self):
@@ -285,14 +289,37 @@ def _grid(c, grounded=False):
         _require(c, min(f[0], f[0] + ((a or 1) - 1) * f[2]) >= 0, "negative ground-wave height")
         grid = Grid("RP", (a or 1, b or 1), f[:2], f[2:4], distance=f[4], mode=1)
     elif c.code == "RP":
+        axis, remainder = divmod(d, 1000)
+        component, remainder = divmod(remainder, 100)
+        directive, averaging = divmod(remainder, 10)
         _require(
             c,
-            mode == 0 and d in (0, 1, 1000, 1001) and not f[5] and f[4] >= 0,
+            mode == 0
+            and axis in (0, 1)
+            and component <= 5
+            and directive in (0, 1)
+            and averaging in (0, 1)
+            and f[4] >= 0
+            and (component or not f[5]),
             "unsupported RP mode, normalization or gain option",
         )
-        average = bool(d % 10 and a > 1 and b > 1)
+        if component:
+            _require(c, (a or 1) * (b or 1) <= 1200, "normalized RP table exceeds 1200 samples")
+        average = bool(averaging and a > 1 and b > 1)
         _require(c, not average or (f[2] and f[3]), "zero-area averaging grid", DeckError)
-        grid = Grid("RP", (a or 1, b or 1), f[:2], f[2:4], d >= 1000, average, f[4], grounded)
+        grid = Grid(
+            "RP",
+            (a or 1, b or 1),
+            f[:2],
+            f[2:4],
+            bool(axis),
+            average,
+            f[4],
+            grounded,
+            directive=bool(directive),
+            normalization=component,
+            normalization_db=f[5],
+        )
     elif c.code == "XQ":
         _require(c, mode in (1, 2, 3), "unknown XQ cut")
         grid = Grid(
@@ -310,6 +337,10 @@ def _grid(c, grounded=False):
         if grid.kind == "RP":
             _require(c, math.isfinite(start - step), "grid overflow", DeckError)
     if grid.above_ground:
+        if grid.normalization:
+            _require(
+                c, all(t <= 90.01 for t in grid._angles(0)), "normalized RP with horizon clipping"
+            )
         _require(
             c,
             any(theta <= 90.01 for theta in grid._angles(0)),
@@ -380,6 +411,7 @@ class _Job:
         self.networks = []
         self.coupling = ()
         self.coupling_line = 0
+        self.asymmetry = False
         self.incidents = ()
         self.active_wave = None
         self.geometry = []
@@ -492,6 +524,7 @@ class _Job:
                 self.incidents = ()
                 self.fed = set()
                 self.stage = min(self.stage, _Stage.SOURCES)
+            self.asymmetry = i[3] == 10
             if i[0] in (1, 2, 3):
                 self.drives.clear()
                 self.fed.clear()
@@ -499,7 +532,9 @@ class _Job:
                 return
             _require(c, not self.incidents, "voltage and plane wave in one excitation group")
             _require(
-                c, i[0] == i[3] == 0 and not any(f[2:]), "unsupported excitation or source option"
+                c,
+                i[0] == 0 and i[3] in (0, 10) and not any(f[2:]),
+                "unsupported excitation or source option",
             )
             eligible = _selection(self.tags, i[1])
             _require(c, 1 <= i[2] <= len(eligible), "source outside geometry", DeckError)
@@ -623,6 +658,12 @@ class _Job:
             _grid(c)
             self.far = c
         _require(c, self.drives or self.incidents, "execution without a source", DeckError)
+        if self.asymmetry:
+            _require(
+                c,
+                self.networks and not self.surface.patches,
+                "admittance diagnostic requires a wire network",
+            )
         if self.coupling:
             _require(c, len(self.coupling) >= 2, "CP requires at least two targets")
             _require(
@@ -668,6 +709,10 @@ class _Job:
             if self.far and (sweep or not requests):
                 # A deferred RP sees the ground in effect at observation.
                 observation = _grid(self.far, self.ground != -1)
+                if observation.normalization or observation.directive:
+                    _require(
+                        self.far, not self.incidents, "directive or normalized scattering table"
+                    )
                 if observation.mode == 1:
                     _require(
                         self.far,
@@ -734,6 +779,7 @@ class _Job:
                     wave,
                     self.coupling,
                     self.coupling_line,
+                    self.asymmetry,
                 )
         # A completed sweep leaves the last solution active for later fields.
         if not sweep:

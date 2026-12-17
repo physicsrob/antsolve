@@ -9,12 +9,14 @@ from .coupling import Coupling
 from .kernels.incident import PlaneWave
 from .kernels.somnec import GroundTable, read_grid
 from .model import Model, Wire
+from .networks import Asymmetry
 from .surfaces import Patch
 from .pattern import Pattern
 from .program import DeckError, Program, Unsupported, parse_program
 from .writer import LAYOUTS, records
 
 __all__ = [
+    "Asymmetry",
     "Coupling",
     "DeckError",
     "GroundTable",

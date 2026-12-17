@@ -59,6 +59,7 @@ CUTS["charge"] = CUTS["current"]
 CUTS["NH"] = CUTS["NE"]
 ECHO = re.compile(r" \*{5} DATA CARD NO\.(.{3})   ([A-Z]{2}) (.{3})(.{18})(.{78})")
 HEADING = re.compile(r"^\s*-\s*-\s*-\s*([A-Z ]+?)\s*-\s*-\s*-\s*$")
+NORMALIZED_GAIN = re.compile(r" *- - - - (NORMALIZED GAIN) - - - - *")
 PATCH_CURRENTS = re.compile(r" *- - - - (SURFACE PATCH CURRENTS) - - - - *")
 NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[EDed][+-]?\d+)?")
 INTEGER = re.compile(r" *[+-]?[0-9]+ *")
@@ -270,7 +271,9 @@ def read_report(text, *, extra_section=None, allow_incident=False):
             layout[i - 1] = ("average",)
             continue
         heading = HEADING.fullmatch(line)
-        if extra_section is not None and (title := heading or PATCH_CURRENTS.fullmatch(line)):
+        if extra_section is not None and (
+            title := heading or PATCH_CURRENTS.fullmatch(line) or NORMALIZED_GAIN.fullmatch(line)
+        ):
             extra = extra_section(lines, i, title[1], layout, (job, serial, code, freq))
             if extra is not None:
                 sections, i = extra
