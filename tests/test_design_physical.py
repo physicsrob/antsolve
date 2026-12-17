@@ -6,7 +6,7 @@ import unittest
 import torch
 
 from experiments.design.antennas import dipole, doublet, yagi
-from experiments.design.physical import Point, Soil, Voltage, scalar, validate, wire
+from necneo.design.physical import Point, Soil, Voltage, scalar, validate, wire
 
 
 class PhysicalTests(unittest.TestCase):

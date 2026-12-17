@@ -7,8 +7,8 @@ import torch
 
 from compatibility.validation.mesh import fixtures, route
 from experiments.design.antennas import dipole, doublet, yagi
-from experiments.design.mesh import compile_mesh, mesh_for
-from experiments.design.physical import Point, Soil, Voltage, wire
+from necneo.design.mesh import compile_mesh, mesh_for
+from necneo.design.physical import Point, Soil, Voltage, wire
 from necneo.kernels import Plan
 
 

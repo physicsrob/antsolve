@@ -8,9 +8,9 @@ import numpy as np
 import torch
 
 from compatibility.validation.mesh import route
-from experiments.design import Point, Soil, Voltage, mesh_for, solve, wire
+from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
 from experiments.design.antennas import dipole, doublet, yagi
-from experiments.design.diagnostics import mesh_change
+from necneo.design.diagnostics import mesh_change
 from necneo.kernels import Plan
 
 SOIL = Soil(13, 0.005)

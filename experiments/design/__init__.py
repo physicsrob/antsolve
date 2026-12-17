@@ -1,7 +1,5 @@
-"""Experimental physical wire API. Nothing here is part of the necneo distribution."""
+"""Historical experiment imports. Physical wire simulations now live in necneo.design."""
 
-from .mesh import Mesh, mesh_for
-from .physical import Point, Soil, Voltage, wire
-from .solver import Solution, solve
+from necneo.design import Mesh, Point, Soil, Solution, Voltage, mesh_for, solve, wire
 
 __all__ = ["Mesh", "Point", "Soil", "Solution", "Voltage", "mesh_for", "solve", "wire"]

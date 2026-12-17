@@ -7,9 +7,9 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from experiments.design import Point, Soil, Voltage, mesh_for, solve, wire
+from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
 from experiments.design.antennas import dipole, doublet
-from experiments.design.diagnostics import mesh_change, power_balance, surface_ring
+from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
 
 HZ = 299_792_458.0
 SOIL = Soil(13, 0.005)
@@ -82,7 +82,7 @@ class DiagnosticTests(unittest.TestCase):
             around = np.cross(axis, normal)
             return 3j * axis + 4 * around, 2j * around
 
-        with patch("experiments.design.diagnostics.fields", observe):
+        with patch("necneo.design.diagnostics.fields", observe):
             r = surface_ring(s, wire="line_a", leg=1, position_m=2.5, samples=17)
         self.assertAlmostEqual(r.axial_rms_v_per_m, 3)
         self.assertAlmostEqual(r.circumferential_rms_v_per_m, 4)
