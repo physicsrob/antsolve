@@ -67,3 +67,13 @@ dielectric and all four components throughout each of the three grids against
 the original generator. Confirm each profile's dimensions, component order,
 grid coordinates and record structure before using a historical table for
 interpolation tests. Model acceptance uses the candidate's own generated table.
+
+## Surface-only and receiving structures
+
+For plane waves require the incident-wave declaration at every solution.
+Match the printed theta, phi, polarization angle, handedness or linear type,
+axial ratio and incidence order exactly. Do not require or invent an antenna
+feed or a transmitter power budget for an incident wave. Check the same
+geometry, wire and surface current, near-field and far-field limits as above.
+Apply the same dB and null rules to the printed scattering pattern. No
+absolute phase rotation, row rescaling or input-power fit is allowed.

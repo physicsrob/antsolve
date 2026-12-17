@@ -57,3 +57,51 @@ failure has informed an implementation change, retain the original run,
 move that family to regression testing and replace it with fresh independent
 coverage for the next blind assessment. Keep improved physics separate until
 compatibility and design review are complete.
+
+## Rehearse and score
+
+The [offline scorer](qualify.py) operates on a trusted capture made by the
+review team. It executes no models. Its [synthetic tests](../../tests/test_qualification.py)
+exercise missing inputs, malformed reports, side files, altered selections
+and the exact integer threshold. Register the selection by running
+`python -m compatibility.acceptance.qualify selection.json` and publish
+the SHA-256 of those bytes before capture.
+
+The selection is a JSON object containing three fields.
+
+| Field | Contents |
+| --- | --- |
+| `builds` | A map with the SHA-256 of each artifact under `candidate`, `fixed` and `free`. |
+| `criteria_sha256` | SHA-256 of the reviewed [criteria](criteria.md). Archive the matching scorer revision with the run. |
+| `models` | A nonempty list of objects with `id`, `source`, `family`, `features`, `fixed` and `free`. Use stable file-safe IDs, a source citation, a family and a list of feature names. |
+
+Each profile value contains `input_sha256`, a `serialization` description and
+an `effects` list of exact required output file names. Use an empty list for
+an ordinary in-memory model. A profile outside the agreed scope must instead
+contain only `excluded`, with the reason. Each model needs at least one
+required profile. A second model with identical input bytes is rejected.
+The registrar also blocks byte-for-byte reuse of the three development suites.
+Family independence, provenance and representativeness still require review.
+
+Use one archive per evaluation. Put `id`, `selection_sha256` and the actual
+`builds` map in `run.json`. Under `captures/<model-id>/<profile>/`, place both
+`reference/` and `candidate/` directories. Each contains the bytes consumed
+in `input.nec`, an exit code in `status`, captured `stderr` and the complete
+ASCII `listing.out`. Collect every external output in that side's `effects/`
+directory. Leave host scratch files out of the contract. Capture errors
+unchanged. The current gate expects clean completion and empty stderr, and
+compares declared external outputs byte for byte. A file protocol requiring
+its own numeric reader remains unverified until that reader is reviewed.
+
+```sh
+python -m compatibility.acceptance.qualify selection.json \
+  --digest "$PUBLISHED_SHA256" --archive "$CAPTURE" > decision.json
+```
+
+The report includes every failed or missing pair and counts by model, profile,
+source, family and feature. Exit 0 means that the registered sample meets the
+arithmetic target. Exit 1 means it falls short. Exit 2 indicates an invalid
+registration or run. Retain the capture, software versions, build attestations
+and environment separately. The scorer cannot prove which executable produced
+a file, that a capture was complete, or that related designs were kept out of
+development. It does not release the software.
