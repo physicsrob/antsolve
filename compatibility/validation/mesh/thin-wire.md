@@ -1,0 +1,19 @@
+# What axial refinement can test at a wire surface
+
+## Question and procedure fixed before running the mesh sweep
+
+Can subdividing an axial filament enforce the electric boundary condition around a physical cylinder? Use the ordinary free-space kernel on the five [shared controls](fixtures.py). Hold frequency, radius, geometry, excitation and the entire driven segment fixed in each sequence. Split every other segment uniformly by factors 1, 2, 4 and 8. On the parallel pair also leave the segment opposite the source intact to maintain alignment. Repeat the parallel pair separately with 20 and 40 mm between axes in place of 10 mm. Re-solve at each spacing. These are geometry controls on the same test, outside compatibility scoring.
+
+For a perfect conductor away from a drive, the total electric field just outside the surface must have zero axial and zero circumferential components. [King, Fikioris and Mack, §1.2, Eq. 1.5a](https://assets.cambridge.org/97805214/31071/excerpt/9780521431071_excerpt.pdf#page=4) give the boundary condition. [Burke and Poggio, NEC-2 Part I, §II.1, Eqs. 1–7](https://nec2.org/other/nec2prt1.pdf#page=10) describe the approximation that reduces it to one scalar constraint.
+
+**Prediction.** A straight filament in free space produces electric field only along its axis and radially outward from that axis. Its contribution to the electric field tangent around its own cylinder is identically zero for any distribution of axial current. Its own axial field is constant around each cross section. On the isolated straight dipole we therefore expect no circumferential component. On the other antennas the field from other wires can contribute both a circumferential component and a variation of axial field around the ring. We expect a measurable circumferential residual even on a finer mesh of the paired wires, reduced by increasing separation. This is a finite test. Refining a coupled system can still change currents on every wire.
+
+**Locations.** Sample complete rings at fixed physical coordinates away from the source, tips and corners. For the half-wave dipole and all three Yagi elements use z = 0.127 m. On the bend use z = −0.127 m on tag 1 and x = 0.127 m on tag 2. On both parallel wires use x = 0.127 m. On the doublet use x = 0.2 m on tag 2 and z = 8.21 m on tag 4. Evaluate 32 equally spaced angles at the nominal 1 mm radius, compare with 16 angles, and repeat just outside the nominal surface. Record the root mean square magnitude of each complex tangential component, decomposing the axial component into its complex mean and variation about that mean. The target for each quantity is zero.
+
+**Controls.** Keep three measurements separate.
+
+1. Check how closely the solved coefficients satisfy the assembled linear equations.
+2. Hold the solved currents fixed. Independently integrate the electric field of those same axial filaments using the free-space dyadic Green function. Compare at the physical rings and re-evaluate the scalar equations using the historical observer-radius convention at the centers. Increase quadrature order to resolve numerical cancellation. Separate contributions from the target wire and the remaining wires.
+3. Track changes across axial meshes, including the shortest segment length divided by wire radius. [NEC-2 Part I, p. 21](https://nec2.org/other/nec2prt1.pdf#page=27) discusses the sensitivity of the thin-wire kernel to this ratio. Report the short segments as stress tests, with no inference of convergence from count alone.
+
+A common current solution gives a check on projection and equation evaluation. Only an independent physical reference could establish the actual impedance or current error. No production changes, new physical model, solver tolerance or acceptance threshold follow from this diagnostic.
