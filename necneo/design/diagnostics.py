@@ -1,39 +1,52 @@
-"""Optional observations of a bound design solution. No solves or mesh edits."""
+"""Optional measurements of a bound solution, outside autograd and without remeshing."""
 
 from dataclasses import dataclass
+import math
 from numbers import Integral
 
 import numpy as np
+from numpy.typing import ArrayLike
 import torch
 
 from ..kernels import fields
+from .physical import Scalar, scalar
+from .solver import Solution, _finite
 
-from .physical import scalar
-from .solver import Solution
+__all__ = [
+    "MeshChange",
+    "PowerBalance",
+    "SurfaceRing",
+    "mesh_change",
+    "power_balance",
+    "surface_ring",
+]
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(frozen=True, eq=False, slots=True)
 class PowerBalance:
+    """Signed accepted power and two full-sphere integrals in watts, one per frequency."""
+
     orders: tuple[int, int]
     accepted_w: torch.Tensor
     coarse_far_w: torch.Tensor
     far_w: torch.Tensor
 
     @property
-    def residual_w(self):
-        """Positive for excess radiation at the higher order."""
-        return self.far_w - self.accepted_w
+    def residual_w(self) -> torch.Tensor:
+        """Higher-order far power minus signed accepted power, in watts."""
+        return _finite(self.far_w - self.accepted_w, "power residual")
 
     @property
-    def quadrature_change_w(self):
+    def quadrature_change_w(self) -> torch.Tensor:
+        """Higher minus lower order in watts. The difference measures sampling sensitivity."""
         return self.far_w - self.coarse_far_w
 
 
-def _integer(value):
+def _integer(value: object) -> bool:
     return isinstance(value, Integral) and not isinstance(value, bool)
 
 
-def _far_power(solution, n):
+def _far_power(solution: Solution, n: int) -> torch.Tensor:
     # Integrate in cos(theta) and azimuth, retaining any leading frequency axis.
     u, weights = np.polynomial.legendre.leggauss(n)
     deg = solution._plan.profile.radians_per_degree
@@ -42,33 +55,52 @@ def _far_power(solution, n):
         elevation_deg=90 - np.arccos(u[:, None]) / deg,
     )
     intensity = (et.abs().square() + ep.abs().square()) / (2 * solution._plan.profile.eta)
-    return (intensity.sum(-1) @ torch.from_numpy(weights)) * (np.pi / n)
+    watts = (intensity.sum(-1) @ torch.from_numpy(weights)) * (np.pi / n)
+    return _finite(watts.detach(), "integrated far-field power")
 
 
 @torch.no_grad()
-def power_balance(solution: Solution, *, orders=(12, 24)) -> PowerBalance:
-    """Full-sphere power at two quadrature orders for unloaded PEC wires in free space."""
+def power_balance(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> PowerBalance:
+    """Compare power at the port and in the far field for unloaded wires in free space.
+
+    Give two increasing positive orders. Each order n uses n Gauss–Legendre
+    nodes in cos(theta) and 2n equally spaced azimuths for both polarizations.
+    Power entering the soil would require a separate measurement.
+    """
     if solution.ground is not None or solution._plan.m.loads:
         raise ValueError("power balance requires unloaded wires in free space")
-    low, high = orders
+    message = "provide two increasing positive integer orders"
+    try:
+        low, high = orders
+    except (TypeError, ValueError) as exc:
+        raise ValueError(message) from exc
     if not (_integer(low) and _integer(high) and 0 < low < high):
-        raise ValueError("provide two increasing positive integer orders")
+        raise ValueError(message)
+    # Convert before doubling an order supplied as a narrow NumPy integer.
+    low, high = int(low), int(high)
     return PowerBalance(
         (low, high),
-        solution.accepted_power_w,
+        solution.accepted_power_w.detach(),
         _far_power(solution, low),
         _far_power(solution, high),
     )
 
 
-def _spans(solution):
+def _spans(solution: Solution):
     # compile_mesh snapshots one oriented span per physical leg, including the drive.
     keys = ((r.wire, i) for r in solution.mesh.routes for i in range(len(r.counts)))
     return dict(zip(keys, solution._plan.m.wires, strict=True))
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class SurfaceRing:
+    """Samples on a wire with center and radius in metres.
+
+    The RMS fields in V/m are the square roots of the angular means of
+    squared peak-phasor magnitudes. The signed outward power density in
+    W/m² averages the normal component of Re(E × H*) / 2.
+    """
+
     center_m: tuple[float, float, float]
     radius_m: float
     samples: int
@@ -77,7 +109,7 @@ class SurfaceRing:
     mean_outward_w_per_m2: float
 
 
-def _ring_axes(solution, wire, leg, position_m):
+def _ring_axes(solution: Solution, wire: str, leg: int, position_m: Scalar):
     spans = _spans(solution)
     if not isinstance(wire, str) or not _integer(leg):
         raise ValueError("provide a wire name and zero-based leg number")
@@ -98,7 +130,9 @@ def _ring_axes(solution, wire, leg, position_m):
         offset = center - other.a
         v = np.subtract(other.b, other.a)
         nearest = offset - v * np.clip((offset @ v) / (v @ v), 0, 1)
-        if np.linalg.norm(nearest) <= radius + other.radius:
+        # Match the physical contact test at tangency after coordinate rounding.
+        tolerance = 4 * math.ulp(np.max(np.abs((center, other.a, other.b))))
+        if np.linalg.norm(nearest) <= radius + other.radius + tolerance:
             raise ValueError("ring needs clearance from other legs and the drive")
     if solution.ground is not None and center[2] <= radius * np.linalg.norm(axis[:2]):
         raise ValueError("the full ring must lie above ground")
@@ -106,12 +140,20 @@ def _ring_axes(solution, wire, leg, position_m):
 
 
 @torch.no_grad()
-def surface_ring(solution: Solution, *, wire, leg, position_m, samples=32) -> SurfaceRing:
-    """Sample a passive cylinder at a distance in metres from a zero-based leg's start."""
+def surface_ring(
+    solution: Solution, *, wire: str, leg: int, position_m: Scalar, samples: int = 32
+) -> SurfaceRing:
+    """Sample a passive wire at one scalar frequency.
+
+    Measure position in metres from the start of a zero-based leg. Choose
+    an interior site where a ball enclosing the ring clears all other legs
+    and the drive. Over soil, the full ring must lie above the ground plane.
+    """
     if solution.frequency_hz.ndim:
         raise ValueError("near fields require one scalar frequency")
     if not _integer(samples) or samples < 3:
         raise ValueError("a ring needs at least three angular samples")
+    samples = int(samples)
     center, radius, axis = _ring_axes(solution, wire, leg, position_m)
     u = np.cross(axis, np.eye(3)[np.argmin(abs(axis))])
     u /= np.linalg.norm(u)
@@ -120,21 +162,26 @@ def surface_ring(solution: Solution, *, wire, leg, position_m, samples=32) -> Su
     e, h = fields(solution._geometry, solution._abc, center + radius * normal, plan=solution._plan)
     if not np.isfinite(e).all() or not np.isfinite(h).all():
         raise ArithmeticError("nonfinite fields on the wire surface")
-    axial = e @ axis
-    around = (e * np.cross(axis, normal)).sum(-1)
-    flux = (np.cross(e, h.conj()).real * normal).sum(-1) / 2
 
     def rms(component):
         return float(np.sqrt(np.mean(abs(component) ** 2)))
 
-    return SurfaceRing(
-        tuple(center.tolist()), radius, samples, rms(axial), rms(around), float(flux.mean())
-    )
+    with np.errstate(over="raise", invalid="raise"):
+        axial = e @ axis
+        around = (e * np.cross(axis, normal)).sum(-1)
+        flux = (np.cross(e, h.conj()).real * normal).sum(-1) / 2
+        return SurfaceRing(
+            tuple(center.tolist()), radius, samples, rms(axial), rms(around), float(flux.mean())
+        )
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(frozen=True, eq=False, slots=True)
 class MeshChange:
-    """Signed changes, after minus before, with both drive discretizations recorded."""
+    """Signed changes, after minus before, with both drive discretizations recorded.
+
+    Port values in ohms, peak amperes and watts have the frequency shape.
+    Both complex rE components in volts append the broadcast direction shape.
+    """
 
     drive_parts: tuple[int, int]
     delta_impedance_ohm: torch.Tensor
@@ -144,13 +191,24 @@ class MeshChange:
     delta_r_e_phi_v: torch.Tensor
 
 
-def _layout(solution):
+def _layout(solution: Solution):
     return {key: (w.a, w.b, w.radius) for key, w in _spans(solution).items()}
 
 
 @torch.no_grad()
-def mesh_change(before: Solution, after: Solution, *, azimuth_deg, elevation_deg) -> MeshChange:
-    """Compare the same physical problem at the same frequencies and directions."""
+def mesh_change(
+    before: Solution,
+    after: Solution,
+    *,
+    azimuth_deg: ArrayLike | torch.Tensor,
+    elevation_deg: ArrayLike | torch.Tensor,
+) -> MeshChange:
+    """Compare two meshes at the same directions in degrees.
+
+    Named, oriented wire legs, drive span, radii, peak voltage, ground and
+    frequencies must agree exactly. Mapping order and cut counts may differ.
+    Azimuth runs from +x toward +y. Elevation is measured from the xy plane.
+    """
     if (
         before.voltage_v != after.voltage_v
         or before.ground != after.ground
@@ -161,11 +219,16 @@ def mesh_change(before: Solution, after: Solution, *, azimuth_deg, elevation_deg
     angles = dict(azimuth_deg=azimuth_deg, elevation_deg=elevation_deg)
     et0, ep0 = before.far_field(**angles)
     et1, ep1 = after.far_field(**angles)
+
+    def delta(first, last):
+        # no_grad suppresses the backward graph. Also drop forward-mode tangents.
+        return _finite((last - first).detach(), "mesh change")
+
     return MeshChange(
         (before.mesh.drive_parts, after.mesh.drive_parts),
-        after.impedance_ohm - before.impedance_ohm,
-        after.feed_current_a - before.feed_current_a,
-        after.accepted_power_w - before.accepted_power_w,
-        et1 - et0,
-        ep1 - ep0,
+        delta(before.impedance_ohm, after.impedance_ohm),
+        delta(before.feed_current_a, after.feed_current_a),
+        delta(before.accepted_power_w, after.accepted_power_w),
+        delta(et0, et1),
+        delta(ep0, ep1),
     )
