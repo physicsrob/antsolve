@@ -155,7 +155,7 @@ def _table(lines, i, kind, layout):
     return width, tuple(rows), i, tuple(labels)
 
 
-def read_report(text):
+def read_report(text, *, extra_section=None):
     """Associate tables with their control-card echo and most recent frequency."""
     text = text.replace("\r\n", "\n")
     if BAD_CHARACTER.search(text):
@@ -269,6 +269,12 @@ def read_report(text):
             layout[i - 1] = ("average",)
             continue
         heading = HEADING.fullmatch(line)
+        if heading and extra_section is not None:
+            extra = extra_section(lines, i, heading[1], layout, (job, serial, code, freq))
+            if extra is not None:
+                sections, i = extra
+                tables.extend(sections)
+                continue
         if not heading or heading[1] not in NAMES:
             continue
         kind = NAMES[heading[1]]
