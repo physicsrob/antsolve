@@ -218,6 +218,24 @@ def _side(pair, raw, side, deck, profile, build, wheel, table):
     return status
 
 
+def _attempt(model, profile, side, pair, raw, deck, build, wheel, medium=None):
+    """Keep a failed launch visible even when the expected files are incomplete."""
+    started = monotonic()
+    try:
+        # The native table is a prerequisite only for the reference.
+        # Even if it fails, retain an independent candidate attempt.
+        table = _ground(raw / "table", medium, build) if medium and side == "reference" else None
+        code = _side(pair, raw, side, deck, profile, build, wheel, table)
+    except (OSError, ValueError) as exc:
+        code = f"capture error: {exc}"
+        # An extra member invalidates even an apparently complete capture.
+        (pair / side).mkdir(parents=True, exist_ok=True)
+        (pair / side / "capture-error").write_text(str(exc))
+    return dict(
+        id=model, profile=profile, side=side, status=code, seconds=round(monotonic() - started, 4)
+    )
+
+
 def capture(plan, archive, build, wheel, *, resume=False):
     """Claim a pair before launch. An interruption keeps both sides spent."""
     ground = {(r["id"], r["profile"]): r for r in plan.ground}
@@ -233,38 +251,27 @@ def capture(plan, archive, build, wheel, *, resume=False):
         t0 = monotonic()
         medium = ground.get((model, profile))
         for side in ("reference", "candidate"):
-            started = monotonic()
-            try:
-                # The native table is a prerequisite only for the reference.
-                # Even if it fails, retain an independent candidate attempt.
-                table = (
-                    _ground(raw / "table", medium, build)
-                    if medium and side == "reference"
-                    else None
-                )
-                code = _side(pair, raw, side, deck, profile, build, wheel, table)
-            except (OSError, ValueError) as exc:
-                code = f"capture error: {exc}"
-                # An extra member invalidates even an apparently complete capture.
-                (pair / side).mkdir(parents=True, exist_ok=True)
-                (pair / side / "capture-error").write_text(str(exc))
+            row = _attempt(model, profile, side, pair, raw, deck, build, wheel, medium)
             with (archive / "runtime.jsonl").open("a", encoding="ascii") as stream:
-                print(
-                    json.dumps(
-                        dict(
-                            id=model,
-                            profile=profile,
-                            side=side,
-                            status=code,
-                            seconds=round(monotonic() - started, 4),
-                        )
-                    ),
-                    file=stream,
-                )
+                print(json.dumps(row), file=stream)
         print(
             f"Completed {n}/{len(plan.decks)} pairs in {monotonic()-t0:.2f} s for this pair",
             flush=True,
         )
+
+
+def _settings():
+    return reserve.encode(
+        dict(
+            wall_seconds=_WALL,
+            limits=_LIMITS,
+            environment=_ENV,
+            python=platform.python_version(),
+            numpy=version("numpy"),
+            torch=version("torch"),
+            platform=platform.platform(),
+        )
+    )
 
 
 def run(stage, digest, build, wheel, output, name, *, resume=False):
@@ -279,17 +286,7 @@ def run(stage, digest, build, wheel, output, name, *, resume=False):
     if ".build" not in output.resolve().parent.parts:
         raise ValueError("keep raw deck material under .build")
     run_metadata = reserve.encode(dict(id=name, selection_sha256=digest, builds=builds))
-    settings = reserve.encode(
-        dict(
-            wall_seconds=_WALL,
-            limits=_LIMITS,
-            environment=_ENV,
-            python=platform.python_version(),
-            numpy=version("numpy"),
-            torch=version("torch"),
-            platform=platform.platform(),
-        )
-    )
+    settings = _settings()
     installed = output / wheel.name
     if resume:
         if (output / "run.json").read_bytes() != run_metadata or (

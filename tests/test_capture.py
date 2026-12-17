@@ -1,15 +1,16 @@
 """Single-attempt capture protocol on three tiny, source-reviewed controls."""
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 import os
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from compatibility.acceptance import capture, qualify, reserve
+from compatibility.acceptance import capture, qualify, regression, reserve
 from compatibility.models.corpus import records
 from tests.test_reserve import plan_for
 
@@ -135,6 +136,42 @@ class Capture(unittest.TestCase):
         self.assertEqual(len(spawn.call_args_list), 2 * (len(self.plan.decks) - 1))
         self.assertNotIn(first, {call.args[1] for call in spawn.call_args_list})
 
+    def test_replay_rejects_changed_reference_files_before_launch(self):
+        archive = self.folder / "source"
+        archive.mkdir()
+        doc = json.loads((self.stage / "selection.json").read_bytes())
+        run = dict(id="test", builds=doc["builds"], selection_sha256=self.digest)
+        (archive / "run.json").write_bytes(reserve.encode(run))
+        for (model, profile), deck in self.plan.decks.items():
+            folder = archive / "captures" / model / profile / "reference"
+            (folder / "effects").mkdir(parents=True)
+            (folder / "input.nec").write_bytes(deck)
+        base = self.stage, self.digest, archive
+        wheel = self.folder / "test.whl"
+        wheel.write_bytes(b"a new wheel")
+        with (
+            patch.object(reserve, "PLAN_SHA256", self.lock),
+            patch.object(capture, "_invoke") as launch,
+        ):
+            references = regression.index(*base)
+            for file in ("input.nec", "status", "listing.out", "stderr", "effects/plot"):
+                path = folder / file
+                before = path.read_bytes() if path.exists() else None
+                path.write_bytes(b"altered")
+                with (
+                    self.subTest(member=file),
+                    self.assertRaisesRegex(ValueError, "reference index"),
+                ):
+                    regression.replay(*base, references, wheel, self.folder / "changed")
+                if before is None:
+                    path.unlink()
+                else:
+                    path.write_bytes(before)
+            (folder / "status").symlink_to(wheel)
+            with self.assertRaisesRegex(ValueError, "unexpected reference member"):
+                regression.index(*base)
+            launch.assert_not_called()
+
     @unittest.skipUnless(
         os.getenv("NECNEO_WHEEL") and os.getenv("NECNEO_NATIVE"),
         "needs the wheel and pinned native builds",
@@ -174,3 +211,29 @@ class Capture(unittest.TestCase):
             self.assertFalse((raw / "candidate" / name).exists())
         self.assertEqual(issues, [], logs)
         self.assertEqual(result["summary"]["passed"], 3)
+
+        # Exercise the replay bookkeeping without a second simulation. Only
+        # the already captured candidate side is substituted for a fresh run.
+        def same_candidate(pair, raw, side, deck, profile, build, installed, table):
+            self.assertEqual(side, "candidate")
+            self.assertIsNone(build)
+            self.assertIsNone(table)
+            source = archive / "captures" / pair.parent.name / profile / side
+            self.assertEqual(deck, (source / "input.nec").read_bytes())
+            shutil.copytree(source, pair / side)
+            return "0"
+
+        with (
+            patch.object(reserve, "PLAN_SHA256", self.lock),
+            patch.object(capture, "_side", side_effect=same_candidate) as runner,
+            redirect_stderr(io.StringIO()),
+        ):
+            index = regression.index(target, digest, archive)
+            output = self.folder / "replay"
+            rerun = regression.replay(target, digest, archive, index, wheel, output, 2)
+            self.assertEqual(rerun["models"], result["models"])
+            self.assertTrue(rerun["run"]["id"].startswith("regression-"))
+            with self.assertRaises(FileExistsError):
+                regression.replay(target, digest, archive, index, wheel, output)
+            self.assertEqual(runner.call_count, 6)
+            self.assertEqual(index, regression.index(target, digest, archive))
