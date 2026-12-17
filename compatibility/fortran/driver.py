@@ -29,6 +29,9 @@ FREE = Profile("nec2d", "somnec2d", "SOM2D.NEC", "free", "d")
 FIXED = Profile("nec81", "somnec", "fort.21", "fixed", "f")
 PROFILES = (FREE, FIXED)
 DX = Profile("nec2dx", "somnec2d", "SOM2D.NEC", "free", "d")
+# A separate diagnostic linked to the restored fixed-column reads. The
+# double-precision SOMNEC and bounds remain those of NEC2DX.
+I3 = Profile("nec2dx-i3", "somnec2d", "SOM2D.NEC", "fixed", "d")
 CONTROL = Profile("nec81_30", "somnec", "fort.21", "fixed", "f")
 INPUT = b"case.nec\ncase.out\n"
 CARDS = set("GW GE GN FR EX RP XQ NE LD EK PQ TL NT PT NH NX KH EN".split())
@@ -46,7 +49,7 @@ class Ground:
 
     def stdin(self, profile):
         fields = [str(v) for v in (self.eps, self.sigma, self.mhz, 0)]
-        if profile.style == "free":
+        if profile.generator == "somnec2d":
             return (" ".join(fields) + "\n").encode()
         return ("\n".join(fields + [profile.table]) + "\n").encode()
 
@@ -56,7 +59,7 @@ def _fields(line, profile):
     if key not in CARDS:
         raise Guarded(f"outside fixture subset: {key}")
     n = 2 if key in ("GW", "GE") else 4
-    if profile.style == "fixed" and key == "NX":
+    if profile in (FIXED, CONTROL) and key == "NX":
         raise Guarded("Sun-4 NX reopens the existing output with STATUS NEW")
     if len(line) > 80:
         raise Guarded("over 80 input columns")
@@ -89,9 +92,9 @@ def _fields(line, profile):
     return key, integers, values
 
 
-def prepare(original, profile):
+def prepare(original, profile, *, native_capacity=False):
     """Return actual input bytes and optional one-frequency ground request."""
-    if profile not in (*PROFILES, DX, CONTROL):
+    if profile not in (*PROFILES, DX, I3, CONTROL):
         raise ValueError("unknown reference profile")
     if any(b < 32 or b > 126 for b in original.replace(b"\r\n", b"").replace(b"\n", b"")):
         raise Guarded("expected printable ASCII records delimited by LF or CRLF")
@@ -120,12 +123,15 @@ def prepare(original, profile):
             networks += 1
             ports.add(tuple(i[:2]))
             ports.add(tuple(i[2:]))
-        if profile.style == "fixed" and key in ("GW", "GE"):
+        if profile in (FIXED, CONTROL) and key in ("GW", "GE"):
             # NEC-81 Sun-4 geometry uses A2,I4,I5,7F10.5. Leave controls intact.
             line = key + " " + line[2:]
         output.append(line)
-    if not 1 <= segments <= 1000:
-        raise Guarded(f"{segments} segments outside 1..1000")
+    # The pilot deliberately uses a common in-core bound. NEC2DX and
+    # the derived I3 reader declare MAXSEG=MAXMAT=5000 in their include.
+    limit = 5000 if native_capacity and profile in (DX, I3) else 1000
+    if not 1 <= segments <= limit:
+        raise Guarded(f"{segments} segments outside 1..{limit}")
     if len(ports) > 30:
         raise Guarded("network terminal count exceeds 30")
     if max(sources, loads, networks) > 30:
@@ -192,8 +198,8 @@ def invoke(path, data, directory, timeout=20):
     result.check_returncode()
 
 
-def execute(build, directory, profile, original):
-    deck, ground = prepare(original, profile)
+def execute(build, directory, profile, original, *, native_capacity=False):
+    deck, ground = prepare(original, profile, native_capacity=native_capacity)
     build = Path(build).resolve()
     manifest = json.loads((build / "build.json").read_text())
     executables = [profile.solver] + ([profile.generator] if ground else [])
@@ -206,7 +212,10 @@ def execute(build, directory, profile, original):
     if ground:
         invoke(build / profile.generator, ground.stdin(profile), directory)
         verify_grid((directory / profile.table).read_bytes(), profile, ground)
-    invoke(build / profile.solver, INPUT, directory)
+    if native_capacity and profile in (DX, I3):
+        invoke(build / profile.solver, INPUT, directory, timeout=120)
+    else:
+        invoke(build / profile.solver, INPUT, directory)
     listing = (directory / "case.out").read_bytes()
     # A legacy STOP may return success even for a malformed deck or grid.
     if not re.search(rb"(?m)^ \*+ DATA CARD NO\.\s*\d+\s+EN\s", listing) or not re.search(

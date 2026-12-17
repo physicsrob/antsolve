@@ -1,0 +1,94 @@
+"""Render the segment topology used by the candidate, without reconnecting wires."""
+
+from math import atan2, degrees, hypot
+import struct
+
+from experiments.tensor.wire import links
+
+
+def endpoints(model):
+    """Convert the study's adjacency lists to signed 1-based continuation indices."""
+    # The old output follows the next segment at a junction in cyclic segment
+    # order. A negative sign means that the same ends of two segments meet.
+    ends = {(i, side): [] for i in range(model.n) for side in (-1, 1)}
+    for neighbours, sides, opposite in links(model):
+        for i, (j, s, u) in enumerate(zip(neighbours, sides, opposite, strict=True)):
+            if s:
+                ends[i, int(s)].append((int(j), int(u)))
+    result, junctions = {}, {}
+    for (i, s), group in ends.items():
+        if group:
+            j, u = min(group, key=lambda pair: (pair[0] - i) % model.n)
+            result[i, s] = (j + 1) * (-1 if u == s else 1)
+            if len(group) > 1:
+                node = sorted([(i, s), *group])
+                signed = tuple(side * (index + 1) for index, side in node)
+                junctions[signed] = None
+        else:
+            result[i, s] = 0
+    return result, tuple(junctions)
+
+
+def geometry_records(model, cards, ground_flag, layout):
+    """Print wires as submitted, then physical midpoints after any scaling."""
+    yield "\n\n\n\n" + " " * 33 + "- - - STRUCTURE SPECIFICATION - - -\n"
+    yield " " * 37 + "COORDINATES MUST BE INPUT IN"
+    yield " " * 37 + "METERS OR BE SCALED TO METERS"
+    yield " " * 37 + "BEFORE STRUCTURE INPUT IS ENDED\n\n"
+    yield "  WIRE                                                                               NO. OF    FIRST  LAST     TAG"
+    yield "  NO.        X1         Y1         Z1          X2         Y2         Z2      RADIUS   SEG.     SEG.   SEG.     NO."
+    n = k = 0
+    for card in cards:
+        if card.code == "GS":
+            yield f"      STRUCTURE SCALED BY FACTOR{card.reals[0]:10.5f}"
+            continue
+        k += 1
+        tag, count = card.ints
+        row = f" {k:5d}" + "".join(f"{x:11.5f}" for x in card.reals[:3])
+        radius = card.reals[6]
+        if layout == "nec81":
+            # Sun-4 DATAGN declares its endpoints REAL*8, leaving RAD at
+            # default precision. This is the card echo only. The solver's
+            # own segmentation table still uses its actual input radius.
+            radius = struct.unpack("f", struct.pack("f", radius))[0]
+        row += " " + "".join(f"{x:11.5f}" for x in (*card.reals[3:6], radius))
+        row += f"  {count:5d}    {n+1:5d} {n+count:5d}   {tag:5d}"
+        if len(row) != 114:
+            raise ValueError("wire specification overflow")
+        yield row
+        n += count
+    if n != model.n:
+        raise AssertionError("inconsistent expanded geometry")
+    if ground_flag == 1:
+        yield "\n   GROUND PLANE SPECIFIED."
+        yield "\n   WHERE WIRE ENDS TOUCH GROUND, CURRENT WILL BE INTERPOLATED TO IMAGE IN GROUND PLANE.\n"
+    yield f"\n   TOTAL SEGMENTS USED={n:5d}     NO. SEG. IN A SYMMETRIC CELL={n:5d}     SYMMETRY FLAG=  0"
+    yield "\n\n         - MULTIPLE WIRE JUNCTIONS -"
+    yield " JUNCTION    SEGMENTS  (- FOR END 1, + FOR END 2)"
+    ends, junctions = endpoints(model)
+    if not junctions:
+        yield "  NONE"
+    for k, group in enumerate(junctions, 1):
+        for start in range(0, len(group), 20):
+            label = f" {k:5d}     " if start == 0 else " " * 11
+            yield label + "".join(f"{v:5d}" for v in group[start : start + 20])
+    yield "\n\n\n\n" + " " * 33 + "- - - - SEGMENTATION DATA - - - -\n"
+    yield " " * 40 + "COORDINATES IN METERS\n"
+    yield " " * 25 + "I+ AND I- INDICATE THE SEGMENTS BEFORE AND AFTER I\n\n"
+    yield "  SEG.   COORDINATES OF SEG. CENTER     SEG.     ORIENTATION ANGLES    WIRE    CONNECTION DATA   TAG"
+    yield "  NO.       X         Y         Z       LENGTH     ALPHA     BETA      RADIUS    I-   I    I+    NO."
+    k = 0
+    for w in model.wires:
+        dx, dy, dz = step = tuple((b - a) / w.n for a, b in zip(w.a, w.b, strict=True))
+        length = hypot(*step)
+        alpha, beta = degrees(atan2(dz, hypot(dx, dy))), degrees(atan2(dy, dx))
+        for j in range(w.n):
+            center = [a + (j + 0.5) * delta for a, delta in zip(w.a, step, strict=True)]
+            row = f" {k+1:5d}" + "".join(f"{x:10.5f}" for x in (*center, length))
+            row += f" {alpha:10.5f}{beta:10.5f}{w.radius:10.5f}"
+            row += f" {ends[k,-1]:5d}{k+1:5d}{ends[k,1]:5d}  {w.tag:5d}"
+            if len(row) != 100:
+                raise ValueError("segmentation row overflow")
+            yield row
+            k += 1
+    yield "\n\n\n\n\n"

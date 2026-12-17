@@ -1,0 +1,45 @@
+# Local repository and worktrees
+
+A separate local repository lives at `.worktrees/main` under the original workspace. The workspace root's `.git` could not be initialized in this sandbox. The new repository uses a normal writable Git directory of its own and has no remote. The original input files remain in the workspace. All paths below start in that original workspace.
+
+```sh
+git -C .worktrees/main status --short --branch
+git -C .worktrees/main worktree list
+git -C .worktrees/main log --oneline --first-parent
+git -C .worktrees/main diff --stat baseline-study..main
+```
+
+`baseline-study` tags commit `64a86ead031d1fd34697def0d4233aafc3414a87`, the 429 tracked files in the original feasibility snapshot. The checked-out `main` branch holds the integrated result. Original studies, source decks and recorded numerical experiments can be compared against the baseline directly. Public archives, local compilers, the supplied NEC-5 PDF, virtual environments and raw execution directories are outside Git.
+
+| Branch and directory suffix | Purpose |
+| --- | --- |
+| `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `compat/fortran` | Archived compiler builds, execution guards, ground grids and pilot |
+| `compat/models` | Public examples, source audit and reserved inputs |
+| `compat/validation` | Independent physical checks and deferred physics log |
+| `compat/lineage` | 1981 listing, manual transcriptions and fixed-reader restoration |
+| `compat/contracts` | Card requirements, native diagnostics and output files |
+| `compat/sequences` | Control-state transitions and order witnesses |
+| `compat/grammar` | Lexical tests of five native readers |
+| `compat/smoke` | Twelve standalone cases and checker |
+| `compat/frequency` | Deliberately shifted, separate input controls |
+| `compat/integration` | Candidate execution, report reader, measurement and replay |
+
+For example, `compat/models` is checked out in `.worktrees/models`. The branches preserve the work streams as they were integrated. Run the complete suite from `main`. Some individual research branches depend on files from sibling branches that are available together on `main`.
+
+The ordinary workspace files are a **one-time copy** of the integrated sources. New edits do not auto-sync. For subsequent work, edit `.worktrees/main` or create another branch and worktree. A new worktree does not need a copy of the downloaded archives.
+
+```sh
+git -C .worktrees/main worktree add -b compat/next ../next main
+make -C .worktrees/next PY="$PWD/.venv/bin/python" \
+  SCI="$PWD/.venv-scipy/bin/python" NEC_MODEL_CACHE=../main/.build/model-sources test-compat
+```
+
+For native experiments, pass `--build ../main/.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
+
+A local Git bundle is available at `.build/nec-neo.bundle` in the original workspace. It captures the local refs at handoff. It contains Git history only. The standalone [smoke ZIP](smoke/nec2dx-smoke.zip) is the smaller artifact for trying the cases elsewhere.
+
+```sh
+git -C .worktrees/main bundle verify ../../.build/nec-neo.bundle
+git clone .build/nec-neo.bundle /path/to/new/nec-neo
+```

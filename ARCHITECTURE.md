@@ -1,8 +1,20 @@
-# Proposed architecture for an NEC-2-compatible simulation backend
+# Architecture of the NEC-2 simulation backend
 
-**Build a PyTorch method-of-moments wire solver behind two entry points.** One entry point reads a legacy job and emits an ordered NEC-style report. The other lets a caller retain geometry, operators, factorizations and solutions across requests. Both execute the same numerical code. The user-facing product here is a backend library and a compatible batch executable. No UI or service infrastructure is required.
+**Use one numerical core behind an ordered NEC job interpreter and a typed solver API.** Stabilize both interfaces, the data model and full NEC-2 compatibility before adding new physics or features. The engine has no user interface. The typed design below is a proposal wherever the research tree has no implementation.
 
-This is a design proposal informed by [working experiments](research/findings.md). The [CPU operator, response columns and differentiable solves](research/pytorch.md) run today. The full interpreter, public types, resource controls and compatibility profiles below are proposed.
+## Decisions from the compatibility study
+
+| Decision | Evidence and consequence |
+| --- | --- |
+| Choose the grammar per input, and the report dialect independently. | [One column](compatibility/lineage/README.md) can change the segment count by a factor of ten. Preserve original bytes, line numbers and field positions. Distinguish fixed I3, fixed I3 with blank-as-zero, Sun-4 I4 geometry and the free parser. Record any adaptation. |
+| Version each comparison target. | The [historical builds](compatibility/fortran/README.md) disagree on patches, capacity, error channels and some file effects. Use the 1981 manuals for intent and qualified NEC2DX runs for the default executable comparison. Name each divergence and its resolution. The current numerical constants still follow the PyNEC study. |
+| Interpret a program, including state changes that print nothing. | [Source and load groups can remain pending](compatibility/sequences/README.md). Track the current group, restart point, pending drives and loads, active operator, solved state, field requests and print selections separately. Model a job boundary and a process boundary separately because the grid and numerical Green's function files can outlive a job. |
+| Keep the solver unaware of card order. | The [execution stream](compatibility/program.py) carries the effective state and separate decisions to announce a frequency, rebuild an operator, solve and project a field. Source-only changes reuse assembly. The current [backend](compatibility/backend.py) still factors inside each solve. Results and report events are different objects. |
+| Validate capabilities before committing output. | Reject an unverified connection, source or ground model with the line number. Retain raw values and reportable failures. The current batch path resolves the whole file, buffers output and opens a new destination only after rendering. A future streaming path needs equivalent all-or-nothing handling. |
+| Test the output independently. | Keep the [report reader](compatibility/reports.py), native execution and candidate writer separate. Compare job identity, control echoes, topology, units, sample order and layout first. Evaluate printed values, application projections, diagnostics and external files independently. |
+| Separate backward compatibility from physical validity. | Preserve known anomalies. The [physics log](compatibility/validation/log.md) defines later experiments against theory, invariants and measurements. No replacement kernel is enabled. |
+
+The runnable path accepts a subset of wire jobs. A record currently retains its text and line, decoded numbers and the full original file. Full field spans, round-trip editing, durable factor objects, patch and network execution, Green's function reuse, structured diagnostics and an exhaustive error contract remain design work. A report layout match alone is insufficient. See the [current evidence](compatibility/README.md) and [release criteria](ROADMAP.md).
 
 ## A concrete use case
 
@@ -56,7 +68,7 @@ Represent basis maps sparsely and geometry in contiguous arrays. For a wire solv
 - Use double precision geometry and complex128 as the default. Ship pivoted general complex LU first. Retain matrix norm, condition estimate, residual and an estimate of numerical quality. A successful factorization alone says little about physical validity.
 - Keep source and measurement maps explicit. Return both the expansion coefficients and physical center currents where requested. Expose port admittance and impedance with stated termination and reference assumptions. Avoid explicit inverses when linear solves suffice.
 - Keep the expert operator interface small. It needs block evaluation, application, conjugate-transpose application and access to the preconditioner or factors. A matrix export is optional and includes orientation, units and normalization. This supports dense, structured or iterative implementations.
-- Add surfaces later as separate element and testing families, including wire–patch coupling in **both** directions, new junction constraints and reconstruction maps. A patch is not a wire with a different radius. The operator contract must allow the coefficient count and observation count to differ.
+- Represent surfaces as separate element and testing families, including wire–patch coupling in **both** directions, new junction constraints and reconstruction maps. The operator contract must allow the coefficient count and observation count to differ.
 
 ### Reuse and invalidation
 
@@ -90,7 +102,7 @@ This is ordinary block Gaussian elimination. It is exact for a nonsingular, unch
 
 **Keep one implementation of the simulation in PyTorch.** Use Python for deck interpretation, topology, plan construction and formatting. Use real float64 and complex128 tensors for parameters, electrical geometry, basis weights, operator entries, factors, responses, observations and objectives. Let an application call ordinary PyTorch optimizers. Keep Python control flow out of the repeated segment-pair work. The current NumPy path is useful for checking the mathematics during development.
 
-The [measured CPU implementation](research/pytorch.md) isolates assembly as a registered operation. A small C++17 loop accepts normalized segment coordinates, directions, dimensions and sparse basis data and fills a tensor owned by PyTorch. The operator handles ordinary free-space wires. The rest of the calculation, including loads, is shared. Select the ordinary tensor implementation for supported configurations where acceleration does not apply. Reject unsupported physics explicitly. If a caller specifically requests the extension, surface any missing build or unsupported case.
+The [measured CPU implementation](research/pytorch.md) isolates assembly as a registered operation. A small C++17 loop accepts normalized segment coordinates, directions, dimensions and sparse basis data and fills a tensor owned by PyTorch. The operator handles ordinary free-space wires. The rest of the calculation, including loads, is shared. Select the ordinary tensor implementation for supported configurations where acceleration does not apply. Reject unsupported physics explicitly. The experimental `torch-op` selector requests acceleration where available. It uses the tensor implementation outside the extension domain. Expose the actual dispatch in the future public contract.
 
 A kernel must declare its domain, shapes, dtypes, memory and mutation rules. Supply a shape implementation for tracing, a checked reference expression, numerical and registration tests, and an explicit derivative contract. The experimental backward operation recomputes blocks using the tensor formulas. It gives first derivatives with much less retained data, at additional runtime cost. Do not infer support for higher derivatives or arbitrary batching from a successful first-order test. Keep unsupported transformations explicit. Reuse tensor operations and the same testing interface for any later CPU or device-specific kernels.
 
@@ -121,6 +133,8 @@ For batches, keep a Python process resident for multiple jobs, with explicit lim
 
 ## Numerical modes
 
+Only compatibility work and its diagnostics are active. Design mode is deferred until the release criteria are met.
+
 1. **Compatibility.** Use documented segmentation, extended-kernel selection, constants, quadrature and ground branches of a named target. Keep signed input, original observation order and selected report precision. Produce structured warnings alongside any legacy text.
 2. **Design.** Give continuous parameters a declared domain. Hold topology fixed. Remove or control nonsmooth distance switches and make quadrature error explicit. Supply vector–Jacobian products for the assembly and observations. Recheck candidates in the intended compatibility profile.
 3. **Diagnostic.** Expose intermediate arrays, timings, energy and refinement checks. Use the independent ground integral and selected analytic or measured examples to separate agreement from accuracy.
@@ -135,4 +149,4 @@ Start with measured CPU dispatch by geometry family, size and requested outputs.
 
 ## What we would postpone
 
-An optimizing compiler, persistent factor files, multi-machine distribution, simulation services, a generalized CAD language and hardware-specific public APIs can wait. The biggest unresolved external dependency is the compatibility contract with existing decks and readers. The other precondition for product development is a source-provenance and licensing decision. [Roadmap](ROADMAP.md)
+An optimizing compiler, persistent factor files, multi-machine distribution, simulation services, a generalized CAD language and hardware-specific public APIs can wait. Resolve the remaining profile conflicts and reader requirements against the published coverage matrix. The other precondition for product development is a source-provenance and licensing decision. [Roadmap](ROADMAP.md)
