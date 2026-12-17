@@ -5,6 +5,7 @@ unit tests do not start external processes.
 """
 
 import argparse
+from contextlib import nullcontext
 import csv
 from dataclasses import replace
 from pathlib import Path
@@ -14,7 +15,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import torch
 
-from compatibility import frozen, ngf, patch_join
+from compatibility import frozen, green_reports, ngf, patch_join
 from compatibility.acceptance import compare
 from compatibility.acceptance.inventory import fixtures
 from compatibility.fortran import driver
@@ -208,15 +209,25 @@ def _check(native, saved, matrix, total):
     return values
 
 
-def measure(base, runs):
+def measure(base, runs, *, output=None):
+    """Keep the native jobs in output/profile/name when a capture path is supplied."""
+    if output is not None:
+        output.mkdir(parents=True)
+
     for profile, engine, dialect in (("fixed", "nec", "fixed-bz"), ("free", "nec2dx", "free")):
         tests, grid = preflight(profile, runs)
         folder, _ = builds(base, runs, engine)
         executable = folder / engine
         for name, writer, reader, n in tests:
-            with TemporaryDirectory() as work:
+            if output is None:
+                directory = TemporaryDirectory()
+            else:
+                capture = output / profile / name
+                capture.mkdir(parents=True)
+                directory = nullcontext(capture)
+            with directory as work:
                 p = Path(work)
-                _, raw = _run(
+                listing, raw = _run(
                     p / "writer",
                     executable,
                     writer,
@@ -226,6 +237,15 @@ def measure(base, runs):
                 native = read_green(raw, dialect=dialect)
                 saved, matrix = _candidate(writer, dialect)
                 values = _check(native, saved, matrix, n)
+                # The artifact check interprets the records independently.
+                # Both files here belong to the same native writer request.
+                green_reports.compare(
+                    raw,
+                    saved.to_bytes(),
+                    reference_text=listing,
+                    candidate_text=listing,
+                    deck=writer,
+                )
                 a, _ = _run(p / "native", executable, reader, dialect, saved=raw)
                 b, _ = _run(p / "candidate", executable, reader, dialect, saved=saved.to_bytes())
                 comparison = compare(a, b)
@@ -253,9 +273,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, default=Path(".build"))
     parser.add_argument("--runs", type=Path, default=Path(".build/recovered-run"))
+    parser.add_argument(
+        "--output", type=Path, help="Keep all raw native runs under this new directory."
+    )
     args = parser.parse_args()
     torch.set_num_threads(1)
-    for i, row in enumerate(measure(args.build, args.runs)):
+    for i, row in enumerate(measure(args.build, args.runs, output=args.output)):
         if not i:
             output = csv.DictWriter(
                 sys.stdout, fieldnames=tuple(row), lineterminator="\n", delimiter="\t"
