@@ -49,6 +49,9 @@ def probes(printed):
             cards.append(("GW", i + 1, 11, x, 0, -z, x, 0, z, 0.001 * wavelength))
         cards.extend([("GE", 0), ("FR", 0, 1, 0, 0, 299.8 / wavelength, 0)])
         for i in range(0, len(ports), 2):
+            # PT and PQ leave the current CP declaration group open.
+            if name == "five" and i:
+                cards.append(("PT", -2) if i == 2 else ("PQ", -1))
             other = ports[i + 1] if i + 1 < len(ports) else (0, 0)
             cards.append(("CP", *ports[i], *other))
         for i, (tag, ordinal) in enumerate(ports):

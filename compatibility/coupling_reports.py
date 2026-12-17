@@ -107,7 +107,9 @@ def validate(report):
         elif code == "NX":
             targets = []
             count = 0
-        previous = code
+        # These controls leave MAIN's IFLOW unchanged.
+        if code not in ("PT", "PQ") and not (code == "XQ" and ints[0]):
+            previous = code
         completed = None
         prior = None
         for table in by_control[job, number]:
