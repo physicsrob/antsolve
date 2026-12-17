@@ -1,8 +1,8 @@
 """Convert NEC-2 NGF geometry records to physical elements and back."""
 
+import math
 from collections import Counter
 from dataclasses import replace
-import math
 
 import numpy as np
 

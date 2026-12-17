@@ -1,10 +1,10 @@
 """File adapter for the NEC-2 simulation backend."""
 
 import argparse
-from contextlib import ExitStack, suppress
 import os
-from pathlib import Path
 import sys
+from contextlib import ExitStack, suppress
+from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from . import Unsupported, read_green, read_grid, simulate

@@ -1,14 +1,14 @@
 """Patch transformations in the 1981 cylinder and sphere examples."""
 
 import os
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 import numpy as np
 
 from necneo.cards import DeckError, Unsupported, _fixed_fields, _free_fields
-from necneo.surfaces import patch_data, patch_records, patch_total
-from tests.test_surface_adapter import geometry, MODELS
+from necneo.listing.geometry import patch_data, patch_records, patch_total
+from tests.test_surface_adapter import MODELS, geometry
 
 PRINTED = MODELS.parents[1] / "lineage" / "printed"
 FACE = "SP 0 0 1 2 3 10 20 .1\n"

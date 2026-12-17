@@ -1,6 +1,7 @@
 """Project an existing solution at the requested angles or spatial points."""
 
-from dataclasses import fields as dataclass_fields, replace
+from dataclasses import fields as dataclass_fields
+from dataclasses import replace
 
 import numpy as np
 
@@ -10,6 +11,7 @@ from .kernels.ground_wave import field as ground_wave_field
 from .kernels.near import dx_curl
 from .pattern import pattern
 from .results import Observation
+
 
 def _near(plan, system, abc, currents, points, kind, dialect):
     # The input profile determines NHFLD. Choosing another print layout

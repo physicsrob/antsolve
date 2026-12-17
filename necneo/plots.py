@@ -5,8 +5,8 @@ A PL card opens PLTDAT.NEC. Later writes append to that file across NX.
 The input program, not the chosen listing layout, determines these effects.
 """
 
-from itertools import groupby
 import math
+from itertools import groupby
 
 from .geometry import segment_rows
 from .pattern import field_columns, phase_deg

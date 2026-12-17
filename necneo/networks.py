@@ -80,21 +80,6 @@ def _asymmetry(wire, order, loc):
     return Asymmetry(*pair, peak, sqrt(2 * total / (n * (n - 1))))
 
 
-def asymmetry_records(asymmetry: Asymmetry | None):
-    """Emit NETWK format 58 immediately before the connection-point heading."""
-    if asymmetry is None:
-        return
-    first = (
-        "   MAXIMUM RELATIVE ASYMMETRY OF THE DRIVING POINT ADMITTANCE MATRIX IS"
-        f"{asymmetry.maximum:10.3E} FOR SEGMENTS{asymmetry.first:5d} AND{asymmetry.second:5d}"
-    )
-    second = f"   RMS RELATIVE ASYMMETRY IS{asymmetry.rms:10.3E}"
-    if len(first) != 108 or len(second) != 38:
-        raise ValueError("Asymmetry diagnostic row overflow")
-    yield "\n\n\n" + first
-    yield second
-
-
 @dataclass(frozen=True)
 class NetworkResult:
     """Single-frequency solution. Terminal arrays follow NEC-2 report order."""

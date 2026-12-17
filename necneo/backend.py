@@ -19,6 +19,7 @@ from .results import GreenResult, Port, Result, Solution
 from .summaries import Summaries
 from .system import prepare, program_grids
 
+
 def _load_warning(model, geom, start=0):
     """LOAD warns if an earlier card already gave a segment nonzero impedance."""
     if len(model.loads) < 2:

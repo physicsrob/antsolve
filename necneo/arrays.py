@@ -3,6 +3,7 @@
 import numpy as np
 import torch
 
+
 def host(value):
     return (
         value.detach().resolve_conj().cpu().numpy() if torch.is_tensor(value) else np.asarray(value)

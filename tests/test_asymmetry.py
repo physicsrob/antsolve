@@ -1,23 +1,24 @@
 """NETWK diagnostic on ordinary wire networks and trusted historical reports."""
 
-from dataclasses import replace
 import json
 import math
 import os
-from pathlib import Path
 import unittest
+from dataclasses import replace
+from pathlib import Path
 
 import torch
 
 from compatibility.acceptance import compare
-from compatibility.acceptance.inventory import fixtures, PROFILES
+from compatibility.acceptance.inventory import PROFILES, fixtures
 from compatibility.asymmetry_reports import validate
 from compatibility.fortran.build import sha
 from compatibility.fortran.pilot import listing_hash
-from compatibility.lifetimes import deck, EVIDENCE
+from compatibility.lifetimes import EVIDENCE, deck
 from compatibility.network_reports import read_report
 from necneo import simulate
-from necneo.networks import Asymmetry, _asymmetry, asymmetry_records, solve_network
+from necneo.listing.solution import asymmetry_records
+from necneo.networks import Asymmetry, _asymmetry, solve_network
 from tests.test_network_adapter import fixture, prepare
 
 

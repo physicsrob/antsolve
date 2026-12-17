@@ -4,7 +4,7 @@ The first span retains the declaration for numbering. Subsequent spans have
 the same tag and one segment apiece. The report retains the input dimensions.
 """
 
-from math import atan, cos, isfinite, sin, sqrt
+from math import cos, isfinite, sin, sqrt
 
 from .cards import DeckError, Unsupported
 from .kernels.profile import NEC2
@@ -121,53 +121,3 @@ def expand_wire(card, remaining, continuation=None):
         if w.a == w.b or w.radius <= 0 or not all(map(isfinite, (*w.a, *w.b, w.radius))):
             raise DeckError(continuation or card, "degenerate wire segment")
     return wires
-
-
-def _helix_records(card):
-    spacing, length, a1, b1, a2, b2, _ = card.reals
-    if a2 != a1:
-        angle = atan(a2 / (abs(length) + abs(length) * a1 / (a2 - a1)))
-        yield f"     THE CONE ANGLE OF THE SPIRAL IS{angle:10.4f}"
-        return
-    pi = _HELIX_PI
-    if not b1 or a1 == b1:
-        diameter = 2 * a1
-        pitch = atan(spacing / (pi * diameter))
-        turn = diameter * pi / cos(pitch)
-        pitch = 180 * pitch / pi
-    else:
-        # Match the printed HELIX expression, including multiplication by
-        # the major diameter inside the square root.
-        major, minor = 2 * max(a1, b1), 2 * min(a1, b1)
-        diameter = sqrt((major**2 + minor**2) / 2 * major)
-        turn = 2 * pi * diameter
-        pitch = 180 / pi * atan(spacing / (pi * diameter))
-    yield f"     THE PITCH ANGLE IS{pitch:10.4f}"
-    yield f"     THE LENGTH OF WIRE/TURN IS{turn:10.4f}"
-
-
-def wire_records(card, number, first):
-    """DATAGN records the raw shape once, even after expansion or scaling."""
-    f = card.reals
-    if card.code == "GC":
-        yield f"         ABOVE WIRE IS TAPERED.  SEG. LENGTH RATIO ={f[0]:9.5f}"
-        yield f"                                 RADIUS FROM{f[1]:9.5f} TO{f[2]:9.5f}"
-        return
-    tag, count = card.ints
-    row = f" {number:5d}"
-    if card.code == "GA":
-        row += f"  ARC RADIUS ={f[0]:9.5f}  FROM{f[1]:8.3f} TO{f[2]:8.3f} DEGREES"
-        row += " " * 11 + f"{f[3]:11.5f}  "
-    elif card.code == "GH":
-        yield f"     HELIX STRUCTURE-   AXIAL SPACING BETWEEN TURNS ={f[0]:8.3f} TOTAL AXIAL LENGTH ={f[1]:8.3f}"
-        row += "  RADIUS OF HELIX =" + "".join(f"  {v:8.3f}" for v in f[2:6])
-        row += " " * 7 + f"{f[6]:11.5f}   "
-    else:
-        row += "".join(f"{x:11.5f}" for x in f[:3])
-        row += " " + "".join(f"{x:11.5f}" for x in f[3:]) + "  "
-    row += f"{count:5d}    {first:5d} {first+count-1:5d}   {tag:5d}"
-    if len(row) != 114:
-        raise ValueError("wire specification overflow")
-    yield row
-    if card.code == "GH":
-        yield from _helix_records(card)

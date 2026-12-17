@@ -5,9 +5,7 @@ from math import asin, atan2, sqrt
 
 from .kernels import links
 from .kernels.profile import NEC2
-from .surfaces import patch_data, patch_records, patch_total
 from .topology import vertices
-from .wire_shapes import wire_records
 
 
 def endpoints(model):
@@ -64,76 +62,3 @@ def segment_rows(model, ends=None):
         alpha = asin(dz) * NEC2.degrees_per_radian
         beta = atan2(dy, dx) * NEC2.degrees_per_radian if dx or dy else 0.0
         yield (*center, length, alpha, beta, wire.radius, ends[k, -1], k + 1, ends[k, 1], wire.tag)
-
-
-def geometry_records(model, cards, ground_flag, layout="nec1981", *, saved_count=0, saved_patches=0, extension=()):
-    """Print wires as submitted, then physical midpoints after any scaling."""
-    yield "\n\n\n\n" + " " * 33 + "- - - STRUCTURE SPECIFICATION - - -\n"
-    yield " " * 37 + "COORDINATES MUST BE INPUT IN"
-    yield " " * 37 + "METERS OR BE SCALED TO METERS"
-    yield " " * 37 + "BEFORE STRUCTURE INPUT IS ENDED\n\n"
-    yield "  WIRE                                                                               NO. OF    FIRST  LAST     TAG"
-    yield "  NO.        X1         Y1         Z1          X2         Y2         Z2      RADIUS   SEG.     SEG.   SEG.     NO."
-    n = k = 0
-    declared = []
-    for wire in model.wires:
-        if n >= saved_count and not wire.generated:
-            declared.append(n + 1)
-        n += wire.n
-    patch_lines = patch_records(cards, layout, saved_count=saved_patches)
-    for card in cards:
-        if card.code == "GF":
-            continue
-        if card.code in ("SP", "SM", "SC", "GM", "GR", "GX"):
-            yield from patch_lines[card.line]
-            continue
-        if card.code == "GS":
-            yield f"      STRUCTURE SCALED BY FACTOR{card.reals[0]:10.5f}"
-            continue
-        if card.code != "GC":
-            k += 1
-        yield from wire_records(card, k, declared[k - 1])
-    if k != len(declared):
-        raise AssertionError("inconsistent expanded geometry")
-    if ground_flag:
-        yield "\n   GROUND PLANE SPECIFIED."
-    if ground_flag == 1:
-        yield "\n   WHERE WIRE ENDS TOUCH GROUND, CURRENT WILL BE INTERPOLATED TO IMAGE IN GROUND PLANE.\n"
-    yield f"\n   TOTAL SEGMENTS USED={n:5d}     NO. SEG. IN A SYMMETRIC CELL={model.cell_n:5d}     SYMMETRY FLAG={model.symmetry:3d}"
-    if model.patches:
-        yield patch_total(model.patches, model.cell_patches, model.symmetry)
-    elif model.cell_n and model.cell_n < n:
-        order = n // model.cell_n
-        if model.symmetry < 0:
-            yield f" STRUCTURE HAS{order:4d} FOLD ROTATIONAL SYMMETRY\n"
-        else:
-            yield f" STRUCTURE HAS{order.bit_length()-1:2d} PLANES OF SYMMETRY\n"
-    if not n:
-        yield from patch_data(model.patches, model.suppressed_patches)
-        yield from extension
-        yield "\n\n\n\n\n"
-        return
-    yield "\n\n         - MULTIPLE WIRE JUNCTIONS -"
-    yield " JUNCTION    SEGMENTS  (- FOR END 1, + FOR END 2)"
-    ends, junctions = endpoints(model)
-    if not junctions:
-        yield "  NONE"
-    for k, group in enumerate(junctions, 1):
-        for start in range(0, len(group), 20):
-            label = f" {k:5d}     " if start == 0 else " " * 11
-            yield label + "".join(f"{v:5d}" for v in group[start : start + 20])
-    yield "\n\n\n\n" + " " * 33 + "- - - - SEGMENTATION DATA - - - -\n"
-    yield " " * 40 + "COORDINATES IN METERS\n"
-    yield " " * 25 + "I+ AND I- INDICATE THE SEGMENTS BEFORE AND AFTER I\n\n"
-    yield "  SEG.   COORDINATES OF SEG. CENTER     SEG.     ORIENTATION ANGLES    WIRE    CONNECTION DATA   TAG"
-    yield "  NO.       X         Y         Z       LENGTH     ALPHA     BETA      RADIUS    I-   I    I+    NO."
-    for *geometry, previous, number, following, tag in segment_rows(model, ends):
-        row = f" {number:5d}" + "".join(f"{x:10.5f}" for x in geometry[:4])
-        row += " " + "".join(f"{x:10.5f}" for x in geometry[4:])
-        row += f" {previous:5d}{number:5d}{following:5d}  {tag:5d}"
-        if len(row) != 100:
-            raise ValueError("segmentation row overflow")
-        yield row
-    yield from patch_data(model.patches, model.suppressed_patches)
-    yield from extension
-    yield "\n\n\n\n\n"

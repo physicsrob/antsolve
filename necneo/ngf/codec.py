@@ -1,13 +1,13 @@
 """Bounded binary reader and writer for the two hosted NEC-2 NGF formats."""
 
-from dataclasses import astuple, dataclass, field, replace
 import math
 import struct
+from dataclasses import astuple, dataclass, field, replace
 
 import numpy as np
 
 from ..geometry import endpoints
-from ..kernels import Geometry, NEC2, Plan
+from ..kernels import NEC2, Geometry, Plan
 from ..kernels.somnec import GroundTable, generate, matches, read_grid
 from ..kernels.somnec.table import DR, DT, NR, NT, R0, T0
 from ..model import Model, RadialScreen, Wire

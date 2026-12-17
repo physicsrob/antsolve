@@ -1,16 +1,17 @@
 """Transform, connect and report wire structures under both historical profiles."""
 
 import os
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 import numpy as np
 
 from compatibility import joins
 from compatibility.acceptance import compare
 from necneo import DeckError, Unsupported, parse_program, simulate
-from necneo.geometry import endpoints, geometry_records, segment_rows
+from necneo.geometry import endpoints, segment_rows
 from necneo.kernels import Plan
+from necneo.listing.geometry import geometry_records
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPAT = ROOT / "compatibility"

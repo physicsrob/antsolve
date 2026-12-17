@@ -1,9 +1,9 @@
-"""NEC-2 COUPLE calculations and isolation records for voltage-driven wires."""
+"""NEC-2 COUPLE calculations for voltage-driven wires."""
 
 import cmath
+import math
 from dataclasses import dataclass
 from itertools import combinations
-import math
 
 import numpy as np
 
@@ -75,24 +75,3 @@ def compute(segments, admittances) -> tuple[Coupling, ...]:
         except ZeroDivisionError as exc:
             raise ArithmeticError(f"singular CP pair {targets[i]}, {targets[j]}") from exc
     return tuple(rows)
-
-
-def records(coupling):
-    """Project a completed calculation after POWER BUDGET in either layout."""
-    if not coupling:
-        return
-    yield "\n\n\n" + " " * 36 + "- - - ISOLATION DATA - - -\n"
-    yield "      - - COUPLING BETWEEN - -        MAXIMUM               - - - FOR MAXIMUM COUPLING - - -"
-    yield "            SEG.              SEG.   COUPLING    LOAD IMPEDANCE (2ND SEG.)       INPUT IMPEDANCE"
-    yield "  TAG/SEG.   NO.    TAG/SEG.   NO.      (DB)        REAL         IMAG.         REAL         IMAG."
-    for pair in coupling:
-        row = "".join(
-            f" {tag:4d} {ordinal:4d} {segment:5d}  "
-            for tag, ordinal, segment in (pair.first, pair.second)
-        )
-        row += f"{pair.db:9.3f}  "
-        for z in (pair.load_impedance, pair.input_impedance):
-            row += f"  {z.real:12.5E} {z.imag:12.5E}"
-        if len(row) != 101:
-            raise ValueError("CP isolation row overflow")
-        yield row

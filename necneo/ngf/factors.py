@@ -6,8 +6,8 @@ leave the lower triangle in elimination order, while the disk format has
 already permuted the lower rows and stores a final row permutation.
 """
 
-from dataclasses import astuple, dataclass
 import math
+from dataclasses import astuple, dataclass
 
 import numpy as np
 import torch
