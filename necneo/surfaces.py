@@ -53,6 +53,8 @@ class SurfaceGeometry:
 
     patches: tuple[Patch, ...]
     connections: tuple[tuple[int, int, int], ...]
+    symmetry: int = 0
+    cell_patches: int = 0
 
 
 @dataclass(frozen=True)
@@ -67,14 +69,23 @@ class _Face:
 
 
 def _declarations(cards):
-    """Yield a complete face or a GS operation in input order."""
-    from .program import DeckError
+    """Yield a complete face or a geometry operation in input order."""
+    from .program import DeckError, Unsupported
 
     cards = iter(cards)
     edge = None
+    has_wires = False
     for card in cards:
         code = card.code
-        if code == "GS":
+        if code == "GW":
+            has_wires = True
+        if code in ("GM", "GR", "GX"):
+            if has_wires:
+                raise Unsupported(card, "transformations after wire declarations")
+            if card.ints[1] < 0 or (code == "GR" and not card.ints[1]):
+                raise DeckError(card, "invalid geometry transformation count")
+            yield card, None
+        elif code == "GS":
             yield card, None
         if code not in ("SP", "SM", "SC"):
             edge = None
@@ -167,6 +178,87 @@ def _expand(card, face):
                 yield Patch(p, t1, t2, area)
 
 
+def _axes(mask):
+    """REFLC visits Z first, doubling the current patch list at each plane."""
+    return tuple(i for i, flag in ((2, mask % 10), (1, mask // 10 % 10), (0, mask // 100)) if flag)
+
+
+def _multiplicity(card):
+    count = card.ints[1]
+    if card.code == "GX":
+        return 2 ** len(_axes(count))
+    return count + 1 if card.code == "GM" else count
+
+
+def _move(card):
+    """MOVE rotates X, then Y, then Z. Only the centre gets the translation."""
+    x, y, z = (v * NEC2.radians_per_degree for v in card.reals[:3])
+    sx, sy, sz = map(math.sin, (x, y, z))
+    cx, cy, cz = map(math.cos, (x, y, z))
+    rows = (
+        (cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx),
+        (sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx),
+        (-sy, cy * sx, cy * cx),
+    )
+    return lambda v: tuple(_dot(v, row) for row in rows)
+
+
+def _transform(card, patches, symmetry):
+    """Append each generation to patches and return the new symmetry flag."""
+    from .program import DeckError, Unsupported
+
+    count = card.ints[1]
+    if card.code == "GX":
+        for axis in _axes(count):
+
+            def reflect(v):
+                return tuple(-x if i == axis else x for i, x in enumerate(v))
+
+            for p in patches.copy():
+                if abs(p.center[axis]) <= 1e-10:
+                    raise DeckError(card, "patch centre lies in the plane of symmetry")
+                patches.append(
+                    Patch(reflect(p.center), reflect(p.t1), reflect(p.t2), p.area, -p.sign)
+                )
+        return 2 if count % 10 else int(bool(count))
+
+    if card.code == "GM":
+        # In-place MOVE after REFLC has different symmetry flags across builds.
+        if not count and symmetry:
+            raise Unsupported(card, "in-place GM with active symmetry")
+        rotate = _move(card)
+        shift = card.reals[3:6]
+
+        def position(v):
+            return tuple(x + d for x, d in zip(rotate(v), shift, strict=True))
+
+        copies = max(1, count)
+        symmetry = 0
+    else:
+        angle = NEC2.two_pi / count
+        cosine, sine = math.cos(angle), math.sin(angle)
+
+        def rotate(v):
+            x, y, z = v
+            return x * cosine - y * sine, x * sine + y * cosine, z
+
+        position = rotate
+        copies = count - 1
+        symmetry = -1
+
+    size = len(patches)
+    for _ in range(copies):
+        generation = [
+            Patch(position(p.center), rotate(p.t1), rotate(p.t2), p.area, p.sign)
+            for p in patches[-size:]
+        ]
+        if count:
+            patches.extend(generation)
+        else:
+            patches[:] = generation
+    return symmetry
+
+
 def _children(patch):
     area = patch.area / 4
     offset = math.sqrt(area) / 2
@@ -221,7 +313,7 @@ def _connect(patches, origins, wires, capacity):
         used.add(segment)
         connections.append((segment, side, len(output) + 1))
         output.extend(children)
-    return SurfaceGeometry(tuple(output), tuple(connections))
+    return tuple(output), tuple(connections)
 
 
 def build_surfaces(cards, wires):
@@ -230,8 +322,9 @@ def build_surfaces(cards, wires):
 
     capacity = (4096 - sum(w.n for w in wires)) // 2
     patches, origins = [], []
+    symmetry = cell = 0
     for card, face in _declarations(cards):
-        if face is None:
+        if card.code == "GS":
             scale = card.reals[0]
             if scale <= 0:
                 raise DeckError(card, "invalid patch scale")
@@ -240,7 +333,17 @@ def build_surfaces(cards, wires):
                     p, center=tuple(x * scale for x in p.center), area=p.area * (scale * scale)
                 )
             changed = patches
+        elif face is None:
+            cell = len(patches)
+            if not cell:
+                raise DeckError(card, "no patches to transform")
+            if cell * _multiplicity(card) > capacity:
+                raise Unsupported(card, "patch expansion exceeds implementation limits")
+            symmetry = _transform(card, patches, symmetry)
+            origins.extend([card] * (len(patches) - cell))
+            changed = patches
         else:
+            symmetry = 0
             count = math.prod(face.grid or (1, 1))
             if len(patches) + count > capacity:
                 raise Unsupported(card, "patch count exceeds implementation limits")
@@ -252,7 +355,10 @@ def build_surfaces(cards, wires):
                 raise DeckError(card, "invalid patch area or coordinates")
     if not patches:
         return SurfaceGeometry((), ())
-    return _connect(patches, origins, wires, capacity)
+    if wires:
+        symmetry = 0
+    final, contacts = _connect(patches, origins, wires, capacity)
+    return SurfaceGeometry(final, contacts, symmetry, cell if symmetry else len(final))
 
 
 def _row(text, width):
@@ -265,12 +371,37 @@ def _xyz(point, width=11, precision=5):
     return "".join(f"{x:{width}.{precision}f}" for x in point)
 
 
-def patch_records(cards):
-    """Return SP, SM and SC specification lines keyed by input line number."""
+def _transformation_records(card, layout):
+    tag, count = card.ints
+    if card.code == "GM":
+        return (
+            "      THE STRUCTURE HAS BEEN MOVED, MOVE DATA CARD IS -",
+            _row(f"      {tag:3d}{count:5d}" + _xyz(card.reals, 10), 84),
+        )
+    if card.code == "GR":
+        labels = "LABLES" if layout == "nec1981" else "LABELS"
+        return (
+            _row(
+                f"      STRUCTURE ROTATED ABOUT Z-AXIS{count:3d} TIMES.  {labels} INCREMENTED BY{tag:5d}",
+                74,
+            ),
+        )
+    axes = "".join(" " + axis if i in _axes(count) else "  " for i, axis in enumerate("XYZ"))
+    return (
+        _row(f"      STRUCTURE REFLECTED ALONG THE AXES{axes}.  TAGS INCREMENTED BY{tag:5d}", 73),
+    )
+
+
+def patch_records(cards, layout="nec1981"):
+    """Return surface and transformation records keyed by input line number."""
     records = {}
     number = 1
     for card, face in _declarations(cards):
+        if card.code == "GS":
+            continue
         if face is None:
+            records[card.line] = _transformation_records(card, layout)
+            number = (number - 1) * _multiplicity(card) + 1
             continue
         x, y, z = face.first
         first = f" {number:5d}{face.kind}{x:10.5f}{y:11.5f}{z:11.5f} " + _xyz(face.second)
@@ -288,9 +419,17 @@ def patch_records(cards):
     return records
 
 
-def patch_total(patches):
+def patch_total(patches, cell_patches=0, symmetry=0):
     m = len(patches)
-    return f"   TOTAL PATCHES USED={m:5d}      NO. PATCHES IN A SYMMETRIC CELL={m:5d}"
+    cell = cell_patches or m
+    total = f"   TOTAL PATCHES USED={m:5d}      NO. PATCHES IN A SYMMETRIC CELL={cell:5d}"
+    if cell < m:
+        order = m // cell
+        if symmetry < 0:
+            total += f"\n STRUCTURE HAS{order:4d} FOLD ROTATIONAL SYMMETRY\n"
+        else:
+            total += f"\n STRUCTURE HAS{order.bit_length() - 1:2d} PLANES OF SYMMETRY\n"
+    return total
 
 
 def patch_data(patches):
