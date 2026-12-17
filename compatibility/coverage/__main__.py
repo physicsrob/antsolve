@@ -17,7 +17,7 @@ def describe(row, index):
             doc = index[key]
             numbers = ",".join(map(str, doc["lines"].values()))
             detail = doc["scope"]
-            if detail == "paired":
+            if detail in {"paired", "projected"}:
                 detail += f", {doc['different_fields']}/{doc['printed_fields']} fields differ"
             print(f"  {role if not i else '':<12} {key}  [{detail}]  {doc['path']}  L{numbers}")
     print("  Open check   " + row["open_check"])

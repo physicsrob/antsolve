@@ -14,7 +14,7 @@ from pathlib import Path
 from ..contracts.audit import paired, rows
 from ..contracts.probes import PROFILES, deck, programs
 from ..grammar import PROFILES as READERS, trials
-from .. import lifetimes, limits, ngf
+from .. import impedance, lifetimes, limits, ngf, patch_join
 from ..paper_tables import FIELDS
 from ..sequences import probes
 
@@ -53,6 +53,25 @@ def report_scope(row):
     raise ValueError(f"review changed report outcome for {row['profile']} {row['name']}")
 
 
+def direct_scope(row):
+    """Distinguish matched layouts from the narrower out-of-core comparison."""
+    if row["reference"] == "guarded" and row["candidate"] == "not_run":
+        return "guard"
+    if row["reference"] == "completed":
+        if row["candidate"] == "Unsupported" and row["layout"] == "-":
+            return "declined"
+        if row["candidate"] == "completed":
+            if int(row["width_differences"]) or not (
+                0 <= int(row["different_fields"]) <= int(row["printed_fields"]) > 0
+            ):
+                raise ValueError("invalid decoded counts")
+            if row["layout"] == "matched":
+                return "paired"
+            if row["layout"] == "missing_storage" and row["storage"] == "disk":
+                return "projected"
+    raise ValueError(f"review changed 1981 comparison for {row['family']}/{row['name']}")
+
+
 def catalog(root=ROOT):
     """Index one-based local file positions, with exact variant membership."""
     base = root / "compatibility"
@@ -75,9 +94,9 @@ def catalog(root=ROOT):
             variant = "/".join(row[k] for k in variants.split()) or "result"
             kind = scope(row) if callable(scope) else scope
             add(key, kind, path, n, variant)
-            if kind == "paired":
+            if kind in {"paired", "projected"}:
                 index[key].update(
-                    profile=row["profile"],
+                    profile=row.get("profile", "nec1981"),
                     printed_fields=int(row["printed_fields"]),
                     different_fields=int(row["different_fields"]),
                 )
@@ -121,6 +140,25 @@ def catalog(root=ROOT):
     load("move", "changes/results.tsv", "case", "historical", "program", ("nec", "nec2dx-bz"))
     load("surface", "surfaces/comparisons.tsv", "name", "historical")
     load("sweep", "surfaces/sweeps.tsv", "name", "historical", "mhz")
+    load("join", "joins/results.tsv", "case", "historical")
+    load("height", "ground_reference/results.tsv", "case", "native")
+    load("xnec", "impedance/sources.tsv", "version", "source")
+    inputs = {
+        (r["family"], r["name"]): r["input_sha256"]
+        for _, r in table(base / "evidence/columns/comparison.csv")
+    }
+    for _, r in table(base / "surfaces/index.tsv"):
+        inputs["public", r["name"]] = r["input_sha256"]
+
+    def direct(row):
+        key = (row["family"], row["name"])
+        if inputs.pop(key, None) != row["input_sha256"]:
+            raise ValueError(f"invalid fixed comparison input {key}")
+        return direct_scope(row)
+
+    load("direct", "printed_candidate/results.tsv", "family name", direct)
+    if inputs:
+        raise ValueError("missing fixed comparison")
     load(
         "wire",
         "historical/results.csv",
@@ -180,6 +218,20 @@ def catalog(root=ROOT):
         "program",
     )
     generated(
+        "patch_join",
+        "patch_join/results.tsv",
+        {(p, k): patch_join.deck(k) for p in patch_join.PROGRAMS for k in patch_join.CASES},
+        "historical",
+        "program",
+    )
+    generated(
+        "impedance",
+        "impedance/results.tsv",
+        {(p, k): impedance.deck(k) for k in impedance.CASES for p in ("nec", "nec2dx-bz")},
+        "historical",
+        "program",
+    )
+    generated(
         "limit",
         "limits/results.tsv",
         {(p, k): limits.input_bytes(p, c) for p in limits.PROFILES for k, c in limits.cases(p)},
@@ -209,7 +261,15 @@ def catalog(root=ROOT):
         raise ValueError("missing sequence traces")
 
     # Resolve local test methods without importing Torch or loading native extensions.
-    for suite in ("program", "compatibility", "boundaries", "listing", "limits"):
+    for suite in (
+        "program",
+        "compatibility",
+        "boundaries",
+        "listing",
+        "limits",
+        "printed_candidate",
+        "impedance",
+    ):
         path = root / "tests" / f"test_{suite}.py"
         for cls in ast.parse(path.read_bytes()).body:
             if isinstance(cls, ast.ClassDef):

@@ -81,17 +81,21 @@ The historical sources are G. J. Burke and A. J. Poggio, *Numerical Electromagne
 | M | MA line numbers in [Part II, MAIN](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=24) |
 | A | DA line numbers in [Part II, DATAGN](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=95) |
 | MO | MO line numbers in [Part II, MOVE](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=247) |
+| CN, WI | [CONECT](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=85) and [WIRE](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=360) in Part II |
+| PA | [PATCH](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=279) in Part II |
 | RD | RD line numbers in [Part II, RDPAT](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=303) |
 | NT | NT line numbers in [Part II, NETWK](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=262) |
 | H | Page of the [1996 Word/Mac revision](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt3.pdf#page=20), SHA-256 `bd2d988654054a0b08b14b233cf8a159cc75043b9aaebd008a52e093a7b28caf`. The [web GH notes](https://nec2.org/part_3/cards/gh.html) also describe this unofficial card. |
 | D, X | Lines in `nec2d.f` and `dx/nec2dx.f` respectively, under the host-adapted sources of the [recorded Fortran build](../fortran/build.json) |
 | S, T, B, U, V, F | Same build, Sun-4 `mainsa.f`, `datagn.f`, `datagn2.f`, `rdpat.f`, `nfpat.f`, `fbngf.f` respectively |
 | J, K | Same build, `somnec2d.for` and `somnec.for` respectively |
-| XNEC | [xnec2c documentation](https://www.xnec2c.org/) and the separately [reserved examples](../models/external.tsv). Eight decks use ZO. Keep their versions and aliases separate. |
+| XNEC | [xnec2c documentation](https://www.xnec2c.org/) and the separately [reserved examples](../models/external.tsv). Eight decks use ZO. The [source comparison](../impedance/README.md) identifies the 4.x spellings and separate 5.0 documentation. |
 
 Guide and listing conflicts need explicit disposition. The guide sets ten sources per voltage type ([pp. 56](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf#page=64) and [175](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf#page=183)). [MA38 and MA63](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf#page=24) allocate and check 30. [G69](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf#page=77) gives blank near counts a default of one. The tested ports print zero rows. Record both rules in any future profile decision.
 
 Two details constrain the historical executable. [MO57](../changes/README.md) increments even a zero tag while the guide preserves it on copies. The same EX ordinal can then select a different wire. [NETWK](../lifetimes/README.md) stores ten voltages for distinct driven network terminals before it checks the combined 30-terminal limit. Apply that smaller limit before a run of the reconstruction, independently of the source count in MAIN. Network declarations alone also fail to identify the active circuit in some XQ sequences.
+
+[Connection tests](../joins/README.md) show that two identical printed GW echoes can lead to different ground connections. Record the expanded endpoints before rounding. Tests of [saved patch subdivision](../patch_join/README.md) reproduce a displacement of 10,000 m in the executable, one metre beyond the guide's description. The patch remains in the numbering.
 
 The [table boundary study](../limits/README.md) resolves a second guide discrepancy. RDPAT retains 1,200 normalized gains in the reconstruction where the guide describes 600. It excludes later samples from the peak search even when they print in the ordinary table. The normalized report recalculates angles, so an angle label can change by 0.01° between tables. Receiving-current truncation prints a warning.
 

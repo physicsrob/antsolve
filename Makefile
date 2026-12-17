@@ -20,6 +20,8 @@ test-compat: .build/fused.so
 		tests.test_printed tests.test_historical tests.test_legacy_changes \
 		tests.test_paper_tables tests.test_lifetimes tests.test_intermediates \
 		tests.test_ngf tests.test_limits tests.test_surfaces tests.test_coverage \
+		tests.test_ground_reference tests.test_joins tests.test_patch_join \
+		tests.test_impedance tests.test_printed_candidate \
 		tests.test_grammar tests.test_program tests.test_compatibility tests.test_boundaries \
 		tests.test_compatibility_evidence tests.test_sequences tests.test_contracts \
 		tests.test_smoke tests.test_frequency tests.test_physics_validation

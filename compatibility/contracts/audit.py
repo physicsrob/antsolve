@@ -180,13 +180,25 @@ def validate(requirements, diagnostics, fixtures):
         for source in row["sources"].split():
             if source == "XNEC" and row["target"] != "1981":
                 continue
-            match = re.fullmatch(r"(MO|NT|RD|[GAMHDXSTUVFJKB])([1-9]\d*)(?:-([1-9]\d*))?", source)
+            match = re.fullmatch(
+                r"(MO|NT|RD|CN|WI|PA|[GAMHDXSTUVFJKB])([1-9]\d*)(?:-([1-9]\d*))?", source
+            )
             if not match:
                 raise ValueError(source)
             prefix, first, last = match.groups()
             if last and int(first) > int(last):
                 raise ValueError(source)
-            if row["target"] == "1981" and prefix not in {"G", "A", "M", "MO", "NT", "RD"}:
+            if row["target"] == "1981" and prefix not in {
+                "G",
+                "A",
+                "M",
+                "MO",
+                "NT",
+                "RD",
+                "CN",
+                "WI",
+                "PA",
+            }:
                 raise ValueError(source)
     if cards != BASE:
         raise ValueError(f"baseline mnemonic mismatch {cards ^ BASE}")

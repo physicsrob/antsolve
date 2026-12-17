@@ -89,10 +89,36 @@ def replay(args):
         "--check",
     )
     pair = ("--printed", printed, "--control", control)
-    for suite in ("historical", "surfaces"):
+    for suite in ("historical", "surfaces", "patch_join"):
         run(suite + ".replay", *pair, "--build", build, "--output", output / suite, "--check")
-    for suite in ("changes", "lifetimes", "ngf"):
+    for suite in ("changes", "lifetimes", "ngf", "joins"):
         run(suite + ".replay", *pair, "--output", output / suite, "--check")
+    sources = ("--sources", args.xnec_sources) if args.xnec_sources else ()
+    run("impedance.replay", *pair, *sources, "--output", output / "impedance", "--check")
+    run(
+        "printed_candidate.replay",
+        "--build",
+        build,
+        "--study",
+        output,
+        "--output",
+        output / "printed-candidate",
+        "--check",
+    )
+    if args.ground_sources:
+        run(
+            "ground_reference.replay",
+            "--build",
+            build,
+            "--cache",
+            args.ground_sources,
+            "--pilot",
+            output / "pilot",
+            "--output",
+            output / "ground-reference",
+            "--check",
+            python=science,
+        )
     run(
         "limits.replay",
         "--printed",
@@ -197,6 +223,8 @@ def main():
     parser.add_argument("--build", type=Path, default=Path(".build/reference"))
     parser.add_argument("--cache", type=Path, default=Path(".build/model-sources"))
     parser.add_argument("--part-ii", type=Path, default=Path(".build/acquisition/nec2prt2.pdf"))
+    parser.add_argument("--ground-sources", type=Path, help="optional pinned Python NEC-81 cache")
+    parser.add_argument("--xnec-sources", type=Path, help="optional xnec2c source archives")
     parser.add_argument(
         "--dispatch",
         action="store_true",
