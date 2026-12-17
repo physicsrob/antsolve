@@ -34,6 +34,8 @@ def _real(value: _RealInput, name: str) -> torch.Tensor:
         except RuntimeError as exc:
             raise ValueError(f"{name} needs a rectangular array") from exc
     else:
+        if np.ma.is_masked(value):
+            raise ValueError(f"{name} must not contain masked values")
         array = np.asarray(value)
         if array.dtype.kind not in "fiu":
             raise ValueError(f"{name} must be real")

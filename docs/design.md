@@ -1,0 +1,107 @@
+# Antenna design with Python and PyTorch
+
+Use `necneo.design` to describe the physical conductors and differentiate a measurement. Install the package from the repository with `python -m pip install .`. The examples below run in order with the installed package, NumPy and PyTorch. No checkout data is required.
+
+This API handles unloaded round wires, one peak voltage source, free space and homogeneous NEC-2 reflection-coefficient ground (`GN 0`). For a deck, use [`necneo.simulate`](backend.md) to preserve the input's segment numbering, excitation, execution order and requested outputs. The two paths use the same double-precision CPU wire solver.
+
+## What impedance will the tuner see?
+
+Here a bare pair runs from the shack at z = 2 m to a guide at z = 11 m, then to separate joints on the two arms at z = 15 m. The wires are 100 mm apart. Moving the guide changes the line length. The voltage source stays across the shack terminals.
+
+```python
+import torch
+from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
+
+def doublet(arm=10.0, guide_x=3.0):
+    def pair(x, z):
+        return Point(x, -0.05, z), Point(x, 0.05, z)
+
+    a, b = pair(3, 2)
+    ga, gb = pair(guide_x, 11)
+    left, right = pair(0, 15)
+    wires = {
+        "line_a": wire(a, ga, left, radius=0.001),
+        "line_b": wire(b, gb, right, radius=0.001),
+        "left": wire(left, Point(-arm, -0.05, 15), radius=0.001),
+        "right": wire(right, Point(arm, 0.05, 15), radius=0.001),
+    }
+    return wires, Voltage(minus=a, plus=b, peak_v=1)
+
+wires, source = doublet()
+soil = Soil(epsilon_r=13, conductivity_s_per_m=0.005)
+hz = [7.1e6, 14.2e6, 28.4e6]
+mesh = mesh_for(wires, source, max_length_m=1.0)
+station = solve(wires, source, ground=soil, frequency_hz=hz, mesh=mesh)
+print(station.impedance_ohm)
+```
+
+For this initial mesh, expect about 316.80 − j1125.44 Ω, 94.63 − j297.78 Ω and 140.69 + j241.41 Ω at the shack. These are sensitive to subdivision. On the same 7.1 MHz layout with an initial 0.25 m limit, the first impedance is 408.52 − j1177.84 Ω. A tuner feasibility check requires its operating limits.
+
+* Coordinates, radii and lengths are in metres. Use real numbers or scalar CPU tensors. Use float64 trainable parameters to retain input precision. Every wire follows its points in order, with a uniform radius.
+* Share a `Point` to make a joint. A bend or tap needs a point. Sharing only `guide_x` moves both conductors without connecting them. The solver allows common mode on this pair. Independent points in contact, unintended crossings and ground contact are errors.
+* `Voltage` rises from minus to plus. Its straight driven span is the current numerical approximation to the physical feed. Do not add a passive wire across it. The solver infers its radius from matching fixed radii or a single shared radius parameter. Specify `radius=` for differing or independently trainable radii.
+* Omit `ground` for free space. Over soil all conductors must clear the plane. Both ground properties and the complex peak voltage are fixed inputs.
+
+## Which way does it radiate?
+
+```python
+azimuth = torch.tensor([60, 90])
+elevation = torch.arange(91)
+cuts = dict(azimuth_deg=azimuth[:, None], elevation_deg=elevation)
+gain = station.gain(**cuts)
+rE_theta, rE_phi = station.far_field(**cuts)
+peak, i = gain.max(dim=-1)
+print(10 * peak.log10(), elevation[i])
+```
+
+The gain array has shape `(3, 2, 91)`. At 7.1 MHz the 90° cut peaks at about 6.92 dBi and 39° elevation on this grid. Azimuth runs from +x toward +y. Elevation above the xy plane ranges from −90° to 90° in free space and from 0° to 90° over soil. Equal-shaped angle inputs give paired directions. Use a singleton axis as above for a grid.
+
+A `Solution` binds the drive, geometry, frequencies and currents together. New angles reuse the same solution. Results are CPU float64 or complex128 tensors. A scalar frequency has shape `()` and a vector has shape `(F,)`, even for one element.
+
+| Measurement | Units and shape |
+| --- | --- |
+| `impedance_ohm`, `feed_current_a`, `accepted_power_w` | Complex Ω, complex peak A and signed average W, each with the frequency shape |
+| `segment_currents_a` | Complex peak A along the named routes at segment centers. The last axis follows `mesh.segments` and includes the voltage span |
+| `far_field(...)` | Pair of complex rE components in volts. The broadcast angle shape follows the frequency shape |
+| `gain(...)` | Linear total power gain relative to accepted power, with the same axes as each rE component |
+
+Nonpositive power stays visible. Gain requires positive accepted power at every requested frequency. Inspect the problematic frequencies separately with the same mesh. Invalid physical inputs and nonfinite measurements raise errors.
+
+## Keep the cuts fixed while changing dimensions
+
+```python
+x = torch.tensor([10.0, 3.0], dtype=torch.float64, requires_grad=True)
+trial = solve(*doublet(arm=x[0], guide_x=x[1]), ground=soil, frequency_hz=hz, mesh=mesh)
+score = trial.gain(azimuth_deg=60, elevation_deg=15).mean()
+gradient, = torch.autograd.grad(score, x)
+print(gradient)
+```
+
+The initial slopes are about +0.187 per metre of arm length and −0.0312 per metre of guide displacement. Rebuild the points on each step. Each derivative is local to the cuts and the active branches of the historical kernel. [One branch change](../experiments/design/switch.md) occurred with about 0.12 mm of guide displacement on a different mesh.
+
+* `mesh_for(..., max_length_m=...)` cuts each ordinary straight leg uniformly at the initial geometry. For exact counts use `counts={"line_a": (9, 5), "line_b": (9, 5), "left": (10,), "right": (10,)}` instead. Use a positive integer for each leg. The voltage span defaults to one part. With `drive_parts=k` it gets k equal pieces, each with V/k. The port current is the mean of their center currents.
+* `mesh.routes` records named paths, joint indices and counts. `mesh.segments` gives the wire, zero-based leg and fractional start and end of each oriented segment. The drive uses `wire=None`. Public endpoints remain relative to route order. Keep names, orientations, shared joints and terminal order consistent.
+* Supplying `mesh=` fixes cuts and stretches the pieces as the geometry changes. Rebuild the mesh for a change in connectivity. If you omit the mesh, `solve` uses `max_length_m` or 1/40 of the shortest wavelength in the call as an initial limit. Adding frequencies can change that default. Initial cuts give no stability guarantee.
+* `station.wires` and `station.source` give a detached physical snapshot, including resolved drive radius and shared joints. Use them with `station.mesh`, `station.ground` and `station.frequency_hz` to repeat a calculation. Keep the original parameterized function for differentiation.
+
+## Check the numerical result separately
+
+```python
+from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
+
+spot = solve(station.wires, station.source, ground=soil, frequency_hz=hz[0], mesh=mesh)
+fine = solve(station.wires, station.source, ground=soil, frequency_hz=hz[0], max_length_m=0.5)
+change = mesh_change(spot, fine, azimuth_deg=60, elevation_deg=15)
+print(change.delta_impedance_ohm)
+ring = surface_ring(spot, wire="line_a", leg=1, position_m=2.5)
+
+free = solve(station.wires, station.source, frequency_hz=hz, mesh=mesh)
+balance = power_balance(free, orders=(24, 48))
+print(balance.residual_w, balance.quadrature_change_w)
+```
+
+These checks are outside autograd. `mesh_change` compares the same physical layout, drive, medium and frequencies. Deltas are second minus first. `surface_ring` samples fields around a passive leg at a distance from its start in metres. It takes one scalar frequency and requires clearance from the joints and neighbouring wires. See [diagnostic definitions](../experiments/design/diagnostics.md).
+
+`power_balance` integrates the far field in free space. The residual is integrated far power minus accepted power. The quadrature change is the higher-order integral minus the lower-order one. The free-space copy has a different power budget from the antenna over soil. Keep changes in impedance and gain separate from violations of conservation. A [doublet check](../experiments/design/diagnostics.md#what-a-mesh-study-can-establish) found a 6.52% deficit despite a 0.28% impedance change.
+
+The installed solver never runs an optimization or changes a supplied mesh. The [geometry searches](../experiments/design/results.md) and [mesh research](../experiments/design/diagnostics.md) use the same public interface from the checkout.

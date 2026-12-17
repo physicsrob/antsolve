@@ -1,6 +1,7 @@
 """The installed wire interface and its agreement with the historical entry point."""
 
 from pathlib import Path
+import re
 from typing import get_type_hints
 import unittest
 from unittest.mock import patch
@@ -17,6 +18,37 @@ MODELS = Path(__file__).resolve().parents[1] / "benchmarks" / "models"
 
 
 class DesignAPITests(unittest.TestCase):
+    def test_standalone_public_guide(self):
+        path = MODELS.parents[1] / "docs" / "design.md"
+        blocks = re.findall(r"```python\n(.*?)```", path.read_text(), flags=re.DOTALL)
+        self.assertGreaterEqual(len(blocks), 4)
+        namespace = {}
+        with patch("builtins.print"):
+            for block in blocks:
+                exec(compile(block, str(path), "exec"), namespace)
+        station = namespace["station"]
+        self.assertEqual(namespace["gain"].shape, (3, 2, 91))
+        self.assertEqual(namespace["i"][0, 1].item(), 39)
+        self.assertAlmostEqual(station.impedance_ohm[0].item(), 316.80 - 1125.44j, delta=0.01)
+        self.assertAlmostEqual(namespace["gradient"][0].item(), 0.187, delta=0.001)
+        self.assertTrue((namespace["balance"].residual_w > 0).all())
+        self.assertEqual(namespace["ring"].center_m, (1.5, -0.05, 13.0))
+
+    def test_sampling_grids_preserve_real_values_and_reject_masked_entries(self):
+        a, b = Point(0, 0, -0.01), Point(0, 0, 0.01)
+        wires = {
+            "lower": wire(Point(0, 0, -0.25), a, radius=0.001),
+            "upper": wire(b, Point(0, 0, 0.25), radius=0.001),
+        }
+        drive = Voltage(a, b)
+        hz = np.array([299792458, 300000000], dtype=">f8")[::-1]
+        with self.assertRaisesRegex(ValueError, "frequency_hz.*masked"):
+            solve(wires, drive, frequency_hz=np.ma.array(hz, mask=[False, True]))
+        s = solve(wires, drive, frequency_hz=np.ma.array(hz))
+        np.testing.assert_array_equal(s.frequency_hz.numpy(), hz)
+        with self.assertRaisesRegex(ValueError, "elevation_deg.*masked"):
+            s.gain(azimuth_deg=90, elevation_deg=np.ma.array([0, 15], mask=[True, False]))
+
     def test_namespaces_and_experiment_aliases(self):
         from experiments import design as original
         from experiments.design import diagnostics
