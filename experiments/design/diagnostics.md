@@ -31,3 +31,43 @@ The ring stays at z = 0.127 m. The [dipole](../../compatibility/validation/mesh/
 * **Mesh change.** All deltas are second minus first. The named, oriented legs, physical drive endpoints and radii, peak voltage, ground and frequencies must agree exactly. `drive_parts` reports both counts. Complex current, impedance and both complex rE components retain phase. Power and port values follow the input frequency shape. Field values append the broadcast direction shape.
 
 Small changes here cannot establish physical accuracy or choose a refinement. Repeat the measurement at other quadrature orders, ring sample counts and physical locations.
+
+## What a mesh study can establish
+
+**A small change in impedance can coexist with a large power imbalance.** This follow-up uses the [straight 14 m feeder](../../compatibility/validation/ladder.py) on a lossless doublet in free space at 7.1 MHz. Each arm is 10 m. The terminals stay 10 cm apart with a total of 1 V peak between them. The [station example](README.md#what-will-the-tuner-see) has a different route and includes soil.
+
+| Total segments | Drive parts | Shack impedance (Ω) | Integrated far power / accepted power |
+| ---: | ---: | ---: | ---: |
+| 481 | 1 | 364.73 − j1159.48 | 94.63% |
+| 965 | 1 | 367.91 − j1167.07 | 93.85% |
+| 1,921 | 1 | 369.37 − j1170.12 | 93.48% |
+| 1,924 | 4 | 353.08 − j1115.39 | 98.30% |
+
+With one intact drive, the successive impedance changes were 0.67% and 0.28%, using `abs(Znew − Zold) / abs(Znew)`. Both cleared an illustrative 1% threshold. The power deficit grew to 6.52%.
+
+Two separate checks used the 1,921-segment run as their reference, dividing each absolute impedance change by the magnitude of that run's impedance.
+
+* **Move the ordinary cuts.** On each arm and feeder leg of length L with n segments, use interior length L/(n−1) and half that length at the two ends. Keep the segment count and voltage span unchanged. The [direct wire model](../../compatibility/validation/ladder.py) gave 370.81 − j1173.83 Ω, a 0.32% change.
+* **Subdivide the drive.** Keep the ordinary cuts uniform. Put 0.25 V on each quarter of the same span. The last row differs by 4.65%. This changes the numerical representation of the source. The smaller imbalance leaves the physical accuracy of the impedance open.
+
+For a [mesh study](../../docs/architecture-review.md#separating-mesh-optimization-from-antenna-design) that tests these variations, the 1% impedance request remains unresolved. Keep the individual comparisons visible. These measurements exercise short segments and supply no general stopping tolerance.
+
+To reproduce the four table rows, run this example from the checkout with one numerical thread.
+
+```python
+from experiments.design import Point, Voltage, mesh_for, solve, wire
+from experiments.design.diagnostics import power_balance
+
+a, b = Point(0, -0.05, 1), Point(0, 0.05, 1)
+wires = {
+    "left": wire(a, Point(0, -0.05, 15), Point(-10, -0.05, 15), radius=0.001),
+    "right": wire(b, Point(0, 0.05, 15), Point(10, 0.05, 15), radius=0.001),
+}
+drive = Voltage(a, b)
+for arm, line, parts in [(100, 140, 1), (201, 281, 1), (400, 560, 1), (400, 560, 4)]:
+    counts = {name: (line, arm) for name in wires}
+    mesh = mesh_for(wires, drive, counts=counts, drive_parts=parts)
+    s = solve(wires, drive, frequency_hz=7.1e6, mesh=mesh)
+    p = power_balance(s)
+    print(len(mesh.segments), s.impedance_ohm.item(), (100 * p.far_w / p.accepted_w).item())
+```

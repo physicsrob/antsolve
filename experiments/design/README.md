@@ -73,6 +73,8 @@ The two derivatives here are about +0.187 and −0.0312 per metre. [The search](
 
 ## What stays fixed
 
+The [architecture review](../../docs/architecture-review.md#separating-mesh-optimization-from-antenna-design) separates initial meshing, the proposed mesh study and geometry optimization. Today's prototype supports initial cuts, fixed-mesh solves and [manual stability checks](diagnostics.md#what-a-mesh-study-can-establish).
+
 * A [mesh](mesh.py) records named, ordered wire legs, shared joints, the drive orientation relative to those legs, and uniform fractional cuts. `mesh.segments` maps numerical segments to names, zero-based legs and intervals. The final route (`wire=None`) is the voltage span. A new geometry stretches these intervals. Reversing an entire layout can preserve all joint numbers and still reverse the field phase. Keep physical orientation explicit.
 * `max_length_m` sets the **initial** limit on ordinary legs. For aligned pairs, explicit `counts` takes a tuple per named wire, one positive integer per leg. The default drive has one part. With `drive_parts=k`, each part gets V/k across the same total extent. Averaging the child center currents gives the port current conjugate to the total voltage. [Power balance can change greatly](balance.md) between these choices.
 * **Reuse `solution.mesh` for spot checks.** Without a mesh or length, a single call starts at 1/40 of the shortest wavelength in that call. Adding a higher frequency can change an earlier impedance. That convenience default gives no convergence guarantee. A gradient through a solve treats the discrete cuts as fixed.
