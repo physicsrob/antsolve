@@ -11,6 +11,13 @@ EN = re.compile(r"(?m)^ \*+ DATA CARD NO\.\s*\d+\s+EN\s")
 TRAILER = re.compile(r"(?m)^ RUN TIME =\s*\d+\.\d+\s*\Z")
 
 
+class WrongReceivingSegment(ValueError):
+    def __init__(self, segment, factor):
+        self.segment = segment
+        self.factor = factor
+        super().__init__(f"unexpected receiving segment {segment}")
+
+
 def numeric_body(report):
     """Compare the single-job raw/canonical pairs on the same build."""
     _, sep, body = report.partition("STRUCTURE SPECIFICATION")
@@ -58,7 +65,11 @@ def observed(job, item):
         return z
     if metric == "receiving_norm_A":
         section = job.split("NORMALIZED RECEIVING PATTERN")[n]
-        factor = numbers(section.split("NORMALIZATION FACTOR=")[1].splitlines()[0])[0]
+        header = section.split("THETA", 1)[0]
+        (segment,) = re.findall(r"(?m)^ +SEGMENT NO\.=[ ]*(\d+) *$", header)
+        (factor,) = numbers(header.split("NORMALIZATION FACTOR=")[1].splitlines()[0])
+        if [int(segment)] != where:
+            raise WrongReceivingSegment(int(segment), factor)
         return factor
     if metric == "average_gain":
         line = job.split("AVERAGE POWER GAIN=")[n].splitlines()[0]
@@ -82,7 +93,11 @@ def observed(job, item):
 
 
 def compare(job, item):
-    value = observed(job, item)
+    try:
+        value = observed(job, item)
+    except WrongReceivingSegment as error:
+        # Retain the observed factor for diagnosis. It cannot be scored at another port.
+        return (error.factor, "", "", f"wrong_segment_{error.segment}")
     expected = complex(float(item["value"]), float(item["imag"]) if item["imag"] != "-" else 0)
     delta = abs(value - expected)
     db = item["metric"].endswith("_dB")

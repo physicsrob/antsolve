@@ -91,7 +91,7 @@ A fresh directory per program and case contains case.nec, case.out, stdin, strea
 | free | Same bytes, NEC2D | 39 complete, 18/26 within limits |
 | dx-raw and original | Upstream bytes, NEC2DX and NEC2D respectively | 26/26 bodies match the corresponding free serialization on each engine |
 | sun4 | Fixed columns, NEC-81 Sun-4 | 34 complete. Two TL decks guarded because of network storage. Three NX decks stop reopening case.out with STATUS NEW. |
-| split | Sun-4, replace NX with EN and start new processes, carrying fort.20 forward for example 10 | Eight diagnostic jobs reach EN. Example 3 emits ten NaN rows in normalized reception. Example 2 aluminum impedance misses by 0.275%. |
+| split | Sun-4, replace NX with EN and start new processes, carrying fort.20 forward for example 10 | Eight diagnostic jobs reach EN. Example 3 reports segment 0 instead of 5, a zero factor and ten NaN rows in normalized reception. Its factor is retained as `wrong_segment_0` and receives no numerical score. Example 2 aluminum impedance misses by 0.275%. |
 | control | NEC-81 network-capacity diagnostic | Two TL decks complete. This build includes the capacity adjustment documented by the Fortran study. |
 
 Sun-4 geometry is A2,I4,I5,7F10.5 and controls use A2,I3,3I5,6E10.3. The fixed writer preserves explicit decimals through column 81 for GW. A successful run requires all NX boundaries, a final EN echo and run-time trailer. Nonfinite values are flagged separately. In runs.tsv segments_patches lists segments/patches per job and ports lists tag/absolute segment/R/X in print order. Vertical bars separate rows. The RP count covers headings labeled RADIATION PATTERNS. Ground-wave field tables have different headings.

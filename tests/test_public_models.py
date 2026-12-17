@@ -20,7 +20,7 @@ from compatibility.models.corpus import (
     table,
     wrapped,
 )
-from compatibility.models.observations import compare, numeric_body, shape
+from compatibility.models.observations import compare, numeric_body, observed, shape
 
 
 def deck(name):
@@ -174,7 +174,10 @@ class PublicEvidence(unittest.TestCase):
             item = published[check["id"]]
             target = complex(float(item["value"]), float(item["imag"]) if item["imag"] != "-" else 0)
             measured = complex(float(check["observed"]), float(check["imag"] or 0))
-            if measured.real == -999.99:
+            if (check["id"], check["variant"]) == ("3-receive", "split"):
+                expected = "wrong_segment_0"
+                self.assertEqual((measured, check["error"]), (0, ""))
+            elif measured.real == -999.99:
                 expected = "floor"
                 self.assertEqual(check["error"], "")
             else:
@@ -187,6 +190,20 @@ class PublicEvidence(unittest.TestCase):
                 failures[check["variant"]] += 1
         self.assertEqual(failures, {"free": 8, "split": 2})
         self.assertEqual(sum(c["variant"] == "dx" for c in checks), 26)
+
+    def test_receiving_factor_requires_the_right_segment(self):
+        item = next(item for item in table("published.tsv") if item["id"] == "3-receive")
+        report = (
+            "NORMALIZED RECEIVING PATTERN\n NORMALIZATION FACTOR= 3.2766E-02\n"
+            " SEGMENT NO.=    5\n\n THETA   PHI\n"
+        )
+        self.assertEqual(compare(report, item)[-1], "within")
+        wrong = report.replace("NO.=    5", "NO.=    0")
+        self.assertEqual(compare(wrong, item), (0.032766, "", "", "wrong_segment_0"))
+        with self.assertRaisesRegex(ValueError, "receiving segment"):
+            observed(wrong, item)
+        with self.assertRaises(ValueError):
+            observed(report.replace(" SEGMENT NO.=    5", "") + " SEGMENT NO.=    5\n", item)
 
     def test_report_guards_and_selected_values(self):
         report = (

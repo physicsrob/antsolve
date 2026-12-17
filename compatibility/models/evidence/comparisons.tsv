@@ -25,7 +25,7 @@ id	variant	observed	imag	error	status
 3-soil	split	111.117	11.008	4.477844e-06	within
 3-receive	free	0.032766		0	within
 3-receive	dx	0.032766		0	within
-3-receive	split	0.0		1	review
+3-receive	split	0.0			wrong_segment_0
 4-box	free	60.9397	-198.192	1.52968	review
 4-box	dx	180.727	217.654	3.53474e-06	within
 4-box	split	180.727	217.654	3.53474e-06	within
