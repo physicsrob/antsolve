@@ -92,7 +92,7 @@ def _encode_comments(comments, fmt):
 def _comments(record, fmt, count):
     # The host uses double-precision slots even for 13A6 and 19A4.
     text = np.frombuffer(record, dtype="u1").reshape(5, fmt.words, 8)
-    return tuple(row[:, : fmt.width].tobytes().decode("ascii").rstrip() for row in text[:count])
+    return tuple(row[:, : fmt.width].tobytes().decode("ascii").rstrip(" ") for row in text[:count])
 
 
 def _grid(table, fmt):
@@ -219,6 +219,8 @@ def read_green(data: bytes, *, dialect=None) -> SavedGreen:
         or not math.isclose(wave, NEC2.wavelength(mhz), rel_tol=1e-12)
     ):
         raise ValueError("invalid or unsupported NGF header")
+    if (sections == 1) != (symmetry == 0):
+        raise ValueError("inconsistent NGF symmetry header")
     ground = -1 if ksymp == 1 else iperf
     if ground in (0, 2) and (eps <= 0 or sigma < 0):
         raise ValueError("invalid NGF ground")
@@ -315,6 +317,8 @@ def save_green(
     total, cell, sections = _sizes(n, cell_n, m, cell_m, dialect)
     if not (math.isfinite(model.f) and model.f > 0):
         raise ValueError("invalid NGF frequency")
+    if model.ground not in (-1, 0, 1, 2):
+        raise ValueError("invalid NGF ground")
     wave = NEC2.wavelength(model.f)
     scale = model.f / NEC2.speed_mhz
     eps, sigma = model.soil if model.ground in (0, 2) else (0.0, 0.0)
