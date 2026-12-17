@@ -134,12 +134,16 @@ test-backend:
 		tests.test_incident_reports tests.test_coupling tests.test_manual_surfaces \
 		tests.test_ground_wave tests.test_ground_wave_kernel tests.test_ground_wave_reports \
 		tests.test_discontinuity_kernel tests.test_asymmetry tests.test_normalized_reports \
-		tests.test_impedance_reports tests.test_guide_controls
+		tests.test_impedance_reports tests.test_guide_controls \
+		tests.test_extension tests.test_green_jobs tests.test_green_reports tests.test_file_outputs \
+		tests.test_wire_geometry tests.test_wire_shapes tests.test_terrain \
+		tests.test_plots tests.test_plot_reports tests.test_plot_reference
 measure-backend:
 	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
 		tests.test_somnec tests.test_ground_lifetime tests.test_mixed \
 		tests.test_surface_adapter_symmetry tests.test_incident_reports tests.test_ground_wave_reports \
-		tests.test_asymmetry tests.test_normalized_reports tests.test_impedance_reports tests.test_screen_ground
+		tests.test_asymmetry tests.test_normalized_reports tests.test_impedance_reports tests.test_screen_ground \
+		tests.test_green_reports tests.test_wire_geometry tests.test_wire_shapes tests.test_terrain tests.test_plot_reference
 	NECNEO_TRACE_1981="$(BACKEND_STUDY)/trace-1981" $(PY) -m unittest tests.test_kernels_trace
 	$(PY) -m compatibility.acceptance --study "$(BACKEND_STUDY)" \
 		--suite smoke --require-all --check-baseline --output "$(BACKEND_REPORTS)/smoke"
@@ -174,3 +178,12 @@ measure-native:
 		> "$(BACKEND_REPORTS)/native/grid-proof.tsv"
 	$(PY) -m tests.test_ground_kernel_trace --build "$(BACKEND_NATIVE)" --runs "$(BACKEND_STUDY)" \
 		> "$(BACKEND_REPORTS)/native/ground-kernel.tsv"
+	$(PY) -m tests.test_plot_reference --build "$(BACKEND_NATIVE)/reference" --study "$(BACKEND_STUDY)" \
+		> "$(BACKEND_REPORTS)/native/plots.tsv"
+	$(PY) -m tests.test_wire_shapes_reference --printed "$(BACKEND_NATIVE)/printed" --build "$(BACKEND_NATIVE)/reference" \
+		> "$(BACKEND_REPORTS)/native/wire-shapes.tsv"
+	@set -e; work=$$(mktemp -d "$(BACKEND_REPORTS)/interop-XXXXXXXX"); \
+		$(PY) -m tests.test_ngf_interop --build "$(BACKEND_NATIVE)" --runs "$(BACKEND_STUDY)" --output "$$work/captures" \
+		> "$(BACKEND_REPORTS)/native/interop.tsv"; \
+		$(PY) -m tests.test_green_reference --study "$(BACKEND_STUDY)" --interop "$$work/captures" \
+		> "$(BACKEND_REPORTS)/native/green.tsv"
