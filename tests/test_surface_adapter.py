@@ -116,6 +116,43 @@ class SurfaceGeometryTests(unittest.TestCase):
                     self.assertTrue(patch_records(cards)[6][0].startswith("     3R"))
                     self.assertEqual(len(list(patch_data(g.patches))[-1]), 120)
 
+    def test_wire_patch_tolerance_is_l1_at_both_ends_of_comparison(self):
+        # Each segment displacement is (1, 0, 1). The threshold is .002 m.
+        for offset, attached in ((0.0015, True), (0.0021, False)):
+            _, g = geometry(f"GW 1 1 {offset} 0 0 {1+offset} 0 1 .01\nSP 0 0 0 0 0 90 0 4")
+            self.assertEqual(g.connections, ((1, -1, 1),) if attached else ())
+            self.assertEqual(len(g.patches), 4 if attached else 1)
+        _, g = geometry("GW 1 1 .0011 .0011 0 1.0011 .0011 1 .01\nSP 0 0 0 0 0 90 0 4")
+        self.assertFalse(g.connections)
+
+    def test_two_contacts_are_numbered_in_patch_order(self):
+        _, g = geometry(
+            "GW 1 2 2 0 2 2 0 0 .01\nGW 2 2 0 0 0 0 0 2 .01\n" "SM 2 1 -1 -1 0 3 -1 0\nSC 0 0 3 1 0"
+        )
+        self.assertEqual(g.connections, ((3, -1, 1), (2, 1, 5)))
+        self.assertEqual([p.center for p in g.patches[::4]], [(0.5, 0.5, 0), (2.5, 0.5, 0)])
+
+    def test_nonsquare_uses_equal_area_square_for_children(self):
+        _, g = geometry("GW 1 3 2 1 0 2 1 3 .01\nSP 0 1 0 0 0 4 0 0\nSC 0 1 4 2 0")
+        self.assertEqual(g.connections, ((1, -1, 1),))
+        self.assertEqual([p.area for p in g.patches], [2] * 4)
+        d = math.sqrt(2) / 2
+        self.assertEqual(g.patches[0].center, (2 + d, 1 + d, 0))
+
+    def test_ambiguous_contacts_and_capacity(self):
+        face = "SP 0 0 0 0 0 90 0 4"
+        wire = "GW 1 2 0 0 0 0 0 2 .01"
+        for cards, line in (
+            ([face, "GW 1 2 0 0 -1 0 0 1 .01", "SP 0 0 1 2 3 90 0 1"], 1),
+            ([face, wire, "GW 2 2 0 0 0 2 0 0 .01"], 1),
+            ([face, wire, "GW 2 2 .5 .5 0 .5 .5 2 .01"], 1),
+            ([wire, face, face], 3),
+            ([face, "GW 1 4090 0 0 0 0 0 2 .01"], 1),
+        ):
+            with self.subTest(cards=cards), self.assertRaises(Unsupported) as caught:
+                geometry("\n".join(cards))
+            self.assertEqual(caught.exception.line, line)
+
     def test_bad_cards(self):
         for text in (
             "SP 0 1 0 0 0 1 0 0",

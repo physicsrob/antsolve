@@ -116,12 +116,26 @@ class SurfaceReaderTests(unittest.TestCase):
             [299.79, 300.10],
         )
 
+    def test_new_job_resets_profile_and_patch_ids(self):
+        segment = (
+            " - - - - SEGMENTATION DATA - - - -\n"
+            " COORDINATES IN METERS\n"
+            "     1  -0.30000   0.00000   0.01136   0.02273   90.00000   0.00000   0.00200     1    1    2      1\n\n"
+        )
+        second = REPORT.replace("\n\n", "\n\n" + segment, 1)
+        joined = GEOMETRY + echo(1, "XQ") + SOLUTION + echo(2, "NX") + second
+        report = read_report(joined)
+        self.assertEqual([t.job for t in report.tables if t.kind == "patch"], [1, 2])
+        self.assertEqual([t.job for t in report.tables if t.kind == "patch_current"], [1, 2])
+
     def test_malformed_surfaces(self):
         for old, new in (
             ("TOTAL PATCHES USED=    2", "TOTAL PATCHES USED=    4"),
             ("- - - SURFACE PATCH DATA - - -", "missing"),
             ("- - - - SURFACE PATCH CURRENTS - - - -", "missing"),
             ("CURRENT IN AMPS/METER", "CURRENT IN AMPS"),
+            ("TANGENT VECTOR 2", "TANGENT VECTOR 3"),
+            ("UNIT NORMAL VECTOR", "UNIT VECTOR"),
             ("0.02250", "*******"),
             ("-109.04", "    NaN"),
             ("3.1255E-03", "3.1255E-0"),
