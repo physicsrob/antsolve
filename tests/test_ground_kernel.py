@@ -1,0 +1,133 @@
+"""GN 2 wire regressions from the unrounded 1981 NEC-2 diagnostic build."""
+
+from dataclasses import replace
+from types import SimpleNamespace
+import unittest
+
+import torch
+
+from necneo import Model, Wire
+from necneo.kernels import Plan
+from necneo.kernels.somnec import generate
+
+
+def oblique():
+    """EK pair at one metre wavelength, crossing the SFLDS branch boundary."""
+    wires = (
+        Wire(1, 11, (-0.19, -0.14, 0.13), (0.17, 0.13, 0.32), 0.004),
+        Wire(2, 9, (-0.16, 0.28, 0.64), (0.19, 0.34, 0.95), 0.004),
+    )
+    return Model(wires, ((1, 6, 1.0),), 299.8, 2, ek=True)
+
+
+def impedance(plan, abc):
+    (feed,) = plan.feeds
+    return plan.voltage[feed] / (abc[0] + abc[2])[..., feed]
+
+
+class GroundKernelTests(unittest.TestCase):
+    def test_heights(self):
+        # Fixed-column wire heights in metres. Unit 96, R+jX in ohms.
+        # This sweep includes all three interpolation regions and GWAVE.
+        pins = (
+            (0.838589196, 77.544680384507 + 9.790949897286j),
+            (2.09647299, 54.452375968019 - 17.574466863805j),
+            (4.19294598, 50.190665565884 - 15.225381277353j),
+            (6.28941897, 58.952663377833 - 10.204230782105j),
+            (10.482365, 79.259581747829 - 17.145664029544j),
+            (14.6753109, 81.895940789971 - 34.990621366220j),
+            (20.9647299, 62.478558373789 - 41.115131265831j),
+        )
+        for h, expected in pins:
+            with self.subTest(h=h):
+                wire = Wire(1, 21, (-10, 0, h), (10, 0, h), 0.001)
+                p = Plan(Model((wire,), ((1, 11, 1.0),), 7.15, 2))
+                self.assertLess(abs(impedance(p, p.solve()[-1]).item() - expected), 1e-6)
+
+    def test_vertical_ek(self):
+        # NEC manual example 3 with GN 2. All rays lie on the image axis.
+        wire = Wire(1, 9, (0, 0, 2), (0, 0, 7), 0.3)
+        p = Plan(Model((wire,), ((1, 5, 1.0),), 30.0, 2, ek=True, soil=(6.0, 0.001)))
+        z = impedance(p, p.solve()[-1]).item()
+        self.assertLess(abs(z - (110.247373831646 + 12.112292376712j)), 1e-6)
+
+    def test_oblique_ek_interactions_and_pattern(self):
+        p = Plan(oblique())
+        g = p.geometry()
+        # Unit 90, constant, sine and cosine responses. Pick off-diagonal
+        # entries to avoid burying image errors in large self terms.
+        rows = [11, 18]
+        cols = [0, 1]
+        direct = torch.stack(p.interactions(g, rows), dim=-1)
+        image = torch.stack(p.interactions(g, rows, image=True), dim=-1)
+        expected = p.alg.arr(
+            [
+                [
+                    3.218236372099 + 5.997427990141j,
+                    0.001065340907 + 0.027515497887j,
+                    3.207814778313 + 5.977984340935j,
+                ],
+                [
+                    4.084723939196 - 0.292780094433j,
+                    0.008658675770 + 0.009462457602j,
+                    4.071490945899 - 0.291839255607j,
+                ],
+            ],
+            "complex128",
+        )
+        self.assertEqual(image[1, 1, 1], 0j)
+        self.assertGreater(abs(image[0, 0, 1]), 1e-6)
+        torch.testing.assert_close((direct + image)[[0, 1], cols], expected, atol=1e-9, rtol=1e-9)
+        abc = p.solve(g, tile=6)[-1]
+        z = impedance(p, abc).item()
+        self.assertLess(abs(z - (90.581721525640 + 43.600430958722j)), 1e-6)
+        # Unit 97 at theta=33, phi=42 and theta=75, phi=204 degrees.
+        angles = p.alg.arr([[33, 42], [75, 204]]) * p.profile.radians_per_degree
+        actual = torch.stack(p.field(g, abc, *angles.T), dim=-1)
+        expected = p.alg.arr(
+            [
+                [0.449403687112 - 0.393581348408j, 0.001654057050 + 0.097989356802j],
+                [-0.023600279540 + 0.442005081395j, -0.023394407052 + 0.019291944423j],
+            ],
+            "complex128",
+        )
+        torch.testing.assert_close(actual, expected, atol=1e-9, rtol=1e-9)
+
+    def test_table_identity_and_fixed_frequency(self):
+        m = oblique()
+        table = generate(*m.soil, m.f)
+        p = Plan(m, ground_table=table)
+        g = p.geometry(frequency=m.f * 1e6)
+        other = Plan(replace(m, soil=(m.soil[0], table.epsc.imag)))
+        torch.testing.assert_close(p.solve(g)[0], other.solve()[0], rtol=1e-12, atol=1e-12)
+        with self.assertRaisesRegex(ValueError, "soil and frequency"):
+            Plan(replace(m, f=m.f / 2), ground_table=table)
+        with self.assertRaisesRegex(ValueError, "soil and frequency"):
+            Plan(replace(m, soil=(20, 0.005)), ground_table=table)
+        with self.assertRaisesRegex(ValueError, "requires GN 2"):
+            Plan(replace(m, ground=0), ground_table=table)
+        for freq in (m.f * 2e6, [m.f * 1e6], p.alg.arr(m.f * 1e6).requires_grad_()):
+            with self.assertRaisesRegex(ValueError, "fixed frequency"):
+                p.geometry(frequency=freq)
+        with self.assertRaisesRegex(ValueError, "fixed frequency"):
+            p.solve(replace(g, wavelength=2 * g.wavelength))
+        with self.assertRaisesRegex(ValueError, "ground"):
+            p.geometry(starts=p.starts - p.alg.arr([0, 0, 1]))
+        with self.assertRaisesRegex(ValueError, "patches"):
+            Plan(SimpleNamespace(patches=(object(),)))
+
+    def test_height_gradient_and_batch(self):
+        p = Plan(oblique())
+
+        def resistance(h):
+            shift = p.alg.arr([0, 0, 1]) * h[..., None, None]
+            g = p.geometry(starts=p.starts + shift, ends=p.ends + shift)
+            return impedance(p, p.solve(g)[-1]).real
+
+        height = p.alg.arr(0.0).requires_grad_()
+        (gradient,) = torch.autograd.grad(resistance(height), height)
+        # Stay within the same quadrature, image and interpolation choices.
+        step = 1e-6
+        minus, plus = resistance(p.alg.arr([-step, step]))
+        self.assertGreater(abs(gradient), 1)
+        torch.testing.assert_close(gradient, (plus - minus) / (2 * step), rtol=2e-4, atol=2e-4)

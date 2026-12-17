@@ -72,11 +72,26 @@ class Geometry:
 
 
 class Plan:
-    """A fixed geometry topology with frequency-dependent basis and interactions."""
+    """A fixed topology with frequency-dependent basis and interactions.
 
-    def __init__(self, model, device="cpu", kh=1.0, *, profile=NEC2):
-        if model.ground not in (-1, 0, 1):
+    GN 2 uses one plan per frequency. Pass a matching SOMNEC GroundTable
+    to reuse a grid or let the plan generate it at first assembly.
+    """
+
+    def __init__(self, model, device="cpu", kh=1.0, *, profile=NEC2, ground_table=None):
+        if getattr(model, "patches", ()):
+            raise ValueError("Plan handles wires only. Use necneo.simulate for decks with patches.")
+        if model.ground not in (-1, 0, 1, 2):
             raise ValueError("unsupported ground model")
+        self.sommerfeld = None
+        if model.ground == 2:
+            if any(min(w.a[2], w.b[2]) <= 0 for w in model.wires):
+                raise ValueError("GN 2 requires wires above ground")
+            from .ground import Sommerfeld
+
+            self.sommerfeld = Sommerfeld(model, profile, device, ground_table)
+        elif ground_table is not None:
+            raise ValueError("a ground table requires GN 2")
         if model.ek and len({w.radius for w in model.wires}) != 1:
             raise ValueError("extended kernel requires equal wire radii")
         self.m = model
@@ -132,6 +147,12 @@ class Plan:
         wavelength = alg.arr(self.profile.wavelength(f_mhz))
         a = self.starts if starts is None else alg.arr(starts)
         b = self.ends if ends is None else alg.arr(ends)
+        if self.sommerfeld is not None:
+            self.sommerfeld.check_wavelength(wavelength)
+            if (starts is not None or ends is not None) and (
+                (a[..., 2] <= 0).any() or (b[..., 2] <= 0).any()
+            ):
+                raise ValueError("GN 2 requires wires above ground")
         v = b - a
         lengths = torch.sqrt(dot(v, v))
         direction = (v / lengths[..., None])[..., self.wid, :]
@@ -180,9 +201,13 @@ class Plan:
         return terms
 
     def reflection(self, g, cosine):
-        eps, sigma = self.soil
-        wave = g.wavelength[(...,) + (None,) * (cosine.ndim - g.wavelength.ndim)]
-        relative = eps - 1j * self.profile.soil_loss * sigma * wave
+        if self.sommerfeld is None:
+            eps, sigma = self.soil
+            wave = g.wavelength[(...,) + (None,) * (cosine.ndim - g.wavelength.ndim)]
+            relative = eps - 1j * self.profile.soil_loss * sigma * wave
+        else:
+            self.sommerfeld.check_wavelength(g.wavelength)
+            relative = self.sommerfeld.epsc
         root = torch.sqrt(relative - 1 + cosine**2)
         return (
             (relative * cosine - root) / (relative * cosine + root),
@@ -191,6 +216,10 @@ class Plan:
 
     def interactions(self, g, rows, order="legacy", image=False):
         """Project EFLD from each source onto the requested test directions."""
+        return self._interactions(g, rows, order, image)[0]
+
+    def _interactions(self, g, rows, order, image, direct=None):
+        """GN 2 also needs the unprojected constant-current field for ROM2."""
         if order != "legacy":
             raise ValueError("only legacy quadrature is supported")
         src = g.center
@@ -228,12 +257,31 @@ class Plan:
             ek_ends=self.ek_ends,
         )
         sign = -1 if image else 1
-        return tuple(sign * (axial * ez + radial * er) for ez, er in responses)
+        tested = tuple(sign * (axial * ez + radial * er) for ez, er in responses)
+        if self.sommerfeld is None:
+            return tested, None
+        ez, er = responses[0]
+        constant = ez[..., None] * v[..., None, :, :] + (er / rho)[..., None] * perp
+        if not image:
+            return tested, constant
+        if direct is None:
+            _, direct = self._interactions(g, rows, order, False)
+        ground = self.sommerfeld
+        ground.check_wavelength(g.wavelength)
+        correction = ground.correction(
+            displacement,
+            v[..., None, :, :],
+            obs,
+            g.radius[..., rows, None],
+            g.length[..., None, :],
+            direct - ground.frati * constant,
+        )
+        return tuple(ground.frati * t + c for t, c in zip(tested, correction)), None
 
     def block(self, g, basis, rows, order, loads=None):
-        a, b, c = self.interactions(g, rows, order)
-        if self.ground in (0, 1):
-            m, n, o = self.interactions(g, rows, order, True)
+        (a, b, c), direct = self._interactions(g, rows, order, False)
+        if self.ground in (0, 1, 2):
+            (m, n, o), _ = self._interactions(g, rows, order, True, direct)
             a, b, c = a + m, b + n, c + o
         if loads is not None:
             delta = (
@@ -327,10 +375,10 @@ class Plan:
             return (phase * moment) @ (v + 0j)
 
         f = contribution(g.direction, g.center)
-        if self.m.ground in (0, 1):
+        if self.m.ground in (0, 1, 2):
             flip = self.alg.arr([1, 1, -1])
             reflected = contribution(g.direction * flip, g.center * flip)
-            if self.m.ground == 0:
+            if self.m.ground in (0, 2):
                 tm, te = self.reflection(g, ct + 0 * g.wavelength[..., None])
                 reflected = (
                     tm[..., None] * reflected + ((te - tm) * dot(reflected, ep))[..., None] * ep
