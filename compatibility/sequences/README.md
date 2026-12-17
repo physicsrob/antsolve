@@ -36,6 +36,27 @@ The [generator](__init__.py) defines every alias. `EX` drives segment 11 and `EX
 
 The distinction comes from two separate decisions in [the archived NEC2DX source](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2dx_src.zip). In the prepared `sources/dx/nec2dx.f`, `IFLOW` controls grouping and `IGO` selects a restart point. See MAIN lines 248–380 for invalidation and grouping, 435–474 for print and near controls, 485–546 for `RP` and `XQ`, and 839–932 for field order and end-of-sweep resets. A nonzero `XQ` preserves the input group. Keep pending source and load cards, the active matrix, the last solution and each pending field request distinct. These results describe the archived port and this closed set of programs.
 
+## Bare NH and deferred observations in both Fortran builds
+
+The [paired dipole controls](../../tests/test_observation_order.py) use the same input bytes for NEC2DX and the January 1981 fixed-column build. Each program drives a nine-segment dipole in free space. Here `FR` means 295, 297 and 299 MHz, `NH` has no arguments and `NE` has three samples. Each sequence ends with `EN`.
+
+| Cards after EX | Observed output from both builds |
+| --- | --- |
+| `FR NH NE RP` | One replacement warning, then a solve, three electric samples and six pattern rows at each frequency. A second `RP` reuses the last solution. |
+| `NH NE RP FR` | One solve at the default 299.8 MHz. The magnetic heading has no samples. Electric and pattern rows follow. The final sweep never starts. |
+| `FR NE` | Segmentation, card echoes and the runtime trailer. The near request remains pending until the job ends. |
+| `FR RP NE NH` | Three solves with patterns. Electric samples and the empty magnetic heading use the final frequency. |
+
+Both programs return to their card reader after a near request during a sweep. A second near request replaces the first. An intervening `PT` preserves the replacement warning and a new `FR` clears it. An `RP` or `XQ` can start execution. The sweep resets to one frequency after the last step. See MAIN lines 455–474, 849–854 and 900–932 in `sources/dx/nec2dx.f`, and 367–386, 705–711 and 757–790 in `printed/nec.f`.
+
+All 12 synthetic programs matched the backend in each profile, including all 4,416 printed fields per build. Five programs per build ended with only geometry and controls. Those comparisons check the nine segment rows, echoes, any warnings and the trailer. They supply no impedance or field evidence. The diagnostic reader requires evidence for every job separated by `NX` and rejects missing solves, premature fields and incomplete deferred listings. These checks leave the frozen qualification and numerical criteria unchanged.
+
+To rerun the paired controls with the [NEC2DX](../fortran/README.md) and [fixed-column](../printed/README.md) builds installed locally, use the command below. Without `NECNEO_NATIVE`, the tests run offline against the recorded table order, row counts and warning locations.
+
+```sh
+NECNEO_NATIVE=.build python3 -m unittest tests.test_observation_order
+```
+
 ## Reproduce
 
 From the repository root with the study dependencies installed, the [tests](../../tests/test_sequences.py) and [candidate checks](check.py) use the saved evidence offline.

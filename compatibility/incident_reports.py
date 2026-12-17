@@ -14,9 +14,6 @@ _WAVE = re.compile(
     r" DEG,  TYPE -(LINEAR|RIGHT |LEFT  )=  AXIAL RATIO=(.{6})"
 )
 _POLARIZATION = {"LINEAR": 1, "RIGHT ": 2, "LEFT  ": 3}
-_SEGMENTS = re.compile(
-    r"   TOTAL SEGMENTS USED=(.{5})     NO. SEG. IN A SYMMETRIC CELL=(.{5})     SYMMETRY FLAG=(.{3})"
-)
 
 
 def section(lines, i, layout, identity):
@@ -223,11 +220,7 @@ def validate(report, patch_counts, *, receiving_jobs=()):
     jobs.difference_update(report.geometry_only_jobs)
     if not jobs:
         return
-    counts = [
-        reports._integer(match[1])
-        for line in report.layout
-        if isinstance(line, str) and (match := _SEGMENTS.fullmatch(line))
-    ]
+    counts = report.segment_counts()
     if len(counts) != report.controls[-1][0]:
         raise ValueError("missing incident segment count")
     for job in sorted(jobs):
