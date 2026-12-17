@@ -167,6 +167,10 @@ class SavedGreen:
     def to_bytes(self) -> bytes:
         return self._data
 
+    def __reduce__(self):
+        # The native bytes contain the geometry and factors in either profile.
+        return read_green, (self._data,)
+
     def solve(self, rhs):
         """Solve A x = rhs in physical wire/patch order, including multiple columns."""
         return self._factors.solve(rhs)

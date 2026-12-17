@@ -6,6 +6,7 @@ from time import process_time
 from types import MappingProxyType
 from typing import Mapping
 
+from .arrays import restore_snapshots
 from .backend import execute
 from .kernels.somnec import GroundTable
 from .ngf import SavedGreen
@@ -18,7 +19,11 @@ from .writer import records, report_layout
 
 @dataclass(frozen=True)
 class Run:
-    """A completed simulation. Printing never triggers another solve."""
+    """A completed simulation. Printing never triggers another solve.
+
+    Pickling a Run preserves its read-only host arrays and any report or
+    files already produced. Unrequested outputs remain lazy in the receiver.
+    """
 
     program: Program
     actions: tuple[Result | GreenResult, ...]
@@ -58,6 +63,33 @@ class Run:
     def listing(self) -> str:
         """NEC-2 report with LF line endings, formatted once on first access."""
         return self.render()
+
+    def __reduce__(self):
+        # Preserve a rendered report (its timing includes rendering itself)
+        # and file bytes without forcing either product or sending a proxy.
+        files = self.__dict__.get("artifacts")
+        return self._restore, (
+            self.program,
+            self.actions,
+            self.layout,
+            self.cpu_seconds,
+            self.__dict__.get("listing"),
+            dict(files) if files is not None else None,
+        )
+
+    @classmethod
+    def _restore(cls, program, actions, layout, cpu_seconds, listing, files):
+        for action in actions:
+            if isinstance(action, Result):
+                restore_snapshots(action.solution, action.solution.geometry)
+                for observation in action.observations:
+                    restore_snapshots(observation, observation.pattern)
+        run = cls(program, actions, layout, cpu_seconds)
+        if listing is not None:
+            run.__dict__["listing"] = listing
+        if files is not None:
+            run.__dict__["artifacts"] = MappingProxyType(files)
+        return run
 
 
 def simulate(
