@@ -20,6 +20,22 @@ Keep the current structure and the six entry points. The three independent revie
 
 Run [`make check-compatibility`](../compatibility/acceptance/check.md) after a change to verify individual outcomes against the frozen development baseline. The [independent qualification](qualification.md) and [physical validation](../compatibility/validation/README.md) answer separate questions.
 
+## Design brief for a native Python API
+
+**The user describes what they would build. The solver determines how it behaves.** This is a direction for future work. The [current API](backend.md) and the NEC-2 interpreter remain unchanged.
+
+### First example — a multiband doublet
+
+> I have room for a 20 m doublet. The ladder line has to run diagonally to the shack. What impedance will my tuner see, and where will the antenna radiate on the 40, 20 and 10 metre bands?
+
+1. Describe the support positions, two 10 m arms, feeder route, wire dimensions, conductor spacing and ground conditions. Model the ladder line as two physical conductors so their coupling and radiation enter the same solve as the arms.
+2. Connect each conductor to its arm at a shared joint. Place the source across the shack end of the line. Moving a joint moves every attached wire. The NEC-2 reader retains its historical connection rules.
+3. Sweep each band. Report complex impedance at the shack and show how gain, pattern shape and takeoff angles vary with frequency. State the azimuth of each elevation cut. A claim about matching requires the tuner's operating limits.
+
+In a **follow-up optimization example**, vary arm lengths and feeder routing within the available space, keeping the shack entry and electrical connections fixed. Express those relationships in Python and use [PyTorch derivatives](gradients.md) to explore the tradeoffs across bands.
+
+Keep the midpoint current check as a **separate solver diagnostic**. In a symmetric free-space fixture, sum the complex currents at the feeder midpoint with both conductors oriented toward the antenna. Check cancellation with the line centered and a sign reversal under mirrored displacements. This tests symmetry and current orientation without asking the station owner to measure currents along the line.
+
 ## Findings and changes
 
 | Finding | Decision and verification |
