@@ -76,7 +76,9 @@ The practical unit of compatibility is a recorded run. Retain the exact deck and
 
 ### The numerical core
 
-The [native matrix experiment](compatibility/intermediates/README.md) supports a small numerical interface. Keep double-precision PyTorch as the default and make every assembly implementation supply the same oriented matrix and right-hand side. On twelve inputs the ordinary Torch solve on captured Fortran arrays differs from native coefficients by at most 2.06 × 10⁻¹³. Independently assembled coefficients differ by as much as 0.00828. Work first on wavelength, operator formation and output projection. Preserve the optional operator behind this interface.
+The [1981 traces](compatibility/trace_1981/README.md) and the [NEC2DX matrix experiment](compatibility/intermediates/README.md) support a small numerical interface. Keep double-precision PyTorch as the default and make every assembly implementation supply the same oriented matrix and right-hand side. On 14 historical and 12 port inputs the ordinary Torch solve on captured Fortran arrays differs from native coefficients by at most 2.06 × 10⁻¹³. Independently assembled coefficients differ by as much as 0.00828. Work first on wavelength, operator formation and output projection. Preserve the optional operator behind this interface.
+
+Separate the mathematical operator from its numerical representation. The recovered disk path factors the transpose without conjugation and solves accordingly. On three measured jobs the orientation changed pivot choices and weak printed fields without changing any total gain. Include factor orientation and pivot order in diagnostic traces. Evaluate near-zero component levels separately while retaining every raw difference.
 
 Represent basis maps sparsely and geometry in contiguous arrays. For a wire solve, the electrical state exposes functions to inject impressed voltages, form tested-field blocks, project coefficients to physical currents and evaluate complex fields. This also defines the reverse operations needed for gradients. See the [equations](research/numerics.md).
 

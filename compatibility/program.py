@@ -48,14 +48,28 @@ class Grid:
     distance: float = 0.0
     above_ground: bool = False
 
+    def _angles(self, axis):
+        # RDPAT initializes one increment before the first point. Repeated
+        # addition can change whether a near-horizon sample is printed.
+        delta = self.step[axis]
+        angle = self.start[axis] - delta
+        for _ in range(self.counts[axis]):
+            angle += delta
+            yield angle
+
     def samples(self):
+        if self.kind == "RP":
+            for phi in self._angles(1):
+                for theta in self._angles(0):
+                    if not self.above_ground or theta <= 90.01:
+                        yield theta, phi
+            return
         for i in range(math.prod(self.counts)):
             row = []
             for n, a, d in zip(self.counts, self.start, self.step, strict=True):
                 row.append(a + d * (i % n))
                 i //= n
-            if not self.above_ground or row[0] <= 90.01:
-                yield tuple(row)
+            yield tuple(row)
 
 
 @dataclass(frozen=True)
@@ -238,10 +252,12 @@ def _grid(c, grounded=False):
     _require(c, math.prod(grid.counts) <= 1_000_000, "observation count exceeds study limits")
     for n, start, step in zip(grid.counts, grid.start, grid.step, strict=True):
         _require(c, math.isfinite(start + (n - 1) * step), "grid overflow", DeckError)
+        if grid.kind == "RP":
+            _require(c, math.isfinite(start - step), "grid overflow", DeckError)
     if grid.above_ground:
         _require(
             c,
-            min(f[0], f[0] + (grid.counts[0] - 1) * f[2]) <= 90.01,
+            any(theta <= 90.01 for theta in grid._angles(0)),
             "entire pattern below horizon",
         )
     return grid
@@ -447,6 +463,15 @@ class _Job:
                         "unverified ground contact",
                     )
                 _require(c, max(w.a[2], w.b[2]) > tolerance, "wire in ground plane", DeckError)
+                if self.ge == 1 and w.n > 1:
+                    # CONECT tests both ends of every segment. On a straight
+                    # uniform wire the lowest interior node is next to the low end.
+                    low, high = sorted((w.a[2], w.b[2]))
+                    _require(
+                        c,
+                        low + (high - low) / w.n > tolerance,
+                        "interior segment endpoint within ground tolerance",
+                    )
 
     def _commit(self, c):
         # IFLOW selects card grouping independently of the restart stage.

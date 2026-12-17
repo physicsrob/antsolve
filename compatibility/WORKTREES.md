@@ -21,6 +21,7 @@ git -C .worktrees/main diff --stat baseline-study..main
 | `compat/contracts` | Card requirements, native diagnostics and output files |
 | `compat/sequences` | Control-state transitions and order witnesses |
 | `compat/grammar` | Lexical tests of five native readers |
+| `compat/printed_grammar` | Comment labels and numeric editing in the recovered reader |
 | `compat/smoke` | Twelve standalone cases and checker |
 | `compat/frequency` | Deliberately shifted, separate input controls |
 | `compat/integration` | Candidate execution, report reader, measurement and replay |
@@ -30,6 +31,8 @@ git -C .worktrees/main diff --stat baseline-study..main
 | `compat/surfaces` | Fixed-column public examples, surface currents and fresh-frequency controls |
 | `compat/printed_candidate` | Historical output layout and fixed-card comparisons with PyTorch |
 | `compat/intermediates` | Identical-system PyTorch solves and assembly comparisons |
+| `compat/trace_1981` | Unrounded historical solves, interaction branches and disk factorization |
+| `compat/review` | Independent fixed and free report recount, reference and boundary review |
 | `compat/change_cases` | GM tag behavior and absolute source controls |
 | `compat/lifetimes` | Terminal network state and independent circuit checks |
 | `compat/limits` | Table capacities, sample order and preflight rejection |

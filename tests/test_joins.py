@@ -5,9 +5,42 @@ from dataclasses import replace
 import math
 import unittest
 
-from compatibility.joins import HERE, cases
+from compatibility.joins import HERE, cases, ground
 from compatibility.joins.replay import candidate
 from compatibility.models import corpus
+from compatibility.program import Unsupported, parse_program
+
+
+class GroundBoundaryTests(unittest.TestCase):
+    def test_intermediate_nodes_and_horizon_clipping(self):
+        saved = {(r["program"], r["case"]): r for r in corpus.table(ground.ARCHIVE)}
+        sizes = {"inside": 4, "edge": 3, "outside": 3, "two_planes": 6, "reverse": 1}
+        stops = {"touch_up": "in_plane/1", "touch_down": "in_plane/4"}
+        for program, dialect in (("nec", "fixed-bz"), ("nec2dx", "free")):
+            jobs = list(ground.decks(program))
+            self.assertEqual(corpus.sha(b"".join(data for _, data in jobs)), ground.PINS[program])
+            for name, data in jobs:
+                with self.subTest(program=program, name=name):
+                    row = saved.pop((program, name))
+                    self.assertEqual(row["input_sha256"], corpus.sha(data))
+                    if name in stops:
+                        self.assertEqual(row["native"], stops[name])
+                        with self.assertRaisesRegex(Unsupported, "interior segment"):
+                            parse_program(data, dialect)
+                        continue
+                    self.assertEqual(row["native"], "complete")
+                    (execution,) = parse_program(data, dialect).executions
+                    samples = [p for request in execution.requests for p in request.samples()]
+                    self.assertEqual(len(samples), sizes.get(name, 0))
+                    self.assertEqual(
+                        " ".join(f"{a:.2f},{b:.2f}" for a, b in samples) or "-", row["angles"]
+                    )
+        self.assertFalse(saved)
+
+    def test_fully_clipped_descending_cut_is_declined(self):
+        deck = dict(ground.decks("nec2dx"))["reverse"]
+        with self.assertRaisesRegex(Unsupported, "entire pattern below horizon"):
+            parse_program(deck.replace(b"90.04", b"90.04001"), "free")
 
 
 class TestJoins(unittest.TestCase):

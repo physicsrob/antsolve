@@ -19,8 +19,8 @@ class CoverageTests(unittest.TestCase):
     def test_distinct_contract_rows_and_links(self):
         self.assertEqual(len(self.by_id), 176)
         for baseline, expected in (
-            (True, (142, 142, 73, 129, 71, 53, 70, 397)),
-            (False, (34, 31, 21, 28, 16, 5, 21, 95)),
+            (True, (142, 142, 73, 129, 71, 53, 70, 419)),
+            (False, (34, 31, 21, 28, 16, 5, 21, 97)),
         ):
             items = [r for r in self.items if (r["requirement"]["target"] == "1981") == baseline]
             keys = {k for r in items for refs in r["witnesses"].values() for k in refs}
@@ -35,7 +35,7 @@ class CoverageTests(unittest.TestCase):
             )
             self.assertEqual(actual, expected)
         keys = {k for r in self.items for refs in r["witnesses"].values() for k in refs}
-        self.assertEqual(len(keys), 445)
+        self.assertEqual(len(keys), 469)
         self.assertEqual(
             {k for k in keys if k.startswith("probe/")},
             {"probe/" + name for name, _, _ in index.programs()},
@@ -56,6 +56,9 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(self.evidence["seq/near_with_kernel"]["scope"], "declined")
         self.assertEqual(self.evidence["seq/restart_KH"]["scope"], "events")
         self.assertEqual(self.evidence["token/blank_real"]["scope"], "parser")
+        self.assertEqual(self.evidence["angle/touch_down"]["scope"], "parser")
+        self.assertEqual(self.evidence["lex1981/lower_CE"]["scope"], "historical")
+        self.assertEqual(set(self.evidence["trace/funet-yagi"]["lines"]), {"nec", "nec-in-core"})
         self.assertEqual(self.evidence["public/guide01-04"]["scope"], "declined")
         self.assertEqual(self.evidence["wire/core/reflector_free"]["scope"], "guard")
         self.assertEqual(self.evidence["limit/sweep41_1"]["scope"], "guard")

@@ -14,6 +14,8 @@ from pathlib import Path
 from ..contracts.audit import paired, rows
 from ..contracts.probes import PROFILES, deck, programs
 from ..grammar import PROFILES as READERS, trials
+from ..grammar import printed as fixed_grammar
+from ..joins import ground
 from .. import frozen, impedance, lifetimes, limits, ngf, patch_join
 from ..paper_tables import FIELDS
 from ..sequences import probes
@@ -145,6 +147,7 @@ def catalog(root=ROOT):
     load("units", "printed/evidence/files.tsv", "name", "historical", "unit", program="nec")
     load("paper", "paper_tables/evidence/fields.tsv", "kind", "historical", "field", program="nec")
     load("stage", "intermediates/stages.tsv", "name", "intermediate", trial="original")
+    load("trace", "trace_1981/stages.tsv", "name", "intermediate", "program")
     load("cutoff", "intermediates/cutoff.tsv", "name", "intermediate", trial="original")
     load("move", "changes/results.tsv", "case", "historical", "program", ("nec", "nec2dx-bz"))
     load("surface", "surfaces/comparisons.tsv", "name", "historical")
@@ -211,6 +214,19 @@ def catalog(root=ROOT):
         "grammar/results.tsv",
         {(p, k): data for p in READERS for k, data in trials(p)},
         "parser",
+    )
+    generated(
+        "lex1981",
+        "grammar/printed.tsv",
+        {(p, k): d for p in fixed_grammar.PROFILES for k, d in fixed_grammar.decks()},
+        "historical",
+    )
+    generated(
+        "angle",
+        "joins/ground.tsv",
+        {(p, k): d for p in ground.PROFILES for k, d in ground.decks(p)},
+        "parser",
+        "program",
     )
 
     generated(
@@ -286,6 +302,7 @@ def catalog(root=ROOT):
         "limits",
         "printed_candidate",
         "impedance",
+        "grammar_printed",
     ):
         path = root / "tests" / f"test_{suite}.py"
         for cls in ast.parse(path.read_bytes()).body:

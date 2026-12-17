@@ -93,6 +93,17 @@ def replay(args):
         run(suite + ".replay", *pair, "--build", build, "--output", output / suite, "--check")
     for suite in ("changes", "lifetimes", "ngf", "joins", "diagnostics"):
         run(suite + ".replay", *pair, "--output", output / suite, "--check")
+    run("grammar.printed", *pair, "--output", output / "printed-grammar", "--check")
+    run(
+        "joins.ground",
+        "--printed",
+        printed,
+        "--build",
+        build,
+        "--output",
+        output / "ground-edges",
+        "--check",
+    )
     run("diagnostics", "--printed", printed, "--output", output / "diagnostic-audit", "--check")
     sources = ("--sources", args.xnec_sources) if args.xnec_sources else ()
     run("impedance.replay", *pair, *sources, "--output", output / "impedance", "--check")
@@ -131,6 +142,16 @@ def replay(args):
         "--check",
     )
     run("intermediates.replay", "--build", build, "--output", output / "intermediates", "--check")
+    run(
+        "trace_1981.replay",
+        "--printed",
+        printed,
+        "--build",
+        build,
+        "--output",
+        output / "trace-1981",
+        "--check",
+    )
     run(
         "grammar.replay",
         "--build",
@@ -190,6 +211,7 @@ def replay(args):
     run("contracts.audit", "--live", "--probes")
     run("coverage")
     audit(output)
+    run("recount", output, "--check")
     expected = sorted(ARCHIVE.glob("*/*.csv"))
     for file in expected:
         identical(output / file.relative_to(ARCHIVE), file)

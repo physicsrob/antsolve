@@ -91,6 +91,8 @@ A successful replay leaves the generated sources and pinned executables in `prin
 
 ```sh
 run=.build/replay-a
+"$PY" -m compatibility.scorecard "$run"
+python3 -B -S -m compatibility.recount "$run" --check
 native="$run/historical/core/half/printed"
 candidate="$run/printed-candidate/core/half"
 cmp benchmarks/fixed/half.nec "$native/nec.stdin"
