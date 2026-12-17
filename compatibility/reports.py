@@ -172,6 +172,7 @@ def read_report(text, *, extra_section=None, allow_incident=False, allow_discont
     job, serial, code, freq = 1, 0, None, None
     i = 0
     trailer = in_comments = discontinuity = False
+    saves = set()
     while i < len(lines):
         line = lines[i]
         i += 1
@@ -243,8 +244,13 @@ def read_report(text, *, extra_section=None, allow_incident=False, allow_discont
             near_replacements.append((job, serial, code))
             i += 1
             continue
+        if line == " ****NUMERICAL GREEN'S FUNCTION FILE ON TAPE 20 ****":
+            if code != "WG" or freq is None or (job, serial) in saves:
+                raise ValueError("unexpected Green's function output")
+            saves.add((job, serial))
+            continue
         if line.lstrip().startswith("FREQUENCY="):
-            if code not in ("RP", "XQ", "NE", "NH") or i == len(lines):
+            if code not in ("RP", "XQ", "NE", "NH", "WG") or i == len(lines):
                 raise ValueError("unexpected frequency header")
             if (
                 i < 3
@@ -323,10 +329,11 @@ def read_report(text, *, extra_section=None, allow_incident=False, allow_discont
     if (
         code != "EN"
         or not trailer
-        or not any(
+        or saves != {(j, n) for j, n, trigger, *_ in controls if trigger == "WG"}
+        or (not saves and not any(
             t.kind == "feed" or (allow_incident and t.kind in ("incident", "receiving"))
             for t in tables
-        )
+        ))
     ):
         raise ValueError("incomplete listing or unsupported excitation")
     return Report(tuple(controls), tuple(tables), tuple(near_replacements), tuple(layout))
