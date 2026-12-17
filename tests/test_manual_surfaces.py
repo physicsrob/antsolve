@@ -1,5 +1,6 @@
 """End-to-end NEC-2 guide examples 6 and 9 plus CP restart behavior."""
 
+import math
 import unittest
 from unittest.mock import patch
 
@@ -69,6 +70,45 @@ class ManualExamples(unittest.TestCase):
         self.assertEqual(
             len([t for t in read_report(self.sphere.listing).tables if t.kind == "incident"]), 1
         )
+
+    def test_symmetric_disk_storage_is_based_on_cell_rows(self):
+        # Two reflected curved panels. The 1981 build has 4,000 complex
+        # storage locations. In ICASE 4 the cell fits, in ICASE 5 it does not.
+        for size, blocks, width, last, peak in ((5, 2, 40, 10, -4.95), (6, 3, 27, 18, -4.24)):
+            lines = ["CE Curved reflected panel"]
+            for j in range(size):
+                for i in range(size):
+                    x, y = 0.08 * i + 0.04, 0.08 * j + 0.04
+                    z = 0.15 + 0.75 * x * x + 0.5 * y * y
+                    nx, ny = -1.5 * x, -y
+                    el = math.degrees(math.atan2(1, math.hypot(nx, ny)))
+                    az = math.degrees(math.atan2(ny, nx))
+                    area = 0.08**2 * math.sqrt(1 + nx * nx + ny * ny)
+                    lines.append("SP 0 0 " + " ".join(f"{v:.5f}" for v in (x, y, z, el, az, area)))
+            lines.extend(
+                (
+                    "GX 0 100",
+                    "GE",
+                    "FR 0 1 0 0 299.8",
+                    "EX 1 1 1 0 32 70 17",
+                    "RP 0 3 2 1000 21 27 12 16",
+                    "EN",
+                )
+            )
+            run = simulate("\n".join(lines) + "\n", layout="nec1981")
+            item = run.results[0]
+            model = item.execution.model
+            self.assertEqual((model.cell_unknowns, model.unknowns), (2 * size**2, 4 * size**2))
+            self.assertAlmostEqual(item.observations[0].pattern.total_db[0], peak, delta=0.0051)
+            suffix = f"NO. BLOCKS={blocks:5d} COLUMNS PER BLOCK={width:5d} COLUMNS IN LAST BLOCK={last:5d}"
+            self.assertIn("MATRIX FILE STORAGE -  " + suffix, run.listing)
+            if size == 5:
+                self.assertIn("SUBMATRICIES FIT IN CORE", run.listing)
+                self.assertNotIn("CP TIME TAKEN", run.listing)
+            else:
+                self.assertIn("SUBMATRIX PARTITIONING -  " + suffix, run.listing)
+                self.assertEqual(run.listing.count("CP TIME TAKEN"), 1)
+            self.assertNotIn("MATRIX FILE STORAGE", run.render(layout="nec2d"))
 
     def test_coupling_is_verified_beyond_layout(self):
         text = self.cylinder.listing

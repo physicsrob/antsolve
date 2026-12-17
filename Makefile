@@ -134,12 +134,12 @@ test-backend:
 		tests.test_incident_reports tests.test_coupling tests.test_manual_surfaces \
 		tests.test_ground_wave tests.test_ground_wave_kernel tests.test_ground_wave_reports \
 		tests.test_discontinuity_kernel tests.test_asymmetry tests.test_normalized_reports \
-		tests.test_impedance_reports
+		tests.test_impedance_reports tests.test_guide_controls
 measure-backend:
 	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
 		tests.test_somnec tests.test_ground_lifetime tests.test_mixed \
 		tests.test_surface_adapter_symmetry tests.test_incident_reports tests.test_ground_wave_reports \
-		tests.test_asymmetry tests.test_normalized_reports tests.test_impedance_reports
+		tests.test_asymmetry tests.test_normalized_reports tests.test_impedance_reports tests.test_screen_ground
 	NECNEO_TRACE_1981="$(BACKEND_STUDY)/trace-1981" $(PY) -m unittest tests.test_kernels_trace
 	$(PY) -m compatibility.acceptance --study "$(BACKEND_STUDY)" \
 		--suite smoke --require-all --check-baseline --output "$(BACKEND_REPORTS)/smoke"

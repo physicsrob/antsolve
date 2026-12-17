@@ -341,7 +341,7 @@ def _receiving(data):
     kind = ("LINEAR", "RIGHT", "LEFT")[wave.kind - 1]
     parameters = (
         f"ETA={wave.eta:7.2f} DEGREES",
-        f"TYPE -{kind}",
+        f"TYPE -{kind:<6}",
         f"AXIAL RATIO={wave.axial_ratio:6.3f}",
     )
     yield "\n\n\n" + " " * 33 + "- - - RECEIVING PATTERN PARAMETERS - - -"

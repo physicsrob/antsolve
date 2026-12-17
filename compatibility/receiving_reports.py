@@ -53,7 +53,7 @@ def _field(lines, i, key, pattern, indent, width):
     if i >= len(lines) or not lines[i].startswith(prefix):
         raise ValueError("incomplete receiving header")
     token = lines[i][len(prefix) :]
-    if (width is not None and len(token) != width) or not re.fullmatch(pattern, token):
+    if len(token) != width or not re.fullmatch(pattern, token):
         raise ValueError("invalid receiving parameter")
     return token
 
@@ -69,7 +69,7 @@ def section(lines, i, title, layout, identity):
         layout[i] = ("receive_reference", len(lines[i]))
         i += 1
     eta = reports._value(_field(lines, i, "ETA=", _F + " DEGREES", indent, 15)[:7])
-    wave = _field(lines, i + 1, "TYPE -", r"LINEAR|RIGHT ?|LEFT {0,2}", indent, None)
+    wave = _field(lines, i + 1, "TYPE -", r"LINEAR|RIGHT |LEFT  ", indent, 6)
     ratio = reports._value(_field(lines, i + 2, "AXIAL RATIO=", r" *\d+\.\d{3}", indent, 6))
     i += 3
     tables = []
@@ -112,15 +112,18 @@ def validate(report):
             segments[table.job] = table.rows
         groups[table.job, table.card_number].append(table)
     for job in jobs:
-        wave = segment = None
+        wave = segment = retained = None
         count = 0
         for j, number, code, ints, values in report.controls:
             if job != j:
                 continue
-            if code == "EX" and ints[0] in _TYPE.values():
+            if code == "EX":
                 if wave:
                     raise ValueError("unconsumed EX before receiving pattern")
-                wave = ints, values
+                retained = (ints, values) if ints[0] in _TYPE.values() else None
+                wave = retained
+            if code in ("FR", "GN", "LD", "KH", "EK") and retained:
+                wave = retained
             if code == "PT":
                 segment = None
                 if ints[0] == 2:
@@ -141,9 +144,9 @@ def validate(report):
                 raw, reference, normalized = tables[-3:]
                 ((target, scale),) = reference.rows
                 (mode, nt, np, option), (theta, phi, eta, dt, dp, ratio) = wave
-                nt, np = nt or 1, np or 1
                 if (
-                    target != segment
+                    min(nt, np) <= 0
+                    or target != segment
                     or option
                     or not 1 <= nt * np <= 200
                     or len(raw.rows) != nt * np

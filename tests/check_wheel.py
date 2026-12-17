@@ -51,6 +51,10 @@ raise SystemExit(main(['-']))
             "benchmarks/models/half.nec",
             "benchmarks/models/horizontal_g2.nec",
             "compatibility/models/free/udel-patch04.nec",
+            "compatibility/models/free/guide06.nec",
+            "compatibility/models/free/guide09.nec",
+            "compatibility/models/free/guide01-04.nec",
+            "compatibility/models/free/guide05.nec",
         )
     ]
     stream = b"".join(deck[: deck.rindex(b"EN")] + b"NX\n" for deck in decks[:-1]) + decks[-1]
@@ -71,13 +75,20 @@ raise SystemExit(main(['-']))
             "4.97710E+01-1.55037E+01",
             "SURFACE PATCH CURRENTS",
             "7.34811E+01 2.24365E+01",
+            "-13.709     5.58248E+01 -2.06383E+01",
+            "PLANE WAVE    THETA=",
+            "RADIATED FIELDS NEAR GROUND",
+            "INPUT IMPEDANCE DATA",
+            "NORMALIZED RECEIVING PATTERN",
+            "1.073E-02 FOR SEGMENTS   65 AND   23",
+            "NORMALIZATION FACTOR =     9.75 DB",
             " RUN TIME =",
         ):
             if expected not in result:
                 raise ValueError(f"wheel report missing {expected!r}")
         if list(Path(directory).iterdir()):
             raise ValueError("unexpected files during a self-contained solve")
-    print(f"Verified {len(source)} Python files and three antenna models from {path}")
+    print(f"Verified {len(source)} Python files and {len(decks)} antenna decks from {path}")
 
 
 if __name__ == "__main__":

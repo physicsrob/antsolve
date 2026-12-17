@@ -421,6 +421,7 @@ class _Job:
         self.receiving_segment = None
         self.incidents = ()
         self.active_wave = None
+        self.incident_counts = (0, 0)
         self.geometry = []
         self.ground, self.soil = -1, (13.0, 0.005)
         self.finite_ground_setup = False
@@ -546,6 +547,14 @@ class _Job:
             self.asymmetry = i[3] == 10
             self.impedance_reference = f[2] if i[3] == 1 else None
             if i[0] in (1, 2, 3):
+                # XQ 1..3 can leave EX open after a solve. MAIN then retains
+                # the old currents while RDPAT sees the pending EX settings.
+                _require(
+                    c,
+                    self.stage <= _Stage.SOURCES,
+                    "incident EX appended to a solved, open excitation group",
+                )
+                self.incident_counts = i[1:3]
                 self.drives.clear()
                 self.fed.clear()
                 self.incidents = tuple(_incidence(c))
@@ -708,6 +717,7 @@ class _Job:
             _require(
                 c,
                 self.incidents
+                and min(self.incident_counts) > 0
                 and not sweep
                 and not self.surface.patches
                 and not self.charges
@@ -717,7 +727,7 @@ class _Job:
                 and len(self.incidents) <= 200
                 and self.near is None
                 and self.far is None,
-                "PT 2 requires a single-frequency incident wire sweep of up to 200 waves and plain XQ",
+                "PT 2 requires a single-frequency incident wire sweep with positive counts, at most 200 waves and plain XQ",
             )
         if self.asymmetry:
             _require(
