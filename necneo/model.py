@@ -33,11 +33,17 @@ class Model:
 
     symmetry: int = 0
     cell_patches: int = 0
+    cell_segments: int = 0
+
+    @property
+    def cell_n(self) -> int:
+        """Number of wire segments in the historical symmetric cell."""
+        return self.cell_segments if self.symmetry and self.cell_segments else self.n
 
     @property
     def cell_unknowns(self) -> int:
         """Size of the historical symmetric cell in the report."""
-        return self.n + 2 * (self.cell_patches if self.symmetry else len(self.patches))
+        return self.cell_n + 2 * (self.cell_patches if self.symmetry else len(self.patches))
 
     @property
     def unknowns(self) -> int:
