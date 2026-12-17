@@ -8,7 +8,7 @@ from .coupling import records as coupling_records
 from .geometry import geometry_records
 from .kernels import NEC2
 from .networks import asymmetry_records
-from .pattern import phase_deg
+from .pattern import field_columns, phase_deg
 from .program import CONTROL, GEOMETRY
 from .surfaces import patch_currents
 
@@ -222,11 +222,11 @@ def _solution(result):
 
 def _pattern(obs, wavelength):
     distance = obs.grid.distance
+    mag, phase, offset = field_columns(obs.values, wavelength, distance)
     yield "\n\n\n" + " " * 48 + "- - - RADIATION PATTERNS - - -" + (
         "" if distance >= 1e-20 else "\n"
     )
     if distance >= 1e-20:
-        offset = -360 * ((distance / wavelength) % 1)
         yield " " * 54 + f"RANGE={distance:13.6E} METERS"
         yield " " * 54 + f"EXP(-JKR)/R={1/distance:12.5E} AT PHASE{offset:7.2f} DEGREES\n\n"
     label = "- DIRECTIVE" if obs.grid.directive else "    - POWER"
@@ -237,10 +237,6 @@ def _pattern(obs, wavelength):
     gains = obs.pattern
     first, second, total = gains.first_db, gains.second_db, gains.total_db
     axial, tilt, sense = gains.axial_ratio, gains.tilt_deg, gains.sense
-    mag, phase = abs(obs.values), phase_deg(obs.values)
-    if distance >= 1e-20:
-        mag /= distance
-        phase += offset
     for i, (theta, phi) in enumerate(obs.points):
         row = (
             f" {theta:7.2f}{phi:9.2f}   {first[i]:8.2f}{second[i]:8.2f}{total[i]:8.2f}"
