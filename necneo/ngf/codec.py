@@ -6,10 +6,11 @@ import struct
 
 import numpy as np
 
+from ..geometry import endpoints
 from ..kernels import Geometry, NEC2, Plan
 from ..kernels.somnec import GroundTable, generate, matches, read_grid
 from ..kernels.somnec.table import DR, DT, NR, NT, R0, T0
-from ..model import Model, Wire
+from ..model import Model, RadialScreen, Wire
 from . import factors
 from .geometry import joined, patch_records, read_patches, read_wires, wire_records
 
@@ -199,8 +200,8 @@ def read_green(data: bytes, *, dialect=None) -> SavedGreen:
         radials,
         eps,
         sigma,
-        _,
-        _,
+        screen_length,
+        screen_radius,
         loads,
         count,
     ) = header
@@ -212,7 +213,7 @@ def read_green(data: bytes, *, dialect=None) -> SavedGreen:
         or ksymp not in (1, 2)
         or iperf not in (0, 1, 2)
         or (ksymp == 1 and iperf != 0)
-        or radials
+        or radials < 0
         or mhz <= 0
         or not all(map(math.isfinite, (mhz, wave, eps, sigma)))
         or not math.isclose(wave, NEC2.wavelength(mhz), rel_tol=1e-12)
@@ -221,12 +222,20 @@ def read_green(data: bytes, *, dialect=None) -> SavedGreen:
     ground = -1 if ksymp == 1 else iperf
     if ground in (0, 2) and (eps <= 0 or sigma < 0):
         raise ValueError("invalid NGF ground")
+    screen = None
+    if radials:
+        if ground != 0 or not (0 < screen_length < math.inf and 0 < screen_radius < math.inf):
+            raise ValueError("invalid NGF radial screen")
+        screen = RadialScreen(radials, screen_length, screen_radius)
     geometry, segments, links = read_wires(reader, n, wave, fmt.integers)
     loading = tuple(reader.array("<c16", (n,)).tolist()) if loads else ()
     if not np.isfinite(loading).all():
         raise ValueError("nonfinite NGF load")
     patches = read_patches(reader, m, wave)
     wires, contacts = joined(segments, links, patches)
+    # GFIL retains connections but does not save the GE selector. A
+    # positive self link is the image continuation of a grounded end.
+    grounded = any(i == x for row in links for i, x in enumerate(row, 1))
     model = Model(
         wires,
         (),
@@ -238,7 +247,13 @@ def read_green(data: bytes, *, dialect=None) -> SavedGreen:
         symmetry=symmetry,
         cell_segments=cell_n,
         cell_patches=cell_m,
+        ge=int(grounded),
+        screen=screen,
     )
+    restored, _ = endpoints(model)
+    for side, row in zip((-1, 1), links, strict=True):
+        if any(restored[i, side] != x for i, x in enumerate(row)):
+            raise ValueError("inconsistent NGF wire topology")
     storage = factors.Storage(*reader.array(fmt.integers, (8,)).tolist())
     storage.validate(total, cell, dialect)
     grid = None
@@ -309,6 +324,9 @@ def save_green(
         ground_table = generate(eps, sigma, model.f)
     if model.ground != 2 and ground_table is not None:
         raise ValueError("NGF ground table requires GN 2")
+    screen = model.screen
+    if screen is not None and (model.ground != 0 or screen.count <= 0):
+        raise ValueError("NGF radial screen requires GN 0 and a positive count")
     count, labels = _encode_comments(comments, fmt)
     header = fmt.header.pack(
         n,
@@ -320,11 +338,11 @@ def save_green(
         model.symmetry,
         1 if model.ground == -1 else 2,
         max(0, model.ground),
-        0,
+        screen.count if screen else 0,
         eps,
         sigma,
-        0.0,
-        0.0,
+        screen.length if screen else 0.0,
+        screen.radius if screen else 0.0,
         len(model.loads),
         count,
     )
