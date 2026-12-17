@@ -12,6 +12,8 @@ from dataclasses import astuple, dataclass
 import numpy as np
 import torch
 
+from ..kernels.factr import factr
+
 
 @dataclass(frozen=True)
 class Storage:
@@ -106,29 +108,14 @@ def _order(n, m, sections):
 
 
 def _decompose(block, transposed):
-    """Doolittle elimination with FACTR's squared-modulus, last-tie pivots."""
-    a = (block.T if transposed else block).contiguous().clone()
-    pivots = []
-    n = len(a)
-    order = list(range(n))
-    for i in range(n):
-        col = a[i:, i]
-        magnitude = col.real.square() + col.imag.square()
-        p = n - 1 - int(magnitude.flip(0).argmax())
-        if a[p, i] == 0:
-            raise ArithmeticError("singular NGF mode")
-        pivots.append(p + 1)
-        if p != i:
-            # LUNSCR applies the later swaps to earlier lower columns only
-            # on the disk path. Perform those swaps as we go.
-            first = 0 if transposed else i
-            a[[i, p], first:] = a[[p, i], first:]
-            order[i], order[p] = order[p], order[i]
-        a[i + 1 :, i] *= a[i, i].reciprocal()
-        a[i + 1 :, i + 1 :].addcmul_(a[i + 1 :, i : i + 1], a[i : i + 1, i + 1 :], value=-1)
+    """LUNSCR applies later swaps to earlier columns only on the disk path."""
+    try:
+        a, pivots = factr(block.T if transposed else block, permute_lower=transposed)
+    except ArithmeticError as exc:
+        raise ArithmeticError("singular NGF mode") from exc
     if not torch.isfinite(a).all():
         raise ArithmeticError("nonfinite NGF factors")
-    return a.numpy(), [j + 1 for j in order] if transposed else pivots
+    return a.numpy(), pivots
 
 
 def pack(matrix, n, m, table, storage, dialect):

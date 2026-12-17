@@ -9,7 +9,7 @@ from .geometry import patch_currents
 
 
 def asymmetry_records(asymmetry: Asymmetry | None):
-    """Emit NETWK format 58 immediately before the connection-point heading."""
+    """Emit NETWK format 58 before factorization and the connection-point heading."""
     if asymmetry is None:
         return
     first = (
@@ -93,6 +93,8 @@ def _networks(solution, tags):
                 raise ValueError("network row overflow")
             yield row
     yield from asymmetry_records(solution.asymmetry)
+    for step, squared in solution.network_pivots:
+        yield f" PIVOT({step:3d})={squared:16.8E}"
     yield "\n\n\n" + " " * 27 + "- - - STRUCTURE EXCITATION DATA AT NETWORK CONNECTION POINTS - - -\n"
     yield from _ports(solution.terminals)
 
