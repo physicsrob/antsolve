@@ -1,0 +1,65 @@
+{
+  "parent_build_sha256": "8c6f1d3be9f4412cfb80c6ac0dc910780e77b9193204f015db1301a502d11715",
+  "readers": {
+    "nec2d-bz": {
+      "after_sha256": "7dddafc70623dfe672c1bb1ac3fd31da28043858181565dd6b9da846b9a4401b",
+      "before_sha256": "bddcb2a7eca2a6e747b2fff96819c43e057bd32db86a2d1aad43c9dceaec8377",
+      "binary_sha256": "bc1d4ca1c9fc69e6b56cba1125c57ce2059bc4fa57688500beb719123a6d2210",
+      "changed_lines": [
+        205,
+        206,
+        932,
+        2490,
+        2523,
+        2607,
+        2756
+      ],
+      "include_sha256": "bca2686a6d4a528cd1846d4ad92b4bbfc412564b517309110c2832203abc0e69",
+      "source": "nec2d.f"
+    },
+    "nec2d-i3": {
+      "after_sha256": "6dc6c1d7cfcbf0ddc9a10cc0acb84bf5d4350c6af9a72f53aad2bd308470d5ad",
+      "before_sha256": "bddcb2a7eca2a6e747b2fff96819c43e057bd32db86a2d1aad43c9dceaec8377",
+      "binary_sha256": "908e6bb6d592988adcd87605e5f09585806a090b551e0acfbaeed89c5f3da0f4",
+      "changed_lines": [
+        205,
+        206,
+        2490,
+        2523,
+        2607
+      ],
+      "include_sha256": "bca2686a6d4a528cd1846d4ad92b4bbfc412564b517309110c2832203abc0e69",
+      "source": "nec2d.f"
+    },
+    "nec2dx-bz": {
+      "after_sha256": "fd7aba367692045fb6a379a1cf9414bd15040d362ec516987e1069742d4e38b6",
+      "before_sha256": "e062f2fa60fc750756377d4d891a0b9fb5b3048f67a501b2d8673f959a9702c6",
+      "binary_sha256": "aef2a50b383cf6209a5170440b77da7c01cb04da7491ee6c645764948823a874",
+      "changed_lines": [
+        214,
+        215,
+        942,
+        2488,
+        2521,
+        2605,
+        2754
+      ],
+      "include_sha256": "8474007051638cb5e514790f569d1586bea06b607e19d33fe39bc57a349595b8",
+      "source": "dx/nec2dx.f"
+    },
+    "nec2dx-i3": {
+      "after_sha256": "bc6812c8ff0de9dc49af30b9aa49ac8a837aa29721106a511f0fb908895f456b",
+      "before_sha256": "e062f2fa60fc750756377d4d891a0b9fb5b3048f67a501b2d8673f959a9702c6",
+      "binary_sha256": "aa7ed60537e18cdcdd62ab98f92420a5c8ff703d5f449190e7901217d8c2c0af",
+      "changed_lines": [
+        214,
+        215,
+        2488,
+        2521,
+        2605
+      ],
+      "include_sha256": "8474007051638cb5e514790f569d1586bea06b607e19d33fe39bc57a349595b8",
+      "source": "dx/nec2dx.f"
+    }
+  }
+}
