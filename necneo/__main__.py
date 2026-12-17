@@ -5,9 +5,12 @@ import sys
 from pathlib import Path
 from time import process_time
 
-from . import Unsupported, execute, parse_program, read_green, read_grid
-from .cards import DIALECTS
+from .backend import execute
+from .cards import DIALECTS, Unsupported
 from .files import write_outputs
+from .kernels.somnec import read_grid
+from .ngf import read_green
+from .program import parse_program
 from .writer import LAYOUTS, report_layout
 
 

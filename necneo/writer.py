@@ -6,6 +6,7 @@ from .cards import CONTROL, GEOMETRY
 from .listing import fields, solution, structure
 from .listing.geometry import geometry_records
 from .ngf import listing as ngf
+from .results import checked_actions
 
 LAYOUTS = ("nec2d", "nec1981")
 
@@ -80,7 +81,7 @@ def records(program, results, layout, elapsed=0.0):
     started = process_time()
     # The first result supplies GF extension dimensions before the trigger.
     # A single lookahead also handles jobs with no action between GE and NX.
-    stream = iter(results)
+    stream = checked_actions(program, results)
     current = next(stream, None)
     first = True
     latest = None

@@ -36,7 +36,20 @@ def _dependencies(path, names):
                 yield child if child in names else prefix
 
 
+def _internal(deps):
+    return {name for name in deps if name.partition(".")[0] == "necneo"}
+
+
 class Boundaries(unittest.TestCase):
+    def test_package_root_imports_are_visible_to_dependency_checks(self):
+        path = ROOT / "kernels" / "wire.py"
+        names = {"necneo", "necneo.program"}
+        for source in ("import necneo", "from necneo import simulate", "from .. import Program"):
+            with self.subTest(source=source), patch.object(Path, "read_text", return_value=source):
+                self.assertEqual(_internal(_dependencies(path, names)), {"necneo"})
+        with patch.object(Path, "read_text", return_value="from .. import program"):
+            self.assertEqual(_internal(_dependencies(path, names)), {"necneo.program"})
+
     def test_package_dependencies_are_acyclic_and_research_is_external(self):
         modules = {_module(p): p for p in ROOT.rglob("*.py")}
         graph = {}
@@ -54,7 +67,10 @@ class Boundaries(unittest.TestCase):
                 & {"compatibility", "experiments", "tests", "scipy", "PyNEC", "research"},
                 name,
             )
-            internal = {d for d in deps if d.startswith("necneo.")}
+            internal = _internal(deps)
+            # An import through __init__ can bypass a layer boundary even
+            # if the public name is re-exported by another module.
+            self.assertNotIn("necneo", internal, name)
             graph[name] = internal
             if name.startswith("necneo.kernels"):
                 self.assertFalse({d for d in internal if not d.startswith("necneo.kernels")}, name)
@@ -70,6 +86,15 @@ class Boundaries(unittest.TestCase):
         list(TopologicalSorter(graph).static_order())
 
     def test_api_types_resolve_and_public_entry_points_agree(self):
+        # Additions are compatible. Removing an established export needs review.
+        required = {
+            "Asymmetry", "Card", "Cliff", "Coupling", "DeckError", "Execution", "GreenResult",
+            "Grid", "GroundTable", "ImpedanceSweep", "Model", "Network", "Observation", "Patch",
+            "Pattern", "PlaneWave", "Port", "Program", "RadialScreen", "ReceivingPattern",
+            "Result", "Run", "SavedGreen", "Solution", "Unsupported", "Wire",
+            "execute", "parse_program", "read_green", "read_grid", "simulate",
+        }
+        self.assertFalse(required.difference(necneo.__all__))
         for name in necneo.__all__:
             obj = getattr(necneo, name)
             with self.subTest(name=name):

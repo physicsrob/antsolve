@@ -1,6 +1,8 @@
 """The file adapter and the independent acceptance gate must agree on outputs."""
 
+from dataclasses import replace
 from io import BytesIO, StringIO
+from itertools import islice
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -10,6 +12,7 @@ from compatibility.acceptance.compare import compare
 from compatibility.fortran.pilot import listing_hash
 from necneo import execute, parse_program, simulate
 from necneo.__main__ import main
+from necneo.products import collect
 from necneo.writer import records
 from tests.test_green_jobs import READ, SAVE
 from tests.test_plot_reference import CURRENT, GEOMETRY
@@ -28,6 +31,49 @@ def decision(run, **inputs):
 
 
 class Effects(unittest.TestCase):
+    def assert_invalid_actions(self, run, actions, reason):
+        with self.assertRaisesRegex(ValueError, reason):
+            replace(run, actions=actions)
+        with self.assertRaisesRegex(ValueError, reason):
+            list(records(run.program, iter(actions), run.layout))
+        with self.assertRaisesRegex(ValueError, reason):
+            collect(run.program, iter(actions))
+
+    def test_results_must_match_the_schedule_before_projection(self):
+        # The same trigger and frequency occur three times.
+        data = GEOMETRY + "FR 0 3 0 0 270 0\n" + CURRENT + "EN\n"
+        run = simulate(data)
+        first, second, third = run.actions
+        self.assert_invalid_actions(run, (), "missing Result")
+        self.assert_invalid_actions(run, (first, second), "missing Result")
+        self.assert_invalid_actions(run, (first, third, second), "mismatched Result")
+        self.assert_invalid_actions(run, (first, first, third), "mismatched Result")
+        self.assert_invalid_actions(run, (*run.actions, third), "extra result")
+        other = simulate(data.replace("-0.25", "-0.21"))
+        self.assert_invalid_actions(run, other.actions, "mismatched Result")
+        with patch("necneo.api.execute", return_value=iter(())):
+            with self.assertRaisesRegex(ValueError, "missing Result"):
+                simulate(data)
+
+    def test_batch_constructor_preserves_a_single_pass_iterable(self):
+        run = simulate(BOTH)
+        rebuilt = replace(run, actions=iter(run.actions))
+        self.assertIsInstance(rebuilt.actions, tuple)
+        self.assertIs(rebuilt.results[0], run.results[0])
+        self.assertEqual(rebuilt.artifacts, run.artifacts)
+
+    def test_green_save_is_distinct_from_an_ordinary_result(self):
+        saved, ordinary = simulate(SAVE), simulate(BOTH)
+        save = saved.actions[0]
+        solve = ordinary.actions[0]
+        self.assert_invalid_actions(saved, (), "missing GreenResult")
+        self.assert_invalid_actions(
+            saved, (replace(solve, execution=save.execution),), "mismatched GreenResult"
+        )
+        self.assert_invalid_actions(
+            ordinary, (replace(save, execution=solve.execution),), "mismatched Result"
+        )
+
     def test_all_requested_files_are_mandatory(self):
         for deck in (BOTH, GEOMETRY + "XQ\nEN\n", SAVE):
             with self.subTest(deck=deck):
@@ -105,6 +151,25 @@ class FileAdapter(unittest.TestCase):
             self.assertEqual(main(self.args), 1)
             self.assertIn("interrupted sweep", error.getvalue())
         self.assertEqual(set(self.directory.iterdir()), {self.deck})
+
+    def test_silently_truncated_sweep_never_publishes_any_output(self):
+        self.deck.write_text(GEOMETRY + "FR 0 3 0 0 270 5\n" + CURRENT + "EN\n", "ascii")
+
+        def short(program, **kwargs):
+            return islice(execute(program, **kwargs), 1)
+
+        for args in (self.args, [str(self.deck), "--artifact-dir", str(self.directory)]):
+            with (
+                self.subTest(args=args),
+                patch("necneo.__main__.execute", short),
+                patch("sys.stdout") as stdout,
+                patch("sys.stderr", new_callable=StringIO) as error,
+            ):
+                stdout.buffer = BytesIO()
+                self.assertEqual(main(args), 1)
+                self.assertIn("missing Result for job 1, action 2", error.getvalue())
+                self.assertEqual(stdout.buffer.getvalue(), b"")
+                self.assertEqual(set(self.directory.iterdir()), {self.deck})
 
     def test_output_defaults_and_explicit_file_input(self):
         self.deck.write_text(SAVE, "ascii")

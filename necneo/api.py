@@ -12,7 +12,7 @@ from .ngf import SavedGreen
 from .products import collect
 from .program import parse_program
 from .requests import Program
-from .results import GreenResult, Result
+from .results import GreenResult, Result, checked_actions
 from .writer import records, report_layout
 
 
@@ -24,6 +24,16 @@ class Run:
     actions: tuple[Result | GreenResult, ...]
     layout: str
     cpu_seconds: float
+
+    def __post_init__(self):
+        # Validate completed runs before exposing any results, even when
+        # the caller never requests a listing or side file.
+        verified = checked_actions(self.program, self.actions)
+        if not isinstance(self.actions, tuple):
+            object.__setattr__(self, "actions", tuple(verified))
+            return
+        for _ in verified:
+            pass
 
     @cached_property
     def results(self) -> tuple[Result, ...]:
