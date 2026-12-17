@@ -19,11 +19,10 @@ def _fields(line):
     if len(line) not in (29, 64, 99):
         raise ValueError("bad normalized gain row width")
     for start in range(0, len(line), 35):
-        if line[start] != " " or line[start + 19] != " " or line[start + 29 : start + 35].strip():
+        group = line[start : start + 29]
+        if group[0] != " " or group[19] != " " or line[start + 29 : start + 35].strip():
             raise ValueError("missing normalized gain column separator")
-        yield line[start + 1 : start + 10], line[start + 10 : start + 19], line[
-            start + 20 : start + 29
-        ]
+        yield group[1:10], group[10:19], group[20:29]
 
 
 def formats_match(kind, line):
@@ -122,6 +121,14 @@ def validate(report):
             count = 1
     if not requests and not any(t.kind in _KINDS for t in report.tables):
         return report
+    # A blank line ends a physical table. Catch records stranded after it,
+    # which would otherwise survive as literal layout instead of data.
+    for line in report.layout:
+        if isinstance(line, str) and (
+            _FACTOR.fullmatch(line)
+            or (len(line) in (29, 64, 99) and formats_match("normalized", line))
+        ):
+            raise ValueError("orphan normalization factor or normalized gain row")
     groups = defaultdict(list)
     for table in report.tables:
         key = table.job, table.card_number
@@ -133,9 +140,13 @@ def validate(report):
         count, nt, nphi, axes, mode, directive, avg, values = request
         stages = ("RP",) + (("average",) if avg else ()) + (_KINDS if mode else ())
         tables = groups[key]
-        seen = 0
+        headers = seen = 0
         for i, table in enumerate(tables):
+            if table.kind == "frequency":
+                headers += 1
             if table.kind == "RP":
+                if count > 1 and headers != seen + 1:
+                    raise ValueError("incomplete normalized RP frequency sweep")
                 _check_pattern(table, axes, directive)
                 block = tables[i : i + len(stages)]
                 if tuple(t.kind for t in block) != stages or any(
@@ -145,8 +156,7 @@ def validate(report):
                 if mode:
                     _grid(table, block[-2], block[-1], nt, nphi, mode, values)
                 seen += 1
-        if seen != count or sum(
-            t.kind in ("RP", "average", *_KINDS) for t in tables
-        ) != count * len(stages):
+        records = sum(t.kind in ("RP", "average", *_KINDS) for t in tables)
+        if seen != count or headers > count or records != count * len(stages):
             raise ValueError("missing or extra normalized RP sections")
     return report
