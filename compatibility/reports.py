@@ -38,12 +38,27 @@ class Report:
 
     @property
     def geometry_only_jobs(self):
-        """A geometry listing is sufficient only when there is no execution request."""
+        """Return jobs whose controls never trigger a calculation."""
         models = {t.job for t in self.tables if t.kind in ("segment", "patch")}
-        triggers = {
-            job for job, _, code, *_ in self.controls if code in ("XQ", "RP", "NE", "NH", "WG")
-        }
-        return models - triggers
+        sweep = False
+        for job, _, code, ints, _ in self.controls:
+            if code == "FR":
+                sweep = ints[1] > 1
+            elif code == "NX":
+                sweep = False
+            elif code in ("XQ", "RP", "WG") or (code in ("NE", "NH") and not sweep):
+                # MAIN 33 defers NE/NH during a sweep. EN or NX may then
+                # discard the request. An actual trigger rules out this
+                # classification permanently, even if a later FR intervenes.
+                models.discard(job)
+        return models
+
+    def segment_counts(self):
+        return [
+            _integer(match[1])
+            for line in self.layout
+            if isinstance(line, str) and (match := SEGMENTS.fullmatch(line))
+        ]
 
 
 NAMES = {
@@ -82,6 +97,9 @@ AVERAGE = re.compile(
 TIMERS = re.compile(r" {24}FILL=(.{9}) (SEC|MIN)\.,  FACTOR=(.{9}) \2\.")
 TRAILER = re.compile(r" RUN TIME =(.{10})")
 SOIL = re.compile(r" {40}COMPLEX DIELECTRIC CONSTANT=(.{12})(.{12})")
+SEGMENTS = re.compile(
+    r"   TOTAL SEGMENTS USED=(.{5})     NO. SEG. IN A SYMMETRIC CELL=(.{5})     SYMMETRY FLAG=(.{3})"
+)
 
 
 def _value(text):
@@ -170,6 +188,39 @@ def _table(lines, i, kind, layout, *, allow_discontinuity=False, empty=False):
     if kind != "power" and not labels:
         raise ValueError(f"missing {kind} columns")
     return width, tuple(rows), i, tuple(labels)
+
+
+def _check_deferred(report, jobs):
+    """Deferred-only jobs must still contain complete geometry and warning records."""
+    if not jobs:
+        return
+    counts = report.segment_counts()
+    if len(counts) != report.controls[-1][0]:
+        raise ValueError("missing segment count for deferred observation")
+    sizes = {}
+    for table in report.tables:
+        if table.job not in jobs:
+            continue
+        if table.kind == "patch":
+            continue  # The surface reader checks the patch counts.
+        if table.kind != "segment" or table.job in sizes:
+            raise ValueError("unexpected output for deferred observation")
+        if any(r[0] != i for i, r in enumerate(table.rows, 1)):
+            raise ValueError("out-of-order segments for deferred observation")
+        sizes[table.job] = len(table.rows)
+    if any(sizes.get(j, 0) != counts[j - 1] for j in jobs):
+        raise ValueError("missing segments for deferred observation")
+    # MAIN 209 checks IFLOW. Print controls keep the previous group open.
+    previous = None
+    expected = []
+    for job, serial, code, *_ in report.controls:
+        if job not in jobs or code in ("PT", "PQ", "PL"):
+            continue
+        if code in ("NE", "NH") and previous in ("NE", "NH"):
+            expected.append((job, serial, code))
+        previous = code
+    if expected != [row for row in report.near_replacements if row[0] in jobs]:
+        raise ValueError("missing or extra near-field replacement warning")
 
 
 def read_report(text, *, extra_section=None, allow_incident=False, allow_discontinuity=False):
@@ -358,16 +409,21 @@ def read_report(text, *, extra_section=None, allow_incident=False, allow_discont
                 raise ValueError("discontinuity marker differs from EX")
         tables.append(Table(job, serial, code, freq, kind, width, rows, labels))
     report = Report(tuple(controls), tuple(tables), tuple(near_replacements), tuple(layout))
-    solved = any(
-        t.kind == "feed" or (allow_incident and t.kind in ("incident", "receiving")) for t in tables
-    )
+    solved = {
+        t.job
+        for t in tables
+        if t.kind == "feed" or (allow_incident and t.kind in ("incident", "receiving"))
+    }
+    geometry = report.geometry_only_jobs
+    complete = solved | {j for j, _ in saves} | geometry
     if (
         code != "EN"
         or not trailer
         or saves != {(j, n) for j, n, trigger, *_ in controls if trigger == "WG"}
-        or (not saves and not solved and report.geometry_only_jobs != set(range(1, job + 1)))
+        or complete != set(range(1, job + 1))
     ):
         raise ValueError("incomplete listing or unsupported excitation")
+    _check_deferred(report, {j for j, _, c, *_ in controls if j in geometry and c in ("NE", "NH")})
     return report
 
 
