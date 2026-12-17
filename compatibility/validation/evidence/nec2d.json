@@ -7,11 +7,13 @@
     "nec2d.f": {
       "archive": "nec2_src.tar.Z",
       "build_sha256": "bddcb2a7eca2a6e747b2fff96819c43e057bd32db86a2d1aad43c9dceaec8377",
+      "member": "nec2d.f",
       "original_sha256": "a8804bd17f2f99f57526f92cfcbc7168131eb031da90a58c752ac14743a70ab4"
     },
     "NEC2DPAR.INC": {
       "archive": "nec2_src.tar.Z",
       "build_sha256": "bca2686a6d4a528cd1846d4ad92b4bbfc412564b517309110c2832203abc0e69",
+      "member": "NEC2DPAR.INC",
       "original_sha256": "bca2686a6d4a528cd1846d4ad92b4bbfc412564b517309110c2832203abc0e69"
     }
   },

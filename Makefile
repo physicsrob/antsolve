@@ -9,6 +9,23 @@ export TORCHINDUCTOR_CACHE_DIR=$(CURDIR)/.build/inductor
 export TORCHINDUCTOR_COMPILE_THREADS=2
 export PYTHONHASHSEED=0
 .NOTPARALLEL:
+.DEFAULT_GOAL := test-core
+.PHONY: test-compat compat-replay
+# Offline compatibility checks. Optional archives enable extra source checks.
+NEC_MODEL_CACHE ?= $(if $(wildcard .build/model-sources),.build/model-sources,)
+REPLAY_DIR ?= .build/compat-replay
+test-compat: .build/fused.so
+	NEC_MODEL_CACHE="$(NEC_MODEL_CACHE)" $(PY) -m unittest \
+		tests.test_fortran_reference tests.test_public_models tests.test_lineage \
+		tests.test_grammar tests.test_program tests.test_compatibility tests.test_boundaries \
+		tests.test_compatibility_evidence tests.test_sequences tests.test_contracts \
+		tests.test_smoke tests.test_frequency tests.test_physics_validation
+	$(SCI) -m unittest tests.test_physics_validation_science
+	$(PY) -m compatibility.scorecard
+	$(PY) -m compatibility.contracts.audit --live --paired compatibility/evidence
+	$(PY) -m compatibility.contracts.audit --live --probes
+compat-replay:
+	$(PY) -m compatibility.replay --science-python "$(SCI)" --output "$(REPLAY_DIR)"
 .PHONY: test test-core test-probe formats test-formats sweep torch-study test-torch text-io plain capture compare study physics reference reuse performance compile all report pack
 test-core:
 	$(PY) -m unittest tests.test_core tests.test_listing tests.test_screen tests.test_networks

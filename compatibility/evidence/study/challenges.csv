@@ -1,0 +1,163 @@
+profile,listing,name,mutation,expected,observed,detail
+nec2dx,case.out,fr_rp,wrong_frequency,identity,identity,"wrong section, order, frequency or count at (1, 3, 'RP', 200.0, 'frequency')"
+nec2dx,case.out,fr_rp,missing_frequency,identity,identity,feed without active frequency or trigger
+nec2dx,case.out,fr_rp,missing_frequency_title,identity,identity,missing frequency title
+nec2dx,case.out,fr_rp,missing_wavelength,identity,identity,missing frequency or wavelength units
+nec2dx,case.out,fr_rp,altered_echo,identity,identity,different echoed control cards
+nec2dx,case.out,fr_rp,changed_gain_basis,identity,identity,"different table headings or units at (1, 3, 'RP', 200.0, 'RP')"
+nec2dx,case.out,fr_rp,missing_pattern,identity,identity,different number of sections
+nec2dx,case.out,fr_rp,duplicate_pattern,identity,identity,different number of sections
+nec2dx,case.out,fr_rp,reordered_angles,identity,identity,"wrong segment, feed or observation coordinates at (1, 3, 'RP', 200.0, 'RP')"
+nec2dx,case.out,fr_rp,truncated_pattern_row,identity,identity,invalid RP row width 119
+nec2dx,case.out,fr_rp,nonnumeric_gain,identity,identity,invalid field '********'
+nec2dx,case.out,fr_rp,changed_gain,value,value,1 changed fields
+nec2dx,case.out,fr_rp,changed_sense,value,value,1 changed fields
+nec2dx,case.out,fr_rp,changed_tilt,value,value,1 changed fields
+nec2dx,case.out,fr_rp,missing_terminator,identity,identity,incomplete listing or unsupported excitation
+nec2dx,case.out,phased,swapped_feeds,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2dx,case.out,phased,wrong_feed_tag,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2dx,case.out,phased,wrong_feed_segment,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2dx,case.out,phased,changed_impedance,value,value,1 changed fields
+nec2dx,case.out,phased,broken_connection,identity,identity,different segment identity or connectivity in job 1
+nec2dx,case.out,example1,empty_charge,identity,identity,missing or incomplete charge section
+nec2dx,case.out,example1,wrong_charge_phase,value,value,1 changed fields
+nec2dx,case.out,example1,dropped_near_sample,identity,identity,"wrong section, order, frequency or count at (1, 5, 'NE', 299.8, 'NE')"
+nec2dx,case.out,example1,wrong_near_unit,identity,identity,"different table headings or units at (1, 5, 'NE', 299.8, 'NE')"
+nec2dx,case.out,example1,changed_near_phase,value,value,1 changed fields
+nec2dx,case.out,example1,bad_power_units,identity,identity,bad power units
+nec2dx,case.out,fr_ne_nh_rp,missing_overwrite_warning,identity,identity,different near-field replacement warnings
+nec2dx,candidate.out,fr_rp,wrong_frequency,identity,identity,"wrong section, order, frequency or count at (1, 3, 'RP', 200.0, 'frequency')"
+nec2dx,candidate.out,fr_rp,missing_frequency,identity,identity,feed without active frequency or trigger
+nec2dx,candidate.out,fr_rp,missing_frequency_title,identity,identity,missing frequency title
+nec2dx,candidate.out,fr_rp,missing_wavelength,identity,identity,missing frequency or wavelength units
+nec2dx,candidate.out,fr_rp,altered_echo,identity,identity,different echoed control cards
+nec2dx,candidate.out,fr_rp,changed_gain_basis,identity,identity,"different table headings or units at (1, 3, 'RP', 200.0, 'RP')"
+nec2dx,candidate.out,fr_rp,missing_pattern,identity,identity,different number of sections
+nec2dx,candidate.out,fr_rp,duplicate_pattern,identity,identity,different number of sections
+nec2dx,candidate.out,fr_rp,reordered_angles,identity,identity,"wrong segment, feed or observation coordinates at (1, 3, 'RP', 200.0, 'RP')"
+nec2dx,candidate.out,fr_rp,truncated_pattern_row,identity,identity,invalid RP row width 119
+nec2dx,candidate.out,fr_rp,nonnumeric_gain,identity,identity,invalid field '********'
+nec2dx,candidate.out,fr_rp,changed_gain,value,value,1 changed fields
+nec2dx,candidate.out,fr_rp,changed_sense,value,value,1 changed fields
+nec2dx,candidate.out,fr_rp,changed_tilt,value,value,1 changed fields
+nec2dx,candidate.out,fr_rp,missing_terminator,identity,identity,incomplete listing or unsupported excitation
+nec2dx,candidate.out,phased,swapped_feeds,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2dx,candidate.out,phased,wrong_feed_tag,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2dx,candidate.out,phased,wrong_feed_segment,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2dx,candidate.out,phased,changed_impedance,value,value,1 changed fields
+nec2dx,candidate.out,phased,broken_connection,identity,identity,different segment identity or connectivity in job 1
+nec2dx,candidate.out,example1,empty_charge,identity,identity,missing or incomplete charge section
+nec2dx,candidate.out,example1,wrong_charge_phase,value,value,1 changed fields
+nec2dx,candidate.out,example1,dropped_near_sample,identity,identity,"wrong section, order, frequency or count at (1, 5, 'NE', 299.8, 'NE')"
+nec2dx,candidate.out,example1,wrong_near_unit,identity,identity,"different table headings or units at (1, 5, 'NE', 299.8, 'NE')"
+nec2dx,candidate.out,example1,changed_near_phase,value,value,1 changed fields
+nec2dx,candidate.out,example1,bad_power_units,identity,identity,bad power units
+nec2dx,candidate.out,fr_ne_nh_rp,missing_overwrite_warning,identity,identity,different near-field replacement warnings
+nec2d,case.out,fr_rp,wrong_frequency,identity,identity,"wrong section, order, frequency or count at (1, 3, 'RP', 200.0, 'frequency')"
+nec2d,case.out,fr_rp,missing_frequency,identity,identity,feed without active frequency or trigger
+nec2d,case.out,fr_rp,missing_frequency_title,identity,identity,missing frequency title
+nec2d,case.out,fr_rp,missing_wavelength,identity,identity,missing frequency or wavelength units
+nec2d,case.out,fr_rp,altered_echo,identity,identity,different echoed control cards
+nec2d,case.out,fr_rp,changed_gain_basis,identity,identity,"different table headings or units at (1, 3, 'RP', 200.0, 'RP')"
+nec2d,case.out,fr_rp,missing_pattern,identity,identity,different number of sections
+nec2d,case.out,fr_rp,duplicate_pattern,identity,identity,different number of sections
+nec2d,case.out,fr_rp,reordered_angles,identity,identity,"wrong segment, feed or observation coordinates at (1, 3, 'RP', 200.0, 'RP')"
+nec2d,case.out,fr_rp,truncated_pattern_row,identity,identity,invalid RP row width 119
+nec2d,case.out,fr_rp,nonnumeric_gain,identity,identity,invalid field '********'
+nec2d,case.out,fr_rp,changed_gain,value,value,1 changed fields
+nec2d,case.out,fr_rp,changed_sense,value,value,1 changed fields
+nec2d,case.out,fr_rp,changed_tilt,value,value,1 changed fields
+nec2d,case.out,fr_rp,missing_terminator,identity,identity,incomplete listing or unsupported excitation
+nec2d,case.out,phased,swapped_feeds,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2d,case.out,phased,wrong_feed_tag,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2d,case.out,phased,wrong_feed_segment,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2d,case.out,phased,changed_impedance,value,value,1 changed fields
+nec2d,case.out,phased,broken_connection,identity,identity,different segment identity or connectivity in job 1
+nec2d,case.out,example1,empty_charge,identity,identity,missing or incomplete charge section
+nec2d,case.out,example1,wrong_charge_phase,value,value,1 changed fields
+nec2d,case.out,example1,dropped_near_sample,identity,identity,"wrong section, order, frequency or count at (1, 5, 'NE', 299.8, 'NE')"
+nec2d,case.out,example1,wrong_near_unit,identity,identity,"different table headings or units at (1, 5, 'NE', 299.8, 'NE')"
+nec2d,case.out,example1,changed_near_phase,value,value,1 changed fields
+nec2d,case.out,example1,bad_power_units,identity,identity,bad power units
+nec2d,case.out,fr_ne_nh_rp,missing_overwrite_warning,identity,identity,different near-field replacement warnings
+nec2d,candidate.out,fr_rp,wrong_frequency,identity,identity,"wrong section, order, frequency or count at (1, 3, 'RP', 200.0, 'frequency')"
+nec2d,candidate.out,fr_rp,missing_frequency,identity,identity,feed without active frequency or trigger
+nec2d,candidate.out,fr_rp,missing_frequency_title,identity,identity,missing frequency title
+nec2d,candidate.out,fr_rp,missing_wavelength,identity,identity,missing frequency or wavelength units
+nec2d,candidate.out,fr_rp,altered_echo,identity,identity,different echoed control cards
+nec2d,candidate.out,fr_rp,changed_gain_basis,identity,identity,"different table headings or units at (1, 3, 'RP', 200.0, 'RP')"
+nec2d,candidate.out,fr_rp,missing_pattern,identity,identity,different number of sections
+nec2d,candidate.out,fr_rp,duplicate_pattern,identity,identity,different number of sections
+nec2d,candidate.out,fr_rp,reordered_angles,identity,identity,"wrong segment, feed or observation coordinates at (1, 3, 'RP', 200.0, 'RP')"
+nec2d,candidate.out,fr_rp,truncated_pattern_row,identity,identity,invalid RP row width 119
+nec2d,candidate.out,fr_rp,nonnumeric_gain,identity,identity,invalid field '********'
+nec2d,candidate.out,fr_rp,changed_gain,value,value,1 changed fields
+nec2d,candidate.out,fr_rp,changed_sense,value,value,1 changed fields
+nec2d,candidate.out,fr_rp,changed_tilt,value,value,1 changed fields
+nec2d,candidate.out,fr_rp,missing_terminator,identity,identity,incomplete listing or unsupported excitation
+nec2d,candidate.out,phased,swapped_feeds,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2d,candidate.out,phased,wrong_feed_tag,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2d,candidate.out,phased,wrong_feed_segment,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec2d,candidate.out,phased,changed_impedance,value,value,1 changed fields
+nec2d,candidate.out,phased,broken_connection,identity,identity,different segment identity or connectivity in job 1
+nec2d,candidate.out,example1,empty_charge,identity,identity,missing or incomplete charge section
+nec2d,candidate.out,example1,wrong_charge_phase,value,value,1 changed fields
+nec2d,candidate.out,example1,dropped_near_sample,identity,identity,"wrong section, order, frequency or count at (1, 5, 'NE', 299.8, 'NE')"
+nec2d,candidate.out,example1,wrong_near_unit,identity,identity,"different table headings or units at (1, 5, 'NE', 299.8, 'NE')"
+nec2d,candidate.out,example1,changed_near_phase,value,value,1 changed fields
+nec2d,candidate.out,example1,bad_power_units,identity,identity,bad power units
+nec2d,candidate.out,fr_ne_nh_rp,missing_overwrite_warning,identity,identity,different near-field replacement warnings
+nec81,case.out,fr_rp,wrong_frequency,identity,identity,"wrong section, order, frequency or count at (1, 3, 'RP', 200.0, 'frequency')"
+nec81,case.out,fr_rp,missing_frequency,identity,identity,feed without active frequency or trigger
+nec81,case.out,fr_rp,missing_frequency_title,identity,identity,missing frequency title
+nec81,case.out,fr_rp,missing_wavelength,identity,identity,missing frequency or wavelength units
+nec81,case.out,fr_rp,altered_echo,identity,identity,different echoed control cards
+nec81,case.out,fr_rp,changed_gain_basis,identity,identity,"different table headings or units at (1, 3, 'RP', 200.0, 'RP')"
+nec81,case.out,fr_rp,missing_pattern,identity,identity,different number of sections
+nec81,case.out,fr_rp,duplicate_pattern,identity,identity,different number of sections
+nec81,case.out,fr_rp,reordered_angles,identity,identity,"wrong segment, feed or observation coordinates at (1, 3, 'RP', 200.0, 'RP')"
+nec81,case.out,fr_rp,truncated_pattern_row,identity,identity,invalid RP row width 119
+nec81,case.out,fr_rp,nonnumeric_gain,identity,identity,invalid field '********'
+nec81,case.out,fr_rp,changed_gain,value,value,1 changed fields
+nec81,case.out,fr_rp,changed_sense,value,value,1 changed fields
+nec81,case.out,fr_rp,changed_tilt,value,value,1 changed fields
+nec81,case.out,fr_rp,missing_terminator,identity,identity,incomplete listing or unsupported excitation
+nec81,case.out,phased,swapped_feeds,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec81,case.out,phased,wrong_feed_tag,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec81,case.out,phased,wrong_feed_segment,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec81,case.out,phased,changed_impedance,value,value,1 changed fields
+nec81,case.out,phased,broken_connection,identity,identity,different segment identity or connectivity in job 1
+nec81,case.out,example1,empty_charge,identity,identity,missing or incomplete charge section
+nec81,case.out,example1,wrong_charge_phase,value,value,1 changed fields
+nec81,case.out,example1,dropped_near_sample,identity,identity,"wrong section, order, frequency or count at (1, 5, 'NE', 299.8, 'NE')"
+nec81,case.out,example1,wrong_near_unit,identity,identity,"different table headings or units at (1, 5, 'NE', 299.8, 'NE')"
+nec81,case.out,example1,changed_near_phase,value,value,1 changed fields
+nec81,case.out,example1,bad_power_units,identity,identity,bad power units
+nec81,case.out,fr_ne_nh_rp,missing_overwrite_warning,identity,identity,different near-field replacement warnings
+nec81,candidate.out,fr_rp,wrong_frequency,identity,identity,"wrong section, order, frequency or count at (1, 3, 'RP', 200.0, 'frequency')"
+nec81,candidate.out,fr_rp,missing_frequency,identity,identity,feed without active frequency or trigger
+nec81,candidate.out,fr_rp,missing_frequency_title,identity,identity,missing frequency title
+nec81,candidate.out,fr_rp,missing_wavelength,identity,identity,missing frequency or wavelength units
+nec81,candidate.out,fr_rp,altered_echo,identity,identity,different echoed control cards
+nec81,candidate.out,fr_rp,changed_gain_basis,identity,identity,"different table headings or units at (1, 3, 'RP', 200.0, 'RP')"
+nec81,candidate.out,fr_rp,missing_pattern,identity,identity,different number of sections
+nec81,candidate.out,fr_rp,duplicate_pattern,identity,identity,different number of sections
+nec81,candidate.out,fr_rp,reordered_angles,identity,identity,"wrong segment, feed or observation coordinates at (1, 3, 'RP', 200.0, 'RP')"
+nec81,candidate.out,fr_rp,truncated_pattern_row,identity,identity,invalid RP row width 119
+nec81,candidate.out,fr_rp,nonnumeric_gain,identity,identity,invalid field '********'
+nec81,candidate.out,fr_rp,changed_gain,value,value,1 changed fields
+nec81,candidate.out,fr_rp,changed_sense,value,value,1 changed fields
+nec81,candidate.out,fr_rp,changed_tilt,value,value,1 changed fields
+nec81,candidate.out,fr_rp,missing_terminator,identity,identity,incomplete listing or unsupported excitation
+nec81,candidate.out,phased,swapped_feeds,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec81,candidate.out,phased,wrong_feed_tag,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec81,candidate.out,phased,wrong_feed_segment,identity,identity,"wrong segment, feed or observation coordinates at (1, 4, 'RP', 299.79, 'feed')"
+nec81,candidate.out,phased,changed_impedance,value,value,1 changed fields
+nec81,candidate.out,phased,broken_connection,identity,identity,different segment identity or connectivity in job 1
+nec81,candidate.out,example1,empty_charge,identity,identity,missing or incomplete charge section
+nec81,candidate.out,example1,wrong_charge_phase,value,value,1 changed fields
+nec81,candidate.out,example1,dropped_near_sample,identity,identity,"wrong section, order, frequency or count at (1, 5, 'NE', 299.8, 'NE')"
+nec81,candidate.out,example1,wrong_near_unit,identity,identity,"different table headings or units at (1, 5, 'NE', 299.8, 'NE')"
+nec81,candidate.out,example1,changed_near_phase,value,value,1 changed fields
+nec81,candidate.out,example1,bad_power_units,identity,identity,bad power units
+nec81,candidate.out,fr_ne_nh_rp,missing_overwrite_warning,identity,identity,different near-field replacement warnings
