@@ -89,7 +89,7 @@ def replay(args):
         "--check",
     )
     pair = ("--printed", printed, "--control", control)
-    for suite in ("historical", "surfaces", "patch_join"):
+    for suite in ("historical", "surfaces", "patch_join", "frozen"):
         run(suite + ".replay", *pair, "--build", build, "--output", output / suite, "--check")
     for suite in ("changes", "lifetimes", "ngf", "joins", "diagnostics"):
         run(suite + ".replay", *pair, "--output", output / suite, "--check")

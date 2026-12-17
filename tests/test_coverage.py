@@ -19,8 +19,8 @@ class CoverageTests(unittest.TestCase):
     def test_distinct_contract_rows_and_links(self):
         self.assertEqual(len(self.by_id), 176)
         for baseline, expected in (
-            (True, (142, 141, 73, 128, 70, 53, 70, 391)),
-            (False, (34, 30, 21, 27, 15, 5, 21, 90)),
+            (True, (142, 142, 73, 129, 71, 53, 70, 397)),
+            (False, (34, 31, 21, 28, 16, 5, 21, 95)),
         ):
             items = [r for r in self.items if (r["requirement"]["target"] == "1981") == baseline]
             keys = {k for r in items for refs in r["witnesses"].values() for k in refs}
@@ -35,7 +35,7 @@ class CoverageTests(unittest.TestCase):
             )
             self.assertEqual(actual, expected)
         keys = {k for r in self.items for refs in r["witnesses"].values() for k in refs}
-        self.assertEqual(len(keys), 434)
+        self.assertEqual(len(keys), 445)
         self.assertEqual(
             {k for k in keys if k.startswith("probe/")},
             {"probe/" + name for name, _, _ in index.programs()},

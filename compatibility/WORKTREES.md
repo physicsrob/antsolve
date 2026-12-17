@@ -34,6 +34,7 @@ git -C .worktrees/main diff --stat baseline-study..main
 | `compat/lifetimes` | Terminal network state and independent circuit checks |
 | `compat/limits` | Table capacities, sample order and preflight rejection |
 | `compat/ngf` | Saved wire matrices and transform scopes |
+| `compat/frozen` | Load and network scope after GF |
 | `compat/joins` | Wire junctions, ground contact and symmetry |
 | `compat/patch_join` | Saved patch subdivision and residual current |
 | `compat/ground_reference` | Reproduction of the Delaware height table from the author's own code |

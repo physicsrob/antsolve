@@ -14,7 +14,7 @@ from pathlib import Path
 from ..contracts.audit import paired, rows
 from ..contracts.probes import PROFILES, deck, programs
 from ..grammar import PROFILES as READERS, trials
-from .. import impedance, lifetimes, limits, ngf, patch_join
+from .. import frozen, impedance, lifetimes, limits, ngf, patch_join
 from ..paper_tables import FIELDS
 from ..sequences import probes
 
@@ -224,6 +224,13 @@ def catalog(root=ROOT):
         "ngf",
         "ngf/results.tsv",
         {(p, k): ngf.deck(k) for k in ngf.CASES for p in ("nec", "nec2dx-bz")},
+        "historical",
+        "program",
+    )
+    generated(
+        "frozen",
+        "frozen/results.tsv",
+        {(p, k): frozen.deck(k) for p in frozen.PROGRAMS for k in frozen.CASES},
         "historical",
         "program",
     )

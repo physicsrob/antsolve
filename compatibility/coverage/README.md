@@ -2,12 +2,12 @@
 
 **Of 142 historical requirements, 53 have a link to at least one paired candidate and native listing.** Those pairs still differ in printed values. Another 70 have only native evidence in this index. The rest include narrower checks, refusals and open gaps. A requirement can describe many behaviors, so the counts measure what we can investigate. They give no percentage of backward compatibility.
 
-The [crosswalk](crosswalk.tsv) extends the [requirements matrix](../contracts/requirements.tsv) with named examples, the observation each set supports and a specific open check. It includes **434 distinct keys** across both targets. These keys include generated cases, selected measurements, report mutations and unit tests. Several can refer to the same deck. The links were chosen by reading the cases and results. Merely finding a card in a deck would miss a discarded request or a failure on an earlier card.
+The [crosswalk](crosswalk.tsv) extends the [requirements matrix](../contracts/requirements.tsv) with named examples, the observation each set supports and a specific open check. It includes **445 distinct keys** across both targets. These keys include generated cases, selected measurements, report mutations and unit tests. Several can refer to the same deck. The links were chosen by reading the cases and results. Merely finding a card in a deck would miss a discarded request or a failure on an earlier card.
 
 | Requirements | Positive | Negative | Interaction | All three roles | Paired listing | Native only | No links |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1981 (142) | 141 | 73 | 128 | 70 | 53 | 70 | 0 |
-| Later variants (34) | 30 | 21 | 27 | 15 | 5 | 21 | 0 |
+| 1981 (142) | 142 | 73 | 129 | 71 | 53 | 70 | 0 |
+| Later variants (34) | 31 | 21 | 28 | 16 | 5 | 21 | 0 |
 
 The columns overlap. A positive case exercises ordinary use. A negative case probes an error, guard, refusal, known bad control or intentionally damaged report. An interaction tests a combination, ordering or contrast. Each key has a single role within a requirement. In **14** of the 73 historical rows with a negative case, all linked negative cases are corrupted reports. They test the comparator and leave the solver's response to adverse inputs open. A dash means no example was selected for that role.
 
@@ -47,7 +47,7 @@ Every historical entry and later variant now has at least one link. [Transforms 
 | `legacy`, `reader`, `guide`, `units` | `historical` links [reconstructed 1981 runs](../printed/README.md), reader examples, individual guide measurements and file records. A listing hash provides a rerun fingerprint. It cannot establish equality of one unextracted field. |
 | `paper` | `historical` links [scored Part III table cells](../paper_tables/README.md) by section kind, grouped across examples for the reconstructed build. Seventeen uncertain readings remain excluded. |
 | `wire`, `move`, `net` | `historical` links the reconstruction against fixed-reader NEC2DX for [wire comparisons](../historical/README.md), [GM tags](../changes/README.md) or [network lifetimes](../lifetimes/README.md). A capacity exclusion stays `guard`. |
-| `surface`, `sweep`, `ngf` | `historical` identifies [public fixed-column pairs and fresh sweep controls](../surfaces/README.md) or [saved-geometry comparisons](../ngf/README.md). |
+| `surface`, `sweep`, `ngf`, `frozen` | `historical` identifies [public fixed-column pairs and fresh sweep controls](../surfaces/README.md), [saved-geometry comparisons](../ngf/README.md) or [load and network checks](../frozen/README.md). |
 | `diag` | `historical` links [bounded diagnostic controls](../diagnostics/README.md) in the reconstruction and NEC2DX. Capacity checks end after declarations. |
 | `join`, `patch_join` | `historical` links [wire contacts](../joins/README.md) and [patch subdivision](../patch_join/README.md) in the reconstruction and later readers. A geometry-only comparison can cover connectivity without solving. |
 | `height` | `native` links an [upstream height deck](../ground_reference/README.md) compared in the author's Python implementations and NEC2DX. These are separate from the feasibility deck reconstructions. |
