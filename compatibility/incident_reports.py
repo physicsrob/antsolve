@@ -21,7 +21,7 @@ _SEGMENTS = re.compile(
 
 def section(lines, i, layout, identity):
     """Read the fixed F7.2 angles, A6 polarization and F6.3 axial ratio."""
-    if identity[2] not in ("NE", "RP") or identity[3] is None:
+    if identity[2] not in ("NE", "NH", "RP") or identity[3] is None:
         raise ValueError("incident wave without an active trigger or frequency")
     if i + 2 >= len(lines) or lines[i] or lines[i + 2] or not (m := _WAVE.fullmatch(lines[i + 1])):
         raise ValueError("malformed plane-wave excitation")
@@ -82,13 +82,17 @@ def _job(controls, tables, n, m):
             pending = True
         elif code == "EX":
             mode, nt, nphi, _ = ints
-            if mode not in (1, 2) or min(nt, nphi) < 1:
+            if mode not in (1, 2, 3) or min(nt, nphi) < 1:
                 raise ValueError("unsupported incident excitation")
             wave = values
             pending = True
-        elif code in ("NE", "RP"):
+        elif code in ("NE", "NH", "RP"):
             if wave is None or frequency is None:
                 raise ValueError("missing incident excitation or frequency")
+            # NEC returns to the card reader after NFPAT, before advancing
+            # the EX loop. Only an ordinary RP starts a full multi-angle sweep.
+            if nt * nphi > 1 and (code != "RP" or not pending):
+                raise ValueError("unsupported incident sweep reuse or near request")
             if first:
                 ((mhz, _),) = take("frequency", serial, code)
                 if not math.isclose(mhz, frequency, rel_tol=5.5e-5):
@@ -121,7 +125,10 @@ def _job(controls, tables, n, m):
                         take("patch_current", serial, code)
                 _grid(code, ints, values, take(code, serial, code))
             pending = False
-        elif code not in ("XQ", "NX", "EN"):
+        elif code == "XQ":
+            if pending or any(ints + values):
+                raise ValueError("unsupported active XQ under incident drive")
+        elif code not in ("NX", "EN"):
             raise ValueError(f"unsupported incident control {code}")
     if first or pending or next(tables, None) is not None:
         raise ValueError("missing or extra incident solution")
@@ -131,7 +138,7 @@ def validate(report, patch_counts):
     """Only incident jobs use the additional plane-wave checks."""
     jobs = {t.job for t in report.tables if t.kind == "incident"}
     jobs.update(
-        job for job, _, code, ints, _ in report.controls if code == "EX" and ints[0] in (1, 2)
+        job for job, _, code, ints, _ in report.controls if code == "EX" and ints[0] in (1, 2, 3)
     )
     if not jobs:
         return
