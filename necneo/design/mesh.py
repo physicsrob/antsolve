@@ -8,15 +8,15 @@ from numbers import Integral
 
 import torch
 
-from ..model import Model, Wire
-from ..kernels import Plan
+from ..kernels import Geometry, Plan
+from ..model import Model, Wire as ModelWire
 
-from .physical import Soil, scalar, validate
+from .physical import Scalar, Soil, Voltage, Wire, _layout, scalar
 
 
 @dataclass(frozen=True, slots=True)
 class Route:
-    """Joint numbers follow point order. A repeated number is a shared point."""
+    """Joint numbers in point order and one segment count per consecutive pair."""
 
     wire: str | None
     joints: tuple[int, ...]
@@ -35,14 +35,18 @@ class Segment:
 
 @dataclass(frozen=True, slots=True)
 class Mesh:
-    """Fixed cuts and incidence. The final route (wire=None) runs from minus to plus."""
+    """Fixed cuts and joint incidence for reuse with compatible physical layouts.
+
+    Use mesh_for to number joints by first occurrence. A repeated number is a
+    shared point. The final route (wire=None) runs from minus to plus.
+    """
 
     routes: tuple[Route, ...]
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not isinstance(self.routes, tuple) or len(self.routes) < 2:
             raise ValueError("a mesh needs wires and one voltage span")
-        names = set()
+        names, joints, routes = set(), set(), []
         for i, route in enumerate(self.routes):
             if (
                 not isinstance(route, Route)
@@ -51,33 +55,41 @@ class Mesh:
                 or not route.counts
                 or len(route.joints) != len(route.counts) + 1
                 or any(type(j) is not int or j < 0 for j in route.joints)
+                or any(a == b for a, b in pairwise(route.joints))
             ):
                 raise ValueError("invalid joint or leg layout")
-            for count in route.counts:
-                _count(count)
             if i == len(self.routes) - 1:
                 if route.wire is not None or len(route.counts) != 1:
                     raise ValueError("expected a final voltage span")
+                if not joints.issuperset(route.joints):
+                    raise ValueError("the voltage span must join two existing points")
             elif not isinstance(route.wire, str) or not route.wire or route.wire in names:
                 raise ValueError("ordinary wires need unique names")
             names.add(route.wire)
+            joints.update(route.joints)
+            # Keep fixed-width integer scalars out of sums in the numerical model.
+            counts = tuple(_count(n) for n in route.counts)
+            routes.append(Route(route.wire, route.joints, counts))
+        object.__setattr__(self, "routes", tuple(routes))
 
     @property
-    def counts(self):
-        return {r.wire: r.counts for r in self.routes[:-1]}
+    def counts(self) -> dict[str, tuple[int, ...]]:
+        """A fresh mapping of ordinary wire names to per-leg segment counts."""
+        return {r.wire: r.counts for r in self.routes if r.wire is not None}
 
     @property
-    def drive_parts(self):
+    def drive_parts(self) -> int:
+        """Number of segments in the active span."""
         return self.routes[-1].counts[0]
 
     @property
-    def drive_weights(self):
-        # The entire drive occupies one uniformly divided straight span.
+    def drive_weights(self) -> tuple[float, ...]:
+        """Equal fractions of the total voltage in minus-to-plus segment order."""
         return (1.0 / self.drive_parts,) * self.drive_parts
 
     @property
-    def segments(self):
-        """One record per segment in Plan order, including the active span."""
+    def segments(self) -> tuple[Segment, ...]:
+        """One fractional interval per segment in solve order, including the active span."""
         return tuple(
             Segment(route.wire, leg, j / n, (j + 1) / n)
             for route in self.routes
@@ -86,23 +98,13 @@ class Mesh:
         )
 
 
-def _topology(wires, source, names):
-    """Number points by first occurrence so a new design can rebuild the same joints."""
-    points = {}
-    joints = {}
-    for name in names:
-        joints[name] = tuple(points.setdefault(p, len(points)) for p in wires[name].points)
-    joints[None] = (points[source.minus], points[source.plus])
-    return tuple(points), joints
-
-
-def _count(n):
+def _count(n: int) -> int:
     if isinstance(n, bool) or not isinstance(n, Integral) or n < 1:
         raise ValueError("leg counts and drive_parts must be positive integers")
     return int(n)
 
 
-def _cuts(distance, limit):
+def _cuts(distance: float, limit: float) -> int:
     ratio = distance / limit
     if not math.isfinite(ratio):
         raise ValueError("unrepresentable number of wire segments")
@@ -113,21 +115,32 @@ def _cuts(distance, limit):
     return max(1, math.ceil(ratio))
 
 
-def mesh_for(wires, source, *, max_length_m=None, counts=None, drive_parts=1):
-    """Choose cuts once from an initial maximum length or exact counts per named leg.
+def mesh_for(
+    wires: Mapping[str, Wire],
+    source: Voltage,
+    *,
+    max_length_m: Scalar | None = None,
+    counts: Mapping[str, tuple[int, ...]] | None = None,
+    drive_parts: int = 1,
+) -> Mesh:
+    """Choose uniform cuts from an initial length limit or exact counts per named leg.
 
-    The initial mapping fixes route order. Explicit counts let different routes
-    share fractional cuts. The maximum applies only to the ordinary wire legs.
+    Supply exactly one of max_length_m and counts. The length limit applies
+    to ordinary wires at their initial dimensions. Explicit counts give one
+    positive integer per leg in point order. The drive has its own count.
+
+    The initial mapping fixes wire order. Reuse the mesh to preserve joints,
+    terminal order and fractional cuts while moving the points.
     """
-    validate(wires, source)
     if (max_length_m is None) == (counts is None):
         raise ValueError("choose exactly one of max_length_m and counts")
-    points, joints = _topology(wires, source, wires)
-    if counts is None:
+    layout = _layout(wires, source)
+    joints = layout.joints
+    if max_length_m is not None:
         limit = scalar(max_length_m).detach().item()
         if limit <= 0:
             raise ValueError("max_length_m must be positive")
-        xyz = [p.xyz().detach().tolist() for p in points]
+        xyz = [p.detach().tolist() for p in layout.xyz]
         counts = {
             name: tuple(_cuts(math.dist(xyz[a], xyz[b]), limit) for a, b in pairwise(joints[name]))
             for name in wires
@@ -140,12 +153,12 @@ def mesh_for(wires, source, *, max_length_m=None, counts=None, drive_parts=1):
         parts = counts[name]
         if not isinstance(parts, tuple) or len(parts) != len(joints[name]) - 1:
             raise ValueError(f"{name} needs a tuple with one count per leg")
-        routes.append(Route(name, joints[name], tuple(_count(n) for n in parts)))
-    routes.append(Route(None, joints[None], (_count(drive_parts),)))
+        routes.append(Route(name, joints[name], parts))
+    routes.append(Route(None, joints[None], (drive_parts,)))
     return Mesh(tuple(routes))
 
 
-def _frequencies(value):
+def _frequencies(value: Scalar) -> torch.Tensor:
     if isinstance(value, torch.Tensor) and value.ndim:
         if (
             value.ndim != 1
@@ -159,40 +172,48 @@ def _frequencies(value):
     return scalar(value)
 
 
-def compile_mesh(wires, source, *, mesh, ground, frequency_hz):
+def compile_mesh(
+    wires: Mapping[str, Wire],
+    source: Voltage,
+    *,
+    mesh: Mesh,
+    ground: Soil | None,
+    frequency_hz: Scalar,
+) -> tuple[Plan, Geometry]:
     """Bind live geometry to fixed cuts. Only the Model snapshot uses detached values."""
     if not isinstance(mesh, Mesh):
         raise ValueError("expected a mesh from mesh_for")
     if ground is not None and not isinstance(ground, Soil):
         raise ValueError("ground must be Soil or None")
-    drive_radius = validate(wires, source)
     names = mesh.counts.keys()
-    if names != wires.keys():
+    if not isinstance(wires, Mapping) or names != wires.keys():
         raise ValueError("wire names changed, rebuild the mesh")
-    points, joints = _topology(wires, source, names)
-    if any(joints[r.wire] != r.joints for r in mesh.routes):
+    layout = _layout({name: wires[name] for name in names}, source)
+    if any(layout.joints[r.wire] != r.joints for r in mesh.routes):
         raise ValueError("wire topology or terminal polarity changed, rebuild the mesh")
 
     hz = _frequencies(frequency_hz)
-    xyz = [p.xyz() for p in points]
+    xyz = layout.xyz
     coords = [tuple(v.detach().tolist()) for v in xyz]
     spans, starts, ends, radii = [], [], [], []
     for route in mesh.routes:
-        radius = drive_radius if route.wire is None else scalar(wires[route.wire].radius)
+        radius = layout.radii[route.wire]
+        radius_m = radius.detach().item()
         for (a, b), n in zip(pairwise(route.joints), route.counts, strict=True):
             if ground is not None:
-                # Vertical extent of a cylindrical cross section.
+                # Form the direction cosine first so horizontal legs use
+                # exactly one radius even at tangency.
                 start, end = coords[a], coords[b]
                 horizontal = math.dist(start[:2], end[:2])
-                drop = radius.detach().item() * horizontal / math.dist(start, end)
+                drop = radius_m * (horizontal / math.dist(start, end))
                 if min(start[2], end[2]) <= drop:
                     raise ValueError("wires and voltage span must clear the ground")
-            spans.append(Wire(len(spans) + 1, n, coords[a], coords[b], radius.detach().item()))
+            spans.append(ModelWire(len(spans) + 1, n, coords[a], coords[b], radius_m))
             starts.append(xyz[a])
             ends.append(xyz[b])
             radii.append(radius)
     sources = tuple(
-        (spans[-1].tag, i, weight * source.peak_v) for i, weight in enumerate(mesh.drive_weights, 1)
+        (spans[-1].tag, i, weight * layout.peak_v) for i, weight in enumerate(mesh.drive_weights, 1)
     )
     options = {}
     if ground is not None:

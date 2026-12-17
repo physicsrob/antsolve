@@ -1,6 +1,6 @@
 """Antenna dimensions, differentiable parameters and physical connectivity."""
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import unittest
 
 import torch
@@ -30,6 +30,7 @@ class PhysicalTests(unittest.TestCase):
         self.assertNotEqual(point, replace(point))
         for bad in (
             True,
+            10**400,
             1j,
             "1",
             float("inf"),
@@ -44,7 +45,15 @@ class PhysicalTests(unittest.TestCase):
 
     def test_voltage_and_soil(self):
         validate(self.wires, replace(self.source, peak_v=-1 + 2j))
-        for bad in (0, True, "1", float("inf"), complex(1, float("nan")), torch.tensor(1.0)):
+        for bad in (
+            0,
+            True,
+            "1",
+            10**400,
+            float("inf"),
+            complex(1, float("nan")),
+            torch.tensor(1.0),
+        ):
             with self.subTest(peak_v=bad), self.assertRaises(ValueError):
                 validate(self.wires, replace(self.source, peak_v=bad))
         Soil(13, 0.005)
@@ -54,6 +63,7 @@ class PhysicalTests(unittest.TestCase):
         for args in (
             (0, 1),
             (13, -1),
+            (13, 10**400),
             (float("nan"), 1),
             (1, float("inf")),
             (True, 1),
@@ -61,6 +71,11 @@ class PhysicalTests(unittest.TestCase):
         ):
             with self.subTest(soil=args), self.assertRaises(ValueError):
                 Soil(*args)
+
+    def test_frozen_inputs_have_no_mutable_attribute_mapping(self):
+        for value in (self.a, self.wires["left"], self.source, Soil(13, 0.005)):
+            with self.subTest(value=value), self.assertRaises(TypeError):
+                vars(value)
 
     def test_drive_radius_is_a_live_parameter(self):
         r = torch.tensor(0.01, dtype=torch.float64, requires_grad=True)
@@ -79,6 +94,20 @@ class PhysicalTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(dict(wires, extra=wire(self.a, self.d, radius=bad)), self.source)
 
+    def test_joint_identity_survives_point_subclasses_with_value_equality(self):
+        @dataclass(frozen=True)
+        class NamedPoint(Point):
+            name: str
+
+        b = NamedPoint(1, 0, 0, "terminal")
+        wires = self.wires | {"left": wire(self.a, b, radius=0.01)}
+        validate(wires, Voltage(b, self.c))
+        with self.assertRaisesRegex(ValueError, "share a Point"):
+            validate(wires, Voltage(replace(b), self.c))
+        separate = wire(replace(b), Point(1, 1, 0), radius=0.01)
+        with self.assertRaisesRegex(ValueError, "contact"):
+            validate(wires | {"other": separate}, Voltage(b, self.c))
+
     def test_explicit_tap_and_contact_after_motion(self):
         tap = Point(0.5, 0, 0)
         x = torch.tensor(-0.1, dtype=torch.float64)
@@ -92,6 +121,18 @@ class PhysicalTests(unittest.TestCase):
         x.fill_(0.25)
         with self.assertRaisesRegex(ValueError, "contact"):
             validate(wires, self.source)
+
+    def test_tangent_tip_at_an_acute_joint_after_translation(self):
+        a, b, c, d = (Point(x, 1, 0) for x in range(4))
+        wires = {
+            "left": wire(a, b, radius=0.01),
+            "right": wire(c, d, radius=0.01),
+            "branch": wire(a, Point(0.25, 1.02, 0), radius=0.01),
+        }
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            validate(wires, Voltage(b, c))
+        wires["branch"] = wire(a, Point(0.25, 1.0201, 0), radius=0.01)
+        validate(wires, Voltage(b, c))
 
     def test_contacts_include_surfaces_self_crossings_and_source(self):
         def across(x, z=0):

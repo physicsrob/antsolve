@@ -1,10 +1,11 @@
 """Physical wire routes in metres. Share a Point object to make a joint."""
 
+import cmath
 from collections.abc import Mapping
 from dataclasses import dataclass
 from itertools import combinations, pairwise
 import math
-from numbers import Real
+from numbers import Complex, Real
 
 import numpy as np
 import torch
@@ -12,52 +13,67 @@ import torch
 Scalar = float | torch.Tensor
 
 
+def _real(value: float, name: str = "scalar") -> float:
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise ValueError(f"expected a real {name}")
+    try:
+        result = float(value)
+    except OverflowError as exc:
+        raise ValueError(f"expected a finite {name}") from exc
+    if not math.isfinite(result):
+        raise ValueError(f"expected a finite {name}")
+    return result
+
+
 def scalar(value: Scalar) -> torch.Tensor:
     """Convert a finite real scalar to CPU double without breaking autograd."""
-    if isinstance(value, torch.Tensor):
-        if (
-            value.device.type != "cpu"
-            or value.ndim
-            or value.is_complex()
-            or value.dtype == torch.bool
-        ):
-            raise ValueError("expected a real scalar CPU tensor")
-        result = value.to(dtype=torch.float64)
-    elif isinstance(value, Real) and not isinstance(value, bool):
-        result = torch.tensor(float(value), dtype=torch.float64, device="cpu")
-    else:
-        raise ValueError("expected a real scalar")
+    if not isinstance(value, torch.Tensor):
+        return torch.tensor(_real(value), dtype=torch.float64, device="cpu")
+    if value.device.type != "cpu" or value.ndim or value.is_complex() or value.dtype == torch.bool:
+        raise ValueError("expected a real scalar CPU tensor")
+    result = value.to(dtype=torch.float64)
     if not math.isfinite(result.detach().item()):
         raise ValueError("expected a finite scalar")
     return result
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(frozen=True, eq=False, slots=True)
 class Point:
+    """A location in metres. Reuse this object at every wire or terminal in a joint.
+
+    Each coordinate can be a real number or a scalar CPU tensor. Sharing a
+    coordinate tensor between separate points lets them move together.
+    """
+
     x: Scalar
     y: Scalar
     z: Scalar
 
     def xyz(self) -> torch.Tensor:
+        """Return the three coordinates as a differentiable CPU float64 vector."""
         return torch.stack((scalar(self.x), scalar(self.y), scalar(self.z)))
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Wire:
+    """A continuous round conductor with straight legs and a uniform radius in metres."""
+
     points: tuple[Point, ...]
     radius: Scalar
 
 
 def wire(*points: Point, radius: Scalar) -> Wire:
-    """One continuous conductor, oriented in the order of its points."""
+    """Connect two or more points in order. Include a point at each bend or tap."""
     return Wire(points, radius)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Voltage:
     """Peak voltage rise along the active straight span from minus to plus.
 
-    Omit radius for equal fixed radii or a single shared radius parameter.
+    Both terminals must be points on the wires. The span carries the specified
+    real or complex peak voltage in volts. Omit its radius in metres for equal
+    fixed adjoining radii or a single shared radius parameter.
     """
 
     minus: Point
@@ -66,15 +82,20 @@ class Voltage:
     radius: Scalar | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Soil:
+    """Relative permittivity and conductivity in S/m for the NEC-2 GN 0 ground model."""
+
     epsilon_r: float
     conductivity_s_per_m: float
 
-    def __post_init__(self):
-        for value in (self.epsilon_r, self.conductivity_s_per_m):
-            if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
-                raise ValueError("soil parameters must be finite real numbers")
+    def __post_init__(self) -> None:
+        # NumPy scalar arithmetic with a complex tensor can lose the imaginary
+        # part of the reflection coefficient. Keep both parameters in Python.
+        eps = _real(self.epsilon_r, "soil permittivity")
+        sigma = _real(self.conductivity_s_per_m, "soil conductivity")
+        object.__setattr__(self, "epsilon_r", eps)
+        object.__setattr__(self, "conductivity_s_per_m", sigma)
         if self.epsilon_r <= 0 or self.conductivity_s_per_m < 0:
             raise ValueError(
                 "soil needs positive relative permittivity and nonnegative conductivity"
@@ -83,21 +104,19 @@ class Soil:
             raise ValueError("use ground=None for free space")
 
 
-def _radius(value):
+def _radius(value: Scalar) -> torch.Tensor:
     radius = scalar(value)
     if radius.detach().item() <= 0:
         raise ValueError("wire and drive radii must be positive")
     return radius
 
 
-def _drive_radius(adjoining):
+def _drive_radius(adjoining: list[tuple[Scalar, torch.Tensor]]) -> torch.Tensor:
     # Equal values from independent parameters do not define a unique derivative.
-    first = adjoining[0]
-    radius = _radius(first)
-    for value in adjoining[1:]:
+    first, radius = adjoining[0]
+    for value, other in adjoining[1:]:
         if value is first:
             continue
-        other = _radius(value)
         if radius.requires_grad or other.requires_grad or radius.item() != other.item():
             raise ValueError("ambiguous adjoining radii, specify the voltage span radius")
     return radius
@@ -123,70 +142,90 @@ def _distance(a, b, c, d):
 
 
 def _contacts(legs, xyz):
+    for name, a, b, _ in legs:
+        length = np.linalg.norm(xyz[b] - xyz[a])
+        if not math.isfinite(length) or length <= 0:
+            raise ValueError(f"collapsed or nonfinite leg on {name}")
     for (name, a, b, r), (other, c, d, s) in combinations(legs, 2):
+        # Allow for the rounding of translated coordinates at tangency.
+        endpoints = xyz[a], xyz[b], xyz[c], xyz[d]
+        clearance = r + s + 4 * math.ulp(np.max(np.abs(endpoints)))
         joint = {a, b} & {c, d}
         if joint:
             # An acute joint can bury the whole shorter leg. Project its
             # outer end onto the longer leg, allowing contact at the joint.
             p = next(iter(joint))
-            u = xyz[b if a is p else a] - xyz[p]
-            v = xyz[d if c is p else c] - xyz[p]
-            if u @ v > 0 and np.linalg.norm(np.cross(u, v)) <= (r + s) * max(
+            u = xyz[b if a == p else a] - xyz[p]
+            v = xyz[d if c == p else c] - xyz[p]
+            if u @ v > 0 and np.linalg.norm(np.cross(u, v)) <= clearance * max(
                 np.linalg.norm(u), np.linalg.norm(v)
             ):
                 raise ValueError(f"overlap between {name} and {other}")
             continue
-        # Allow for the rounding of translated coordinates at tangency.
-        endpoints = xyz[a], xyz[b], xyz[c], xyz[d]
-        tolerance = 4 * math.ulp(np.max(np.abs(endpoints)))
-        if _distance(*endpoints) <= r + s + tolerance:
+        if _distance(*endpoints) <= clearance:
             raise ValueError(
                 f"unintended contact between {name} and {other}, share a Point to join"
             )
 
 
-def validate(wires: Mapping[str, Wire], source: Voltage) -> torch.Tensor:
-    """Check the current geometry before meshing. Return the live drive radius."""
+@dataclass(frozen=True, eq=False, slots=True)
+class _Layout:
+    """One evaluation of the live dimensions, numbered in first occurrence order."""
+
+    xyz: tuple[torch.Tensor, ...]
+    joints: dict[str | None, tuple[int, ...]]
+    radii: dict[str | None, torch.Tensor]
+    peak_v: complex
+
+
+def _layout(wires: Mapping[str, Wire], source: Voltage) -> _Layout:
     if not isinstance(wires, Mapping) or not wires or not isinstance(source, Voltage):
         raise ValueError("expected named wires and one Voltage source")
     if not isinstance(source.minus, Point) or not isinstance(source.plus, Point):
         raise ValueError("voltage terminals must be Points")
-    v = source.peak_v
-    if (
-        isinstance(v, bool)
-        or not isinstance(v, (int, float, complex))
-        or not v
-        or not math.isfinite(v.real)
-        or not math.isfinite(v.imag)
-    ):
+    if isinstance(source.peak_v, bool) or not isinstance(source.peak_v, Complex):
+        raise ValueError("peak_v must be a real or complex number")
+    try:
+        peak_v = complex(source.peak_v)
+    except OverflowError as exc:
+        raise ValueError("peak_v must be finite") from exc
+    if not peak_v or not cmath.isfinite(peak_v):
         raise ValueError("peak_v must be a finite nonzero real or complex number")
-    xyz, legs, adjoining = {}, [], []
-
-    def add(name, a, b, radius):
-        for point in (a, b):
-            if not isinstance(point, Point):
-                raise ValueError(f"{name} needs Point endpoints")
-            if point not in xyz:
-                xyz[point] = point.xyz().detach().numpy()
-        length = np.linalg.norm(xyz[b] - xyz[a])
-        if not math.isfinite(length) or length <= 0:
-            raise ValueError(f"collapsed or nonfinite leg on {name}")
-        legs.append((name, a, b, radius))
+    xyz, numbers, adjoining = [], {}, []
+    joints: dict[str | None, tuple[int, ...]] = {}
+    radii: dict[str | None, torch.Tensor] = {}
+    terminals = id(source.minus), id(source.plus)
 
     for name, route in wires.items():
         if not isinstance(name, str) or not name or not isinstance(route, Wire):
             raise ValueError("expected nonempty wire names mapped to Wire objects")
         if not isinstance(route.points, tuple) or len(route.points) < 2:
             raise ValueError(f"{name} needs at least two points")
-        radius = _radius(route.radius).detach().item()
-        for a, b in pairwise(route.points):
-            add(name, a, b, radius)
-        if source.minus in route.points or source.plus in route.points:
-            adjoining.append(route.radius)
+        # Joint identity holds even for Point subclasses with value equality.
+        for point in route.points:
+            if not isinstance(point, Point):
+                raise ValueError(f"{name} needs Point endpoints")
+            if id(point) not in numbers:
+                numbers[id(point)] = len(xyz)
+                xyz.append(point.xyz())
+        joints[name] = tuple(numbers[id(p)] for p in route.points)
+        radii[name] = _radius(route.radius)
+        if any(id(p) in terminals for p in route.points):
+            adjoining.append((route.radius, radii[name]))
 
-    if source.minus not in xyz or source.plus not in xyz:
+    if any(t not in numbers for t in terminals):
         raise ValueError("both voltage terminals must share a Point with a wire")
-    drive = _drive_radius(adjoining) if source.radius is None else _radius(source.radius)
-    add("voltage span", source.minus, source.plus, drive.detach().item())
-    _contacts(legs, xyz)
-    return drive
+    joints[None] = tuple(numbers[t] for t in terminals)
+    radii[None] = _drive_radius(adjoining) if source.radius is None else _radius(source.radius)
+    legs = [
+        (name or "voltage span", a, b, radii[name].detach().item())
+        for name, route in joints.items()
+        for a, b in pairwise(route)
+    ]
+    _contacts(legs, [p.detach().numpy() for p in xyz])
+    return _Layout(tuple(xyz), joints, radii, peak_v)
+
+
+def validate(wires: Mapping[str, Wire], source: Voltage) -> torch.Tensor:
+    """Check the current geometry before meshing. Return the live drive radius."""
+    return _layout(wires, source).radii[None]

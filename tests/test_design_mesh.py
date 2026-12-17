@@ -3,6 +3,7 @@
 from dataclasses import FrozenInstanceError, replace
 import unittest
 
+import numpy as np
 import torch
 
 from compatibility.validation.mesh import fixtures, route
@@ -139,6 +140,34 @@ class DesignMeshTests(unittest.TestCase):
             with self.subTest(case=i), self.assertRaisesRegex(ValueError, "rebuild the mesh"):
                 compile_mesh(changed, drive, mesh=mesh, ground=None, frequency_hz=7.1e6)
 
+    def test_closed_route_with_a_drive_at_an_interior_tap(self):
+        a, tap = Point(0, 0, 0), Point(0, 1, 0)
+        terminal = Point(-0.1, 1, 0)
+        wires = {
+            "loop": wire(a, Point(1, 0, 0), Point(1, 1, 0), tap, a, radius=0.001),
+            "lead": wire(terminal, Point(-1, 1, 0), radius=0.001),
+        }
+        source = Voltage(tap, terminal)
+        mesh = mesh_for(wires, source, max_length_m=1)
+        self.assertEqual([r.joints for r in mesh.routes], [(0, 1, 2, 3, 0), (4, 5), (3, 4)])
+        plan, _ = compile_mesh(
+            dict(reversed(wires.items())), source, mesh=mesh, ground=None, frequency_hz=7.1e6
+        )
+        # The driven segment touches two loop legs and the lead.
+        (i,) = plan.feeds
+        attached = {(int(index[i]), int(side[i])) for index, side, _ in plan.conn if side[i]}
+        self.assertEqual(attached, {(2, -1), (3, -1), (4, 1)})
+
+    def test_fixed_width_counts_are_normalized_even_on_replaced_routes(self):
+        layout = dipole()
+        initial = mesh_for(*layout, counts={"lower": (64,), "upper": (64,)})
+        routes = tuple(replace(r, counts=(np.int8(r.counts[0]),)) for r in initial.routes)
+        mesh = replace(initial, routes=routes)
+        self.assertEqual(mesh, initial)
+        self.assertTrue(all(type(r.counts[0]) is int for r in mesh.routes))
+        plan, _ = compile_mesh(*layout, mesh=mesh, ground=None, frequency_hz=300e6)
+        self.assertEqual(plan.n, 129)
+
     def test_cut_choices_and_ownership(self):
         counts = {"lower": (3,), "upper": (3,)}
         mesh = mesh_for(*dipole(), counts=counts)
@@ -156,6 +185,9 @@ class DesignMeshTests(unittest.TestCase):
             (a, b, replace(active, counts=(0,))),
             (a, b, replace(active, counts=(1, 2), joints=(1, 2, 3))),
             (a, b, replace(active, joints=[1, 2])),
+            (a, b, replace(active, joints=(1, 4))),
+            (a, b, replace(active, joints=(1, 1))),
+            (replace(a, joints=(0, 0)), b, active),
             (replace(a, counts=()), b, active),
         ):
             with self.subTest(routes=bad), self.assertRaises(ValueError):
@@ -200,6 +232,62 @@ class DesignMeshTests(unittest.TestCase):
             compile_mesh(wires, replace(source, radius=0.001), **opts)
         with self.assertRaisesRegex(ValueError, "clear the ground"):
             compile_mesh({k: replace(v, radius=0.001) for k, v in wires.items()}, source, **opts)
+
+    def test_horizontal_wire_at_exactly_one_radius_touches_ground(self):
+        def layout(z):
+            a, b = Point(0, 0, z), Point(0.41, 0, z)
+            wires = {
+                "left": wire(Point(-0.41, 0, z), a, radius=0.01),
+                "right": wire(b, Point(0.82, 0, z), radius=0.01),
+            }
+            return wires, Voltage(a, b)
+
+        mesh = mesh_for(*layout(0.01), max_length_m=0.5)
+        opts = dict(ground=Soil(13, 0.005), frequency_hz=7.1e6, mesh=mesh)
+        with self.assertRaisesRegex(ValueError, "clear the ground"):
+            compile_mesh(*layout(0.01), **opts)
+        compile_mesh(*layout(np.nextafter(0.01, 1.0)), **opts)
+
+    def test_numpy_soil_retains_complex_ground_reflection(self):
+        wires, source = doublet()
+        mesh = mesh_for(wires, source, max_length_m=1.0)
+        eps, sigma = np.float32(13), np.float32(0.005)
+
+        def current(soil):
+            plan, g = compile_mesh(wires, source, mesh=mesh, ground=soil, frequency_hz=7.1e6)
+            a, _, c = plan.solve(g)[-1]
+            return (a + c)[plan.feeds]
+
+        torch.testing.assert_close(
+            current(Soil(eps, sigma)), current(Soil(float(eps), float(sigma))), rtol=0, atol=0
+        )
+
+    def test_numpy_drive_uses_double_precision_for_distributed_voltages(self):
+        wires, source = dipole()
+        source = replace(source, peak_v=np.complex64(-3 + 4j))
+        mesh = mesh_for(wires, source, max_length_m=0.05, drive_parts=np.int32(7))
+        plan, _ = compile_mesh(wires, source, mesh=mesh, ground=None, frequency_hz=300e6)
+        self.assertEqual(plan.voltage[plan.feeds].tolist(), [(-3 + 4j) * (1 / 7)] * 7)
+
+    def test_independent_tip_near_an_interior_node_depends_on_the_cuts(self):
+        a, b = Point(1, 0, 0), Point(1.2, 0, 0)
+        wires = {
+            "left": wire(Point(0, 0, 0), a, radius=1e-5),
+            "right": wire(b, Point(2, 0, 0), radius=1e-5),
+            "tip": wire(Point(0.5, 0.0004, 0), Point(0.5, 0.1, 0), radius=1e-5),
+        }
+        source = Voltage(a, b)
+
+        def trial(n):
+            mesh = mesh_for(wires, source, counts={"left": (n,), "right": (1,), "tip": (1,)})
+            return compile_mesh(wires, source, mesh=mesh, ground=None, frequency_hz=7.1e6)
+
+        # The tip clears the wire surface. At the middle node of the left leg,
+        # a 0.4 mm gap lies inside the tolerance for 0.5 m segments.
+        with self.assertRaisesRegex(ValueError, "new wire contact"):
+            trial(2)
+        plan, _ = trial(4)
+        self.assertEqual(plan.n, 7)
 
     def test_plane_frequency_and_kernel_node_guards(self):
         wires, source = dipole()
