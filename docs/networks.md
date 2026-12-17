@@ -59,3 +59,48 @@ admittance representation is singular there. Floating blocks with condition
 number above `1e12` or near-complete admittance cancellation are rejected.
 The relative norm of the current remaining at floating nodes must be at most
 `1e-10` of the source current norm.
+
+## Driving-point admittance asymmetry
+
+The fourth integer in `EX 0 1 3 10 1.` asks NETWK to report the largest
+relative asymmetry and its root mean square. On an ordinary voltage-driven
+wire network the last EX card selects this option. Read
+`result.solution.asymmetry` after `simulate`, or pass `asymmetry=True`
+to [solve_network](../necneo/networks.py). The returned `Asymmetry` has
+one-based absolute segments `first` and `second` plus dimensionless
+`maximum` and `rms`. With the option disabled the field is `None`.
+
+Use the original structure admittance including any segment loads, before
+adding the NT and TL contributions. Its columns are already available from
+the unit-voltage solves. The historical unit-field solve divides each
+column by the driven segment length. The two conventions differ by one
+common sign, which cancels in the relative difference.
+
+Number distinct terminals in card order, appending any remaining sources
+in EX order. For each later observation i and earlier drive j, form
+`abs((Y[i,j] - Y[j,i]) / Y[i,j])`. The denominator makes that ordering
+significant. NETWK reports the last pair attaining the maximum and takes
+the RMS over all pairs. A symmetric response yields an explicit zero.
+A zero denominator raises `ArithmeticError`. The diagnostic accepts two
+to thirty distinct sampled segments. It leaves the currents unchanged.
+
+The [independent reader](../compatibility/asymmetry_reports.py) recovers
+the original card order from the control echoes and grouped declarations.
+It checks both fixed-width records between the last declaration and the
+connection-point heading. [Tests](../tests/test_asymmetry.py) also verify
+the result with separate unit-field solves.
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+.venv/bin/python -m unittest tests.test_network_adapter tests.test_asymmetry
+NECNEO_STUDY=.build/recovered-run .venv/bin/python -m unittest tests.test_asymmetry
+```
+
+The optional check uses eight authenticated listings. Both 1981 guide
+example 5 and its NEC2DX counterpart report 1.073E-02 at segments 65 and 23
+and an RMS of 5.722E-03. The backend matches both records exactly. The
+[parallel dipole controls](../compatibility/lifetimes/README.md) use mixed
+NT and TL cards, changed drives and repeated sweeps in the 1981 and
+fixed-input NEC2DX builds. Their residual asymmetry is near machine
+precision. The comparison uses a relative allowance of 0.002 and an
+absolute floor of 1e-10. All eight full comparisons passed.
