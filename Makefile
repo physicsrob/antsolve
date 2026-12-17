@@ -131,11 +131,12 @@ test-backend:
 		tests.test_surface_adapter tests.test_surface_adapter_reports tests.test_mixed \
 		tests.test_mixed_combinations_reference tests.test_qualification \
 		tests.test_surface_adapter_symmetry tests.test_incident_kernel tests.test_incident \
-		tests.test_incident_reports tests.test_coupling tests.test_manual_surfaces tests.test_ground_wave
+		tests.test_incident_reports tests.test_coupling tests.test_manual_surfaces \
+		tests.test_ground_wave tests.test_ground_wave_kernel tests.test_ground_wave_reports
 measure-backend:
 	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
 		tests.test_somnec tests.test_ground_lifetime tests.test_mixed \
-		tests.test_surface_adapter_symmetry tests.test_incident_reports
+		tests.test_surface_adapter_symmetry tests.test_incident_reports tests.test_ground_wave_reports
 	NECNEO_TRACE_1981="$(BACKEND_STUDY)/trace-1981" $(PY) -m unittest tests.test_kernels_trace
 	$(PY) -m compatibility.acceptance --study "$(BACKEND_STUDY)" \
 		--suite smoke --require-all --check-baseline --output "$(BACKEND_REPORTS)/smoke"
@@ -154,7 +155,9 @@ wheel:
 .PHONY: measure-native
 measure-native:
 	mkdir -p "$(BACKEND_REPORTS)/native"
-	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_mixed_trace tests.test_incident_kernel_trace
+	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_mixed_trace tests.test_incident_kernel_trace \
+		tests.test_ground_wave_kernel_trace
+	$(PY) -m tests.test_ground_wave_kernel_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/ground-wave.tsv"
 	$(PY) -m tests.test_mixed_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/mixed.tsv"
 	$(PY) -m tests.test_incident_kernel_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/incident.tsv"
 	$(PY) -m tests.test_coupling_reference --build "$(BACKEND_NATIVE)" --runs "$(BACKEND_STUDY)" \
