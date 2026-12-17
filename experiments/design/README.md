@@ -1,6 +1,6 @@
 # Designing an antenna in Python
 
-This checkout-only prototype takes named physical wires and one voltage source. It uses the existing double-precision CPU PyTorch solver. No deck, interface to Fortran or new field calculation is required for a design step. The installed `necneo` API and historical interpreter are unchanged.
+The [installed wire API](../../docs/design.md) takes named physical wires and one voltage source. These example layouts, optimization runs and historical comparisons live in the checkout. The original experiment imports re-export `necneo.design` so the archived scripts exercise the same double-precision CPU PyTorch implementation.
 
 **[Three searches](results.md) found improvements that survived all four comparison meshes.** Some small steps reversed. Recheck a proposed design on the same mesh as its starting point, then repeat on other meshes. The [energy checks](balance.md) show why a better score alone is insufficient.
 
@@ -10,7 +10,7 @@ The [station](antennas.py) has two 10 m arms 15 m above ground. Two bare wires 1
 
 ```python
 import torch
-from experiments.design import Soil, solve
+from necneo.design import Soil, solve
 from experiments.design.antennas import doublet
 from experiments.design.station import frequencies_hz
 
@@ -33,7 +33,7 @@ Run `OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python
 The two feeder wires participate in the same solve as the arms. They may carry common mode. The code below is equivalent to the starting layout returned by `doublet()`. Coordinates and radii are in metres.
 
 ```python
-from experiments.design import Point, Voltage, wire
+from necneo.design import Point, Voltage, wire
 
 a, b = Point(3, -0.05, 2), Point(3, 0.05, 2)
 ga, gb = Point(3, -0.05, 11), Point(3, 0.05, 11)
@@ -47,7 +47,7 @@ wires = {
 drive = Voltage(minus=a, plus=b, peak_v=1.0)
 ```
 
-* Reuse the same `Point` to join conductors. Include a point at every bend or tap. Coincident independent endpoints, unmarked crossings, buried tips and unintended surface contacts are errors. The prototype checks straight leg pairs and cylindrical ground clearance. It does not model the shape of a physical joint.
+* Reuse the same `Point` to join conductors. Include a point at every bend or tap. Coincident independent endpoints, unmarked crossings, buried tips and unintended surface contacts are errors. The solver checks straight leg pairs and cylindrical ground clearance. It does not model the shape of a physical joint.
 * `Voltage` supplies a peak phasor along the straight active span from minus to plus. Its radius defaults to a shared adjoining radius. Specify `radius=` for mixed or independently trainable radii. The source occupies the full span. There is no extra passive bridge.
 * Wires are unloaded perfect conductors. Use `ground=None` for free space or `Soil` for the existing NEC-2 GN 0 reflection-coefficient model with wires above the plane. Deck execution still owns networks, restarts, surfaces and historical output.
 * `solve` accepts a scalar or vector in Hz. Impedance and signed time-average accepted power follow that shape. Both complex components of `far_field` are distance times electric field in volts, in θ and φ order. The solver appends the broadcast angle shape after the frequency shape. Azimuth runs from +x toward +y and elevation is above the horizon. `gain` returns linear power gain relative to accepted power. Nonpositive power remains inspectable and prevents a gain ranking.
@@ -58,7 +58,7 @@ Build a mesh once and reconstruct the physical points at each evaluation. Here a
 
 ```python
 import torch
-from experiments.design import Soil, mesh_for, solve
+from necneo.design import Soil, mesh_for, solve
 from experiments.design.antennas import doublet
 
 mesh = mesh_for(*doublet(), max_length_m=1.0)
@@ -73,12 +73,12 @@ The two derivatives here are about +0.187 and −0.0312 per metre. [The search](
 
 ## What stays fixed
 
-The [architecture review](../../docs/architecture-review.md#separating-mesh-optimization-from-antenna-design) separates initial meshing, the proposed mesh study and geometry optimization. Today's prototype supports initial cuts, fixed-mesh solves and [manual stability checks](diagnostics.md#what-a-mesh-study-can-establish).
+The [architecture review](../../docs/architecture-review.md#separating-mesh-optimization-from-antenna-design) separates initial meshing, the [mesh study](../meshing/README.md) and geometry optimization. The package supports initial cuts, fixed-mesh solves and [manual stability checks](diagnostics.md#what-a-mesh-study-can-establish).
 
-* A [mesh](mesh.py) records named, ordered wire legs, shared joints, the drive orientation relative to those legs, and uniform fractional cuts. `mesh.segments` maps numerical segments to names, zero-based legs and intervals. The final route (`wire=None`) is the voltage span. A new geometry stretches these intervals. Reversing an entire layout can preserve all joint numbers and still reverse the field phase. Keep physical orientation explicit.
+* A [mesh](../../necneo/design/mesh.py) records named, ordered wire legs, shared joints, the drive orientation relative to those legs, and uniform fractional cuts. `mesh.segments` maps numerical segments to names, zero-based legs and intervals. The final route (`wire=None`) is the voltage span. A new geometry stretches these intervals. Reversing an entire layout can preserve all joint numbers and still reverse the field phase. Keep physical orientation explicit.
 * `max_length_m` sets the **initial** limit on ordinary legs. For aligned pairs, explicit `counts` takes a tuple per named wire, one positive integer per leg. The default drive has one part. With `drive_parts=k`, each part gets V/k across the same total extent. Averaging the child center currents gives the port current conjugate to the total voltage. [Power balance can change greatly](balance.md) between these choices.
 * **Reuse `solution.mesh` for spot checks.** Without a mesh or length, a single call starts at 1/40 of the shortest wavelength in that call. Adding a higher frequency can change an earlier impedance. That convenience default gives no convergence guarantee. A gradient through a solve treats the discrete cuts as fixed.
-* A [solution](solver.py) binds each projection to the geometry, drive, frequency and currents of that solve. Mutating the original dimensions cannot retune it. Rebuild and solve again after a move. [Optional diagnostics](diagnostics.md) measure free-space power, fields on a passive wire surface and changes between meshes. They never adjust the mesh or objective.
+* A [solution](../../necneo/design/solver.py) binds each projection to the geometry, drive, frequency and currents of that solve. Mutating the original dimensions cannot retune it. Rebuild and solve again after a move. [Optional diagnostics](diagnostics.md) measure free-space power, fields on a passive wire surface and changes between meshes. They never adjust the mesh or objective.
 
 ## Reproduce the study
 
@@ -103,4 +103,4 @@ do
 done
 ```
 
-Byte comparisons check reproduction in this environment. Portability across numerical builds is a separate question. The two `results` commands summarize the checked-in measurements. The [historical replay](native.md) additionally requires both pinned Fortran builds. See the [review and fixes](review.md) for the failure cases used to test this prototype.
+Byte comparisons check reproduction in this environment. Portability across numerical builds is a separate question. The two `results` commands summarize the checked-in measurements. The [historical replay](native.md) additionally requires both pinned Fortran builds. See the [review and fixes](review.md) for the failure cases used to test the original prototype.

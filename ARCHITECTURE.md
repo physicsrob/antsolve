@@ -1,6 +1,6 @@
 # Architecture of the NEC-2 simulation backend
 
-**One ordered NEC program drives one numerical implementation.** The API can return a complete solution, yield successive actions, or write a report and the requested files. Each path uses the same geometry, matrix assembly, drives and observations. The [review](docs/architecture-review.md) explains the decisions and the [backend guide](docs/backend.md) gives runnable examples.
+**Two inputs share the same numerical core.** The [deck API](docs/backend.md) runs an ordered NEC program and can return all results, yield successive actions, or write the requested files. The [wire API](docs/design.md) binds a physical layout to a mesh and returns a differentiable solution. Both use the same wire matrix, drives and field operators. The [review](docs/architecture-review.md) explains the decisions.
 
 ## What ships
 
@@ -9,6 +9,7 @@ The [package definition](pyproject.toml) selects only `necneo` and its subpackag
 | Location | Responsibility |
 | --- | --- |
 | [necneo](necneo/) | Public Python API, NEC interpretation, execution and file adaptation |
+| [necneo/design](necneo/design/) | Physical points, oriented conductors, voltage terminals, reusable mesh, bound tensor result and optional diagnostics |
 | [necneo/kernels](necneo/kernels/) | Tensor operations, wire and surface operators, drives, fields, quadrature and ground tables |
 | [necneo/ngf](necneo/ngf/) | Native saved-system codec, symmetry, factor conversions and file-specific records |
 | [necneo/listing](necneo/listing/) | Explicit geometry, structure, solution and field layouts |
@@ -27,6 +28,9 @@ deck bytes ──► cards ──► ordered Program ──► execute ──►
                  connected geometry       System + Plan            ├──► host measurements
                  execution schedule       factors + drives         ├──► NEC listing
                  file dependencies        fields                   └──► WG, PL, GE products
+
+points + wires + voltage ──► mesh_for ──► solve ──► design.Solution ──► tensor measurements
+                      live dimensions ─────┘               └───────► optional diagnostics
 ```
 
 1. [cards.py](necneo/cards.py) reads fixed-column `fixed-bz` or free-field `free` input. Each card retains its raw record and line number. `Program.source` keeps the original bytes. Choose the reader explicitly. A blank or a column shift can change the antenna.
@@ -37,6 +41,10 @@ deck bytes ──► cards ──► ordered Program ──► execute ──►
 6. [writer.py](necneo/writer.py) matches actions to cards, preserving order and echoes even when there is no solve. [products.py](necneo/products.py) handles file lifetimes on the same stream. The in-memory API supplies byte buffers. The [file adapter](necneo/files.py) stages temporary files. Neither presentation path constructs a new operator.
 
 ## Public boundary
+
+Use [`necneo.design.solve`](necneo/design/solver.py) for an antenna built in Python. The [compiler](necneo/design/mesh.py) derives topology from the identity of shared points and associates each segment with a named leg or the drive. It passes the physical dimensions to `Plan.geometry` as live tensors. The bound solution keeps current coefficients, geometry, source, ground and frequency together. Its public physical snapshot is detached. Rebuild the live points for each geometry step. Keep the mesh fixed across the step and check its adequacy separately.
+
+`necneo.design.Wire` and `necneo.design.Solution` belong to that namespace. The deck types remain at the package root. The wire API can import the low-level model and kernels. The interpreter and kernels have no dependency on the design API. The [complete-pattern tests](tests/test_design_api.py) compare the two routes on a dipole and Yagi with corresponding drive spans.
 
 Use `simulate(data, …)` for a complete deck. `run.actions` includes every physical action, `run.results` only solved or observed results, and `run.saves` only saves. Use `run.listing` for the selected layout and `run.render(layout=…)` for a different layout. `run.artifacts` maps native names to the final bytes in that simulated process. These projections are lazy and may surface a formatting or encoding error separately from a successful solve.
 

@@ -104,4 +104,4 @@ These checks are outside autograd. `mesh_change` compares the same physical layo
 
 `power_balance` integrates the far field in free space. The residual is integrated far power minus accepted power. The quadrature change is the higher-order integral minus the lower-order one. The free-space copy has a different power budget from the antenna over soil. Keep changes in impedance and gain separate from violations of conservation. A [doublet check](../experiments/design/diagnostics.md#what-a-mesh-study-can-establish) found a 6.52% deficit despite a 0.28% impedance change.
 
-The installed solver never runs an optimization or changes a supplied mesh. The [geometry searches](../experiments/design/results.md) and [mesh research](../experiments/design/diagnostics.md) use the same public interface from the checkout.
+The installed solver never runs an optimization or changes a supplied mesh. The [geometry searches](../experiments/design/results.md) and [mesh research](../experiments/meshing/README.md) use the same public interface from the checkout.

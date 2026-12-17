@@ -1,20 +1,20 @@
 # Backend architecture review
 
-**Keep a single backend with the NEC program as the public unit of work and PyTorch as the numerical core.** Keep the in-memory API for analysis and the iterator for large schedules. Neither the reference executables nor the validation package participate in a production solve. The [architecture](../ARCHITECTURE.md) specifies current responsibilities. This review describes what we changed and why.
+**Keep a single PyTorch backend.** An ordered NEC program is the public unit of work for historical decks. A [physical layout and mesh](design.md) define an ordinary wire design in Python. Keep the in-memory API for analysis and the iterator for large schedules. Neither the reference executables nor the validation package participate in a production solve. The [architecture](../ARCHITECTURE.md) specifies current responsibilities. This review describes what we changed and why.
 
 ## Decisions after the dev6 freeze
 
-Keep the current structure and the six entry points. The three independent reviews found two changes worth making now. The dev7 build fixes accidental use of the caller’s default PyTorch device during ground and saved-system work. Its package description includes an example that runs without a checkout. Neither change alters the NEC-2 equations.
+Keep the six deck entry points. The three independent reviews found two changes worth making now. The dev7 build fixes accidental use of the caller’s default PyTorch device during ground and saved-system work. Its package description includes an example that runs without a checkout. Neither change alters the NEC-2 equations.
 
 | Area | Decision | Evidence |
 | --- | --- | --- |
-| [Project and distribution](review-api.md#package-boundary) | Keep `necneo` independent of experiments, validators and native binaries. Keep the checkout layout. | The wheel contains 57 Python modules. Its standalone dipole works with just the runtime dependencies. |
+| [Project and distribution](review-api.md#package-boundary) | Keep `necneo` independent of experiments, validators and native binaries. Keep the checkout layout. | The dev7 wheel contained 57 Python modules. Its standalone dipole worked with just the runtime dependencies. |
 | [Public API](review-api.md) | Use one ordered program for complete runs, streamed actions and resolved tensor plans. Keep output lazy. File jobs must finish rendering before declaring success. | A wire tag accepted by the solver can overflow a report column. The file adapter caught this before publishing any products. |
 | [Systems and reuse](review-numerics.md) | Reuse factors and solutions within one execution. Keep external grids and saved operators bound to that execution. | All 282 scheduled actions agreed with fresh solves. Two otherwise identical continuations produced impedances 9 Ω apart because one saved system contained a load. |
 | [Geometry optimization](review-tensors.md#keep-currents-with-their-geometry) | Keep the differentiable path for fixed topology. Build geometry, solve and project together on every step. | Mixing tuned currents with the initial Yagi geometry silently gave 6.345 dBi in place of 9.032 dBi. |
 | [Performance](review-tensors.md#a-measured-design-step) | Keep eager, double-precision CPU PyTorch. Profile assembly and backward before proposing a native kernel. Keep checkpointing experimental. | The forward dense solve took under 1% of the time in each of four measured design steps. Checkpointing cut peak memory by 41% on a 380-segment Yagi and increased it slightly on a 149-segment Yagi. |
 
-**Bind each design result to its geometry, excitation and coefficients.** A shape check cannot catch the Yagi error. The [physical wire prototype](#decisions-from-the-physical-wire-prototype) now exercises this design. The installed API and low-level tensor operations remain unchanged.
+**Bind each design result to its geometry, excitation and coefficients.** A shape check cannot catch the Yagi error. The [physical wire prototype](#decisions-from-the-physical-wire-prototype) led to the installed `necneo.design.Solution` in dev8. The interpreter, low-level tensor operations and top-level deck API remain unchanged.
 
 **Before introducing a second physical method**, choose it once per run, record it on results and require the program and tensor paths to agree on shared cases. Keep NEC-2 as the default. The [numerical review](review-numerics.md#before-enabling-a-second-method) identifies the coupled conventions and saved-file limits. No method selector is needed today.
 
@@ -22,7 +22,7 @@ Run [`make check-compatibility`](../compatibility/acceptance/check.md) after a c
 
 ## Design brief for a native Python API
 
-**The user describes what they would build. The solver determines how it behaves.** A [runnable prototype](../experiments/design/README.md) now exercises this proposal in the checkout. The [installed API](backend.md) and the NEC-2 interpreter remain unchanged.
+**The user describes what they would build. The solver determines how it behaves.** The installed [wire API](design.md) implements this workflow for one voltage source in free space or above homogeneous `GN 0` soil. The separate [deck API](backend.md) retains the NEC-2 interpreter. The [examples and searches](../experiments/design/README.md) use the installed implementation.
 
 ### First example — a multiband doublet
 
@@ -42,10 +42,10 @@ The [routed doublet study](../compatibility/validation/mesh/design.md) sketches 
 
 ### Decisions from the physical wire prototype
 
-1. **Keep two ways to enter the same numerical kernel.** Historical programs retain their interpreter. The [physical layout](../experiments/design/physical.py) consists of named wire routes, shared points and one voltage rise. A pair of ordinary wires can carry common mode. The caller can vary dimensions in Python and differentiate the resulting tensors. No transmission-line object, deck round trip or optimizer state is needed in the solver.
-2. **Give the mesh a separate lifetime.** [Compile](../experiments/design/mesh.py) it from an initial layout and reuse it through each comparison. Joint incidence, drive support and cut fractions must be inspectable. Rebuild the physical points and resolve the excitation with every new geometry. A default tied to the highest frequency changed an existing 7.1 MHz result when the caller extended a sweep. Keep that convenience experimental.
-3. **Bind the result to the solve.** Keep geometry, drive, environment, frequencies and current expansion together. The [review](../experiments/design/review.md) found a plausible stale result after replacing only the voltage. The [solution](../experiments/design/solver.py) now derives port quantities from its bound state. Angle projections reuse that state. The [diagnostics](../experiments/design/diagnostics.md) consume it separately.
-4. **Keep design policy with the caller.** All [twelve remeshed selections](../experiments/design/results.md) improved their own baselines, yet 26 of 292 smaller comparisons reversed. Preserve per-band impedance and fields and compare finalists on several common meshes. The [power results](../experiments/design/balance.md) leave the choice of a physical feed approximation open. Keep automatic refinement and additional physics out of this prototype.
+1. **Keep two ways to enter the same numerical kernel.** Historical programs retain their interpreter. The [physical layout](../necneo/design/physical.py) consists of named wire routes, shared points and one voltage rise. A pair of ordinary wires can carry common mode. The caller can vary dimensions in Python and differentiate the resulting tensors. No transmission-line object, deck round trip or optimizer state is needed in the solver.
+2. **Give the mesh a separate lifetime.** [Compile](../necneo/design/mesh.py) it from an initial layout and reuse it through each comparison. Joint incidence, drive support and cut fractions must be inspectable. Rebuild the physical points and resolve the excitation with every new geometry. A default tied to the highest frequency changed an existing 7.1 MHz result when the caller extended a sweep. Document that default as an initial estimate and supply explicit cuts for comparisons.
+3. **Bind the result to the solve.** Keep geometry, drive, environment, frequencies and current expansion together. The [review](../experiments/design/review.md) found a plausible stale result after replacing only the voltage. The [solution](../necneo/design/solver.py) now derives port quantities from its bound state. Angle projections reuse that state. The [diagnostics](../experiments/design/diagnostics.md) consume it separately.
+4. **Keep design policy with the caller.** All [twelve remeshed selections](../experiments/design/results.md) improved their own baselines, yet 26 of 292 smaller comparisons reversed. Preserve per-band impedance and fields and compare finalists on several common meshes. The [power results](../experiments/design/balance.md) leave the choice of a physical feed approximation open. The installed solver performs one solve on the specified cuts. It never invokes a search.
 
 ### Separating mesh optimization from antenna design
 
@@ -56,16 +56,16 @@ The [routed doublet study](../compatibility/validation/mesh/design.md) sketches 
 
 | Operation | Responsibility | Status |
 | --- | --- | --- |
-| `mesh_for(...)` | Generate initial cuts from a length limit or explicit counts. | Checkout prototype |
-| `optimize_mesh(...)` | Compare cuts for one antenna, drive, environment and frequency set. Return the chosen mesh and evidence for each requested measurement. | Proposed |
-| `solve(..., mesh=mesh)` | Solve on the supplied cuts without modifying them. A call without a mesh may generate initial cuts. | Checkout prototype |
+| `mesh_for(...)` | Generate initial cuts from a length limit or explicit counts. | [`necneo.design`](design.md) |
+| `optimize_mesh(...)` | Compare cuts for one antenna, drive, environment and frequency set. Return the chosen mesh and evidence for each requested measurement. | [Checkout experiment](../experiments/meshing/README.md) |
+| `solve(..., mesh=mesh)` | Solve on the supplied cuts without modifying them. A call without a mesh may generate initial cuts. | [`necneo.design`](design.md) |
 | Geometry optimization | Rebuild the points using ordinary Python and PyTorch, keeping the joint relationships and fractional cuts fixed. Compare finalists on common meshes. | [Working example](../experiments/design/search.py) |
 
 **The stability request belongs to the mesh study.** Record the tested frequencies, directions, measurements, mesh variants and observed changes. Assess impedance and gain separately. Leave untested quantities unassessed. A [free-space doublet](../experiments/design/diagnostics.md#what-a-mesh-study-can-establish) changed impedance by only 0.28% on refinement while its power deficit reached 6.52%. Report physical consistency independently.
 
 If the study exhausts its budget before meeting the requested tolerance, **warn and return the best available result**. Include the tolerance, observed changes, unresolved measurements and study history in machine-readable diagnostics. A failed solve with no usable result remains an error.
 
-Reuse the cuts across compatible layouts. The evidence stays with the conditions actually tested. Changing the antenna or extending a sweep can justify a fresh study. Mesh serialization, refinement policy and the exact API for choosing measurements remain open.
+Reuse the cuts across compatible layouts. The evidence stays with the conditions actually tested. Changing the antenna or extending a sweep can justify a fresh study. Mesh serialization, refinement policy and a production API for requesting stability remain open. The [mesh study](../experiments/meshing/README.md) compares several stopping rules against extra variations, including moves at each end of the ladder line.
 
 ## Findings and changes
 

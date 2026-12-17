@@ -1,6 +1,6 @@
 # NEC-Neo antenna simulation backend
 
-**NEC-Neo reads a subset of NEC-2 wire, surface and mixed antenna decks, solves them with double-precision PyTorch and writes NEC-2 reports.** The Python API returns unrounded currents, impedances, powers and fields. The package has no Fortran, PyNEC or user interface dependency.
+**NEC-Neo simulates antennas with double-precision PyTorch on the CPU.** Describe a wire antenna in [Python](docs/design.md) or run an existing [NEC-2 program](docs/backend.md). The backend returns currents, impedances, powers and fields, and writes NEC-2 reports for supported wire, surface and mixed decks. It requires NumPy and PyTorch.
 
 ## Run a dipole
 
@@ -24,7 +24,11 @@ print(result.observations[0].pattern.total_db.max())  # about 2.18 dBi
 
 The [backend guide](docs/backend.md) includes a dipole over lossy soil and a cylinder with two attached wires. See [wire conventions](docs/numerics.md), [Sommerfeld ground](docs/ground.md), [wire and patch coupling](docs/mixed.md), [networks](docs/networks.md) and [geometry derivatives](docs/gradients.md) for the implementation.
 
-For geometry optimization, the [checkout-only Python prototype](experiments/design/README.md) describes a doublet and both feeder conductors as physical wires. The [design study](experiments/design/results.md) checks whether improvements on a dipole, Yagi and doublet survive changes to the mesh.
+## Design an antenna in Python
+
+The installed [`necneo.design` guide](docs/design.md) builds a multiband doublet, routes two feeder conductors to the shack, and calculates impedance and elevation patterns over soil. Share a point to make an electrical joint. Share a dimension to move two separate wires together. Set the physical terminals first, then choose numerical cuts with `mesh_for`.
+
+Use `solve(..., mesh=mesh)` to keep those cuts through a sweep or a geometry optimization. Results retain PyTorch derivatives. The [design study](experiments/design/results.md) checks whether improvements survive changes to the mesh. The separate [mesh experiment](experiments/meshing/README.md) tests how much impedance and gain change when the cuts move. Both studies run from a checkout.
 
 ## Compatibility status
 
@@ -44,7 +48,7 @@ The local tag `compatibility-dev6` pins the [compatibility baseline](compatibili
 - Try the standalone cases in [1981 fixed columns](compatibility/smoke/nec1981-smoke.zip) or [NEC2DX free fields](compatibility/smoke/nec2dx-smoke.zip). Both contain a checker and expected table. See the [fixed](compatibility/smoke/fixed.md) and [free](compatibility/smoke/README.md) instructions, or browse the [39 public inputs](compatibility/models/README.md).
 - Review the [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [evidence by requirement](compatibility/coverage/README.md). The [source and reference study](compatibility/README.md) records the earlier prototype, including its numerical differences.
 - Follow the [offline replay instructions](compatibility/reproduce.md) and [local Git workflow](compatibility/WORKTREES.md).
-- The [NEC-2 through NEC-5 comparison](compatibility/validation/history.md) and [deferred physics log](compatibility/validation/log.md) keep physical validation separate from historical compatibility. New physics and design features remain deferred.
+- The [NEC-2 through NEC-5 comparison](compatibility/validation/history.md) and [deferred physics log](compatibility/validation/log.md) keep physical validation separate from historical compatibility. Both input paths retain the NEC-2 wire calculation.
 
 ## Earlier feasibility study
 

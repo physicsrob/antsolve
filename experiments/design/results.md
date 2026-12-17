@@ -2,6 +2,8 @@
 
 **For the first move and the selected design, yes in all twelve comparisons. For fine adjustments, the answer depends on the mesh.** We would keep differentiable physical layouts and fixed cuts during a search. Compare each finalist with the original antenna on several common meshes before accepting a small improvement. The [source and power checks](balance.md) give a separate reason to be cautious about absolute gain.
 
+The installed [`necneo.design`](../../docs/design.md) implementation reproduced the nine archived CSVs in the original environment. A [separate study](../meshing/README.md) now holds geometry fixed and tests the choice of mesh.
+
 ## What changed
 
 The [protocol](protocol.md) fixed three example antennas, objectives, bounds and 30 updates per search. All used the existing CPU PyTorch NEC-2 kernel. We saved the start and all 30 steps of each search in the [training archive](evidence/training.csv) at commit `099c63a` before trying other meshes. The selected point is the earliest best score seen, with no claim of a global optimum.

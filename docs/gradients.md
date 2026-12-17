@@ -1,5 +1,7 @@
 # Geometry optimization check
 
+For new work, use the [wire design guide](design.md#keep-the-cuts-fixed-while-changing-dimensions) to differentiate physical dimensions with a bound solution. This earlier experiment exercises the lower-level tensor path.
+
 **Continuous geometry optimization worked with the historical solver.** This experiment varied three element lengths and two gaps of the [free-space Yagi](../benchmarks/models/yagi.nec). All wires retained their orientation, 21 segments, 1 mm radius and connectivity. A 1 V source drove the centre of the second element at 299.792458 MHz.
 
 The installed dev7 wheel reproduced the [recorded gradients, final geometry and Fortran comparison](../compatibility/acceptance/evidence/phase3/gradient_check.json). The [optimization review](review-tensors.md) measures step time and peak memory on existing antennas and explains why field projection must use the same geometry as the solve.

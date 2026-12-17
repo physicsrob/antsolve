@@ -1,11 +1,11 @@
 # Checking a solved antenna
 
-These optional measurements use the currents and geometry already bound to each solution. They run outside autograd and leave the mesh alone.
+The installed `necneo.design.diagnostics` functions use the currents and geometry already bound to each solution. They run outside autograd and leave the mesh alone.
 
 ```python
-from experiments.design import mesh_for, solve
+from necneo.design import mesh_for, solve
 from experiments.design.antennas import dipole
-from experiments.design.diagnostics import mesh_change, power_balance, surface_ring
+from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
 
 layout = dipole()
 
@@ -55,8 +55,8 @@ For a [mesh study](../../docs/architecture-review.md#separating-mesh-optimizatio
 To reproduce the four table rows, run this example from the checkout with one numerical thread.
 
 ```python
-from experiments.design import Point, Voltage, mesh_for, solve, wire
-from experiments.design.diagnostics import power_balance
+from necneo.design import Point, Voltage, mesh_for, solve, wire
+from necneo.design.diagnostics import power_balance
 
 a, b = Point(0, -0.05, 1), Point(0, 0.05, 1)
 wires = {
