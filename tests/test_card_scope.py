@@ -27,12 +27,16 @@ def labels(data):
     return {line[:2].decode("ascii").upper() for line in data.splitlines()}
 
 
+def inventory_decks():
+    decks = [t.case.data for t in trials()]
+    decks.extend(case.data for case in cases.cases("free"))
+    decks.extend(p.read_bytes() for p in (corpus.HERE / "free").glob("*.nec"))
+    return {corpus.sha(data): data for data in decks}
+
+
 class CardScope(unittest.TestCase):
     def test_documented_occurrences_and_complementary_controls(self):
-        decks = [t.case.data for t in trials()]
-        decks.extend(case.data for case in cases.cases("free"))
-        decks.extend(p.read_bytes() for p in (corpus.HERE / "free").glob("*.nec"))
-        by_hash = {corpus.sha(data): labels(data) for data in decks}
+        by_hash = {key: labels(data) for key, data in inventory_decks().items()}
         scores = read_rows(EVIDENCE / "inventory/scorecard.tsv")
         counts = {"fixed": Counter(), "free": Counter()}
         self.assertEqual(len(scores), 300)
@@ -64,3 +68,20 @@ class CardScope(unittest.TestCase):
             self.assertEqual(set(counts[profile]) | set(present), expected)
             self.assertEqual((present["GA"], present["GC"], present["GD"]), (11, 8, 11))
             self.assertEqual(present["GH"], 9 if profile == "free" else 0)
+
+    def test_candidate_only_measurements_retain_every_reference_guard(self):
+        guarded = read_rows(EVIDENCE / "guarded.tsv")
+        self.assertEqual(len(guarded), 12)
+        self.assertEqual(
+            Counter(r["wheel"] for r in guarded), {"completed": 8, "unsupported PL": 4}
+        )
+        manifest = read_rows(EVIDENCE / "inventory/scorecard.tsv")
+        keys = ("model", "profile", "input_sha256")
+        self.assertCountEqual(
+            [
+                tuple(row[k] for k in keys) + (row["note"],)
+                for row in manifest
+                if row["status"] == "guarded"
+            ],
+            [tuple(row[k] for k in keys) + (row["native_guard"],) for row in guarded],
+        )
