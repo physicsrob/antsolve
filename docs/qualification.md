@@ -15,6 +15,8 @@ See the [protocol](../compatibility/acceptance/qualification.md), [comparison ru
 
 All four dev6 results are [development replays](../compatibility/acceptance/evidence/phase3/dev6/README.md). Both sets informed the implementation. Keep the sets separate. A future independent assessment needs different public designs, representative source and family coverage, and a registration before running a candidate.
 
+The [dev7 verification](../compatibility/acceptance/evidence/dev7/README.md) reproduced every reviewed dev6 outcome, including the five spot checks. Across 338 public profile comparisons, 337 candidate listings matched dev6 after timing lines were removed and one rejection stayed unchanged. This check adds no independent votes.
+
 ## Frozen dev6 baseline
 
 The [registration](../compatibility/acceptance/evidence/phase3/dev6/spot/freeze.md) at Git tag `compatibility-dev6` pins the build, reference executables, reader and rules. A subsequent [spot check](../compatibility/acceptance/evidence/phase3/dev6/spot/README.md) passed **5/5** previously unscored designs in both profiles on the first attempt. This small sample gives a regression checkpoint. The independent 99% target remains open.

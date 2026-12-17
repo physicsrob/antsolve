@@ -10,6 +10,8 @@ make check-compatibility
 
 The command builds the current working files in a clean directory and checks the wheel contents. Uncommitted changes to `necneo` count. An old wheel in `dist/` cannot substitute for them. One wheel supplies the in-memory calls, CLI executions and standalone package example. The scorer uses retained historical reports. It never launches Fortran or downloads a model.
 
+The [dev7 verification](evidence/dev7/README.md) shows a completed run, its [summary](evidence/dev7/summary.json) and the deliberate failures used to check the comparison logic.
+
 ## What runs
 
 | Workload | dev6 result | Comparison |
@@ -49,5 +51,7 @@ make check-compatibility PY=/path/to/venv/bin/python COMPAT_CACHE=/path/to/origi
 The cache includes the [historical replay](../reproduce.md) in `recovered-run/`, [variants](README.md#replaying-the-additional-wire-variants) in `variants/`, and `phase3-coastal-study/`. The three public archives use `phase3-qualification/`, `phase3-fresh-qualification/` and `dev6-freeze/`. Each needs `stage/`, `run/run.json` and the reference directories under `run/captures/`. The raw material stays outside Git. A missing or changed reference cannot produce a successful check. Without the private archive, `make test-backend` still runs the offline product tests.
 
 The default is four workers, each with one numerical thread. Set `COMPAT_JOBS=1` for a smaller machine. Each invocation prints its own directory under `.build/check-compatibility/`. Check `summary.json` for the wheel digest, regressions, improvements and known exceptions. Development suites retain TSV scorecards. Public sets retain the decisions, settings and progress logs. A public regression also retains its paired reports in `failed-replay/`. Successful temporary captures are discarded. An interrupted or incomplete run has no final summary.
+
+A public set’s `progress.log` counts completed candidate runs. The reader then scores the full reports, which can take several minutes even after the last pair appears in the log. The first public set alone has more than 80 million printed values. Allow space for temporary inputs, references and new reports. This set used about 1.6 GiB locally.
 
 The [automated tests](../../tests/test_compatibility_check.py) exercise equal totals with changed identities, incomplete coverage, altered rules, a wheel swap and failure modes hidden by reference diagnostics. The command returns nonzero for regressions and for incomplete checks. Investigate the affected model and profile before accepting a change to the baseline.
