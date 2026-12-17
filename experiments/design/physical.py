@@ -64,6 +64,13 @@ class Soil:
     epsilon_r: float
     conductivity_s_per_m: float
 
+    def __post_init__(self):
+        for value in (self.epsilon_r, self.conductivity_s_per_m):
+            if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
+                raise ValueError("soil parameters must be finite real numbers")
+        if self.epsilon_r <= 0 or self.conductivity_s_per_m < 0:
+            raise ValueError("soil needs positive relative permittivity and nonnegative conductivity")
+
 
 def _radius(value):
     radius = scalar(value)
