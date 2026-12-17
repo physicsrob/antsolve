@@ -47,6 +47,31 @@ file. `saved.loading` contains the active load in ohms per normalized length
 on each segment when a load record exists. The embedded ground grid and
 reconstructed operator are returned as private copies.
 
+## Restart behavior
+
+Repeat `GE 1` on the `GF` job to retain a grounded wire end. Both historical
+programs run CONECT on the combined geometry. Plain `GE` or `GE -1` opens
+that end even though the saved factors still describe the grounded system.
+In the [nine-segment monopole checks](../tests/test_green_jobs.py) at
+299.8 MHz, the same saved file over perfect ground gives 41.949 + j24.455 Ω
+with `GE 1` and 75.5171 + j44.3274 Ω with plain `GE`. These measurements
+describe the historical convention. For a deliberately changed ground
+contact, rebuild the structure before saving.
+
+When a continuation adds no unknowns, NEC2DX skips the matrix timing
+section and retains the last matrix fill's `KH` and `EK` values for the
+electric near field. An independent run starts with both values zero.
+The 1981 program prints matrix timing and uses the current controls.
+An extension also uses the current controls. The backend keeps this
+state within one `execute` or `simulate` call. Selecting another report
+layout changes the timing section only.
+
+The backend rejects `EX 5` following `GF` for either file lifetime. A
+fresh NEC2DX process and a continuation of the writer can disagree by
+orders of magnitude on the same saved dipole. The
+[research log](../compatibility/validation/log.md#saved-systems-and-the-discontinuity-source)
+records the controls for investigating that difference.
+
 ## From native factors to a solve
 
 [The factor reader](../necneo/ngf/factors.py) distinguishes the five storage cases.

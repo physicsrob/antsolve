@@ -149,7 +149,18 @@ def execute(
                 # An incident-angle sweep changes only the right-hand side.
                 # Reuse the source mapping when the wire drives also agree.
                 if event.matrix_setup or active is None or active.m.sources != wires.sources:
-                    active = Plan(wires, kh=event.kh, profile=NEC2, ground_table=grid)
+                    kh = event.kh
+                    if (
+                        program.dialect == "free"
+                        and incoming is not None
+                        and incoming.model.unknowns == event.model.unknowns
+                    ):
+                        # Unextended GF skips CMNGF in NEC2DX. NEFLD still
+                        # uses the last matrix fill's /DATAJ/ values, zero
+                        # at program start. The echoed controls stay intact.
+                        kh = active.kh if active is not None else 0.0
+                        wires = replace(wires, ek=active.ek if active is not None else False)
+                    active = Plan(wires, kh=kh, profile=NEC2, ground_table=grid)
                 system, fill, factor, output = prepare(
                     event, active, system, program.dialect, grid, incoming, event.job in keep,
                 )

@@ -111,6 +111,10 @@ def matrix(result, layout, saved):
         yield " " * 40 + f"RELATIVE DIELECTRIC CONST.={eps:7.3f}"
         yield " " * 40 + f"CONDUCTIVITY={sigma:10.3E} MHOS/METER"
         yield " " * 40 + f"COMPLEX DIELECTRIC CONSTANT={eps:12.5E}{imag:12.5E}"
+    # NEC2DX MAIN jumps from 324 to 333 when the saved system has no
+    # extension. The 1981 layout still reports the fill and factor timers.
+    if saved is not None and result.added_unknowns == 0 and layout == "nec2d":
+        return
     if (storage := blocks(layout, result.execution)) and storage.transposed:
         yield f" CP TIME TAKEN FOR FACTORIZATION = {sol.factor_seconds:12.5E}"
     yield "\n\n\n" + " " * 32 + "- - - MATRIX TIMING - - -\n"

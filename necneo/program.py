@@ -302,11 +302,21 @@ class _Job:
         # GE concerns connections. GN independently requests a ground model.
         if self.ground == -1 and self.structure.ge != 1:
             return
+        # CONECT applies the continuation's GE even to the saved segments.
+        # A formerly grounded end may therefore become open at z = 0 with
+        # its old matrix still in force. This does not apply to new wires.
+        saved = self.green.model if self.green else None
+        grounded_prefix = saved.n if saved and saved.ge == 1 else 0
+        last = 0
         for w in self.structure.wires:
+            last += w.n
             z = min(w.a[2], w.b[2])
             _require(c, z >= 0, "wire below ground", DeckError)
             _require(
-                c, z > 0 or self.ground == 1 or (self.ground == 0 and self.structure.ge == 1),
+                c,
+                z > 0
+                or self.ground == 1
+                or (self.ground == 0 and (self.structure.ge == 1 or last <= grounded_prefix)),
                 "unverified ground contact",
             )
             _require(c, max(w.a[2], w.b[2]) > 0, "wire in ground plane", DeckError)
@@ -352,6 +362,9 @@ class _Job:
     def _check_drive(self, c: Card, sweep: bool):
         _require(c, self.drives or self.incidents, "execution without a source", DeckError)
         if self.source_kind == 5:
+            # NEC2DX gives different discontinuity drives when GF starts a
+            # fresh process and when it follows WG in the same process.
+            _require(c, self.green is None, "EX 5 after GF is not reproducible across restarts")
             _require(
                 c,
                 len(self.structure.wires) == 1
