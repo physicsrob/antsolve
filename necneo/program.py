@@ -5,7 +5,7 @@ the decoded fields. Resolve every job before assembling the first matrix.
 A later observation can refer to a previous solution without another solve.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import IntEnum
 import math
 import re
@@ -14,6 +14,7 @@ from .coupling import Segment
 from .kernels.incident import PlaneWave
 from .kernels.profile import NEC2
 from .surfaces import build_surfaces
+from .transforms import transform_wires
 from .model import Model, Wire
 from .networks import Network
 
@@ -408,8 +409,12 @@ class _Stage(IntEnum):
 
 
 class _Job:
-    def __init__(self, job):
+    def __init__(self, job, dialect="free"):
         self.job = job
+        self.dialect = dialect
+        self.saved_wires = 0
+        self.wire_symmetry = self.cell_segments = 0
+        self.has_surfaces = False
         self.phase = "comments"
         self.wires, self.drives, self.loads = [], [], []
         self.networks = []
@@ -448,11 +453,23 @@ class _Job:
             if key != "GE":
                 self.geometry.append(c)
             if key in ("GX", "GM", "GR"):
-                _require(c, not self.wires, "wire transformations are unsupported")
+                _require(c, self.wires or self.has_surfaces, "empty geometry", DeckError)
+                if len(self.wires) > self.saved_wires:
+                    self.wire_symmetry, self.cell_segments = transform_wires(
+                        c,
+                        self.wires,
+                        self.saved_wires,
+                        self.dialect,
+                        self.wire_symmetry,
+                        self.cell_segments,
+                    )
                 return
             if key in ("SP", "SM", "SC"):
+                self.has_surfaces = True
+                self.wire_symmetry = self.cell_segments = 0
                 return
             if key == "GW":
+                self.wire_symmetry = self.cell_segments = 0
                 _require(c, i[0] >= 0 and i[1] > 0 and f[:3] != f[3:6], "bad wire", DeckError)
                 _require(c, f[6] > 0, "taper or nonpositive radius")
                 self.wires.append(Wire(*i, f[:3], f[3:6], f[6]))
@@ -466,9 +483,9 @@ class _Job:
                     _require(c, all(map(math.isfinite, result)), "scale overflow", DeckError)
                     return result
 
-                self.wires = [
-                    Wire(w.tag, w.n, scale(w.a), scale(w.b), scale((w.radius,))[0])
-                    for w in self.wires
+                self.wires[self.saved_wires :] = [
+                    replace(w, a=scale(w.a), b=scale(w.b), radius=scale((w.radius,))[0])
+                    for w in self.wires[self.saved_wires :]
                 ]
                 return
             _require(c, i[0] in (0, 1) and not i[1] and not any(f), "unsupported GE")
@@ -480,7 +497,11 @@ class _Job:
             )
             _require(c, self.geometry, "empty geometry", DeckError)
             _check_joins(c, self.wires, self.ge)
-            self.surface = build_surfaces(self.geometry, self.wires)
+            if self.saved_wires or (self.ge and abs(self.wire_symmetry) > 2):
+                self.wire_symmetry = self.cell_segments = 0
+            self.surface = build_surfaces(
+                self.geometry, self.wires, wire_symmetry=self.wire_symmetry
+            )
             _require(c, not (self.ge and self.surface.symmetry), "grounded patch symmetry")
             _require(c, self.wires or self.surface.patches, "empty geometry", DeckError)
             self.tags = tuple(w.tag for w in self.wires for _ in range(w.n))
@@ -823,8 +844,9 @@ class _Job:
                     self.soil,
                     self.surface.patches,
                     self.surface.connections,
-                    self.surface.symmetry,
+                    self.wire_symmetry or self.surface.symmetry,
                     self.surface.cell_patches,
+                    self.cell_segments,
                 )
             if not solve and not requests:
                 continue
@@ -870,7 +892,7 @@ def parse_program(data: bytes | str, *, dialect: str = "free") -> Program:
     if not isinstance(data, (bytes, str)):
         raise TypeError("deck must be bytes or str")
     source = data.encode("utf-8") if isinstance(data, str) else data
-    job = _Job(1)
+    job = _Job(1, dialect)
     cards, events, near_replacements, completed_triggers = [], [], [], []
     if b"\r" in source.replace(b"\r\n", b""):
         raise DeckError(Card(1, "??", ""), "expected LF or CRLF records")
@@ -887,7 +909,7 @@ def parse_program(data: bytes | str, *, dialect: str = "free") -> Program:
             near_replacements.extend(job.near_replacements)
             completed_triggers.extend(job.completed_triggers)
         if c.code == "NX":
-            job = _Job(job.job + 1)
+            job = _Job(job.job + 1, dialect)
     if job.phase != "closed":
         raise DeckError(Card(len(cards) + 1, "EOF", ""), "missing EN")
     return Program(
