@@ -133,7 +133,7 @@ def _decompose(block, transposed):
 
 def pack(matrix, n, m, table, storage, dialect):
     """First-cell tests against every source, then the historical mode transform."""
-    matrix = torch.as_tensor(matrix).detach().to(device="cpu", dtype=torch.complex128)
+    matrix = torch.as_tensor(matrix, device="cpu", dtype=torch.complex128).detach()
     sections = len(table)
     total = n + 2 * m
     cell = total // sections
@@ -204,8 +204,11 @@ def _unpack(reader, sections, size, storage):
             chunks = [
                 reader.array("<c16", (storage.mode_width, size)) for _ in range(storage.mode_blocks)
             ]
-            for chunk in reversed(chunks):
-                if reader.record(chunk.nbytes) != chunk.tobytes():
+            for i, chunk in enumerate(reversed(chunks)):
+                # The unused tail of the last block is stale workspace.
+                active = storage.mode_last if i == 0 else storage.mode_width
+                reverse = reader.array("<c16", chunk.shape)
+                if not np.array_equal(reverse[:active], chunk[:active]):
                     raise ValueError("inconsistent reverse NGF factor blocks")
             yield np.concatenate(chunks)[:size, :].T
 
@@ -232,7 +235,8 @@ class Factors:
             blocks[i] = block.T if dialect == "free" and not storage.transposed else block
             pivots.append(tuple(_canonical(blocks[i], indices[i], storage.transposed)))
         frozen = np.frombuffer(blocks.tobytes(), dtype="<c16").reshape(blocks.shape)
-        return cls(n, m, storage.transposed, table, frozen, tuple(pivots))
+        coefficients = np.frombuffer(table.tobytes(), dtype="<c16").reshape(table.shape)
+        return cls(n, m, storage.transposed, coefficients, frozen, tuple(pivots))
 
     def _tensors(self):
         return torch.tensor(self.lu), torch.tensor(self.pivots, dtype=torch.int32)
