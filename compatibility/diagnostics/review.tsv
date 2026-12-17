@@ -1,0 +1,47 @@
+id	effect	print_rows	context_rows	listing_finding	next_check
+1	stop	4976	4975-4980	ISEGNO checks any nonpositive ordinal before handling tag zero.	Separate invalid ordinals from cancellation sentinels in the caller.
+2	stop	2131	2044-2056	A nonclosing walk that reaches zero can report segment 0. A lower index short-circuits the walk.	Keep the starting end and the failing continuation alongside the displayed index.
+3	stop	236	230-237	A zero upper bound copies the lower bound. Equal endpoints are legal.	Compare omitted, equal and reversed limits in a second LD group.
+4	conditional	983	975-986	BLCKIN clears 777 and returns on EOF. No direct BLCKIN call in this listing supplies 777.	Test EOF and short records independently on a mock stream.
+5	stop	928	921-930	Positive segment counts require absolute span strictly less than 360.00001 degrees.	Literal precision matters. Compare the exact boundary on the reconstruction.
+6	stop	7018	7014-7020	ROM2 rejects a negative interval before integration.	Use an isolated numerical unit test for reversed bounds.
+7	stop	174 247	172-175 245-248	Both FR and GN check ICASX before changing the saved environment.	Replay both with the original program and its own saved matrix.
+8	stop	6146	6135-6147	Quadrilateral triangle normals must have normalized dot product above 0.9998.	Reject degenerate triangles before normalization. Test the tolerance on both sides.
+9	continue	2210	2193-2212	The error row contains both positions and C. The loop proceeds to the next pair.	Test one invalid and one valid pair with injected admittances.
+10	stop	2418	2414-2421	GF requires the geometry count N+M to be zero.	Check an earlier harmless card versus a real segment.
+11	stop	523	517-525	The complex relative difference divides by requested permittivity. Acceptance is strictly below 0.001.	Test host grid read failure separately from a mismatched valid grid.
+12	stop	3602	3569-3588	FBNGF rejects NPBL below one. The message includes reserve, occupied matrix and both equation counts.	Use integer partition tests with positive dimensions and insufficient space.
+13	stop	3532	3450-3466 3476-3478 3491-3495	FBLOCK checks column capacity and, separately, the symmetric submatrix block width.	Check the integer formulas with synthetic reserves, keeping legacy arrays untouched.
+14	stop	5639 5759	5603-5605 5615-5640 5717-5730 5744-5760	IPNT and terminal arrays can be written before the 31 check. VSRC holds only ten driven terminals.	Preflight both distinct counts and the asymmetry list before any native solve.
+15	stop	5160	5153-5163	The saved-segment test applies to explicit absolute ranges. Tagged searches start at N2.	Pair a tagged miss with the absolute selector on a reconstructed saved file.
+16	stop	426	424-428	An active saved matrix blocks WG before allocation.	Test file retention after rejected rewrite on the reconstruction.
+17	stop	2017 2093	1862-1866 1999-2018 2091-2096 2124-2127	IPCON writes precede the ten-patch check. One ISCON path lacks the 50-wire check.	Count saved contacts and patch subdivisions before mutation. Test excesses in a safe model.
+18	stop	167	139-168	An unknown post-GE mnemonic is echoed before the faulty-label stop.	Retain the offending bytes, control ordinal and partial report.
+19	stop	2289 2479	2237-2238 2264-2275 2283-2293 2479-2481	Unknown geometry also prints the record. A missing GC or zero taper end radius takes the shorter route.	Distinguish continuation errors from unsupported geometry labels.
+20	stop	6842 6886 6929	6840-6843 6884-6887 6927-6930	The reflected patch center must clear the active plane by more than 1e-10.	Check each axis and the patch number after expansion.
+21	stop	1895 1921	1889-1899 1919-1928	Positive GE rejects z at or below minus 0.001 times segment length. Slightly negative ends can snap.	Keep the querying segment and its expanded endpoints.
+22	stop	1925	1893-1900 1919-1929	Both ends within the grounding band trigger this stop after the first self-link.	Check reversed orientation and the positive equality boundary.
+23	stop	6822 6866 6910	6819-6823 6863-6867 6907-6911	Reflection checks both the sum of absolute coordinates and their signed product.	Vary endpoint signs around the product threshold of minus 1e-6.
+24	stop	5145	221-226 5144-5149 5174-5175	The explicit rejection is for types above 5. LD -1 cancels only at group entry.	Validate negative selectors separately from the cancellation path.
+25	stop	80	69-82	Only CM or CE is accepted in the comment phase. The offending text can precede the stop.	Compare missing initial CE and malformed comments after NX.
+26	stop	5200	5153-5169 5198-5201	ICHK counts matching tags before ordinal filtering. An unmatched range on an existing tag can still print a load.	Record selected segments separately from printed LD descriptions.
+27	stop	4988	4975-4989	A missing tag and an excessive tagged ordinal share this message. Positive absolute selectors bypass the search.	Validate absolute indices before dereferencing. Retain both selector fields.
+28	continue	5133	5130-5134 5195-5197	The warning tests accumulated impedance before addition against 1e-20 using absolute real plus absolute imaginary parts.	Keep addition order even when the final impedance is identical.
+29	stop	294	37-39 63 275-299	Separate 30-entry counters for EX 0 and EX 5 are checked before storage. The guide says ten.	Keep declaration limits separate from network and solve limits.
+30	stop	228	50-51 63 221-231	MAIN checks the LD group count before writing slot 31. NEC2DX raises this limit.	Test group reset independently of selector cancellation.
+31	stop	329	40-43 63 321-334	NT and TL share a 30-entry counter checked before storage.	Track active terminal counts independently of the declaration count.
+32	stop	216	35 202-217	Each nonblank CP position is checked against five before insertion.	Check a partial final CP at exactly five on the reconstruction.
+33	stop	2482	2295 2433-2439 2482-2483 7908-7913 7933-7948	The N+M test follows generation and CONECT. A geometry overrun can precede the diagnostic.	Preflight expanded geometry, symmetry and patch subdivision without running oversized input.
+34	stop	2364	2233-2234 2309-2322 2352-2365	Missing SC and invalid counts can stop. SP indexes IPT(NS+1) before a general shape check.	Guard the input shape first. Test safe missing or misplaced continuations.
+35	continue	3310 5095	3285-3312 5070-5097	Both paths compare squared pivot magnitude with 1e-10. LFACTR prints J2 while selecting J2+1.	Use finite synthetic matrices bracketing magnitude 1e-5. Reject unusable results independently.
+36	stop	262	255-266	Nonzero radial count with GN 2 stops before reading a ground grid.	Ensure the invalid combination is diagnosed independently of grid availability.
+37	continue	736	650-653 731-738	Receiving normalization retains 200 entries and warns on excess, even if the ordinary table prints more.	Separate truncation, numerical finiteness and the selected peak.
+38	continue	7095	7013 7093-7098	ROM2 prints the location at the subdivision limit and accepts the current estimate.	Test the limit with a stub integrand and a bounded refinement budget.
+39	stop	7234	7115 7132-7134 7150-7168 7234-7235	SBF accumulates the walk count across both ends. A broken cycle and a count reaching 30 share a stop.	Test directed walks independently of the basis arithmetic.
+40	stop	2464	2283-2295 2449-2465	DATAGN checks length above 1e-20 and radius above 1e-101 after division by length. Zero GW radius requests GC.	Preflight degeneracy before arithmetic. Keep missing GC distinct.
+41	continue	4452 4941	4389 4450-4454 4868 4939-4942	INTX and HFK share a step-limit message without the ROM2 prefix. Both keep integrating.	Keep routine identity when known and avoid guessing from shared wording.
+42	continue	770	53 63 614-621 768-780	The print loop caps at 50 but reads stride five from 200 slots. The first unsafe normalized row is 41.	Guard above 40. Model the warning without executing the unsafe read.
+43	stop	3534	3501-3503 3517-3520 3534-3535	Nonintegral cell count prints this message. Unsupported plane order has a separate silent stop.	Validate positive cell dimensions, divisibility and symmetry order separately.
+44	stop	7753	7631 7644-7646 7661-7681 7753-7754	TBF checks the cumulative count before storing and reserves an entry for the basis itself.	Use synthetic adjacency to test the final legal slot and broken cycles.
+45	stop	7811	7781 7791-7814	TRIO skips self-links and reserves a final slot. Its message spells the word CONNENTION.	Retain the literal spelling and distinguish which routine rejected the walk.
+46	continue	372	368-385	The warning requires IFLOW 8 and a sweep. A later near card overwrites pending coordinates.	Compare intervening cards that preserve or reset IFLOW.
