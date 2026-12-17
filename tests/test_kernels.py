@@ -154,8 +154,12 @@ class WireTests(unittest.TestCase):
             values = field[:, comp]
             np.testing.assert_allclose(abs(values), magnitude, rtol=5e-5)
             np.testing.assert_allclose(np.angle(values, deg=True), phase, atol=0.005, rtol=0)
-        with self.assertRaises(ValueError):
-            fields(host(g), abc, [[0, 0, 0]])
+        # Both native listings give a purely axial field at the feed.
+        electric, magnetic = fields(host(g), abc, [[0, 0, 0]])
+        np.testing.assert_allclose(electric, [[0, 0, -22]], atol=1e-4)
+        np.testing.assert_array_equal(magnetic, np.zeros((1, 3)))
+        with self.assertRaisesRegex(ValueError, "finite Cartesian"):
+            fields(host(g), abc, [[0, 0, np.nan]])
 
     def test_unsupported_paths(self):
         with self.assertRaisesRegex(ValueError, "ground"):

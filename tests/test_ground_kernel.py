@@ -198,10 +198,15 @@ class NearFieldTests(unittest.TestCase):
         g = p.geometry()
         abc = p.solve(g)[-1]
         # GXX interchanges the two radii beyond this wire end.
-        electric, _ = fields(g, abc, [[0.003, 0.001, 0.73]], plan=p)
+        points = [[0.003, 0.001, 0.73], [0, 0, 0.73], [0.003, 0.001, 0.65]]
+        electric, magnetic = fields(g, abc, points, plan=p)
         self.assertPrinted(electric[0], (1.7501, -131.27, 0.58336, -131.27, 21.883, -135.08))
-        for point in [[0, 0, 0.73], [0.003, 0.001, 0.65], [0.2, 0, -0.01]]:
-            with self.subTest(point=point), self.assertRaises(ValueError):
-                fields(g, abc, [point], plan=p)
+        self.assertPrinted(electric[1], (2.6529e-11, -43.84, 0, 0, 22.127, -135.04))
+        self.assertPrinted(electric[2], (17.382, -126.36, 5.7932, -126.36, 0.16713, 60.21))
+        self.assertPrinted(magnetic[2], (0.0089663, 139.93, 0.026899, -40.07, 0, 0))
+        _, h_dx = fields(g, abc, points, plan=p, dx_ground_h=True)
+        self.assertPrinted(h_dx[2], (0.0090088, 139.66, 0.027, -40.32, 0.00071750, 137.12))
+        with self.assertRaisesRegex(ValueError, "below ground"):
+            fields(g, abc, [[0.2, 0, -0.01]], plan=p)
         with self.assertRaisesRegex(ValueError, "stencil"):
             fields(g, abc, [[0.2, 0, 0.0005]], plan=p, dx_ground_h=True)

@@ -20,7 +20,7 @@ def _near(plan, system, abc, currents, points, kind, dialect):
     curl = magnetic and plan.ground == 2 and dialect == "free"
     g = system.geometry
     if plan.n:
-        e, h = fields(g, abc, points, plan=plan, dx_ground_h=curl)
+        e, h = fields(g, abc, points, plan=plan, dx_ground_h=curl, only="H" if magnetic else "E")
         values = h if magnetic else e
     else:
         if plan.ground != -1 and (points[:, 2] < 0).any():
