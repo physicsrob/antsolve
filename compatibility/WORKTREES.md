@@ -16,7 +16,7 @@ git -C .worktrees/main diff --stat baseline-study..main
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
 | `api/layout`, `api/diagnostics`, `api/wheel`, `api/audit` | [Installed physical wire API](../docs/design.md), layout checks, diagnostics, installation and independent audit |
 | `research/meshing-replay`, `research/meshing-audit`, `research/meshing-audit-checks`, `research/meshing-energy` | [Mesh selection study](../experiments/meshing/README.md), independent assembly, decision verification and energy audit |
-| `research/meshing-qa`, `research/meshing-client`, `research/meshing-review` | Selection failures, differentiable reuse, test cases and review |
+| `research/meshing-qa`, `research/meshing-client`, `research/meshing-review`, `research/meshing-report-review` | Selection failures, differentiable reuse, test cases and review |
 | `research/meshing-local`, `research/meshing-steps-qa`, `research/meshing-free`, `research/meshing-second` | [Follow-up](../experiments/meshing/confirmation.md) on local motions, step size and free-space power |
 | `research/design-physical`, `research/design-mesh`, `research/design-search` | [Physical wire prototype](../experiments/design/README.md), frozen cuts and geometry optimization |
 | `research/design-checks`, `research/design-review` | [Physical diagnostics](../experiments/design/diagnostics.md) and [independent API review](../experiments/design/review.md) |
