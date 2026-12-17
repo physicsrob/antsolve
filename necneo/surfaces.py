@@ -1,0 +1,331 @@
+"""NEC-2 direct surface construction and listing records.
+
+DATAGN numbers the SP/SM declarations before CONECT replaces a patch at
+a wire endpoint. Retain both numberings. PATCH defines two tangents even
+for triangles and quadrilaterals. SUBPH always uses an equal-area square.
+"""
+
+from dataclasses import dataclass, replace
+import math
+
+from .kernels.profile import NEC2
+
+Point = tuple[float, float, float]
+
+
+def _cross(a, b):
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+def _minus(a, b):
+    return tuple(x - y for x, y in zip(a, b, strict=True))
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+@dataclass(frozen=True)
+class Patch:
+    """Centre in metres, unit tangents, area in m² and normal orientation."""
+
+    center: Point
+    t1: Point
+    t2: Point
+    area: float
+    sign: float = 1.0
+
+    @property
+    def normal(self) -> Point:
+        return tuple(self.sign * x for x in _cross(self.t1, self.t2))
+
+
+@dataclass(frozen=True)
+class SurfaceGeometry:
+    """Direct connections use one-based segment and first child patch IDs.
+
+    The second entry is -1 at the start and +1 at the end of a segment.
+    """
+
+    patches: tuple[Patch, ...]
+    connections: tuple[tuple[int, int, int], ...]
+
+
+@dataclass(frozen=True)
+class _Face:
+    kind: str
+    first: Point
+    second: Point
+    third: Point | None = None
+    fourth: Point | None = None
+    grid: tuple[int, int] | None = None
+    continuation_line: int | None = None
+
+
+def _declarations(cards):
+    """Yield a complete face or a GS operation in input order."""
+    from .program import DeckError
+
+    cards = iter(cards)
+    edge = None
+    for card in cards:
+        code = card.code
+        if code == "GS":
+            yield card, None
+        if code not in ("SP", "SM", "SC"):
+            edge = None
+            continue
+        i, j = card.ints
+        first, second = card.reals[:3], card.reals[3:6]
+        grid = line = None
+        if code == "SC":
+            if edge is None or i or j not in (1, 3):
+                raise DeckError(card, "unexpected patch continuation")
+            third, fourth = first, second
+            first, second = edge
+            kind = "R" if j == 1 else "Q"
+        else:
+            if code == "SM":
+                if i <= 0 or j <= 0:
+                    raise DeckError(card, "nonpositive patch grid dimensions")
+                kind, grid = "R", (i, j)
+            else:
+                if i or j not in range(4):
+                    raise DeckError(card, "invalid SP type or first integer")
+                kind = "PRTQ"[j]
+            if kind == "P":
+                edge = None
+                yield card, _Face(kind, first, second)
+                continue
+            continuation = next(cards, None)
+            if continuation is None or continuation.code != "SC":
+                raise DeckError(card, "missing SC after patch declaration")
+            line = continuation.line
+            third, fourth = continuation.reals[:3], continuation.reals[3:6]
+        if kind == "R":
+            fourth = tuple(a + c - b for a, b, c in zip(first, second, third, strict=True))
+        edge = (fourth, third) if not grid and kind in ("R", "Q") else None
+        yield card, _Face(kind, first, second, third, fourth, grid, line)
+
+
+def _expand(card, face):
+    """Construct the PATCH tangent frame and centre of each cell."""
+    from .program import DeckError
+
+    a, b, c, d = face.first, face.second, face.third, face.fourth
+    if face.kind == "P":
+        elevation, azimuth = (angle * NEC2.radians_per_degree for angle in b[:2])
+        horizontal = math.cos(elevation)
+        nx, ny = horizontal * math.cos(azimuth), horizontal * math.sin(azimuth)
+        normal = (nx, ny, math.sin(elevation))
+        length = math.sqrt(nx * nx + ny * ny)
+        t1 = (1.0, 0.0, 0.0) if length < 1e-6 else (-ny / length, nx / length, 0.0)
+        yield Patch(a, t1, _cross(normal, t1), b[2])
+        return
+
+    columns, rows = face.grid or (1, 1)
+    u = tuple(x / columns for x in _minus(b, a))
+    v = tuple(x / rows for x in _minus(c, b))
+    normal = _cross(u, v)
+    area = math.sqrt(_dot(normal, normal))
+    length = math.sqrt(_dot(u, u))
+    if not (area > 0 and length > 0):
+        raise DeckError(card, "degenerate patch corners")
+    normal = tuple(x / area for x in normal)
+    t1 = tuple(x / length for x in u)
+    t2 = _cross(normal, t1)
+    if face.kind == "T":
+        center = tuple((x + y + z) / 3 for x, y, z in zip(a, b, c, strict=True))
+        yield Patch(center, t1, t2, area / 2)
+    elif face.kind == "Q":
+        # Two oriented triangles sharing the first-to-third diagonal.
+        other = _cross(_minus(c, a), _minus(d, a))
+        weight = math.sqrt(_dot(other, other))
+        if weight == 0 or not _dot(normal, other) / weight > 0.9998:
+            raise DeckError(card, "inconsistent quadrilateral normals")
+        scale = 1 / (3 * (area + weight))
+        center = tuple(
+            (area * (w + x + y) + weight * (w + y + z)) * scale
+            for w, x, y, z in zip(a, b, c, d, strict=True)
+        )
+        yield Patch(center, t1, t2, (area + weight) / 2)
+    else:
+        center = tuple(x + 0.5 * (y + z) for x, y, z in zip(a, u, v, strict=True))
+        if not face.grid:
+            yield Patch(center, t1, t2, area)
+            return
+        # The first SM count varies fastest. Preserve the listing's row stepping.
+        start = _minus(_minus(center, u), v)
+        for _ in range(rows):
+            start = tuple(x + y for x, y in zip(start, v, strict=True))
+            for col in range(1, columns + 1):
+                p = tuple(x + col * y for x, y in zip(start, u, strict=True))
+                yield Patch(p, t1, t2, area)
+
+
+def _children(patch):
+    area = patch.area / 4
+    offset = math.sqrt(area) / 2
+    for dx, dy in ((offset, offset), (-offset, offset), (-offset, -offset), (offset, -offset)):
+        center = tuple(
+            x + dx * y + dy * z for x, y, z in zip(patch.center, patch.t1, patch.t2, strict=True)
+        )
+        yield replace(patch, center=center, area=area)
+
+
+def _nodes(wires):
+    """One node per wire boundary, including interior segment boundaries."""
+    n = 0
+    for wire in wires:
+        step = tuple(x / wire.n for x in _minus(wire.b, wire.a))
+        # CONECT uses L1 for both distances in its wire-to-patch search.
+        tolerance = sum(map(abs, step)) * 0.001
+        yield wire.a, tolerance, n + 1, -1
+        for j in range(1, wire.n):
+            p = tuple(x + j * y for x, y in zip(wire.a, step, strict=True))
+            yield p, tolerance, n + j, 0
+        n += wire.n
+        yield wire.b, tolerance, n, 1
+
+
+def _connect(patches, wires, card, capacity):
+    from .program import Unsupported
+
+    nodes = tuple(_nodes(wires))
+    output, connections = [], []
+    used = set()
+
+    def contacts(patch):
+        x, y, z = patch.center
+        for (a, b, c), tolerance, segment, side in nodes:
+            if abs(a - x) + abs(b - y) + abs(c - z) <= tolerance:
+                yield segment, side
+
+    for patch in patches:
+        matches = list(contacts(patch))
+        if not matches:
+            output.append(patch)
+            continue
+        segment, side = matches[0]
+        if not side or len(matches) > 1 or segment in used:
+            raise Unsupported(card, "ambiguous wire-to-patch connection")
+        if len(patches) + 3 * (len(connections) + 1) > capacity:
+            raise Unsupported(card, "patch subdivision exceeds implementation limits")
+        children = tuple(_children(patch))
+        if any(any(contacts(child)) for child in children):
+            raise Unsupported(card, "wire contact on a subdivided patch")
+        used.add(segment)
+        connections.append((segment, side, len(output) + 1))
+        output.extend(children)
+    return SurfaceGeometry(tuple(output), tuple(connections))
+
+
+def build_surfaces(cards, wires):
+    """Expand geometry cards and join patches to the final, scaled wires."""
+    from .program import DeckError, Unsupported
+
+    capacity = (4096 - sum(w.n for w in wires)) // 2
+    patches = []
+    for card, face in _declarations(cards):
+        if face is None:
+            scale = card.reals[0]
+            if scale <= 0:
+                raise DeckError(card, "invalid patch scale")
+            for i, p in enumerate(patches):
+                patches[i] = replace(
+                    p, center=tuple(x * scale for x in p.center), area=p.area * (scale * scale)
+                )
+            changed = patches
+        else:
+            count = math.prod(face.grid or (1, 1))
+            if len(patches) + count > capacity:
+                raise Unsupported(card, "patch count exceeds implementation limits")
+            changed = tuple(_expand(card, face))
+            patches.extend(changed)
+        for p in changed:
+            if p.area <= 0 or not all(map(math.isfinite, (*p.center, *p.t1, *p.t2, p.area))):
+                raise DeckError(card, "invalid patch area or coordinates")
+    if not patches:
+        return SurfaceGeometry((), ())
+    return _connect(patches, wires, card, capacity)
+
+
+def _row(text, width):
+    if len(text) != width:
+        raise ValueError("surface listing row overflow")
+    return text
+
+
+def _xyz(point, width=11, precision=5):
+    return "".join(f"{x:{width}.{precision}f}" for x in point)
+
+
+def patch_records(cards):
+    """Return SP, SM and SC specification lines keyed by input line number."""
+    records = {}
+    number = 1
+    for card, face in _declarations(cards):
+        if face is None:
+            continue
+        x, y, z = face.first
+        first = f" {number:5d}{face.kind}{x:10.5f}{y:11.5f}{z:11.5f} " + _xyz(face.second)
+        if face.grid:
+            nx, ny = face.grid
+            first += f"     SURFACE -{nx:4d} BY{ny:3d} PATCHES"
+        records[card.line] = (_row(first, 105 if face.grid else 73),)
+        if face.third is not None:
+            second = _row("      " + _xyz(face.third) + " " + _xyz(face.fourth), 73)
+            if face.continuation_line is None:
+                records[card.line] += (second,)
+            else:
+                records[face.continuation_line] = (second,)
+        number += math.prod(face.grid or (1, 1))
+    return records
+
+
+def patch_total(patches):
+    m = len(patches)
+    return f"   TOTAL PATCHES USED={m:5d}      NO. PATCHES IN A SYMMETRIC CELL={m:5d}"
+
+
+def patch_data(patches):
+    """Surface geometry after wire endpoint subdivision, in metres."""
+    if not patches:
+        return
+    yield "\n\n\n\n" + " " * 44 + "- - - SURFACE PATCH DATA - - -\n"
+    yield " " * 49 + "COORDINATES IN METERS\n"
+    yield " PATCH     COORD. OF PATCH CENTER       UNIT NORMAL VECTOR      PATCH            COMPONENTS OF UNIT TANGENT VECTORS"
+    yield "  NO.      X         Y         Z         X       Y       Z       AREA       X1      Y1      Z1       X2      Y2      Z2"
+    for i, patch in enumerate(patches, 1):
+        text = f" {i:4d}" + _xyz(patch.center, 10)
+        text += " " + _xyz(patch.normal, 8, 4) + f"{patch.area:10.5f}"
+        text += " " + _xyz(patch.t1, 8, 4) + " " + _xyz(patch.t2, 8, 4)
+        yield _row(text, 120)
+
+
+def patch_currents(patches, currents_xyz, wavelength, layout=None):
+    """Both report layouts print current densities in A/m and centres in wavelengths."""
+    from .pattern import phase_deg
+
+    if not patches:
+        return
+    yield "\n\n\n\n" + " " * 41 + "- - - - SURFACE PATCH CURRENTS - - - -\n"
+    yield " " * 50 + "DISTANCE IN WAVELENGTHS"
+    yield " " * 50 + "CURRENT IN AMPS/METER\n"
+    yield "                            - - SURFACE COMPONENTS - -                   - - - RECTANGULAR COMPONENTS - - -"
+    yield "      PATCH CENTER      TANGENT VECTOR 1   TANGENT VECTOR 2           X                   Y                   Z"
+    yield "     X      Y      Z     MAG.       PHASE   MAG.       PHASE    REAL      IMAG.     REAL      IMAG.     REAL      IMAG. "
+    for i, (patch, vector) in enumerate(zip(patches, currents_xyz, strict=True), 1):
+        yield f" {i:4d}"
+        row = " " + _xyz((x / wavelength for x in patch.center), 7, 3)
+        xyz = tuple(map(complex, vector))
+        for tangent in (patch.t1, patch.t2):
+            component = _dot(xyz, tangent)
+            row += f"{abs(component):11.4E}{float(phase_deg(component)):8.2f}"
+        for value in xyz:
+            row += f"{value.real:10.2E}{value.imag:10.2E}"
+        yield _row(row, 120)
