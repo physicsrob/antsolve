@@ -47,18 +47,28 @@ _DECIMAL = {
 }
 
 
-def _fields(line, current):
+def _columns(line, current):
     if len(line) != 120 or line[0] != " ":
         raise ValueError("invalid patch row width or margin")
     if not current and any(line[i] != " " for i in (35, 70, 95)):
         raise ValueError("missing patch column separator")
     start = 1 if current else 5
     for end, digits in _CURRENT if current else _DATA:
-        token = line[start:end]
-        if not _DECIMAL[digits].fullmatch(token):
-            raise ValueError(f"invalid patch field ending at {end}")
-        yield reports._value(token)
+        yield line[start:end], digits
         start = end
+
+
+def formats_match(kind, line):
+    """Check printed precision separately from the decoded values."""
+    if kind not in ("patch", "patch_current"):
+        raise ValueError("expected a surface table kind")
+    try:
+        return all(
+            _DECIMAL[digits].fullmatch(token)
+            for token, digits in _columns(line, kind == "patch_current")
+        )
+    except ValueError:
+        return False
 
 
 def _section(lines, i, title, layout, identity):
@@ -94,7 +104,8 @@ def _section(lines, i, title, layout, identity):
                 raise ValueError("invalid or incomplete patch current pair")
             layout[i] = ("patch_id", 5)
             i += 1
-        rows.append((index, *_fields(lines[i], current)))
+        fields = tuple(reports._value(token) for token, _ in _columns(lines[i], current))
+        rows.append((index, *fields))
         layout[i] = (kind, len(lines[i]))
         i += 1
     if not rows:
