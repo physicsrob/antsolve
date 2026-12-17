@@ -10,18 +10,30 @@ from .search import cases, write_rows
 from .selection import relative
 
 EVIDENCE = Path(__file__).parent / "evidence"
-# Frozen together at 201e498 before the first replay.
 HASHES = {
+    # Frozen at 201e498 before the first replay.
     "choices": "19d94b0453e62780a880a04154b2e4290b2b5b411daf2cf70b46d49f47817b40",
     "search": "386697d17105f76b10be777fbad83928dd457c000bfbd4d9ff3688fd1528b96a",
+    # Frozen at b32cef3 before the additional placement checks.
+    "steps": "95a9920bc07a0a41e11adf1e8aee0340c9fd66dbb542fd22762f238b068ce79b",
+    "paths": "a720963f92907e291dd535fb49501841a32a2904169572ba76348317f00dec2a",
 }
 
 
 def frozen(name):
     data = (EVIDENCE / f"{name}.csv").read_bytes()
     if hashlib.sha256(data).hexdigest() != HASHES[name]:
-        raise ValueError("expected the frozen mesh study from 201e498")
+        raise ValueError(f"expected the frozen {name}.csv")
     return list(csv.DictReader(data.decode("ascii").splitlines()))
+
+
+def difference(base, z, w, gain):
+    reference = complex(float(base["resistance_ohm"]), float(base["reactance_ohm"]))
+    return max(
+        relative(z, reference),
+        relative(w, float(base["accepted_w"])),
+        relative(gain, float(base["gain"])),
+    )
 
 
 def challenges(k):
@@ -52,14 +64,7 @@ def replay(search):
                 ):
                     if name == "uniform":
                         base = reference[case.name, label, k, f]
-                        impedance = complex(
-                            float(base["resistance_ohm"]), float(base["reactance_ohm"])
-                        )
-                        diff = max(
-                            relative(z, impedance),
-                            relative(w, float(base["accepted_w"])),
-                            relative(gain, float(base["gain"])),
-                        )
+                        diff = difference(base, z, w, gain)
                         if diff > 1e-7:
                             raise ArithmeticError(
                                 f"Uniform replay mismatch on {case.name} {label} k={k}, {f} Hz ({diff})"
