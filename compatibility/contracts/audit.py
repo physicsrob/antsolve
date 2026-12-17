@@ -178,13 +178,15 @@ def validate(requirements, diagnostics, fixtures):
         if row["target"] not in {"1981", "free", "ports", "nec81", "xnec2c"}:
             raise ValueError(row["target"])
         for source in row["sources"].split():
-            if not re.fullmatch(r"(?:[GAMHDXSTUVFJKB][1-9]\d*(?:-[1-9]\d*)?|XNEC)", source):
+            if source == "XNEC" and row["target"] != "1981":
+                continue
+            match = re.fullmatch(r"(MO|NT|[GAMHDXSTUVFJKB])([1-9]\d*)(?:-([1-9]\d*))?", source)
+            if not match:
                 raise ValueError(source)
-            if source != "XNEC":
-                fields = list(map(int, source[1:].split("-")))
-                if fields[0] > fields[-1]:
-                    raise ValueError(source)
-            if row["target"] == "1981" and source[0] not in "GAM":
+            prefix, first, last = match.groups()
+            if last and int(first) > int(last):
+                raise ValueError(source)
+            if row["target"] == "1981" and prefix not in {"G", "A", "M", "MO", "NT"}:
                 raise ValueError(source)
     if cards != BASE:
         raise ValueError(f"baseline mnemonic mismatch {cards ^ BASE}")

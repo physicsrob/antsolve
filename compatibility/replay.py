@@ -61,6 +61,38 @@ def replay(args):
         identical(models / name, HERE / "models/evidence" / name)
     run("lineage.replay", "--build", build, "--output", lineage, "--check")
     run("lineage.scan", args.cache / "original.pdf")
+    printed, guide = output / "printed", output / "printed-guide"
+    control = lineage / "build/nec2dx-bz/nec2dx-bz"
+    run(
+        "printed.build",
+        "--build",
+        build,
+        "--pdf",
+        args.part_ii,
+        "--output",
+        printed,
+        "--check",
+        python=science,
+    )
+    run("printed.replay", "--printed", printed, "--output", guide, "--check")
+    reports = ("--guide", guide, "--lineage", lineage)
+    run("paper_tables.compare", *reports, "--output", output / "paper-tables", "--check")
+    run(
+        "paper_tables.diagnose",
+        *reports,
+        "--printed",
+        printed,
+        "--build",
+        build,
+        "--output",
+        output / "table-controls",
+        "--check",
+    )
+    pair = ("--printed", printed, "--control", control)
+    run("historical.replay", *pair, "--build", build, "--output", output / "historical", "--check")
+    for suite in ("changes", "lifetimes"):
+        run(suite + ".replay", *pair, "--output", output / suite, "--check")
+    run("intermediates.replay", "--build", build, "--output", output / "intermediates", "--check")
     run(
         "grammar.replay",
         "--build",
@@ -123,6 +155,8 @@ def replay(args):
     for file in expected:
         identical(output / file.relative_to(ARCHIVE), file)
     print(f"{len(expected)} paired listing and diagnostic tables reproduced exactly.", flush=True)
+    if args.dispatch:
+        run("dispatch", output, "--out", output / "dispatch.csv", "--check")
 
     prior = HERE / "validation/evidence"
     for subdir, module, inputs, files in (
@@ -150,6 +184,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, default=Path(".build/reference"))
     parser.add_argument("--cache", type=Path, default=Path(".build/model-sources"))
+    parser.add_argument("--part-ii", type=Path, default=Path(".build/acquisition/nec2prt2.pdf"))
+    parser.add_argument(
+        "--dispatch",
+        action="store_true",
+        help="include the optional C++ extension and NumPy controls",
+    )
     parser.add_argument("--readers", type=Path, default=Path(".build/readers"))
     parser.add_argument("--science-python", default=sys.executable)
     parser.add_argument("--nec5-pdf", type=Path, help="optional local 2019 validation manual")

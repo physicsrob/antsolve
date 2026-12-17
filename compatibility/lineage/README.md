@@ -4,6 +4,8 @@
 
 Use the [archived NEC2DX build](../fortran/README.md) as a numerical comparison on these examples. Treat the readers here as separate experiments in input fidelity. They run later Fortran code with four reads restored. They do not recover the original CDC executable, demonstrate compatibility for every input or validate antenna performance against measurements.
 
+The separate [1981 reconstruction](../printed/README.md) now executes the source in Part II, including the original file-backed matrix path. The [table audit](../paper_tables/README.md) compares 990 rows from those runs and both restored readers against the scan. The results below remain the controls using the later ports.
+
 ## What survives
 
 I found the January 1981 listing and multiple later source distributions. I could not authenticate a publicly retrievable machine-readable copy of the exact 1981 deck.

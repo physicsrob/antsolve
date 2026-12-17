@@ -2,6 +2,8 @@
 
 **Use this as the historical fixed-column reference on qualified cases.** We reconstructed the NEC and SOMNEC listings in Burke and Poggio’s [January 1981 Part II](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf). The GNU build runs all ten [Part III examples](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf#page=105). All [26 selected checkpoints](evidence/comparisons.tsv) agree at the precision printed in the guide. The ground generator also reproduces [60 complex samples](../lineage/ground.tsv) to six significant digits. These checks assess compatibility. Independent physical validation is [separate work](../validation/README.md).
 
+The [larger audit](../paper_tables/README.md) checks 990 printed rows from those same examples. The 26 initial checkpoints leave some differences undetected, including nine of 310 total gains. Use the [GM case](../changes/README.md) and [network witness](../lifetimes/README.md) when specifying the compatibility profile.
+
 The source comes from the scan. We have no authenticated original tape or CDC binary. The [transcription review](review.md) records faint readings, an ambiguous branch label and the checks against later sources. The [host adaptation](host.py) preserves the original solver, capacities and file-backed matrix algorithms. It uses GNU arithmetic, record conventions and clocks. Preserve those qualifications when citing the results.
 
 ## Rebuild and check

@@ -4,6 +4,8 @@
 
 All three are native Fortran builds. No solver in this repository was modified. The [build record](build.json) identifies the input archives, members, source transformations, compiler, runtime, flags, compiler logs and executables by SHA-256. The [results](results.tsv) cover the same 96 jobs in each profile and six additional runs of a diagnostic build. The jobs use public examples and generic models only.
 
+For the historical fixed-column target, see the [1981 Part II reconstruction](../printed/README.md) and its [wire comparison](../historical/README.md) against the fixed-reader NEC2DX control. It is a separate build from the three ports in this study.
+
 ## What ran
 
 | Profile | Core / 64 | Heights / 14 | Networks / 6 | NBS / 7 | Guide / 1 | Order / 4 | Completed | Guarded |

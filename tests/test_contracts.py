@@ -49,6 +49,8 @@ class Requirements(unittest.TestCase):
             reqs + reqs[:1],
             [r for r in reqs if r["selector"] != "RP.D1"],
             [dict(reqs[0], sources="X12"), *reqs[1:]],
+            [dict(reqs[0], sources="MO57-42"), *reqs[1:]],
+            [dict(reqs[0], sources="NT0"), *reqs[1:]],
             [dict(reqs[0], cards="GH"), *reqs[1:]],
         ):
             with self.assertRaises(ValueError):

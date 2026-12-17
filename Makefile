@@ -17,6 +17,8 @@ REPLAY_DIR ?= .build/compat-replay
 test-compat: .build/fused.so
 	NEC_MODEL_CACHE="$(NEC_MODEL_CACHE)" $(PY) -m unittest \
 		tests.test_fortran_reference tests.test_public_models tests.test_lineage \
+		tests.test_printed tests.test_historical tests.test_legacy_changes \
+		tests.test_paper_tables tests.test_lifetimes tests.test_intermediates \
 		tests.test_grammar tests.test_program tests.test_compatibility tests.test_boundaries \
 		tests.test_compatibility_evidence tests.test_sequences tests.test_contracts \
 		tests.test_smoke tests.test_frequency tests.test_physics_validation
