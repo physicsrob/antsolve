@@ -165,18 +165,41 @@ def _plot_request(c):
     _require(c, valid and not any(c.reals), "unsupported PL request")
 
 
-def _frequencies(c):
-    kind, count, a, b = c.ints
-    start, step, *unused = c.reals
-    _require(c, kind in (0, 1) and not (a or b or any(unused)), "unsupported FR fields")
-    _require(c, count >= 0, "negative frequency count", DeckError)
-    _require(c, count <= 100_000, "frequency count exceeds implementation limits")
-    value = start
-    for i in range(count or 1):
-        if i:
-            value = start + i * step if kind == 0 else value * step
-        _require(c, math.isfinite(value) and value > 0, "invalid frequency", DeckError)
-        yield value
+@dataclass(frozen=True)
+class _Frequencies:
+    """A pending FR or a single retained frequency, expanded at a trigger."""
+
+    start: float
+    count: int = 1
+    card: Card | None = None
+
+    @classmethod
+    def from_card(cls, c):
+        # Both MAIN routines echo all fields but only consume I1/I2 and
+        # F1/F2. In particular F3 never sets or limits the last frequency.
+        kind, count = c.ints[:2]
+        _require(c, kind in (0, 1), "unsupported FR fields")
+        _require(c, count >= 0, "negative frequency count", DeckError)
+        _require(c, count <= 100_000, "frequency count exceeds implementation limits")
+        return cls(c.reals[0], count or 1, c)
+
+    def values(self, dialect):
+        # EN, NX or another FR can discard the request before MAIN needs
+        # a wavelength. An executed request must pass during preflight.
+        if self.card is None:
+            yield self.start
+            return
+        value, step = self.card.reals[:2]
+        for i in range(self.count):
+            if i:
+                if self.card.ints[0] == 1:
+                    value *= step
+                elif dialect == "fixed-bz":
+                    value += step
+                else:
+                    value = self.start + i * step
+            _require(self.card, math.isfinite(value) and value > 0, "invalid frequency", DeckError)
+            yield value
 
 
 def _incidence(card):
