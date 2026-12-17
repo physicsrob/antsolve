@@ -1,0 +1,4 @@
+program	compared	different	total_gains	gain_differences	null_changes	max_finite_delta_dB	fields_sha256
+nec	11038	631	310	9	0	0.01	69a3ed05a28b470652eb629abc6187aa2b66c0e51a810a38f8befc4ed8b7674e
+nec2dx-bz	11038	631	310	9	0	0.01	3065b18c16d7da8913be00b350cefd21c011cf6f178014a50d366fed39302f7f
+nec2d-bz	11038	3554	310	154	2	24.98	ab5b2f8245990fd6446dbf65d3ce974d891e7fcb26af145140f8b86143dcdb3d
