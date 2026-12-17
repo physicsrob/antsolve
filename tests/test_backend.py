@@ -88,6 +88,8 @@ class BackendTests(unittest.TestCase):
         for array in (obs.values, obs.points, obs.pattern.total_db, obs.pattern.sense):
             with self.assertRaises(ValueError):
                 array.flat[0] = 0
+            with self.assertRaises(ValueError):
+                array.setflags(write=True)
         again = necneo.simulate(deck).results[1].observations[0]
         np.testing.assert_array_equal(obs.values, again.values)
 

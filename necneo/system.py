@@ -1,11 +1,14 @@
 """Prepare a structure once and reuse it across drives and observations."""
 
 from dataclasses import dataclass, replace
+from functools import cached_property
 from time import process_time
 
 import torch
 
-from .kernels import Geometry, Plan, mixed
+from .arrays import snapshot
+from .cards import Unsupported
+from .kernels import NEC2, Geometry, Plan, mixed, somnec
 from .kernels.extension import Blocks, Dense, Factor, Partition
 from .ngf import SavedGreen, save_green
 
@@ -20,6 +23,12 @@ class System:
     factors: Factor
     matrix: torch.Tensor | None
     added_unknowns: int = 0
+
+    @cached_property
+    def host_geometry(self) -> Geometry:
+        """Every excitation on this structure shares one read-only snapshot."""
+        g = self.geometry
+        return Geometry(*map(snapshot,(g.center, g.direction, g.length, g.radius, g.wavelength)))
 
 
 def _complete(plan, geometry, basis, surface, loads):
@@ -102,3 +111,53 @@ def prepare(event, plan: Plan, previous, dialect, table, saved: SavedGreen | Non
             factors = blocks.factor(saved)
     system = System(key, geometry, basis, surface, loads, factors, matrix if retain else None, added)
     return system, filled - before, process_time() - filled, output
+
+
+def program_grids(program, supplied):
+    """Validate the live SOMNEC table at every job before the first solve.
+
+    GFIL reads a stored grid into GGRID. Later NX jobs inherit that table,
+    even when the external unit 21 file would have supplied a different one.
+    """
+    if supplied is not None and not isinstance(supplied, somnec.GroundTable):
+        raise ValueError("expected a SOMNEC GroundTable")
+    first = embedded = None
+    grids = {}
+    expected = supplied.epsc if supplied is not None else None
+    for event in program.executions:
+        model = event.model
+        if model.ground != 2:
+            continue
+        if event.green is not None and event.green.external is not None and embedded is None:
+            embedded = event.green.external.ground_table
+            expected = embedded.epsc
+        grids[event.job] = embedded
+        eps, sigma = model.soil
+        epsc = complex(eps, -sigma * NEC2.wavelength(model.f) * NEC2.soil_loss)
+        if first is None and embedded is None:
+            first = event
+            if expected is None:
+                expected = epsc
+        if not somnec.matches(expected, epsc):
+            raise Unsupported(
+                event.trigger,
+                f"GN 2 requires a single matching SOMNEC table across jobs and frequencies "
+                f"(job {event.job}, {model.f:g} MHz)",
+            )
+    if first is None:
+        if supplied is not None and not grids:
+            raise ValueError("a ground table requires GN 2")
+        return grids
+    if supplied is not None:
+        # Own a snapshot even when execute() yields between jobs.
+        initial = somnec.GroundTable(
+            supplied.epsc, tuple(region.detach().cpu().clone() for region in supplied.regions)
+        )
+    else:
+        try:
+            initial = somnec.generate(*first.model.soil, first.model.f)
+        except (ArithmeticError, ValueError) as exc:
+            raise Unsupported(first.trigger, f"GN 2 table generation failed: {exc}") from exc
+    return {job: initial if grid is None else grid for job, grid in grids.items()}
+
+
