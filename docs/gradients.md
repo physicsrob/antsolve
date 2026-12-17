@@ -36,3 +36,15 @@ The second command additionally requires the [reconstructed build](../compatibil
 Pass changes through `plan.geometry(starts=…, ends=…, radii=…, frequency_hz=…)`. Coordinates have shape `(..., W, 3)` and radii `(..., W)` in metres, with one row per resolved wire span. Leading batch dimensions must broadcast. Both `frequency_hz` and the original `frequency` keyword take Hz. `Model.f` takes MHz.
 
 In eager execution the plan rejects invalid dimensions, nonfinite values, nonpositive lengths, radii or frequencies, separated junctions, new contacts at segment nodes, changed ground connections and changed EK endpoint decisions. Use the same tensor for shared endpoints. A topology change requires a newly resolved model and plan. The ordinary deck path trusts the interpreted geometry, so pass explicit overrides instead of editing plan tensors in place. These checks leave the gradient graph intact. A traced graph can freeze Python decisions, so check new inputs in eager mode before reusing a trace.
+
+### Symmetric wires and distributed loading
+
+The NEC-2 `LOAD` routine calculates the impedance for one symmetric cell and copies it to the others. With `GX` or `GR`, use the **same differentiable length parameter** for corresponding segments carrying `LD 2`, `LD 3` or `LD 5`. Also tie the radius for `LD 5`. The plan checks equal loaded dimensions across copies within a relative tolerance of 10⁻⁹. A value check cannot establish that two equal numbers came from the same variable. For independent derivatives, expand the copies to separate `GW` records with the intended loads and reparse.
+
+The [test](../tests/test_plan_domain.py) compares two loaded dipoles expressed first as a reflected pair, then as explicit wires. The tied length derivative and feed impedance agree. If only one 0.5 m dipole is lengthened to 0.6 m, the required distributed load of 1,000 Ω/m changes from 45.45 to 54.55 Ω per segment. A plan still copying the first cell would leave the second at 45.45 Ω. The check rejects this change.
+
+### Segment and observation axes
+
+* Explicit drives and load overrides use shape `(..., plan.n)`. Zero unexcited entries. For several independent drive sets, stack complete segment vectors. The [batched checks](../tests/test_backend_gradients.py) compare two drives and three loads to individual solves and differentiate through both inputs.
+* For `plan.field` the angles are in radians. Scalar directions keep the final observation axis. With `B` frequencies and one direction each field component has shape `(B, 1)`. Leading dimensions of angle batches broadcast with the solutions. Flatten an independent two-dimensional angular grid into pairs before evaluating it across a batch.
+* Line charge uses a frequency in Hz per solution. The [near-field projection](../necneo/kernels/near.py) takes an array of Cartesian points for a single geometry and one solution. For a sweep, call it separately for each solution or request `NE` or `NH` on the input deck.

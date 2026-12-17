@@ -11,7 +11,12 @@ from .wire import Geometry, dot
 
 def charge(g, abc, frequency_hz):
     """Center line charge density in C/m from the sine coefficient in A."""
-    return 1j * abc[1] / (frequency_hz * g.wavelength)
+    if torch.is_tensor(g.wavelength):
+        frequency = torch.as_tensor(frequency_hz, device=g.wavelength.device, dtype=torch.float64)
+    else:
+        frequency = np.asarray(frequency_hz, dtype=np.float64)
+    # Frequency indexes solutions. The last axis indexes segments.
+    return 1j * abc[1] / (frequency * g.wavelength)[..., None]
 
 
 def _magnetic(z, rho, h, profile):
@@ -76,7 +81,7 @@ def fields(
 ):
     """Project physical wire currents onto Cartesian points in metres.
 
-    Return host arrays E in V/m and H in A/m. Pass the wire plan for
+    Return host arrays E in V/m and H in A/m for one solution. Pass the wire plan for
     extended-kernel ends, KH and ground. Without it, assume ordinary
     free-space wires. Points on and inside a wire use NEC-2's historical
     observation radius convention, without resolving conductor interiors.
@@ -103,6 +108,17 @@ def fields(
 
     g = Geometry(*map(real, (g.center, g.direction, g.length, g.radius, g.wavelength)))
     amplitudes = tuple(torch.as_tensor(v, device=device, dtype=torch.complex128) for v in abc)
+    n = plan.n if plan is not None else g.length.numel()
+    if (
+        g.wavelength.ndim
+        or g.center.shape != (n, 3)
+        or g.direction.shape != (n, 3)
+        or g.length.shape != (n,)
+        or g.radius.shape != (n,)
+        or len(amplitudes) != 3
+        or any(v.shape != (n,) for v in amplitudes)
+    ):
+        raise ValueError("near fields require one unbatched geometry and current solution")
     curl_h = ground == 2 and dx_ground_h and only != "E"
     need_e = only != "H" or curl_h
     direct_h = only != "E" and not curl_h

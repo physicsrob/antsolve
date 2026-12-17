@@ -32,15 +32,15 @@ class Algebra:
     def arr(self, a, kind="float64"):
         return torch.as_tensor(a, dtype=getattr(torch, kind), device=self.device)
 
-    def real_override(self, value):
+    def real_override(self, value, name="geometry"):
         """Do not silently discard an imaginary component when casting."""
         complex_input = value.is_complex() if torch.is_tensor(value) else np.iscomplexobj(value)
         if complex_input:
-            raise ValueError("expected real geometry values")
+            raise ValueError(f"expected real {name} values")
         try:
             return self.arr(value)
         except (TypeError, OverflowError) as error:
-            raise ValueError("expected real geometry values") from error
+            raise ValueError(f"expected real {name} values") from error
 
 
 def links(model):
@@ -203,6 +203,36 @@ class Plan:
     def _selection(self, tag):
         return np.flatnonzero(self.tags == tag) if tag else np.arange(self.n)
 
+    def _load_indices(self, tag, lo, hi, start=0):
+        indices = self._selection(tag)
+        if start and (tag or not lo):
+            # With GF, LOAD selects only added segments. Absolute ranges
+            # keep their original numbers and may not target a saved row.
+            indices = indices[indices >= start]
+        selected = indices[(lo or 1) - 1 : hi or lo or len(indices)]
+        if not len(selected):
+            raise ValueError("load outside geometry")
+        return selected
+
+    @torch.no_grad()
+    def _check_load_copies(self, g):
+        """LOAD copies the first cell's impedance, including its geometric factors."""
+        cell = getattr(self.m, "cell_n", self.n)
+        if not 0 < cell < self.n:
+            return
+        for kind, tag, lo, hi, *_ in self.m.loads:
+            if kind not in (2, 3, 5):
+                continue
+            indices = self._load_indices(tag, lo, hi)
+            selected = indices[indices < cell]
+            for name in (("length", "radius") if kind == 5 else ("length",)):
+                cells = getattr(g, name).unflatten(-1, (-1, cell))[..., selected]
+                if not torch.allclose(cells, cells[..., :1, :], rtol=1e-9, atol=0):
+                    raise ValueError(
+                        f"LD {kind} requires equal {name} across symmetric copies, "
+                        "expand the geometry for independent changes"
+                    )
+
     def geometry(self, frequency=None, starts=None, ends=None, radii=None, *, frequency_hz=None):
         """Normalize a fixed geometry. Both frequency keywords use Hz. Model.f uses MHz.
 
@@ -244,6 +274,8 @@ class Plan:
             domain.check_dimensions(geometry)
             if moved:
                 self._nodes.check(a, b, segment_lengths)
+            if self.m.loads and (moved or radii is not None):
+                self._check_load_copies(geometry)
             if self.ek_ends is not None and (moved or radii is not None):
                 masks = self._ek_masks(direction, segment_radii)
                 if any((value != self.ek_ends[side]).any() for side, value in masks.items()):
@@ -435,14 +467,7 @@ class Plan:
         wave = self.alg.arr(g.wavelength)[..., None]
         out = torch.zeros_like(length, dtype=torch.complex128)
         for kind, tag, lo, hi, r, inductance, capacitance in self.m.loads:
-            indices = self._selection(tag)
-            if start and (tag or not lo):
-                # With GF, LOAD selects only added segments. Absolute ranges
-                # keep their original numbers and may not target a saved row.
-                indices = indices[indices >= start]
-            selected = indices[(lo or 1) - 1 : hi or lo or len(indices)]
-            if not len(selected):
-                raise ValueError("load outside geometry")
+            selected = self._load_indices(tag, lo, hi, start)
             z = impedance(kind, r, inductance, capacitance, length, radius, wave, self.profile)
             mask = np.zeros(self.n)
             mask[selected] = 1
@@ -455,9 +480,27 @@ class Plan:
             out = torch.cat([out] * (self.n // cell), dim=-1)
         return out if torch.is_tensor(g.length) else out.cpu().numpy()
 
+    def _segment_values(self, g, name, value):
+        """Only the batch axes may broadcast. A single feed is not a uniform drive."""
+        try:
+            values = self.alg.arr(value, "complex128")
+        except (TypeError, OverflowError, ValueError) as exc:
+            raise ValueError(f"expected complex {name} per segment") from exc
+        if values.shape[-1:] != (self.n,):
+            raise ValueError(f"{name} must have one value per segment, trailing shape ({self.n},)")
+        if values.numel() == 0 or not torch.isfinite(values).all():
+            raise ValueError(f"{name} must contain finite values in every batch")
+        try:
+            torch.broadcast_shapes(g.length.shape, g.radius.shape, values.shape)
+        except RuntimeError as exc:
+            raise ValueError(f"incompatible {name} and geometry batch dimensions") from exc
+        return values
+
     def assemble(self, g, basis, order="legacy", tile=64, loads=None):
         """Assemble the complex matrix in observer rows and expansion columns."""
-        if self.m.loads and loads is None:
+        if loads is not None:
+            loads = self._segment_values(g, "loads", loads)
+        elif self.m.loads:
             loads = self.model_loads(g)
         if tile is not None and tile < 1:
             raise ValueError("tile size must be positive")
@@ -469,9 +512,9 @@ class Plan:
         return torch.cat(pieces, -2)
 
     def rhs(self, g, voltage=None):
-        return -(self.voltage if voltage is None else voltage) / (
-            g.length * g.wavelength[..., None]
-        )
+        """Use the resolved drive or a complete vector of segment voltages in V."""
+        drive = self.voltage if voltage is None else self._segment_values(g, "voltage", voltage)
+        return -drive / (g.length * g.wavelength[..., None])
 
     def currents(self, g, basis, coeff):
         """Project expansion weights back to three local functions in amperes."""
@@ -486,7 +529,11 @@ class Plan:
         return tuple(result)
 
     def field(self, g, abc, theta, phi, *, mode=0, cliff=None):
-        """Complex rE components at infinity, theta/phi vectors in radians."""
+        """Complex rE components in V, with paired theta/phi angles in radians.
+
+        The last axis indexes observations. A scalar pair keeps an axis of
+        length one. Leading dimensions broadcast with the solution batch.
+        """
         if mode not in (0, 2, 3, 4, 5, 6):
             raise ValueError("unsupported far-field mode")
         if mode == 4 and self.ground == -1:
@@ -495,7 +542,14 @@ class Plan:
             raise ValueError("missing far-field ground parameters")
         if mode >= 4 and self.screen is None:
             raise ValueError("missing radial screen")
-        theta, phi = self.alg.arr(theta), self.alg.arr(phi)
+        # A rank-one direction vector makes matmul drop the observation
+        # axis. That can pair phases from one frequency with another's
+        # currents when the solution has a leading batch dimension.
+        angles = (self.alg.real_override(v, "angle") for v in (theta, phi))
+        try:
+            theta, phi = torch.broadcast_tensors(*torch.atleast_1d(*angles))
+        except RuntimeError as exc:
+            raise ValueError("incompatible theta and phi dimensions") from exc
         st, ct = torch.sin(theta), torch.cos(theta)
         sp, cp = torch.sin(phi), torch.cos(phi)
         er = torch.stack((st * cp, st * sp, ct), -1)
@@ -540,11 +594,21 @@ class Plan:
         return scale * dot(f, et), scale * dot(f, ep)
 
     def solve(self, g=None, voltage=None, **options):
+        """Solve one wire system or a broadcast batch.
+
+        Explicit voltage (V) and loads (ohm) replace the deck values. Each
+        has shape (..., n) in segment order, including undriven segments.
+        """
         if g is None:
             g = self.geometry()
+        rhs = self.rhs(g, voltage)
         basis = self.basis(g)
         matrix = self.assemble(g, basis, **options)
-        rhs = self.rhs(g, voltage)
+        if voltage is not None and options.get("loads") is not None:
+            try:
+                torch.broadcast_shapes(matrix.shape[:-2], rhs.shape[:-1])
+            except RuntimeError as exc:
+                raise ValueError("incompatible voltage and loads batch dimensions") from exc
         coeff = torch.linalg.solve(matrix, rhs[..., None])[..., 0]
         abc = self.currents(g, basis, coeff)
         return matrix, rhs, coeff, abc

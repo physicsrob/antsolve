@@ -2,6 +2,7 @@
 
 import unittest
 import numpy as np
+import torch
 
 from compatibility.gradient_check import INITIAL, TUNED, check_gradients, from_deck
 from necneo import Unsupported, execute, parse_program, wire_plan
@@ -26,6 +27,56 @@ class ParsedWirePlan(unittest.TestCase):
             with self.subTest(cards=cards):
                 program = parse_program(WIRE + cards + DRIVE + "XQ\nEN\n")
                 self.check_currents(program)
+
+    def test_scalar_and_feed_only_overrides_cannot_drive_or_load_all_segments(self):
+        plan = wire_plan(parse_program(WIRE + DRIVE + "XQ\nEN\n"))
+        g = plan.geometry()
+        (feed,) = plan.feeds
+        self.assertEqual(plan.rhs(g).count_nonzero(), 1)
+        self.assertNotEqual(plan.rhs(g)[feed], 0)
+        for key in ("voltage", "loads"):
+            for value in (
+                1 + 0j,
+                plan.voltage[plan.feeds],
+                plan.voltage[:, None],
+                plan.voltage * float("nan"),
+                plan.voltage * float("inf"),
+                plan.voltage.expand(0, -1),
+            ):
+                with (
+                    self.subTest(key=key, shape=np.shape(value)),
+                    self.assertRaisesRegex(ValueError, key),
+                ):
+                    plan.solve(**{key: value})
+            batch = plan.geometry(frequency_hz=[290e6, 300e6])
+            with self.assertRaisesRegex(ValueError, "batch"):
+                plan.solve(batch, **{key: plan.voltage.repeat(3, 1)})
+        with self.assertRaisesRegex(ValueError, "batch"):
+            plan.solve(voltage=plan.voltage.repeat(2, 1), loads=plan.voltage.repeat(3, 1))
+
+    def test_batched_drive_and_load_overrides_keep_gradients_and_segment_order(self):
+        plan = wire_plan(parse_program(WIRE + DRIVE + "XQ\nEN\n"))
+        (feed,) = plan.feeds
+        gains = torch.tensor([1, 2 + 1j], dtype=torch.complex128, requires_grad=True)
+        ohms = torch.tensor([0, 20, 50], dtype=torch.float64, requires_grad=True)
+        drives = gains[:, None, None] * plan.voltage
+        loads = ohms[:, None] * (plan.idx == feed)
+        matrix, rhs, _, (a, _, c) = plan.solve(voltage=drives, loads=loads, tile=4)
+        self.assertEqual(matrix.shape, (3, plan.n, plan.n))
+        self.assertEqual(rhs.count_nonzero(), 2)
+        currents = a + c
+        self.assertEqual(currents.shape, (2, 3, plan.n))
+        for i, gain in enumerate(gains):
+            for j, value in enumerate(ohms):
+                event = WIRE + f"LD 4 1 6 6 {value.item()}\n" + DRIVE + "XQ\nEN\n"
+                (result,) = execute(parse_program(event))
+                expected = torch.tensor(result.solution.currents) * gain
+                torch.testing.assert_close(currents[i, j], expected, rtol=3e-10, atol=1e-13)
+        power = currents[..., feed].abs().square().sum()
+        dg, dz = torch.autograd.grad(power, (gains, ohms))
+        for gradient in (dg, dz):
+            self.assertTrue(torch.isfinite(gradient).all())
+            self.assertTrue((gradient.abs() > 0).all())
 
     def test_selects_a_sweep_step_and_validates_the_live_grid(self):
         program = parse_program(SOIL.replace("FR 0 1 0 0 7.15", "FR 0 2 0 0 7.15 .001") + "EN\n")

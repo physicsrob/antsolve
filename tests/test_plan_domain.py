@@ -7,7 +7,7 @@ import unittest
 
 import torch
 
-from necneo import parse_program
+from necneo import parse_program, wire_plan
 from necneo.kernels import Plan
 
 PAIRS = """GW 1 4 0 0 -.24 0 0 0 .001
@@ -22,6 +22,69 @@ def plan(geometry=PAIRS, ge=0, setup=""):
 
 
 class PlanDomainTests(unittest.TestCase):
+    def test_single_field_angle_keeps_solutions_separate(self):
+        wire = "GW 1 11 0 0 .25 0 0 .75 .001"
+        frequencies = [200e6, 300e6]
+        for setup in ("", "GN 1\n", "GN 0 0 0 0 13 .005\n"):
+            p = plan(wire, setup=setup)
+            g = p.geometry(frequency_hz=frequencies)
+            abc = p.solve(g)[-1]
+            theta = torch.tensor(math.pi / 3, dtype=torch.float64, requires_grad=True)
+            field = p.field(g, abc, theta, 0.7)
+            self.assertEqual(field[0].shape, (2, 1))
+            for i, frequency in enumerate(frequencies):
+                gi = p.geometry(frequency_hz=frequency)
+                other = p.field(gi, p.solve(gi)[-1], [math.pi / 3], [0.7])
+                for values, expected in zip(field, other, strict=True):
+                    torch.testing.assert_close(values[i], expected)
+            (dtheta,) = torch.autograd.grad(field[0].abs().sum(), theta)
+            self.assertTrue(torch.isfinite(dtheta) and dtheta.abs() > 0)
+            pair = p.field(g, abc, [math.pi / 3, 0.5], 0.7)
+            torch.testing.assert_close(pair[0][:, :1], field[0])
+            with self.assertRaisesRegex(ValueError, "angle"):
+                p.field(g, abc, 1j, 0.7)
+            with self.assertRaisesRegex(ValueError, "theta"):
+                p.field(g, abc, [0, 0.5], [0, 1.2, 2])
+
+    def test_geometry_dependent_loads_require_matching_symmetric_segments(self):
+        wire = "CE\nGW 1 11 .1 0 -.25 .1 0 .25 .001\n"
+        for repeat in ("GX 1 100", "GR 1 2"):
+            for kind in (2, 3, 4, 5):
+                controls = f"GE\nLD {kind} 0 0 0 1000\nEX 0 2 6 0 1\nXQ\nEN\n"
+                p = wire_plan(parse_program(wire + repeat + "\n" + controls))
+                self.assertEqual(p.m.cell_n, 11)
+                ends = p.ends.clone()
+                ends[1, 2] += 0.1
+                other = torch.stack((p.ends, ends))
+                if kind in (2, 3, 5):
+                    with self.assertRaisesRegex(ValueError, f"LD {kind}.*length"):
+                        p.geometry(ends=other)
+                else:
+                    p.geometry(ends=other)
+                if kind == 5:
+                    with self.assertRaisesRegex(ValueError, "LD 5.*radius"):
+                        p.geometry(radii=[0.001, 0.002])
+                else:
+                    p.geometry(radii=[0.001, 0.002])
+
+    def test_shared_parameter_derivative_matches_explicit_loaded_dipoles(self):
+        wire = "CE\nGW 1 11 .1 0 -.25 .1 0 .25 .001\n"
+        controls = "GE\nLD 2 0 0 0 1000\nEX 0 2 6 0 1\nXQ\nEN\n"
+
+        def trial(other):
+            p = wire_plan(parse_program(wire + other + controls))
+            length = torch.tensor(1.1, dtype=torch.float64, requires_grad=True)
+            scale = torch.stack((length.new_ones(()), length.new_ones(()), length))
+            g = p.geometry(starts=p.starts * scale, ends=p.ends * scale)
+            a, _, c = p.solve(g)[-1]
+            z = 1 / (a + c)[p.feeds[0]]
+            return z, torch.autograd.grad(z.real, length)[0]
+
+        mirror = trial("GX 1 100\n")
+        explicit = trial("GW 2 11 -.1 0 -.25 -.1 0 .25 .001\n")
+        torch.testing.assert_close(mirror, explicit, rtol=1e-10, atol=1e-10)
+        self.assertGreater(abs(mirror[1]), 1.0)
+
     def test_dimensions_and_domain(self):
         p = plan()
         for keyword, values in [

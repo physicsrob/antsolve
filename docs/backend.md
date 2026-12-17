@@ -73,6 +73,10 @@ feed = plan.feeds[0]
 print((plan.voltage[feed] / (a + c)[feed]).item())
 ```
 
+`plan.solve(voltage=…, loads=…)` accepts complete per-segment arrays of volts and ohms. Each supplied array replaces the corresponding deck values. Its last dimension must equal `plan.n`, even for one feed. For example, double the voltage at every declared feed with `plan.solve(voltage=2 * plan.voltage)`. An undriven segment has zero applied voltage. Leading batch dimensions broadcast.
+
+`plan.field(g, (a, b, c), theta, phi)` takes paired angles in radians. It returns two complex `rE` arrays in volts, with observations on the last axis. A scalar angle pair produces one observation per solution. Keep symmetric copies tied to the same parameters for optimization. Expand the copies into explicit wires first for independent changes. See the [input checks](gradients.md#fixed-topology-input-checks).
+
 Use `execute` for networks, saved systems, mixed surfaces, incident waves or discontinuity drives. The adapter rejects these cases because their currents require additional equations or a different excitation. `Plan(model)` is a low-level constructor for callers supplying their own model. A model alone omits the execution's `KH` and circuit state. See [the tensor checks](gradients.md) for differentiating with respect to geometry.
 
 ### Read unrounded quantities
