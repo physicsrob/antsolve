@@ -156,7 +156,7 @@ def _table(lines, i, kind, layout):
     return width, tuple(rows), i, tuple(labels)
 
 
-def read_report(text, *, extra_section=None):
+def read_report(text, *, extra_section=None, allow_incident=False):
     """Associate tables with their control-card echo and most recent frequency."""
     text = text.replace("\r\n", "\n")
     if BAD_CHARACTER.search(text):
@@ -304,7 +304,11 @@ def read_report(text, *, extra_section=None):
                 i += 2
         width, rows, i, labels = _table(lines, i, kind, layout)
         tables.append(Table(job, serial, code, freq, kind, width, rows, labels))
-    if code != "EN" or not trailer or not any(t.kind == "feed" for t in tables):
+    if (
+        code != "EN"
+        or not trailer
+        or not any(t.kind == "feed" or (allow_incident and t.kind == "incident") for t in tables)
+    ):
         raise ValueError("incomplete listing or unsupported excitation")
     return Report(tuple(controls), tuple(tables), tuple(near_replacements), tuple(layout))
 

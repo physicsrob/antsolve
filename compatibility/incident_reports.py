@@ -1,0 +1,148 @@
+"""Read the ordinary plane-wave listing in the independent acceptance reader.
+
+Each new incident angle has its own excitation line and currents. Its
+observation angles belong to RP and are independent of the EX angle grid.
+"""
+
+import math
+import re
+
+from . import reports
+
+_WAVE = re.compile(
+    r"    PLANE WAVE    THETA=(.{7}) DEG,  PHI=(.{7}) DEG,  ETA=(.{7})"
+    r" DEG,  TYPE -(LINEAR|RIGHT |LEFT  )=  AXIAL RATIO=(.{6})"
+)
+_POLARIZATION = {"LINEAR": 1, "RIGHT ": 2, "LEFT  ": 3}
+_SEGMENTS = re.compile(
+    r"   TOTAL SEGMENTS USED=(.{5})     NO. SEG. IN A SYMMETRIC CELL=(.{5})     SYMMETRY FLAG=(.{3})"
+)
+
+
+def section(lines, i, layout, identity):
+    """Read the fixed F7.2 angles, A6 polarization and F6.3 axial ratio."""
+    if identity[2] not in ("NE", "RP") or identity[3] is None:
+        raise ValueError("incident wave without an active trigger or frequency")
+    if i + 2 >= len(lines) or lines[i] or lines[i + 2] or not (m := _WAVE.fullmatch(lines[i + 1])):
+        raise ValueError("malformed plane-wave excitation")
+    if not all(re.fullmatch(r" *-?\d+\.\d{2}", s) for s in m.groups()[:3]) or not re.fullmatch(
+        r" *-?\d+\.\d{3}", m[5]
+    ):
+        raise ValueError("invalid incident field precision")
+    row = (*map(reports._value, m.groups()[:3]), _POLARIZATION[m[4]], reports._value(m[5]))
+    if not 0 <= row[4] <= 1:
+        raise ValueError("invalid incident axial ratio")
+    layout[i + 1] = ("incident", 107)
+    return (reports.Table(*identity, "incident", 107, (row,)),), i + 2
+
+
+def _grid(code, ints, values, rows):
+    counts = ints[1:3] if code == "RP" else ints[1:]
+    axes = len(counts)
+    if ints[0] or min(counts) < 1 or math.prod(counts) != len(rows):
+        raise ValueError(f"unsupported or incomplete incident {code} grid")
+    half_increment = 0.005 if code == "RP" else 0.00005
+    for index, row in enumerate(rows):
+        for axis, n in enumerate(counts):
+            point = values[axis] + index % n * values[axis + axes]
+            index //= n
+            if abs(row[axis] - point) > half_increment + 1e-10:
+                raise ValueError(f"out-of-order incident {code} grid")
+
+
+def _job(controls, tables, n, m):
+    """Check the echoed single-frequency sweep, including an RP reusing NE."""
+
+    def take(kind, serial=0, trigger="GE"):
+        table = next(tables, None)
+        if not table or (table.kind, table.card_number, table.trigger) != (kind, serial, trigger):
+            raise ValueError(f"missing or out-of-order incident {kind} table")
+        return table.rows
+
+    segments = take("segment") if n else ()
+    if len(segments) != n or any(r[0] != i for i, r in enumerate(segments, 1)):
+        raise ValueError("incomplete incident segment table")
+    if m:
+        take("patch")
+    if not n and not m:
+        raise ValueError("empty incident geometry")
+
+    wave = frequency = None
+    first = True
+    pending = finite_ground = False
+    for _, serial, code, ints, values in controls:
+        if code == "FR":
+            if frequency is not None or ints[1] != 1:
+                raise ValueError("unsupported incident frequency sweep")
+            frequency = values[0]
+        elif code == "GN":
+            if ints[0] not in (0, 1):
+                raise ValueError("unsupported incident ground")
+            finite_ground = ints[0] == 0
+            pending = True
+        elif code == "EX":
+            mode, nt, nphi, _ = ints
+            if mode not in (1, 2) or min(nt, nphi) < 1:
+                raise ValueError("unsupported incident excitation")
+            wave = values
+            pending = True
+        elif code in ("NE", "RP"):
+            if wave is None or frequency is None:
+                raise ValueError("missing incident excitation or frequency")
+            if first:
+                ((mhz, _),) = take("frequency", serial, code)
+                if not math.isclose(mhz, frequency, rel_tol=5.5e-5):
+                    raise ValueError("inconsistent incident frequency")
+                first = False
+            if finite_ground:
+                take("soil", serial, code)
+                finite_ground = False
+            for index in range(nt * nphi if pending else 1):
+                if pending:
+                    (row,) = take("incident", serial, code)
+                    theta = wave[0] + index % nt * wave[3]
+                    phi = wave[1] + index // nt * wave[4]
+                    expected = (theta, phi, wave[2], mode, wave[5])
+                    if any(
+                        abs(x - y) > tol + 1e-10
+                        for x, y, tol in zip(
+                            row, expected, (0.005, 0.005, 0.005, 0, 0.0005), strict=True
+                        )
+                    ):
+                        raise ValueError("plane wave differs from echoed EX")
+                    if n:
+                        currents = take("current", serial, code)
+                        if len(currents) != n or any(
+                            row[:2] != (s[0], s[-1])
+                            for row, s in zip(currents, segments, strict=True)
+                        ):
+                            raise ValueError("incomplete or reordered incident wire currents")
+                    if m:
+                        take("patch_current", serial, code)
+                _grid(code, ints, values, take(code, serial, code))
+            pending = False
+        elif code not in ("XQ", "NX", "EN"):
+            raise ValueError(f"unsupported incident control {code}")
+    if first or pending or next(tables, None) is not None:
+        raise ValueError("missing or extra incident solution")
+
+
+def validate(report, patch_counts):
+    """Only incident jobs use the additional plane-wave checks."""
+    jobs = {t.job for t in report.tables if t.kind == "incident"}
+    jobs.update(
+        job for job, _, code, ints, _ in report.controls if code == "EX" and ints[0] in (1, 2)
+    )
+    if not jobs:
+        return
+    counts = [
+        reports._integer(match[1])
+        for line in report.layout
+        if isinstance(line, str) and (match := _SEGMENTS.fullmatch(line))
+    ]
+    if len(counts) != report.controls[-1][0]:
+        raise ValueError("missing incident segment count")
+    for job in sorted(jobs):
+        controls = (r for r in report.controls if r[0] == job)
+        tables = (t for t in report.tables if t.job == job)
+        _job(controls, tables, counts[job - 1], patch_counts.get(job, 0))

@@ -7,7 +7,7 @@ form and three Cartesian components in rectangular form, all in A/m.
 
 import re
 
-from . import network_reports, reports
+from . import incident_reports, network_reports, reports
 
 _TOTAL = re.compile(r"   TOTAL PATCHES USED=(.{5})      NO. PATCHES IN A SYMMETRIC CELL=(.{5})")
 # Verify the meaning and order of the labels while retaining exact spacing in layout.
@@ -92,6 +92,8 @@ def formats_match(kind, line):
 
 
 def _section(lines, i, title, layout, identity):
+    if title == "EXCITATION":
+        return incident_reports.section(lines, i, layout, identity)
     if title not in ("SURFACE PATCH DATA", "SURFACE PATCH CURRENTS"):
         return network_reports._section(lines, i, title, layout, identity)
     current = title == "SURFACE PATCH CURRENTS"
@@ -131,7 +133,7 @@ def _section(lines, i, title, layout, identity):
 
 def read_report(text):
     """Keep patch specifications literal, bind one current table to each solution."""
-    report = reports.read_report(text, extra_section=_section)
+    report = reports.read_report(text, extra_section=_section, allow_incident=True)
     totals = []
     for line in report.layout:
         if isinstance(line, str) and (m := _TOTAL.fullmatch(line)):
@@ -148,7 +150,7 @@ def read_report(text):
             if table.job in sizes:
                 raise ValueError("duplicate surface geometry")
             sizes[table.job] = len(table.rows)
-        elif table.kind == "feed" and table.job in sizes:
+        elif table.kind in ("feed", "incident") and table.job in sizes:
             expected = table.identity[:-1]
         elif table.kind == "patch_current":
             if expected != table.identity[:-1] or sizes.get(table.job) != len(table.rows):
@@ -156,4 +158,5 @@ def read_report(text):
             expected = None
     if totals != list(sizes.values()) or expected is not None:
         raise ValueError("missing or incomplete surface listing")
+    incident_reports.validate(report, sizes)
     return report
