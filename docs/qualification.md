@@ -15,6 +15,10 @@ See the [protocol](../compatibility/acceptance/qualification.md), [comparison ru
 
 All four current-wheel results are [development replays](../compatibility/acceptance/evidence/phase3/dev6/README.md). Both sets informed the implementation. Keep the sets separate. A future independent assessment needs different public designs, representative source and family coverage, and a registration before running a candidate.
 
+## Frozen dev6 baseline
+
+The [registration](../compatibility/acceptance/evidence/phase3/dev6/spot/freeze.md) at Git tag `compatibility-dev6` pins the build, reference executables, reader and rules. A subsequent [spot check](../compatibility/acceptance/evidence/phase3/dev6/spot/README.md) passed **5/5** previously unscored designs in both profiles on the first attempt. This small sample gives a regression checkpoint. The independent 99% target remains open.
+
 ## First independent assessment
 
 **41 of 105 programs passed (39.05%).** This was the first evaluation of `0.1.0.dev3` on this selection. The [registration](../compatibility/acceptance/evidence/phase3/qualification/freeze.md) preceded all 186 comparisons. The [decision](../compatibility/acceptance/evidence/phase3/qualification/decision.json) preserves each result by program, reader, family and feature. A compact [failure list](../compatibility/acceptance/evidence/phase3/qualification/failures.tsv) includes the original error streams. Every selected program remains in the denominator, including one where NEC2DX reported a floating-point exception.

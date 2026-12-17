@@ -140,6 +140,32 @@ class PublishedEvidence(unittest.TestCase):
         )
         self.check_decision(SECOND, "decision.json", 66)
 
+    def test_dev6_spot_check(self):
+        spot = REPLAYS / "spot"
+        self.assertEqual(
+            digest(REPLAYS / "baseline.sha256"),
+            "77c772d067b54b09eeb112c04e87bef4fdddec0d4147de6fa7ae3d94b8b40bf6",
+        )
+        self.check_selection(
+            spot,
+            "948811eb3da2578bce7b421ebe881515f42855d6eff93cba11bcd13610f925a2",
+            "32272844f63475a58da10e5f40bc47ac7f985d395a8fdca8568773727e69e1c0",
+        )
+        self.assertEqual(
+            digest(spot / "decision.json"),
+            "78d3d7879fed0001c6286a77bca89ac6864868dffe594ddca2b164611ea16973",
+        )
+        self.check_decision(spot, "decision.json", 5)
+        self.assertEqual(read(spot / "settings.json"), read(REPLAYS / "first/settings.json"))
+        self.assertEqual(
+            read(spot / "run.json")["builds"], read(REPLAYS / "first/run.json")["builds"]
+        )
+        self.assertEqual(read(spot / "plan.json")["profiles"], {"fixed": 5, "free": 5})
+        seen = [*read(FIRST / "audit.json"), *read(SECOND / "audit.json")]
+        for key in ("original_sha256", "physical", "geometry", "records"):
+            old = {r[key] for r in seen}
+            self.assertTrue(old.isdisjoint(r[key] for r in read(spot / "audit.json")))
+
     def test_ground_diagnostic_is_separate_from_the_capture_failures(self):
         study = read(EVIDENCE / "native" / "coastal.json")
         self.assertEqual(study["original_run_sha256"], digest(SECOND / "run.json"))

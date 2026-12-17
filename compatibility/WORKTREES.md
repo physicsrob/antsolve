@@ -79,6 +79,8 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
 
+The [compatibility baseline](acceptance/evidence/phase3/dev6/spot/freeze.md) is tagged `compatibility-dev6`. The local bundle `.build/compatibility-dev6.bundle` includes that tag and the subsequent [five-design results](acceptance/evidence/phase3/dev6/spot/README.md) on `main`. The earlier Phase 3 bundle below is preserved for its original verification record.
+
 A local Git bundle is available at `.build/nec-neo.bundle` in the original workspace. It captures the local refs at handoff. It contains Git history only. The standalone [fixed](smoke/nec1981-smoke.zip) and [free](smoke/nec2dx-smoke.zip) kits are smaller artifacts for trying the cases elsewhere.
 
 The original workspace also holds local executables at `.build/printed/nec` and `.build/printed/somnec`, a two-report [dipole example](reproduce.md#inspect-a-historical-comparison) under `.build/half-1981/` and the integrated replay at `.build/recovered-run/`. Use `run=.build/recovered-run` in those instructions to inspect existing reports. Regenerate ignored files on another host.
