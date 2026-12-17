@@ -1,0 +1,158 @@
+"""Uniform cuts on straight wire legs, with a separate active voltage span."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from itertools import pairwise
+import math
+from numbers import Integral
+
+import torch
+
+from necneo import Model, Wire
+from necneo.kernels import Plan
+
+from .physical import Soil, scalar, validate
+
+
+@dataclass(frozen=True, slots=True)
+class Route:
+    """Joint numbers follow point order. A repeated number is a shared point."""
+
+    wire: str | None
+    joints: tuple[int, ...]
+    counts: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Segment:
+    """Fractional interval on a zero-based leg, oriented in route order."""
+
+    wire: str | None
+    leg: int
+    start: float
+    end: float
+
+
+@dataclass(frozen=True, slots=True)
+class Mesh:
+    """Fixed cuts and incidence. The final route (wire=None) runs from minus to plus."""
+
+    routes: tuple[Route, ...]
+
+    @property
+    def counts(self):
+        return {r.wire: r.counts for r in self.routes[:-1]}
+
+    @property
+    def drive_parts(self):
+        return self.routes[-1].counts[0]
+
+    @property
+    def drive_weights(self):
+        # The entire drive occupies one uniformly divided straight span.
+        return (1.0 / self.drive_parts,) * self.drive_parts
+
+    @property
+    def segments(self):
+        """One record per segment in Plan order, including the active span."""
+        return tuple(
+            Segment(route.wire, leg, j / n, (j + 1) / n)
+            for route in self.routes
+            for leg, n in enumerate(route.counts)
+            for j in range(n)
+        )
+
+
+def _topology(wires, source, names):
+    """Number points by first occurrence so a new design can rebuild the same joints."""
+    points = {}
+    joints = {}
+    for name in names:
+        joints[name] = tuple(points.setdefault(p, len(points)) for p in wires[name].points)
+    joints[None] = (points[source.minus], points[source.plus])
+    return tuple(points), joints
+
+
+def _count(n):
+    if isinstance(n, bool) or not isinstance(n, Integral) or n < 1:
+        raise ValueError("leg counts and drive_parts must be positive integers")
+    return int(n)
+
+
+def mesh_for(wires, source, *, max_length_m=None, counts=None, drive_parts=1):
+    """Choose cuts once from an initial maximum length or exact counts per named leg."""
+    validate(wires, source)
+    if (max_length_m is None) == (counts is None):
+        raise ValueError("choose exactly one of max_length_m and counts")
+    if counts is None:
+        limit = scalar(max_length_m).detach().item()
+        if limit <= 0:
+            raise ValueError("max_length_m must be positive")
+    elif not isinstance(counts, Mapping) or counts.keys() != wires.keys():
+        raise ValueError("counts must cover exactly the named wires")
+
+    points, joints = _topology(wires, source, wires)
+    if counts is None:
+        xyz = [p.xyz().detach().tolist() for p in points]
+    routes = []
+    for name in wires:
+        nodes = joints[name]
+        if counts is None:
+            parts = tuple(math.ceil(math.dist(xyz[a], xyz[b]) / limit) for a, b in pairwise(nodes))
+        else:
+            parts = counts[name]
+            if not isinstance(parts, tuple) or len(parts) != len(nodes) - 1:
+                raise ValueError(f"{name} needs a tuple with one count per leg")
+            parts = tuple(_count(n) for n in parts)
+        routes.append(Route(name, nodes, parts))
+    routes.append(Route(None, joints[None], (_count(drive_parts),)))
+    return Mesh(tuple(routes))
+
+
+def _frequencies(value):
+    if isinstance(value, torch.Tensor) and value.ndim:
+        if (value.ndim != 1 or not value.numel() or value.device.type != "cpu"
+                or value.is_complex() or value.dtype == torch.bool):
+            raise ValueError("frequency_hz needs a nonempty real vector on CPU")
+        return value.to(dtype=torch.float64)
+    return scalar(value)
+
+
+def compile_mesh(wires, source, *, mesh, ground, frequency_hz):
+    """Bind live geometry to fixed cuts. Only the Model snapshot uses detached values."""
+    if not isinstance(mesh, Mesh):
+        raise ValueError("expected a mesh from mesh_for")
+    if ground is not None and not isinstance(ground, Soil):
+        raise ValueError("ground must be Soil or None")
+    drive_radius = validate(wires, source)
+    names = mesh.counts.keys()
+    if names != wires.keys():
+        raise ValueError("wire names changed, rebuild the mesh")
+    points, joints = _topology(wires, source, names)
+    if any(joints[r.wire] != r.joints for r in mesh.routes):
+        raise ValueError("wire topology or terminal polarity changed, rebuild the mesh")
+
+    hz = _frequencies(frequency_hz)
+    xyz = [p.xyz() for p in points]
+    coords = [tuple(v.detach().tolist()) for v in xyz]
+    spans, starts, ends, radii = [], [], [], []
+    for route in mesh.routes:
+        radius = drive_radius if route.wire is None else scalar(wires[route.wire].radius)
+        for (a, b), n in zip(pairwise(route.joints), route.counts, strict=True):
+            spans.append(Wire(len(spans) + 1, n, coords[a], coords[b], radius.detach().item()))
+            starts.append(xyz[a])
+            ends.append(xyz[b])
+            radii.append(radius)
+    sources = tuple(
+        (spans[-1].tag, i, weight * source.peak_v)
+        for i, weight in enumerate(mesh.drive_weights, 1)
+    )
+    options = {}
+    if ground is not None:
+        options = dict(ground=0, soil=(ground.epsilon_r, ground.conductivity_s_per_m))
+    mhz = hz.detach().flatten()[0].item() / 1e6
+    plan = Plan(Model(tuple(spans), sources, mhz, ge=0, **options))
+    g = plan.geometry(
+        starts=torch.stack(starts), ends=torch.stack(ends), radii=torch.stack(radii), frequency_hz=hz
+    )
+    return plan, g
