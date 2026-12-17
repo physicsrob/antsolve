@@ -88,3 +88,14 @@ input impedances. Require the table immediately after the solve completing
 the requested set of single-source drives. Extra, missing, reordered or
 incomplete pairs prevent a pass. Specialized diagnostic or normalized
 tables without independent criteria remain unverified.
+
+## Cylindrical ground-wave fields
+
+Treat RP 1 as its own table. Require the same printed radius, azimuth and
+height for each sample in height-first order. Verify the table at every
+requested frequency, including observations of retained currents. Test
+the three complex electric fields in V/m (theta, phi and radial) at
+every point with the near E limits above. The printed magnitudes and
+phases have the same precision as near E. Use no fitted phase offset,
+gain floor or angular mask. A radiation pattern cannot substitute for
+the radiated fields near ground.

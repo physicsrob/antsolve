@@ -6,7 +6,7 @@ import re
 
 import numpy as np
 
-from .. import coupling_reports, reports
+from .. import coupling_reports, ground_wave_reports, reports
 from ..surface_reports import formats_match as surface_formats_match, read_report
 
 
@@ -64,6 +64,8 @@ _DISK_TIME = re.compile(r" CP TIME TAKEN FOR FACTORIZATION = +\d\.\d{5}E[+-]\d\d
 
 
 def _formats_match(kind, line):
+    if kind == "ground_wave":
+        return ground_wave_reports.formats_match(kind, line)
     if kind == "coupling":
         return coupling_reports.formats_match(kind, line)
     if kind in ("patch", "patch_current"):
@@ -123,6 +125,7 @@ def _identity(kind, a, b):
         "patch_current": (4, 6),
         "current": (8,),
         "charge": (8,),
+        "ground_wave": (3, 5, 7),
         "NE": (3, 5, 7),
         "NH": (3, 5, 7),
         "RP": (8, 10),
@@ -148,6 +151,7 @@ def _identity(kind, a, b):
         "current": slice(2),
         "charge": slice(2),
         "RP": slice(2),
+        "ground_wave": slice(3),
         "NE": slice(3),
         "NH": slice(3),
         "range": slice(2),
@@ -277,7 +281,7 @@ def _score_table(worst, table, a, b):
         measure("range_phase_deg", _angle(a[:, 2], b[:, 2]), 0.02)
     elif kind == "average":
         relative("average_gain", a[:, 0], b[:, 0], 1.1e-4, 1e-9)
-    elif kind in ("NE", "NH", "RP"):
+    elif kind in ("NE", "NH", "RP", "ground_wave"):
         indexes = (8, 10) if kind == "RP" else (3, 5, 7)
         rate = (1.1e-4 if kind == "RP" else 2e-4) + math.radians(0.01)
         floor = 1e-15 if kind == "NH" else 1e-12
@@ -313,11 +317,18 @@ def compare(reference_text, candidate_text, *, reader=read_report):
         return Comparison(None, None, None, f"reference reader: {exc}")
     # A literal match on an unsupported diagnostic is not numerical evidence.
     incident_jobs = {t.job for t in ref.tables if t.kind == "incident"}
-    for job, _, code, integers, _ in ref.controls:
+    cylindrical = {(t.job, t.card_number) for t in ref.tables if t.kind == "ground_wave"}
+    for job, number, code, integers, _ in ref.controls:
         kind, _, _, option = integers
         if (
             code in ("PL", "WG")
-            or (code == "RP" and (kind != 0 or option not in (0, 1, 1000, 1001)))
+            or (
+                code == "RP"
+                and not (
+                    (kind == 0 and option in (0, 1, 1000, 1001))
+                    or (kind == 1 and option == 0 and (job, number) in cylindrical)
+                )
+            )
             or (
                 code == "EX"
                 and (option or kind not in (0, 1, 2, 3) or (kind and job not in incident_jobs))

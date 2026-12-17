@@ -3,7 +3,6 @@
 from itertools import groupby
 from time import process_time
 
-
 from .coupling import records as coupling_records
 from .geometry import geometry_records
 from .kernels import NEC2
@@ -251,6 +250,19 @@ def _pattern(obs, wavelength):
         yield f"\n\n   AVERAGE POWER GAIN={average:12.5E}       SOLID ANGLE USED IN AVERAGING=({area:7.4f})*PI STERADIANS.\n\n"
 
 
+def _ground_wave(obs):
+    yield "\n\n\n" + " " * 29 + "- - - RADIATED FIELDS NEAR GROUND - - -\n"
+    yield "        - - - LOCATION - - -          - - E(THETA) - -        - - E(PHI) - -        - - E(RADIAL) - -"
+    yield "       RHO      PHI         Z            MAG      PHASE         MAG      PHASE         MAG      PHASE"
+    yield "     METERS   DEGREES    METERS        VOLTS/M   DEGREES      VOLTS/M   DEGREES      VOLTS/M   DEGREES\n"
+    for (rho, phi, z), values in zip(obs.points, obs.values, strict=True):
+        row = f"   {rho:9.2f}  {phi:7.2f}  {z:9.2f} "
+        row += "".join(f"   {abs(v):11.4E}  {float(phase_deg(v)):7.2f}" for v in values)
+        if len(row) != 102:
+            raise ValueError("ground-wave row overflow")
+        yield row
+
+
 def _near(obs):
     name, prefix, units = (
         ("ELECTRIC", "E", "VOLTS/M") if obs.grid.kind == "NE" else ("MAGNETIC", "H", " AMPS/M")
@@ -294,7 +306,9 @@ def _sections(result, layout):
         yield from _solution(result)
         yield from coupling_records(result.coupling)
     for obs in result.observations:
-        if obs.grid.kind == "RP":
+        if obs.grid.kind == "RP" and obs.grid.mode == 1:
+            yield from _ground_wave(obs)
+        elif obs.grid.kind == "RP":
             yield from _pattern(obs, float(sol.geometry.wavelength))
         else:
             yield from _near(obs)

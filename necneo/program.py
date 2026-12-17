@@ -51,6 +51,7 @@ class Grid:
     average: bool = False
     distance: float = 0.0
     above_ground: bool = False
+    mode: int = 0
 
     def _angles(self, axis):
         # RDPAT initializes one increment before the first point. Repeated
@@ -65,7 +66,10 @@ class Grid:
         if self.kind == "RP":
             for phi in self._angles(1):
                 for theta in self._angles(0):
-                    if not self.above_ground or theta <= 90.01:
+                    if self.mode == 1:
+                        # In cylindrical coordinates the first loop varies z.
+                        yield self.distance, phi, theta
+                    elif not self.above_ground or theta <= 90.01:
                         yield theta, phi
             return
         for i in range(math.prod(self.counts)):
@@ -275,7 +279,12 @@ def _incidence(card):
 def _grid(c, grounded=False):
     mode, a, b, d = c.ints
     f = c.reals
-    if c.code == "RP":
+    if c.code == "RP" and mode == 1:
+        _require(c, not d and not f[5], "unsupported ground-wave RP option")
+        _require(c, f[4] > 0, "ground-wave radius must be positive", DeckError)
+        _require(c, min(f[0], f[0] + ((a or 1) - 1) * f[2]) >= 0, "negative ground-wave height")
+        grid = Grid("RP", (a or 1, b or 1), f[:2], f[2:4], distance=f[4], mode=1)
+    elif c.code == "RP":
         _require(
             c,
             mode == 0 and d in (0, 1, 1000, 1001) and not f[5] and f[4] >= 0,
@@ -375,6 +384,7 @@ class _Job:
         self.active_wave = None
         self.geometry = []
         self.ground, self.soil = -1, (13.0, 0.005)
+        self.finite_ground_setup = False
         self.ek, self.kh = False, 1.0
         self.freqs = (299.8,)
         self.near = self.far = None
@@ -657,13 +667,28 @@ class _Job:
                 self.near = None
             if self.far and (sweep or not requests):
                 # A deferred RP sees the ground in effect at observation.
-                requests.append(_grid(self.far, self.ground != -1))
+                observation = _grid(self.far, self.ground != -1)
+                if observation.mode == 1:
+                    _require(
+                        self.far,
+                        not self.surface.patches and not self.incidents,
+                        "RP 1 requires voltage-driven wire geometry",
+                    )
+                    # MAIN retains ZRATI from the last finite ground setup
+                    # when a GN 1 card subsequently selects a perfect ground.
+                    _require(
+                        self.far,
+                        not (self.ground == 1 and self.finite_ground_setup),
+                        "RP 1 over perfect ground after a finite ground solve",
+                    )
+                requests.append(observation)
                 self.far = None
         for step, freq in enumerate(self.freqs, 1):
             if solve:
                 if start <= _Stage.MATRIX:
                     self.active_loads = tuple(self.loads)
                 self.active_networks = tuple(self.networks)
+                self.finite_ground_setup |= self.ground in (0, 2)
                 if self.ground in (0, 2) and self.soil[1] < 0:
                     # MAIN converts a negative imaginary permittivity once at
                     # the first matrix setup and retains the conductivity.
