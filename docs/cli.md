@@ -1,6 +1,6 @@
 # Run NEC-2 decks from the command line
 
-The installed command `nec-neo` and `python -m necneo` accept the same arguments. Supply the deck path or `-` for standard input. Reports go to standard output unless you give a new file name with `-o`.
+The installed command `nec-neo` and `python -m necneo` accept the same arguments. Supply the deck path or `-` for standard input. Reports go to standard output unless you give a new file name with `-o`. Include the file name even when writing to a subdirectory, for example `-o reports/antenna.out`. The directory must already exist.
 
 ## Compare two calculations
 

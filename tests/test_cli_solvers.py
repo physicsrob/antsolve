@@ -50,6 +50,16 @@ def _untimed(data):
 
 
 class SolverCLI(unittest.TestCase):
+    def test_missing_output_directory_cannot_become_a_report_file(self):
+        with TemporaryDirectory() as folder:
+            target = str(Path(folder) / "reports")
+            for suffix in (os.sep, os.sep + ".", os.sep + ".."):
+                with self.subTest(suffix=suffix):
+                    code, report, error = _invoke("-", "-o", target + suffix, data=SWEEP)
+                    self.assertEqual((code, report), (2, b""))
+                    self.assertIn("file name", error)
+                    self.assertFalse(list(Path(folder).iterdir()))
+
     def test_stdin_sweep_and_plot_files_match_python(self):
         historical = simulate(SWEEP)
         for options, expected in (

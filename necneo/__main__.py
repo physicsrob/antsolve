@@ -1,6 +1,7 @@
 """File adapter for the NEC-2 simulation backend."""
 
 import argparse
+import os
 import sys
 from pathlib import Path
 from time import process_time
@@ -17,11 +18,21 @@ from .writer import LAYOUTS, report_layout
 _SOLVERS = {"nec2": NEC2, "galerkin": Galerkin}
 
 
+def _report_path(value):
+    # Path normalizes both "reports/" and "reports/." to "reports".
+    # Check the original spelling before it can turn into a new regular file.
+    if os.path.basename(value) in {"", ".", ".."}:
+        raise argparse.ArgumentTypeError("specify a file name for the report")
+    return Path(value)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="nec-neo", description="Run a NEC-2 antenna deck.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("deck", help="NEC-2 input file or - for stdin")
-    parser.add_argument("-o", "--output", type=Path, help="new report file (default stdout)")
+    parser.add_argument(
+        "-o", "--output", type=_report_path, help="new report file (default stdout)"
+    )
     parser.add_argument(
         "--solver", choices=_SOLVERS, default="nec2", help="numerical method (default nec2)"
     )
