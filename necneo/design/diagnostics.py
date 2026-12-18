@@ -1,6 +1,6 @@
 """Optional measurements of a bound solution, outside autograd and without remeshing."""
 
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 import math
 from numbers import Integral
 
@@ -9,6 +9,7 @@ from numpy.typing import ArrayLike
 import torch
 
 from ..kernels import fields
+from .mesh import Mesh
 from .physical import Scalar, scalar
 from .solver import Solution, _finite
 
@@ -180,7 +181,9 @@ class MeshChange:
     """Signed changes, after minus before, with both drive discretizations recorded.
 
     Port values in ohms, peak amperes and watts have the frequency shape.
-    Both complex rE components in volts append the broadcast direction shape.
+    Both complex rE components in volts and linear gain append the broadcast
+    direction shape. Gain change is unavailable when either solution has
+    nonpositive accepted power at any sampled frequency.
     """
 
     drive_parts: tuple[int, int]
@@ -189,6 +192,13 @@ class MeshChange:
     delta_accepted_power_w: torch.Tensor
     delta_r_e_theta_v: torch.Tensor
     delta_r_e_phi_v: torch.Tensor
+    _: KW_ONLY
+    delta_gain: torch.Tensor | None = None
+    frequency_hz: torch.Tensor | None = None
+    azimuth_deg: torch.Tensor | None = None
+    elevation_deg: torch.Tensor | None = None
+    before_mesh: Mesh | None = None
+    after_mesh: Mesh | None = None
 
 
 def _layout(solution: Solution):
@@ -209,26 +219,43 @@ def mesh_change(
     frequencies must agree exactly. Mapping order and cut counts may differ.
     Azimuth runs from +x toward +y. Elevation is measured from the xy plane.
     """
+    hz = before.frequency_hz
     if (
         before.voltage_v != after.voltage_v
         or before.ground != after.ground
-        or not torch.equal(before.frequency_hz, after.frequency_hz)
+        or not torch.equal(hz, after.frequency_hz)
         or _layout(before) != _layout(after)
     ):
         raise ValueError("mesh comparison requires the same layout, drive, ground and frequencies")
-    angles = dict(azimuth_deg=azimuth_deg, elevation_deg=elevation_deg)
-    et0, ep0 = before.far_field(**angles)
-    et1, ep1 = after.far_field(**angles)
+    # Both solutions have the same ground, so the same directions are valid.
+    az, el = before._directions(azimuth_deg, elevation_deg)
+    az, el = az.detach().clone(), el.detach().clone()
+    et0, ep0 = before._project(az, el)
+    et1, ep1 = after._project(az, el)
+    pin0, pin1 = before.accepted_power_w, after.accepted_power_w
 
     def delta(first, last):
         # no_grad suppresses the backward graph. Also drop forward-mode tangents.
         return _finite((last - first).detach(), "mesh change")
 
+    gain_change = None
+    if (pin0 > 0).all() and (pin1 > 0).all():
+        gain_change = delta(
+            before._gain_from_fields(et0, ep0, pin0),
+            after._gain_from_fields(et1, ep1, pin1),
+        )
+
     return MeshChange(
         (before.mesh.drive_parts, after.mesh.drive_parts),
         delta(before.impedance_ohm, after.impedance_ohm),
         delta(before.feed_current_a, after.feed_current_a),
-        delta(before.accepted_power_w, after.accepted_power_w),
+        delta(pin0, pin1),
         delta(et0, et1),
         delta(ep0, ep1),
+        delta_gain=gain_change,
+        frequency_hz=hz.detach(),
+        azimuth_deg=az,
+        elevation_deg=el,
+        before_mesh=before.mesh,
+        after_mesh=after.mesh,
     )

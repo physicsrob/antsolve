@@ -69,12 +69,12 @@ class DiagnosticTests(unittest.TestCase):
                     "ignore", r"`torch\.jit\.script` is deprecated", DeprecationWarning
                 )
                 length = forward_ad.make_dual(x, torch.ones_like(x))
-            first = solve(*dipole(length), frequency_hz=HZ)
+            first = solve(*dipole(length), frequency_hz=length * (2 * HZ))
             last = solve(*dipole(), frequency_hz=HZ, max_length_m=0.015)
             accepted = first.accepted_power_w.item()
             with patch.object(Plan, "solve", side_effect=AssertionError("unexpected solve")):
                 p = power_balance(first, orders=(1, 6))
-                d = mesh_change(first, last, azimuth_deg=0, elevation_deg=-15)
+                d = mesh_change(first, last, azimuth_deg=length, elevation_deg=-15)
                 r = surface_ring(first, wire="upper", leg=0, position_m=0.1)
             self.assertTrue(np.isfinite(r.mean_outward_w_per_m2))
             for result in (p, d):
@@ -86,6 +86,8 @@ class DiagnosticTests(unittest.TestCase):
                         self.assertIsNone(forward_ad.unpack_dual(value).tangent)
                         value.zero_()
             self.assertEqual(first.accepted_power_w.item(), accepted)
+            self.assertEqual(first.frequency_hz.item(), HZ)
+            self.assertEqual(length.item(), 0.5)
             self.assertIsNotNone(forward_ad.unpack_dual(first.impedance_ohm).tangent)
         (slope,) = torch.autograd.grad(first.impedance_ohm.real, x)
         self.assertTrue(torch.isfinite(slope) and slope != 0)
@@ -101,6 +103,8 @@ class DiagnosticTests(unittest.TestCase):
         first, split, intact = trial(10, 1), trial(20, 2), trial(20, 1)
         change = mesh_change(first, split, azimuth_deg=0, elevation_deg=0)
         self.assertEqual(change.drive_parts, (1, 2))
+        for t in (change.frequency_hz, change.azimuth_deg, change.elevation_deg, change.delta_gain):
+            self.assertEqual(t.shape, ())
         self.assertAlmostEqual(change.delta_impedance_ohm.item(), 0.2385 + 1.2418j, delta=5e-5)
         for solution, expected in ((split, -0.836), (intact, -248.760)):
             balance = power_balance(solution)
@@ -202,8 +206,24 @@ class DiagnosticTests(unittest.TestCase):
         reordered = dict(reversed(wires.items()))
         mesh = mesh_for(reordered, source, max_length_m=0.75, drive_parts=2)
         last = solve(reordered, source, mesh=mesh, **options)
-        angles = dict(azimuth_deg=[60, 90], elevation_deg=[[0], [15]])
-        d = mesh_change(first, last, **angles)
+        az = torch.tensor([60, 90], dtype=torch.float64, requires_grad=True)
+        el = torch.tensor([[0], [15]], dtype=torch.float64)
+        angles = dict(azimuth_deg=az, elevation_deg=el)
+        with (
+            patch.object(Plan, "solve", side_effect=AssertionError("unexpected solve")),
+            patch.object(first._plan, "field", wraps=first._plan.field) as a,
+            patch.object(last._plan, "field", wraps=last._plan.field) as b,
+        ):
+            d = mesh_change(first, last, **angles)
+        self.assertEqual((a.call_count, b.call_count), (1, 1))
+        self.assertIs(d.before_mesh, first.mesh)
+        self.assertIs(d.after_mesh, last.mesh)
+        torch.testing.assert_close(d.frequency_hz, first.frequency_hz)
+        self.assertFalse(d.azimuth_deg.requires_grad)
+        self.assertFalse(d.delta_gain.requires_grad)
+        torch.testing.assert_close(
+            d.delta_gain, last.gain(**angles) - first.gain(**angles), rtol=0, atol=0
+        )
         self.assertEqual(d.drive_parts, (1, 2))
         for name in ("impedance_ohm", "feed_current_a", "accepted_power_w"):
             expected = getattr(last, name) - getattr(first, name)
@@ -213,8 +233,43 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(d.delta_r_e_phi_v.shape, (2, 2, 2))
         torch.testing.assert_close(d.delta_r_e_theta_v, ft - et)
         torch.testing.assert_close(d.delta_r_e_phi_v, fp - ep)
+        with torch.no_grad():
+            az.zero_()
+            el.fill_(20)
+        self.assertEqual(d.azimuth_deg.tolist(), [[60, 90], [60, 90]])
+        self.assertEqual(d.elevation_deg.tolist(), [[0, 0], [15, 15]])
         with self.assertRaisesRegex(ValueError, "elevation"):
             mesh_change(first, last, azimuth_deg=0, elevation_deg=-1)
+
+    def test_nonpositive_power_only_prevents_gain_comparison(self):
+        # The signed-power control is negative only at 300 MHz for n = 9.
+        a, b = Point(0.22, 0, 0), Point(0.28, 0, 0)
+        wires = {
+            "lower": wire(Point(0, 0, 0), a, radius=0.001),
+            "upper": wire(b, Point(0.5, 0, 0), radius=0.001),
+            "passive": wire(Point(0, 0.003, 0), Point(0.5, 0.003, 0), radius=0.001),
+        }
+        drive = Voltage(a, b)
+
+        def trial(n):
+            counts = {"lower": (7,), "upper": (7,), "passive": (n,)}
+            mesh = mesh_for(wires, drive, counts=counts)
+            return solve(wires, drive, mesh=mesh, frequency_hz=[200e6, 300e6])
+
+        a, b = trial(9), trial(15)
+        self.assertEqual((a.accepted_power_w > 0).tolist(), [True, False])
+        self.assertTrue((b.accepted_power_w > 0).all())
+        for first, last in ((a, b), (b, a)):
+            d = mesh_change(first, last, azimuth_deg=10, elevation_deg=[0, 20])
+            self.assertIsNone(d.delta_gain)
+            torch.testing.assert_close(
+                d.delta_accepted_power_w, last.accepted_power_w - first.accepted_power_w
+            )
+            torch.testing.assert_close(
+                d.delta_impedance_ohm, last.impedance_ohm - first.impedance_ohm
+            )
+            self.assertTrue(torch.isfinite(d.delta_r_e_theta_v).all())
+            self.assertTrue(torch.isfinite(d.delta_r_e_phi_v).all())
 
     def test_comparison_rejects_changed_antenna_drive_or_environment(self):
         a, b = Point(0, 0, 1), Point(0.1, 0, 1)
