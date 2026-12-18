@@ -1,0 +1,243 @@
+{
+  "count": {
+    "Galerkin_actions": 616,
+    "Galerkin_files_changed": 20,
+    "Galerkin_identical": 35,
+    "Galerkin_measurements_changed": 250,
+    "Galerkin_refused": 1,
+    "Galerkin_report_changed": 79,
+    "Galerkin_saved_changed": 10,
+    "Galerkin_total": 288,
+    "NEC2_actions": 445,
+    "NEC2_identical": 200,
+    "NEC2_total": 200,
+    "_SharedNEC2_actions": 616,
+    "_SharedNEC2_identical": 287,
+    "_SharedNEC2_refused": 1,
+    "_SharedNEC2_total": 288,
+    "coverage_files_changed": 10,
+    "coverage_measurements_changed": 70,
+    "coverage_report_changed": 23,
+    "coverage_saved_changed": 5,
+    "refined_files_changed": 10,
+    "refined_measurements_changed": 70,
+    "refined_report_changed": 25,
+    "refined_saved_changed": 5,
+    "replay_measurements_changed": 110,
+    "replay_report_changed": 31
+  },
+  "file_changes": [
+    [
+      "coverage free public/funet-auerbach x1",
+      [
+        "PLTDAT.NEC"
+      ]
+    ],
+    [
+      "refined free public/funet-auerbach x2",
+      [
+        "PLTDAT.NEC"
+      ]
+    ],
+    [
+      "coverage free public/guide10 x1",
+      [
+        "NGF2D.NEC"
+      ]
+    ],
+    [
+      "refined free public/guide10 x2",
+      [
+        "NGF2D.NEC"
+      ]
+    ],
+    [
+      "coverage free plot/geometry_gain x1",
+      [
+        "PLTDAT.NEC"
+      ]
+    ],
+    [
+      "refined free plot/geometry_gain x2",
+      [
+        "PLTDAT.NEC"
+      ]
+    ],
+    [
+      "coverage free plot/carry_change x1",
+      [
+        "PLTDAT.NEC"
+      ]
+    ],
+    [
+      "refined free plot/carry_change x2",
+      [
+        "PLTDAT.NEC"
+      ]
+    ],
+    [
+      "coverage free plot/patch_4 x1",
+      [
+        "PLTDAT.NEC"
+      ]
+    ],
+    [
+      "refined free plot/patch_4 x2",
+      [
+        "PLTDAT.NEC"
+      ]
+    ],
+    [
+      "coverage free plot/NH_2_4 x1",
+      [
+        "PLTDAT.NEC"
+      ]
+    ],
+    [
+      "refined free plot/NH_2_4 x2",
+      [
+        "PLTDAT.NEC"
+      ]
+    ],
+    [
+      "coverage free save/write x1",
+      [
+        "NGF2D.NEC"
+      ]
+    ],
+    [
+      "refined free save/write x2",
+      [
+        "NGF2D.NEC"
+      ]
+    ],
+    [
+      "coverage free save/restart x1",
+      [
+        "NGF2D.NEC"
+      ]
+    ],
+    [
+      "refined free save/restart x2",
+      [
+        "NGF2D.NEC"
+      ]
+    ],
+    [
+      "coverage free save/extension x1",
+      [
+        "NGF2D.NEC"
+      ]
+    ],
+    [
+      "refined free save/extension x2",
+      [
+        "NGF2D.NEC"
+      ]
+    ],
+    [
+      "coverage free save/contact x1",
+      [
+        "NGF2D.NEC"
+      ]
+    ],
+    [
+      "refined free save/contact x2",
+      [
+        "NGF2D.NEC"
+      ]
+    ]
+  ],
+  "max": {
+    "Z_ohm_abs": [
+      0.0027931438360185453,
+      "coverage free public/guide10 x1",
+      "actions/1/impedances/0"
+    ],
+    "Z_ohm_rel": [
+      3.564216144196093e-05,
+      "coverage free public/guide10 x1",
+      "actions/1/impedances/0"
+    ],
+    "accepted_abs": [
+      1.0404810221048555e-07,
+      "coverage free public/guide10 x1",
+      "actions/1/solution/accepted"
+    ],
+    "accepted_rel": [
+      1.682202130809329e-05,
+      "coverage free public/guide10 x1",
+      "actions/1/solution/accepted"
+    ],
+    "charge_abs": [
+      1.6263933871395089e-15,
+      "coverage free public/guide10 x1",
+      "actions/1/solution/charge"
+    ],
+    "charge_rel": [
+      6.8995043210559e-05,
+      "coverage free public/guide10 x1",
+      "actions/1/solution/charge"
+    ],
+    "current_abs": [
+      4.5562576375882007e-07,
+      "coverage free public/guide10 x1",
+      "actions/1/solution/currents"
+    ],
+    "current_rel": [
+      5.317470473918521e-05,
+      "coverage free public/guide10 x1",
+      "actions/1/solution/currents"
+    ],
+    "field_abs": [
+      1.9623840721482996e-05,
+      "coverage free public/guide10 x1",
+      "actions/1/observations/0/values"
+    ],
+    "field_rel": [
+      4.084708963806301e-05,
+      "coverage free public/guide10 x1",
+      "actions/1/observations/0/values"
+    ],
+    "kcl_abs": [
+      1.7331413635871854e-16,
+      "refined free network/crossed x2",
+      "actions/0/solution/kcl_error"
+    ],
+    "kcl_rel": [
+      1.0,
+      "coverage free network/above_soil x1",
+      "actions/0/solution/kcl_error"
+    ],
+    "load_loss_abs": [
+      3.0767489250793645e-15,
+      "refined free public/guide01-04 x2",
+      "actions/5/solution/loss"
+    ],
+    "load_loss_rel": [
+      3.317940830326296e-12,
+      "refined free public/guide01-04 x2",
+      "actions/5/solution/loss"
+    ],
+    "network_loss_abs": [
+      1.93421667571414e-16,
+      "coverage free network/shunts x1",
+      "actions/0/solution/network_loss"
+    ],
+    "network_loss_rel": [
+      1.0,
+      "coverage free network/crossed x1",
+      "actions/0/solution/network_loss"
+    ],
+    "patch_abs": [
+      4.5467748437271306e-15,
+      "refined free public/udel-patch09 x2",
+      "actions/0/solution/patch_currents"
+    ],
+    "patch_rel": [
+      2.2307511277678698e-13,
+      "refined free public/udel-patch09 x2",
+      "actions/0/solution/patch_currents"
+    ]
+  }
+}

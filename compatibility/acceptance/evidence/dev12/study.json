@@ -1,0 +1,106 @@
+{
+  "search": [
+    {
+      "solver": "nec2",
+      "segments": 36,
+      "solves": 10,
+      "stop": "max_solves",
+      "met": false,
+      "worst": 0.04581713847824608,
+      "length_m": 0.47131391893401264,
+      "step": 28,
+      "reflected_fraction": 0.040850488974911274
+    },
+    {
+      "solver": "galerkin",
+      "segments": 9,
+      "solves": 4,
+      "stop": "target",
+      "met": true,
+      "worst": 0.012845936547994702,
+      "length_m": 0.4716617473431399,
+      "step": 16,
+      "reflected_fraction": 0.049672149170351676
+    }
+  ],
+  "holdout": [
+    {
+      "solver": "nec2",
+      "choice": "initial",
+      "length_m": 0.5,
+      "segments": 47,
+      "impedance_ohm": [
+        91.04234003983532,
+        48.527743004473834
+      ],
+      "reflected_fraction": 0.18156403563111312,
+      "deck_error_ohm": 1.1630349641569708e-12,
+      "residual_fraction": 0.016493664870465222
+    },
+    {
+      "solver": "nec2",
+      "choice": "nec2",
+      "length_m": 0.47131391893401264,
+      "segments": 47,
+      "impedance_ohm": [
+        77.268854482897,
+        -4.464740135786938
+      ],
+      "reflected_fraction": 0.04708086759570038,
+      "deck_error_ohm": 5.499738546857899e-12,
+      "residual_fraction": 0.012729755221348768
+    },
+    {
+      "solver": "nec2",
+      "choice": "galerkin",
+      "length_m": 0.4716617473431399,
+      "segments": 47,
+      "impedance_ohm": [
+        77.42125913076845,
+        -3.8253238418629607
+      ],
+      "reflected_fraction": 0.04717048176931167,
+      "deck_error_ohm": 1.9133474220055693e-12,
+      "residual_fraction": 0.012775470791123223
+    },
+    {
+      "solver": "galerkin",
+      "choice": "initial",
+      "length_m": 0.5,
+      "segments": 47,
+      "impedance_ohm": [
+        92.62752159578459,
+        49.75891316696966
+      ],
+      "reflected_fraction": 0.18813874136216333,
+      "deck_error_ohm": 2.064502674907067e-12,
+      "residual_fraction": 7.457126864648942e-06
+    },
+    {
+      "solver": "galerkin",
+      "choice": "nec2",
+      "length_m": 0.47131391893401264,
+      "segments": 47,
+      "impedance_ohm": [
+        78.35449011908857,
+        -4.204696921852808
+      ],
+      "reflected_fraction": 0.04981984935330319,
+      "deck_error_ohm": 1.073295911463088e-12,
+      "residual_fraction": 7.313417049824392e-06
+    },
+    {
+      "solver": "galerkin",
+      "choice": "galerkin",
+      "length_m": 0.4716617473431399,
+      "segments": 47,
+      "impedance_ohm": [
+        78.51219001762519,
+        -3.555890048605752
+      ],
+      "reflected_fraction": 0.04995086932017386,
+      "deck_error_ohm": 1.6529704928743302e-12,
+      "residual_fraction": 7.31525205673885e-06
+    }
+  ]
+}
