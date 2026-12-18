@@ -52,6 +52,8 @@ The search checks finer passive cuts, a finer drive and both together. Increment
 
 **A concrete failure occurred on the simple dipole.** At 299.792458 MHz, increment stopped at three times the initial counts after observing a worst change of 1.82% in impedance. Moving one passive boundary beside each terminal halved the adjacent segment lengths without adding any segments. Impedance changed by 3.33%. The terminal positions and total voltage stayed fixed.
 
+You can see the problem even with uniform cuts. With three parts on the drive, compare 24 segments per arm to 32, then compare 24 to 37. The first comparison gives the 1.82% result. The second gives 2.62%. The [live dipole test](../tests/test_meshing_client.py) uses the public interface to reproduce both. Run `python -m unittest tests.test_meshing_client.MeshClientTests.test_dipole_pass_is_local_to_the_tested_counts` in the checkout.
+
 The same move beside the drive exceeded 2% on both dipoles and both Yagis. On the four doublets, the larger of the two changes at the shack and at the arms ranged from 1.67% to 1.71%. Changing the ordinary counts to `floor(1.5n) + 1` with the drive unchanged exposed 2.08% to 2.66% changes. This [comparison](../experiments/meshing/evidence/placements.csv) gives a reason to test both local placement and overall count.
 
 Doubling was conservative. Every local pass survived the extra checks. At 3%, three of its six warned fallbacks also passed the extra checks, giving five passes there. Doubling used up to 472 segments, versus 295 for increment. Fewer calls can still require substantially more memory.
@@ -61,5 +63,6 @@ The 1% and 5% targets were chosen before the follow-up. The intermediate targets
 ### What remains open
 
 * Keep the target, budget and growth rule with the caller. On exhaustion, report the unresolved measurements and the best completed comparison. If none completed, return a usable solve with a warning and no assessed changes. If every solve failed, raise an error. Evidence belongs to the specific run.
+* A public mesh currently divides each straight leg uniformly. If local moves become part of the package, store their fractions on the mesh so callers can move a cut without describing a fictitious bend or joint on the antenna.
 * Before shipping a default selector, freeze one policy and a cost limit. Check it on a small, distinct set of standard wire layouts with withheld boundary moves and frequencies or directions chosen in advance. Count false reassurance and unnecessary warnings separately. Give special attention to near-null gain where relative change alone can dominate a decision.
 * Keep conservation independent. In the [first study](../experiments/meshing/README.md#what-the-power-check-caught), a free-space doublet had at most 4.03% impedance change across additional meshes while integrated power exceeded accepted power by 12.83% at 28.4 MHz. Energy entering soil requires its own accounting. The [physics log](../compatibility/validation/log.md#ladder-line-on-a-doublet) tracks these questions separately from compatibility.

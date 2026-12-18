@@ -8,6 +8,7 @@ import torch
 from experiments.design.antennas import dipole, yagi
 from experiments.meshing import StabilityWarning, optimize_mesh
 from necneo.design import MeshContactError, Point, Voltage, mesh_for, solve, wire
+from necneo.design.diagnostics import mesh_change
 
 HZ = (282e6, 305e6)
 LOOKS = ((0, 0), (65, 35))
@@ -17,6 +18,36 @@ class MeshClientTests(unittest.TestCase):
     def setUp(self):
         self.layout = dipole(0.489)
         self.seed = mesh_for(*self.layout, max_length_m=0.04)
+
+    def test_dipole_pass_is_local_to_the_tested_counts(self):
+        layout = dipole()
+        seed = mesh_for(*layout, max_length_m=0.030)
+        study = optimize_mesh(
+            *layout,
+            mesh=seed,
+            frequency_hz=299_792_458,
+            directions=[(0, 0)],
+            stability=0.02,
+            growth="increment",
+            max_solves=13,
+        )
+        self.assertTrue(study.met)
+        self.assertEqual(study.mesh, seed.subdivide(wire_factor=3, drive_factor=3))
+        first = study.solution
+
+        def impedance_change(n):
+            counts = {"lower": (n,), "upper": (n,)}
+            cuts = mesh_for(*layout, counts=counts, drive_parts=study.mesh.drive_parts)
+            other = solve(*layout, mesh=cuts, frequency_hz=first.frequency_hz)
+            change = mesh_change(first, other, azimuth_deg=0, elevation_deg=0)
+            scale = max(first.impedance_ohm.abs(), other.impedance_ohm.abs())
+            return (change.delta_impedance_ohm.abs() / scale).item()
+
+        # The study went from 24 to 32 per arm. A different uniform count
+        # on the same arms exceeds the request, even with the drive unchanged.
+        self.assertAlmostEqual(impedance_change(32), study.selected.worst)
+        self.assertAlmostEqual(study.selected.worst, 0.01817, places=5)
+        self.assertAlmostEqual(impedance_change(37), 0.02618, places=5)
 
     def test_joint_request_can_leave_just_gain_unresolved(self):
         layout = yagi(spacing=0.212)
