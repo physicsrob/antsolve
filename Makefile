@@ -160,6 +160,13 @@ test-meshing:
 test-galerkin:
 	$(PY) -m unittest discover -s tests -t . -p 'test_galerkin*.py'
 	$(SCI) -m unittest tests.test_galerkin_reference tests.test_galerkin_pair_reference
+.PHONY: test-bends
+test-bends:
+	$(PY) -m unittest experiments.bends.test_wire experiments.bends.test_fan_wire
+	$(SCI) -m unittest experiments.bends.test_loop experiments.bends.test_surface \
+		experiments.bends.test_pairs experiments.bends.test_tem experiments.bends.test_local \
+		experiments.bends.test_scan experiments.bends.test_transition experiments.bends.test_boundary \
+		experiments.bends.test_facets experiments.bends.test_rwg experiments.bends.test_results
 measure-backend:
 	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
 		tests.test_somnec tests.test_ground_lifetime tests.test_mixed \
