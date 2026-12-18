@@ -5,6 +5,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 import warnings
+import weakref
 
 import numpy as np
 import torch
@@ -19,7 +20,7 @@ from experiments.solvers.problem import (
     Wires,
 )
 from experiments.solvers.replay import _shared_nec2
-from necneo import Unsupported
+from necneo import Unsupported, parse_program
 from necneo.kernels import NEC2 as profile
 from necneo.kernels.extension import Dense
 from tests.test_discontinuity_kernel_trace import controls, synthetic
@@ -143,6 +144,28 @@ class DiscontinuityDeck(unittest.TestCase):
                 self.assertNotEqual(first.impedances, moved.impedances)
                 np.testing.assert_allclose(first.impedances, rotated.impedances)
                 np.testing.assert_allclose(1j * first.solution.currents, rotated.solution.currents)
+
+    def test_ordinary_and_sparse_drives_release_the_dense_test_map(self):
+        original = sinusoidal.galerkin_map
+        maps = []
+
+        def capture(*args, **kwargs):
+            tested, mean = original(*args, **kwargs)
+            maps.append(weakref.ref(tested))
+            return tested, mean
+
+        body = _deck(1, True).split("EX 5")[0] + "EX 0 1 3 0 .7 -.25\nXQ\n"
+        for next_drive in ("EX 0 1 4 0 1", "EX 5 1 4 0 1"):
+            with (
+                self.subTest(drive=next_drive),
+                patch.object(sinusoidal, "galerkin_map", side_effect=capture),
+            ):
+                program = parse_program(body + next_drive + "\nXQ\nEN\n")
+                stream = Galerkin().execute(program, subdivisions=UNEQUAL)
+                first = next(stream)
+                self.assertIsNone(maps[-1](), "dense test map kept for a later drive")
+                (second,) = stream
+                self.assertNotEqual(first.impedances, second.impedances)
 
     def test_parser_scope_is_preserved(self):
         for extra in ("EK", "GN 1", "LD 0 1 3 3 10", "CP 1 2 1 3", "TL 1 2 1 4 50 .1"):

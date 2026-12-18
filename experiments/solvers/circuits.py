@@ -29,6 +29,12 @@ class Connections:
     coupling_currents: np.ndarray | None = None
 
 
+def jump_position(event: Execution, sampling: Sampling) -> Fraction:
+    """EX 5 addresses the first endpoint of the entered segment."""
+    ((_, number),), (count,) = event.feeds, sampling.counts
+    return Fraction(number - 1, count)
+
+
 def drive(
     system: Prepared, sampling: Sampling, event: Execution, original: Geometry
 ) -> tuple[Response, Connections]:
@@ -37,9 +43,8 @@ def drive(
     applied = tuple(complex(v) for _, _, v in event.model.sources)
 
     if event.source_kind == 5:
-        # EX 5 addresses the first endpoint of the entered segment.
-        (number,), (peak,), (count,) = feeds, applied, sampling.counts
-        source = ChargeDiscontinuity(Fraction(number - 1, count), peak)
+        (peak,) = applied
+        source = ChargeDiscontinuity(jump_position(event, sampling), peak)
         response = checked_response(system.discontinuity(source), 1, sampling)
         return response, Connections(response.port_currents_a)
 

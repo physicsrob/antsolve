@@ -165,7 +165,9 @@ class _NEC2:
         self.grids = program_grids(program, ground_table)
         self.active = None
 
-    def build(self, event, incoming, retain):
+    def build(self, actions, incoming):
+        event = actions[0]
+        retain = not event.writes_green and any(a.writes_green for a in actions)
         table = self.grids.get(event.job) if event.model.ground == 2 else None
         self.active = execution_plan(event, self.dialect, table, incoming, self.active)
         system, fill, factor = prepare(event, self.active, self.dialect, table, incoming, retain)
@@ -198,9 +200,17 @@ class _NEC2:
         return _Prepared(excite, controls, save, system.added_unknowns)
 
 
+def _sharing_setup(executions, start):
+    """Include only the scheduled actions that use this particular preparation."""
+    end = start + 1
+    while end < len(executions) and not executions[end].matrix_setup:
+        end += 1
+    return executions[start:end]
+
+
 def _schedule(
     program: Program,
-    build: Callable[[Execution, SavedGreen | None, bool], _Prepared],
+    build: Callable[[tuple[Execution, ...], SavedGreen | None], _Prepared],
     *,
     solver: str = "nec2",
     subdivisions: int | tuple[int, ...] = 1,
@@ -209,15 +219,14 @@ def _schedule(
 
     Each setup replaces the structure, each drive replaces its response, and
     additional observations use that response unchanged. A save needs no drive.
-    The builder takes the setup action, any incoming file and a flag indicating
-    that a later WG may need the original operator.
+    The builder sees this setup's actions and any incoming file. It can retain
+    just the data required by the scheduled drives and saves.
     """
-    keep = {e.job for e in program.executions if e.writes_green and not e.matrix_setup}
     saved = prepared = response = None
     setup_key = drive_key = None
     coupling = CouplingSweep()
     summaries = Summaries()
-    for event in program.executions:
+    for index, event in enumerate(program.executions):
         # A reused setup requires the same request. CP can span separate
         # setups, so compare the resolved controls of the actual operators.
         structure = replace(event.model, sources=(), ek=False)
@@ -241,7 +250,7 @@ def _schedule(
                 # Both callbacks may retain the current dense factors. Drop them
                 # before starting the next allocation, even on a long sweep.
                 prepared = response = None
-                prepared = build(event, incoming, event.job in keep)
+                prepared = build(_sharing_setup(program.executions, index), incoming)
                 setup_key = setup
             elif setup_key != setup:
                 raise AssertionError("invalid structure reuse")

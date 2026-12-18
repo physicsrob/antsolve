@@ -71,7 +71,7 @@ class Temporary:
         action = plan.block(geometry, column, slice(None), "legacy", z, columns=slice(None))
         return -action[:, 0] * self.strength
 
-    def galerkin(self, tested, trial, mean, loads):
+    def galerkin(self, columns, trial, mean, loads):
         # The weak tests include the feed boundary. Integrating the impressed
         # point voltage gives V times the conjugate of the test's trace there.
         i = self.index
@@ -79,21 +79,36 @@ class Temporary:
         trace = center - b * self.phase.sin() - 2 * c * (self.phase / 2).sin().square()
         a, b, c = (v[i : i + 2] for v in self.abc)
         local = torch.stack((a + c, b, c), 1).flatten()
-        drop = tested[:, 3 * i : 3 * (i + 2)] @ local
+        drop = columns @ local
         if loads is not None:
             drop = drop + loads.galerkin_drop(mean, trial, self.mean, self.abc)
         return self.peak_v * trace.conj() - drop
+
+
+def _index(sampling, fraction):
+    n = sampling.counts[0]
+    position = fraction * n
+    if position.denominator != 1 or not 0 < position < n - 1:
+        raise ValueError("EX 5 requires the first endpoint of an interior wire interval")
+    return sum(sampling.parts[: int(position)])
+
+
+def jump_columns(tested, sampling, positions):
+    """Each temporary source occupies two adjacent pieces with three functions each."""
+    indices = None if positions is None else {_index(sampling, position) for position in positions}
+    if indices is None or len(indices) * 2 >= tested.shape[0]:
+        # Retain the whole map for arbitrary drives or an extensive source sweep.
+        return lambda i: tested[:, 3 * i : 3 * (i + 2)]
+    # A view would keep all 3 n² entries alive for even a single feed.
+    blocks = {i: tested[:, 3 * i : 3 * (i + 2)].clone() for i in indices}
+    return blocks.__getitem__
 
 
 def temporary(geometry, sampling: Sampling, conditions: Conditions, source: ChargeDiscontinuity):
     """Place the jump at the original boundary, using the actual child lengths."""
     if not eligible(sampling, conditions):
         raise ValueError("EX 5 requires one free-space wire with optional LD 5")
-    n = sampling.counts[0]
-    position = source.position * n
-    if position.denominator != 1 or not 0 < position < n - 1:
-        raise ValueError("EX 5 requires the first endpoint of an interior wire interval")
-    i = sum(sampling.parts[: int(position)])
+    i = _index(sampling, source.position)
     basis = _basis(geometry.length[i : i + 2])
     phase = (NEC2.two_pi / 2) * geometry.length[i]
     derivative = basis[1][0] * phase.cos() + basis[2][0] * phase.sin()

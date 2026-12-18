@@ -46,6 +46,16 @@ def splice(first, second):
 
 
 class Jobs(unittest.TestCase):
+    def test_only_the_setup_with_a_late_save_retains_its_matrix(self):
+        from necneo import backend
+
+        deck = DIPOLE + FEED + "LD 0 1 4 4 10\nXQ\nWG\nLD -1\nXQ\nEN\n"
+        with patch.object(backend, "prepare", wraps=backend.prepare) as setups:
+            run = simulate(deck)
+        self.assertEqual([call.args[-1] for call in setups.call_args_list], [False, True, False])
+        self.assertEqual(len(run.saves), 1)
+        self.assertEqual(len(run.results), 3)
+
     def test_late_saves_share_the_file_only_within_one_preparation(self):
         deck = DIPOLE + FEED + "WG\nWG\nLD 0 1 4 4 10\nWG\nEN\n"
         run = simulate(deck)

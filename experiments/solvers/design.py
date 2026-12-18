@@ -106,7 +106,7 @@ def solve(
     drive = Voltage(len(legs) - 1, layout.peak_v)
     snapshot, active = layout.snapshot()
     fixed, components = _attachments(wires, source, snapshot, active, mesh, loads)
-    conditions = Conditions(loads=components, ground=ground)
+    conditions = Conditions(loads=components, ground=ground, jump_positions=())
     responses = tuple(
         excite(solver.prepare(body, sampling, f, conditions=conditions), (drive,), sampling)
         for f in hz.flatten()

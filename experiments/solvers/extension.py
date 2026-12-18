@@ -7,9 +7,9 @@ from typing import Protocol
 
 import torch
 
-from necneo import Model
 from necneo.kernels import links
 from necneo.kernels.extension import Blocks, Dense, Factor, Partition
+from necneo.model import Model
 from necneo.topology import vertices
 
 

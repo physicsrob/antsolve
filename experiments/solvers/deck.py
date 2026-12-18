@@ -130,7 +130,9 @@ def _project(response: Response, grid, points):
     return torch.stack((et, ep), 1).detach().numpy()
 
 
-def _conditions(event, sampling, grids, dialect, incoming=None, *, default_cutoff=None):
+def _conditions(
+    event, sampling, grids, dialect, incoming=None, *, default_cutoff=None, jump_positions=None
+):
     model = event.model
     if model.ground == -1:
         ground = None
@@ -170,6 +172,7 @@ def _conditions(event, sampling, grids, dialect, incoming=None, *, default_cutof
         cutoff_wavelengths=cutoff,
         sommerfeld_table=grids[event.job] if model.ground == 2 else None,
         magnetic_via_curl=model.ground == 2 and dialect == "free",
+        jump_positions=jump_positions,
     )
 
 
@@ -285,11 +288,23 @@ def execute(solver, program, ground_table, subdivisions):
     grids = program_grids(program, ground_table)
     active = None
 
-    def build(event, incoming, retain):
+    def build(actions, incoming):
         nonlocal active
+        event = actions[0]
         sampling = jobs[event.job]
+        positions = tuple(
+            circuits.jump_position(a, sampling)
+            for a in actions
+            if a.new_solution and a.source_kind == 5
+        )
         conditions = _conditions(
-            event, sampling, grids, program.dialect, incoming, default_cutoff=solver._default_cutoff
+            event,
+            sampling,
+            grids,
+            program.dialect,
+            incoming,
+            default_cutoff=solver._default_cutoff,
+            jump_positions=positions,
         )
         if solver._native_factors(subdivisions):
             active = execution_plan(
@@ -307,7 +322,7 @@ def execute(solver, program, ground_table, subdivisions):
             subdivisions,
             event,
             incoming,
-            retain,
+            any(a.writes_green for a in actions),
             conditions,
             active,
         )

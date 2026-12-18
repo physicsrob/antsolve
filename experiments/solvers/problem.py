@@ -13,9 +13,10 @@ from typing import Protocol
 
 import torch
 
-from necneo import GroundTable, Model, Patch, RadialScreen
 from necneo.design.physical import PerfectGround, Soil
 from necneo.kernels.incident import PlaneWave
+from necneo.kernels.somnec import GroundTable
+from necneo.model import Model, Patch, RadialScreen
 
 
 @dataclass(frozen=True, eq=False)
@@ -127,6 +128,9 @@ class Conditions:
     cutoff_wavelengths: float | None = None
     sommerfeld_table: GroundTable | None = None
     magnetic_via_curl: bool = False
+    # None leaves a direct preparation open to any later discontinuity drive.
+    # Deck and design callers know the possible positions before assembly.
+    jump_positions: tuple[Fraction, ...] | None = None
 
 
 Subdivisions = int | tuple[int, ...]

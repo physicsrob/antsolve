@@ -444,9 +444,10 @@ class Integrated(_WireSystem):
             tested, self.mean = sinusoidal.galerkin_map(
                 self.plan, self.geometry, self.trial, cutoff=self.plan.kh
             )
-            # A later drive can move the source without a new matrix setup.
             if discontinuity.eligible(self.sampling, self.conditions):
-                self.tested = tested
+                self._jump_columns = discontinuity.jump_columns(
+                    tested, self.sampling, self.conditions.jump_positions
+                )
             matrix = tested @ self.trial.flatten(0, 1)
         else:
             matrix = self.mean = self.plan.voltage.new_empty((0, 0))
@@ -460,7 +461,7 @@ class Integrated(_WireSystem):
         return self._recover(self._voltage_rhs(self.mean.mH @ voltage.transpose(0, -1)))
 
     def _jump_rhs(self, q):
-        return q.galerkin(self.tested, self.trial, self.mean, self.loads)
+        return q.galerkin(self._jump_columns(q.index), self.trial, self.mean, self.loads)
 
     def _incident(self, wave):
         """Integrate the incident electric field against each actual wire test."""
