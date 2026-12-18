@@ -112,3 +112,14 @@ def measure(sol, *, polar=12, order=7, around=None, phi90=pi / 2):
         gain = 4 * pi * np.vdot(vec, vec).real / (2 * ETA * accepted)
         out[f"gain{angle}_dbi"] = 10 * np.log10(gain)
     return out, pattern
+
+
+def compare_patterns(values, ref):
+    """Full sphere, unnormalized complex fields including drive amplitude and phase."""
+    weight = sphere(12)[2]
+    diff = values - ref
+    scale = max(np.linalg.norm(ref, axis=1))
+    return dict(
+        pattern_rel=np.sqrt(norm2(diff, weight) / norm2(ref, weight)),
+        peak_rel=max(np.linalg.norm(diff, axis=1)) / scale,
+    )
