@@ -189,7 +189,7 @@ def _remote(tube, rows, point, e1, e2, current, q, order, q1=None):
     return value
 
 
-def _seam(tube, frames, j, current, q, order, q1=None):
+def _seam(tube, frames, j, current, q, order, q1=None, original=None):
     """Power of a ring oriented toward increasing s at the start of panel j."""
     center, tangent, e1, e2 = frames
     point = center[j]
@@ -212,11 +212,18 @@ def _seam(tube, frames, j, current, q, order, q1=None):
     value = np.sum(coeff[:, modes] * q[same] * weight)
     if q1 is not None:
         value += weight[0] * (linear @ q1[same])
-    value += _remote(tube, np.flatnonzero(~same), point, e1[j], e2[j], current, q, order, q1)
+    rows = np.flatnonzero(~same)
+    source = tube
+    if original is not None:
+        # Only the coaxial rule needs a panel edge at the ring. Integrate
+        # the other sections directly over the unchanged physical current.
+        parent, source, q, q1 = original
+        rows = np.unique(parent[rows])
+    value += _remote(source, rows, point, e1[j], e2[j], current, q, order, q1)
     return 0.5 * np.real(1j * ETA / (4 * pi * tube.k) * value)
 
 
-def _records(solution, case, order, halves=None):
+def _records(solution, case, order, halves=None, *, source=None):
     """Yield the regional power and the three pairs of oriented face terms."""
     if order < 6:
         raise ValueError("use order >= 6")
@@ -237,6 +244,10 @@ def _records(solution, case, order, halves=None):
     if bubble is not None:
         q1 = 4 * bubble / tube.length
         mean = mean + 2 / 3 * bubble
+    original = None
+    if source is not None:
+        sol, parent = source
+        original = (parent, sol.tube, _divergence(sol), 4 * sol.bubble / sol.tube.length)
     idx = np.arange(tube.n)
     frames = tube.frame(idx, np.zeros(tube.n))
     mid = tube.frame(idx, np.full(tube.n, 0.5))[0]
@@ -259,7 +270,7 @@ def _records(solution, case, order, halves=None):
                 current = solution.axial[j, 0]
                 if not np.allclose(current, solution.axial[j - 1, 1], rtol=1e-11, atol=1e-13):
                     raise ValueError("axial current must be continuous at a cut")
-                term = signs[j - 1] * _seam(tube, frames, j, current, q, order, q1)
+                term = signs[j - 1] * _seam(tube, frames, j, current, q, order, q1, original)
                 seam += term
                 oriented[axis] += term
             weak = 0.5 * solution.weak[inside].real.sum()

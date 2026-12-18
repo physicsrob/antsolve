@@ -13,7 +13,7 @@ from experiments.bends import geometry, local
 class TestScan(unittest.TestCase):
     @unittest.skipUnless(find_spec("scipy"), "surface quadrature needs SciPy")
     def test_preserve_current_and_divergence(self):
-        from experiments.bends import scan, surface
+        from experiments.bends import scan, surface, transition
 
         original = surface.solve(surface.integrate(geometry.doublet(), 1, order=8))
         halves = np.array([0.3, 0.5, 0.7, 0.72])
@@ -42,6 +42,13 @@ class TestScan(unittest.TestCase):
         np.testing.assert_allclose(work, original.weak, atol=1e-12, rtol=1e-10)
         results = {(f.region, f.half): f for f, _, _ in scan._strips(probe, halves, 8)}
         for f in local.regions(original, order=8):
+            self.assertAlmostEqual(results[f.region, f.half].error, f.error, delta=1e-12)
+        # Test the less expensive rectangular calculation against a full
+        # repartition on both the source and test sides.
+        cross = transition._work(probe, original)
+        np.testing.assert_allclose(cross, probe.weak, atol=1e-12, rtol=1e-10)
+        probe.weak = cross
+        for f, _, _ in scan._strips(probe, halves, 12, source=(original, p)):
             self.assertAlmostEqual(results[f.region, f.half].error, f.error, delta=1e-12)
 
     def test_scan_evidence(self):
