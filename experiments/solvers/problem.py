@@ -13,7 +13,7 @@ from typing import Protocol
 
 import torch
 
-from necneo import GroundTable, Patch, RadialScreen
+from necneo import GroundTable, Model, Patch, RadialScreen
 from necneo.design.physical import PerfectGround, Soil
 from necneo.kernels.incident import PlaneWave
 
@@ -25,6 +25,21 @@ class Wires:
     points_m: tuple[torch.Tensor, ...]
     ends: tuple[tuple[int, int], ...]
     radii_m: tuple[torch.Tensor, ...]
+
+    @classmethod
+    def from_model(cls, model: Model):
+        """Use the split spans and reconciled endpoints of a resolved model."""
+        nodes = {}
+
+        def index(p):
+            return nodes.setdefault(p, len(nodes))
+
+        ends = tuple((index(w.a), index(w.b)) for w in model.wires)
+
+        def tensor(x):
+            return torch.tensor(x, device="cpu", dtype=torch.float64)
+
+        return cls(tuple(map(tensor, nodes)), ends, tuple(tensor(w.radius) for w in model.wires))
 
 
 @dataclass(frozen=True)

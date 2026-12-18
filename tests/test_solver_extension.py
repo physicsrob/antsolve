@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+import numpy as np
 import torch
 
 from compatibility import patch_join
@@ -15,6 +16,68 @@ from experiments.solvers.problem import Conditions, Sampling
 from necneo import Model, Wire, parse_program
 from necneo.kernels import Plan, mixed
 from necneo.kernels.extension import Dense
+
+
+class ReceivingPanels(unittest.TestCase):
+    # On close, offset wires a moved panel can change the tested field
+    # appreciably. A well-separated pair can hide a stale quadrature rule.
+    pair = """CE
+GW 1 7 -.245 0 .4 .245 0 .4 .000035
+GW 2 7 -.21875 .00035 .4 .27125 .00035 .4 .000035
+"""
+
+    def compare(self, saved, addition, controls, *, parts=1):
+        drive = "EX 0 1 4 0 1\nXQ\nEN\n"
+        write = saved + "GE\n" + controls + "WG\nNX\nCE\nGF\n"
+        solver = Galerkin()
+        with patch("torch.linalg.lu_factor", wraps=torch.linalg.lu_factor) as lu:
+            via = solver.simulate(write + addition + "GE\n" + drive, subdivisions=parts)
+        direct = solver.simulate(saved + addition + "GE\n" + controls + drive, subdivisions=parts)
+        a, b = via.results[0], direct.results[0]
+        np.testing.assert_allclose(a.impedances, b.impedances, rtol=2e-9)
+        np.testing.assert_allclose(a.solution.currents, b.solution.currents, rtol=2e-8, atol=1e-13)
+        return a, b, [len(c.args[0]) for c in lu.call_args_list]
+
+    def test_new_slender_wire_changes_the_common_panel_count(self):
+        controls = "FR 0 1 0 0 299.8\n"
+        for radius, size in ((".001", 3), (".000001", 17)):
+            addition = f"GW 3 3 .5 0 .4 .64 0 .4 {radius}\n"
+            with self.subTest(radius=radius):
+                _, _, calls = self.compare(self.pair, addition, controls)
+                # Reuse a 14-interval factor unless all old tests changed.
+                self.assertEqual(calls, [14, size])
+
+    def test_new_branch_crossings_on_saved_receivers(self):
+        for controls, addition in (
+            ("KH 0 0 0 0 .75", "GW 3 3 .67 0 .38 .67 0 .42 .0001"),
+            ("EK", "GW 3 3 -.08 .49 .4 -.08 .59 .4 .002"),
+            ("GN 0 32 0 0 13 .005 .25 .0005", "GW 3 3 -.42 -.03 .4 -.42 .03 .4 .0001"),
+            ("GN 2 0 0 0 13 .005", "GW 3 3 -.522 -.03 .4 -.522 .03 .4 .0001"),
+        ):
+            with self.subTest(controls=controls):
+                _, _, calls = self.compare(
+                    self.pair, addition + "\n", f"FR 0 1 0 0 299.8\n{controls}\n"
+                )
+                # The KH crossing affects just one receiver on each wire.
+                # Each such receiver supports three tests and three sources.
+                if controls.startswith("KH"):
+                    self.assertEqual(calls, [14, 3 + 2 * 6])
+
+    def test_common_panel_change_with_saved_patches_and_new_contact(self):
+        saved = "CE\nGW 1 7 3 0 2 3 0 9 .02\n" + "\n".join(patch_join.cube()) + "\n"
+        added = "GW 2 7 0 0 1 0 0 8 .0007\n"
+        a, b, calls = self.compare(saved, added, patch_join.FR + "\n", parts=2)
+        # The suppressed parent face contributes no current or unknowns.
+        self.assertEqual(calls, [14 + 2 * 6, 28 + 2 * 9])
+        np.testing.assert_array_equal(a.solution.patch_currents[1], 0)
+        previous = {
+            face.center: value
+            for face, value in zip(
+                a.execution.model.patches, a.solution.patch_currents, strict=True
+            )
+        }
+        for face, value in zip(b.execution.model.patches, b.solution.patch_currents, strict=True):
+            np.testing.assert_allclose(previous[face.center], value, atol=2e-11)
 
 
 def _prepare(method, model, parts):

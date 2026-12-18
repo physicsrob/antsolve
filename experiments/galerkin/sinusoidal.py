@@ -306,6 +306,31 @@ def _interior_roots(g, a, b, c, *, possible=True):
     return roots if (roots.abs() < outside / 2).any() else None
 
 
+def _receiver_cuts(plan, g, cutoff):
+    """Branch crossings that split panels for all sources on a receiver."""
+    boundaries = (_ground_cuts(plan, g), _cutoff_cuts(plan, g, cutoff), _ek_cuts(plan, g))
+    cuts = [c for c in boundaries if c is not None]
+    return torch.cat(cuts, dim=1) if cuts else None
+
+
+def _active_cuts(plan, geometry, count):
+    """Distinct interior crossings on the saved receiving intervals."""
+    cuts = _receiver_cuts(plan, geometry, plan.kh)
+    if cuts is None:
+        return {}
+    cuts = cuts[:count]
+    active = cuts.abs() < geometry.length[:count, None] / 2
+    return {
+        i: set(cuts[i, active[i]].tolist()) for i in active.any(dim=1).nonzero().flatten().tolist()
+    }
+
+
+def _grading(g):
+    """Transformed half-lengths and the common number of panels per half."""
+    upper = torch.asinh(0.5 * g.length[:, None] / g.radius[:, None])
+    return upper, ceil(upper.detach().max().item() / 2.4)
+
+
 def _observation(g, order, *, cuts=None):
     """Grade both ends and split quadrature panels at changes of kernel.
 
@@ -315,8 +340,7 @@ def _observation(g, order, *, cuts=None):
     x, w = _rule(order, g.center.device)
     h = 0.5 * g.length[:, None]
     radius = g.radius[:, None]
-    upper = torch.asinh(h / radius)
-    panels = ceil(upper.detach().max().item() / 2.4)
+    upper, panels = _grading(g)
     if cuts is not None:
         active = cuts.abs() < h
         if active.any():
@@ -486,9 +510,7 @@ def _local_fields(plan, g, trial, order, source_order, *, cutoff=None):
     if plan.sommerfeld is not None:
         plan.sommerfeld.check_wavelength(g.wavelength)
     n = plan.n
-    boundaries = (_ground_cuts(plan, g), _cutoff_cuts(plan, g, cutoff), _ek_cuts(plan, g))
-    cuts = [c for c in boundaries if c is not None]
-    s, weight = _observation(g, order, cuts=torch.cat(cuts, dim=1) if cuts else None)
+    s, weight = _observation(g, order, cuts=_receiver_cuts(plan, g, cutoff))
     phase = K * s
     basis = torch.stack(
         (torch.ones_like(s), torch.sin(phase), -2 * torch.sin(phase / 2).square()), -1
