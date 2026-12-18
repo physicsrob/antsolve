@@ -8,6 +8,7 @@ sci=${SCI:-.venv-scipy/bin/python}
 threads=${THREADS:-2}
 jobs=${JOBS:-2}
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+export OMP_THREAD_LIMIT="$threads"
 export PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0
 mkdir -p "$out"
 
@@ -59,6 +60,7 @@ run_bend_group() {
             ;;
         strips)
             "$sci" -m experiments.bends.strips "$out" --threads "$threads"
+            "$sci" -m experiments.bends.strips "$out" --threads "$threads" --integration
             ;;
         *)
             echo "Unknown study $1" >&2

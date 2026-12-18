@@ -149,6 +149,105 @@ class Refinement(unittest.TestCase):
             self.assertLess(float(r["pattern_rel"]), 0.00004)
 
 
+class PolygonRadius(unittest.TestCase):
+    @unittest.skipUnless(find_spec("scipy"), "cross-section control needs SciPy")
+    def test_polygon_radius(self):
+        from scipy.integrate import quad
+
+        from . import radius
+
+        for n in (4, 8, 12, 16, 32):
+            # The exterior Schwarz-Christoffel derivative at unit capacity
+            # has magnitude |1 - exp(-i*n*theta)|^(2/n) along the circle.
+            side, _ = quad(
+                lambda theta: (2 * np.sin(n * theta / 2)) ** (2 / n),
+                0,
+                2 * np.pi / n,
+                epsabs=1e-13,
+                epsrel=1e-13,
+            )
+            self.assertAlmostEqual(radius.capacity(n), 2 * np.sin(np.pi / n) / side, delta=5e-14)
+            factors = radius.factors(n)
+            self.assertLess(factors["area"], factors["capacity"])
+            self.assertLess(factors["capacity"], factors["perimeter"])
+            self.assertLess(factors["uniform"], factors["capacity"])
+            self.assertAlmostEqual(factors["uniform"], radius.uniform_gmd(n, 48), delta=1e-14)
+
+    @unittest.skipUnless(find_spec("scipy"), "cross-section control needs SciPy")
+    def test_two_directions(self):
+        from . import radius
+
+        self.assertEqual(len(rows("radius")), 24)
+        for exchange, n in ((0, 8), (0, 12), (0, 16), (1, 12)):
+            original = get(
+                "rwg_line",
+                level=2,
+                order=12,
+                sides=n,
+                diagonal="plain",
+                exchange_m=exchange,
+                m="full",
+            )
+            key = dict(sides=n, exchange_m=exchange)
+            initial = get("radius", **key, method="vertex")
+            offset = float(initial["dx_ohm"])
+            self.assertLess(offset, -3.0)
+            for r in rows("radius", **key):
+                z = complex(float(r["polygon_r_ohm"]), float(r["polygon_x_ohm"]))
+                circle = complex(float(r["circle_r_ohm"]), float(r["circle_x_ohm"]))
+                if r["method"] == "enlarged":
+                    self.assertAlmostEqual(float(r["vertex_mm"]) * radius.capacity(n), 1.0)
+                    self.assertEqual(r["circle_mm"], "1")
+                    self.assertEqual(r["circle_x_ohm"], initial["circle_x_ohm"])
+                else:
+                    self.assertEqual(z, impedance(original))
+                    self.assertEqual(r["vertex_mm"], "1")
+                    self.assertAlmostEqual(float(r["circle_mm"]), radius.factors(n)[r["method"]])
+                delta = complex(float(r["dr_ohm"]), float(r["dx_ohm"]))
+                self.assertAlmostEqual(z - circle, delta, delta=1e-8)
+                fraction = float(r["residual_x_fraction"])
+                self.assertAlmostEqual(fraction, abs(delta.imag / offset), delta=1e-10)
+                if r["method"] in ("capacity", "enlarged"):
+                    self.assertLess(fraction, 0.25)
+            self.assertAlmostEqual(
+                float(get("radius", **key, method="capacity")["dx_ohm"]),
+                float(get("radius", **key, method="enlarged")["dx_ohm"]),
+                delta=0.0003,
+            )
+
+    @unittest.skipUnless(find_spec("scipy"), "fixed faces need SciPy")
+    def test_static_and_unchanged_faces(self):
+        from . import faceted_line, radius, strips
+
+        for n in (4, 8, 12):
+            r = []
+            for k in (1, 2, 3, 4, 8):
+                factor, weights = strips.static(n, k)
+                self.assertAlmostEqual(weights.sum(), 1.0)
+                self.assertTrue((weights > 0).all())
+                np.testing.assert_allclose(weights, weights[::-1], atol=1e-13, rtol=0)
+                self.assertLess(factor, radius.capacity(n))
+                r.append(factor)
+            self.assertAlmostEqual(r[0], radius.uniform_gmd(n), delta=1e-14)
+            self.assertAlmostEqual(r[0], r[1], delta=1e-14)
+            self.assertTrue((np.diff(r[1:]) > 0).all())
+        for level in (1, 2):
+            for k in (1, 2, 3, 4):
+                t = faceted_line.mesh(level, 8, strips=k)
+                p = t.points[t.triangles]
+                # Each face must cover the same patch with the same normal.
+                v = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+                group = v.reshape(-1, 2 * k, 3)
+                total = group.sum(axis=1)
+                if k == 1:
+                    reference = total
+                np.testing.assert_allclose(total, reference, atol=1e-14, rtol=0)
+                length = np.linalg.norm(group, axis=-1).sum(axis=1)
+                np.testing.assert_allclose(
+                    length, np.linalg.norm(total, axis=-1), atol=1e-14, rtol=0
+                )
+
+
 class IndependentEdges(unittest.TestCase):
     def test_triangulated_line(self):
         def common(r):

@@ -85,12 +85,35 @@ def study(threads):
             )
 
 
+def check_integration(threads):
+    """Higher orders for the two competing changes on the first axial grid."""
+    for count in (1, 2, 3):
+        print("Fixed octagon, higher integration order", count, file=sys.stderr, flush=True)
+        mesh = faceted_line.mesh(1, 8, strips=count)
+        settings = dict(order=20, degree=6, cutoff=2.5)
+        sol = rwg.solve(mesh, threads=threads, **settings)
+        yield dict(
+            level=1,
+            sides=8,
+            strips=count,
+            **settings,
+            edges=sol.unknowns,
+            residual=sol.residual,
+            r_ohm=sol.z.real,
+            x_ohm=sol.z.imag,
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--threads", type=int, default=1)
+    parser.add_argument("--integration", action="store_true")
     args = parser.parse_args()
-    tables.save(args.out, "strips", list(study(args.threads)))
+    if args.integration:
+        tables.save(args.out, "strip_integration", list(check_integration(args.threads)))
+    else:
+        tables.save(args.out, "strips", list(study(args.threads)))
 
 
 if __name__ == "__main__":
