@@ -33,7 +33,6 @@ def _preflight(solver, program, subdivisions):
                 m.ground == -1 and m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in m.wires),
                 "a GE 1 plane contact without electrical ground",
             ),
-            (any(ld[0] != 0 for ld in m.loads), "wire loading other than LD 0"),
             (not solver._nec2_controls and (m.ek or event.kh != 1.0), "EK or nondefault KH"),
             (event.networks, "NT/TL networks"),
             (event.coupling, "CP coupling"),

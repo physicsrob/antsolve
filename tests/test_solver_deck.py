@@ -67,7 +67,6 @@ class ProgramContract(unittest.TestCase):
 
     def test_program_is_checked_before_any_numerical_work(self):
         for extra in [
-            "LD 2 1 11 11 9",
             "GN 2 0 0 0 13 .005",
             "EK",
             "KH 0 0 0 0 3",
@@ -167,8 +166,9 @@ class ProgramContract(unittest.TestCase):
         base = necneo.simulate(data)
         run = NEC2().simulate(data, subdivisions=(1,) * 21)
         self.assertEqual(_untimed(run.listing), _untimed(base.listing))
-        with self.assertRaisesRegex(necneo.Unsupported, "loading"):
-            NEC2().simulate(data.replace(b"LD 0 ", b"LD 2 "), subdivisions=2)
+        with patch("necneo.execute", side_effect=AssertionError):
+            run = NEC2().simulate(data.replace(b"LD 0 ", b"LD 2 "), subdivisions=2)
+        self.assertGreater(run.results[0].solution.loss, 0)
         wires, drive = dipole()
         wires["lower"] = replace(wires["lower"], radius=0.0008)
         drive = replace(drive, radius=0.001)

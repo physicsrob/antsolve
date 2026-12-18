@@ -36,9 +36,7 @@ class Voltage:
 
 
 @dataclass(frozen=True)
-class Series:
-    """One series load on a specified interval, independent of mesh cuts."""
-
+class _LumpedRLC:
     leg: int
     resistance_ohm: float
     inductance_h: float
@@ -47,11 +45,53 @@ class Series:
     end: Fraction = Fraction(1)
 
 
+@dataclass(frozen=True)
+class Series(_LumpedRLC):
+    """One series RLC component spanning a fixed interval."""
+
+
+@dataclass(frozen=True)
+class Parallel(_LumpedRLC):
+    """One parallel RLC component spanning a fixed interval."""
+
+
+@dataclass(frozen=True)
+class FixedImpedance:
+    leg: int
+    impedance_ohm: complex
+    start: Fraction = Fraction(0)
+    end: Fraction = Fraction(1)
+
+
+@dataclass(frozen=True)
+class Distributed:
+    """RLC values per metre on one specified interval of a wire."""
+
+    leg: int
+    resistance_ohm_per_m: float
+    inductance_h_per_m: float
+    capacitance_f_per_m: float
+    start: Fraction = Fraction(0)
+    end: Fraction = Fraction(1)
+    parallel: bool = False
+
+
+@dataclass(frozen=True)
+class Conductivity:
+    leg: int
+    conductivity_s_per_m: float
+    start: Fraction = Fraction(0)
+    end: Fraction = Fraction(1)
+
+
+Load = Series | Parallel | FixedImpedance | Distributed | Conductivity
+
+
 @dataclass(frozen=True, kw_only=True)
 class Conditions:
     """Inputs held fixed during preparation and subsequent changes of drive."""
 
-    loads: tuple[Series, ...] = ()
+    loads: tuple[Load, ...] = ()
     ground: Soil | PerfectGround | None = None
     plane_connections: bool = False
     extended_kernel: bool = False
@@ -102,7 +142,7 @@ class Sampling:
             index -= count
         raise ValueError("source outside the wire geometry")
 
-    def weights(self, sources: tuple[Voltage | Series, ...]):
+    def weights(self, sources: tuple[Voltage | Load, ...]):
         """One sparse column per port. Apply the same weights to V and to I.
 
         Locate endpoints on the internal cuts, even if a reporting interval
