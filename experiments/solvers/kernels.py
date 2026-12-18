@@ -266,7 +266,7 @@ class _WireSystem:
             self.factors = reuse.saved
             self.fill_seconds, self.factor_seconds = process_time() - start, 0.0
             return
-        matrix = self._assemble()
+        matrix = self._assemble() if reuse is None else reuse.assemble(self)
         filled = process_time()
         self.factors = Dense.factor(matrix) if reuse is None else reuse.factor(self, matrix)
         if retain:

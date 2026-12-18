@@ -184,8 +184,15 @@ class _NativeReuse:
     def unchanged(self):
         return not self.indices.size
 
+    def assemble(self, system):
+        if system.surface is not None:
+            return Blocks.from_matrix(self.indices, system._assemble())
+        system._restore()
+        applied = system.loads.diagonal(system.plan) if system.loads is not None else None
+        return Blocks.wires(self.indices, system.plan, system.geometry, system.basis, applied)
+
     def factor(self, system, matrix):
-        return Blocks.from_matrix(self.indices, matrix).factor(self.saved)
+        return matrix.factor(self.saved)
 
 
 def _wire_setup(solver, jobs, grids, dialect, subdivisions, event, incoming, retain):
@@ -195,7 +202,9 @@ def _wire_setup(solver, jobs, grids, dialect, subdivisions, event, incoming, ret
     report_plan = Plan(
         replace(event.model, sources=(), patches=()), ground_table=conditions.sommerfeld_table
     )
-    native = solver.name == "nec2" and all(k == 1 for k in sampling.parts)
+    native = solver.name == "nec2" and (
+        subdivisions == 1 or (isinstance(subdivisions, tuple) and all(k == 1 for k in subdivisions))
+    )
     added = 0
     reuse = None
     if incoming is not None:

@@ -123,14 +123,19 @@ class Loads:
         terms = self._work(terminal, abc[1], abc[2])
         return 0.5 * sum((z.real * i.abs().square()).sum() for z, i in terms)
 
+    def diagonal(self, plan):
+        """One original interval per wire unknown, as required by native NGF."""
+        if self.z.numel() != self.pieces.numel():
+            raise ValueError("a subdivided port is not a diagonal load")
+        values = (
+            self.distributed if self.distributed is not None else torch.zeros_like(plan.voltage)
+        )
+        return values.index_add(0, self.pieces, self.z)
+
     def collocation(self, plan, geometry, basis):
         if self.z.numel() == self.pieces.numel():
             # One piece per lumped load is the historical diagonal operation.
-            diagonal = self.distributed
-            if diagonal is None:
-                diagonal = torch.zeros_like(plan.voltage)
-            diagonal = diagonal.index_add(0, self.pieces, self.z)
-            return plan.assemble(geometry, basis, loads=diagonal)
+            return plan.assemble(geometry, basis, loads=self.diagonal(plan))
 
         # At each port combine the center-current contributions of all
         # neighboring basis functions. The current scale lambda cancels

@@ -22,9 +22,11 @@ HALF = Path(__file__).resolve().parents[1] / "benchmarks/models/half.nec"
 
 
 class BasisIndependence(unittest.TestCase):
-    def _prepare(self, wires, sampling, frequency, *, conditions=None):
+    def _prepare(self, wires, sampling, frequency, *, conditions=None, reuse=None, retain=False):
         # A test fixture only. Use the existing piecewise-linear reference on
         # the input intervals. It has no NEC sinusoidal coefficients.
+        self.assertIsNone(reuse)
+        self.assertFalse(retain)
         p, g = _wire_plan(wires, sampling, frequency)
         self.assertEqual(p.n, 21)
         self.assertEqual(p.feeds, [])
