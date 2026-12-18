@@ -64,6 +64,7 @@ class _Job:
         self.finite_ground_setup = False
         self.ek, self.kh = False, 1.0
         self.kh_explicit = False
+        self.ek_explicit = False
         self.near = self.far = None
         self.near_replacements = []
         self.completed_triggers = []
@@ -149,6 +150,7 @@ class _Job:
             # MAIN 320 sets IEXK unconditionally, then clears it for -1.
             # Some public decks explicitly use 1 for the enabled setting.
             self.ek = i[0] != -1
+            self.ek_explicit = True
         elif key == "KH":
             _require(c, not any(i + f[1:]) and f[0] > 0, "unsupported KH fields")
             self.kh = f[0]
@@ -366,6 +368,7 @@ class _Job:
             model=model,
             kh=self.kh,
             kh_explicit=self.kh_explicit,
+            ek_explicit=self.ek_explicit,
             frequency_header=self.stage == _Stage.FREQUENCY,
             matrix_setup=setup,
             new_solution=False,
@@ -564,6 +567,7 @@ class _Job:
                     model=self.solved,
                     kh=self.kh,
                     kh_explicit=self.kh_explicit,
+                    ek_explicit=self.ek_explicit,
                     frequency_header=index == 0 and start == _Stage.FREQUENCY,
                     matrix_setup=index == 0 and start <= _Stage.MATRIX,
                     new_solution=solve,

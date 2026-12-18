@@ -209,7 +209,12 @@ def _schedule(
     coupling = CouplingSweep()
     summaries = Summaries()
     for event in program.executions:
-        structure = event.job, replace(event.model, sources=()), event.kh
+        structure = (
+            event.job,
+            replace(event.model, sources=()),
+            event.kh,
+            event.kh_explicit and solver != "nec2",
+        )
         drive = event.model.sources, event.networks, event.incident, event.source_kind
         pairs = ()
         try:
@@ -271,4 +276,7 @@ def execute(
     program: Program, *, ground_table: somnec.GroundTable | None = None
 ) -> Iterator[Result | GreenResult]:
     """Yield one result per action. A GN 2 table lasts until GF loads another."""
+    for event in program.executions:
+        if event.green and event.green.external and not event.green.external.native:
+            raise Unsupported(event.trigger, "NEC-2 requires native saved factors")
     yield from _schedule(program, _NEC2(program, ground_table).build)

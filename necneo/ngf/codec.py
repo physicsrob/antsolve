@@ -3,6 +3,7 @@
 import math
 import struct
 from dataclasses import astuple, dataclass, field, replace
+from typing import ClassVar
 
 import numpy as np
 
@@ -146,6 +147,9 @@ class SavedGreen:
     retains no original LD cards, EK switch, KH value or feed definition.
     """
 
+    # Non-native factors may supply the same geometry to the parser, but
+    # they must never enter the NEC-2 equation solver.
+    native: ClassVar[bool] = True
     dialect: str
     model: Model
     comments: tuple[str, ...]

@@ -107,6 +107,7 @@ class Execution:
     # Preserve an explicit one-wavelength cutoff separately from NEC-2's
     # default. Another formulation may integrate all pairs by default.
     kh_explicit: bool = False
+    ek_explicit: bool = False
 
     @property
     def writes_green(self):

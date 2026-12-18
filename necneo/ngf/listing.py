@@ -17,9 +17,14 @@ def header(saved, layout, verbose):
     yield _box(f" NO. SEGMENTS ={n:4d}          NO. PATCHES ={m:4d}")
     if saved.sections > 1:
         yield _box(f" NO. SYMMETRIC SECTIONS ={saved.sections:4d}")
-    yield _box(
-        f" N.G.F. MATRIX -  CORE STORAGE ={saved.storage:7d} COMPLEX NUMBERS,  CASE{saved.case:2d}"
-    )
+    if saved.native:
+        yield _box(
+            f" N.G.F. MATRIX -  CORE STORAGE ={saved.storage:7d} COMPLEX NUMBERS,  CASE{saved.case:2d}"
+        )
+    else:
+        yield _box(
+            f" {saved.solver.upper()} CHECKPOINT - DENSE LU, {saved.storage} COMPLEX NUMBERS"
+        )
     if saved.case >= 3:
         size = model.cell_unknowns * model.unknowns
         yield _box(f"                   MATRIX SIZE ={size:7d} COMPLEX NUMBERS")
@@ -55,6 +60,8 @@ def header(saved, layout, verbose):
 def extension(saved, added, layout):
     """Project the native block partitions without creating scratch tapes."""
     yield f"\n\n N.G.F. - NUMBER OF NEW UNKNOWNS IS{added:4d}"
+    if not saved.native:
+        return
     n = saved.model.unknowns
     limit = 4000 if layout == "nec1981" else 5000**2
     available = limit - saved.storage
@@ -82,4 +89,6 @@ def extension(saved, added, layout):
 
 def storage(saved):
     yield "\n\n\n ****NUMERICAL GREEN'S FUNCTION FILE ON TAPE 20 ****"
+    if not saved.native:
+        yield f"     NEC-NEO {saved.solver.upper()} CHECKPOINT, REQUIRES MATCHING SOLVER AND MESH"
     yield f"     MATRIX STORAGE -{saved.storage:7d} COMPLEX NUMBERS\n\n\n"
