@@ -23,6 +23,8 @@ NEC-Neo matched [all 29,602 pattern rows and 82 feed impedances](docs/validation
 
 **How much did gradients help?** We timed two searches to 25 dB at the three design frequencies, with the same gain and SWR limits. PyTorch’s L-BFGS took **14 trials in 8.1 seconds**. Derivative-free COBYQA took **142 trials in 24.4 seconds**. [Compare five runs on one CPU core](docs/yagi.md#what-gradients-bought-us).
 
+**Which two cuts matter most for SWR?** Gradients pointed to the first two directors. Tightening those lengths from ±1 to ±0.5 mm gave a predicted **50%** reduction in total SWR variance across the three frequencies. Fortran simulations of 256 builds gave **49%**. [See both cut lists, including one optimized for ±1 mm throughout](docs/tolerances.md).
+
 ## Install and run the optimizer
 
 Run these commands from the source directory with Python 3.10 or newer.

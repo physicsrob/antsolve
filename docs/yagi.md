@@ -29,6 +29,8 @@ All dimensions are in **millimetres**. Measure positions from the reflector and 
 
 We reconstructed the original from the 4 mm column of the published table. The [construction notes](https://dk7zb.darc.de/PVC-Yagis/PVC-details.htm) suggest 10–12 mm of insulation between the two driven halves. We used the same 12 mm voltage source span in both models. The vertical elements are perfect conductors in free space. The beam points along +x. The boom, mounts, feed line and choke are absent from the electrical model. These are simulated dimensions for that model. We haven’t measured a prototype.
 
+If you can hold just two cuts to half a millimetre, start with the **first two directors**. The [tolerance study](tolerances.md) shows how to choose them, what a 1 mm error does to the pattern, and a second cut list for builders working to ±1 mm throughout.
+
 ## What changed across the band
 
 The [Fortran NEC2DX comparison](validation.md#a-complete-report-comparison) used the rounded dimensions, 23 segments per element and a horizontal pattern every 250 kHz. Here are five of the 41 frequencies. Each pair goes from the original to the redesign.

@@ -10,7 +10,8 @@ This is the first release candidate to put **both solvers in one installable bac
 * Compare methods using `NEC2()` and `Galerkin()` from `necneo`. Both provide `simulate`, `execute`, `read_green` and `solve`. Select the second method at the command line with `--solver galerkin`. [Solver guide](docs/solver-interface.md)
 * Build wire designs with shared endpoints and a physical voltage span. `necneo.design.solve` now accepts series components, perfect ground and internal subdivision just like `NEC2().solve`. Differentiate impedance, fields and gain on a fixed mesh. [Design guide](docs/design.md)
 * Test the sensitivity of impedance and gain to separate changes in wire and feed cuts with `necneo.design.optimize_mesh`. Inspect `study.met` and the unresolved measurements before using the mesh for a search. [Mesh guide](docs/meshing.md)
-* Run [eight examples](examples/README.md), including a routed two-wire feed, a loaded dipole, a phased array restart and a five-dimensional Yagi optimization.
+* Run the [examples](examples/README.md), including a routed two-wire feed, a loaded dipole and a phased array restart.
+* Use SWR gradients to choose two tighter cuts or [optimize a Yagi for cutting and drilling errors](docs/tolerances.md). Compare both approaches on the same 256 simulated builds.
 
 ### Upgrading a development checkout
 

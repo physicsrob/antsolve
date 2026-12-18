@@ -1,10 +1,11 @@
-"""Reproduce the README and the two worked examples with the local Fortran NEC2DX build.
+"""Reproduce the README and worked examples with the local Fortran NEC2DX build.
 
 The user needs one description per design. Here we intentionally use a second
 representation of the horizontal dipole as an independent check of the API.
 """
 
 import argparse
+from decimal import Decimal
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -29,7 +30,7 @@ def native(build, directory, data):
     return text
 
 
-def compare(data, reference):
+def compare(data, reference, *, record_rounding=False):
     """Compare every line outside the banner and timings, including signed zeros."""
     candidate = NEC2().simulate(data).listing
     timing = ("NUMERICAL ELECTROMAGNETICS CODE", "FILL=", "RUN TIME =")
@@ -45,30 +46,70 @@ def compare(data, reference):
     if omitted != new_omitted:
         raise ValueError("different number or position of variable records")
     differences = []
+    phase = []
+    field = []
     for i, (a, b) in enumerate(zip(lines, new_lines, strict=True), 1):
         if i in omitted or a == b:
             continue
-        # Only the sign of the z coordinate in a segment current row can differ.
-        parts = a.split()
-        if not (
-            len(parts) == 10
-            and parts[0].isdigit()
-            and parts[1].isdigit()
+        parts, new = a.split(), b.split()
+        current = len(parts) == len(new) == 10 and parts[0].isdigit() and parts[1].isdigit()
+        if (
+            current
             and parts[4] == "-0.0000"
-            and b.split()[4] == "0.0000"
+            and new[4] == "0.0000"
             and a.replace(" -0.0000 ", "  0.0000 ", 1) == b
         ):
-            raise ValueError(f"unexpected difference on line {i}")
-        differences.append(i)
-    return dict(
+            differences.append(i)
+            continue
+        # Report a one-unit change in the last printed current phase digit separately.
+        if (
+            record_rounding
+            and current
+            and a.rpartition(" ")[0] == b.rpartition(" ")[0]
+            and abs(Decimal(parts[-1]) - Decimal(new[-1])) == Decimal("0.001")
+        ):
+            phase.append(
+                dict(
+                    line=i,
+                    segment=int(parts[0]),
+                    fortran_deg=parts[-1],
+                    candidate_deg=new[-1],
+                )
+            )
+            continue
+        # A field magnitude has a format-dependent exponent. Count the row as different.
+        if (
+            record_rounding
+            and len(parts) == len(new) == 12
+            and parts[7] == "LINEAR"
+            and a.replace(parts[8], new[8], 1) == b
+        ):
+            original = Decimal(parts[8])
+            if abs(original - Decimal(new[8])) == Decimal(1).scaleb(original.as_tuple().exponent):
+                field.append(
+                    dict(
+                        line=i,
+                        theta_deg=parts[0],
+                        phi_deg=parts[1],
+                        fortran=parts[8],
+                        candidate=new[8],
+                    )
+                )
+                continue
+        raise ValueError(f"unexpected difference on line {i}")
+    summary = dict(
         input_sha256=sha256(data).hexdigest(),
         report_lines=len(lines),
-        matching_fixed_lines=len(lines) - len(omitted) - len(differences),
+        matching_fixed_lines=len(lines) - len(omitted) - len(differences) - len(phase) - len(field),
         signed_zero_differences=differences,
         omitted_lines=omitted,
         fortran_listing_sha256_without_banner_or_timings=digest,
         candidate_listing_sha256_without_banner_or_timings=new_digest,
     )
+    if record_rounding:
+        summary["current_phase_differences"] = phase
+        summary["e_theta_magnitude_differences"] = field
+    return summary
 
 
 def vertical(build, folder):
@@ -79,12 +120,12 @@ def vertical(build, folder):
 def yagi(build, folder, name):
     data = (ROOT / f"examples/yagi-{name}.nec").read_bytes()
     text = native(build, folder / name, data)
-    summary = compare(data, text)
+    summary = compare(data, text, record_rounding=name in ("robust", "margin"))
     if name == "trimmed" and summary["signed_zero_differences"]:
         raise ValueError("trimmed Yagi listing differs from NEC2DX")
 
     # Derive all metrics directly from the independent Fortran feed and pattern tables.
-    long_boom = name in ("dk7zb", "redesign")
+    long_boom = name in ("dk7zb", "redesign", "robust", "margin")
     frequencies = np.linspace(430, 440, 41).tolist() if long_boom else range(420, 451)
     angles = [(90, phi) for phi in range(0, 361, 1 if long_boom else 5)]
     tables = read_report(text).tables
@@ -118,10 +159,15 @@ def yagi(build, folder, name):
             sweep[-1].update(peak_rear_dbi=peak, front_to_rear_db=round(rejection, 2))
             if name == "redesign" and not (rejection >= 29 and realized >= 16 and swr <= 1.5):
                 raise ValueError(f"redesign missed the target at {mhz} MHz")
+            if name in ("robust", "margin") and not (
+                rejection >= 25 and realized >= 16 and swr <= 1.5
+            ):
+                raise ValueError(f"{name} design missed the target at {mhz} MHz")
     if long_boom:
-        # Keep the record compact for two 31,150-line listings.
+        # Keep the record compact for the 31,150-line listings.
         summary["signed_zero_count"] = len(summary.pop("signed_zero_differences"))
-        summary["matching_pattern_rows"] = len(angles) * len(sweep)
+        changes = summary.get("e_theta_magnitude_differences", [])
+        summary["matching_pattern_rows"] = len(angles) * len(sweep) - len(changes)
     return dict(**summary, fortran_sweep=sweep)
 
 
@@ -192,7 +238,10 @@ def main():
             reference_executable_sha256=sha256((build / DX.solver).read_bytes()).hexdigest(),
             vertical=vertical(build, folder),
             yagi={name: yagi(build, folder, name) for name in ("original", "trimmed")},
-            yagi_14={name: yagi(build, folder, name) for name in ("dk7zb", "redesign")},
+            yagi_14={
+                name: yagi(build, folder, name)
+                for name in ("dk7zb", "redesign", "robust", "margin")
+            },
             elevation_deg=[15, 60],
             rows=[
                 dipole(build, folder, design, h, step, n)

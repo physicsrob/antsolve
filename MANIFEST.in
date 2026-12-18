@@ -6,7 +6,9 @@ include docs/*.md
 include docs/figures/dipole.svg docs/figures/generate_dipole.py
 include docs/figures/yagi.svg docs/figures/yagi-narrow.svg docs/figures/generate_yagi.py
 include docs/figures/rejection.svg docs/figures/rejection-narrow.svg docs/figures/generate_rejection.py
+include docs/figures/builds.svg docs/figures/builds-narrow.svg docs/figures/generate_builds.py
 include benchmarks/yagi_search.py benchmarks/results/yagi_search.json
+include benchmarks/results/yagi_builds.csv benchmarks/results/yagi_swr.csv
 include examples/*.md examples/*.py examples/vertical.nec
 include examples/yagi-original.nec examples/yagi-trimmed.nec
-include examples/yagi-dk7zb.nec examples/yagi-redesign.nec
+include examples/yagi-dk7zb.nec examples/yagi-redesign.nec examples/yagi-robust.nec examples/yagi-margin.nec

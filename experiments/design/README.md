@@ -18,6 +18,8 @@ diff -u experiments/design/evidence/yagi_checks.csv yagi_checks.csv
 
 The first five rows vary mesh or solver, holding dimensions fixed. Subsequent rows keep 23 segments per element and give both antennas the same errors in length and position. Subtract `dk7zb_min_rejection_db` from `redesign_min_rejection_db` within each row. The median of those differences gives the reported advantage for each error range. The [41-frequency check](../../tests/readme_reference.py) separately compares both complete reports.
 
+The [construction study](yagi-builds.md) goes from the 26 physical SWR gradients to two tighter cuts and a second optimization with errors. It checks fresh builds in Fortran, including paired repeats on two other meshes.
+
 ## What will the tuner see?
 
 The [station](antennas.py) has two 10 m arms 15 m above ground. Two bare wires 100 mm apart go up from the shack to a guide, then diagonally to separate joints on the arms. Moving both guides together changes the line length. The drive stays at the shack.

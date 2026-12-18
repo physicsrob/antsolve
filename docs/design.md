@@ -89,6 +89,8 @@ The initial slopes are about +0.187 per metre of arm length and −0.0312 per me
 * `station.wires` and `station.source` give a detached physical snapshot, including resolved drive radius and shared joints. To repeat a calculation, use the same solver with those inputs, `station.mesh`, `station.ground`, `station.loads`, `station.frequency_hz` and `subdivisions=station.subdivisions`. Keep the original parameterized function for differentiation.
 * You can also apply `torch.func.grad`, `jacrev`, `jacfwd` or `jvp` to a function that builds the points and returns a real measurement on fixed cuts. If two adjoining radii can vary independently, equal starting values leave the drive radius ambiguous. Set `Voltage(..., radius=...)` to a constant or the specific parameter the drive should follow.
 
+For a [cut list with tolerances](tolerances.md), put the physical dimensions in a tensor measured in millimetres. A derivative with respect to a bounded optimizer variable depends on the chosen bounds. Differentiating with respect to the actual lengths and positions gives a slope you can use at the workbench.
+
 ## Check the numerical result separately
 
 ```python

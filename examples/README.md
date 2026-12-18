@@ -4,11 +4,12 @@ For the [14-element Yagi on the front page](../docs/yagi.md), run `python yagi_r
 
 The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `nec-neo vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../docs/worked-examples.md#read-a-nec-2-report-and-its-numerical-results) for access to the numerical results.
 
-Each Python script contains its own antenna and runs with an [installed copy of NEC-Neo](../README.md#install-and-run-the-optimizer). From this directory, run any of the commands below. You can also copy a single script into another project.
+Run these commands from this directory with an [installed copy of NEC-Neo](../README.md#install-and-run-the-optimizer). The [tolerance study](../docs/tolerances.md) reuses `yagi_rejection.py`. Keep the two scripts together if you copy them. The other scripts each contain their own antenna.
 
 | Question | Command |
 | --- | --- |
 | Can I suppress a Yagi’s rear lobes on the same boom? | [`python yagi_rejection.py`](yagi_rejection.py) |
+| Which dimensions matter most if my cuts are off by 1 mm? | [`python yagi_tolerances.py`](yagi_tolerances.py) |
 | Can I improve a Yagi while keeping its element spacings? | [`python trim_yagi.py`](trim_yagi.py) |
 | How does the match to 50 ohms change across a band? | [`python dipole_sweep.py`](dipole_sweep.py) |
 | What size loading coil would tune a short dipole? | [`python tune_loaded_dipole.py`](tune_loaded_dipole.py) |

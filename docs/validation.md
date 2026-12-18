@@ -33,6 +33,10 @@ For the [14-element Yagi](yagi.md), we ran the same [DK7ZB reconstruction](../ex
 
 The lowest ratio of forward gain to the largest gain from 90° to 270° improved from 18.93 to 29.12 dB in NEC2DX. Both minima occurred at 440 MHz. The [design notes](yagi.md#what-changed-across-the-band) include realized gain, SWR and the cost at the lower end of the band. The research checkout has the [individual mesh and construction error checks](../experiments/design/README.md#rear-rejection-on-a-14-element-yagi). The two programs implement the same numerical method. Their agreement checks reproducibility. A [measurement comparison](#how-close-is-the-prediction-to-a-real-antenna) asks a different question.
 
+On the [design optimized with construction errors](tolerances.md), all 14,801 pattern rows and 41 feed rows also matched. The current table had 328 signed-zero differences and two phase differences of 0.001° at 431 MHz. The [paired builds](../benchmarks/results/yagi_builds.csv) use the Fortran listing directly.
+
+For the [extra gain margin](../examples/yagi-margin.nec) follow-up, all 41 feed rows and 14,800 of 14,801 pattern rows matched. At 436.25 MHz and 259° the θ field magnitude differed by one unit in the last printed place. All printed gains agreed. The current table had 328 signed-zero differences. In the full checkout, `tests/readme_reference.py` records the differing numerical fields.
+
 ### A smaller Yagi
 
 We gave the [original](../examples/yagi-original.nec) and [trimmed](../examples/yagi-trimmed.nec) Yagi files to the native Fortran NEC2DX executable and NEC-Neo. Each listing has 6,615 lines. We set aside the program banner, 31 matrix timings and the final run time. That leaves 6,582 lines per design, including 2,263 pattern rows.

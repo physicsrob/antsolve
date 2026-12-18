@@ -45,7 +45,7 @@ Run the same applicable cases through both solvers. Check [historical numerical 
 
 ## What ships
 
-The [package definition](pyproject.toml) selects only `necneo` and its subpackages. Runtime dependencies are NumPy and PyTorch. The wheel contains only the Python library and distribution metadata. The source archive adds guides, two serializations of a simple dipole and six [examples](examples/README.md). Development tests, comparison archives and experimental extensions require the repository.
+The [package definition](pyproject.toml) selects only `necneo` and its subpackages. Runtime dependencies are NumPy and PyTorch. The wheel contains only the Python library and distribution metadata. The source archive adds guides, two serializations of a simple dipole and [runnable examples](examples/README.md). Development tests, comparison archives and experimental extensions require the repository.
 
 | Location | Responsibility |
 | --- | --- |

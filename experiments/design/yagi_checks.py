@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NAMES = ("dk7zb", "redesign")
 
 
-def deck(name, segments, error_mm):
+def deck(name, segments, error_mm, *, points=11):
     # The provided model has three wires at the feed and one per other element.
     data = (ROOT / f"examples/yagi-{name}.nec").read_text("ascii")
     length = error_mm[:14] / 1000
@@ -37,7 +37,7 @@ def deck(name, segments, error_mm):
                 fields[8] = f"{float(fields[8]) + length[index] / 2:.8f}"
             line = " ".join(fields)
         elif fields[0] == "FR":
-            line = "FR 0 11 0 0 430 1"
+            line = f"FR 0 {points} 0 0 430 {10 / (points - 1):g}"
         elif fields[0] == "RP":
             # The two sides of the vertical array have mirror symmetry.
             line = "RP 0 1 181 1000 90 0 0 1"
@@ -45,22 +45,26 @@ def deck(name, segments, error_mm):
     return ("\n".join(output) + "\n").encode("ascii")
 
 
-def measure(inputs):
-    build, name, segments, error_mm = inputs
-    data = deck(name, segments, error_mm)
+def sweep(build, name, segments, error_mm, *, points=11):
+    """Return rejection, realized gain, SWR and strongest rear angle at each frequency."""
+    data = deck(name, segments, error_mm, points=points)
     if build is None:
         listing = Galerkin().simulate(data).listing
     else:
         with TemporaryDirectory() as tmp:
             folder = Path(tmp) / name
             listing = execute(build, folder, DX, data)
+            if (folder / "nec2dx.stderr").read_bytes():
+                raise ValueError("unexpected diagnostics from NEC2DX")
             if (folder / "case.nec").read_bytes() != data:
                 raise ValueError("reference deck was adapted")
     tables = read_report(listing).tables
     feeds = [t for t in tables if t.kind == "feed"]
     cuts = [t for t in tables if t.kind == "RP"]
     angles = [(90, a) for a in range(181)]
-    for mhz, feed, cut in zip(range(430, 441), feeds, cuts, strict=True):
+    for mhz, feed, cut in zip(np.linspace(430, 440, points), feeds, cuts, strict=True):
+        if len(feed.rows) != 1:
+            raise ValueError("expected one feed per frequency")
         if feed.frequency_mhz != mhz or cut.frequency_mhz != mhz:
             raise ValueError("unexpected frequency")
         if [row[:2] for row in cut.rows] != angles:
@@ -70,7 +74,15 @@ def measure(inputs):
     rho = abs((z - 50) / (z + 50))
     realized = gain[:, 0] + 10 * np.log10(1 - rho**2)
     swr = (1 + rho) / (1 - rho)
-    rejection = gain[:, 0] - gain[:, 90:].max(axis=1)
+    # Both printed gains have two decimal places. Preserve ties at a dB threshold.
+    rejection = (gain[:, 0] - gain[:, 90:].max(axis=1)).round(2)
+    if not np.isfinite((rejection, realized, swr)).all():
+        raise ValueError("invalid Yagi response")
+    return rejection, realized, swr, 90 + gain[:, 90:].argmax(axis=1)
+
+
+def measure(inputs):
+    rejection, realized, swr, _ = sweep(*inputs)
     return f"{rejection.min():.2f}", f"{realized.min():.3f}", f"{swr.max():.3f}"
 
 
