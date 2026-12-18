@@ -150,6 +150,39 @@ class Refinement(unittest.TestCase):
 
 
 class PolygonRadius(unittest.TestCase):
+    def test_fixed_octagon(self):
+        for q in (1, 2):
+            series = rows("strips", level=q)
+            self.assertEqual(len(series), 4 if q == 1 else 3)
+            base = get(
+                "rwg_line", level=q, sides=8, diagonal="plain", exchange_m=0, m="full", order=12
+            )
+            self.assertAlmostEqual(impedance(series[0]), impedance(base), delta=1e-7)
+            for n, r in enumerate(series, 1):
+                self.assertEqual(int(r["strips"]), n)
+                self.assertEqual(int(r["edges"]), n * int(base["unknowns"]))
+                self.assertLess(float(r["residual"]), 1e-9)
+                self.assertAlmostEqual(
+                    impedance(r) - impedance(base),
+                    complex(float(r["dr_ohm"]), float(r["dx_ohm"])),
+                    delta=1e-7,
+                )
+                if n < 3:
+                    self.assertAlmostEqual(float(r["predicted_dx_ohm"]), 0.0, delta=1e-7)
+                if n == 3:
+                    self.assertGreater(float(r["predicted_dx_ohm"]), 0.25)
+        # The first axial grid contradicts the static ordering.
+        for table in ("strips", "strip_integration"):
+            seq = rows(table, level=1)
+            a, b, c = map(impedance, seq[:3])
+            self.assertGreater((b - a).imag, 0.5)
+            self.assertGreater(abs((b - a).imag), abs((c - b).imag))
+        fine = get("strip_integration", level=1, strips=1)
+        other = get(
+            "rwg_line", level=1, sides=8, diagonal="plain", exchange_m=0, m="full", order=20
+        )
+        self.assertAlmostEqual(impedance(fine), impedance(other), delta=1e-7)
+
     @unittest.skipUnless(find_spec("scipy"), "cross-section control needs SciPy")
     def test_polygon_radius(self):
         from scipy.integrate import quad
