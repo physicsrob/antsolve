@@ -1462,6 +1462,564 @@
       "report_lines": 31150,
       "signed_zero_count": 369
     },
+    "margin": {
+      "candidate_listing_sha256_without_banner_or_timings": "0332ef8f9055e15856b1f782b5282ba48eb43cc0b6209912492518f9407f9370",
+      "current_phase_differences": [],
+      "e_theta_magnitude_differences": [
+        {
+          "candidate": "5.94691E-02",
+          "fortran": "5.94690E-02",
+          "line": 19796,
+          "phi_deg": "259.00",
+          "theta_deg": "90.00"
+        }
+      ],
+      "fortran_listing_sha256_without_banner_or_timings": "c881923f8a1a575f73ebe8fbdde0d5ab579adacfaba0cbf059aaa7d9c3a28b32",
+      "fortran_sweep": [
+        {
+          "forward_dbi": 16.34,
+          "front_to_rear_db": 28.09,
+          "impedance_ohm": [
+            42.3339,
+            5.00608
+          ],
+          "mhz": 430.0,
+          "peak_rear_dbi": -11.75,
+          "realized_dbi": 16.2972,
+          "swr": 1.2198
+        },
+        {
+          "forward_dbi": 16.36,
+          "front_to_rear_db": 28.17,
+          "impedance_ohm": [
+            42.4881,
+            5.21875
+          ],
+          "mhz": 430.25,
+          "peak_rear_dbi": -11.81,
+          "realized_dbi": 16.3175,
+          "swr": 1.2191
+        },
+        {
+          "forward_dbi": 16.38,
+          "front_to_rear_db": 28.26,
+          "impedance_ohm": [
+            42.6476,
+            5.42104
+          ],
+          "mhz": 430.5,
+          "peak_rear_dbi": -11.88,
+          "realized_dbi": 16.3377,
+          "swr": 1.2184
+        },
+        {
+          "forward_dbi": 16.41,
+          "front_to_rear_db": 28.36,
+          "impedance_ohm": [
+            42.8126,
+            5.61228
+          ],
+          "mhz": 430.75,
+          "peak_rear_dbi": -11.95,
+          "realized_dbi": 16.368,
+          "swr": 1.2175
+        },
+        {
+          "forward_dbi": 16.43,
+          "front_to_rear_db": 28.45,
+          "impedance_ohm": [
+            42.9827,
+            5.79167
+          ],
+          "mhz": 431.0,
+          "peak_rear_dbi": -12.02,
+          "realized_dbi": 16.3884,
+          "swr": 1.2165
+        },
+        {
+          "forward_dbi": 16.45,
+          "front_to_rear_db": 28.56,
+          "impedance_ohm": [
+            43.1577,
+            5.95843
+          ],
+          "mhz": 431.25,
+          "peak_rear_dbi": -12.11,
+          "realized_dbi": 16.4088,
+          "swr": 1.2153
+        },
+        {
+          "forward_dbi": 16.47,
+          "front_to_rear_db": 28.66,
+          "impedance_ohm": [
+            43.3374,
+            6.11166
+          ],
+          "mhz": 431.5,
+          "peak_rear_dbi": -12.19,
+          "realized_dbi": 16.4292,
+          "swr": 1.214
+        },
+        {
+          "forward_dbi": 16.49,
+          "front_to_rear_db": 28.73,
+          "impedance_ohm": [
+            43.5216,
+            6.25043
+          ],
+          "mhz": 431.75,
+          "peak_rear_dbi": -12.24,
+          "realized_dbi": 16.4498,
+          "swr": 1.2125
+        },
+        {
+          "forward_dbi": 16.51,
+          "front_to_rear_db": 28.8,
+          "impedance_ohm": [
+            43.7097,
+            6.37378
+          ],
+          "mhz": 432.0,
+          "peak_rear_dbi": -12.29,
+          "realized_dbi": 16.4703,
+          "swr": 1.2108
+        },
+        {
+          "forward_dbi": 16.53,
+          "front_to_rear_db": 28.88,
+          "impedance_ohm": [
+            43.9012,
+            6.4807
+          ],
+          "mhz": 432.25,
+          "peak_rear_dbi": -12.35,
+          "realized_dbi": 16.491,
+          "swr": 1.2088
+        },
+        {
+          "forward_dbi": 16.55,
+          "front_to_rear_db": 28.97,
+          "impedance_ohm": [
+            44.0956,
+            6.57015
+          ],
+          "mhz": 432.5,
+          "peak_rear_dbi": -12.42,
+          "realized_dbi": 16.5117,
+          "swr": 1.2067
+        },
+        {
+          "forward_dbi": 16.56,
+          "front_to_rear_db": 29.05,
+          "impedance_ohm": [
+            44.2921,
+            6.64104
+          ],
+          "mhz": 432.75,
+          "peak_rear_dbi": -12.49,
+          "realized_dbi": 16.5226,
+          "swr": 1.2042
+        },
+        {
+          "forward_dbi": 16.58,
+          "front_to_rear_db": 29.15,
+          "impedance_ohm": [
+            44.4897,
+            6.69232
+          ],
+          "mhz": 433.0,
+          "peak_rear_dbi": -12.57,
+          "realized_dbi": 16.5435,
+          "swr": 1.2015
+        },
+        {
+          "forward_dbi": 16.6,
+          "front_to_rear_db": 29.26,
+          "impedance_ohm": [
+            44.6875,
+            6.7229
+          ],
+          "mhz": 433.25,
+          "peak_rear_dbi": -12.66,
+          "realized_dbi": 16.5645,
+          "swr": 1.1984
+        },
+        {
+          "forward_dbi": 16.61,
+          "front_to_rear_db": 29.36,
+          "impedance_ohm": [
+            44.8841,
+            6.7318
+          ],
+          "mhz": 433.5,
+          "peak_rear_dbi": -12.75,
+          "realized_dbi": 16.5756,
+          "swr": 1.1951
+        },
+        {
+          "forward_dbi": 16.62,
+          "front_to_rear_db": 29.42,
+          "impedance_ohm": [
+            45.0782,
+            6.71807
+          ],
+          "mhz": 433.75,
+          "peak_rear_dbi": -12.8,
+          "realized_dbi": 16.5867,
+          "swr": 1.1915
+        },
+        {
+          "forward_dbi": 16.64,
+          "front_to_rear_db": 29.48,
+          "impedance_ohm": [
+            45.2681,
+            6.68088
+          ],
+          "mhz": 434.0,
+          "peak_rear_dbi": -12.84,
+          "realized_dbi": 16.608,
+          "swr": 1.1875
+        },
+        {
+          "forward_dbi": 16.65,
+          "front_to_rear_db": 29.55,
+          "impedance_ohm": [
+            45.452,
+            6.61959
+          ],
+          "mhz": 434.25,
+          "peak_rear_dbi": -12.9,
+          "realized_dbi": 16.6193,
+          "swr": 1.1833
+        },
+        {
+          "forward_dbi": 16.66,
+          "front_to_rear_db": 29.62,
+          "impedance_ohm": [
+            45.6283,
+            6.53365
+          ],
+          "mhz": 434.5,
+          "peak_rear_dbi": -12.96,
+          "realized_dbi": 16.6307,
+          "swr": 1.1787
+        },
+        {
+          "forward_dbi": 16.67,
+          "front_to_rear_db": 29.7,
+          "impedance_ohm": [
+            45.7941,
+            6.42333
+          ],
+          "mhz": 434.75,
+          "peak_rear_dbi": -13.03,
+          "realized_dbi": 16.6421,
+          "swr": 1.1738
+        },
+        {
+          "forward_dbi": 16.68,
+          "front_to_rear_db": 29.79,
+          "impedance_ohm": [
+            45.9477,
+            6.28862
+          ],
+          "mhz": 435.0,
+          "peak_rear_dbi": -13.11,
+          "realized_dbi": 16.6536,
+          "swr": 1.1687
+        },
+        {
+          "forward_dbi": 16.68,
+          "front_to_rear_db": 29.88,
+          "impedance_ohm": [
+            46.0869,
+            6.13011
+          ],
+          "mhz": 435.25,
+          "peak_rear_dbi": -13.2,
+          "realized_dbi": 16.6552,
+          "swr": 1.1634
+        },
+        {
+          "forward_dbi": 16.69,
+          "front_to_rear_db": 29.93,
+          "impedance_ohm": [
+            46.2096,
+            5.94883
+          ],
+          "mhz": 435.5,
+          "peak_rear_dbi": -13.24,
+          "realized_dbi": 16.6667,
+          "swr": 1.1579
+        },
+        {
+          "forward_dbi": 16.7,
+          "front_to_rear_db": 29.96,
+          "impedance_ohm": [
+            46.314,
+            5.7463
+          ],
+          "mhz": 435.75,
+          "peak_rear_dbi": -13.26,
+          "realized_dbi": 16.6782,
+          "swr": 1.1523
+        },
+        {
+          "forward_dbi": 16.7,
+          "front_to_rear_db": 30.0,
+          "impedance_ohm": [
+            46.3984,
+            5.5245
+          ],
+          "mhz": 436.0,
+          "peak_rear_dbi": -13.3,
+          "realized_dbi": 16.6797,
+          "swr": 1.1466
+        },
+        {
+          "forward_dbi": 16.7,
+          "front_to_rear_db": 30.04,
+          "impedance_ohm": [
+            46.4619,
+            5.28591
+          ],
+          "mhz": 436.25,
+          "peak_rear_dbi": -13.34,
+          "realized_dbi": 16.6811,
+          "swr": 1.141
+        },
+        {
+          "forward_dbi": 16.7,
+          "front_to_rear_db": 30.1,
+          "impedance_ohm": [
+            46.5041,
+            5.03338
+          ],
+          "mhz": 436.5,
+          "peak_rear_dbi": -13.4,
+          "realized_dbi": 16.6825,
+          "swr": 1.1354
+        },
+        {
+          "forward_dbi": 16.7,
+          "front_to_rear_db": 30.16,
+          "impedance_ohm": [
+            46.5254,
+            4.77007
+          ],
+          "mhz": 436.75,
+          "peak_rear_dbi": -13.46,
+          "realized_dbi": 16.6838,
+          "swr": 1.1301
+        },
+        {
+          "forward_dbi": 16.7,
+          "front_to_rear_db": 30.2,
+          "impedance_ohm": [
+            46.5275,
+            4.49929
+          ],
+          "mhz": 437.0,
+          "peak_rear_dbi": -13.5,
+          "realized_dbi": 16.685,
+          "swr": 1.125
+        },
+        {
+          "forward_dbi": 16.69,
+          "front_to_rear_db": 30.19,
+          "impedance_ohm": [
+            46.5135,
+            4.22421
+          ],
+          "mhz": 437.25,
+          "peak_rear_dbi": -13.5,
+          "realized_dbi": 16.676,
+          "swr": 1.1202
+        },
+        {
+          "forward_dbi": 16.69,
+          "front_to_rear_db": 30.2,
+          "impedance_ohm": [
+            46.4878,
+            3.94754
+          ],
+          "mhz": 437.5,
+          "peak_rear_dbi": -13.51,
+          "realized_dbi": 16.677,
+          "swr": 1.1158
+        },
+        {
+          "forward_dbi": 16.68,
+          "front_to_rear_db": 30.21,
+          "impedance_ohm": [
+            46.4567,
+            3.67117
+          ],
+          "mhz": 437.75,
+          "peak_rear_dbi": -13.53,
+          "realized_dbi": 16.6678,
+          "swr": 1.1116
+        },
+        {
+          "forward_dbi": 16.67,
+          "front_to_rear_db": 30.24,
+          "impedance_ohm": [
+            46.4281,
+            3.39554
+          ],
+          "mhz": 438.0,
+          "peak_rear_dbi": -13.57,
+          "realized_dbi": 16.6587,
+          "swr": 1.1077
+        },
+        {
+          "forward_dbi": 16.66,
+          "front_to_rear_db": 30.28,
+          "impedance_ohm": [
+            46.4121,
+            3.11902
+          ],
+          "mhz": 438.25,
+          "peak_rear_dbi": -13.62,
+          "realized_dbi": 16.6494,
+          "swr": 1.1037
+        },
+        {
+          "forward_dbi": 16.64,
+          "front_to_rear_db": 30.26,
+          "impedance_ohm": [
+            46.4205,
+            2.83709
+          ],
+          "mhz": 438.5,
+          "peak_rear_dbi": -13.62,
+          "realized_dbi": 16.6303,
+          "swr": 1.0994
+        },
+        {
+          "forward_dbi": 16.63,
+          "front_to_rear_db": 30.23,
+          "impedance_ohm": [
+            46.4667,
+            2.54131
+          ],
+          "mhz": 438.75,
+          "peak_rear_dbi": -13.6,
+          "realized_dbi": 16.6212,
+          "swr": 1.0945
+        },
+        {
+          "forward_dbi": 16.61,
+          "front_to_rear_db": 30.21,
+          "impedance_ohm": [
+            46.5654,
+            2.21804
+          ],
+          "mhz": 439.0,
+          "peak_rear_dbi": -13.6,
+          "realized_dbi": 16.6022,
+          "swr": 1.0884
+        },
+        {
+          "forward_dbi": 16.59,
+          "front_to_rear_db": 30.21,
+          "impedance_ohm": [
+            46.7316,
+            1.8471
+          ],
+          "mhz": 439.25,
+          "peak_rear_dbi": -13.62,
+          "realized_dbi": 16.5835,
+          "swr": 1.0807
+        },
+        {
+          "forward_dbi": 16.56,
+          "front_to_rear_db": 30.23,
+          "impedance_ohm": [
+            46.9795,
+            1.39955
+          ],
+          "mhz": 439.5,
+          "peak_rear_dbi": -13.67,
+          "realized_dbi": 16.5549,
+          "swr": 1.0711
+        },
+        {
+          "forward_dbi": 16.53,
+          "front_to_rear_db": 30.19,
+          "impedance_ohm": [
+            47.3201,
+            0.835563
+          ],
+          "mhz": 439.75,
+          "peak_rear_dbi": -13.66,
+          "realized_dbi": 16.5264,
+          "swr": 1.0594
+        },
+        {
+          "forward_dbi": 16.5,
+          "front_to_rear_db": 30.13,
+          "impedance_ohm": [
+            47.7575,
+            0.101794
+          ],
+          "mhz": 440.0,
+          "peak_rear_dbi": -13.63,
+          "realized_dbi": 16.4977,
+          "swr": 1.047
+        }
+      ],
+      "input_sha256": "7385b419c8e7b1f1cf5eb5c19327db3c6b4093a9c9a4047b70c05e5143c757c0",
+      "matching_fixed_lines": 30778,
+      "matching_pattern_rows": 14800,
+      "omitted_lines": [
+        7,
+        428,
+        1178,
+        1928,
+        2678,
+        3428,
+        4178,
+        4928,
+        5678,
+        6428,
+        7178,
+        7928,
+        8678,
+        9428,
+        10178,
+        10928,
+        11678,
+        12428,
+        13178,
+        13928,
+        14678,
+        15428,
+        16178,
+        16928,
+        17678,
+        18428,
+        19178,
+        19928,
+        20678,
+        21428,
+        22178,
+        22928,
+        23678,
+        24428,
+        25178,
+        25928,
+        26678,
+        27428,
+        28178,
+        28928,
+        29678,
+        30428,
+        31150
+      ],
+      "report_lines": 31150,
+      "signed_zero_count": 328
+    },
     "redesign": {
       "candidate_listing_sha256_without_banner_or_timings": "10d820560c1f5016bd2bad6cc7dac4128b7e7202269be5b2f7ed81b854dcd1fd",
       "fortran_listing_sha256_without_banner_or_timings": "3ca55fa92cf6a724b75dc860725d7b7c6660a576274d31bdcfe2fca7f3ec7683",
@@ -2009,6 +2567,569 @@
       ],
       "report_lines": 31150,
       "signed_zero_count": 246
+    },
+    "robust": {
+      "candidate_listing_sha256_without_banner_or_timings": "050116debf121339e92404ce4597a97f5d14c27fc28ac0c9d0b02c3112a1f152",
+      "current_phase_differences": [
+        {
+          "candidate_deg": "-121.943",
+          "fortran_deg": "-121.944",
+          "line": 3733,
+          "segment": 287
+        },
+        {
+          "candidate_deg": "-121.943",
+          "fortran_deg": "-121.944",
+          "line": 3735,
+          "segment": 289
+        }
+      ],
+      "e_theta_magnitude_differences": [],
+      "fortran_listing_sha256_without_banner_or_timings": "c937f2ede24725607ffd1fa047d46d2d701a8f7a5bd54d8c811c41fb9859a30d",
+      "fortran_sweep": [
+        {
+          "forward_dbi": 16.19,
+          "front_to_rear_db": 29.21,
+          "impedance_ohm": [
+            44.5228,
+            4.11903
+          ],
+          "mhz": 430.0,
+          "peak_rear_dbi": -13.02,
+          "realized_dbi": 16.1672,
+          "swr": 1.1562
+        },
+        {
+          "forward_dbi": 16.22,
+          "front_to_rear_db": 29.35,
+          "impedance_ohm": [
+            44.7327,
+            4.22525
+          ],
+          "mhz": 430.25,
+          "peak_rear_dbi": -13.13,
+          "realized_dbi": 16.1979,
+          "swr": 1.1533
+        },
+        {
+          "forward_dbi": 16.24,
+          "front_to_rear_db": 29.48,
+          "impedance_ohm": [
+            44.9428,
+            4.31477
+          ],
+          "mhz": 430.5,
+          "peak_rear_dbi": -13.24,
+          "realized_dbi": 16.2187,
+          "swr": 1.1504
+        },
+        {
+          "forward_dbi": 16.26,
+          "front_to_rear_db": 29.6,
+          "impedance_ohm": [
+            45.1523,
+            4.38684
+          ],
+          "mhz": 430.75,
+          "peak_rear_dbi": -13.34,
+          "realized_dbi": 16.2395,
+          "swr": 1.1474
+        },
+        {
+          "forward_dbi": 16.28,
+          "front_to_rear_db": 29.67,
+          "impedance_ohm": [
+            45.3603,
+            4.44094
+          ],
+          "mhz": 431.0,
+          "peak_rear_dbi": -13.39,
+          "realized_dbi": 16.2603,
+          "swr": 1.1443
+        },
+        {
+          "forward_dbi": 16.31,
+          "front_to_rear_db": 29.77,
+          "impedance_ohm": [
+            45.5657,
+            4.47654
+          ],
+          "mhz": 431.25,
+          "peak_rear_dbi": -13.46,
+          "realized_dbi": 16.2911,
+          "swr": 1.141
+        },
+        {
+          "forward_dbi": 16.33,
+          "front_to_rear_db": 29.86,
+          "impedance_ohm": [
+            45.7673,
+            4.49318
+          ],
+          "mhz": 431.5,
+          "peak_rear_dbi": -13.53,
+          "realized_dbi": 16.312,
+          "swr": 1.1376
+        },
+        {
+          "forward_dbi": 16.35,
+          "front_to_rear_db": 29.95,
+          "impedance_ohm": [
+            45.9638,
+            4.49043
+          ],
+          "mhz": 431.75,
+          "peak_rear_dbi": -13.6,
+          "realized_dbi": 16.3328,
+          "swr": 1.1341
+        },
+        {
+          "forward_dbi": 16.37,
+          "front_to_rear_db": 30.06,
+          "impedance_ohm": [
+            46.1539,
+            4.46801
+          ],
+          "mhz": 432.0,
+          "peak_rear_dbi": -13.69,
+          "realized_dbi": 16.3537,
+          "swr": 1.1305
+        },
+        {
+          "forward_dbi": 16.38,
+          "front_to_rear_db": 30.16,
+          "impedance_ohm": [
+            46.3361,
+            4.42572
+          ],
+          "mhz": 432.25,
+          "peak_rear_dbi": -13.78,
+          "realized_dbi": 16.3646,
+          "swr": 1.1267
+        },
+        {
+          "forward_dbi": 16.4,
+          "front_to_rear_db": 30.21,
+          "impedance_ohm": [
+            46.5089,
+            4.36347
+          ],
+          "mhz": 432.5,
+          "peak_rear_dbi": -13.81,
+          "realized_dbi": 16.3854,
+          "swr": 1.1228
+        },
+        {
+          "forward_dbi": 16.42,
+          "front_to_rear_db": 30.27,
+          "impedance_ohm": [
+            46.6709,
+            4.28135
+          ],
+          "mhz": 432.75,
+          "peak_rear_dbi": -13.85,
+          "realized_dbi": 16.4063,
+          "swr": 1.1187
+        },
+        {
+          "forward_dbi": 16.44,
+          "front_to_rear_db": 30.16,
+          "impedance_ohm": [
+            46.8201,
+            4.17953
+          ],
+          "mhz": 433.0,
+          "peak_rear_dbi": -13.72,
+          "realized_dbi": 16.4272,
+          "swr": 1.1146
+        },
+        {
+          "forward_dbi": 16.45,
+          "front_to_rear_db": 30.02,
+          "impedance_ohm": [
+            46.9551,
+            4.05841
+          ],
+          "mhz": 433.25,
+          "peak_rear_dbi": -13.57,
+          "realized_dbi": 16.4381,
+          "swr": 1.1103
+        },
+        {
+          "forward_dbi": 16.47,
+          "front_to_rear_db": 29.9,
+          "impedance_ohm": [
+            47.0739,
+            3.91863
+          ],
+          "mhz": 433.5,
+          "peak_rear_dbi": -13.43,
+          "realized_dbi": 16.459,
+          "swr": 1.106
+        },
+        {
+          "forward_dbi": 16.48,
+          "front_to_rear_db": 29.79,
+          "impedance_ohm": [
+            47.1748,
+            3.76102
+          ],
+          "mhz": 433.75,
+          "peak_rear_dbi": -13.31,
+          "realized_dbi": 16.4698,
+          "swr": 1.1017
+        },
+        {
+          "forward_dbi": 16.49,
+          "front_to_rear_db": 29.7,
+          "impedance_ohm": [
+            47.2561,
+            3.58673
+          ],
+          "mhz": 434.0,
+          "peak_rear_dbi": -13.21,
+          "realized_dbi": 16.4806,
+          "swr": 1.0973
+        },
+        {
+          "forward_dbi": 16.51,
+          "front_to_rear_db": 29.63,
+          "impedance_ohm": [
+            47.3161,
+            3.39709
+          ],
+          "mhz": 434.25,
+          "peak_rear_dbi": -13.12,
+          "realized_dbi": 16.5014,
+          "swr": 1.0931
+        },
+        {
+          "forward_dbi": 16.52,
+          "front_to_rear_db": 29.57,
+          "impedance_ohm": [
+            47.3531,
+            3.19387
+          ],
+          "mhz": 434.5,
+          "peak_rear_dbi": -13.05,
+          "realized_dbi": 16.5121,
+          "swr": 1.089
+        },
+        {
+          "forward_dbi": 16.53,
+          "front_to_rear_db": 29.52,
+          "impedance_ohm": [
+            47.3659,
+            2.97908
+          ],
+          "mhz": 434.75,
+          "peak_rear_dbi": -12.99,
+          "realized_dbi": 16.5228,
+          "swr": 1.0851
+        },
+        {
+          "forward_dbi": 16.54,
+          "front_to_rear_db": 29.49,
+          "impedance_ohm": [
+            47.3531,
+            2.75512
+          ],
+          "mhz": 435.0,
+          "peak_rear_dbi": -12.95,
+          "realized_dbi": 16.5333,
+          "swr": 1.0817
+        },
+        {
+          "forward_dbi": 16.54,
+          "front_to_rear_db": 29.45,
+          "impedance_ohm": [
+            47.3142,
+            2.5247
+          ],
+          "mhz": 435.25,
+          "peak_rear_dbi": -12.91,
+          "realized_dbi": 16.5338,
+          "swr": 1.0787
+        },
+        {
+          "forward_dbi": 16.55,
+          "front_to_rear_db": 29.43,
+          "impedance_ohm": [
+            47.2485,
+            2.2908
+          ],
+          "mhz": 435.5,
+          "peak_rear_dbi": -12.88,
+          "realized_dbi": 16.5441,
+          "swr": 1.0764
+        },
+        {
+          "forward_dbi": 16.55,
+          "front_to_rear_db": 29.4,
+          "impedance_ohm": [
+            47.1563,
+            2.05674
+          ],
+          "mhz": 435.75,
+          "peak_rear_dbi": -12.85,
+          "realized_dbi": 16.5443,
+          "swr": 1.0749
+        },
+        {
+          "forward_dbi": 16.56,
+          "front_to_rear_db": 29.39,
+          "impedance_ohm": [
+            47.0381,
+            1.82604
+          ],
+          "mhz": 436.0,
+          "peak_rear_dbi": -12.83,
+          "realized_dbi": 16.5544,
+          "swr": 1.0744
+        },
+        {
+          "forward_dbi": 16.56,
+          "front_to_rear_db": 29.38,
+          "impedance_ohm": [
+            46.8954,
+            1.6024
+          ],
+          "mhz": 436.25,
+          "peak_rear_dbi": -12.82,
+          "realized_dbi": 16.5544,
+          "swr": 1.0748
+        },
+        {
+          "forward_dbi": 16.56,
+          "front_to_rear_db": 29.37,
+          "impedance_ohm": [
+            46.7305,
+            1.38958
+          ],
+          "mhz": 436.5,
+          "peak_rear_dbi": -12.81,
+          "realized_dbi": 16.5541,
+          "swr": 1.0762
+        },
+        {
+          "forward_dbi": 16.56,
+          "front_to_rear_db": 29.38,
+          "impedance_ohm": [
+            46.5466,
+            1.19124
+          ],
+          "mhz": 436.75,
+          "peak_rear_dbi": -12.82,
+          "realized_dbi": 16.5538,
+          "swr": 1.0786
+        },
+        {
+          "forward_dbi": 16.56,
+          "front_to_rear_db": 29.39,
+          "impedance_ohm": [
+            46.3481,
+            1.01084
+          ],
+          "mhz": 437.0,
+          "peak_rear_dbi": -12.83,
+          "realized_dbi": 16.5533,
+          "swr": 1.0819
+        },
+        {
+          "forward_dbi": 16.56,
+          "front_to_rear_db": 29.42,
+          "impedance_ohm": [
+            46.1404,
+            0.851377
+          ],
+          "mhz": 437.25,
+          "peak_rear_dbi": -12.86,
+          "realized_dbi": 16.5527,
+          "swr": 1.0857
+        },
+        {
+          "forward_dbi": 16.55,
+          "front_to_rear_db": 29.44,
+          "impedance_ohm": [
+            45.9306,
+            0.715182
+          ],
+          "mhz": 437.5,
+          "peak_rear_dbi": -12.89,
+          "realized_dbi": 16.5419,
+          "swr": 1.09
+        },
+        {
+          "forward_dbi": 16.54,
+          "front_to_rear_db": 29.47,
+          "impedance_ohm": [
+            45.7265,
+            0.60361
+          ],
+          "mhz": 437.75,
+          "peak_rear_dbi": -12.93,
+          "realized_dbi": 16.5312,
+          "swr": 1.0944
+        },
+        {
+          "forward_dbi": 16.53,
+          "front_to_rear_db": 29.52,
+          "impedance_ohm": [
+            45.5379,
+            0.516694
+          ],
+          "mhz": 438.0,
+          "peak_rear_dbi": -12.99,
+          "realized_dbi": 16.5204,
+          "swr": 1.0987
+        },
+        {
+          "forward_dbi": 16.52,
+          "front_to_rear_db": 29.57,
+          "impedance_ohm": [
+            45.3757,
+            0.452743
+          ],
+          "mhz": 438.25,
+          "peak_rear_dbi": -13.05,
+          "realized_dbi": 16.5097,
+          "swr": 1.1024
+        },
+        {
+          "forward_dbi": 16.51,
+          "front_to_rear_db": 29.63,
+          "impedance_ohm": [
+            45.2527,
+            0.407793
+          ],
+          "mhz": 438.5,
+          "peak_rear_dbi": -13.12,
+          "realized_dbi": 16.4991,
+          "swr": 1.1053
+        },
+        {
+          "forward_dbi": 16.49,
+          "front_to_rear_db": 29.68,
+          "impedance_ohm": [
+            45.1829,
+            0.374956
+          ],
+          "mhz": 438.75,
+          "peak_rear_dbi": -13.19,
+          "realized_dbi": 16.4788,
+          "swr": 1.107
+        },
+        {
+          "forward_dbi": 16.47,
+          "front_to_rear_db": 29.74,
+          "impedance_ohm": [
+            45.1817,
+            0.343641
+          ],
+          "mhz": 439.0,
+          "peak_rear_dbi": -13.27,
+          "realized_dbi": 16.4588,
+          "swr": 1.1069
+        },
+        {
+          "forward_dbi": 16.45,
+          "front_to_rear_db": 29.74,
+          "impedance_ohm": [
+            45.2659,
+            0.298451
+          ],
+          "mhz": 439.25,
+          "peak_rear_dbi": -13.29,
+          "realized_dbi": 16.4392,
+          "swr": 1.1048
+        },
+        {
+          "forward_dbi": 16.43,
+          "front_to_rear_db": 29.55,
+          "impedance_ohm": [
+            45.453,
+            0.217658
+          ],
+          "mhz": 439.5,
+          "peak_rear_dbi": -13.12,
+          "realized_dbi": 16.4201,
+          "swr": 1.1002
+        },
+        {
+          "forward_dbi": 16.4,
+          "front_to_rear_db": 29.03,
+          "impedance_ohm": [
+            45.7604,
+            0.0713192
+          ],
+          "mhz": 439.75,
+          "peak_rear_dbi": -12.63,
+          "realized_dbi": 16.3915,
+          "swr": 1.0927
+        },
+        {
+          "forward_dbi": 16.37,
+          "front_to_rear_db": 28.53,
+          "impedance_ohm": [
+            46.2036,
+            -0.180887
+          ],
+          "mhz": 440.0,
+          "peak_rear_dbi": -12.16,
+          "realized_dbi": 16.3632,
+          "swr": 1.0823
+        }
+      ],
+      "input_sha256": "7d344929e38ddefa264d84558f587c1a265f80db182422a89e89ed7532198bc6",
+      "matching_fixed_lines": 30777,
+      "matching_pattern_rows": 14801,
+      "omitted_lines": [
+        7,
+        428,
+        1178,
+        1928,
+        2678,
+        3428,
+        4178,
+        4928,
+        5678,
+        6428,
+        7178,
+        7928,
+        8678,
+        9428,
+        10178,
+        10928,
+        11678,
+        12428,
+        13178,
+        13928,
+        14678,
+        15428,
+        16178,
+        16928,
+        17678,
+        18428,
+        19178,
+        19928,
+        20678,
+        21428,
+        22178,
+        22928,
+        23678,
+        24428,
+        25178,
+        25928,
+        26678,
+        27428,
+        28178,
+        28928,
+        29678,
+        30428,
+        31150
+      ],
+      "report_lines": 31150,
+      "signed_zero_count": 328
     }
   }
 }

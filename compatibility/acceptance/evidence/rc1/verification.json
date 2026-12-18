@@ -20,7 +20,7 @@
     "replay.csv": "ac9e40103e39b6c06bb668cddd4e92640179bc71d0a46617850e85a75b215c47"
   },
   "checkout_unit_tests": {
-    "backend_with_archives": 604,
+    "backend_with_archives": 620,
     "design": 80,
     "meshing": 62,
     "nbs": 4,
@@ -31,10 +31,10 @@
   },
   "compatibility_jobs": 6,
   "design_study_build": "e0910bb0ed44b6d703edab2a45f02cd04a72c266",
-  "examples_sha256": "d2dcff771640ea95733b1dea1cfe6f692615e3d3dcaf0c017e79a4f64ad2d97b",
+  "examples_sha256": "2fc1286c93422675110d9ebe733c7f284c8c71457623c3daaeb5330caf2bed26",
   "gradient_check_sha256": "031b860eb71c8e411e1b44425fb95be42c231df2f06be01ada75573fffa5cb04",
   "lower_pytorch_cpu_check": {
-    "backend_with_archives": 604,
+    "backend_with_archives": 620,
     "numpy": "2.4.4",
     "solver": 196,
     "solver_replay_cases": 113,
@@ -86,10 +86,10 @@
       "untimed_comparison_index_sha256": "d12f0cac04ba530a1017480a83372783119bca1b580221d19c825809c07e37b9"
     }
   },
-  "readme_tests": 18,
+  "readme_tests": 28,
   "result_transfers": 152,
-  "sdist_input": "4892c95834a515ab9b27551f41c22c7470fdce69",
-  "sdist_sha256": "4f43736b93fa7f5cb0b3084a0e56f318b51d0a740516d51df8f46eaf3e6f41e0",
+  "sdist_input": "858726835bdaf98857bfa4f9e786c1119a140494",
+  "sdist_sha256": "8e2e9eabd9868ed762cc6ac583f4f39b6df13f06a5bae37ee30dcad88d1db0a4",
   "solver_coverage": {
     "actions": 171,
     "card_names": 35,
@@ -112,9 +112,9 @@
     "refusals": 2,
     "sha256": "df0b5c3b3727f01fc7481d83b9eb53ed0cfa0345e3f0de7a73f6270703400942"
   },
-  "source_archive_files": 171,
+  "source_archive_files": 180,
   "source_date_epoch": 1797500769,
-  "source_tests_from_archive": 31,
+  "source_tests_from_archive": 41,
   "trimmed_yagi": {
     "check_frequencies": 31,
     "check_segments": 69,
@@ -189,5 +189,230 @@
       }
     },
     "timing_target_db": 25
+  },
+  "yagi_construction": {
+    "build_records_sha256": {
+      "yagi_builds.csv": "2a252aadd435f556a89faf9059214663c41050cce684ee745b686bb942b21483",
+      "yagi_controls.csv": "c9495f5f6f721316e14bb4186bc39f1ce12d38e8e724cf225dc5ab836e9db7fc",
+      "yagi_initial.csv": "1326510936495f85131dd22a6140d9dcd2989120cca37dbcc21ccfa73d1f0a14",
+      "yagi_margin.csv": "f9e91230c28e43e186b8191e8a7240c2ec224ab9674bdc857271e0e3ca4b7335",
+      "yagi_mesh19.csv": "babeccb25ad4ebb265b6598c3465044f43e39cc91f9cf055fc1cd4bc21addf46",
+      "yagi_mesh27.csv": "2deb2a84f6d09547c63a4ca3d64eefcdb5213ce87d6f01e699d660b227c89c0e",
+      "yagi_swr.csv": "1edc1a2677adc3f5f369bbe051bd7c7f8ea426677d11092cacf810c19593a749"
+    },
+    "check_frequencies": 41,
+    "check_segments": 322,
+    "check_solver": "NEC2DX",
+    "current_phase_differences": [
+      {
+        "candidate_deg": "-121.943",
+        "fortran_deg": "-121.944",
+        "line": 3733,
+        "segment": 287
+      },
+      {
+        "candidate_deg": "-121.943",
+        "fortran_deg": "-121.944",
+        "line": 3735,
+        "segment": 289
+      }
+    ],
+    "current_signed_zero_count": 328,
+    "design": "robust",
+    "gain_margin_followup": {
+      "builds_per_design": 32,
+      "current_signed_zero_count": 328,
+      "design": "margin",
+      "e_theta_magnitude_differences": [
+        {
+          "candidate": "5.94691E-02",
+          "fortran": "5.94690E-02",
+          "line": 19796,
+          "phi_deg": "259.00",
+          "theta_deg": "90.00"
+        }
+      ],
+      "gain_penalty_threshold_dbi": 16.45,
+      "input_sha256": "7385b419c8e7b1f1cf5eb5c19327db3c6b4093a9c9a4047b70c05e5143c757c0",
+      "nec2dx_maximum_swr": 1.2198,
+      "nec2dx_minimum_front_to_rear_db": 28.09,
+      "nec2dx_minimum_realized_dbi": 16.2972,
+      "optimizer_output_sha256": "ada95bdd2c9f32f21972fb8aa675158714fe60a664e7c6e0015e044d95c395c5",
+      "printed_feed_rows_matching": 41,
+      "printed_pattern_rows_matching": 14800,
+      "results": {
+        "first_directors": {
+          "passed_all_meshes": 26,
+          "passed_by_mesh": [
+            28,
+            28,
+            28
+          ]
+        },
+        "higher_gain": {
+          "passed_all_meshes": 30,
+          "passed_by_mesh": [
+            30,
+            30,
+            30
+          ]
+        },
+        "redesign": {
+          "passed_all_meshes": 18,
+          "passed_by_mesh": [
+            21,
+            24,
+            23
+          ]
+        },
+        "robust": {
+          "passed_all_meshes": 24,
+          "passed_by_mesh": [
+            31,
+            31,
+            24
+          ]
+        }
+      },
+      "seed": 20261221,
+      "segments_per_element": [
+        19,
+        23,
+        27
+      ]
+    },
+    "held_out_seed": 20261220,
+    "mesh_repeat_first_32": {
+      "19": {
+        "first_directors": {
+          "builds": 32,
+          "missed_gain": 0,
+          "missed_rear": 3,
+          "missed_swr": 5,
+          "passed": 26
+        },
+        "nominal_only": {
+          "builds": 32,
+          "missed_gain": 0,
+          "missed_rear": 1,
+          "missed_swr": 10,
+          "passed": 21
+        },
+        "redesign": {
+          "builds": 32,
+          "missed_gain": 0,
+          "missed_rear": 3,
+          "missed_swr": 8,
+          "passed": 23
+        },
+        "reflector_driven": {
+          "builds": 32,
+          "missed_gain": 0,
+          "missed_rear": 3,
+          "missed_swr": 7,
+          "passed": 24
+        },
+        "robust": {
+          "builds": 32,
+          "missed_gain": 0,
+          "missed_rear": 1,
+          "missed_swr": 0,
+          "passed": 31
+        }
+      },
+      "27": {
+        "first_directors": {
+          "builds": 32,
+          "missed_gain": 0,
+          "missed_rear": 4,
+          "missed_swr": 1,
+          "passed": 28
+        },
+        "nominal_only": {
+          "builds": 32,
+          "missed_gain": 3,
+          "missed_rear": 5,
+          "missed_swr": 5,
+          "passed": 22
+        },
+        "redesign": {
+          "builds": 32,
+          "missed_gain": 0,
+          "missed_rear": 5,
+          "missed_swr": 6,
+          "passed": 23
+        },
+        "reflector_driven": {
+          "builds": 32,
+          "missed_gain": 0,
+          "missed_rear": 5,
+          "missed_swr": 6,
+          "passed": 23
+        },
+        "robust": {
+          "builds": 32,
+          "missed_gain": 8,
+          "missed_rear": 1,
+          "missed_swr": 0,
+          "passed": 24
+        }
+      }
+    },
+    "nec2dx_maximum_swr": 1.1562,
+    "nec2dx_minimum_front_to_rear_db": 28.53,
+    "nec2dx_minimum_realized_dbi": 16.1672,
+    "paired_builds": {
+      "first_directors": {
+        "builds": 256,
+        "missed_gain": 0,
+        "missed_rear": 22,
+        "missed_swr": 12,
+        "passed": 223
+      },
+      "nominal_only": {
+        "builds": 256,
+        "missed_gain": 0,
+        "missed_rear": 17,
+        "missed_swr": 40,
+        "passed": 201
+      },
+      "redesign": {
+        "builds": 256,
+        "missed_gain": 0,
+        "missed_rear": 26,
+        "missed_swr": 42,
+        "passed": 197
+      },
+      "reflector_driven": {
+        "builds": 256,
+        "missed_gain": 0,
+        "missed_rear": 27,
+        "missed_swr": 42,
+        "passed": 196
+      },
+      "robust": {
+        "builds": 256,
+        "missed_gain": 1,
+        "missed_rear": 15,
+        "missed_swr": 1,
+        "passed": 241
+      }
+    },
+    "printed_feed_rows_matching": 41,
+    "printed_pattern_rows_matching": 14801,
+    "robust_input_sha256": "7d344929e38ddefa264d84558f587c1a265f80db182422a89e89ed7532198bc6",
+    "search_error_scenarios": 11,
+    "search_frequencies_mhz": [
+      430,
+      435,
+      440
+    ],
+    "search_segments": 294,
+    "search_solver": "nec2",
+    "sum_of_swr_variances": {
+      "first_directors": 0.01856828,
+      "redesign": 0.0362699,
+      "reflector_driven": 0.03599798
+    }
   }
 }
