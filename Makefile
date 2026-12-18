@@ -195,7 +195,7 @@ measure-variants:
 		--suite variants --require-all --check-baseline --output "$(BACKEND_REPORTS)/variants"
 wheel:
 	uv --cache-dir "$(CURDIR)/.build/uv-cache" build -p "$(PY)" --offline --no-build-isolation --wheel
-	$(PY) -m tests.check_wheel dist/nec_neo-$$(sed -n 's/^version = "\([^"]*\)"/\1/p' pyproject.toml)-*.whl
+	$(PY) -m tests.check_wheel dist/nec_neo-$$(sed -n 's/^__version__ = "\([^"]*\)"/\1/p' necneo/_version.py)-*.whl
 
 
 # Optional diagnostics use locally verified Fortran builds and trusted controls.

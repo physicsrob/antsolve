@@ -162,7 +162,7 @@ class FileAdapter(unittest.TestCase):
             raise ArithmeticError("interrupted sweep")
 
         with (
-            patch("necneo.__main__.execute", interrupted),
+            patch("necneo.backend.execute", interrupted),
             patch("sys.stderr", new_callable=StringIO) as error,
         ):
             self.assertEqual(main(self.args), 1)
@@ -178,7 +178,7 @@ class FileAdapter(unittest.TestCase):
         for args in (self.args, [str(self.deck), "--artifact-dir", str(self.directory)]):
             with (
                 self.subTest(args=args),
-                patch("necneo.__main__.execute", short),
+                patch("necneo.backend.execute", short),
                 patch("sys.stdout") as stdout,
                 patch("sys.stderr", new_callable=StringIO) as error,
             ):

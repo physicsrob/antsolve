@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nec-neo"
-version = "0.1.0rc1"
+dynamic = ["version"]
 description = "NEC-2 and Galerkin antenna simulation with differentiable wire designs in PyTorch"
 readme = "docs/package.md"
 requires-python = ">=3.10"
@@ -12,6 +12,9 @@ dependencies = ["numpy>=2.2,<3", "torch>=2.6,<3"]
 
 [project.scripts]
 nec-neo = "necneo.__main__:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "necneo._version.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["necneo", "necneo.*"]

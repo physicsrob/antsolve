@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from time import process_time
 
-from .backend import execute
+from ._version import __version__
 from .cards import DIALECTS, Unsupported
 from .files import write_outputs
 from .kernels.somnec import read_grid
@@ -19,6 +19,7 @@ _SOLVERS = {"nec2": NEC2, "galerkin": Galerkin}
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="nec-neo", description="Run a NEC-2 antenna deck.")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("deck", help="NEC-2 input file or - for stdin")
     parser.add_argument("-o", "--output", type=Path, help="new report file (default stdout)")
     parser.add_argument(
@@ -55,10 +56,7 @@ def main(argv=None):
         layout = report_layout(args.dialect, args.layout)
         start = process_time()
         program = parse_program(data, dialect=args.dialect, green=green)
-        if args.solver == "nec2" and args.subdivisions == 1:
-            actions = execute(program, ground_table=grid)
-        else:
-            actions = solver.execute(program, ground_table=grid, subdivisions=args.subdivisions)
+        actions = solver.execute(program, ground_table=grid, subdivisions=args.subdivisions)
         write_outputs(
             program,
             actions,
