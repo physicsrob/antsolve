@@ -71,3 +71,16 @@ make test-solver-refinement
 ```
 
 The first target runs the solver tests and checks the 113-case replay. The second reruns the full capability audit, including the larger arrays and Sommerfeld examples. The third checks both methods with twice the internal wire resolution. To inspect a new replay independently, run `OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m experiments.solvers.replay`. It writes CSV to standard output. The interface tests need no compiler, reference binaries, downloads or personal models.
+
+
+### Compare two local builds
+
+The optional [snapshot script](snapshot.py) writes one JSON record per case, solver path and resolution. Each completed case includes separate SHA-256 digests for unrounded arrays, the report without timing records, saved systems and side files. A rejection records its reason. Keep machine, library versions, input programs and thread counts the same for a direct comparison.
+
+```sh
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  python -m experiments.solvers.snapshot > snapshot.jsonl
+sha256sum snapshot.jsonl
+```
+
+Run once in each checkout with separate output files. A diff locates changed cases. Numerical significance depends on the quantity and the [comparison criteria](../../compatibility/acceptance/criteria.md). The [release verification](../../compatibility/acceptance/evidence/rc1/README.md#moving-both-solvers-into-the-package) records a comparison with the reviewed development build.

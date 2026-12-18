@@ -1,0 +1,170 @@
+{
+  "elevation_deg": [
+    15,
+    60
+  ],
+  "reference_executable_sha256": "bc9e396ebc0b6c1d75ca3073d14700f12ab178bfe0ab27b95d9a571442ed79c4",
+  "rows": [
+    {
+      "deck_sha256": "fdd8146581dd897a55eae10e6f7a3bf5cfb0c02e8fb2db93e3dd8003177330b0",
+      "fortran_dbi": [
+        0.96,
+        6.44
+      ],
+      "fortran_impedance_ohm": [
+        66.7609,
+        -22.0353
+      ],
+      "galerkin": {
+        "dbi": [
+          0.1753917434125413,
+          5.650174568707063
+        ],
+        "deck_to_design_delta_ohm": 3.552713678800501e-15,
+        "deck_to_design_max_delta_db": 2.6645352591003757e-15,
+        "impedance_ohm": [
+          80.05952355749575,
+          -26.108256425150742
+        ]
+      },
+      "height_m": 6,
+      "nec2": {
+        "dbi": [
+          0.960313494820505,
+          6.4350963201150275
+        ],
+        "deck_to_design_delta_ohm": 3.552713678800501e-15,
+        "deck_to_design_max_delta_db": 0.0,
+        "impedance_ohm": [
+          66.76088379922756,
+          -22.035332561844914
+        ]
+      },
+      "segments": 41
+    },
+    {
+      "deck_sha256": "ec719dcc153cdb87c745b2ef1b80c90879243fad821233883da94e8e0f91351e",
+      "fortran_dbi": [
+        7.07,
+        -5.3
+      ],
+      "fortran_impedance_ohm": [
+        48.9316,
+        -31.6344
+      ],
+      "galerkin": {
+        "dbi": [
+          6.287442644721516,
+          -6.086650812098502
+        ],
+        "deck_to_design_delta_ohm": 0.0,
+        "deck_to_design_max_delta_db": 0.0,
+        "impedance_ohm": [
+          58.6805892580792,
+          -37.62428333348104
+        ]
+      },
+      "height_m": 12,
+      "nec2": {
+        "dbi": [
+          7.072353109768664,
+          -5.301740347051355
+        ],
+        "deck_to_design_delta_ohm": 0.0,
+        "deck_to_design_max_delta_db": 0.0,
+        "impedance_ohm": [
+          48.931555032356414,
+          -31.634354750159325
+        ]
+      },
+      "segments": 41
+    },
+    {
+      "deck_sha256": "841afc436c68285aca79548a7710c76664800a047ffd5e1814c1ed429653ad16",
+      "fortran_dbi": [
+        0.17,
+        5.65
+      ],
+      "fortran_impedance_ohm": [
+        80.1152,
+        -25.9132
+      ],
+      "galerkin": {
+        "dbi": [
+          0.17555488242517892,
+          5.650337707719703
+        ],
+        "deck_to_design_delta_ohm": 0.0,
+        "deck_to_design_max_delta_db": 1.8318679906315083e-15,
+        "impedance_ohm": [
+          80.11164329746222,
+          -25.796746703577
+        ]
+      },
+      "height_m": 6,
+      "nec2": {
+        "dbi": [
+          0.17372424090739555,
+          5.648507066201917
+        ],
+        "deck_to_design_delta_ohm": 0.0,
+        "deck_to_design_max_delta_db": 2.6645352591003757e-15,
+        "impedance_ohm": [
+          80.11517966514215,
+          -25.913205642521607
+        ]
+      },
+      "segments": 201
+    },
+    {
+      "deck_sha256": "1f29013b64a849dc3cb0e0cbcb89054d2b16510d9337c6b22e9f6f9bfaddbb0a",
+      "fortran_dbi": [
+        6.29,
+        -6.09
+      ],
+      "fortran_impedance_ohm": [
+        58.7161,
+        -37.4257
+      ],
+      "galerkin": {
+        "dbi": [
+          6.287641388731725,
+          -6.086452068088294
+        ],
+        "deck_to_design_delta_ohm": 0.0,
+        "deck_to_design_max_delta_db": 0.0,
+        "impedance_ohm": [
+          58.71708926284719,
+          -37.31691130002694
+        ]
+      },
+      "height_m": 12,
+      "nec2": {
+        "dbi": [
+          6.2858026844639925,
+          -6.08829077235602
+        ],
+        "deck_to_design_delta_ohm": 7.105427357601002e-15,
+        "deck_to_design_max_delta_db": 0.0,
+        "impedance_ohm": [
+          58.71614079676442,
+          -37.425672047093144
+        ]
+      },
+      "segments": 201
+    }
+  ],
+  "vertical": {
+    "candidate_listing_sha256_without_banner_or_timings": "698176d08eacac631f41ac55961fc2bc1eb5ea4704b6c36e6b068662eafc878a",
+    "fortran_listing_sha256_without_banner_or_timings": "698176d08eacac631f41ac55961fc2bc1eb5ea4704b6c36e6b068662eafc878a",
+    "input_sha256": "5e23236742de39b9f9d20caf6ccbfacfe71a9d8bba67fa20832f176257497f8d",
+    "omitted_lines": [
+      7,
+      112,
+      285,
+      458,
+      603
+    ],
+    "report_lines": 603
+  }
+}

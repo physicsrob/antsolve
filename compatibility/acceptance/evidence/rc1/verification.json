@@ -1,0 +1,133 @@
+{
+  "backend": "36e61dcce816aa5d83394b8bc36681f8558d7a30",
+  "baseline": "cc6382892842409fec2d12e97013f6c7755ad4e4",
+  "build_environment": {
+    "numpy": "2.5.5",
+    "platform": "Linux x86_64",
+    "python": "3.12.3",
+    "pytorch": "2.13.0+cpu",
+    "setuptools": "84.2.1",
+    "uv": "0.11.3",
+    "wheel": "0.48.0"
+  },
+  "checkout_compatibility_tests": {
+    "python": 248,
+    "scipy": 4
+  },
+  "checkout_csv_sha256": {
+    "coverage.csv": "80683ee22b5455b6aede2b62637d46adf0acd2b9fc49848ee1e2a42613a2d8d8",
+    "refinement.csv": "01e2637e5126de38069552a3c3b2397080d12a3e6a8477e733aed246f782c842",
+    "replay.csv": "ac9e40103e39b6c06bb668cddd4e92640179bc71d0a46617850e85a75b215c47"
+  },
+  "checkout_unit_tests": {
+    "backend_with_archives": 594,
+    "design": 80,
+    "meshing": 62,
+    "nbs": 4,
+    "numpy": "2.5.5",
+    "solver": 196,
+    "source": "source checkout, selected tests also re-run from the wheel",
+    "torch": "2.13.0+cpu"
+  },
+  "compatibility_jobs": 6,
+  "design_study_build": "e0910bb0ed44b6d703edab2a45f02cd04a72c266",
+  "examples_sha256": "ca3210397291cb03a7322baf176c8f5ac3078167bf7971526c99231436bfb31d",
+  "gradient_check_sha256": "031b860eb71c8e411e1b44425fb95be42c231df2f06be01ada75573fffa5cb04",
+  "lower_pytorch_cpu_check": {
+    "backend_with_archives": 594,
+    "numpy": "2.4.4",
+    "solver": 196,
+    "solver_replay_cases": 113,
+    "torch": "2.6.0+cu124"
+  },
+  "mesh_study_csv_files": 13,
+  "nbs_predictions_sha256": "c35d205df5841f318bab1af5243202764e41c596866b1801a3a5fb78d9b8cdfb",
+  "original_design_csv_files": 9,
+  "package_python_files": 79,
+  "pip_local_installs": [
+    "wheel",
+    "sdist"
+  ],
+  "public": {
+    "first": {
+      "decision_sha256": "bb9ec4c9f17db50638e7e2131a4039d3693dbdde102da8a375430a9557fc9eae",
+      "identical_rejections": 1,
+      "identical_untimed_listings": 185,
+      "passing_profiles": 185,
+      "passing_programs": 104,
+      "printed_fields_in_passing_profiles": 80304583,
+      "profile_comparisons": 186,
+      "programs": 105,
+      "unchanged_model_records_excluding_candidate_hash": 105,
+      "untimed_comparison_index_sha256": "748746fb1058ff4a61c6fbc37cc172b34a29e34cf7db083ebef27f213eee0c4a"
+    },
+    "second": {
+      "decision_sha256": "58584545fc0218105e8e31e46d9cb15c0ac288bb9ae2fd3e99864086c4e8c48d",
+      "identical_rejections": 0,
+      "identical_untimed_listings": 142,
+      "passing_profiles": 139,
+      "passing_programs": 80,
+      "printed_fields_in_passing_profiles": 32895994,
+      "profile_comparisons": 142,
+      "programs": 82,
+      "unchanged_model_records_excluding_candidate_hash": 82,
+      "untimed_comparison_index_sha256": "c6d73edcca56d158ba53178db3423d0a83da8e1bbc223c8e9937b90020fd9c10"
+    },
+    "spot": {
+      "decision_sha256": "cb36a8180693f867601854771879c04f2dc412a3c01f77eeec15936998204c5c",
+      "identical_rejections": 0,
+      "identical_untimed_listings": 10,
+      "passing_profiles": 10,
+      "passing_programs": 5,
+      "printed_fields_in_passing_profiles": 181808,
+      "profile_comparisons": 10,
+      "programs": 5,
+      "unchanged_model_records_excluding_candidate_hash": 5,
+      "untimed_comparison_index_sha256": "d12f0cac04ba530a1017480a83372783119bca1b580221d19c825809c07e37b9"
+    }
+  },
+  "readme_tests": 8,
+  "result_transfers": 152,
+  "sdist_input": "f0470127d5e5a0e912a5b19f2cf7bddf546b8b65",
+  "sdist_sha256": "56402bd20487a7c9b405685b6cab68a61a3c670e80c0b5732f072f15f75d9f3d",
+  "solver_coverage": {
+    "actions": 171,
+    "card_names": 35,
+    "completed_with_bisection": 86,
+    "completed_with_thirds_after_refused_contact": 1,
+    "programs": 87
+  },
+  "solver_replay_cases": 113,
+  "solver_snapshot": {
+    "actions": 1677,
+    "baseline_revision": "df1dce46181a0dac314c8827153d387fd7da8296",
+    "cases": 776,
+    "completed": 774,
+    "counts": {
+      "Galerkin": 288,
+      "NEC2": 200,
+      "_SharedNEC2": 288
+    },
+    "programs_with_saves": 25,
+    "refusals": 2,
+    "sha256": "df0b5c3b3727f01fc7481d83b9eb53ed0cfa0345e3f0de7a73f6270703400942"
+  },
+  "source_archive_files": 155,
+  "source_date_epoch": 1797500769,
+  "source_tests_from_archive": 21,
+  "vertical": {
+    "equal_non_timing_non_banner_lines": 598,
+    "filtered_listing_sha256": "698176d08eacac631f41ac55961fc2bc1eb5ea4704b6c36e6b068662eafc878a",
+    "input_sha256": "5e23236742de39b9f9d20caf6ccbfacfe71a9d8bba67fa20832f176257497f8d",
+    "omitted_lines": [
+      7,
+      112,
+      285,
+      458,
+      603
+    ],
+    "reference_executable_sha256": "bc9e396ebc0b6c1d75ca3073d14700f12ab178bfe0ab27b95d9a571442ed79c4",
+    "report_lines": 603
+  },
+  "wheel_sha256": "2b85b01f5f2b7ccdbf39335b2cf4e81a6af7a3d67d4653bcc086b7ffc7bee2b9"
+}

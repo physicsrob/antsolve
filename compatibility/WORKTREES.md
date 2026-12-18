@@ -115,7 +115,7 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
 
-The local `.build/nec-neo-0.1.0rc1.bundle` contains the [two-solver release candidate](../CHANGELOG.md), [architecture review](../docs/solver-architecture-review.md) and [dev12 verification](acceptance/evidence/dev12/README.md) on `main` with both baseline tags. The [release guide](../docs/release.md) explains how to check the wheel and source archive under `dist/`. The bundle is for local development and includes research material excluded from both packages.
+The local `.build/nec-neo-0.1.0rc1.bundle` contains the [two-solver release candidate](../CHANGELOG.md), [architecture review](../docs/solver-architecture-review.md) and [release verification](acceptance/evidence/rc1/README.md) on `main` with both baseline tags. The [release guide](../docs/release.md) explains how to check the wheel and source archive under `dist/`. The bundle is for local development and includes research material excluded from both packages.
 
 The earlier `.build/parity.bundle` contains [the extended checkout solvers](../experiments/solvers/README.md) and [dev11 verification](acceptance/evidence/dev11/README.md). It carries `main` and both baseline tags. The package in `dist/` retains the NEC-2 default. Use the checkout to run both methods.
 
