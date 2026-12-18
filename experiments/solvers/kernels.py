@@ -10,11 +10,11 @@ from experiments.galerkin import observe, sinusoidal
 from necneo import Model, Wire
 from necneo.design import MeshContactError
 from necneo.design.physical import PerfectGround
-from necneo.kernels import NEC2, Geometry, Plan, fields
+from necneo.kernels import NEC2, Geometry, Plan, fields, mixed
 from necneo.kernels.extension import Dense
 from necneo.kernels.incident import plane_rhs
 
-from . import loading
+from . import loading, surfaces
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
 
 
@@ -87,6 +87,7 @@ def _wire_plan(
         (),
         (live.detach().item() if live is not None else hz) / 1e6,
         ge=int(conditions.plane_connections),
+        patch_connections=surfaces.contacts(sampling, conditions.patch_connections),
         screen=conditions.screen,
         ek=conditions.extended_kernel,
         **environment,
@@ -97,6 +98,10 @@ def _wire_plan(
     if cutoff is None and not integrated:
         cutoff = 1.0
     plan = Plan(model, kh=cutoff, ground_table=conditions.sommerfeld_table)
+    if not plan.n:
+        if not conditions.patches:
+            raise ValueError("empty structure")
+        return plan, plan.geometry(frequency_hz=live)
     geometry = plan.geometry(
         starts=torch.stack(starts),
         ends=torch.stack(ends),
@@ -114,7 +119,7 @@ def _samples(geometry, abc, sampling, hz):
     """
     a, b, c = abc
     j = 1j / (hz * geometry.wavelength)
-    if max(sampling.parts) == 1:
+    if not sampling.parts or max(sampling.parts) == 1:
         return a + c, j * b
     offsets = tuple(accumulate(sampling.parts, initial=0))
     left = [i + (k - 1) // 2 for i, k in zip(offsets[:-1], sampling.parts, strict=True)]
@@ -140,9 +145,26 @@ class _Response:
     _abc: tuple[torch.Tensor, ...]
     _integrated: bool
     _magnetic_via_curl: bool
-    _patch_coefficients: torch.Tensor | None = None
+    _surface: mixed.PatchGeometry | None
+    patch_currents_a_per_m: torch.Tensor
 
-    def far_field(self, theta_rad, phi_rad):
+    def far_field(self, theta_rad, phi_rad, *, mode=0, cliff=None):
+        if self._surface is None:
+            return self._wire_field(theta_rad, phi_rad, mode=mode, cliff=cliff)
+        pt, pp = mixed.field(
+            self._plan,
+            self._geometry,
+            self._surface,
+            self.patch_currents_a_per_m,
+            theta_rad,
+            phi_rad,
+        )
+        if not self._plan.n:
+            return pt, pp
+        et, ep = self._wire_field(theta_rad, phi_rad, mode=mode, cliff=cliff)
+        return et + pt, ep + pp
+
+    def _wire_field(self, theta_rad, phi_rad, *, mode=0, cliff=None):
         if self._integrated:
             et, ep = observe.field(self._geometry, theta_rad, phi_rad, abc=self._abc).unbind(-1)
             if self._plan.ground != -1:
@@ -155,19 +177,36 @@ class _Response:
                     it, ip = tm * it, te * ip
                 et, ep = et - it, ep - ip
             return et, ep
-        return self._plan.field(self._geometry, self._abc, theta_rad, phi_rad)
+        return self._plan.field(
+            self._geometry, self._abc, theta_rad, phi_rad, mode=mode, cliff=cliff
+        )
 
     def near_field(self, points_m, kind):
         # The bound plan retains the selected cutoff, endpoint and image rules.
-        e, h = fields(
-            self._geometry,
-            self._abc,
-            points_m,
-            only=kind,
-            dx_ground_h=self._magnetic_via_curl,
-            plan=self._plan,
-        )
-        return e if kind == "E" else h
+        field = 0
+        if self._plan.n:
+            e, h = fields(
+                self._geometry,
+                self._abc,
+                points_m,
+                only=kind,
+                dx_ground_h=self._magnetic_via_curl,
+                plan=self._plan,
+            )
+            field = e if kind == "E" else h
+        elif self._plan.ground != -1 and (points_m[:, 2] < 0).any():
+            raise ValueError("near-field observation below ground")
+        if self._surface is not None:
+            field = field + surfaces.near_field(
+                self._plan,
+                self._geometry,
+                self._surface,
+                self.patch_currents_a_per_m,
+                points_m,
+                kind,
+                self._magnetic_via_curl,
+            )
+        return field
 
 
 class _WireSystem:
@@ -190,6 +229,11 @@ class _WireSystem:
         )
         self.sampling = sampling
         self.hz = frequency_hz
+        self.surface = None
+        if conditions.patches:
+            self.surface = mixed.PatchGeometry.from_model(
+                conditions.patches, self.geometry.wavelength, self.plan.alg
+            )
         self.loads = loading.prepare(
             conditions.loads, sampling, self.geometry, integrated=self.integrated
         )
@@ -219,7 +263,25 @@ class _WireSystem:
 
     def illuminate(self, wave):
         """A scattered field has no impressed voltage or feed current."""
-        return self._response((), *self._recover(self._incident(wave)))
+        rhs = self._incident(wave) if self.plan.n else self.plan.voltage
+        if self.surface is not None:
+            patch = plane_rhs(wave, self.geometry, self.surface, self.plan.ground, self.plan.soil)[
+                self.plan.n :
+            ]
+            rhs = torch.cat((rhs, patch))
+        return self._response((), *self._recover(rhs))
+
+    def _voltage_rhs(self, rhs):
+        if self.surface is None:
+            return rhs
+        zeros = rhs.new_zeros((2 * len(self.surface.center), *rhs.shape[1:]))
+        return torch.cat((rhs, zeros))
+
+    def _coefficients(self, rhs):
+        coeff = self.factors.solve(rhs)
+        if self.surface is None:
+            return coeff, None
+        return coeff[: self.plan.n], coeff[self.plan.n :]
 
     def multiport(self, unit_sources: tuple[Voltage, ...]) -> Multiport:
         """Solve all unit drives at once. Superpose before measuring fields and losses."""
@@ -260,28 +322,41 @@ class _WireSystem:
             abc,
             self.integrated,
             self.conditions.magnetic_via_curl,
-            patch_coefficients,
+            self.surface,
+            (
+                self.surface.currents(patch_coefficients)
+                if self.surface is not None
+                else terminal.new_empty((0, 3))
+            ),
         )
 
 
 class Collocation(_WireSystem):
     def _assemble(self):
         self.basis = self.plan.basis(self.geometry)
-        if self.loads is not None:
-            return self.loads.collocation(self.plan, self.geometry, self.basis)
-        return self.plan.assemble(self.geometry, self.basis)
+        if not self.plan.n:
+            matrix = self.plan.voltage.new_empty((0, 0))
+        elif self.loads is not None:
+            matrix = self.loads.collocation(self.plan, self.geometry, self.basis)
+        else:
+            matrix = self.plan.assemble(self.geometry, self.basis)
+        if self.surface is not None:
+            return mixed.assemble(self.plan, self.geometry, self.basis, matrix, self.surface)
+        return matrix
 
     def _drive(self, voltage):
-        return self._recover(self.plan.rhs(self.geometry, voltage).transpose(0, -1))
+        return self._recover(
+            self._voltage_rhs(self.plan.rhs(self.geometry, voltage).transpose(0, -1))
+        )
 
     def _incident(self, wave):
         return plane_rhs(wave, self.geometry, None, self.plan.ground, self.plan.soil)
 
     def _recover(self, rhs):
         # The factors expect columns of drives. The wire projection expects rows.
-        coeff = self.factors.solve(rhs)
+        coeff, patches = self._coefficients(rhs)
         abc = self.plan.currents(self.geometry, self.basis, coeff.transpose(0, -1))
-        return abc, abc[0] + abc[2], None
+        return abc, abc[0] + abc[2], patches
 
 
 class Integrated(_WireSystem):
@@ -289,15 +364,20 @@ class Integrated(_WireSystem):
 
     def _assemble(self):
         self.trial = sinusoidal._trial(self.plan, self.geometry)
-        matrix, self.mean = sinusoidal.galerkin_matrix(
-            self.plan, self.geometry, self.trial, cutoff=self.plan.kh
-        )
+        if self.plan.n:
+            matrix, self.mean = sinusoidal.galerkin_matrix(
+                self.plan, self.geometry, self.trial, cutoff=self.plan.kh
+            )
+        else:
+            matrix = self.mean = self.plan.voltage.new_empty((0, 0))
         if self.loads is not None:
-            return self.loads.galerkin(matrix, self.mean, self.trial)
+            matrix = self.loads.galerkin(matrix, self.mean, self.trial)
+        if self.surface is not None:
+            return surfaces.assemble(self.plan, self.geometry, self.surface, self.trial, matrix)
         return matrix
 
     def _drive(self, voltage):
-        return self._recover(self.mean.mH @ voltage.transpose(0, -1))
+        return self._recover(self._voltage_rhs(self.mean.mH @ voltage.transpose(0, -1)))
 
     def _incident(self, wave):
         """Integrate the incident electric field against each actual wire test."""
@@ -319,7 +399,7 @@ class Integrated(_WireSystem):
         return -g.wavelength * (self.trial.flatten(0, 1).mH @ moments.flatten())
 
     def _recover(self, rhs):
-        coeff = self.factors.solve(rhs)
+        coeff, patches = self._coefficients(rhs)
         center, b, c = (self.trial @ coeff).unbind(1)
         abc = tuple(x.transpose(0, -1) for x in (center - c, b, c))
-        return abc, (self.mean @ coeff).transpose(0, -1), None
+        return abc, (self.mean @ coeff).transpose(0, -1), patches

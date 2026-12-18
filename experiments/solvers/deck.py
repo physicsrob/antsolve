@@ -25,7 +25,6 @@ def _preflight(solver, program, subdivisions):
         m = event.model
         checks = (
             (event.green is not None, "saved factors (WG/GF)"),
-            (m.patches, "surface patches"),
             (m.ground in (0, 2) and m.soil == (1.0, 0.0), "ground with vacuum parameters"),
             (
                 m.ground == -1 and m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in m.wires),
@@ -76,11 +75,22 @@ def _solution(response: Response, event, geometry, fill, factor, connections):
     warning = response.multiply_loaded
     if event.model.symmetry and len(event.model.loads) > 1:
         # LOAD checks overlaps before copying the first cell's impedances.
-        warning = backend._load_warning(event.model, Plan(event.model).geometry())
+        wire_model = replace(event.model, patches=())
+        warning = backend._load_warning(wire_model, Plan(wire_model).geometry())
+    patch_currents = np.empty((0, 3), complex)
+    if event.model.patches:
+        patch_currents = response.patch_currents_a_per_m
+        if (
+            patch_currents.shape != (len(event.model.patches), 3)
+            or patch_currents.dtype != torch.complex128
+        ):
+            raise ValueError("expected one complex128 Cartesian current per patch")
+        if not torch.isfinite(patch_currents).all():
+            raise ArithmeticError("nonfinite patch current")
     return Solution(
         geometry=geometry,
         currents=snapshot(response.segment_currents_a),
-        patch_currents=snapshot(np.empty((0, 3), complex)),
+        patch_currents=snapshot(patch_currents),
         charge=snapshot(response.line_charge_c_per_m),
         ports=ports,
         accepted=accepted,
@@ -117,6 +127,8 @@ def _conditions(event, sampling, grids, dialect):
         raise ValueError("unsupported ground for the wire calculation")
     return Conditions(
         loads=loading.resolve(model, sampling),
+        patches=model.patches,
+        patch_connections=model.patch_connections,
         ground=ground,
         screen=model.screen,
         plane_connections=model.ge == 1,
@@ -135,7 +147,7 @@ def _wire_setup(solver, jobs, grids, dialect, event, incoming, retain):
     system = solver.prepare(
         _wires(event.model), sampling, hz, conditions=_conditions(event, sampling, grids, dialect)
     )
-    original = Plan(replace(event.model, sources=())).geometry()
+    original = Plan(replace(event.model, sources=(), patches=())).geometry()
     geometry = _report_geometry(original)
 
     def drive(action):
