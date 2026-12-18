@@ -1,0 +1,86 @@
+case,dialect,unknowns,actions,features,points,terminals,pairs,files,installed,shared_nec2,galerkin
+public/funet-auerbach,free,19,1,EX0 LD5 PL RP0 free,722,0,0,PLTDAT.NEC,ok,unsupported: wire loading other than LD 0,unsupported: wire loading other than LD 0
+public/funet-delta,free,120,3,EX0 GN1 RP0 sweep,111,0,0,,ok,ok,ok
+public/funet-lpda,free,81,2,EX0 RP0 TL free sweep,2738,18,0,,ok,ok,unsupported: galerkin requires equal wire radii
+public/funet-monopole,free,8,1,EX0 GN1 RP0,182,0,0,,ok,ok,ok
+public/funet-quad,free,160,3,EX0 GN1 RP0 sweep,111,0,0,,ok,ok,ok
+public/funet-ra10,free,61,1,EX0 LD5 PL RP0 free,362,0,0,PLTDAT.NEC,ok,unsupported: wire loading other than LD 0,unsupported: wire loading other than LD 0
+public/funet-ra20,free,230,1,EX0 LD5 PL RP0 free,362,0,0,PLTDAT.NEC,ok,unsupported: wire loading other than LD 0,unsupported: wire loading other than LD 0
+public/funet-ra20x4,free,552,1,EX0 LD5 PL RP0 free,,,,,excluded,-,-
+public/funet-rhombic,free,40,1,EX0 GN1 LD0 RP0,2263,0,0,,ok,ok,ok
+public/funet-tonna,free,361,4,EK EX0 LD5 RP0 free reuse,,,,,excluded,-,-
+public/funet-w1jr,free,248,2,EX0 RP0 free reuse,362,0,0,,ok,ok,ok
+public/funet-yagi,free,105,1,EX0 RP0 free,2263,0,0,,ok,ok,ok
+public/guide01-04,free,32,20,EK EX0 EX1 EX5 GN0 GN1 LD0 LD5 NE NX PT2 RP0 RP1 SP contact free impedance mixed redrive reuse sweep,105,0,0,,ok,unsupported: excitation other than EX 0,unsupported: excitation other than EX 0
+public/guide05,free,78,1,EX0 RP0 TL free,37,12,0,,ok,ok,unsupported: galerkin requires equal wire radii
+public/guide06,free,121,2,CP EX0 RP0 SP contact free mixed redrive,73,0,1,,ok,unsupported: surface patches,unsupported: surface patches
+public/guide07-08,free,29,6,EX1 GN0 GN1 NX RP0 free redrive sweep,44,0,0,,ok,unsupported: excitation other than EX 0,unsupported: excitation other than EX 0
+public/guide09,free,160,8,EX1 NE NH RP0 SP free reuse,104,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/guide10,free,78,2,EX0 GF GN2 NX RP0 WG,38,0,0,NGF2D.NEC,ok,unsupported: saved factors (WG/GF),unsupported: saved factors (WG/GF)
+public/test299,free,299,1,EX0 GN1 RP1,1,0,0,,ok,unsupported: RP mode other than 0,unsupported: RP mode other than 0
+public/udel-patch01,free,108,2,EX1 NE RP0 SC SM free reuse,784,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/udel-patch02,free,16,3,EX1 RP0 SC SP free redrive sweep,2109,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/udel-patch03,free,34,1,EX2 RP0 SC SM SP free,703,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/udel-patch04,free,129,1,EX0 RP0 SC SM free mixed,703,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/udel-patch05,free,213,1,EX0 RP0 SC SM free mixed,703,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/udel-patch06,free,92,1,EX0 RP0 SC SM free mixed,703,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/udel-patch07,free,23,1,EX0 GN1 RP0 SC SP mixed,370,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/udel-patch08,free,82,1,EX0 RP0 SC SP free mixed,703,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/udel-patch09,free,203,1,EX0 RP0 SC SM free mixed,703,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/udel-patch10,free,117,3,EX0 RP0 SC SM free mixed sweep,2109,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+public/udel-wire01,free,41,1,EX0 RP0 free,703,0,0,,ok,ok,ok
+public/udel-wire02,free,21,1,EX0 GN1 RP0,370,0,0,,ok,ok,ok
+public/udel-wire03,free,42,1,EX0 GN1 RP0,370,0,0,,ok,ok,ok
+public/udel-wire04,free,44,1,EX0 RP0 free,703,0,0,,ok,ok,ok
+public/udel-wire05,free,63,1,EX0 RP0 free,703,0,0,,ok,ok,ok
+public/udel-wire06,free,105,1,EX0 RP0 free,703,0,0,,ok,ok,ok
+public/udel-wire07,free,61,1,EX0 GN1 RP0,370,0,0,,ok,ok,ok
+public/udel-wire08,free,42,1,EX0 RP0 free,703,0,0,,ok,ok,ok
+public/udel-wire09,free,70,1,EX0 RP0 free,703,0,0,,ok,ok,ok
+public/udel-wire10,free,62,1,EX0 GN1 RP0,370,0,0,,ok,ok,ok
+network/above_soil,free,42,1,EX0 GN0 NT RP0,1860,2,0,,ok,ok,ok
+network/admittance,free,42,1,EX0 NT RP0 free,3660,2,0,,ok,ok,ok
+network/crossed,free,42,1,EX0 RP0 TL free,3660,2,0,,ok,ok,ok
+network/direct,free,42,1,EX0 RP0 TL free,3660,2,0,,ok,ok,ok
+network/manual5,free,78,1,EX0 RP0 TL free,3660,12,0,,ok,ok,unsupported: galerkin requires equal wire radii
+network/shunts,free,42,1,EX0 RP0 TL free,3660,2,0,,ok,ok,ok
+wire/copper,free,21,1,EX0 LD5 RP0 free,3660,0,0,,ok,unsupported: wire loading other than LD 0,unsupported: wire loading other than LD 0
+wire/horizontal_g2,free,41,1,EX0 GN2 RP0,1860,0,0,,ok,ok,ok
+wire/manual3_g0,free,9,1,EK EX0 GN0 RP0,1860,0,0,,ok,ok,ok
+wire/skew,free,38,1,EX0 RP0 free,3660,0,0,,ok,ok,unsupported: galerkin requires equal wire radii
+wire/kernel,free,14,2,EK EX0 KH LD0 NE NH free reuse,6,0,0,,ok,ok,ok
+wire/cutoff,free,14,2,EX0 KH NE NH free reuse,6,0,0,,ok,ok,ok
+load/rlc_0,fixed-bz,7,1,EX0 LD0 free,0,0,0,,ok,ok,ok
+load/rlc_1,fixed-bz,7,1,EX0 LD1 free,0,0,0,,ok,unsupported: wire loading other than LD 0,unsupported: wire loading other than LD 0
+load/rlc_2,fixed-bz,7,1,EX0 LD2 free,0,0,0,,ok,unsupported: wire loading other than LD 0,unsupported: wire loading other than LD 0
+load/rlc_3,fixed-bz,7,1,EX0 LD3 free,0,0,0,,ok,unsupported: wire loading other than LD 0,unsupported: wire loading other than LD 0
+load/fixed,fixed-bz,7,1,EX0 LD4 free,0,0,0,,ok,unsupported: wire loading other than LD 0,unsupported: wire loading other than LD 0
+load/wire,fixed-bz,7,1,EX0 LD5 free,0,0,0,,ok,unsupported: wire loading other than LD 0,unsupported: wire loading other than LD 0
+load/replace,fixed-bz,7,2,EX0 LD4 LD5 free,0,0,0,,ok,unsupported: wire loading other than LD 0,unsupported: wire loading other than LD 0
+receive/ex1,free,7,6,EX1 PT2 free redrive sweep,0,0,0,,ok,unsupported: excitation other than EX 0,unsupported: excitation other than EX 0
+receive/ex2,free,7,6,EX2 PT2 free redrive sweep,0,0,0,,ok,unsupported: excitation other than EX 0,unsupported: excitation other than EX 0
+receive/ex3,free,7,6,EX3 PT2 free redrive sweep,0,0,0,,ok,unsupported: excitation other than EX 0,unsupported: excitation other than EX 0
+wire/ex5,fixed-bz,11,2,EX5 free impedance sweep,0,0,0,,ok,unsupported: excitation other than EX 0,unsupported: excitation other than EX 0
+ground/wave,free,7,1,EX0 GN0 RP1,6,0,0,,ok,unsupported: RP mode other than 0,unsupported: RP mode other than 0
+ground/rp0,free,7,3,EX0 GN0 NE NH RP0 reuse screen,16,0,0,,ok,ok,ok
+ground/rp2,free,7,1,EX0 GN0 RP2,8,0,0,,ok,unsupported: RP mode other than 0,unsupported: RP mode other than 0
+ground/rp3,free,7,1,EX0 GN0 RP3,8,0,0,,ok,unsupported: RP mode other than 0,unsupported: RP mode other than 0
+ground/rp4,free,7,1,EX0 GN0 RP4 screen,8,0,0,,ok,unsupported: RP mode other than 0,unsupported: RP mode other than 0
+ground/rp5,free,7,1,EX0 GN0 RP5 screen,8,0,0,,ok,unsupported: RP mode other than 0,unsupported: RP mode other than 0
+ground/rp6,free,7,1,EX0 GN0 RP6 screen,8,0,0,,ok,unsupported: RP mode other than 0,unsupported: RP mode other than 0
+mixed/near,free,26,3,EX0 NE NH RP0 SC SP free mixed reuse,16,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+mixed/nt,free,26,1,EX0 NT RP0 SC SP free mixed,8,2,0,,ok,unsupported: surface patches,unsupported: surface patches
+mixed/soil,free,26,1,EX0 GN0 RP0 SC SP mixed,8,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+mixed/contact,free,25,1,EX0 SC SP contact free mixed,0,0,0,,ok,unsupported: surface patches,unsupported: surface patches
+schedule/circuit,free,22,3,EX0 LD0 NE NH NT RP0 TL free reuse,8,12,0,,ok,ok,ok
+schedule/cancel,fixed-bz,14,2,EX0 NT TL free redrive,0,2,0,,ok,ok,ok
+schedule/reuse,free,21,6,EX0 NE NH RP0 free impedance redrive reuse sweep,20,0,0,,ok,ok,ok
+schedule/coupling,free,33,3,CP EX0 free redrive,0,0,3,,ok,ok,ok
+plot/geometry_gain,free,7,1,EX0 PL RP0 free,6,0,0,PLTDAT.NEC fort.8,ok,ok,ok
+plot/carry_change,free,7,2,EX0 NX PL RP0 free,6,0,0,PLTDAT.NEC,ok,ok,ok
+plot/patch_4,free,26,1,EX0 PL SC SP free mixed,0,0,0,PLTDAT.NEC,ok,unsupported: surface patches,unsupported: surface patches
+plot/NH_2_4,free,7,1,EX0 NH PL free,8,0,0,PLTDAT.NEC,ok,ok,ok
+save/write,free,7,1,WG free,0,0,0,NGF2D.NEC,ok,unsupported: saved factors (WG/GF),unsupported: saved factors (WG/GF)
+save/restart,free,7,2,EX0 GF NX WG free,0,0,0,NGF2D.NEC,ok,unsupported: saved factors (WG/GF),unsupported: saved factors (WG/GF)
+save/extension,free,14,2,EX0 GF LD4 NT NX WG free,0,2,0,NGF2D.NEC,ok,unsupported: saved factors (WG/GF),unsupported: saved factors (WG/GF)
+save/contact,free,27,2,EX0 GF NX SC SP WG contact free mixed,0,0,0,NGF2D.NEC,ok,unsupported: saved factors (WG/GF),unsupported: saved factors (WG/GF)
