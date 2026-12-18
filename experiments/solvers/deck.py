@@ -17,6 +17,7 @@ from necneo.system import _save, execution_plan, program_grids
 
 from . import checkpoint, circuits, loading
 from .extension import Reuse
+from .kernels import NEC2_CUTOFF
 from .problem import Conditions, Response, Sampling, Wires, checked_response, far_field
 
 
@@ -147,7 +148,7 @@ def _project(response: Response, grid, points):
     return torch.stack((et, ep), 1).detach().numpy()
 
 
-def _conditions(event, sampling, grids, dialect, incoming=None):
+def _conditions(event, sampling, grids, dialect, incoming=None, *, default_cutoff=None):
     model = event.model
     if model.ground == -1:
         ground = None
@@ -173,7 +174,9 @@ def _conditions(event, sampling, grids, dialect, incoming=None):
         extended, cutoff = incoming.controls(event)
     else:
         extended = model.ek
-        cutoff = event.kh if event.kh_explicit or event.kh != 1.0 else None
+        # An omitted KH leaves Galerkin unlimited. Resolve the method's
+        # default before setup so CP sees the cutoff actually used.
+        cutoff = event.kh if event.kh_explicit or event.kh != NEC2_CUTOFF else default_cutoff
     return Conditions(
         loads=loads,
         patches=model.patches,
@@ -279,7 +282,10 @@ def _wire_setup(
             solution, partial(_project, response), connections.coupling_currents
         )
 
-    return backend._Prepared(drive, save, added)
+    controls = conditions.extended_kernel, conditions.cutoff_wavelengths
+    if incoming is not None and incoming.native and not added:
+        controls = None
+    return backend._Prepared(drive, controls, save, added)
 
 
 def execute(solver, program, ground_table, subdivisions):
@@ -300,7 +306,9 @@ def execute(solver, program, ground_table, subdivisions):
     def build(event, incoming, retain):
         nonlocal active
         sampling = jobs[event.job]
-        conditions = _conditions(event, sampling, grids, program.dialect, incoming)
+        conditions = _conditions(
+            event, sampling, grids, program.dialect, incoming, default_cutoff=solver._default_cutoff
+        )
         if _native(solver.name, subdivisions):
             active = execution_plan(
                 event, program.dialect, conditions.sommerfeld_table, incoming, active

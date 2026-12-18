@@ -17,6 +17,8 @@ from necneo.kernels.incident import plane_rhs
 from . import discontinuity, loading, surfaces
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
 
+NEC2_CUTOFF = 1.0  # wavelengths
+
 
 def _xyz(point):
     return tuple(v.item() for v in point.detach().unbind())
@@ -100,7 +102,7 @@ def _wire_plan(
     if cutoff is not None and not (0 < cutoff < float("inf")):
         raise ValueError("KH must be finite and positive")
     if cutoff is None and not integrated:
-        cutoff = 1.0
+        cutoff = NEC2_CUTOFF
     plan = Plan(model, kh=cutoff, ground_table=conditions.sommerfeld_table)
     if not plan.n:
         if not conditions.patches:

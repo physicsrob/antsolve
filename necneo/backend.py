@@ -150,6 +150,9 @@ class _Prepared:
     """Operations bound to one structure at one frequency, private to this run."""
 
     excite: Callable[[Execution], _Response]
+    # Effective (EK, KH) for comparing CP drives. An unextended native GF
+    # always uses the same saved operator, whose controls are unavailable.
+    controls: tuple[bool, float | None] | None
     save: Callable[[Execution], GreenResult] | None = None
     added_unknowns: int = 0
 
@@ -186,7 +189,10 @@ class _NEC2:
             warning = _load_warning(plan.m, system.geometry)
             return GreenResult(action, output, fill_time, factor_time, warning)
 
-        return _Prepared(excite, save, system.added_unknowns)
+        controls = self.active.ek, self.active.kh
+        if incoming is not None and not system.added_unknowns:
+            controls = None
+        return _Prepared(excite, controls, save, system.added_unknowns)
 
 
 def _schedule(
@@ -205,15 +211,20 @@ def _schedule(
     """
     keep = {e.job for e in program.executions if e.writes_green and not e.matrix_setup}
     saved = prepared = response = None
-    matrix_key = drive_key = None
+    setup_key = drive_key = None
     coupling = CouplingSweep()
     summaries = Summaries()
     for event in program.executions:
-        structure = (
+        # A reused setup requires the same request. CP can span separate
+        # setups, so compare the resolved controls of the actual operators.
+        structure = replace(event.model, sources=(), ek=False)
+        setup = (
             event.job,
-            replace(event.model, sources=()),
+            structure,
+            event.model.ek,
+            event.ek_explicit,
             event.kh,
-            event.kh_explicit and solver != "nec2",
+            event.kh_explicit,
         )
         drive = event.model.sources, event.networks, event.incident, event.source_kind
         pairs = ()
@@ -228,8 +239,8 @@ def _schedule(
                 # before starting the next allocation, even on a long sweep.
                 prepared = response = None
                 prepared = build(event, incoming, event.job in keep)
-                matrix_key = structure
-            elif matrix_key != structure:
+                setup_key = setup
+            elif setup_key != setup:
                 raise AssertionError("invalid structure reuse")
             if event.writes_green:
                 if prepared.save is None:
@@ -242,7 +253,10 @@ def _schedule(
                 response = prepared.excite(event)
                 drive_key = drive
                 pairs = coupling.add(
-                    event, response.solution, matrix_key, target_currents=response.coupling_currents
+                    event,
+                    response.solution,
+                    (structure, prepared.controls),
+                    target_currents=response.coupling_currents,
                 )
             elif response is None or drive_key != drive:
                 raise AssertionError("attempted reuse across a state change")
