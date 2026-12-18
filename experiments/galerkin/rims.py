@@ -9,7 +9,7 @@ import torch
 
 from necneo.kernels import NEC2, Plan
 
-from . import cylinder, meshes, observe, run, sinusoidal
+from . import cylinder, meshes, observe, sinusoidal
 
 K = NEC2.two_pi
 
@@ -129,6 +129,32 @@ def weak(plan, g, trial, kernel, order):
     return matrix, mean.mH @ plan.voltage
 
 
+def solve_dipole(plan, g, *, order=16):
+    """Expose the matched cylinder control to the cost and length-derivative studies."""
+    if (
+        plan.ground != -1
+        or plan.m.loads
+        or plan.ek
+        or plan.profile != NEC2
+        or g.length.ndim != 1
+        or not (g.radius == g.radius[0]).all()
+        or not (g.direction[:, 2] == 1).all()
+        or not (g.center[:, :2] == 0).all()
+        or not torch.allclose(
+            g.center[1:, 2] - g.center[:-1, 2],
+            (g.length[:-1] + g.length[1:]) / 2,
+            rtol=1e-11,
+            atol=1e-14,
+        )
+    ):
+        raise ValueError("expected a single unloaded +z dipole ordered from end to end")
+    trial = conforming(g, zero_tips(g, sinusoidal._trial(plan, g)))
+    matrix, rhs = weak(plan, g, trial, "tube", order)
+    coeff = torch.linalg.solve(matrix, rhs)
+    center, b, c = (trial @ coeff).unbind(1)
+    return sinusoidal.Solution(matrix, rhs, coeff, (center - c, b, c))
+
+
 @lru_cache(maxsize=1)
 def _references():
     path = Path(__file__).with_name("evidence") / "reference.csv"
@@ -238,5 +264,7 @@ def study():
 
 
 if __name__ == "__main__":
+    from .run import write
+
     torch.set_num_threads(1)
-    run.write(study())
+    write(study())

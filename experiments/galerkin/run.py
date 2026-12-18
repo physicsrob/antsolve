@@ -28,6 +28,11 @@ def solve(plan, g, method, *, fine=False):
     if method == "legacy":
         matrix, rhs, coeff, abc = plan.solve(g)
         return Result(matrix, rhs, coeff, dict(abc=abc))
+    if method == "zero_tube":
+        from .rims import solve_dipole
+
+        y = solve_dipole(plan, g, order=24 if fine else 16)
+        return Result(y.matrix, y.rhs, y.coeff, dict(abc=y.abc, tube=True))
     if method in ("center", "galerkin"):
         orders = dict(order=18, source_order=12) if fine else {}
         y = sinusoidal.solve(plan, g, testing=method, **orders)
@@ -43,7 +48,9 @@ def solve(plan, g, method, *, fine=False):
     return Result(y.matrix, y.rhs, y.coeff, dict(endpoints=y.endpoints, tube=method == "tube"))
 
 
-def methods(sample):
+def methods(sample, *, include_rims=False):
+    if include_rims and sample.case == "graded":
+        return ("linear", "tube", "zero_tube")
     if sample.case in {"graded", "pair"}:
         return ("linear", "tube")
     return ("legacy", "center", "galerkin", "linear") + (("tube",) if sample.straight else ())

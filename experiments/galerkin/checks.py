@@ -89,16 +89,99 @@ def work():
                 )
 
 
-def cost(repeats=7):
-    """Warm common solve path including matrix construction and current recovery."""
-    for s in (dipole(), dipole(64, 6), _fixture("parallel_lines", 2, 2), feeder(1), feeder(4)):
+def integrated():
+    """Check the quarter-point samples with a separate length integral of |E|²."""
+    from .probes import residual
+
+    for s in (
+        dipole(),
+        dipole(37),
+        _fixture("half", 4),
+        _fixture("bend"),
+        _fixture("parallel_lines"),
+        feeder(1),
+        feeder(2, spacing=0.1),
+    ):
+        plan = Plan(s.model)
+        g = plan.geometry()
+        length = g.length.numpy()
+        # On each half segment, grade points toward the edge on the scale of
+        # the smallest radius/length ratio. The same fractions apply to all wires.
+        extent = np.arcsinh((g.length / (2 * g.radius)).max().item())
+        panels = int(np.ceil(extent / 2))
+        for method in ("center", "galerkin"):
+            y = solve(plan, g, method)
+            for order in (10, 20):
+                x, w = np.polynomial.legendre.leggauss(order)
+                u = (2 * np.arange(panels)[:, None] + 1 + x) * extent / (2 * panels)
+                dist = np.sinh(u) / np.sinh(extent)
+                weights = w * extent * np.cosh(u) / (2 * panels * np.sinh(extent))
+                integral = np.zeros_like(length)
+                for frac, wt in zip(((1 - dist) / 2).ravel(), weights.ravel(), strict=True):
+                    r = residual(plan, g, fraction=frac, **y.currents)
+                    integral += wt * np.mean(abs(r) ** 2, axis=1)
+                yield dict(
+                    **identify(s, method),
+                    order=order,
+                    panels=panels,
+                    rms_v_m=float(np.sqrt(np.average(integral, weights=length))),
+                )
+
+
+def tips():
+    """Inspect actual joint currents, which can alternate across short linear elements."""
+    for s in graded():
+        if (
+            s.frequency_hz != F0
+            or s.move != "tips"
+            or (s.count, s.parts) not in {(24, 3), (40, 4), (64, 6), (128, 12)}
+        ):
+            continue
         p = Plan(s.model)
         g = p.geometry()
-        elapsed = {m: [] for m in methods(s)}
+        for method in ("linear", "tube"):
+            y = solve(p, g, method)
+            values = y.currents["endpoints"]
+            length = (g.length * g.wavelength).cumsum(0)
+            for j in range(9):
+                current = values[j, 0]
+                yield dict(
+                    **identify(s, method),
+                    joint=j,
+                    distance_m=0.0 if j == 0 else length[j - 1].item(),
+                    real_a=current.real.item(),
+                    imag_a=current.imag.item(),
+                    peak_endpoint_a=values.abs().max().item(),
+                    peak_center_a=values.mean(1).abs().max().item(),
+                    feed_abs_a=torch.vdot(p.voltage, values.mean(1)).abs().item(),
+                )
+
+
+def cost(repeats=7):
+    """Warm common solve path including matrix construction and current recovery."""
+    tips = (
+        s
+        for s in graded()
+        if s.case == "graded"
+        and s.move == "tips"
+        and s.frequency_hz == F0
+        and (s.count, s.parts) in ((24, 3), (64, 6))
+    )
+    for s in (
+        dipole(),
+        dipole(64, 6),
+        _fixture("parallel_lines", 2, 2),
+        feeder(1),
+        feeder(4),
+        *tips,
+    ):
+        p = Plan(s.model)
+        g = p.geometry()
+        order = methods(s, include_rims=True)
+        elapsed = {m: [] for m in order}
         unknowns = {}
         for rep in range(repeats + 1):
             # Cycle the method order. Drop the first trial for each sample.
-            order = methods(s)
             i = rep % len(order)
             for m in order[i:] + order[:i]:
                 start = perf_counter()
@@ -123,7 +206,7 @@ def cost(repeats=7):
 @torch.no_grad()
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    studies = {"probes": probes, "work": work, "cost": cost}
+    studies = {"probes": probes, "work": work, "cost": cost, "integrated": integrated, "tips": tips}
     parser.add_argument("study", choices=studies)
     args = parser.parse_args()
     torch.set_num_threads(1)

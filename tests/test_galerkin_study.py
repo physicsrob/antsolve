@@ -218,13 +218,81 @@ class Study(unittest.TestCase):
             if row["method"] == "galerkin":
                 self.assertLess(abs(difference), 1e-12)
 
+    def test_quarter_samples_can_reverse_the_integrated_comparison(self):
+        probe = records("probes")
+        values = {}
+        for row in read("integrated"):
+            key = Key(
+                row["case"],
+                int(row["hz"]),
+                int(row["count"]),
+                int(row["parts"]),
+                row["move"],
+                row["method"],
+            )
+            values[key, int(row["order"])] = float(row["rms_v_m"])
+        self.assertEqual(len(values), 28)
+        for key, order in values:
+            if order == 20:
+                self.assertAlmostEqual(values[key, 10], values[key, 20], places=7)
+        for n in (24, 37):
+            point = Key("dipole", F0, n, 3, "uniform", "center")
+            gal = point._replace(method="galerkin")
+            self.assertLess(float(probe[gal]["rms_v_m"]), float(probe[point]["rms_v_m"]))
+            self.assertGreater(values[gal, 20], values[point, 20])
+
+    def test_peaks_at_joints(self):
+        tips = list(read("tips"))
+        self.assertEqual(len(tips), 108)
+        for row in tips:
+            key = Key(
+                row["case"],
+                int(row["hz"]),
+                int(row["count"]),
+                int(row["parts"]),
+                row["move"],
+                row["method"],
+            )
+            self.assertAlmostEqual(
+                float(row["peak_center_a"]), float(self.rows[key]["peak_center_a"]), places=8
+            )
+            self.assertAlmostEqual(float(row["feed_abs_a"]), 1 / abs(z(self.rows[key])), places=8)
+
+        def values(method):
+            return [
+                r
+                for r in tips
+                if r["case"] == "pair" and int(r["count"]) == 128 and r["method"] == method
+            ]
+
+        a, b = values("linear"), values("tube")
+        self.assertEqual(len(a), 9)
+        self.assertEqual(len(b), 9)
+        self.assertGreater(float(a[0]["peak_endpoint_a"]), 3.76)
+        self.assertLess(float(b[0]["peak_endpoint_a"]), 0.108)
+        imag = [float(r["imag_a"]) for r in a[1:5]]
+        self.assertTrue(all(x * y < 0 for x, y in zip(imag, imag[1:])))
+
     def test_derivatives(self):
         ds = records("sensitivity")
         self.assertEqual(
-            set(ds), {Key(*s.key, m) for s in sensitivity.measured_cases() for m in run.methods(s)}
+            set(ds),
+            {
+                Key(*s.key, m)
+                for s in sensitivity.measured_cases()
+                for m in run.methods(s, include_rims=True)
+            },
         )
+        matched = {
+            Key(
+                "graded", int(row["hz"]), int(row["count"]), int(row["parts"]), "tips", "zero_tube"
+            ): row
+            for row in read("rims")
+            if row["method"] == "zero_tube" and row["move"] == "tips" and row["order"] == "16"
+        }
         for key, row in ds.items():
-            self.assertLess(abs(z(row) - z(self.rows[key])), 1e-7)
+            target = matched[key] if key.method == "zero_tube" else self.rows[key]
+            self.assertLess(abs(z(row) - z(target)), 1e-7)
             for order in ("coarse", "fine"):
                 fd = complex(float(row[f"fd_{order}_r"]), float(row[f"fd_{order}_x"]))
                 self.assertLess(change(fd, slope(row)), 1e-5, key)
@@ -238,12 +306,22 @@ class Study(unittest.TestCase):
             self.assertLess(change(target, refs[hz, 1024, 5e-5]), 1e-6)
             self.assertLess(change(target, refs[hz, 512, 2.5e-5]), 5e-5)
             self.assertLess(change(target, slope(ds["graded", hz, 64, 6, "tips", "tube"])), 0.007)
+            matched = slope(ds["graded", hz, 64, 6, "tips", "zero_tube"])
+            self.assertLess(change(target, matched), 0.0011)
+            self.assertLess(change(target.real, matched.real), 0.008)
 
         def span(m):
             return change(*(slope(ds["feeder50", 7_100_000, n, 1, "uniform", m]) for n in (1, 4)))
 
         self.assertLess(span("galerkin"), 0.0061)
         self.assertGreater(span("center"), 0.26)
+
+        small = next(s for s in sensitivity.measured_cases() if s.case == "graded")
+        actual = sensitivity.derivative(small, "zero_tube")
+        self.assertLess(change(slope(actual), slope(ds[(*small.key, "zero_tube")])), 1e-7)
+        bent = Plan(checks._fixture("bend").model)
+        with self.assertRaises(ValueError):
+            run.solve(bent, bent.geometry(), "zero_tube")
 
     def test_live_records(self):
         for sample in (meshes.dipole(), meshes.feeder(1), checks._fixture("parallel_lines")):
@@ -262,7 +340,7 @@ class Study(unittest.TestCase):
                         math.isclose(row[key], float(saved[key]), rel_tol=1e-8, abs_tol=1e-10), key
                     )
         costs = list(read("cost"))
-        self.assertEqual(len(costs), 23)
+        self.assertEqual(len(costs), 29)
         for row in costs:
             self.assertTrue(
                 0 < float(row["min_ms"]) <= float(row["median_ms"]) <= float(row["max_ms"])

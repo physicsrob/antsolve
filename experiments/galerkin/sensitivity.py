@@ -125,7 +125,7 @@ def measurements():
 
     torch.set_num_threads(1)
     for s in measured_cases():
-        for method in methods(s):
+        for method in methods(s, include_rims=True):
             yield derivative(s, method)
 
 
