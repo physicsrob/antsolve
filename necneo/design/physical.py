@@ -181,12 +181,32 @@ def _contacts(legs, xyz):
 
 @dataclass(frozen=True, eq=False, slots=True)
 class _Layout:
-    """One evaluation of the live dimensions, numbered in first occurrence order."""
+    """Live tensors for the solve and the corresponding dimensions in metres."""
 
     xyz: tuple[torch.Tensor, ...]
+    coords: tuple[tuple[float, float, float], ...]
     joints: dict[str | None, tuple[int, ...]]
     radii: dict[str | None, torch.Tensor]
+    radius_m: dict[str | None, float]
     peak_v: complex
+
+    def snapshot(self) -> tuple[dict[str, Wire], Voltage]:
+        """Freeze the physical joints before any conversion to numerical spans."""
+        points = tuple(Point(*p) for p in self.coords)
+        wires = {
+            name: Wire(tuple(points[j] for j in route), self.radius_m[name])
+            for name, route in self.joints.items()
+            if name is not None
+        }
+        minus, plus = self.joints[None]
+        return wires, Voltage(points[minus], points[plus], self.peak_v, self.radius_m[None])
+
+
+def _coordinates(point: torch.Tensor) -> tuple[float, float, float]:
+    # A torch.func transform may wrap a normal point in a tensor with no
+    # accessible storage. Snapshot the primal scalars, keeping point live.
+    x, y, z = point.detach().unbind()
+    return x.item(), y.item(), z.item()
 
 
 def _layout(wires: Mapping[str, Wire], source: Voltage) -> _Layout:
@@ -228,13 +248,15 @@ def _layout(wires: Mapping[str, Wire], source: Voltage) -> _Layout:
         raise ValueError("both voltage terminals must share a Point with a wire")
     joints[None] = tuple(numbers[t] for t in terminals)
     radii[None] = _drive_radius(adjoining) if source.radius is None else _radius(source.radius)
+    coords = tuple(_coordinates(p) for p in xyz)
+    radius_m = {name: radius.detach().item() for name, radius in radii.items()}
     legs = [
-        (name or "voltage span", a, b, radii[name].detach().item())
+        (name or "voltage span", a, b, radius_m[name])
         for name, route in joints.items()
         for a, b in pairwise(route)
     ]
-    _contacts(legs, [p.detach().numpy() for p in xyz])
-    return _Layout(tuple(xyz), joints, radii, peak_v)
+    _contacts(legs, np.asarray(coords))
+    return _Layout(tuple(xyz), coords, joints, radii, radius_m, peak_v)
 
 
 def validate(wires: Mapping[str, Wire], source: Voltage) -> torch.Tensor:

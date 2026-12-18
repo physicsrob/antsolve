@@ -1,8 +1,10 @@
 """Optional measurements of a bound solution, outside autograd and without remeshing."""
 
 from dataclasses import KW_ONLY, dataclass
+from itertools import pairwise
 import math
 from numbers import Integral
+from typing import NamedTuple
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -87,10 +89,26 @@ def power_balance(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> 
     )
 
 
+class _Span(NamedTuple):
+    a: tuple[float, float, float]
+    b: tuple[float, float, float]
+    radius: float
+
+
 def _spans(solution: Solution):
-    # compile_mesh snapshots one oriented span per physical leg, including the drive.
-    keys = ((r.wire, i) for r in solution.mesh.routes for i in range(len(r.counts)))
-    return dict(zip(keys, solution._plan.m.wires, strict=True))
+    """Read physical lengths and orientations independently of numerical span order."""
+
+    def span(a, b, radius):
+        return _Span((a.x, a.y, a.z), (b.x, b.y, b.z), radius)
+
+    spans = {
+        (name, i): span(a, b, route.radius)
+        for name, route in solution.wires.items()
+        for i, (a, b) in enumerate(pairwise(route.points))
+    }
+    source = solution.source
+    spans[None, 0] = span(source.minus, source.plus, source.radius)
+    return spans
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,10 +219,6 @@ class MeshChange:
     after_mesh: Mesh | None = None
 
 
-def _layout(solution: Solution):
-    return {key: (w.a, w.b, w.radius) for key, w in _spans(solution).items()}
-
-
 @torch.no_grad()
 def mesh_change(
     before: Solution,
@@ -224,7 +238,7 @@ def mesh_change(
         before.voltage_v != after.voltage_v
         or before.ground != after.ground
         or not torch.equal(hz, after.frequency_hz)
-        or _layout(before) != _layout(after)
+        or _spans(before) != _spans(after)
     ):
         raise ValueError("mesh comparison requires the same layout, drive, ground and frequencies")
     # Both solutions have the same ground, so the same directions are valid.

@@ -34,6 +34,29 @@ class DesignAPITests(unittest.TestCase):
         self.assertTrue((namespace["balance"].residual_w > 0).all())
         self.assertEqual(namespace["ring"].center_m, (1.5, -0.05, 13.0))
 
+    def test_one_coordinate_read_per_joint_in_both_mesh_paths(self):
+        reads = []
+
+        class MeasuredPoint(Point):
+            def xyz(self):
+                reads.append(self)
+                return super().xyz()
+
+        tip, joint, a, b, end = [MeasuredPoint(0, 0, z) for z in (-0.25, -0.1, -0.01, 0.01, 0.25)]
+        wires = {
+            "tip": wire(tip, joint, radius=0.001),
+            "base": wire(joint, a, radius=0.001),
+            "upper": wire(b, end, radius=0.001),
+        }
+        source = Voltage(a, b)
+        seed = solve(wires, source, frequency_hz=300e6)
+        self.assertEqual(reads, [tip, joint, a, b, end])
+        reads.clear()
+        fixed = solve(dict(reversed(wires.items())), source, mesh=seed.mesh, frequency_hz=300e6)
+        self.assertEqual(reads, [tip, joint, a, b, end])
+        self.assertIs(fixed.wires["tip"].points[1], fixed.wires["base"].points[0])
+        torch.testing.assert_close(fixed.impedance_ohm, seed.impedance_ohm)
+
     def test_sampling_grids_preserve_real_values_and_reject_masked_entries(self):
         a, b = Point(0, 0, -0.01), Point(0, 0, 0.01)
         wires = {

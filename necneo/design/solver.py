@@ -8,8 +8,8 @@ from numpy.typing import ArrayLike
 import torch
 
 from ..kernels import NEC2, Geometry, Plan
-from .mesh import Mesh, compile_mesh, mesh_for
-from .physical import Point, Scalar, Soil, Voltage, Wire
+from .mesh import Mesh, _compile, _initial_mesh, _layout_for_mesh
+from .physical import Scalar, Soil, Voltage, Wire, _layout
 
 _RealInput = ArrayLike | torch.Tensor
 
@@ -52,23 +52,6 @@ def _finite(value: torch.Tensor, name: str) -> torch.Tensor:
     return value
 
 
-def _snapshot(mesh: Mesh, plan: Plan, peak_v: complex) -> tuple[dict[str, Wire], Voltage]:
-    """Recreate the physical layout from the bound spans, sharing each joint once."""
-    spans = iter(plan.m.wires)
-    points = {}
-    wires = {}
-    for route in mesh.routes[:-1]:
-        legs = [next(spans) for _ in route.counts]
-        coords = [legs[0].a, *(leg.b for leg in legs)]
-        for joint, xyz in zip(route.joints, coords, strict=True):
-            if joint not in points:
-                points[joint] = Point(*xyz)
-        wires[route.wire] = Wire(tuple(points[j] for j in route.joints), legs[0].radius)
-    minus, plus = mesh.routes[-1].joints
-    # Preserve the specified total. Rounded child voltages may sum to another value.
-    return wires, Voltage(points[minus], points[plus], peak_v, next(spans).radius)
-
-
 @dataclass(frozen=True, eq=False, repr=False, slots=True)
 class Solution:
     """A drive, mesh, geometry and current expansion from the same solve.
@@ -80,6 +63,7 @@ class Solution:
     _mesh: Mesh
     _wires: dict[str, Wire]
     _source: Voltage
+    _ground: Soil | None
     _hz: torch.Tensor
     _plan: Plan
     _geometry: Geometry
@@ -103,7 +87,7 @@ class Solution:
     @property
     def ground(self) -> Soil | None:
         """Homogeneous reflection-coefficient ground, or None for free space."""
-        return None if self._plan.ground == -1 else Soil(*self._plan.m.soil)
+        return self._ground
 
     @property
     def voltage_v(self) -> complex:
@@ -223,12 +207,15 @@ def solve(
     if mesh is None:
         if max_length_m is None:
             max_length_m = NEC2.speed_mhz * 1e6 / (40 * hz.detach().max().item())
-        mesh = mesh_for(wires, source, max_length_m=max_length_m)
-    elif max_length_m is not None:
-        raise ValueError("choose a fixed mesh or an initial maximum length")
-    plan, g = compile_mesh(wires, source, mesh=mesh, ground=ground, frequency_hz=hz)
+        layout = _layout(wires, source)
+        mesh = _initial_mesh(layout, max_length_m, counts=None, drive_parts=1)
+    else:
+        if max_length_m is not None:
+            raise ValueError("choose a fixed mesh or an initial maximum length")
+        layout = _layout_for_mesh(wires, source, mesh)
+    plan, g = _compile(layout, mesh, ground, hz)
+    snapshot, drive = layout.snapshot()
     abc = tuple(plan.solve(g)[-1])
     if not all(torch.isfinite(v).all() for v in abc):
         raise ArithmeticError("nonfinite wire currents")
-    snapshot, drive = _snapshot(mesh, plan, complex(source.peak_v))
-    return Solution(mesh, snapshot, drive, hz, plan, g, abc)
+    return Solution(mesh, snapshot, drive, ground, hz, plan, g, abc)

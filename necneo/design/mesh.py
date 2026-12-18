@@ -11,7 +11,7 @@ import torch
 from ..kernels import Geometry, Plan
 from ..model import Model, Wire as ModelWire
 
-from .physical import Scalar, Soil, Voltage, Wire, _layout, scalar
+from .physical import Scalar, Soil, Voltage, Wire, _Layout, _layout, scalar
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,22 +155,31 @@ def mesh_for(
     """
     if (max_length_m is None) == (counts is None):
         raise ValueError("choose exactly one of max_length_m and counts")
-    layout = _layout(wires, source)
+    return _initial_mesh(_layout(wires, source), max_length_m, counts, drive_parts)
+
+
+def _initial_mesh(
+    layout: _Layout,
+    max_length_m: Scalar | None,
+    counts: Mapping[str, tuple[int, ...]] | None,
+    drive_parts: int,
+) -> Mesh:
     joints = layout.joints
+    names = tuple(name for name in joints if name is not None)
     if max_length_m is not None:
         limit = scalar(max_length_m).detach().item()
         if limit <= 0:
             raise ValueError("max_length_m must be positive")
-        xyz = [p.detach().tolist() for p in layout.xyz]
+        xyz = layout.coords
         counts = {
             name: tuple(_cuts(math.dist(xyz[a], xyz[b]), limit) for a, b in pairwise(joints[name]))
-            for name in wires
+            for name in names
         }
-    elif not isinstance(counts, Mapping) or counts.keys() != wires.keys():
+    elif not isinstance(counts, Mapping) or counts.keys() != set(names):
         raise ValueError("counts must cover exactly the named wires")
 
     routes = []
-    for name in wires:
+    for name in names:
         parts = counts[name]
         if not isinstance(parts, tuple) or len(parts) != len(joints[name]) - 1:
             raise ValueError(f"{name} needs a tuple with one count per leg")
@@ -201,25 +210,36 @@ def compile_mesh(
     ground: Soil | None,
     frequency_hz: Scalar,
 ) -> tuple[Plan, Geometry]:
-    """Bind live geometry to fixed cuts. Only the Model snapshot uses detached values."""
+    """Low-level plan and geometry pair for the original wire experiments."""
+    layout = _layout_for_mesh(wires, source, mesh)
+    return _compile(layout, mesh, ground, _frequencies(frequency_hz))
+
+
+def _layout_for_mesh(wires: Mapping[str, Wire], source: Voltage, mesh: Mesh) -> _Layout:
+    """Validate a new geometry in the original route order."""
     if not isinstance(mesh, Mesh):
         raise ValueError("expected a mesh from mesh_for")
-    if ground is not None and not isinstance(ground, Soil):
-        raise ValueError("ground must be Soil or None")
     names = mesh.counts.keys()
     if not isinstance(wires, Mapping) or names != wires.keys():
         raise ValueError("wire names changed, rebuild the mesh")
     layout = _layout({name: wires[name] for name in names}, source)
     if any(layout.joints[r.wire] != r.joints for r in mesh.routes):
         raise ValueError("wire topology or terminal polarity changed, rebuild the mesh")
+    return layout
 
-    hz = _frequencies(frequency_hz)
+
+def _compile(
+    layout: _Layout, mesh: Mesh, ground: Soil | None, hz: torch.Tensor
+) -> tuple[Plan, Geometry]:
+    """Translate the validated routes and their cuts to the shared numerical model."""
+    if ground is not None and not isinstance(ground, Soil):
+        raise ValueError("ground must be Soil or None")
     xyz = layout.xyz
-    coords = [tuple(v.detach().tolist()) for v in xyz]
+    coords = layout.coords
     spans, starts, ends, radii = [], [], [], []
     for route in mesh.routes:
         radius = layout.radii[route.wire]
-        radius_m = radius.detach().item()
+        radius_m = layout.radius_m[route.wire]
         for (a, b), n in zip(pairwise(route.joints), route.counts, strict=True):
             if ground is not None:
                 # Form the direction cosine first so horizontal legs use
