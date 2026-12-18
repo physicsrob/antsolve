@@ -315,6 +315,8 @@ def execute(
     program: Program, *, ground_table: somnec.GroundTable | None = None
 ) -> Iterator[Result | GreenResult]:
     """Yield one result per action. A GN 2 table lasts until GF loads another."""
+    if not isinstance(program, Program):
+        raise TypeError("execute requires a parsed Program")
     for event in program.executions:
         if event.green and event.green.external and not event.green.external.native:
             raise Unsupported(event.trigger, "NEC-2 requires native saved factors")

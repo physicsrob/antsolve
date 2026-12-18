@@ -23,6 +23,16 @@ WIRE = "CE\nGW 1 21 0 0 -.25 0 0 .25 .001\nGE\nEX 0 1 11 0 1.0\n"
 
 
 class BackendTests(unittest.TestCase):
+    def test_execute_accepts_a_parsed_program_across_both_methods(self):
+        program = necneo.parse_program(HALF)
+        for execute in (necneo.execute, necneo.NEC2().execute, necneo.Galerkin().execute):
+            with self.subTest(execute=execute):
+                for raw in (HALF, HALF.decode("ascii")):
+                    with self.assertRaisesRegex(TypeError, "execute requires a parsed Program"):
+                        tuple(execute(raw))
+                (result,) = execute(program)
+                self.assertEqual(result.frequency_mhz, 299.792458)
+
     def test_both_profiles_against_the_standalone_smoke_kit(self):
         expected = {}
         path = ROOT / "compatibility/smoke"
