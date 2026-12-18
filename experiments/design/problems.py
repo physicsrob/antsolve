@@ -1,14 +1,16 @@
 """The fixed design choices in protocol.md. Scores are all maximized."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
-from . import Soil, mesh_for, solve
+from . import Soil, Solution, mesh_for, solve as default_solve
 from .antennas import dipole, doublet, yagi
 
 
 @dataclass(frozen=True)
 class Problem:
+    """Bind a method once with dataclasses.replace(problem, solve=solver.solve)."""
+
     name: str
     layout: Callable
     variables: tuple[str, ...]
@@ -19,13 +21,16 @@ class Problem:
     counts: dict[str, tuple[int, ...]]
     direction: tuple[float, float] | None = None
     ground: Soil | None = None
+    solve: Callable[..., Solution] = field(default=default_solve, kw_only=True, repr=False)
 
     def mesh(self, factor=1, drive_parts=1):
         counts = {name: tuple(factor * n for n in legs) for name, legs in self.counts.items()}
         return mesh_for(*self.layout(*self.start), counts=counts, drive_parts=drive_parts)
 
     def evaluate(self, x, mesh):
-        s = solve(*self.layout(*x), mesh=mesh, frequency_hz=self.frequency_hz, ground=self.ground)
+        s = self.solve(
+            *self.layout(*x), mesh=mesh, frequency_hz=self.frequency_hz, ground=self.ground
+        )
         if (s.accepted_power_w <= 0).any():
             raise ArithmeticError(f"{self.name}: nonpositive accepted power")
         if self.direction is None:

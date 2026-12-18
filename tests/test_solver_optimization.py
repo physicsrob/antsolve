@@ -1,10 +1,13 @@
 """Tune length on one mesh. Only then change the mesh at the same length."""
 
+from dataclasses import replace
 import unittest
 
 import torch
 
 from experiments.design.antennas import dipole
+from experiments.design.problems import PROBLEMS
+from experiments.design.search import search
 from experiments.solvers import NEC2, Galerkin
 from necneo.design import mesh_for
 from necneo.design.diagnostics import mesh_change
@@ -25,6 +28,26 @@ def tune(solver, mesh):
 
 
 class GeometryTuning(unittest.TestCase):
+    def test_design_search_keeps_the_chosen_solver_and_mesh(self):
+        original = next(p for p in PROBLEMS if p.name == "dipole")
+        mesh = original.mesh()
+        initial, default = original.evaluate(original.start, mesh)
+        self.assertEqual(default.solver, "nec2")
+        for solver in (NEC2(), Galerkin()):
+            with self.subTest(solver=solver.name):
+                case = replace(original, solve=solver.solve)
+
+                def score(x):
+                    value, station = case.evaluate(x, mesh)
+                    self.assertEqual(station.solver, solver.name)
+                    self.assertIs(station.mesh, mesh)
+                    return value
+
+                trials, best = search(score, case.start, case.lower, case.upper)
+                self.assertGreater(trials[best].score, trials[0].score)
+                if solver.name == default.solver:
+                    self.assertEqual(trials[0].score, initial.item())
+
     def test_tuning_is_separate_from_checking_the_mesh(self):
         mesh = mesh_for(*dipole(), counts={"lower": (10,), "upper": (10,)})
         finer = mesh.subdivide(wire_factor=2, drive_factor=2)

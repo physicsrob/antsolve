@@ -14,6 +14,7 @@ the experiment because checkpoint hooks can conflict with torch.func.
 
 from argparse import SUPPRESS, ArgumentParser
 from contextlib import nullcontext
+from dataclasses import replace
 from functools import partial
 import json
 import os
@@ -40,6 +41,7 @@ def _measure(case, mode):
 
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
+    case = replace(case, solve=Galerkin().solve)
     mesh = case.mesh()
     start = torch.tensor(case.start, dtype=torch.float64)
 
@@ -65,7 +67,7 @@ def _measure(case, mode):
             checkpoint, sinusoidal._tile, use_reentrant=False, preserve_rng_state=False
         )
         tiles = patch.object(sinusoidal, "_tile", replay)
-    with patch.object(problems, "solve", Galerkin().solve), tiles:
+    with tiles:
         reference = step()
         begin = process_time()
         for _ in range(2):
