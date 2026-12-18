@@ -7,7 +7,9 @@ import unittest
 from unittest.mock import patch
 import warnings
 
-from necneo import NEC2, design
+import torch
+
+from necneo import Galerkin, NEC2, design
 from necneo.design import MeshStudy, PerfectGround, Point, StabilityWarning, Voltage, wire
 
 
@@ -98,11 +100,43 @@ class SelectionInputTests(unittest.TestCase):
             )
             self.assertAlmostEqual(result.impedance_ohm.item(), trial.samples[0].impedance_ohm)
 
+    def test_tensor_directions_record_fixed_pairs_in_sample_order(self):
+        for method in (NEC2(), Galerkin()):
+            with self.subTest(solver=method.name):
+                directions = torch.tensor([[70.0, 26.0], [120.0, 35.0]], requires_grad=True)
+                study = design.optimize_mesh(
+                    self.wires,
+                    self.drive,
+                    mesh=self.mesh,
+                    frequency_hz=torch.tensor([290e6, 310e6]),
+                    stability=0.5,
+                    directions=directions,
+                    solve=method.solve,
+                    max_solves=4,
+                )
+                self.assertTrue(study.met)
+                with torch.no_grad():
+                    gains = study.solution.gain(
+                        azimuth_deg=directions[:, 0], elevation_deg=directions[:, 1]
+                    )
+                    directions.zero_()
+                self.assertEqual(study.directions, ((70.0, 26.0), (120.0, 35.0)))
+                self.assertIn(study.selected.gain.direction, study.directions)
+                for sample, row in zip(study.selected.candidate.samples, gains, strict=True):
+                    torch.testing.assert_close(row.new_tensor(sample.gain), row)
+
     def test_actionable_solver_and_direction_errors(self):
         for options, message in (
             ({"solve": None}, r"solve=method\.solve"),
             ({"directions": (90, 30)}, "pairs"),
+            ({"directions": torch.tensor(90.0)}, "pairs"),
+            ({"directions": torch.tensor([[90, 30]]).to_sparse()}, "dense"),
             ({"directions": ((90, float("nan")),)}, "elevation"),
+            ({"directions": ((torch.tensor([90.0]), 0),)}, "azimuth"),
+            ({"directions": ((torch.tensor(0, device="meta"), 0),)}, "azimuth"),
+            ({"directions": ((0, torch.tensor(True)),)}, "elevation"),
+            ({"directions": ((0, torch.tensor(1j)),)}, "elevation"),
+            ({"directions": ((0, torch.tensor(float("inf"))),)}, "elevation"),
             ({"directions": ((90, -1),), "ground": PerfectGround()}, "elevation"),
         ):
             with self.subTest(options=options), self.assertRaisesRegex(ValueError, message):
