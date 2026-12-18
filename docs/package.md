@@ -1,89 +1,85 @@
 # NEC-Neo
 
-Run NEC-2 decks, build physical wire antennas and differentiate their response with PyTorch. Both solvers use NumPy and PyTorch in double precision on the CPU. Install the supplied wheel or run `python -m pip install .` in the source directory. No separate NEC executable is required.
+NEC-Neo is an antenna simulation engine for Python. Compute feedpoint impedance, wire and surface currents, near fields and radiation patterns on the CPU with NumPy and PyTorch. Calculations use double precision. No separate NEC executable is required.
 
-| Solver | Calculation |
-| --- | --- |
-| `NEC2()`, the default | Historical NEC-2 with the input segmentation and native saved systems |
-| `Galerkin()` | Experimental integrated testing of the wire equation with its own saved factors |
+Choose either of two independent interfaces.
 
-Use `solver.simulate` for a deck, `solver.execute` for a parsed program, `solver.read_green` for a saved system and `solver.solve` for a differentiable wire design. Both methods support the same measurements. Use the same method and the same internal cuts to save and resume a job.
+* **NEC-2 files.** Run a `.nec` file from the command line or read it into Python. Use the familiar text report or work directly with the numbers.
+* **Python designs.** Build a wire antenna from points, conductors and a voltage source. Differentiate a measurement with respect to a dimension using PyTorch.
 
-## Run a dipole
+Both interfaces accept both solvers. **`NEC2()`** is the default. It reproduces the historical method of moments, testing the field equation at the centre of each wire segment. **`Galerkin()`** is experimental. It tests the equation by integration along the wire, which can reduce sensitivity to the mesh. The choice of solver leaves the model and measurement code unchanged.
 
-This example uses a 0.5 m centre-fed wire in free space. The frequency is in MHz and the source voltage is 1 V.
+## Run a NEC-2 file
+
+A NEC-2 program is a sequence of instructions called cards. Here a vertical wire (`GW`) stands on perfect ground (`GN`). The program drives its base (`EX`) and requests a pattern (`RP`) at three frequencies (`FR`).
 
 ```python
-from necneo import Galerkin, simulate
+from necneo import NEC2
 
-run = simulate("""CE Centre-fed dipole
-GW 1 21 0 0 -0.25 0 0 0.25 0.001
-GE
-FR 0 1 0 0 299.792458
-EX 0 1 11 0 1 0
-RP 0 181 1 1000 0 0 1 0
+deck = """CE Quarter-wave vertical over perfect ground
+GW 1 15 0 0 0 0 0 0.49 0.003
+GE 1
+GN 1
+FR 0 3 0 0 144 2
+EX 0 1 1 0 1
+RP 0 91 1 1000 0 0 1 0
 EN
-""")
-result, = run.results
-impedance, = result.impedances
-print(impedance)
-
-other, = Galerkin().execute(run.program)
-print(other.impedances[0])
+"""
+run = NEC2().simulate(deck)
+for result in run.results:
+    z = result.impedances[0]
+    print(f"{result.frequency_mhz:.0f} MHz   {z.real:.1f} {z.imag:+.1f}j ohm")
 ```
 
-Expect approximately 84.8163 + j48.0086 Ω from NEC-2 and 84.8731 + j48.9078 Ω from Galerkin. Use `run.listing` for the text report and `run.artifacts` for requested file contents. Both are produced on first access. Python calls leave the filesystem unchanged.
+At 146 MHz the predicted input impedance is **37.4 + j5.3 Ω**. Use `run.listing` for the report and `run.artifacts` for the requested files. The Python call writes nothing to disk. To run an existing file, pass its contents to `simulate` as text or bytes.
 
-`run.solver` and `result.solver` identify the calculation as `"nec2"`. The historical calculation uses the original segments, so `run.subdivisions` is one. Changing the listing layout leaves those choices unchanged.
+From the command line, use a new name for each report. The runner refuses to overwrite existing files.
 
-Run `nec-neo --version` to check the installation. Run `nec-neo --solver galerkin antenna.nec -o integrated.out` to try the experimental calculation. For jobs requesting side files, use an empty directory and `--artifact-dir`. The command refuses to replace existing files.
+```sh
+nec-neo antenna.nec -o antenna.out
+nec-neo --solver galerkin antenna.nec -o comparison.out
+```
 
-The default dialect uses free fields. For January 1981 fixed columns, pass the exact deck bytes with `dialect="fixed-bz"`. To write a listing from an existing file, use `python -m necneo antenna.nec -o antenna.out` with a new output name.
+Historical reproduction uses the default solver with the original segment cuts. The default free-field dialect follows NEC2DX. For January 1981 fixed columns, supply the original bytes with `dialect="fixed-bz"` or use `--dialect fixed-bz`. The interpreter supports a subset of wire, surface and mixed programs. Unsupported combinations can raise `necneo.Unsupported`. Report banners, timings and final digits can differ from the historical programs.
 
-## How does resistance change with dipole length?
+## Design a wire antenna in Python
 
-Use `necneo.design` for round wires with one voltage span, optional series components and a choice of free space, perfect ground or homogeneous soil. Coordinates and radii are in metres. Frequency is in Hz. Reuse the same `Point` at a connection. Here we fix the terminals 0.50/21 m apart so the straight voltage span matches segment 11 of the deck.
+What happens to low-angle gain if you raise a horizontal dipole on the 20-metre band? Define the height as a parameter and hold the wire lengths, feed and mesh fixed. Distances are in metres and frequency is in Hz.
 
 ```python
 import torch
 from necneo import Galerkin
-from necneo.design import Point, Voltage, mesh_for, solve, wire
+from necneo.design import Point, Soil, Voltage, mesh_for, wire
 
-def dipole(length_m):
-    gap_m = 0.50 / 21
-    minus = Point(0, 0, -gap_m / 2)
-    plus = Point(0, 0, gap_m / 2)
+def dipole(height):
+    a, b = Point(-0.025, 0, height), Point(0.025, 0, height)
     wires = {
-        "lower": wire(Point(0, 0, -length_m / 2), minus, radius=0.001),
-        "upper": wire(plus, Point(0, 0, length_m / 2), radius=0.001),
+        "left": wire(Point(-5, 0, height), a, radius=0.001),
+        "right": wire(b, Point(5, 0, height), radius=0.001),
     }
-    return wires, Voltage(minus, plus, peak_v=1)
+    return wires, Voltage(minus=a, plus=b)
 
-mesh = mesh_for(*dipole(0.50), counts={"lower": (10,), "upper": (10,)})
-length = torch.tensor(0.50, dtype=torch.float64, requires_grad=True)
-solution = solve(*dipole(length), mesh=mesh, frequency_hz=[299_792_458, 310e6])
-z = solution.impedance_ohm
-rE_theta, rE_phi = solution.far_field(azimuth_deg=0, elevation_deg=[0, 30])
-slope, = torch.autograd.grad(z[0].real, length)
-print(f"Z = {z[0].item():.4f} ohm, dR/dL = {slope.item():.2f} ohm/m")
+solver = Galerkin()
+soil = Soil(epsilon_r=13, conductivity_s_per_m=0.005)
+mesh = mesh_for(*dipole(6), max_length_m=0.25)
 
-integrated = Galerkin().solve(*dipole(length), mesh=mesh, frequency_hz=299_792_458)
-other_slope, = torch.autograd.grad(integrated.impedance_ohm.real, length)
-print(f"Galerkin dR/dL = {other_slope.item():.2f} ohm/m")
+def gain_dbi(height, elevation):
+    antenna = solver.solve(*dipole(height), mesh=mesh, ground=soil, frequency_hz=14.2e6)
+    gain = antenna.gain(azimuth_deg=90, elevation_deg=elevation)
+    return 10 * gain.log10()
+
+for height in (6, 12):
+    print(f"{height} m   {gain_dbi(height, 15):.1f} dBi")
+
+h = torch.tensor(12.0, dtype=torch.float64, requires_grad=True)
+slope, = torch.autograd.grad(gain_dbi(h, 15), h)
+print(f"{slope.item():+.2f} dB per metre")
 ```
 
-At 299.792458 MHz the impedance matches the deck. Both `solution.solver` and `run.solver` report `"nec2"`. The local derivative of resistance with respect to tip-to-tip length is **535.38 Ω/m** with NEC-2 and **543.65 Ω/m** with Galerkin. The two complex arrays hold distance times electric field in volts, indexed by frequency then elevation. Azimuth runs from +x toward +y and elevation is measured from the horizon.
+At 15° elevation the gain increases from **0.2 dBi** to **6.3 dBi**. At 12 m its local rate of change is **+0.58 dB per metre**. Gain is relative to accepted power. Azimuth runs from +x toward +y and elevation is measured from the horizon. Here 90° azimuth looks broadside to the wire.
 
-For another length, rebuild the points with `dipole(new_length)` and solve again with the same `mesh`. The ten segments on each arm stretch with the wire while the single driven segment stays fixed. Check sensitivity to the cuts before relying on a derivative.
+The Python design interface covers round wires, one voltage source, series components, free space, perfect ground and homogeneous soil. Reuse a `Point` wherever two conductors join. Differentiate with a fixed connection graph and mesh. To check the same design with NEC-2, import `NEC2` and replace `solver = Galerkin()` with `solver = NEC2()`.
 
-To check the cuts at a fixed length, `mesh.subdivide(wire_factor=2)` doubles the ordinary counts and leaves the drive alone. Set `drive_factor=2` as well to double both. The new mesh has `segment_count == 42` in that case. Solve again and call `necneo.design.diagnostics.mesh_change` on the two solutions at your chosen directions. It reports signed changes in impedance, feed current, accepted power, complex fields and, for positive accepted power, linear gain. The solver never refines a supplied mesh.
+Use `mesh.subdivide(wire_factor=2, drive_factor=2)` to check a finer mesh. For a larger search, `necneo.design.optimize_mesh` accepts a starting mesh, frequencies, a stability target and `solve=solver.solve`. Inspect `study.met` and `study.unresolved` before using `study.mesh`. Check the final design on different cuts and verify the derivatives with small changes in geometry.
 
-For a larger search, `necneo.design.optimize_mesh` takes a starting mesh, frequencies and a stability target. Pass `solve=method.solve` to choose the calculation. Inspect `study.met` and `study.unresolved` before reusing `study.mesh`. The study runs in inference mode. Rebuild the design from live parameters for gradients and check the tuned antenna on a different mesh.
-
-## Limits
-
-The deck interpreter handles a documented subset of NEC-2, including wire, surface and mixed programs. Numerical and formatting conventions vary by input profile. Unsupported programs may raise `necneo.Unsupported`. Internal subdivisions change the calculation. Native saved files require the unrefined historical method. A Galerkin result can differ from the historical solution even when both use the same mesh.
-
-The design API requires a fixed connection graph and one voltage source. Geometry and frequency derivatives are local to the mesh and the numerical branches used. Check them with finite differences before relying on an optimizer. For free space or perfect ground, `necneo.design.diagnostics.power_balance` checks radiated power plus load loss against accepted power. Mesh stability, energy balance and agreement with historical reports each answer a different question.
-
-The source archive includes a step-by-step README, technical guides and six runnable antenna examples.
+The source distribution includes the CLI guide, the card reference and worked examples of two-wire feed lines, matching, array phasing and Yagi optimization.
