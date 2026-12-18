@@ -6,7 +6,7 @@ import warnings
 
 import torch
 
-from experiments.galerkin import observe
+from experiments.galerkin import fields
 from experiments.solvers import Galerkin
 from necneo.design import Point, Voltage, mesh_for, wire
 
@@ -45,7 +45,7 @@ class ProjectionDerivatives(unittest.TestCase):
 
     def test_sinc_forward_and_first_derivative_unchanged(self):
         x = torch.tensor([-1.0, -1e-12, 0.0, 1e-12, 0.25], dtype=torch.float64, requires_grad=True)
-        actual, expected = observe._sinc(x), torch.sinc(x / pi)
+        actual, expected = fields._sinc(x), torch.sinc(x / pi)
         torch.testing.assert_close(actual, expected, rtol=0, atol=0)
         (slope,) = torch.autograd.grad(actual.sum(), x, create_graph=True)
         torch.testing.assert_close(slope, torch.autograd.grad(expected.sum(), x)[0], rtol=0, atol=0)

@@ -6,13 +6,14 @@ from time import process_time
 
 import torch
 
-from experiments.galerkin import observe, sinusoidal
-from necneo import Model, Wire
-from necneo.design import MeshContactError
+from experiments.galerkin import sinusoidal
+from experiments.galerkin.fields import field as integrated_field
 from necneo.design.physical import PerfectGround
 from necneo.kernels import NEC2, Geometry, Plan, fields, ground_wave, mixed, terrain
+from necneo.kernels.domain import MeshContactError
 from necneo.kernels.extension import Dense
 from necneo.kernels.incident import plane_rhs
+from necneo.model import Model, Wire
 
 from . import discontinuity, loading, surfaces
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
@@ -172,7 +173,7 @@ class _Response:
 
     def _wire_field(self, theta_rad, phi_rad, *, mode=0, cliff=None):
         if self._integrated:
-            et, ep = observe.field(self._geometry, theta_rad, phi_rad, abc=self._abc).unbind(-1)
+            et, ep = integrated_field(self._geometry, theta_rad, phi_rad, abc=self._abc).unbind(-1)
             if self._plan.ground != -1:
                 g = self._geometry
                 flip = g.center.new_tensor([1.0, 1.0, -1.0])
@@ -182,7 +183,7 @@ class _Response:
                     if mode >= 2
                     else None
                 )
-                it, ip = observe.field(
+                it, ip = integrated_field(
                     image, theta_rad, phi_rad, abc=self._abc, image_factors=factors
                 ).unbind(-1)
                 if factors is None and self._plan.ground in (0, 2):
