@@ -27,7 +27,7 @@ import numpy as np
 import torch
 
 from experiments.design import problems
-from experiments.galerkin import sinusoidal
+from necneo.solvers import sinusoidal
 
 from . import Galerkin
 

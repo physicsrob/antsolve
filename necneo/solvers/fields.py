@@ -4,7 +4,7 @@ from math import pi
 
 import torch
 
-from necneo.kernels import NEC2
+from ..kernels import NEC2
 
 K = NEC2.two_pi
 ETA = NEC2.eta

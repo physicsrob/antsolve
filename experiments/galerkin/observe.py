@@ -6,7 +6,7 @@ import torch
 
 from compatibility.validation.mesh.evaluate import sphere
 
-from .fields import ETA, K, field
+from necneo.solvers.fields import ETA, K, field
 
 
 def _power(g, order, currents):

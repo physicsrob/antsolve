@@ -6,14 +6,14 @@ from time import process_time
 
 import torch
 
-from experiments.galerkin import sinusoidal
-from experiments.galerkin.fields import field as integrated_field
-from necneo.design.physical import PerfectGround
-from necneo.kernels import NEC2, Geometry, Plan, fields, ground_wave, mixed, terrain
-from necneo.kernels.domain import MeshContactError
-from necneo.kernels.extension import Dense
-from necneo.kernels.incident import plane_rhs
-from necneo.model import Model, Wire
+from . import sinusoidal
+from .fields import field as integrated_field
+from ..design.physical import PerfectGround
+from ..kernels import NEC2, Geometry, Plan, fields, ground_wave, mixed, terrain
+from ..kernels.domain import MeshContactError
+from ..kernels.extension import Dense
+from ..kernels.incident import plane_rhs
+from ..model import Model, Wire
 
 from . import discontinuity, loading, surfaces
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires

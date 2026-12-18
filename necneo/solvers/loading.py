@@ -6,8 +6,8 @@ from math import pi
 
 import torch
 
-from necneo.kernels import NEC2
-from necneo.kernels.loads import impedance
+from ..kernels import NEC2
+from ..kernels.loads import impedance
 
 from .problem import Conductivity, Distributed, FixedImpedance, Load, Parallel, Sampling, Series
 

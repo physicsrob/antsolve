@@ -6,11 +6,11 @@ from fractions import Fraction
 import numpy as np
 import torch
 
-from necneo.kernels import NEC2, Geometry
-from necneo.kernels.arrays import snapshot
-from necneo.networks import Asymmetry, Circuit, Network
-from necneo.requests import Execution
-from necneo.results import Port
+from ..kernels import NEC2, Geometry
+from ..kernels.arrays import snapshot
+from ..networks import Asymmetry, Circuit, Network
+from ..requests import Execution
+from ..results import Port
 
 from .problem import ChargeDiscontinuity, Prepared, Response, Sampling, checked_response, excite
 

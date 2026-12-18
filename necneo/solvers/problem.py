@@ -14,10 +14,10 @@ from typing import Protocol
 
 import torch
 
-from necneo.design.physical import PerfectGround, Soil
-from necneo.kernels.incident import PlaneWave
-from necneo.kernels.somnec import GroundTable
-from necneo.model import Model, Patch, RadialScreen
+from ..design.physical import PerfectGround, Soil
+from ..kernels.incident import PlaneWave
+from ..kernels.somnec import GroundTable
+from ..model import Model, Patch, RadialScreen
 
 
 @dataclass(frozen=True, eq=False)

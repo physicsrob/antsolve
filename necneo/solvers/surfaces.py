@@ -4,10 +4,10 @@ from itertools import accumulate
 
 import torch
 
-from experiments.galerkin import sinusoidal
-from necneo.kernels import mixed
-from necneo.kernels.arrays import host
-from necneo.kernels.near import dx_curl
+from . import sinusoidal
+from ..kernels import mixed
+from ..kernels.arrays import host
+from ..kernels.near import dx_curl
 
 from . import contact
 

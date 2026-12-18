@@ -6,11 +6,11 @@ from itertools import pairwise
 
 import torch
 
-from necneo import design
-from necneo.design.mesh import _check_clearance
-from necneo.design.physical import PerfectGround, SeriesLoad
-from necneo.design.solver import Solution, _inputs, _nec2
-from necneo.kernels import NEC2
+from .. import design
+from ..design.mesh import _check_clearance
+from ..design.physical import PerfectGround, SeriesLoad
+from ..design.solver import Solution, _inputs, _nec2
+from ..kernels import NEC2
 
 from .problem import (
     Conditions,

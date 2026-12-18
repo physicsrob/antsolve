@@ -6,7 +6,7 @@ from math import pi
 import torch
 from torch.nn.functional import pad
 
-from necneo.kernels import NEC2
+from ..kernels import NEC2
 
 from .problem import ChargeDiscontinuity, Conditions, Conductivity, Sampling
 

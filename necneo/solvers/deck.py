@@ -6,14 +6,16 @@ from functools import partial
 import numpy as np
 import torch
 
-import necneo
-from necneo import Unsupported, backend
-from necneo.design.physical import PerfectGround
-from necneo.kernels import NEC2, Geometry, Plan
-from necneo.kernels.arrays import snapshot
-from necneo.kernels.extension import Blocks, Partition
-from necneo.results import GreenResult, Port, Solution
-from necneo.system import _save, execution_plan, program_grids
+from .. import backend
+from ..cards import Unsupported
+from ..ngf import SavedGreen
+from ..requests import Program
+from ..design.physical import PerfectGround
+from ..kernels import NEC2, Geometry, Plan
+from ..kernels.arrays import snapshot
+from ..kernels.extension import Blocks, Partition
+from ..results import GreenResult, Port, Solution
+from ..system import _save, execution_plan, program_grids
 
 from . import checkpoint, circuits, loading
 from .extension import Reuse
@@ -180,7 +182,7 @@ def _conditions(
 
 @dataclass(frozen=True)
 class _NativeReuse:
-    saved: necneo.SavedGreen
+    saved: SavedGreen
     indices: Partition
 
     @property
@@ -313,14 +315,14 @@ class _WireJobs:
 
 
 def execute(solver, program, ground_table, subdivisions):
-    if not isinstance(program, necneo.Program):
+    if not isinstance(program, Program):
         raise TypeError("execute requires a parsed Program")
     if solver._use_installed(subdivisions):
         if isinstance(subdivisions, tuple) and any(
             len(subdivisions) != e.model.n for e in program.executions
         ):
             raise ValueError("subdivisions needs one count per input interval")
-        for action in necneo.execute(program, ground_table=ground_table):
+        for action in backend.execute(program, ground_table=ground_table):
             yield action if subdivisions == 1 else replace(action, subdivisions=subdivisions)
         return
     jobs = _WireJobs(solver, program, ground_table, subdivisions)

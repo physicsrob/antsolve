@@ -1,7 +1,7 @@
-"""Two checkout solvers for NEC decks and differentiable physical wire designs."""
+"""Study scripts for the two installed solvers. Retain the original study imports."""
 
+from necneo import Galerkin, NEC2
 from necneo.design.physical import PerfectGround, SeriesLoad
-
-from .api import Galerkin, NEC2, Solver as Solver
+from necneo.solvers.api import Solver as Solver
 
 __all__ = ["NEC2", "Galerkin", "PerfectGround", "SeriesLoad"]

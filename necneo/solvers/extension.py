@@ -1,4 +1,4 @@
-"""Extend an existing checkout factor after GF joins or changes the structure."""
+"""Extend a saved wire factor after GF joins or changes the structure."""
 
 from dataclasses import dataclass
 from functools import cached_property
@@ -7,10 +7,10 @@ from typing import Protocol
 
 import torch
 
-from necneo.kernels import links
-from necneo.kernels.extension import Blocks, Dense, Factor, Partition
-from necneo.model import Model
-from necneo.topology import vertices
+from ..kernels import links
+from ..kernels.extension import Blocks, Dense, Factor, Partition
+from ..model import Model
+from ..topology import vertices
 
 
 class _Saved(Factor, Protocol):

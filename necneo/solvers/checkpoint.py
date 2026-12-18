@@ -1,4 +1,4 @@
-"""Method-bound LU checkpoints for checkout solvers.
+"""Method-bound LU checkpoints for the two wire solvers.
 
 Native NGF remains the wire format for NEC-2 on the input cuts. This format
 carries the original geometry and load *laws*, even when there are several
@@ -16,14 +16,14 @@ from typing import Protocol, runtime_checkable
 import numpy as np
 import torch
 
-from necneo.kernels import Geometry, Plan
-from necneo.kernels.arrays import snapshot
-from necneo.kernels.extension import Dense
-from necneo.kernels.somnec import read_grid
-from necneo.model import Model, Patch, RadialScreen, Wire
-from necneo.ngf import SavedGreen, read_green as read_native
-from necneo.ngf.codec import _format, _frame, _grid
-from necneo.topology import vertices
+from ..kernels import Geometry, Plan
+from ..kernels.arrays import snapshot
+from ..kernels.extension import Dense
+from ..kernels.somnec import read_grid
+from ..model import Model, Patch, RadialScreen, Wire
+from ..ngf import SavedGreen, read_green as read_native
+from ..ngf.codec import _format, _frame, _grid
+from ..topology import vertices
 
 from .problem import checked_subdivisions
 
@@ -40,7 +40,7 @@ class Savable(Protocol):
     """Optional export alongside the drive and measurement interface."""
 
     def saved_operator(self, *, native: bool) -> torch.Tensor | Dense:
-        """Native NGF requires the operator. The checkout format stores pivoted LU."""
+        """Native NGF requires the operator. The checkpoint format stores pivoted LU."""
         ...
 
 
@@ -262,7 +262,7 @@ def check_method(method, saved):
 
 
 def read_green(data: bytes, *, dialect=None) -> SavedGreen:
-    """Recognize the checkout envelope and preserve both native NGF readers."""
+    """Recognize the checkpoint envelope and preserve both native NGF readers."""
     if not isinstance(data, bytes):
         raise TypeError("saved factors must be bytes")
     if not data.startswith(_MAGIC):

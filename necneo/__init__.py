@@ -1,4 +1,4 @@
-"""NEC-2 simulations on CPU with double-precision PyTorch."""
+"""Antenna simulation and design with double-precision PyTorch on the CPU."""
 
 from .api import Run, simulate
 from .backend import execute
@@ -13,6 +13,7 @@ from .pattern import Pattern
 from .program import parse_program
 from .requests import Execution, Grid, Program
 from .results import GreenResult, Observation, Port, Result, Solution
+from .solvers import Galerkin, NEC2
 from .summaries import ImpedanceSweep, ReceivingPattern
 from .system import wire_plan
 
@@ -23,11 +24,13 @@ __all__ = [
     "Coupling",
     "DeckError",
     "Execution",
+    "Galerkin",
     "GreenResult",
     "Grid",
     "GroundTable",
     "ImpedanceSweep",
     "Model",
+    "NEC2",
     "Network",
     "Observation",
     "Patch",

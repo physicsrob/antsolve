@@ -4,7 +4,7 @@ from math import ceil, pi
 
 import torch
 
-from experiments.galerkin import sinusoidal
+from . import sinusoidal
 
 
 def _square(d, radius, order):

@@ -6,9 +6,13 @@ from functools import partial
 
 import torch
 
-from necneo import GreenResult, GroundTable, Program, Result, Run, SavedGreen, design as native
-from necneo.api import _simulate
-from necneo.design.physical import PerfectGround, SeriesLoad
+from .. import design as native
+from ..api import Run, _simulate
+from ..kernels.somnec import GroundTable
+from ..ngf import SavedGreen
+from ..requests import Program
+from ..results import GreenResult, Result
+from ..design.physical import PerfectGround, SeriesLoad
 
 from . import checkpoint, deck, design, kernels
 from .problem import Conditions, Prepared, Sampling, Subdivisions, Wires, checked_subdivisions
@@ -30,7 +34,7 @@ class Solver(ABC):
         reuse=None,
         retain=False,
     ) -> Prepared:
-        """Internal boundary for the wire experiment."""
+        """Internal boundary for preparing one wire operator."""
 
     def _native_factors(self, subdivisions: Subdivisions) -> bool:
         """Can these cuts use the historical NEC-2 file and operator?"""
@@ -108,7 +112,7 @@ class Solver(ABC):
 
 
 class NEC2(Solver):
-    """Use the installed historical calculation on the supplied cuts."""
+    """Use historical NEC-2 on the input cuts, or collocation on explicit subdivisions."""
 
     __slots__ = ()
     name = "nec2"
@@ -126,7 +130,7 @@ class NEC2(Solver):
 
 
 class Galerkin(Solver):
-    """Integrated testing with NEC wire functions."""
+    """Experimental Galerkin testing with sinusoidal wire currents."""
 
     __slots__ = ()
     name = "galerkin"
