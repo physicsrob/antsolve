@@ -9,7 +9,7 @@ import torch
 
 from necneo.backend import execute
 from necneo.kernels import Plan
-from necneo.networks import Network, solve_network
+from necneo.networks import Circuit, Network, solve_network
 from necneo.program import parse_program
 
 BASE = Path(__file__).resolve().parents[1] / "benchmarks/networks"
@@ -27,6 +27,50 @@ def prepare(model):
     g = p.geometry()
     basis = p.basis(g)
     return p, g, basis, p.assemble(g, basis)
+
+
+class TerminalCircuit(unittest.TestCase):
+    """The circuit sees only original terminal voltages and work currents."""
+
+    def setUp(self):
+        model, _ = fixture()
+        plan = Plan(model)
+        # A one-siemens branch between the feed and the floating terminal.
+        card = Network("NT", 32, 11, (1, 0, -1, 0, 1, 0))
+        self.drive = torch.tensor([2j], dtype=torch.complex128, requires_grad=True)
+        self.circuit = Circuit((card,), (11,), plan.geometry(), self.drive, plan.profile.two_pi)
+
+    def test_nonsymmetric_antenna_and_gradients(self):
+        # No averaging of the two measured mutual admittances. The floating
+        # row gives V2 = (1 - .25) V1 / (2 + 1). NETWK reports it first.
+        y = self.drive.new_tensor([[2, 0.5], [0.25, 2]])
+        voltage, diagnostic, pivots = self.circuit.voltages(y, asymmetry=True)
+        self.assertEqual(self.circuit.segments, (11, 32))
+        self.assertEqual(self.circuit.terminal_segments, (32, 11))
+        self.assertEqual((diagnostic.first, diagnostic.second, diagnostic.maximum), (11, 32, 0.5))
+        self.assertFalse(pivots)
+        result = self.circuit.measure(voltage, y @ voltage)
+        self.assertEqual(result.terminal_voltage.tolist(), [0.5j, 2j])
+        self.assertEqual(result.terminal_current.tolist(), [1.5j, 4.25j])
+        self.assertEqual(result.source_current.item(), 5.75j)
+        self.assertEqual(result.network_loss.item(), 1.125)
+        self.assertEqual(result.kcl_error.item(), 0)
+        (slope,) = torch.autograd.grad(result.network_loss, self.drive)
+        self.assertEqual(slope.item(), 1.125j)
+
+    def test_checks_the_combined_solution_and_rejects_broadcasting(self):
+        y = self.drive.new_tensor([[2, 0.5], [0.25, 2]])
+        with self.assertRaisesRegex(ValueError, "admittance"):
+            self.circuit.voltages(y[:1])
+        with self.assertRaisesRegex(ArithmeticError, "nonfinite"):
+            self.circuit.voltages(y * float("nan"))
+        v, _, _ = self.circuit.voltages(y)
+        with self.assertRaisesRegex(ValueError, "per antenna port"):
+            self.circuit.measure(v, y[:1] @ v)
+        # A mistaken projection after solving the floating equation must
+        # fail even though the admittance alone is self-consistent.
+        with self.assertRaisesRegex(ArithmeticError, "residual"):
+            self.circuit.measure(v, y.T @ v)
 
 
 # From the printed build on benchmarks/networks/fixed. Input impedance,

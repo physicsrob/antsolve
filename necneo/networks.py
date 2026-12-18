@@ -158,6 +158,98 @@ def _floating_voltages(wire, circuit, drive, lengths):
     return voltages, _network_pivots(block, lengths)
 
 
+@dataclass(frozen=True, eq=False)
+class _Measurements:
+    source_current: torch.Tensor
+    network_loss: torch.Tensor
+    kcl_error: torch.Tensor
+    terminal_voltage: torch.Tensor
+    terminal_current: torch.Tensor
+
+
+class Circuit:
+    """NT/TL connections on the original wire intervals at one frequency.
+
+    Use `segments` for both axes of the antenna admittance and for the
+    combined response. Driven ports come first, followed by floating ones.
+    The antenna owns the definition of current at each of those ports.
+    """
+
+    def __init__(
+        self,
+        networks: Iterable[Network],
+        feeds: tuple[int, ...],
+        geometry: Geometry,
+        drive: torch.Tensor,
+        two_pi: float,
+    ):
+        cards = tuple(networks)
+        if not cards:
+            raise ValueError("Expected at least one network")
+        if not feeds or len(set(feeds)) != len(feeds) or drive.shape != (len(feeds),):
+            raise ValueError("Expected distinct voltage sources")
+        terminals = dict.fromkeys(s for card in cards for s in (card.first, card.second))
+        if max(terminals) > len(geometry.length):
+            raise ValueError("Network segment out of range")
+        floating = tuple(s for s in terminals if s not in feeds)
+        connected = tuple(s for s in terminals if s in feeds)
+        self.segments = feeds + floating
+        self._drive = drive
+        self._loc = {s: i for i, s in enumerate(self.segments)}
+        self._lengths = geometry.length[[s - 1 for s in floating]]
+        # NETWK uses two different orderings for the diagnostic and the report.
+        self._order = tuple(terminals) + tuple(s for s in feeds if s not in terminals)
+        self.terminal_segments = floating + connected
+        self._rows = [self._loc[s] for s in self.terminal_segments]
+        circuit = drive.new_zeros((len(self.segments), len(self.segments)))
+        declarations = []
+        for card in cards:
+            i, j = self._loc[card.first], self._loc[card.second]
+            resolved, y11, y12, y22 = _admittance(card, geometry, two_pi)
+            declarations.append(resolved)
+            circuit[i, i] += y11
+            circuit[i, j] += y12
+            circuit[j, i] += y12
+            circuit[j, j] += y22
+        self._admittance = circuit
+        # Group cards by type, starting with the first kind encountered.
+        declarations.sort(key=lambda card: card.kind != cards[0].kind)
+        self.networks = tuple(declarations)
+
+    def voltages(self, wire: torch.Tensor, *, asymmetry: bool = False):
+        """Find the floating voltages from the bare antenna admittance in siemens."""
+        circuit = self._admittance
+        if (
+            wire.shape != circuit.shape
+            or wire.device != circuit.device
+            or wire.dtype != circuit.dtype
+        ):
+            raise ValueError("expected a square antenna admittance matching the terminal voltages")
+        if not torch.isfinite(wire).all():
+            raise ArithmeticError("nonfinite antenna admittance")
+        diagnostic = _asymmetry(wire, self._order, self._loc) if asymmetry else None
+        if not len(self._lengths):
+            return self._drive, diagnostic, ()
+        extra, pivots = _floating_voltages(wire, circuit, self._drive, self._lengths)
+        return torch.cat((self._drive, extra)), diagnostic, pivots
+
+    def measure(self, voltage: torch.Tensor, wire_current: torch.Tensor) -> _Measurements:
+        """Check KCL against the actual combined response, including any roundoff."""
+        if voltage.shape != (len(self.segments),) or wire_current.shape != voltage.shape:
+            raise ValueError("expected one voltage and current per antenna port")
+        circuit_current = self._admittance @ voltage
+        total = wire_current + circuit_current
+        source = total[: len(self._drive)]
+        residual = torch.linalg.vector_norm(total[len(self._drive) :])
+        kcl_error = residual / torch.linalg.vector_norm(source).clamp_min(1e-30)
+        if not kcl_error <= 1e-10:
+            raise ArithmeticError("Excessive circuit residual")
+        loss = torch.vdot(voltage, circuit_current).real / 2
+        if not torch.isfinite(loss):
+            raise ArithmeticError("nonfinite network loss")
+        return _Measurements(source, loss, kcl_error, voltage[self._rows], wire_current[self._rows])
+
+
 def solve_network(
     plan: Plan,
     geometry: Geometry,
@@ -180,42 +272,20 @@ def solve_network(
     in plan.feeds order. Connection-point currents are wire currents in amperes.
     Request the EX I4=10 diagnostic with asymmetry=True.
     """
-    cards = tuple(networks)
-    if not cards:
-        raise ValueError("Expected at least one network")
     size = plan.n + 2 * patch_count
     dense = isinstance(matrix, torch.Tensor)
     if patch_count < 0 or geometry.center.ndim != 2 or (dense and matrix.shape != (size, size)):
         raise ValueError("Expected one geometry and frequency")
     feeds = tuple(i + 1 for i in plan.feeds)
-    if not feeds or len(set(feeds)) != len(feeds):
-        raise ValueError("Expected distinct voltage sources")
-    terminals = dict.fromkeys(s for card in cards for s in (card.first, card.second))
-    if max(terminals) > plan.n:
-        raise ValueError("Network segment out of range")
-    # NETWK lists floating terminals first, then driven terminals. Within
-    # each group it preserves first appearance in the original card order.
-    floating = tuple(s for s in terminals if s not in feeds)
-    connected = tuple(s for s in terminals if s in feeds)
-    segments = feeds + floating
-    loc = {s: i for i, s in enumerate(segments)}
-    circuit = plan.voltage.new_zeros((len(segments), len(segments)))
-    declarations = []
-    for card in cards:
-        i, j = loc[card.first], loc[card.second]
-        resolved, y11, y12, y22 = _admittance(card, geometry, plan.profile.two_pi)
-        declarations.append(resolved)
-        circuit[i, i] += y11
-        circuit[i, j] += y12
-        circuit[j, i] += y12
-        circuit[j, j] += y22
+    drive = plan.voltage[plan.feeds]
+    circuit = Circuit(networks, feeds, geometry, drive, plan.profile.two_pi)
 
     # Columns of the antenna admittance come from unit gap voltages.
-    indices = torch.tensor(segments, device=circuit.device) - 1
-    unit = (indices[:, None] == plan.idx).to(circuit.dtype)
+    indices = torch.tensor(circuit.segments, device=drive.device) - 1
+    unit = (indices[:, None] == plan.idx).to(drive.dtype)
     rhs = plan.rhs(geometry, unit).T
     if patch_count:
-        rhs = torch.cat((rhs, rhs.new_zeros((2 * patch_count, len(segments)))))
+        rhs = torch.cat((rhs, rhs.new_zeros((2 * patch_count, len(circuit.segments)))))
     if not dense:
         if factors is not None:
             raise ValueError("pass either a structure solve or a matrix and optional factors")
@@ -225,51 +295,24 @@ def solve_network(
     else:
         weights = torch.linalg.lu_solve(*factors, rhs)
     columns = plan.currents(geometry, basis, weights[: plan.n].T)
-    drive = plan.voltage[indices[: len(feeds)]]
-    voltage = drive
-    diagnostic = None
-    pivots = ()
-    if floating or asymmetry:
-        wire = (columns[0] + columns[2]).T[indices]
-    if asymmetry:
-        # NETWK visits each distinct network endpoint first, then appends
-        # any voltage sources that were absent from the network declarations.
-        order = tuple(terminals) + tuple(s for s in feeds if s not in terminals)
-        diagnostic = _asymmetry(wire, order, loc)
-    if floating:
-        lengths = geometry.length[indices[len(feeds) :]]
-        voltages, pivots = _floating_voltages(wire, circuit, drive, lengths)
-        voltage = torch.cat((drive, voltages))
-
+    wire = (columns[0] + columns[2]).T[indices]
+    voltage, diagnostic, pivots = circuit.voltages(wire, asymmetry=asymmetry)
     abc = tuple(voltage @ component for component in columns)
     wire_current = abc[0] + abc[2]
-    circuit_current = circuit @ voltage
-    total = wire_current[indices] + circuit_current
-    source = total[: len(feeds)]
-    residual = torch.linalg.vector_norm(total[len(feeds) :])
-    kcl_error = residual / torch.linalg.vector_norm(source).clamp_min(1e-30)
-    if not kcl_error <= 1e-10:
-        raise ArithmeticError("Excessive circuit residual")
-
-    ordered = floating + connected
-    rows = [loc[s] for s in ordered]
-    terminal_voltage = voltage[rows]
-    terminal_current = wire_current[indices[rows]]
-    # The declaration table groups cards by type, starting with the first kind.
-    declarations.sort(key=lambda card: card.kind != cards[0].kind)
+    measured = circuit.measure(voltage, wire_current[indices])
     return NetworkResult(
-        networks=tuple(declarations),
+        networks=circuit.networks,
         abc=abc,
         patch_coefficients=weights[plan.n :] @ voltage,
         wire_current=wire_current,
-        source_current=source,
-        accepted_power=torch.vdot(drive, source).real / 2,
-        network_loss=torch.vdot(voltage, circuit_current).real / 2,
-        kcl_error=kcl_error,
-        terminal_segments=ordered,
-        terminal_voltage=terminal_voltage,
-        terminal_current=terminal_current,
-        terminal_power=(terminal_voltage.conj() * terminal_current).real / 2,
+        source_current=measured.source_current,
+        accepted_power=torch.vdot(drive, measured.source_current).real / 2,
+        network_loss=measured.network_loss,
+        kcl_error=measured.kcl_error,
+        terminal_segments=circuit.terminal_segments,
+        terminal_voltage=measured.terminal_voltage,
+        terminal_current=measured.terminal_current,
+        terminal_power=(measured.terminal_voltage.conj() * measured.terminal_current).real / 2,
         asymmetry=diagnostic,
         network_pivots=pivots,
     )
