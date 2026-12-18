@@ -255,10 +255,41 @@ def _ground_cuts(plan, g):
         b = (q * v).sum(-1) - radial2 * d * dz
         c = q.square().sum(-1) - radial2 * d.square()
 
-    # Solve a s² + 2 b s + c = 0 without subtractive cancellation.
+    return _interior_roots(g, a, b, c)
+
+
+def _ek_cuts(plan, g):
+    """Signed receiver arclengths where EKSCX interchanges the two radii."""
+    if not plan.ek or not plan.n or torch.all(g.radius == g.radius[0]):
+        return None
+    # All source segments of a straight span share one axis and radius.
+    first = (plan.idx == 0) | (plan.wid != plan.wid.roll(1))
+    center, axis = g.center[first], g.direction[first]
+    sources = [(center, axis)]
+    if plan.ground != -1:
+        flip = center.new_tensor([1.0, 1.0, -1.0])
+        sources.append((center * flip, axis * flip))
+    gap = g.radius[first].square() - g.radius[:, None].square()
+    cuts = []
+    for center, axis in sources:
+        # Project a receiver point p + s u normal to the source axis as
+        # in _response. EK changes branch at |p_perp + s u_perp|² = gap.
+        delta = g.center[:, None] - center
+        tangent = g.direction[:, None]
+        p = delta - (delta * axis).sum(-1, keepdim=True) * axis
+        u = tangent - (tangent * axis).sum(-1, keepdim=True) * axis
+        a, b, c = u.square().sum(-1), (p * u).sum(-1), p.square().sum(-1) - gap
+        roots = _interior_roots(g, a, b, c, possible=gap > 0)
+        if roots is not None:
+            cuts.append(roots)
+    return torch.cat(cuts, dim=1) if cuts else None
+
+
+def _interior_roots(g, a, b, c, *, possible=True):
+    """Solve a s² + 2 b s + c = 0 without subtractive cancellation."""
     # c / q also gives the single root in the linear screen case a = 0.
     disc = b.square() - a * c
-    crossing = disc > 0
+    crossing = (disc > 0) & possible
     q = -b - torch.copysign(torch.sqrt(torch.where(crossing, disc, 1.0)), b)
     # Discard inactive roots before division, including a vanishing
     # quadratic coefficient or an axis tangent to the rim.
@@ -348,7 +379,8 @@ def galerkin_map(plan, g, trial, order=12, source_order=8, *, cutoff=None):
     if plan.sommerfeld is not None:
         plan.sommerfeld.check_wavelength(g.wavelength)
     n = plan.n
-    cuts = [c for c in (_ground_cuts(plan, g), _cutoff_cuts(plan, g, cutoff)) if c is not None]
+    boundaries = (_ground_cuts(plan, g), _cutoff_cuts(plan, g, cutoff), _ek_cuts(plan, g))
+    cuts = [c for c in boundaries if c is not None]
     s, weight = _observation(g, order, cuts=torch.cat(cuts, dim=1) if cuts else None)
     phase = K * s
     basis = torch.stack(
