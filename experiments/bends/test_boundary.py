@@ -109,6 +109,39 @@ class ProjectionChecks(unittest.TestCase):
             actual = blocks[i, j, 16]
             np.testing.assert_allclose(actual, exact, rtol=2e-8, atol=0)
 
+    def test_log_coefficient_against_exact_static_field(self):
+        from types import SimpleNamespace
+
+        from scipy import special
+
+        from experiments.bends import boundary, geometry, surface
+
+        tube = geometry.straight(n=4, parts=2)
+        idx = np.flatnonzero(tube.drive)
+        h = tube.length[idx[0]]
+        # A unit rooftop. Its divergence is +1 then -1 divided by 2 pi a h.
+        axial = np.zeros((tube.n, 2, 1))
+        axial[idx[0], 1] = 1
+        axial[idx[1], 0] = 1
+        sol = SimpleNamespace(
+            tube=tube, axial=axial, hoop=np.zeros((tube.n, 1)), bubble=np.zeros(tube.n)
+        )
+        coeff = boundary.log_scale(sol)[idx[0]]
+
+        def ring(z):
+            span = np.hypot(z, 2 * tube.a)
+            return special.ellipkm1((z / span) ** 2) / (2 * np.pi**2 * span)
+
+        # Differentiate the two static intervals using their endpoints.
+        # The remainder of exp(-jkr)/r has no such divergent derivative.
+        def field(z):
+            slope = (ring(z + h) - 2 * ring(z) + ring(z - h)) / h
+            return slope * surface.ETA / tube.k
+
+        near, far = tube.a * np.array([1e-5, 1e-3])
+        measured = abs(field(near) - field(far)) / np.log(far / near)
+        np.testing.assert_allclose(coeff, measured, rtol=1e-6)
+
     def test_straight_sheet_angular_null(self):
         from experiments.bends import boundary, geometry, surface
 
@@ -154,3 +187,45 @@ class BoundaryEvidence(unittest.TestCase):
         }
         self.assertLess(rows[1], 3e-4)
         self.assertGreater(rows[128], 0.78)
+
+    def test_joint_and_local_refinements(self):
+        table = Path(__file__).parent / "evidence/boundary_jumps.csv"
+        with table.open(encoding="utf-8") as stream:
+            data = {
+                (row["local"], row["patch"], row["order"]): row for row in csv.DictReader(stream)
+            }
+        self.assertEqual(len(data), 30)
+        for local in ("none", "upper", "lower", "drive", "base"):
+            for order in ("8", "12"):
+                self.assertEqual(
+                    data[local, "lower", order]["end_v_m"], data[local, "drive", order]["start_v_m"]
+                )
+            for patch in ("upper", "lower", "drive"):
+                for field in ("start_v_m", "end_v_m", "max_interior_v_m"):
+                    x, y = [float(data[local, patch, q][field]) for q in ("8", "12")]
+                    self.assertLess(abs(x - y), 1e-5)
+        lower = {
+            loc: float(data[loc, "lower", "8"]["end_v_m"]) for loc in ("none", "lower", "drive")
+        }
+        self.assertGreater(lower["lower"], 2 * lower["none"])
+        self.assertLess(lower["drive"], 0.3 * lower["none"])
+
+    def test_location_and_refinement_are_distinct_questions(self):
+        for m in ("1", "2"):
+            data = {
+                r["local"]: r
+                for r in self.rows
+                if r["case"] == "doublet"
+                and r["level"] == "2"
+                and r["patch"] == "lower"
+                and r["test_level"] == "128"
+                and r["m"] == m
+            }
+            self.assertEqual(len(data), 5)
+            self.assertEqual(data["upper"]["panels"], data["lower"]["panels"])
+            self.assertLess(int(data["drive"]["panels"]), int(data["lower"]["panels"]))
+            bound = {k: float(r["combined_v_m"]) for k, r in data.items()}
+            self.assertLess(bound["drive"], 0.55 * bound["lower"])
+            self.assertLess(bound["base"], 0.55 * bound["none"])
+            z = {k: complex(float(r["r_ohm"]), float(r["x_ohm"])) for k, r in data.items()}
+            self.assertLess(max(abs(zi - z["none"]) for zi in z.values()), 4e-4)

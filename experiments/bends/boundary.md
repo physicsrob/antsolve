@@ -50,6 +50,18 @@ The angular parts of the mass matrices are the averages of $h f_i f_j$ and $f_i 
 
 [boundary.py](boundary.py) reconstructs the sheet current and its divergence from endpoint, hoop and quadratic coefficients. It reuses the [surface interaction integrals](integrals.cpp) on a finer mesh. Each child receives the same physical polynomial, including its quadratic coefficient scaled by the squared length fraction. The drive and geometry stay fixed. Rectangular integration allows different axial cuts on the test and source sides, even inside one smooth arc. Integration by parts on the scalar potential requires the pair of adjacent contributions to each interior hat. The pulse test runs around the tube without crossing a panel boundary.
 
+## What happens right at the drive?
+
+At the lower elbow's junction with the straight drive, the coefficient of the logarithmic electric field term was **6.10 V/m**. It rose to **14.33** after refining only the lower elbows, fell to **1.57** with only the drive refined, and was **5.93** with both. These [ring RMS coefficients](evidence/boundary_jumps.csv) use $m=1$. Repeating all ring checks at order 12 changed each coefficient by less than 0.00001 V/m. The last case has the smallest projected defect across the drive. A single seam captures only part of the field.
+
+To calculate this, take the right limit minus the left limit of the physical current divergence $D=(\partial_s I+\partial_\phi H)/(2\pi a h)$ at the junction. Use the metric on each side separately. In local physical coordinates $x$ along the tube and $y$ across it, the singular part of the axial field is
+
+$$
+-\frac{j\eta}{2\pi k}\Delta D\,\log(a/|x|).
+$$
+
+Differentiating the potential of the jump leaves a line integral of $1/(4\pi\sqrt{x^2+y^2})$ along the seam. The same logarithm appears in the [arm power check](transition.md#why-a-sharp-change-is-possible-on-straight-wire). A bounded step in the impressed field adds no logarithm. The test compares this coefficient with an independent static field integral on a straight cylinder.
+
 ## Interpreting the evidence
 
 [boundary.csv](evidence/boundary.csv) labels the solve by axial `level`, additional `local` splits and angular order `m`. `test_level` multiplies the first level's test panel count over each marked patch. On an elbow and the drive, 1 gives 3 and 4 panels respectively. At 128 the test uses **384 elbow panels and 512 drive panels**. Fixed-level angular tests can be almost blind to axial errors. For example the 10 mm compact elbow at solve level 2 and $m=3$ gives **0.000206 V/m** on test level 1 and **0.787 V/m** on test level 128 for the same current.
@@ -67,4 +79,5 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 sci=.venv-scipy/bin/python
 "$sci" -m unittest experiments.bends.test_boundary
 "$sci" -m experiments.bends.boundary > /tmp/boundary.csv
+"$sci" -m experiments.bends.boundary --jumps > /tmp/boundary_jumps.csv
 ```
