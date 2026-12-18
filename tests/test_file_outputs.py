@@ -62,6 +62,23 @@ class Effects(unittest.TestCase):
         self.assertIs(rebuilt.results[0], run.results[0])
         self.assertEqual(rebuilt.artifacts, run.artifacts)
 
+    def test_method_and_cuts_belong_to_the_whole_program(self):
+        data = GEOMETRY + "FR 0 2 0 0 270 5\n" + CURRENT + "EN\n"
+        run = simulate(data)
+        first, second = run.actions
+        self.assertEqual((run.solver, run.subdivisions), ("nec2", 1))
+        for update in (dict(solver="other"), dict(subdivisions=2)):
+            with self.subTest(**update):
+                self.assert_invalid_actions(
+                    run, (first, replace(second, **update)), "mismatched solver or subdivisions"
+                )
+                with self.assertRaisesRegex(ValueError, "mismatched solver or subdivisions"):
+                    replace(run, **update)
+        with self.assertRaisesRegex(ValueError, "solver identifier"):
+            replace(first, solver="bad\nname")
+        with self.assertRaisesRegex(ValueError, "subdivisions"):
+            replace(first, subdivisions=(1, False))
+
     def test_green_save_is_distinct_from_an_ordinary_result(self):
         saved, ordinary = simulate(SAVE), simulate(BOTH)
         save = saved.actions[0]

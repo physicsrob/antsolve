@@ -43,9 +43,10 @@ def _sections(result, layout, saved):
         yield "\n\n\n\n" + " " * 33 + "- - - - - - FREQUENCY - - - - - -\n"
         yield " " * 36 + f"FREQUENCY={event.model.f:11.4E} MHZ"
         yield " " * 36 + f"WAVELENGTH={float(sol.geometry.wavelength):11.4E} METERS"
-        yield "\n\n\n\n" + " " * 20 + f"APPROXIMATE INTEGRATION EMPLOYED FOR SEGMENTS MORE THAN{event.kh:8.3f} WAVELENGTHS APART"
-        if event.model.ek:
-            yield "\n" + " " * 20 + "THE EXTENDED THIN WIRE KERNEL WILL BE USED"
+        if result.solver == "nec2":
+            yield "\n\n\n\n" + " " * 20 + f"APPROXIMATE INTEGRATION EMPLOYED FOR SEGMENTS MORE THAN{event.kh:8.3f} WAVELENGTHS APART"
+            if event.model.ek:
+                yield "\n" + " " * 20 + "THE EXTENDED THIN WIRE KERNEL WILL BE USED"
     if event.matrix_setup:
         yield from structure.matrix(result, layout, saved)
     if event.writes_green:
@@ -71,7 +72,17 @@ def _sections(result, layout, saved):
         yield from solution.impedance(result.impedance_sweep)
 
 
-def records(program, results, layout, elapsed=0.0):
+def _title(method):
+    if method is None:
+        return "NEC-Neo"
+    parts = method.subdivisions
+    refined = (max(parts) if isinstance(parts, tuple) else parts) > 1
+    if method.solver == "nec2" and not refined:
+        return "NEC-Neo"
+    return f"NEC-Neo, {method.solver} experiment"
+
+
+def records(program, results, layout, elapsed=0.0, *, calculation=None):
     """Preserve card echoes, including controls that do not produce a solution."""
     if layout not in LAYOUTS:
         raise ValueError("Unknown listing layout")
@@ -81,8 +92,10 @@ def records(program, results, layout, elapsed=0.0):
     started = process_time()
     # The first result supplies GF extension dimensions before the trigger.
     # A single lookahead also handles jobs with no action between GE and NX.
-    stream = checked_actions(program, results)
+    stream = checked_actions(program, results, calculation=calculation)
     current = next(stream, None)
+    # An explicit method is needed even for a geometry-only program.
+    title = _title(calculation if calculation is not None else current)
     first = True
     latest = None
     replacements = set(program.near_replacements)
@@ -97,11 +110,9 @@ def records(program, results, layout, elapsed=0.0):
             saved = None
             border = " " * 33 + "*" * (45 if layout == "nec2d" else 36)
             yield "1\n\n\n\n" + border
-            banner = (
-                "NEC-Neo, 1981 storage layout emulated"
-                if initial and structure.blocks(layout, initial)
-                else "NEC-Neo"
-            )
+            banner = title
+            if initial and structure.blocks(layout, initial):
+                banner += ", 1981 storage layout emulated"
             yield "\n" + " " * 36 + f"NUMERICAL ELECTROMAGNETICS CODE ({banner})"
             yield "\n" + border
             yield "\n\n\n\n" + " " * 37 + "- - - - COMMENTS - - - -\n\n"

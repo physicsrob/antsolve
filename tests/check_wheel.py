@@ -65,6 +65,8 @@ def example(source):
     return module
 
 deck = example(sys.argv[3])
+if deck.run.solver != "nec2" or deck.result.solver != "nec2" or deck.result.subdivisions != 1:
+    raise ValueError("unexpected method on the default deck path")
 if abs(deck.impedance-(84.8163+48.0086j))>0.0001:
     raise ValueError("incorrect dipole in standalone guide")
 design = example(sys.argv[4])

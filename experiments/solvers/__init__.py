@@ -2,10 +2,12 @@
 
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping
+from functools import partial
 
 import torch
 
-from necneo import GroundTable, Program, SavedGreen, design as native
+from necneo import GreenResult, GroundTable, Program, Result, Run, SavedGreen, design as native
+from necneo.api import _simulate
 
 from . import deck, design, kernels
 from .problem import Prepared, Sampling, Subdivisions, Wires, checked_subdivisions
@@ -35,7 +37,7 @@ class Solver(ABC):
         mesh: native.Mesh | None = None,
         max_length_m=None,
         subdivisions: Subdivisions = 1,
-    ) -> design.Solution:
+    ) -> native.Solution:
         """Solve a physical wire layout. Hold the selected numerical cuts fixed."""
         subdivisions = checked_subdivisions(subdivisions)
         options = dict(
@@ -51,7 +53,7 @@ class Solver(ABC):
         *,
         ground_table: GroundTable | None = None,
         subdivisions: Subdivisions = 1,
-    ) -> Iterator[deck.Result | deck.GreenResult]:
+    ) -> Iterator[Result | GreenResult]:
         """Execute one already parsed program. Numerical state is local to this iterator."""
         return deck.execute(self, program, ground_table, checked_subdivisions(subdivisions))
 
@@ -64,10 +66,20 @@ class Solver(ABC):
         ground_table: GroundTable | None = None,
         green: SavedGreen | None = None,
         subdivisions: Subdivisions = 1,
-    ) -> deck.Run:
+    ) -> Run:
         """Interpret an ordered deck and collect its results and lazy output products."""
-        return deck.simulate(
-            self, data, dialect, layout, ground_table, green, checked_subdivisions(subdivisions)
+        subdivisions = checked_subdivisions(subdivisions)
+        if green is not None and not self._use_installed(subdivisions):
+            raise ValueError("wire experiment cannot import NEC-2 factors")
+        return _simulate(
+            data,
+            partial(self.execute, subdivisions=subdivisions),
+            dialect,
+            layout,
+            ground_table,
+            green,
+            solver=self.name,
+            subdivisions=subdivisions,
         )
 
 

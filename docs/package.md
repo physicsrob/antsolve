@@ -24,6 +24,8 @@ print(impedance)
 
 Expect approximately 84.8163 + j48.0086 Ω. Use `run.listing` for the text report and `run.artifacts` for requested file contents. Both are produced on first access. Python calls leave the filesystem unchanged.
 
+`run.solver` and `result.solver` identify the calculation as `"nec2"`. The historical calculation uses the original segments, so `run.subdivisions` is one. Changing the listing layout leaves those choices unchanged.
+
 The default dialect uses free fields. For January 1981 fixed columns, pass the exact deck bytes with `dialect="fixed-bz"`. To write a listing from an existing file, use `python -m necneo antenna.nec -o antenna.out` with a new output name.
 
 ## How does resistance change with dipole length?

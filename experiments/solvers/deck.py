@@ -1,8 +1,6 @@
 """Ordered program adapter. The numerical methods never read a card or write a row."""
 
-from dataclasses import dataclass, fields, replace
-from functools import cached_property
-from time import process_time
+from dataclasses import fields, replace
 
 import numpy as np
 import torch
@@ -14,21 +12,8 @@ from necneo.kernels.arrays import snapshot
 from necneo.pattern import pattern
 from necneo.results import Observation, Port, Solution
 from necneo.summaries import Summaries
-from necneo.writer import records, report_layout
 
-from .problem import Response, Sampling, Subdivisions, Wires, excite, far_field
-
-
-@dataclass(frozen=True, kw_only=True)
-class Result(necneo.Result):
-    solver: str
-    subdivisions: Subdivisions
-
-
-@dataclass(frozen=True, kw_only=True)
-class GreenResult(necneo.GreenResult):
-    solver: str
-    subdivisions: Subdivisions
+from .problem import Response, Sampling, Wires, excite, far_field
 
 
 def _preflight(solver, program, subdivisions):
@@ -154,8 +139,7 @@ def execute(solver, program, ground_table, subdivisions):
         ):
             raise ValueError("subdivisions needs one count per input interval")
         for action in necneo.execute(program, ground_table=ground_table):
-            kind = GreenResult if isinstance(action, necneo.GreenResult) else Result
-            yield kind(**vars(action), solver=solver.name, subdivisions=subdivisions)
+            yield action if subdivisions == 1 else replace(action, subdivisions=subdivisions)
         return
     if ground_table is not None:
         raise ValueError("wire experiment cannot use a ground table")
@@ -192,7 +176,7 @@ def execute(solver, program, ground_table, subdivisions):
                 raise AssertionError("excitation changed without a solve")
             observations = tuple(_observe(response, solution, r) for r in event.requests)
             impedance, receiving = summaries.add(event, solution)
-            yield Result(
+            yield necneo.Result(
                 event,
                 solution,
                 observations,
@@ -208,76 +192,3 @@ def execute(solver, program, ground_table, subdivisions):
             raise ArithmeticError(
                 f"line {event.trigger.line} ({event.trigger.code}): {exc}"
             ) from exc
-
-
-@dataclass(frozen=True)
-class Run:
-    """Preserve run metadata, including for a geometry-only program."""
-
-    solver: str
-    subdivisions: Subdivisions
-    _run: necneo.Run
-    _historical: bool
-
-    @property
-    def program(self):
-        return self._run.program
-
-    @property
-    def layout(self):
-        return self._run.layout
-
-    @property
-    def cpu_seconds(self):
-        return self._run.cpu_seconds
-
-    @property
-    def actions(self):
-        return self._run.actions
-
-    @property
-    def results(self):
-        return self._run.results
-
-    @property
-    def saves(self):
-        return self._run.saves
-
-    @property
-    def artifacts(self):
-        return self._run.artifacts
-
-    def render(self, *, layout=None):
-        if self._historical:
-            return self._run.render(layout=layout)
-        target = self.layout if layout is None else layout
-
-        # Keep the output tables. Label this as an experiment and avoid a
-        # false claim about the KH cutoff in an integrated calculation.
-        def rows():
-            for row in records(self.program, self.actions, target, self.cpu_seconds):
-                if row.startswith("\n" + " " * 36 + "NUMERICAL ELECTROMAGNETICS CODE (NEC-Neo"):
-                    row = row.replace("NEC-Neo", f"NEC-Neo, {self.solver} experiment", 1)
-                if self.solver == "galerkin" and row.startswith(
-                    "\n\n\n\n" + " " * 20 + "APPROXIMATE INTEGRATION EMPLOYED"
-                ):
-                    row = "\n\n\n\n" + " " * 20 + "GALERKIN TESTING WITH THE REDUCED WIRE KERNEL"
-                yield row
-
-        return "\n".join(rows()) + "\n"
-
-    @cached_property
-    def listing(self):
-        return self.render()
-
-
-def simulate(solver, data, dialect, layout, ground_table, green, subdivisions):
-    layout = report_layout(dialect, layout)
-    historical = solver._use_installed(subdivisions)
-    if green is not None and not historical:
-        raise ValueError("wire experiment cannot import NEC-2 factors")
-    start = process_time()
-    program = necneo.parse_program(data, dialect=dialect, green=green)
-    actions = tuple(solver.execute(program, ground_table=ground_table, subdivisions=subdivisions))
-    run = necneo.Run(program, actions, layout, process_time() - start)
-    return Run(solver.name, subdivisions, run, historical)

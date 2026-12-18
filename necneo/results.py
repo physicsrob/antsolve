@@ -93,8 +93,25 @@ class Observation(SnapshotRecord):
     pattern: Pattern | None = None
 
 
+@dataclass(frozen=True, kw_only=True)
+class _Calculation:
+    """Method and internal cuts that produced a run or one of its actions."""
+
+    solver: str = "nec2"
+    subdivisions: int | tuple[int, ...] = 1
+
+    def __post_init__(self):
+        if not (
+            isinstance(self.solver, str) and self.solver.isascii() and self.solver.isidentifier()
+        ):
+            raise ValueError("expected a solver identifier")
+        parts = self.subdivisions if isinstance(self.subdivisions, tuple) else (self.subdivisions,)
+        if not parts or any(type(n) is not int or n < 1 for n in parts):
+            raise ValueError("expected positive integer subdivisions")
+
+
 @dataclass(frozen=True)
-class Result:
+class Result(_Calculation):
     """One requested action. Multiple observations can share a solution."""
 
     execution: Execution
@@ -115,7 +132,7 @@ class Result:
 
 
 @dataclass(frozen=True)
-class GreenResult:
+class GreenResult(_Calculation):
     """A WG factorization has no drive, feed, currents or power budget."""
 
     execution: Execution
@@ -132,10 +149,13 @@ class GreenResult:
 Action = Result | GreenResult
 
 
-def checked_actions(program: Program, actions: Iterable[Action]) -> Iterator[Action]:
+def checked_actions(
+    program: Program, actions: Iterable[Action], *, calculation: _Calculation | None = None
+) -> Iterator[Action]:
     """Bind each result to its scheduled execution without buffering a sweep."""
     stream = iter(actions)
     missing = object()
+    signature = None if calculation is None else (calculation.solver, calculation.subdivisions)
     for event in program.executions:
         action = next(stream, missing)
         expected = GreenResult if event.writes_green else Result
@@ -146,6 +166,14 @@ def checked_actions(program: Program, actions: Iterable[Action]) -> Iterator[Act
             raise ValueError(
                 f"{reason} {expected.__name__} for job {event.job}, action {event.ordinal} "
                 f"at line {event.trigger.line} ({event.trigger.code})"
+            )
+        # Two executions of a parsed program share the same event objects.
+        # Neither reports nor plot files may combine results from different methods.
+        if signature is None:
+            signature = action.solver, action.subdivisions
+        elif signature != (action.solver, action.subdivisions):
+            raise ValueError(
+                f"mismatched solver or subdivisions for job {event.job}, action {event.ordinal}"
             )
         yield action
     if next(stream, missing) is not missing:
