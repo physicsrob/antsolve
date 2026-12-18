@@ -14,6 +14,7 @@ from necneo.kernels.arrays import snapshot
 from necneo.results import Port, Solution
 from necneo.system import program_grids
 
+from . import loading
 from .problem import Conditions, Response, Sampling, Wires, excite, far_field
 
 
@@ -32,7 +33,7 @@ def _preflight(solver, program, subdivisions):
                 m.ground == -1 and m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in m.wires),
                 "a GE 1 plane contact without electrical ground",
             ),
-            (m.loads, "wire loading"),
+            (any(ld[0] != 0 for ld in m.loads), "wire loading other than LD 0"),
             (not solver._nec2_controls and (m.ek or event.kh != 1.0), "EK or nondefault KH"),
             (event.networks, "NT/TL networks"),
             (event.coupling, "CP coupling"),
@@ -81,6 +82,10 @@ def _solution(response: Response, event, geometry, fill, factor):
     accepted = sum(p.power for p in ports)
     if not np.isfinite(accepted) or accepted == 0:
         raise ArithmeticError("invalid accepted power")
+    warning = response.multiply_loaded
+    if event.model.symmetry and len(event.model.loads) > 1:
+        # LOAD checks overlaps before copying the first cell's impedances.
+        warning = backend._load_warning(event.model, Plan(event.model).geometry())
     return Solution(
         geometry=geometry,
         currents=snapshot(response.segment_currents_a),
@@ -88,14 +93,14 @@ def _solution(response: Response, event, geometry, fill, factor):
         charge=snapshot(response.line_charge_c_per_m),
         ports=ports,
         accepted=accepted,
-        loss=0.0,
+        loss=float(response.loss_w.detach()),
         network_loss=0.0,
         networks=(),
         terminals=(),
         kcl_error=0.0,
         fill_seconds=fill,
         factor_seconds=factor,
-        multiply_loaded=False,
+        multiply_loaded=warning,
     )
 
 
@@ -118,6 +123,7 @@ def _conditions(event, sampling, grids, dialect):
     else:
         raise ValueError("unsupported ground for the wire calculation")
     return Conditions(
+        loads=loading.resolve(model, sampling),
         ground=ground,
         plane_connections=model.ge == 1,
         extended_kernel=model.ek,

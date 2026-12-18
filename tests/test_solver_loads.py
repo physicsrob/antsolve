@@ -11,6 +11,7 @@ import unittest
 import numpy as np
 
 from experiments.solvers import Galerkin, NEC2
+from experiments.solvers.replay import _SharedNEC2
 from necneo import Unsupported
 
 MODELS = Path(__file__).resolve().parents[1] / "benchmarks/models"
@@ -119,17 +120,20 @@ def check_series_loads(solver, subdivisions=1):
 
 
 class SeriesLoads(unittest.TestCase):
-    def test_original_dipole(self):
-        check_series_loads(NEC2())
+    def test_series_port_prediction_on_original_and_refined_dipoles(self):
+        for solver in (NEC2(), _SharedNEC2(), Galerkin()):
+            for cuts in (1, UNEQUAL, 2):
+                with self.subTest(solver=type(solver).__name__, cuts=cuts):
+                    check_series_loads(solver, cuts)
 
     def test_unsupported_loads_fail_explicitly(self):
         for solver, cuts in ((NEC2(), UNEQUAL), (Galerkin(), 1), (Galerkin(), UNEQUAL)):
             with self.subTest(solver=solver.name, cuts=cuts):
                 with self.assertRaisesRegex(Unsupported, "loading"):
-                    solver.simulate(LOADED, subdivisions=cuts)
+                    solver.simulate(LOADED.replace("LD 0", "LD 2"), subdivisions=cuts)
 
     def test_two_port_prediction_with_a_physical_opposing_voltage(self):
-        # Verify the off-feed reference on a solver before it has LD support.
+        # Verify the off-feed reference independently of LD support.
         for solver in (NEC2(), Galerkin()):
 
             def run(text):
