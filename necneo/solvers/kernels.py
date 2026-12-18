@@ -30,6 +30,7 @@ def _wire_plan(
     conditions: Conditions = Conditions(),
     *,
     integrated=False,
+    saved: Model | None = None,
 ):
     """Keep one kernel span until the child length changes. Never rerun GE."""
     points = list(wires.points_m)
@@ -84,6 +85,12 @@ def _wire_plan(
                 else (ground.epsilon_r, ground.conductivity_s_per_m)
             ),
         )
+    ge = int(conditions.plane_connections)
+    if saved is not None and saved.ge == 1 and not ge and environment.get("ground") == 0:
+        # GF can reopen a saved image endpoint. The interpreter already
+        # rejected new contacts with the plane. The direct model convention
+        # (ge=None) leaves ends open over soil and still checks wire contacts.
+        ge = None
     # A deck already has a fixed host frequency. Use the same wavelength
     # calculation as its report geometry. Live design tensors keep their graph.
     live = hz if torch.is_tensor(hz) else None
@@ -91,7 +98,7 @@ def _wire_plan(
         tuple(spans),
         (),
         (live.detach().item() if live is not None else hz) / 1e6,
-        ge=int(conditions.plane_connections),
+        ge=ge,
         patch_connections=surfaces.contacts(sampling, conditions.patch_connections),
         screen=conditions.screen,
         ek=conditions.extended_kernel,
@@ -252,7 +259,12 @@ class _WireSystem:
         # Later drives must use the same frequency for charge as for assembly.
         self.hz = frequency_hz.clone() if torch.is_tensor(frequency_hz) else frequency_hz
         self.plan, self.geometry = _wire_plan(
-            wires, sampling, self.hz, conditions, integrated=self.integrated
+            wires,
+            sampling,
+            self.hz,
+            conditions,
+            integrated=self.integrated,
+            saved=None if reuse is None else reuse.saved.model,
         )
         self.sampling = sampling
         self.surface = None
