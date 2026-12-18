@@ -4,7 +4,7 @@ The existing [loaded dipole](../../benchmarks/models/loaded.nec) puts a 12 Ω re
 
 ```python
 from pathlib import Path
-from experiments.solvers import NEC2, Galerkin
+from necneo import NEC2, Galerkin
 
 dipole = Path("benchmarks/models/loaded.nec").read_text()
 bare = "\n".join(line for line in dipole.splitlines() if not line.startswith("LD ")) + "\n"
@@ -19,7 +19,8 @@ for solver in (NEC2(), Galerkin()):
 Build a horizontal dipole 0.3 m above a perfect conductor. Give the source and the series component the same two terminal points. The field integral and the circuit use the same accepted power.
 
 ```python
-from experiments.solvers import NEC2, Galerkin, PerfectGround, SeriesLoad
+from necneo import NEC2, Galerkin
+from necneo.design import PerfectGround, SeriesLoad
 from necneo.design import Point, Voltage, mesh_for, wire
 from necneo.design.diagnostics import power_balance
 
@@ -47,7 +48,7 @@ These [physical attachment checks](../../tests/test_solver_components.py) also u
 
 ## One load per selected interval
 
-Both checkout solvers accept the six historical wire loading laws in the free and fixed-column deck dialects. The [deck adapter](deck.py) uses the interpreter’s active load group, including replacement and cancellation by `LD -1`. A nonzero tag counts occurrences across wires sharing that tag. Zero selects absolute segment numbers. Under symmetry the historical calculation copies the first cell after checking the entered cards for overlapping loads. The experimental path preserves both behaviors. The physical design entry point above continues to accept `SeriesLoad`.
+Both solvers accept the six historical wire loading laws in the free and fixed-column deck dialects. The [deck adapter](../../necneo/solvers/deck.py) uses the interpreter’s active load group, including replacement and cancellation by `LD -1`. A nonzero tag counts occurrences across wires sharing that tag. Zero selects absolute segment numbers. Under symmetry the historical calculation copies the first cell after checking the entered cards for overlapping loads. The experimental path preserves both behaviors. The physical design entry point above continues to accept `SeriesLoad`.
 
 | Card | Model on one original segment | Treatment under internal subdivision |
 | --- | --- | --- |
@@ -60,7 +61,7 @@ Both checkout solvers accept the six historical wire loading laws in the free an
 
 ### Lumped components
 
-The [load calculation](loading.py) uses the same interval endpoints and length fractions as the source calculation. Splitting the interval into pieces gives a column of weights *w* whose entries add to one. If *i* contains the current of each piece, the load sees a single current *I* = *w*ᵀ*i*. A series impedance *Z* returns the voltage drop *wZI* to the equation and dissipates ½ Re(*Z*) |*I*|² in watts. Follow the selected solver's convention for the piece currents. NEC-2 uses center samples and Galerkin uses integral means. The original current table retains the requested center samples.
+The [load calculation](../../necneo/solvers/loading.py) uses the same interval endpoints and length fractions as the source calculation. Splitting the interval into pieces gives a column of weights *w* whose entries add to one. If *i* contains the current of each piece, the load sees a single current *I* = *w*ᵀ*i*. A series impedance *Z* returns the voltage drop *wZI* to the equation and dissipates ½ Re(*Z*) |*I*|² in watts. Follow the selected solver's convention for the piece currents. NEC-2 uses center samples and Galerkin uses integral means. The original current table retains the requested center samples.
 
 The matrix contains the load before factorization. Changes of excitation can reuse that factorization. Voltage and current use the same weights, so the work computed from the individual voltage drops sums to the work at the load. Giving each piece its own current and its own share of *Z* would change the circuit.
 

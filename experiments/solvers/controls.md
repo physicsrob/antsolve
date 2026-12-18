@@ -49,7 +49,7 @@ In the [card-order probes](../../compatibility/sequences/__init__.py), substitut
 
 For `Galerkin()`, omission of `KH` means full integration at every distance. An explicit `KH`, including a value of 1, selects the historical current element at and beyond the entered range. `EK` selects the extended source treatment. These choices apply to both the matrix and the electric field projector. The [listing](../../necneo/writer.py) identifies the method and reports an approximation range only when selected. The historical calculation keeps its default of one wavelength.
 
-The [receiving rule](../galerkin/sinusoidal.py) cuts a panel at each intersection with a cutoff sphere. On the distant pair above, a 1.204-wavelength sphere cuts through a receiving interval. Here are the Galerkin feed measurements for the unloaded pair at 299.8 MHz.
+The [receiving rule](../../necneo/solvers/sinusoidal.py) cuts a panel at each intersection with a cutoff sphere. On the distant pair above, a 1.204-wavelength sphere cuts through a receiving interval. Here are the Galerkin feed measurements for the unloaded pair at 299.8 MHz.
 
 | Setting | Input impedance, Ω |
 | --- | ---: |

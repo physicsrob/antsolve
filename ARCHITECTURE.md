@@ -1,10 +1,17 @@
-# Architecture of the NEC-2 simulation backend
+# How NEC-Neo solves an antenna
 
-**Both installed APIs use NEC-2.** The [deck API](docs/backend.md) runs an ordered NEC program and can return all results, yield successive actions, or write the requested files. The [wire API](docs/design.md) binds a physical layout to a mesh and returns a differentiable solution. Both use the same wire matrix, drives and field operators. The [review](docs/architecture-review.md) explains the current implementation.
+A [deck](docs/backend.md) is an ordered program that can request many solutions, reports and files. A [wire design](docs/design.md) describes physical conductors and a source. Its solution retains the live PyTorch computation for derivatives. Both use the same [choice of solver](docs/solver-interface.md). The result types suit the work each caller wants to do.
 
 ## Two interchangeable solvers
 
-**Design decision.** A caller should be able to change only the solver and rerun the same deck or Python design. NEC-2 preserves historical behavior. The second solver aims for more accurate results with less sensitivity to the mesh. Both have the same capability target, including mixed wire and surface geometry, ground, loads, networks, excitations, fields, reports and design derivatives. Existing calls keep their NEC-2 defaults. The [Galerkin studies](experiments/galerkin/README.md) are experiments. The package has no solver selector yet.
+The installed `NEC2` and `Galerkin` classes implement the same four operations. Each accepts the same physical design or NEC program. Choose `NEC2()` for historical behavior. `Galerkin()` uses integrated testing along wire intervals. The [numerical studies](experiments/galerkin/README.md) motivate it, and the [validation record](docs/validation.md) describes what has been checked. NEC-2 remains the default.
+
+| Operation | Input | Output |
+| --- | --- | --- |
+| `simulate` | A deck as text or bytes | A `Run` with results, lazy listing and ancillary files |
+| `execute` | An interpreted `Program` | An iterator over solves and saves |
+| `read_green` | Bytes from a saved job | A method-checked `SavedGreen` for continuing a program |
+| `solve` | Named conductors, a voltage span and a frequency or sweep | A tensor `Solution` on the supplied or initial cuts |
 
 * **Shared inputs and outputs.** Interpret the deck once, retaining its ordered actions, resolved connections, segment and patch identities, sources, loads and requested observations. Keep the live dimensions of a Python design available to autograd. Each entry point keeps its result types, units, ordering and measurement definitions across solvers.
 * **Solver responsibilities.** Choose the numerical representation, assemble and solve the equations, then evaluate the requested physical quantities. Keep basis coefficients and factors private to the formulation. Preserve explicit mesh choices during a solve. Mesh optimization remains a separate step. Internal subdivisions must preserve the metal, drive extent, attachment points and original reporting locations.
@@ -12,7 +19,7 @@
 
 ### Shared execution and measurements
 
-The [two-solver review](docs/solver-architecture-review.md) traces a drive from each input route to a measurement. The [checkout API](experiments/solvers/api.py) binds the choice of method. The numerical implementation has no dependency on decks, file formats or research fixtures. [Import and signature tests](tests/test_solver_architecture.py) enforce that split.
+The [two-solver review](docs/solver-architecture-review.md) traces a drive from each input route to a measurement. The [solver API](necneo/solvers/api.py) binds the choice of method. The numerical implementation has no dependency on decks, file formats or research fixtures. [Import and signature tests](tests/test_solver_architecture.py) enforce that split.
 
 The [deck scheduler](necneo/backend.py) owns the lifetime of one prepared system and its driven response. A method supplies preparation, excitation and a save operation. The response pairs a result record with a field projector bound to that solution. For networks and coupling, the method also supplies currents induced by terminal test voltages. This lets an observation reuse the response and a new drive reuse the factors. The [common sampler](necneo/observations.py) selects the grids and units. [One writer](necneo/writer.py) renders either layout from the same records.
 
@@ -20,15 +27,15 @@ The [circuit calculation](necneo/networks.py) uses terminal admittance in siemen
 
 A [design solution](necneo/design/solver.py) provides tensor measurements and carries its own field implementation. Its [diagnostics](necneo/design/diagnostics.py) work from these fields, normalization constants, load loss and physical snapshots. They require the same method and physical layout for comparisons between meshes. Neither the scheduler nor the diagnostics import experimental code.
 
-The [checkout adapter](experiments/solvers/problem.py) resolves loads and drives onto physical intervals before internal subdivision. [Component tests](tests/test_solver_components.py) compare deck and design measurements on the same loaded dipole in free space, above a perfect conductor and over homogeneous soil. The [independent termination test](tests/test_solver_termination.py) uses individual segment drives on a bare T junction to reconstruct its three loaded ports.
+The [wire problem](necneo/solvers/problem.py) resolves loads and drives onto physical intervals before internal subdivision. [Component tests](tests/test_solver_components.py) compare deck and design measurements on the same loaded dipole in free space, above a perfect conductor and over homogeneous soil. The [independent termination test](tests/test_solver_termination.py) uses individual segment drives on a bare T junction to reconstruct its three loaded ports.
 
 ### Testing interchangeability
 
-The [shared solver interface](docs/solver-interface.md) is executable in a [checkout-only prototype](experiments/solvers/README.md). Both solvers offer `simulate` for a complete deck, `execute` for a parsed program, `read_green` for a saved calculation and `solve` for a Python design. Run `make test-solvers` for the interface tests and the [113 recorded runs](experiments/solvers/replay.csv). The [capability audit](experiments/solvers/coverage.md) checks 87 complete programs through three paths, including NEC-2 with the ordinary executor bypassed.
+The [solver studies](experiments/solvers/README.md) call the installed implementation. The tests also force the shared wire adapter for unrefined NEC-2 to check it independently of the historical fast path. Run `make test-solvers` for the interface tests and the [113 recorded runs](experiments/solvers/replay.csv). The [capability audit](experiments/solvers/coverage.md) checks 87 complete programs through three paths, including NEC-2 with the ordinary executor bypassed.
 
 The integrated method changes the wire testing, terminal work and the coupling between [wires and surfaces](experiments/solvers/surfaces.md). It shares the magnetic surface equations. Its [checkpoint](experiments/solvers/checkpoints.md) owns its mesh and numerical controls. A continuation can [reuse unchanged factors](experiments/solvers/extension.md), replace changed equations or refactor when a saved kernel changes. Keep the experimental binary representation distinct from native NGF even though the interpreter supplies the same output names.
 
-The [dipole test](tests/test_galerkin_inputs.py) compares the [half-wave deck](benchmarks/models/half.nec) with its equivalent Python design on matching cuts. It repeats the comparison with the feed moved from segment 11 to segment 7. For each formulation it checks complex impedance, accepted power, all 21 oriented center currents and both complex field components in all 3,660 pattern rows. NEC-2 uses both public entry points. The experimental Galerkin calculation takes the two compiled inputs directly. Run it with `python -m unittest tests.test_galerkin_inputs`.
+The [dipole test](tests/test_galerkin_inputs.py) compares the [half-wave deck](benchmarks/models/half.nec) with its equivalent Python design on matching cuts. It repeats the comparison with the feed moved from segment 11 to segment 7. For each formulation it checks complex impedance, accepted power, all 21 oriented center currents and both complex field components in all 3,660 pattern rows. NEC-2 uses both public entry points. A lower-level Galerkin test takes both compiled inputs directly. The [solver design checks](tests/test_solver_design.py) also use the public methods. Run it with `python -m unittest tests.test_galerkin_inputs`.
 
 The [subdivision tests](tests/test_solver_sampling.py) compare the original deck to explicitly expanded geometry for both segment 11 and segment 7. They verify the voltage over the same span and 21 current samples when each interval has two or three internal pieces. The [design tests](tests/test_solver_design.py) check a dipole, Yagi, explicit feeder, unequal subdivision of one drive and a mesh search followed by differentiation. A [different current basis](tests/test_solver_basis.py) returns 21 samples from 20 unknowns.
 
@@ -38,12 +45,13 @@ Run the same applicable cases through both solvers. Check [historical numerical 
 
 ## What ships
 
-The [package definition](pyproject.toml) selects only `necneo` and its subpackages. Runtime dependencies are NumPy and PyTorch. The distribution contains no reference executable, compiler, user interface, bundled decks or experimental extension.
+The [package definition](pyproject.toml) selects only `necneo` and its subpackages. Runtime dependencies are NumPy and PyTorch. The wheel contains only the Python library and distribution metadata. The source archive adds guides, two serializations of a simple dipole and six [examples](examples/README.md). Development tests, comparison archives and experimental extensions require the repository.
 
 | Location | Responsibility |
 | --- | --- |
 | [necneo](necneo/) | Public Python API, NEC interpretation, execution and file adaptation |
 | [necneo/design](necneo/design/) | Physical points, oriented conductors, voltage terminals, reusable mesh, bound tensor result and optional diagnostics |
+| [necneo/solvers](necneo/solvers/) | Selection, deck and physical adapters, numerical wire methods, couplings and saved operators |
 | [necneo/kernels](necneo/kernels/) | Tensor operations, wire and surface operators, drives, fields, quadrature and ground tables |
 | [necneo/ngf](necneo/ngf/) | Native saved-system codec, symmetry, factor conversions and file-specific records |
 | [necneo/listing](necneo/listing/) | Explicit geometry, structure, solution and field layouts |

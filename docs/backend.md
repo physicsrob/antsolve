@@ -1,10 +1,10 @@
 # NEC-Neo antenna simulation backend
 
-NEC-Neo runs a subset of NEC-2 wire, surface and mixed antenna programs on the CPU. It accepts free-field NEC2DX decks and fixed-column January 1981 decks, solves in double precision with PyTorch, returns unrounded numerical results and writes ordered NEC-2 reports. This is a development build. It has no user interface.
+NEC-Neo runs a subset of NEC-2 wire, surface and mixed antenna programs on the CPU. It accepts free-field NEC2DX decks and fixed-column January 1981 decks, solves in double precision with PyTorch, returns unrounded numerical results and writes ordered NEC-2 reports. The [command line](cli.md) and Python calls use the same interpreter and report writer.
 
 For an antenna built from physical dimensions, see the [installed wire API](design.md). It supports differentiable geometry, separate feed conductors and a fixed mesh. This guide covers the historical program interface.
 
-`Run` and each streamed action carry the solver name and subdivision counts. Existing calls use `solver="nec2"` and `subdivisions=1`. The [checkout experiment](solver-interface.md) reuses the scheduler and writer for two wire methods and identifies experimental computations in the report heading.
+`Run` and each streamed action carry the solver name and subdivision counts. Existing calls use `solver="nec2"` and `subdivisions=1`. The [two solvers](solver-interface.md) share the scheduler and writer. `NEC2().simulate(deck)` is equivalent to `simulate(deck)`. Select `Galerkin().simulate(deck)` or `nec-neo --solver galerkin` to use integrated wire testing. The report heading identifies Galerkin or internally refined calculations.
 
 ## Install and solve a dipole
 
@@ -173,4 +173,4 @@ Invalid input raises `DeckError`. An unsupported combination raises its subclass
 
 ## Implementation provenance
 
-The package adapts the repository's earlier wire experiments, card interpreter and report writer. The 1981 listing and NEC2DX runs supply the historical numerical conventions, layouts and checks. The wheel contains the Python package and metadata. It excludes upstream solver binaries, solver source archives, the optional native research extension, the test corpus and user files. The project makes no release or redistribution claim. Review the source and provenance notes before distributing a release.
+The package adapts the repository's earlier wire experiments, card interpreter and report writer. The 1981 listing and NEC2DX runs supply the historical numerical conventions, layouts and checks. The wheel contains the Python package and metadata. It excludes upstream solver binaries, solver source archives, the optional native research extension, the test corpus and user files. The [release checklist](release.md#before-publication) records outstanding provenance and distribution decisions.

@@ -1,6 +1,6 @@
 # Wire API and mesh selection review
 
-**Keep mesh selection separate from geometry optimization.** The installed backend now supports making a finer mesh and measuring exactly what changed. Keep [automatic selection](../experiments/meshing/README.md) in the checkout. At a 2% request, one search rule passed all eight layouts. Extra checks with different cut placements and counts exposed larger changes on every one of them.
+**Keep mesh selection separate from geometry optimization.** The review recommended keeping automatic refinement out of `solve`. The installed backend offers [mesh selection](meshing.md) as an explicit study with visible limits. The [research](../experiments/meshing/README.md) explains the caution. At a 2% request, one search rule passed all eight layouts. Extra checks with different cut placements and counts exposed larger changes on every one of them.
 
 For a runnable example, see the [routed doublet](design.md). To follow the evidence, start with [the stopping rules](#when-does-a-small-change-mislead).
 
@@ -12,7 +12,7 @@ For a runnable example, see the [routed doublet](design.md). To follow the evide
 | [Mesh](../necneo/design/mesh.py) | Oriented routes, joint relationships, counts on each leg and a separate count on the drive | The same fractional cuts on compatible geometry |
 | [Solution](../necneo/design/solver.py) | One validated geometry, drive, medium, frequency grid, mesh and current expansion | Additional field projections, port measurements and derivatives |
 | [Diagnostics](../necneo/design/diagnostics.py) | Signed changes between comparable solves, free-space power integrals and local surface measurements | The measurements at the sampled conditions |
-| [Research client](../experiments/meshing/selection.py) | What to compare, which change matters, budget, stopping rule, warning and fallback | A selected mesh for a fresh solve |
+| [Mesh study](../necneo/design/selection.py) | What to compare, which change matters, budget, stopping rule, warning and fallback | A selected mesh for a fresh solve |
 
 The [deck interpreter](backend.md) keeps its own geometry, source and output rules. The two entry points share the PyTorch wire kernels. A native doublet needs just two conductors down to the shack, each joined to its arm. A shared coordinate can move both conductors. A shared `Point` joins them electrically. This leaves the solver free to find a common-mode current. The separation between the shack terminals belongs to the physical input. Dividing the driven span changes how the historical calculation represents that voltage.
 
@@ -64,5 +64,5 @@ The 1% and 5% targets were chosen before the follow-up. The intermediate targets
 
 * Keep the target, budget and growth rule with the caller. On exhaustion, report the unresolved measurements and the best completed comparison. If none completed, return a usable solve with a warning and no assessed changes. If every solve failed, raise an error. Evidence belongs to the specific run.
 * A public mesh currently divides each straight leg uniformly. If local moves become part of the package, store their fractions on the mesh so callers can move a cut without describing a fictitious bend or joint on the antenna.
-* Before shipping a default selector, freeze one policy and a cost limit. Check it on a small, distinct set of standard wire layouts with withheld boundary moves and frequencies or directions chosen in advance. Count false reassurance and unnecessary warnings separately. Give special attention to near-null gain where relative change alone can dominate a decision.
+* Before enabling a selector automatically, freeze one policy and a cost limit. Check it on a small, distinct set of standard wire layouts with withheld boundary moves and frequencies or directions chosen in advance. Count false reassurance and unnecessary warnings separately. Give special attention to near-null gain where relative change alone can dominate a decision.
 * Keep conservation independent. In the [first study](../experiments/meshing/README.md#what-the-power-check-caught), a free-space doublet had at most 4.03% impedance change across additional meshes while integrated power exceeded accepted power by 12.83% at 28.4 MHz. Energy entering soil requires its own accounting. The [physics log](../compatibility/validation/log.md#ladder-line-on-a-doublet) tracks these questions separately from compatibility.

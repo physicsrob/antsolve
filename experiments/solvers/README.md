@@ -1,11 +1,11 @@
 # Testing the shared solver interface
 
-**The same deck and Python design can drive either calculation.** The [design guide](../../docs/solver-interface.md) shows both entry points. Both paths return the installed types and share the deck scheduler, report writer and measurement code. Method selection and the new numerical experiments remain in the checkout. Existing calls continue to use NEC-2.
+**The same deck and Python design can drive either calculation.** The [design guide](../../docs/solver-interface.md) shows both entry points. Both paths return the installed types and share the deck scheduler, report writer and measurement code. The installed package includes both methods. Existing calls continue to use NEC-2. The replay and validation programs live in this directory.
 
 ```python
 from pathlib import Path
 from necneo import parse_program
-from experiments.solvers import NEC2, Galerkin
+from necneo import NEC2, Galerkin
 
 program = parse_program(Path("benchmarks/models/half.nec").read_bytes())
 for solver in (NEC2(), Galerkin()):
@@ -30,7 +30,7 @@ Use `NEC2()` on the original cuts for historical reproduction. It delegates to t
 | Observations and outputs | Current and charge rows, `NE`, `NH`, `XQ`, `RP 0–6`, receiving and impedance sweeps, both listing layouts and plot files | Report physical values derived from the actual solution. The [scheduler](../../necneo/backend.py) decides when a new solution is needed. |
 | [Saved systems](checkpoints.md) | `WG`, `GF` and `NX`, including subsequent attachments | Use the same method and compatible wire cuts to restore a factorization. Only NEC-2 on the input cuts uses native NGF bytes. |
 
-For Python designs both methods support one voltage rise, scalar or vector frequencies, independent trainable radii and optional [physical series components](loading.md#attach-a-component-to-physical-points). Choose `ground=None`, `PerfectGround()` or `necneo.design.Soil`. Keep all metal above the plane when modeling ground. The [design adapter](design.py) returns a `necneo.design.Solution`. The [measurement tests](../../tests/test_solver_measurements.py) cover integrated power, surface fields and changes under refinement. A finite-soil power budget needs a separate measure of absorption.
+For Python designs both methods support one voltage rise, scalar or vector frequencies, independent trainable radii and optional [physical series components](loading.md#attach-a-component-to-physical-points). Choose `ground=None`, `PerfectGround()` or `necneo.design.Soil`. Keep all metal above the plane when modeling ground. The [design adapter](../../necneo/solvers/design.py) returns a `necneo.design.Solution`. The [measurement tests](../../tests/test_solver_measurements.py) cover integrated power, surface fields and changes under refinement. A finite-soil power budget needs a separate measure of absorption.
 
 The [capability audit](coverage.md) runs 87 complete programs covering all 35 card names in the interpreter, including circuits, surfaces, incident waves, soil and restarts. The smaller replay below concentrates on scheduling and the reuse of prepared systems. The [separate refinement check](coverage.md#changing-the-numerical-cuts) includes one unconnected crossing where both methods reject bisection and accept an explicit three-way split. The sets overlap. Neither is an independent estimate of accuracy on unseen antennas.
 
@@ -56,7 +56,7 @@ The [sampling tests](../../tests/test_solver_sampling.py) independently expand t
 
 The [design tests](../../tests/test_solver_design.py) use three independent input pairs, compare full complex fields, and split three equal thirds of a voltage span into one, three and two pieces. Six individual deck sources provide a separate check on total voltage, work and complex phase. For the coarse doublet, integration of the two far-field components at orders 12 and 24 gives radiated-to-accepted ratios of 1.620669 for NEC-2 and 1.000000005 for Galerkin. With 0.7 mm arms on a 1 mm feeder, the [direct quadrature test](radii.md#check-the-equation-independently) catches an error that a power ratio close to one can hide. The [passive-region result](../galerkin/flux.md) explains why a balanced total is insufficient.
 
-The same tests start with an inference-only mesh evaluation, then compare a fresh gradient on fixed cuts against centered differences and forward and reverse PyTorch transforms. This caught an inference tensor retained by the original quadrature cache. The [cache](../galerkin/sinusoidal.py) now keeps numerical values outside PyTorch and creates the tensors in the current context.
+The same tests start with an inference-only mesh evaluation, then compare a fresh gradient on fixed cuts against centered differences and forward and reverse PyTorch transforms. This caught an inference tensor retained by the original quadrature cache. The [cache](../../necneo/solvers/sinusoidal.py) now keeps numerical values outside PyTorch and creates the tensors in the current context.
 
 The [basis test](../../tests/test_solver_basis.py) passes a real 20-unknown piecewise-linear dipole solution through both adapters. Deliberate errors in the current vector, field batch, load power and overlap flag are detected. The [program tests](../../tests/test_solver_deck.py) cover factor lifetimes, a late mesh mismatch, plot data, saved systems, process transfer and an unconnected crossing where extra cuts would create a spurious junction.
 

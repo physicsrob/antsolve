@@ -6,7 +6,7 @@ A 1 mm feed wire can meet a 0.7 mm antenna arm at a point. Keep both radii. In t
 
 A current ending on one wire enters its neighbors. Charge conservation requires the signed currents at an ordinary junction to sum to zero. In the weak electric-field equation this also cancels the apparent point charges at that junction. If the receiving wire's radius sets the potential separately on each incident end, the currents can sum to zero and the potential-weighted sum can still be nonzero.
 
-Here is the convention used by the [integrated wire calculation](../galerkin/sinusoidal.py). Let `s` and `t` be arclengths in wavelengths, `u` and `v` the unit tangents, `k = 2π` and `η` the NEC wave impedance. For two local scalar currents `I` and `J`, use the reduced kernel and reaction
+Here is the convention used by the [integrated wire calculation](../../necneo/solvers/sinusoidal.py). Let `s` and `t` be arclengths in wavelengths, `u` and `v` the unit tangents, `k = 2π` and `η` the NEC wave impedance. For two local scalar currents `I` and `J`, use the reduced kernel and reaction
 
 ```text
 Rₐ² = |r(s) − r′(t)|² + a²

@@ -1,6 +1,6 @@
 # Capability audit on shared antenna examples
 
-The [per-deck audit](coverage.csv) asks whether each solver completes a whole program and returns the requested products. It complements the [113-case replay](README.md#replay-on-existing-inputs). Read the **shared_nec2** column to see what collocation can reproduce through the same checkout interfaces as Galerkin. A normal `NEC2()` call on original cuts uses the installed executor. This audit forces the checkout calculation.
+The [per-deck audit](coverage.csv) asks whether each solver completes a whole program and returns the requested products. It complements the [113-case replay](README.md#replay-on-existing-inputs). Read the **shared_nec2** column to see what collocation can reproduce through the same numerical interfaces as Galerkin. A normal `NEC2()` call on original cuts uses the historical executor. This audit also forces the shared wire calculation.
 
 **All three paths complete the same 87 programs.** The fixed inventory covers 171 actions and 57,622 observation points. Its 70 connection rows count terminals on each result, including reused observations. Four coupling pairs and 14 output files are checked. Every one of the [35 card names](../../docs/cards.md) accepted by the interpreter occurs in a completed input. The [inventory test](../../tests/test_solver_coverage.py) checks this against the interpreter's set. Run `python -m experiments.solvers.coverage --summary` to group the recorded successes by feature, or filter the CSV for the exact cases and refusal reasons.
 

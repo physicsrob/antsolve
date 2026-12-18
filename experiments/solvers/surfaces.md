@@ -1,12 +1,12 @@
 # Wire and patch tests in the shared solver experiment
 
-The checkout solver accepts the [resolved patches and connections](../../docs/surfaces.md) of a deck. A patch carries two tangential current densities in A/m. Both solvers keep the NEC-2 magnetic tests on those two directions, including their orientation, jump terms and image rules. With only patches the electric wire block has zero rows. The two solvers then solve the same magnetic system.
+The wire solver accepts the [resolved patches and connections](../../docs/surfaces.md) of a deck. A patch carries two tangential current densities in A/m. Both solvers keep the NEC-2 magnetic tests on those two directions, including their orientation, jump terms and image rules. With only patches the electric wire block has zero rows. The two solvers then solve the same magnetic system.
 
 ## The mixed matrix
 
-The [wire system](kernels.py) factors the full matrix once per prepared geometry. A voltage drive has zero entries in the magnetic rows. An incident plane wave supplies the signed magnetic tests along with the selected solver's wire tests. Network calculations retain the surface part of every unit-voltage solution. They combine those currents with the final complex terminal voltages before computing fields.
+The [wire system](../../necneo/solvers/kernels.py) factors the full matrix once per prepared geometry. A voltage drive has zero entries in the magnetic rows. An incident plane wave supplies the signed magnetic tests along with the selected solver's wire tests. Network calculations retain the surface part of every unit-voltage solution. They combine those currents with the final complex terminal voltages before computing fields.
 
-The NEC-2 path calls the existing [mixed assembly](../../necneo/kernels/mixed.py). The [integrated path](surfaces.py) keeps two distinct coupling blocks.
+The NEC-2 path calls the existing [mixed assembly](../../necneo/kernels/mixed.py). The [integrated path](../../necneo/solvers/surfaces.py) keeps two distinct coupling blocks.
 
 * **Patch E on wire tests.** At each receiver quadrature point, project the field from each source tangent onto the actual wire direction. Integrate against every supported wire test and multiply by −λ to convert lengths in wavelengths into the voltage convention of the wire equations.
 * **Wire H on patch tests.** Keep the NEC-2 magnetic projection and full wire basis. Divide each column by λ and the signed center value of its own basis function. This accounts for the change from NEC-2 expansion coefficients in A/m to the normalized wire coefficients in amperes. The two blocks measure different fields. Neither can be inferred by transposing the other.
@@ -17,7 +17,7 @@ Output patch currents are Cartesian triples in A/m. Near and far fields sum the 
 
 A wire at the center of a face uses the four child patches produced by the geometry interpreter. If the start of a wire touches the face, the first internal piece carries the contact. A contact at the opposite end moves to the last internal piece. The signed current is evaluated at the physical endpoint from the full sinusoidal trial expansion. A center sample or interval average would move the source of the junction current.
 
-The [contact integral](contact.py) uses the PCINT square, with half-width `2d` for child area `4d²`. The eight regular functions are the two tangents times the four bilinear child weights. The ninth is the in-plane vector
+The [contact integral](../../necneo/solvers/contact.py) uses the PCINT square, with half-width `2d` for child area `4d²`. The eight regular functions are the two tangents times the four bilinear child weights. The ninth is the in-plane vector
 
 ```text
 F(x,y) = (x,y) / [2π(x²+y²)] − (x,y) / (4πd²).
