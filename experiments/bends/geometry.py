@@ -181,13 +181,22 @@ def bend(level=1, radius=0.010, *, reach=0.25, move=False, hz=F0, arcs=None):
 
 
 def doublet(
-    level=1, radius=0.010, *, reach=10.0, spacing=0.050, move=False, hz=7_100_000, arcs=None
+    level=1,
+    radius=0.010,
+    *,
+    reach=10.0,
+    spacing=0.050,
+    move=False,
+    hz=7_100_000,
+    arcs=None,
+    exchange=0.0,
 ):
     """The upper radius varies while bottom radius stays 5 mm at both terminals."""
     q = level
     bot = 0.005
     count = 3 * q if arcs is None else arcs
-    p = _Path((-reach, -spacing / 2, 15), (1, 0, 0), (0, 0, 1))
+    left, right = reach - exchange, reach + exchange
+    p = _Path((-left, -spacing / 2, 15), (1, 0, 0), (0, 0, 1))
 
     def far():
         p.line(0.2, q)
@@ -201,7 +210,7 @@ def doublet(
         if not enter:
             far()
 
-    p.line(reach - 0.7, 10 * q, grading=3)
+    p.line(left - 0.7, 10 * q, grading=3)
     side(radius, True, move)
     p.arc(radius, (0, 0, -1), count)
     side(radius, False, move)
@@ -215,5 +224,5 @@ def doublet(
     side(radius, True, move)
     p.arc(radius, (1, 0, 0), count)
     side(radius, False, move)
-    p.line(reach - 0.7, 10 * q, grading=-3)
+    p.line(right - 0.7, 10 * q, grading=-3)
     return p.tube(hz)
