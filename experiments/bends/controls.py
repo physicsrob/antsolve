@@ -13,10 +13,10 @@ HERE = Path(__file__).parent
 SPECTRA = HERE.parent / "galerkin" / "evidence"
 
 
-def rings(threads):
+def rings(threads, reference_dir):
     reference = {
         (float(r["radius_m"]), int(r["m_max"])): r
-        for r in read(HERE / "evidence", "loop")
+        for r in read(reference_dir, "loop")
         if r["study"] == "basis"
     }
     for radius in (0.002, 0.005, 0.010):
@@ -112,7 +112,8 @@ def main():
     p.add_argument("out", type=Path)
     p.add_argument("--threads", type=int, default=1)
     args = p.parse_args()
-    save(args.out, "torus", list(rings(args.threads)))
+    reference_dir = args.out if (args.out / "loop.csv").is_file() else HERE / "evidence"
+    save(args.out, "torus", list(rings(args.threads, reference_dir)))
     save(args.out, "straight", list(straight(args.threads)))
 
 

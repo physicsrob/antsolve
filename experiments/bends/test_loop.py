@@ -2,12 +2,13 @@
 
 import csv
 from importlib.util import find_spec
-from pathlib import Path
 import unittest
 
 import numpy as np
 
-TABLE = Path(__file__).parent / "evidence/loop.csv"
+from .tables import EVIDENCE
+
+TABLE = EVIDENCE / "loop.csv"
 
 
 def rows():

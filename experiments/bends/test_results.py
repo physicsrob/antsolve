@@ -1,18 +1,15 @@
 """Check evidence for independent refinement and the reserved prediction."""
 
 from importlib.util import find_spec
-from pathlib import Path
 import unittest
 
 import numpy as np
 
-from .tables import read, impedance
-
-DATA = Path(__file__).parent / "evidence"
+from .tables import EVIDENCE, impedance, read
 
 
 def rows(table, **key):
-    return [r for r in read(DATA, table) if all(r[k] == str(v) for k, v in key.items())]
+    return [r for r in read(EVIDENCE, table) if all(r[k] == str(v) for k, v in key.items())]
 
 
 def get(table, **key):
@@ -153,6 +150,83 @@ class Refinement(unittest.TestCase):
 
 
 class IndependentEdges(unittest.TestCase):
+    def test_triangulated_line(self):
+        def common(r):
+            return complex(float(r["cm8_real_a"]), float(r["cm8_imag_a"]))
+
+        full = rows("rwg_line", m="full")
+        self.assertEqual(len(full), 12)
+        for r in full:
+            self.assertLess(float(r["residual"]), 1e-9)
+            self.assertLess(abs(float(r["defect_pp"])), 1e-7)
+            key = {k: r[k] for k in ("level", "sides", "diagonal", "order", "exchange_m")}
+            c0, c1, c2, _ = map(impedance, rows("rwg_line", **key))
+            z = impedance(r)
+            delta = complex(float(r["dr_ohm"]), float(r["dx_ohm"]))
+            self.assertAlmostEqual(z - c0, delta, delta=1e-8)
+            self.assertLess(abs(z - c1), 1e-4)
+            self.assertLess(abs(z - c2), 1e-6)
+            if r["exchange_m"] == "0":
+                self.assertLess(abs(common(r)), 1e-12)
+            else:
+                ref = get("common", level=r["level"], exchange_m=1, m=2)
+                self.assertLess(abs(common(r) / common(ref) - 1), 0.012)
+
+        def line(sides, order=12):
+            return get("rwg_line", level=2, sides=sides, exchange_m=0, order=order, m="full")
+
+        def correction(r):
+            return complex(float(r["dr_ohm"]), float(r["dx_ohm"]))
+
+        ref0, _, ref2, *_ = map(
+            impedance,
+            rows("surface", study="base", case="doublet", radius_mm=10, level=2, degree=2),
+        )
+        gaps = [abs(correction(line(n)) / (ref2 - ref0) - 1) for n in (8, 12, 16)]
+        self.assertTrue((np.diff(gaps) < 0).all())
+        self.assertLess(gaps[-1], 0.025)
+        # The same meshes do not yet resolve the absolute port to that scale.
+        self.assertGreater(abs(impedance(line(16)) - ref2), 3.0)
+        self.assertLess(abs(correction(line(8)) - correction(line(8, 20))), 5e-6)
+
+    @unittest.skipUnless(find_spec("scipy"), "RWG assembly needs SciPy")
+    def test_line_geometry_and_signed_cut(self):
+        from . import faceted_line, rwg
+
+        for q, n, flip, exchange in ((1, 8, False, 0), (2, 12, True, 1), (3, 8, False, 0)):
+            mesh = faceted_line.mesh(q, n, exchange=exchange, flip=flip)
+            self.assertEqual(mesh.hz, 7100000)
+            self.assertEqual(len(mesh.points), (98 * q + 1) * n)
+            _, inc = rwg.edges(mesh.triangles)
+            self.assertEqual(inc.shape, (6 * 98 * q * n, (3 * 98 * q - 1) * n))
+            xyz = mesh.points[mesh.triangles]
+            normal = np.cross(xyz[:, 1] - xyz[:, 0], xyz[:, 2] - xyz[:, 0])
+            area = np.linalg.norm(normal, axis=1) / 2
+            self.assertTrue(np.all(area > 0))
+            unit = normal / (2 * area[:, None])
+            np.testing.assert_allclose(unit[::2], unit[1::2], atol=1e-11, rtol=0)
+            on = mesh.drive.any(axis=1)
+            np.testing.assert_allclose(
+                mesh.drive[on], np.tile([0.0, 25.0, 0.0], (on.sum(), 1)), atol=1e-13
+            )
+            self.assertAlmostEqual(
+                area[on].sum(), 0.04 * 2 * n * 0.001 * np.sin(np.pi / n), delta=1e-14
+            )
+            # Prescribe unrelated axial currents and compute edge fluxes
+            # from the triangle normals, independently of the cut routine.
+            plus, minus = 1 + 0.25j, -0.4 + 0.08j
+            amplitude = np.where(xyz.mean(axis=1)[:, 1] > 0, plus, minus)
+            edges = np.roll(xyz, -2, axis=1) - np.roll(xyz, -1, axis=1)
+            flux = (
+                np.cross(edges, unit[:, None, :])[..., 2]
+                * amplitude[:, None]
+                / (2 * n * 0.001 * np.sin(np.pi / n))
+            )
+            sol = rwg.Currents(0, 0, 0, 0, flux)
+            cm, dm = faceted_line.midpoint(mesh, sol, n)
+            self.assertAlmostEqual(cm, (plus + minus) / 2, delta=1e-12)
+            self.assertAlmostEqual(dm, (plus - minus) / 2, delta=1e-12)
+
     def test_physical_sheet_and_junction(self):
         for name in ("straight", "bend", "fan"):
             table = "rwg_" + name

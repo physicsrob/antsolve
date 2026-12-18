@@ -1,7 +1,6 @@
 """Controlled displacement of cuts along the two straight arm sections."""
 
 from importlib.util import find_spec
-from pathlib import Path
 import unittest
 
 import numpy as np
@@ -61,7 +60,7 @@ class TestTransition(unittest.TestCase):
             np.testing.assert_allclose(measured, predicted, rtol=0, atol=3e-10)
 
     def test_transition_evidence(self):
-        folder = Path(__file__).parent / "evidence"
+        folder = tables.EVIDENCE
         summary = tables.read(folder, "transition")
         data = tables.read(folder, "transition_cuts")
         baseline = tables.read(folder, "scan")

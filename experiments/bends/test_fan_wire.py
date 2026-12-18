@@ -2,7 +2,6 @@
 
 from dataclasses import replace
 from math import dist, pi
-from pathlib import Path
 import unittest
 
 import numpy as np
@@ -51,7 +50,7 @@ class FanWireTests(unittest.TestCase):
                 self.assertLess(abs(endpoint.item() - saved), 1.0e-11)
 
     def test_archive(self):
-        entries = tables.read(Path(__file__).parent / "evidence", "fan_wire")
+        entries = tables.read(tables.EVIDENCE, "fan_wire")
         base = {}
         for row, case in zip(entries, fan_wire.cases(), strict=True):
             level, grade, shoulder, drive, method, fine = case

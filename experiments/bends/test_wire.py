@@ -2,18 +2,17 @@
 
 import csv
 from math import dist, pi, sin
-from pathlib import Path
 import unittest
 
 import numpy as np
 
-from experiments.bends import wire
+from experiments.bends import tables, wire
 from experiments.galerkin import run
 from necneo.kernels import NEC2, Plan
 
 
 def archive(name):
-    with (Path(__file__).parent / "evidence" / name).open(newline="") as f:
+    with (tables.EVIDENCE / name).open(newline="") as f:
         return [
             {k: v if k in ("case", "method", "grade") else float(v) for k, v in row.items()}
             for row in csv.DictReader(f)

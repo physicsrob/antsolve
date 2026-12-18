@@ -2,16 +2,15 @@
 
 import csv
 from importlib.util import find_spec
-from pathlib import Path
 import unittest
 
 import numpy as np
 
-from . import tem
+from . import tables, tem
 
 
 def evidence():
-    with Path(__file__).with_name("evidence").joinpath("tem.csv").open() as f:
+    with (tables.EVIDENCE / "tem.csv").open() as f:
         return [{name: float(value) for name, value in r.items()} for r in csv.DictReader(f)]
 
 

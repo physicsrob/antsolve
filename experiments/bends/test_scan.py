@@ -2,12 +2,11 @@
 
 import csv
 from importlib.util import find_spec
-from pathlib import Path
 import unittest
 
 import numpy as np
 
-from experiments.bends import geometry, local
+from experiments.bends import geometry, local, tables
 
 
 class TestScan(unittest.TestCase):
@@ -52,7 +51,7 @@ class TestScan(unittest.TestCase):
             self.assertAlmostEqual(results[f.region, f.half].error, f.error, delta=1e-12)
 
     def test_scan_evidence(self):
-        path = Path(__file__).parent / "evidence" / "scan.csv"
+        path = tables.EVIDENCE / "scan.csv"
         with path.open() as data:
             rows = list(csv.DictReader(data))
         for level in ("1", "2"):

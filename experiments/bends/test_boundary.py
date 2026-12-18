@@ -2,10 +2,11 @@
 
 import csv
 from importlib.util import find_spec
-from pathlib import Path
 import unittest
 
 import numpy as np
+
+from .tables import EVIDENCE
 
 
 @unittest.skipUnless(find_spec("scipy"), "surface controls require SciPy")
@@ -155,7 +156,7 @@ class ProjectionChecks(unittest.TestCase):
 class BoundaryEvidence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).parent / "evidence/boundary.csv"
+        path = EVIDENCE / "boundary.csv"
         with path.open(encoding="utf-8") as stream:
             cls.rows = list(csv.DictReader(stream))
 
@@ -189,7 +190,7 @@ class BoundaryEvidence(unittest.TestCase):
         self.assertGreater(rows[128], 0.78)
 
     def test_joint_and_local_refinements(self):
-        table = Path(__file__).parent / "evidence/boundary_jumps.csv"
+        table = EVIDENCE / "boundary_jumps.csv"
         with table.open(encoding="utf-8") as stream:
             data = {
                 (row["local"], row["patch"], row["order"]): row for row in csv.DictReader(stream)
