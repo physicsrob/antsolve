@@ -44,17 +44,21 @@ In one program, follow `WG` with `NX` and a new job containing `GF`. The schedul
 
 Use the checkout reader and the same solver that wrote the checkpoint. It rejects another solver's factors. The continuation checks the subdivisions of every retained interval before preparing an operator. A native file requires the original cuts. Keep separate files when comparing methods. A checkpoint retains the dialect's file name for the benefit of the job schedule, and its listing identifies it as a solver checkpoint. Only the native row is interchangeable with the historical programs.
 
-The [checkpoint format](checkpoint.py) begins with `NECNEOLU` and version 1. It records JSON metadata for the method, frequency, numerical controls, ground, connectivity, sampling, patches and load laws. Optional ground table bytes precede the little-endian integer pivots and complex128 LU factors. The reader checks lengths, integrity with SHA-256, metadata, matrix dimensions, pivots and finite entries. Treat inputs as trusted local data. The digest detects accidental damage. It does not identify an author. This experimental format may change.
+**Regenerate older Galerkin saves with `WG`.** The [checkpoint format](checkpoint.py) begins with `NECNEOLU` and an equation version specific to the method. Galerkin now uses **version 2**. Version 1 could use a different quadrature for equal wire radii, and its LU cannot safely supply a retained block of the current equation. The reader refuses it even with a valid checksum. Refined NEC-2 still reads and writes version 1. Native NGF is unchanged.
+
+The header precedes JSON metadata for the method, frequency, numerical controls, ground, connectivity, sampling, patches and load laws. Optional ground table bytes precede the little-endian integer pivots and complex128 LU factors. The reader checks lengths, integrity with SHA-256, metadata, matrix dimensions, pivots and finite entries. Treat inputs as trusted local data. The digest detects accidental damage. It does not identify an author. This experimental format may change.
 
 ## What gets reused?
 
-* A matching system and a new drive need only the saved factors. A later `WG` in the original job can reuse the same factors as an earlier solve. A file alone creates no feed or power budget.
-* A changed wire connection, new patch or added conductor can change old equations as well as add new ones. The [extension calculation](extension.md) assembles the changed system and factors the Schur complement. A suppressed face keeps its original identifier and reports zero current.
+* A matching system and a new drive need only the saved factors. Repeated saves on a single preparation share one file. Checkout saves can share the live LU. Reading bytes always produces independently owned factors. Native saves require the assembled operator, so the scheduler retains it only for a preparation that will write one.
+* A stream retains a discarded file across jobs only if another `GF` will consume it. An active preparation or a caller can still own the file. A collected `Run` keeps every save, and its final file map reuses the last save's immutable bytes.
+* A changed wire connection, new patch or added conductor can change old equations as well as add new ones. The [extension calculation](extension.md) assembles the changed system and factors a Schur complement when reuse is valid. A change to the global integration rule can require a full factorization. A suppressed face keeps its original identifier and reports zero current.
 * An experimental checkpoint inherits `EK` and `KH` independently. An explicit card overrides just that setting. Changing the kernel on saved wires requires a fresh factorization. A patch-only operator survives a change to the kernel for new wires. Use `EK -1` when a new contact requires the ordinary wire kernel. Native NGF keeps the [original restart rules](../../docs/ngf.md#restart-behavior).
 * Repeat the intended `GE` setting in the new job. The interpreter preserves the historical limitations on changes to frequency and ground, subsequent saves within the same `GF` job and discontinuity sources after a restart.
 
 The [file tests](../../tests/test_solver_checkpoints.py) check separate calls and consecutive jobs, streaming, incompatible methods and meshes, independent control overrides, warning counts, loaded networks and corrupted files. The [matrix tests](../../tests/test_solver_extension.py) compare changed systems to fresh calculations, including multiple complex drives, moving a joint and joining a wire to a surface.
 
 ```sh
-python -m unittest tests.test_solver_checkpoints tests.test_solver_extension
+python -m unittest tests.test_solver_checkpoints tests.test_solver_checkpoint_identity \
+    tests.test_solver_schedule tests.test_solver_extension
 ```

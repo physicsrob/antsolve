@@ -15,6 +15,8 @@ for solver in (NEC2(), Galerkin()):
 
 The input determines which measurements you get. The solver determines how to calculate them. For the exact same original segment locations, `subdivisions=2` splits each interval into two internal pieces. A tuple gives one count per original segment in deck order or `mesh.segments` order. The tuple must fit every solved job. Counts of one preserve the original mesh. All subdivision is explicit.
 
+See the [architecture review](../../docs/solver-architecture-review.md) for the boundaries between the solver, scheduler, circuits and measurement code. It includes an [end-to-end example](study.py) and [gradient cost measurements](resources.py). Regenerate any Galerkin version 1 saves with `WG` before restarting them. Both NEC-2 formats are unchanged.
+
 ## What runs today
 
 Use `NEC2()` on the original cuts for historical reproduction. It delegates to the [installed executor](../../necneo/backend.py). Refining a wire selects collocation on the new pieces and evaluates results at the original reporting locations. `Galerkin()` integrates along each wire against the same sinusoidal functions that represent its current. Both use CPU float64 and complex128. Both retain the installed deck interpreter's [input scope](../../docs/backend.md).

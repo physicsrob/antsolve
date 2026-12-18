@@ -23,6 +23,14 @@ The implementation starts from the integrated field of the three local functions
 
 This rule applies to the ordinary direct wire interaction and to its perfect-plane image. The explicit `KH` approximation and the finite-ground correction remain separate. The historical `EK` source is a different kernel. The NEC-2 solver retains its own treatment of wire radii. These are choices within a reduced thin-wire model. They do not resolve the metal surface of a radius transition.
 
+## Equal radii and gradient tracking
+
+Use the same reciprocal average for every ordinary pair, including two wires of identical radius. The joint correction is zero at equal radii. Its derivative can still be nonzero when those radii vary independently. Skipping that zero correction in a fixed calculation must leave the average in place.
+
+The [stress case](../../tests/test_solver_radii.py) uses two 14 m vertical wires at 7.1 MHz, 10 mm apart, with one displaced 0.75 m along its axis. Each wire has seven intervals and a 1 mm radius. The two directions of the receiver integral disagree on these long, close intervals. Earlier code returned 3.638 − j310.917 Ω at a fixed frequency and 3.656 − j309.939 Ω when taking a frequency derivative. Both now give the second value. The test compares forward mode, reverse mode and centered differences.
+
+This case checks consistency. The default integration rule still underresolves the close pair. Increasing the quadrature order at fixed wire cuts moves the impedance again. Keep that separate from [changing the mesh](../../docs/solver-architecture-review.md#what-remains-open).
+
 ## Check the equation independently
 
 The [three-way test](../../tests/test_solver_radii_weak.py) uses three inclined legs of radii 2.5, 4.0 and 1.8 mm, two intervals per leg and a frequency of 299.8 MHz. Two legs enter the joint and one leaves. It takes the geometry, trial coefficients and constants from the solver. Independent NumPy quadrature samples `G` directly in both coordinates. It explicitly cancels the internal charges and keeps the three free tips. Orders 18 and 24 on eight panels differ by 4.33 × 10⁻¹⁰ in relative Frobenius norm.

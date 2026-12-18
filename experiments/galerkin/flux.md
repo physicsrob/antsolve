@@ -59,7 +59,7 @@ $$
 \mathbf H=\frac{1}{\lambda}\int (\nabla G\times\mathbf t) I(s)\,ds.
 $$
 
-We use the same `NEC2.eta`, `NEC2.two_pi` and wavelength as the [far-field integral](observe.py). At axial coordinate $z$ and radius $\rho$ the [direct field substitution](../../compatibility/validation/mesh/thin-wire.md#how-we-checked-the-field-evaluation) $s=z+\rho\sinh u$ keeps panels at most 1.5 wide in $u$. Strip integration splits at segment edges and resolves the wire radius near both ends.
+We use the same `NEC2.eta`, `NEC2.two_pi` and wavelength as the [far-field integral](fields.py). At axial coordinate $z$ and radius $\rho$ the [direct field substitution](../../compatibility/validation/mesh/thin-wire.md#how-we-checked-the-field-evaluation) $s=z+\rho\sinh u$ keeps panels at most 1.5 wide in $u$. Strip integration splits at segment edges and resolves the wire radius near both ends.
 
 - Raising field order from 12 to 18 at surface order 16 changed either box result by less than $3\times10^{-11}$ µW.
 - Raising surface order from 16 to 24 at field order 18 changed either box result by less than $5.1\times10^{-6}$ µW. The strip azimuth count rose from 8 to 12.

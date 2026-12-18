@@ -12,7 +12,11 @@
 
 ### Shared execution and measurements
 
+The [two-solver review](docs/solver-architecture-review.md) traces a drive from each input route to a measurement. The [checkout API](experiments/solvers/api.py) binds the choice of method. The numerical implementation has no dependency on decks, file formats or research fixtures. [Import and signature tests](tests/test_solver_architecture.py) enforce that split.
+
 The [deck scheduler](necneo/backend.py) owns the lifetime of one prepared system and its driven response. A method supplies preparation, excitation and a save operation. The response pairs a result record with a field projector bound to that solution. For networks and coupling, the method also supplies currents induced by terminal test voltages. This lets an observation reuse the response and a new drive reuse the factors. The [common sampler](necneo/observations.py) selects the grids and units. [One writer](necneo/writer.py) renders either layout from the same records.
+
+The [circuit calculation](necneo/networks.py) uses terminal admittance in siemens and voltage in volts. It handles terminal ordering, line and network cards, floating voltages, diagnostics and loss for both adapters. Each adapter measures the currents from the final drive with its own basis. Check Kirchhoff's law with those currents.
 
 A [design solution](necneo/design/solver.py) provides tensor measurements and carries its own field implementation. Its [diagnostics](necneo/design/diagnostics.py) work from these fields, normalization constants, load loss and physical snapshots. They require the same method and physical layout for comparisons between meshes. Neither the scheduler nor the diagnostics import experimental code.
 

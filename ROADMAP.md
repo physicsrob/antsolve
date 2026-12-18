@@ -36,7 +36,9 @@ The [two independent assessments](docs/qualification.md) passed 41/105 and 66/82
 
 The [solver interface](docs/solver-interface.md) separates the antenna and requested measurements from the numerical representation. Shared NEC-2 collocation and integrated wire testing both complete the [113-case replay](experiments/solvers/README.md) and the overlapping [87-program audit](experiments/solvers/coverage.md). That includes Sommerfeld ground, kernel controls, external circuits, mixed structures, incident waves and [saved systems](experiments/solvers/checkpoints.md). Only the original NEC-2 calculation reads and writes historical factors. These development cases contribute no new independent qualification results.
 
-Keep the two-method interface in the checkout while evaluating accuracy and cost. A good [global power balance](experiments/solvers/radii.md#check-a-physical-feed) can conceal sensitivity to the placement of cuts. A useful next comparison would hold the drive and metal fixed, refine wires and surfaces separately and compare with independent measurements. Cover wire-radius transitions, [discontinuity drives](experiments/solvers/discontinuity.md#sensitivity-to-wire-orientation) and [patch attachments](experiments/solvers/surfaces.md).
+The [two-solver review](docs/solver-architecture-review.md) settled where to bind a method, solve terminal circuits, reuse a saved system and run a geometry search. Keep the two-method interface in the checkout while evaluating accuracy and cost. The [close-pair test](experiments/solvers/radii.md#equal-radii-and-gradient-tracking) shows why to check integration order at fixed cuts before changing the mesh.
+
+A good [global power balance](experiments/solvers/radii.md#check-a-physical-feed) can conceal sensitivity to the placement of cuts. A useful next comparison would hold the drive and metal fixed, refine wires and surfaces separately and compare with independent measurements. Cover wire-radius transitions, [discontinuity drives](experiments/solvers/discontinuity.md#sensitivity-to-wire-orientation) and [patch attachments](experiments/solvers/surfaces.md).
 
 ## What the earlier research resolved
 

@@ -77,7 +77,7 @@ The [numerical contract](../experiments/solvers/problem.py) is internal. The sol
 2. **Excite** the prepared structure with applied voltages, a discontinuity source or an incident field. The [circuit solver](../experiments/solvers/circuits.md) uses the selected method's responses to terminal voltages. Keep the solution bound to that exact geometry and excitation. A new voltage can reuse a preparation. It needs a new response.
 3. **Measure** the response at the requested locations. The solver supplies port currents, oriented wire currents, line charge, surface currents, dissipated load power, complex far fields and near fields. The adapters handle units, ordering, requested grids, summaries and presentation. New directions reuse the response. Measurements cannot be projected on another geometry by accident.
 
-Keep this boundary independent of the size and ordering of the matrix. A [test with a different basis](../tests/test_solver_basis.py) solves for 20 joint currents and supplies 21 segment samples. The deck and design adapters consume the result unchanged. Even when two methods happen to use the same basis, a vector of coefficients is private to its solver.
+Keep this boundary independent of the size and ordering of the matrix. A [test with a different basis](../tests/test_solver_basis.py) solves for 20 joint currents and supplies 21 segment samples. The deck and design adapters consume the result unchanged. The fixture reuses one factorization across two drives and a pattern request. It has no saved file format, so a deck requesting `WG` fails before assembly. This is an internal test of the boundary. The two supported methods are NEC-2 and Galerkin.
 
 ### Three meanings of a segment
 
@@ -114,6 +114,8 @@ The [tuning test](../tests/test_solver_optimization.py) adjusts a dipole's lengt
 
 Convergence of the optimizer says how well it solved the problem on the chosen mesh. Keep mesh selection and the final check outside the geometry update.
 
+For a complete example run `python -m experiments.solvers.study`. The [loaded dipole study](../experiments/solvers/study.py) passes `solve=method.solve` and the physical loads to [mesh selection](../experiments/meshing/README.md). It binds that same method to the length search. Each new geometry gets a fresh resistor between its own drive endpoints. A 47-interval mesh then tests both selected lengths with both methods. The [results](solver-architecture-review.md#optimizing-geometry) include a missed NEC-2 stability target.
+
 ## What is shared
 
 The [capability audit](../experiments/solvers/coverage.md) compares the actual deck products against the installed interpreter's [supported input scope](backend.md#current-scope). Its checks include ordinary wire models, mixed structures, circuits, incident waves, plot files and restarts.
@@ -138,4 +140,4 @@ On the [113-case replay](../experiments/solvers/README.md#replay-on-existing-inp
 
 Both checkout methods implement the tested categories. A [native saved system](ngf.md) still requires unrefined NEC-2. Experimental [checkpoints](../experiments/solvers/checkpoints.md) contain method-specific factors. The installed package keeps its NEC-2 default. The [drive reversal](../experiments/solvers/discontinuity.md), [wire-to-surface junction](../experiments/solvers/surfaces.md) and [passive bend](../experiments/galerkin/flux.md) checks show why running the same inputs is only one part of deciding whether to offer the second method in the package.
 
-The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.
+The [architecture review](solver-architecture-review.md) explains the current module boundaries, validation and costs. Regenerate version 1 Galerkin saves with `WG` before using them in this revision. Both NEC-2 formats are unchanged. The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.
