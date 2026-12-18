@@ -39,8 +39,6 @@ def _preflight(solver, program, subdivisions):
             if present:
                 raise Unsupported(event.trigger, f"wire experiment does not support {feature}")
         if event.job not in jobs:
-            if solver._requires_uniform_radius and len({w.radius for w in m.wires}) != 1:
-                raise Unsupported(event.trigger, f"{solver.name} requires equal wire radii")
             counts = tuple(w.n for w in m.wires)
             jobs[event.job] = Sampling.from_counts(counts, subdivisions)
     return jobs

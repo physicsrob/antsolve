@@ -8,7 +8,7 @@ import torch
 
 from necneo import design
 from necneo.design.mesh import _check_clearance
-from necneo.design.physical import PerfectGround, SeriesLoad, _live_radius
+from necneo.design.physical import PerfectGround, SeriesLoad
 from necneo.design.solver import Solution, _inputs, _nec2
 from necneo.kernels import NEC2
 
@@ -99,17 +99,6 @@ def solve(
         if not isinstance(ground, (PerfectGround, design.Soil)):
             raise ValueError("ground must be PerfectGround, Soil or None")
         _check_clearance(layout)
-
-    if solver._requires_uniform_radius:
-        if len(set(layout.radius_m.values())) != 1:
-            raise ValueError(f"{solver.name} requires equal wire radii")
-        # Independent parameters that happen to agree at one iterate would
-        # give derivatives in directions outside this method's domain.
-        inputs = [wire.radius for wire in wires.values()]
-        if source.radius is not None:
-            inputs.append(source.radius)
-        if any(map(_live_radius, inputs)) and any(r is not inputs[0] for r in inputs):
-            raise ValueError(f"{solver.name} needs one shared trainable radius")
 
     legs = tuple(
         (r.wire, ends, n)

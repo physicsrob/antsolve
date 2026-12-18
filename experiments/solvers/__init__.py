@@ -19,8 +19,6 @@ __all__ = ["NEC2", "Galerkin", "PerfectGround", "SeriesLoad"]
 class Solver(ABC):
     __slots__ = ()
     name: str
-    _requires_uniform_radius = False
-    _nec2_controls = False
 
     @abstractmethod
     def prepare(
@@ -103,7 +101,6 @@ class NEC2(Solver):
 
     __slots__ = ()
     name = "nec2"
-    _nec2_controls = True
 
     def _use_installed(self, subdivisions):
         return max(subdivisions) == 1 if isinstance(subdivisions, tuple) else subdivisions == 1
@@ -113,11 +110,10 @@ class NEC2(Solver):
 
 
 class Galerkin(Solver):
-    """The integrated-testing control with NEC wire functions and the reduced kernel."""
+    """Integrated testing with NEC wire functions."""
 
     __slots__ = ()
     name = "galerkin"
-    _requires_uniform_radius = True
 
     def prepare(self, wires, sampling, frequency_hz, *, conditions=Conditions()):
         return kernels.Integrated(wires, sampling, frequency_hz, conditions=conditions)

@@ -154,7 +154,7 @@ class DesignMeasurements(unittest.TestCase):
             torch.testing.assert_close(s.impedance_ohm, unit.impedance_ohm)
             torch.testing.assert_close(s.accepted_power_w, 5 * unit.accepted_power_w)
 
-    def test_radius_limits_match_on_both_inputs(self):
+    def test_different_radii_on_equivalent_physical_and_deck_models(self):
         wires, source = dipole()
         wires["lower"] = replace(wires["lower"], radius=0.0008)
         source = replace(source, radius=0.001)
@@ -172,16 +172,18 @@ EN
 """
         for k in (1, 2):
             options = dict(mesh=mesh, frequency_hz=F0, subdivisions=k)
-            design = NEC2().solve(wires, source, **options)
-            (result,) = NEC2().simulate(deck, subdivisions=k).results
-            self.assertAlmostEqual(design.impedance_ohm.item(), result.impedances[0], delta=1e-8)
-            with patch.object(Galerkin, "prepare", side_effect=AssertionError):
-                with self.assertRaisesRegex(ValueError, "equal wire radii"):
-                    Galerkin().solve(wires, source, **options)
-                with self.assertRaisesRegex(ValueError, "equal wire radii"):
-                    Galerkin().simulate(deck, subdivisions=k)
+            for solver in (NEC2(), Galerkin()):
+                design = solver.solve(wires, source, **options)
+                (result,) = solver.simulate(deck, subdivisions=k).results
+                self.assertAlmostEqual(
+                    design.impedance_ohm.item(), result.impedances[0], delta=1e-8
+                )
+                uniform = solver.simulate(deck.replace(".0008", ".001"), subdivisions=k)
+                self.assertGreater(
+                    abs(uniform.results[0].impedances[0] - result.impedances[0]), 0.1
+                )
 
-    def test_radius_derivatives_stay_in_the_supported_domain(self):
+    def test_shared_and_independent_radius_derivatives(self):
         wires, source = dipole()
         mesh = mesh_for(wires, source, counts={"lower": (6,), "upper": (6,)})
         r = torch.tensor(0.001, dtype=torch.float64, requires_grad=True)
@@ -200,11 +202,15 @@ EN
             diff = (evaluate(r.detach() + h) - evaluate(r.detach() - h)) / (2 * h)
             torch.testing.assert_close(slope, diff, rtol=2e-5, atol=1e-6)
             self.assertGreater(abs(slope.item()), 0.1)
-            if isinstance(solver, Galerkin):
-                with self.assertRaisesRegex(ValueError, "shared trainable radius"):
-                    evaluate(r, r.clone())
-            else:
-                torch.testing.assert_close(evaluate(r), evaluate(r, r.clone()))
+            lower = r.detach().clone().requires_grad_()
+            partials = torch.autograd.grad(evaluate(r, lower), (r, lower))
+            torch.testing.assert_close(sum(partials), slope)
+            for value in (0.0008, 0.001):
+                x = r.detach().new_tensor(value, requires_grad=True)
+                (partial,) = torch.autograd.grad(evaluate(r.detach(), x), x)
+                diff = (evaluate(r.detach(), value + h) - evaluate(r.detach(), value - h)) / (2 * h)
+                torch.testing.assert_close(partial, diff, rtol=2e-5, atol=1e-6)
+                self.assertGreater(abs(partial.item()), 0.1)
 
     def test_inference_mesh_search_then_autograd_and_forward_mode(self):
         # Start with a cold cache. Quadrature constants must survive a change of mode.

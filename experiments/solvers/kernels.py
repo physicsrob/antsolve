@@ -276,8 +276,6 @@ class Integrated(_WireSystem):
     integrated = True
 
     def _assemble(self):
-        if not torch.all(self.geometry.radius == self.geometry.radius[0]):
-            raise ValueError("the Galerkin study requires equal wire radii")
         self.trial = sinusoidal._trial(self.plan, self.geometry)
         matrix, self.mean = sinusoidal.galerkin_matrix(
             self.plan, self.geometry, self.trial, cutoff=self.plan.kh

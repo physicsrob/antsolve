@@ -1,6 +1,5 @@
 """One solver per chronological program. Exercise reuse, files and fail-closed behavior."""
 
-from dataclasses import replace
 from pathlib import Path
 import pickle
 import unittest
@@ -164,11 +163,6 @@ class ProgramContract(unittest.TestCase):
         self.assertEqual(_untimed(run.listing), _untimed(base.listing))
         with self.assertRaisesRegex(necneo.Unsupported, "loading"):
             NEC2().simulate(data.replace(b"LD 0 ", b"LD 2 "), subdivisions=2)
-        wires, drive = dipole()
-        wires["lower"] = replace(wires["lower"], radius=0.0008)
-        drive = replace(drive, radius=0.001)
-        with self.assertRaisesRegex(ValueError, "equal wire radii"):
-            Galerkin().solve(wires, drive, frequency_hz=300e6)
         with self.assertRaisesRegex(ValueError, "clear the ground"):
             Galerkin().solve(*dipole(), ground=Soil(13, 0.005), frequency_hz=300e6)
         # No connection exists where these 1-segment wires cross. Splitting
