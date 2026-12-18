@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nec-neo"
-version = "0.1.0.dev8"
+version = "0.1.0.dev9"
 description = "Differentiable wire antenna design and NEC-2 deck simulation with PyTorch"
 readme = "docs/package.md"
 requires-python = ">=3.10"

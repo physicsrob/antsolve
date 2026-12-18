@@ -56,3 +56,5 @@ print(f"Z = {z[0].item():.4f} ohm, dR/dL = {slope.item():.2f} ohm/m")
 At 299.792458 MHz the impedance matches the deck. The local derivative of resistance with respect to tip-to-tip length is **535.38 Ω/m**. The two complex arrays hold distance times electric field in volts, indexed by frequency then elevation. Azimuth runs from +x toward +y and elevation is measured from the horizon.
 
 For another length, rebuild the points with `dipole(new_length)` and solve again with the same `mesh`. The ten segments on each arm stretch with the wire while the single driven segment stays fixed. Check sensitivity to the cuts before relying on a derivative.
+
+To check the cuts at a fixed length, `mesh.subdivide(wire_factor=2)` doubles the ordinary counts and leaves the drive alone. Set `drive_factor=2` as well to double both. The new mesh has `segment_count == 42` in that case. Solve again and call `necneo.design.diagnostics.mesh_change` on the two solutions at your chosen directions. It reports signed changes in impedance, feed current, accepted power, complex fields and, for positive accepted power, linear gain. The solver never refines a supplied mesh.

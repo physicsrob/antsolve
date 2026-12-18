@@ -69,7 +69,8 @@ if abs(deck.impedance-(84.8163+48.0086j))>0.0001:
     raise ValueError("incorrect dipole in standalone guide")
 design = example(sys.argv[4])
 import torch
-from necneo.design.diagnostics import power_balance
+from necneo.design import MeshContactError
+from necneo.design.diagnostics import mesh_change, power_balance
 
 # The first frequency and both elevations are in the deck's theta scan.
 torch.testing.assert_close(design.z[0], torch.tensor(deck.impedance, dtype=torch.complex128))
@@ -88,6 +89,17 @@ def resistance(length):
 length, h = design.length.item(), 1e-5
 difference = (resistance(length + h) - resistance(length - h)) / (2 * h)
 torch.testing.assert_close(design.slope, difference, rtol=1e-6, atol=1e-6)
+torch.testing.assert_close(design.slope, torch.func.grad(resistance)(design.length.detach()))
+finer = spot.mesh.subdivide(wire_factor=2, drive_factor=2)
+if finer.segment_count != 42 or finer.drive_parts != 2 or not issubclass(MeshContactError, ValueError):
+    raise ValueError("unexpected subdivision or contact error type")
+again = design.solve(spot.wires, spot.source, mesh=finer, frequency_hz=spot.frequency_hz)
+angles = dict(azimuth_deg=0, elevation_deg=[0, 30])
+change = mesh_change(spot, again, **angles)
+if change.before_mesh is not spot.mesh or change.after_mesh is not finer:
+    raise ValueError("mesh comparison lost the cuts")
+torch.testing.assert_close(change.frequency_hz, spot.frequency_hz)
+torch.testing.assert_close(change.delta_gain, again.gain(**angles) - spot.gain(**angles))
 balance = power_balance(design.solution)
 torch.testing.assert_close(balance.accepted_w[0].item(), deck.result.solution.accepted)
 torch.testing.assert_close(balance.far_w, balance.accepted_w, rtol=1e-3, atol=0)
