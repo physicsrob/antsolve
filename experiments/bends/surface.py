@@ -25,6 +25,7 @@ class Solution:
     z: complex
     unknowns: int
     residual: float
+    bubble: np.ndarray
 
 
 @dataclass
@@ -81,7 +82,7 @@ def integrate(tube, m=2, *, order=8, threads=1):
     assert mesh.shape == (tube.n, 16)
     n = tube.n
     size = 2 * m + 1
-    out = np.zeros((n * (n + 1) // 2, 10, size, size), complex)
+    out = np.zeros((n * (n + 1) // 2, (3 * size + 1) ** 2 + (size + 1) ** 2), complex)
     high = order + 6
     if _kernel()(
         n, mesh, tube.a, tube.k, m, order, _gauss(order), high, _gauss(high), threads, out
@@ -92,21 +93,25 @@ def integrate(tube, m=2, *, order=8, threads=1):
     return Pairs(tube, m, order, out)
 
 
-def _gram(pairs, dims, start, size):
-    """Unpack a reciprocal block for either vectors (3 shapes) or scalars (1)."""
+def _gram(pairs, dims, size, quad):
+    """Unpack a reciprocal block for vectors or scalars with optional mean bubble."""
     n = pairs.tube.n
-    gram = np.empty((n, dims, size, n, dims, size), complex)
+    stride = 2 * pairs.m + 1
+    raw = dims * stride + 1
+    start = 0 if dims == 3 else (3 * stride + 1) ** 2
+    ids = (stride * np.arange(dims)[:, None] + np.arange(size)).ravel()
+    if quad:
+        ids = np.r_[ids, raw - 1]
+    gram = np.empty((n, len(ids), n, len(ids)), complex)
     for i in range(n):
         first = i * (i + 1) // 2
-        data = pairs.blocks[first : first + i + 1, start : start + dims * dims, :size, :size]
-        gram[i, :, :, : i + 1, :, :] = data.reshape(i + 1, dims, dims, size, size).transpose(
-            1, 3, 0, 2, 4
-        )
-        gram[:i, :, :, i, :, :] = gram[i, :, :, :i, :, :].transpose(2, 3, 4, 0, 1)
-    return gram.reshape(n * dims * size, -1)
+        data = pairs.blocks[first : first + i + 1, start : start + raw**2].reshape(-1, raw, raw)
+        gram[i, :, : i + 1, :] = data[:, ids[:, None], ids].transpose(1, 0, 2)
+        gram[:i, :, i, :] = gram[i, :, :i, :].transpose(1, 2, 0)
+    return gram.reshape(n * len(ids), -1)
 
 
-def _maps(tube, m):
+def _maps(tube, m, quad):
     """Lift shared unknowns to panel moments, separating loops and divergence.
 
     For nonzero harmonics dI/ds+dH/dphi=k D. Reconstruct aH by angular
@@ -118,17 +123,23 @@ def _maps(tube, m):
     ids, cols = np.unique(tube.joint, return_inverse=True)
     count = int((ids >= 0).sum())
     cols = cols.reshape(n, 2) - (len(ids) - count)
-    unknowns = (count + (n if m else 0)) * size
+    end = (count + (n if m else 0)) * size
+    unknowns = end + quad * n
+    vs = 3 * size + quad
+    ds = size + quad
     v, s = [], []
     for i in range(n):
+        if quad:
+            v.append((i * vs + 3 * size, end + i, 1.0))
+            s.append((i * ds + size, end + i, 4 / (tube.k * tube.length[i])))
         for j in range(size):
-            a = (3 * i) * size + j
-            d = i * size + j
-            extra = count * size + d
+            a = i * vs + j
+            d = i * ds + j
+            extra = (count + i) * size + j
             if j:
                 partner = j + 1 if j % 2 else j - 1
                 coeff = tube.a * (1 if j % 2 else -1) / ((j + 1) // 2)
-                h = (3 * i + 2) * size + partner
+                h = i * vs + 2 * size + partner
                 v.append((h, extra, coeff * tube.k))
                 s.append((d, extra, 1.0))
             elif m:
@@ -145,7 +156,7 @@ def _maps(tube, m):
 
     def pack(triples, dims):
         rows, cols, values = zip(*triples, strict=True)
-        return sparse.csr_matrix((values, (rows, cols)), shape=(dims * size * n, unknowns))
+        return sparse.csr_matrix((values, (rows, cols)), shape=((dims * size + quad) * n, unknowns))
 
     return pack(v, 3), pack(s, 1)
 
@@ -154,17 +165,21 @@ def _project(geometry, gram):
     return geometry.T @ (gram @ geometry)
 
 
-def solve(pairs, m=None):
+def solve(pairs, m=None, *, quadratic=True):
     tube = pairs.tube
     if m is None:
         m = pairs.m
     if not 0 <= m <= pairs.m:
         raise ValueError("requested modes absent")
     size = 2 * m + 1
-    v, d = _maps(tube, m)
-    rhs = (v[:: 3 * size] + v[size :: 3 * size]).T @ (tube.drive * tube.length / 2)
-    vector = _gram(pairs, 3, 0, size)
-    scalar = _gram(pairs, 1, 9, size)
+    v, d = _maps(tube, m, quadratic)
+    stride = 3 * size + quadratic
+    test = (v[::stride] + v[size::stride]) * 0.5
+    if quadratic:
+        test = test + v[3 * size :: stride] * (2 / 3)
+    rhs = test.T @ (tube.drive * tube.length)
+    vector = _gram(pairs, 3, size, quadratic)
+    scalar = _gram(pairs, 1, size, quadratic)
     factor = 1j * ETA * tube.k
     matrix = _project(v, vector) - _project(d, scalar)
     matrix *= factor
@@ -181,6 +196,10 @@ def solve(pairs, m=None):
         return (moment.conj() * (g @ moment)).reshape(tube.n, -1).sum(axis=-1)
 
     weak = factor * (work(vec, vector) - work(div, scalar))
-    surface = vec.reshape(tube.n, 3, size)
+    panel = vec.reshape(tube.n, stride)
+    surface = panel[:, : 3 * size].reshape(tube.n, 3, size)
+    bubble = panel[:, -1] if quadratic else np.zeros(tube.n, complex)
     z = 1 / (rhs @ coeff)
-    return Solution(tube, surface[:, :2], surface[:, 2] / tube.a, weak, z, len(coeff), residual)
+    return Solution(
+        tube, surface[:, :2], surface[:, 2] / tube.a, weak, z, len(coeff), residual, bubble
+    )

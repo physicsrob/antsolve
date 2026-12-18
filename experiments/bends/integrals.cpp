@@ -1,6 +1,7 @@
 // Pair integrals on a swept open tube. See methods.md for restrictions.
-// Returns three vector shape blocks per panel (left, right, hoop) and
-// one scalar shape block (surface divergence), each in real Fourier modes.
+// Returns three vector shapes per panel (left, right, hoop) and one scalar
+// shape (surface divergence), each in real Fourier modes. Include two extra
+// shapes for the quadratic mean axial current and its linear derivative.
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -64,8 +65,9 @@ struct Fourier {
 
 // Overlap moments of the endpoint functions, in normalized panel coordinates.
 struct Weights {
-    double w[3][3];
-    Weights(double area, double x, double y, double cov=0) {
+    double w[4][4], dx, dy, dxy;
+    Weights(double area, double x, double y, double ux=0, double uy=0) {
+        double cov = ux*uy/12;
         w[2][2] = area;
         w[1][2] = area * x;
         w[0][2] = area * (1 - x);
@@ -75,6 +77,21 @@ struct Weights {
         w[0][1] = area * ((1 - x) * y - cov);
         w[1][0] = area * (x * (1 - y) - cov);
         w[0][0] = area * ((1 - x) * (1 - y) + cov);
+
+        // Exact fourth moments for 4u(1-u) on this overlap. ux and uy
+        // are the signed changes in local coordinates along the overlap.
+        double bx = 4*(x*(1-x) - ux*ux/12), by = 4*(y*(1-y) - uy*uy/12);
+        double sx = 1 - 2*x, sy = 1 - 2*y;
+        w[3][2] = area*bx;
+        w[3][1] = area*(bx*y + 4*sx*cov);
+        w[3][0] = w[3][2] - w[3][1];
+        w[2][3] = area*by;
+        w[1][3] = area*(by*x + 4*sy*cov);
+        w[0][3] = w[2][3] - w[1][3];
+        w[3][3] = area*(bx*by + 16*(sx*sy + 0.8*cov)*cov);
+        dx = area*sx;
+        dy = area*sy;
+        dxy = area*(sx*sy + 4*cov);
     }
 };
 
@@ -121,18 +138,32 @@ struct Pair {
     const Panel &p, &q;
     Z *out;
     void add(int i, int j, const Weights &w, Z scalar, Z tt, Z tw, Z wt, Z ww) const {
-        int stride = r.size*r.size;
-        Z *cell = out + i*r.size + j;
-        cell[0]          += w.w[0][0] * tt;
-        cell[stride]     += w.w[0][1] * tt;
-        cell[2 * stride] += w.w[0][2] * tw;
-        cell[3 * stride] += w.w[1][0] * tt;
-        cell[4 * stride] += w.w[1][1] * tt;
-        cell[5 * stride] += w.w[1][2] * tw;
-        cell[6 * stride] += w.w[2][0] * wt;
-        cell[7 * stride] += w.w[2][1] * wt;
-        cell[8 * stride] += w.w[2][2] * ww;
-        cell[9 * stride] += w.w[2][2] * scalar;
+        int n = r.size, v = 3*n+1, s = n+1;
+        Z *a = out+i*v+j, *b = out+v*v+i*s+j;
+        for (int h = 0; h < 2; ++h) {
+            a[h*n*v] += w.w[h][0] * tt;
+            a[h*n*v+n] += w.w[h][1] * tt;
+            a[h*n*v+2*n] += w.w[h][2] * tw;
+            a[2*n*v+h*n] += w.w[2][h] * wt;
+        }
+        a[2*n*(v+1)] += w.w[2][2] * ww;
+        *b += w.w[2][2] * scalar;
+        if (!i) {
+            a[3*n*v] += w.w[3][0] * tt;
+            a[3*n*v+n] += w.w[3][1] * tt;
+            a[3*n*v+2*n] += w.w[3][2] * tw;
+            b[n*s] += w.dx * scalar;
+        }
+        if (!j) {
+            a[3*n] += w.w[0][3] * tt;
+            a[n*v+3*n] += w.w[1][3] * tt;
+            a[2*n*v+3*n] += w.w[2][3] * wt;
+            b[n] += w.dy * scalar;
+        }
+        if (!i && !j) {
+            a[3*n*(v+1)] += w.w[3][3] * tt;
+            b[n*(s+1)] += w.dxy * scalar;
+        }
     }
     // On one straight axis the two-angle kernel is a convolution.
     void coaxial(double d, const Weights &w) const {
@@ -322,7 +353,7 @@ struct Pair {
                 if (right <= left) return;
                 double h = right-left, center = (left+right)/2;
                 Weights w(weight*h,center/p.length,(center-shift)/delta,
-                          h*h/(12*p.length*delta));
+                          h/p.length, h/delta);
                 if (common) {
                     coaxial(v,w);
                 } else if (arc) {
@@ -404,7 +435,8 @@ extern "C" int integrate(int n, const double *panels, double a, double k, int m,
     std::vector<Panel> mesh;
     for (int i = 0; i < n; ++i) mesh.push_back(unpack(panels+16*i));
     const Rule rule(m, a, k, {order,gauss,gauss+order}, {high,fine,fine+high});
-    int block = 10*rule.size*rule.size;
+    int v = 3*rule.size+1, s = rule.size+1;
+    int block = v*v + s*s;
     #pragma omp parallel for schedule(dynamic) num_threads(threads)
     for (int i = 0; i < n; ++i) {
         for (int j = 0; j <= i; ++j) {
