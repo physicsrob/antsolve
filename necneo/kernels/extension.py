@@ -32,6 +32,11 @@ class Dense:
             return torch.linalg.lu_solve(self.lu, self.pivots, rhs[:, None])[:, 0]
         return torch.linalg.lu_solve(self.lu, self.pivots, rhs)
 
+    def matrix(self):
+        """Reconstruct the original operator without exposing stored LU data."""
+        permutation, lower, upper = torch.lu_unpack(self.lu, self.pivots)
+        return permutation @ (lower @ upper)
+
 
 @dataclass(frozen=True)
 class Partition:

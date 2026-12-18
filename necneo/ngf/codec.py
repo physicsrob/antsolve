@@ -2,13 +2,14 @@
 
 import math
 import struct
-from dataclasses import astuple, dataclass, field, replace
+from dataclasses import InitVar, astuple, dataclass, field, replace
 from typing import ClassVar
 
 import numpy as np
 
 from ..geometry import endpoints
 from ..kernels import NEC2, Geometry, Plan
+from ..kernels.extension import Dense
 from ..kernels.somnec import GroundTable, generate, matches, read_grid
 from ..kernels.somnec.table import DR, DT, NR, NT, R0, T0
 from ..model import Model, RadialScreen, Wire
@@ -145,6 +146,8 @@ class SavedGreen:
     endpoints. Geometry holds the original normalized values. Loading is
     the optional ZARRAY in ohms per normalized segment length. The file
     retains no original LD cards, EK switch, KH value or feed definition.
+    Obtain this record from read_green or WG. Changing the structure
+    requires a new calculation with its own factors.
     """
 
     # Non-native factors may supply the same geometry to the parser, but
@@ -161,7 +164,14 @@ class SavedGreen:
     sections: int
     _data: bytes = field(repr=False)
     _grid_data: bytes | None = field(repr=False)
-    _factors: factors.Factors = field(repr=False)
+    decoded_factors: InitVar[factors.Factors | Dense]
+    _factors: factors.Factors | Dense = field(init=False, repr=False)
+
+    def __post_init__(self, decoded_factors):
+        # A file and its operator are inseparable. Require the decoder to
+        # supply factors explicitly so dataclasses.replace cannot silently
+        # carry an existing LU over to a different model or method.
+        object.__setattr__(self, "_factors", decoded_factors)
 
     @property
     def ground_table(self) -> GroundTable | None:

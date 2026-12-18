@@ -1,0 +1,66 @@
+"""A saved equation belongs to a single method, revision and geometry."""
+
+from dataclasses import replace
+from hashlib import sha256
+import pickle
+import unittest
+from unittest.mock import patch
+
+import torch
+
+from experiments.solvers import Galerkin, NEC2
+from experiments.solvers.checkpoint import _HEADER
+from necneo.kernels.extension import Dense
+from tests.test_green_jobs import DIPOLE, FEED, SAVE
+
+
+class SavedIdentity(unittest.TestCase):
+    def test_stale_equation_revision_rejected_even_with_valid_checksum(self):
+        for solver, parts, current, incompatible in ((NEC2(), 2, 1, 2), (Galerkin(), 1, 2, 1)):
+            with self.subTest(solver=solver.name):
+                data = solver.simulate(SAVE, subdivisions=parts).saves[0].file.to_bytes()
+                magic, version, *sizes = _HEADER.unpack_from(data)
+                self.assertEqual(version, current)
+                changed = _HEADER.pack(magic, incompatible, *sizes) + data[_HEADER.size : -32]
+                with self.assertRaisesRegex(
+                    ValueError, rf"{solver.name} checkpoint version .*rerun WG"
+                ):
+                    solver.read_green(changed + sha256(changed).digest())
+
+    def test_labels_cannot_move_without_the_operator(self):
+        saved = Galerkin().simulate(SAVE).saves[0].file
+        for update in (
+            dict(solver="nec2"),
+            dict(parts=(2,) * 7),
+            dict(model=replace(saved.model, f=270)),
+        ):
+            with self.subTest(change=update), self.assertRaisesRegex(ValueError, "decoded_factors"):
+                replace(saved, **update)
+
+    def test_share_local_factors_and_bytes_but_own_independently_read_files(self):
+        for solver, cuts in ((NEC2(), 2), (Galerkin(), 1)):
+            built = []
+            factor = Dense.factor
+
+            def capture(matrix):
+                built.append(factor(matrix))
+                return built[-1]
+
+            with (
+                self.subTest(solver=solver.name),
+                patch.object(Dense, "factor", side_effect=capture),
+            ):
+                run = solver.simulate(DIPOLE + FEED + "WG\nWG\nEN\n", subdivisions=cuts)
+                first, second = run.saves
+                self.assertEqual(len(built), 1)
+                self.assertIs(first.file, second.file)
+                self.assertIs(first.file._factors, built[0])
+                data = run.artifacts["NGF2D.NEC"]
+                self.assertIs(data, first.file.to_bytes())
+                copy = pickle.loads(pickle.dumps(run))
+                self.assertIs(copy.artifacts["NGF2D.NEC"], copy.saves[0].file.to_bytes())
+                for other in (solver.read_green(data), copy.saves[0].file):
+                    self.assertNotEqual(other._factors.lu.data_ptr(), built[0].lu.data_ptr())
+                    torch.testing.assert_close(other.matrix(), first.file.matrix())
+                    rhs = torch.eye(sum(other.parts), dtype=torch.complex128)
+                    torch.testing.assert_close(other.solve(rhs), first.file.solve(rhs))

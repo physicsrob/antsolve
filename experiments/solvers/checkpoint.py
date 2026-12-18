@@ -29,6 +29,9 @@ from .problem import checked_subdivisions
 _MAGIC = b"NECNEOLU"
 _HEADER = struct.Struct("<8sIIII")  # magic, version, metadata bytes, grid bytes, LU dimension
 _DIGEST = sha256().digest_size
+# The binary layout is common. Each method versions the equation behind its LU.
+# Galerkin v1 could use different quadratures for the same saved wire block.
+_VERSIONS = {"nec2": 1, "galerkin": 2}
 
 
 @dataclass(frozen=True, eq=False)
@@ -42,10 +45,6 @@ class Checkpoint(SavedGreen):
 
     def __reduce__(self):
         return read_green, (self.to_bytes(),)
-
-    def matrix(self):
-        permutation, lower, upper = torch.lu_unpack(self._factors.lu, self._factors.pivots)
-        return permutation @ (lower @ upper)
 
     def controls(self, event):
         """An explicit continuation card supersedes the saved setting."""
@@ -138,18 +137,22 @@ def save(solver, action, dialect, sampling, system, table):
     grid = _frame(_grid(table, _format(dialect))) if table is not None else b""
     lu = system.factors.lu.detach().cpu().numpy().astype("<c16", copy=False)
     pivots = system.factors.pivots.detach().cpu().numpy().astype("<i4", copy=False)
-    header = _HEADER.pack(_MAGIC, 1, len(info), len(grid), len(pivots))
+    header = _HEADER.pack(_MAGIC, _VERSIONS[solver], len(info), len(grid), len(pivots))
     content = b"".join((header, info, grid, pivots.tobytes(), lu.tobytes()))
-    return read_green(content + sha256(content).digest(), dialect=dialect)
+    return _decode(content + sha256(content).digest(), dialect, prepared=system.factors)
 
 
-def _decode(data, dialect):
+def _decode(data, dialect, *, prepared=None):
     if len(data) < _HEADER.size + _DIGEST:
         raise ValueError("truncated solver checkpoint")
     _, version, info_size, grid_size, n = _HEADER.unpack_from(data)
     end = _HEADER.size + info_size
     offset = end + grid_size
-    if version != 1 or not n or len(data) != offset + 4 * n + 16 * n * n + _DIGEST:
+    if (
+        version not in _VERSIONS.values()
+        or not n
+        or len(data) != offset + 4 * n + 16 * n * n + _DIGEST
+    ):
         raise ValueError("invalid checkpoint version or dimensions")
     if sha256(memoryview(data)[:-_DIGEST]).digest() != data[-_DIGEST:]:
         raise ValueError("checkpoint checksum mismatch")
@@ -159,8 +162,10 @@ def _decode(data, dialect):
     if dialect is not None and dialect != actual:
         raise ValueError("saved solver dialect mismatch")
     solver = record["solver"]
-    if solver not in ("nec2", "galerkin"):
+    if solver not in _VERSIONS:
         raise ValueError("unknown checkpoint solver")
+    if version != _VERSIONS[solver]:
+        raise ValueError(f"incompatible {solver} checkpoint version {version}, rerun WG")
     m = _model(record)
     parts = tuple(record["parts"])
     if parts:
@@ -175,8 +180,8 @@ def _decode(data, dialect):
         len(c) > 78 or not c.isascii() or not c.isprintable() for c in comments
     ):
         raise ValueError("invalid checkpoint comments")
-    piv = np.frombuffer(data, "<i4", n, offset=offset).copy()
-    lu = np.frombuffer(data, "<c16", n * n, offset=offset + 4 * n).reshape(n, n).copy()
+    piv = np.frombuffer(data, "<i4", n, offset=offset)
+    lu = np.frombuffer(data, "<c16", n * n, offset=offset + 4 * n).reshape(n, n)
     if (
         (piv < np.arange(1, n + 1)).any()
         or (piv > n).any()
@@ -184,7 +189,13 @@ def _decode(data, dialect):
         or not lu.diagonal().all()
     ):
         raise ValueError("invalid solver factors")
-    factors = Dense(torch.from_numpy(lu), torch.from_numpy(piv))
+    # A local WG already owns these exact factors. Copy external bytes into
+    # private writable storage once, only when decoding an independent file.
+    factors = (
+        prepared
+        if prepared is not None
+        else Dense(torch.from_numpy(lu.copy()), torch.from_numpy(piv.copy()))
+    )
     grid = data[end:offset] or None
     if (grid is not None) != (m.ground == 2):
         raise ValueError("checkpoint ground table mismatch")

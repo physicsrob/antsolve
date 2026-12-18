@@ -25,6 +25,12 @@ def _random(*size, seed):
 
 
 class SavedOperator(unittest.TestCase):
+    def test_cannot_relabel_a_factorization_with_a_different_frequency(self):
+        model = Model((_wire(1, 2, 0.25),), (), 299.8)
+        saved = save_green(model, torch.eye(2, dtype=torch.complex128), dialect="free")
+        with self.assertRaisesRegex(ValueError, "decoded_factors"):
+            replace(saved, model=replace(saved.model, f=270))
+
     def test_physical_record_order_and_pivot(self):
         model = Model((_wire(1, 2, 0.25),), (), 299.8)
         a = torch.tensor([[1 + 1j, 3 - 4j], [2 + 2j, 4j]], dtype=torch.complex128)
