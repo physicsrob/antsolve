@@ -1,7 +1,10 @@
 """Exercise the file runner with only the installed package and small local decks."""
 
 from io import BytesIO, StringIO, TextIOWrapper
+import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -23,10 +26,11 @@ READ = b"CE Restart\nGF\nGE\n" + EX + b"XQ\nEN\n"
 SWEEP = WIRE.split(b"GE\n")[0] + b"GE 0 1\nFR 0 3 0 0 290 5\n" + EX + b"PL 1 1\nXQ\nEN\n"
 
 
-def _invoke(*args, data=b""):
+def _invoke(*args, data=b"", sink=None):
+    output = sink if sink is not None else BytesIO()
     with (
         TextIOWrapper(BytesIO(data), encoding="ascii") as stdin,
-        TextIOWrapper(BytesIO(), encoding="ascii", write_through=True) as stdout,
+        TextIOWrapper(output, encoding="ascii", write_through=True) as stdout,
         patch("sys.stdin", stdin),
         patch("sys.stdout", stdout),
         patch("sys.stderr", new_callable=StringIO) as stderr,
@@ -169,6 +173,51 @@ class SolverCLI(unittest.TestCase):
             write.assert_called_once()
             self.assertEqual(result, (1, b"", "nec-neo: interrupted sweep\n"))
             self.assertEqual(list(Path(folder).iterdir()), [])
+
+    def test_closed_pipe_returns_file_error_even_for_a_buffered_report(self):
+        # A short WG listing fits in Python's stdout buffer. A late flush
+        # at interpreter shutdown would bypass main and change the status.
+        for method, deck in (("nec2", SAVE), ("galerkin", SWEEP)):
+            with self.subTest(method=method), TemporaryDirectory() as folder:
+                directory = Path(folder)
+                log = directory / "job.err"
+                reader, writer = os.pipe()
+                os.close(reader)
+                args = ["--solver", method, "--artifact-dir", folder, "-"]
+                with os.fdopen(writer, "wb") as pipe, log.open("wb") as errors:
+                    result = subprocess.run(
+                        [sys.executable, "-m", "necneo", *args],
+                        cwd=Path(__file__).resolve().parents[1],
+                        input=deck,
+                        stdout=pipe,
+                        stderr=errors,
+                    )
+                message = log.read_bytes()
+                self.assertEqual(result.returncode, 1, message)
+                self.assertTrue(message.startswith(b"nec-neo: "), message)
+                self.assertEqual(len(message.splitlines()), 1, message)
+                self.assertEqual(list(directory.iterdir()), [log])
+
+    def test_partial_write_failure_leaves_replaced_side_file_alone(self):
+        with TemporaryDirectory() as folder:
+            directory = Path(folder)
+            plot = directory / "PLTDAT.NEC"
+
+            class ReaderStops(BytesIO):
+                def write(self, data):
+                    if self.tell():
+                        raise BrokenPipeError("reader stopped")
+                    plot.unlink()
+                    plot.write_bytes(b"replacement")
+                    return super().write(data[:100])
+
+            code, report, error = _invoke(
+                "--artifact-dir", folder, "-", data=SWEEP, sink=ReaderStops()
+            )
+            self.assertEqual((code, error), (1, "nec-neo: reader stopped\n"))
+            self.assertEqual(len(report), 100)
+            self.assertEqual(list(directory.iterdir()), [plot])
+            self.assertEqual(plot.read_bytes(), b"replacement")
 
     def test_invalid_method_or_count_is_a_usage_error(self):
         for flag, value in (

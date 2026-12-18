@@ -1,27 +1,45 @@
 """Stage file-adapter output without retaining full sweeps in memory."""
 
-from contextlib import ExitStack, suppress
+from contextlib import ExitStack, contextmanager, suppress
+from io import BufferedWriter
 import os
 from pathlib import Path
-from shutil import copyfileobj
 from tempfile import NamedTemporaryFile, SpooledTemporaryFile
 
 from .products import with_artifacts
 from .writer import records
 
 
+def _write_stdout(report, stdout):
+    # A buffered write can succeed here and fail only at interpreter shutdown.
+    # Send the report directly so failures still reach the publication guard.
+    if isinstance(stdout, BufferedWriter):
+        stdout.flush()
+        stdout = stdout.raw
+    while block := report.read(65536):
+        remaining = memoryview(block)
+        while remaining:
+            count = stdout.write(remaining)
+            if not count:
+                raise OSError("cannot write the report to standard output")
+            remaining = remaining[count:]
+    stdout.flush()
+
+
+@contextmanager
 def _publish(staged):
-    """Never replace an existing destination, even on a late collision."""
+    """Roll back our links on a collision or a failed stdout transfer."""
     published = []
     try:
-        for source, path in staged:
-            os.link(source, path)
-            published.append((source, path))
-    except OSError:
+        for stream, path in staged:
+            os.link(stream.name, path)
+            published.append((stream, path))
+        yield
+    except BaseException:
         # Only remove links to the exact files we just staged.
-        for source, path in reversed(published):
+        for stream, path in reversed(published):
             with suppress(OSError):
-                if os.path.samestat(os.stat(source), path.lstat()):
+                if os.path.samestat(os.fstat(stream.fileno()), path.lstat()):
                     path.unlink()
         raise
 
@@ -53,6 +71,6 @@ def write_outputs(
         # nothing is visible to the reader until all side files are ready.
         if output is None:
             report.seek(0)
-        _publish((file.name, path) for file, path in reversed(staged))
-        if output is None:
-            copyfileobj(report, stdout)
+        with _publish(reversed(staged)):
+            if output is None:
+                _write_stdout(report, stdout)
