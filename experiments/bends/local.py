@@ -37,7 +37,7 @@ def _rule(order):
 
 
 def _divergence(solution):
-    """(∂s I + ∂φ H) in the unnormalized real Fourier basis, A/m."""
+    """Panel mean of ∂s I + ∂φ H in the unnormalized real Fourier basis, A/m."""
     tube = solution.tube
     q = (solution.axial[:, 1] - solution.axial[:, 0]) / tube.length[:, None]
     order = np.arange(1, q.shape[1] // 2 + 1)
@@ -46,11 +46,12 @@ def _divergence(solution):
     return q
 
 
-def _static(z, a, m, order):
-    """Static coaxial antiderivative from 0 to signed z, one column per Fourier order."""
+def _static(lo, hi, a, m, order):
+    """Coaxial static moments for constant and (1−2u) source variation."""
     # asinh(z/b) = sign(z) [log((|z| + R)/a) - log(2 sin(δ/2))].
     # Transform the last log exactly. Resolve variation in the first on
     # the scale |z|/a near δ=0, even for an axial interval much shorter than a.
+    z, idx = np.unique(np.r_[lo, hi], return_inverse=True)
     scale = np.abs(z) / a
     edge = pi
     bounds = [pi]
@@ -65,25 +66,40 @@ def _static(z, a, m, order):
     harmonics = np.arange(m + 1)
     cosines = weight[:, None] * np.cos(delta[:, None] * harmonics)
     b = 2 * np.sin(delta / 2)
-    smooth = np.log(scale[:, None] + np.hypot(scale[:, None], b))
+    r = np.hypot(scale[:, None], b)
+    smooth = np.log(scale[:, None] + r)
     result = smooth @ cosines
     result[:, 1:] += 0.5 / harmonics[1:]
-    return np.sign(z)[:, None] * result
+    result *= np.sign(z)[:, None]
+    left, right = idx.reshape(2, len(lo))
+    coeff = result[right] - result[left]
+
+    # For the mean mode, also integrate (1−2u)/R. With the signed midpoint
+    # g/2, length h and t=h/(Rlo+Rhi), the angular integrand is
+    # (g/h) [2 atanh(t)−2t]. Use the series on short, distant panels.
+    g, h = hi + lo, hi - lo
+    t = (h / a)[:, None] / (r[left] + r[right])
+    linear = coeff[:, 0] - 2 * (t @ weight)
+    short = h < abs(g) / 8
+    x = t[short]
+    series = np.polynomial.polynomial.polyval(x * x, 1 / np.arange(3, 18, 2))
+    linear[short] = 2 * (x**3 * series) @ weight
+    return coeff, linear * (g / h)
 
 
 def _coaxial(lo, hi, a, k, m, order):
     """Fourier coefficients of the angle kernel integrated over axial ranges.
 
-    Rows have one sign of z throughout. Both the static and dynamic terms omit
-    the common 1/(4π). Coefficients here are angular means against cos(mδ).
+    Rows have one sign of z throughout. Return angular means against cos(mδ),
+    plus the mean mode integrated against (1−2u). Both omit the common 1/(4π).
     """
-    points, idx = np.unique(np.r_[lo, hi], return_inverse=True)
-    static = _static(points, a, m, order)[idx].reshape(2, len(lo), m + 1)
-    out = np.array(static[1] - static[0], dtype=complex)
+    out, linear = (x.astype(complex) for x in _static(lo, hi, a, m, order))
     # Integrate expm1(-ikR)/R. Long panels split geometrically from the
     # closest endpoint. Grade the innermost interval and relative angle.
     left = np.minimum(abs(lo), abs(hi))
     right = np.maximum(abs(lo), abs(hi))
+    start = left.copy()
+    orientation = np.sign(hi + lo)
     x, w = _rule(order)
     y, v = _rule(3 * (order + m))
     angle = pi * y**3
@@ -94,12 +110,16 @@ def _coaxial(lo, hi, a, k, m, order):
         high = np.minimum(right[active, None], np.maximum(a, 2 * low))
         u = np.where(low == 0, x**3, x)
         weight = np.where(low == 0, 3 * w * x**2, w) * (high - low)
-        z = low + (high - low) * u
+        step = (high - low) * u
+        z = low + step
         r = np.hypot(z[:, :, None], b)
         g = np.expm1(-1j * k * r) / r
         out[active] += np.einsum("ij,ijk->ik", weight, g) @ cosines
+        rel = (low - start[active, None] + step) / (hi - lo)[active, None]
+        shape = orientation[active, None] * (1 - 2 * rel)
+        linear[active] += np.einsum("ij,ijk->ik", weight * shape, g) @ cosines[:, 0]
         left[active] = high[:, 0]
-    return out
+    return out, linear
 
 
 def _basis(phi, m):
@@ -130,7 +150,7 @@ def _panels(tube, rows, point):
         start[1::2] += width[1::2]
 
 
-def _remote(tube, rows, point, e1, e2, current, q, order):
+def _remote(tube, rows, point, e1, e2, current, q, order, q1=None):
     """Direct torus quadrature on the pair of angles and Gaussian in source arclength."""
     m = len(current) // 2
     x, w = _rule(order)
@@ -163,11 +183,13 @@ def _remote(tube, rows, point, e1, e2, current, q, order):
                 r = np.sqrt(np.einsum("...i,...i->...", delta, delta))
                 green = np.exp(-1j * tube.k * r) / r
                 charge = (q[p[sl]] @ modes.T) / nphi
+                if q1 is not None:
+                    charge = charge + (q1[p[sl]] * (1 - 2 * u[sl]) / nphi)[:, None]
                 value += weight[sl] @ np.einsum("ij,ij->i", test @ green, charge)
     return value
 
 
-def _seam(tube, frames, j, current, q, order):
+def _seam(tube, frames, j, current, q, order, q1=None):
     """Power of a ring oriented toward increasing s at the start of panel j."""
     center, tangent, e1, e2 = frames
     point = center[j]
@@ -182,13 +204,15 @@ def _seam(tube, frames, j, current, q, order):
     end = z + tube.length
     z[j - 1], end[j - 1] = -tube.length[j - 1], 0.0
     m = len(current) // 2
-    coeff = _coaxial(z[same], end[same], tube.a, tube.k, m, order)
+    coeff, linear = _coaxial(z[same], end[same], tube.a, tube.k, m, order)
     # Averages of the real modes squared are one for m=0 and 1/2 otherwise.
     weight = current.conj().copy()
     weight[1:] *= 0.5
     modes = (np.arange(2 * m + 1) + 1) // 2
     value = np.sum(coeff[:, modes] * q[same] * weight)
-    value += _remote(tube, np.flatnonzero(~same), point, e1[j], e2[j], current, q, order)
+    if q1 is not None:
+        value += weight[0] * (linear @ q1[same])
+    value += _remote(tube, np.flatnonzero(~same), point, e1[j], e2[j], current, q, order, q1)
     return 0.5 * np.real(1j * ETA / (4 * pi * tube.k) * value)
 
 
@@ -206,10 +230,16 @@ def regions(solution, case="doublet", *, order=12):
         raise ValueError("case must be 'doublet' or 'bend'")
     tube = solution.tube
     q = _divergence(solution)
+    bubble = getattr(solution, "bubble", None)
+    q1 = None
+    mean = solution.axial[:, :, 0].mean(1)
+    if bubble is not None:
+        q1 = 4 * bubble / tube.length
+        mean = mean + 2 / 3 * bubble
     idx = np.arange(tube.n)
     frames = tube.frame(idx, np.zeros(tube.n))
     mid = tube.frame(idx, np.full(tube.n, 0.5))[0]
-    power = 0.5 * np.real(tube.drive * solution.axial[:, :, 0].mean(1).conj()) * tube.length
+    power = 0.5 * np.real(tube.drive * mean.conj()) * tube.length
     result = []
     for region, z, count in boxes:
         point = np.array([0.0, 0.0, z])
@@ -228,7 +258,7 @@ def regions(solution, case="doublet", *, order=12):
                 current = solution.axial[j, 0]
                 if not np.allclose(current, solution.axial[j - 1, 1], rtol=1e-11, atol=1e-13):
                     raise ValueError("axial current must be continuous at a cut")
-                seam += signs[j - 1] * _seam(tube, frames, j, current, q, order)
+                seam += signs[j - 1] * _seam(tube, frames, j, current, q, order, q1)
             weak = 0.5 * solution.weak[inside].real.sum()
             result.append(Flux(region, half, power[inside].sum(), weak, seam))
     return tuple(result)
