@@ -2,10 +2,13 @@
 
 from dataclasses import dataclass, replace
 import unittest
+import warnings
 
 import torch
+from torch.autograd import forward_ad
 
 from experiments.design.antennas import dipole, doublet, yagi
+from necneo.design import solve
 from necneo.design.physical import Point, Soil, Voltage, scalar, validate, wire
 
 
@@ -93,6 +96,59 @@ class PhysicalTests(unittest.TestCase):
                 validate(wires, replace(self.source, radius=bad))
             with self.assertRaises(ValueError):
                 validate(dict(wires, extra=wire(self.a, self.d, radius=bad)), self.source)
+
+    def test_radius_inference_before_dtype_conversion(self):
+        def layout(r, s):
+            return dict(
+                left=replace(self.wires["left"], radius=r),
+                right=replace(self.wires["right"], radius=s),
+            )
+
+        r = torch.tensor(0.01, dtype=torch.float32, requires_grad=True)
+        other = r.detach().clone().requires_grad_()
+        for mode in (torch.no_grad, torch.inference_mode):
+            with self.subTest(mode=mode.__name__), mode():
+                with self.assertRaisesRegex(ValueError, "ambiguous"):
+                    validate(layout(r, other), self.source)
+                for pair in ((r, r), (r.detach(), other.detach())):
+                    self.assertEqual(validate(layout(*pair), self.source).item(), r.item())
+
+    def test_forward_radius_slope_requires_a_unique_drive_in_either_order(self):
+        wires, source = dipole()
+        fixed = torch.tensor(0.001, dtype=torch.float64)
+
+        def resistance(r, upper, drive, reverse=False):
+            routes = dict(
+                lower=replace(wires["lower"], radius=r), upper=replace(wires["upper"], radius=upper)
+            )
+            if reverse:
+                routes = dict(reversed(routes.items()))
+            return solve(
+                routes, replace(source, radius=drive), max_length_m=0.025, frequency_hz=299_792_458
+            ).impedance_ohm.real
+
+        with forward_ad.dual_level():
+            with warnings.catch_warnings():
+                warnings.filterwarnings(
+                    "ignore", r"`torch\.jit\.script` is deprecated", DeprecationWarning
+                )
+                live = forward_ad.make_dual(fixed, torch.ones_like(fixed))
+            for reverse in (False, True):
+                for mode in (torch.enable_grad, torch.inference_mode):
+                    with mode(), self.assertRaisesRegex(ValueError, "ambiguous"):
+                        resistance(live, fixed, None, reverse)
+            # A shared radius, an explicitly fixed drive, and a drive following
+            # the lower arm describe three different physical changes.
+            for radii in (
+                lambda r: (r, r, None),
+                lambda r: (r, fixed, fixed),
+                lambda r: (r, fixed, r),
+            ):
+                h = 1e-7
+                fd = (resistance(*radii(fixed + h)) - resistance(*radii(fixed - h))) / (2 * h)
+                for reverse in (False, True):
+                    slope = forward_ad.unpack_dual(resistance(*radii(live), reverse)).tangent
+                    torch.testing.assert_close(slope, fd, rtol=1e-5, atol=1e-6)
 
     def test_joint_identity_survives_point_subclasses_with_value_equality(self):
         @dataclass(frozen=True)
