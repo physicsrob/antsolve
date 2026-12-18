@@ -165,7 +165,7 @@ def _project(geometry, gram):
     return geometry.T @ (gram @ geometry)
 
 
-def solve(pairs, m=None, *, quadratic=True):
+def solve(pairs, m=None, *, quadratic=True, angular_panels=None):
     tube = pairs.tube
     if m is None:
         m = pairs.m
@@ -174,6 +174,20 @@ def solve(pairs, m=None, *, quadratic=True):
     size = 2 * m + 1
     v, d = _maps(tube, m, quadratic)
     stride = 3 * size + quadratic
+    if angular_panels is not None:
+        # Eliminate every column that would create a nonuniform axial
+        # current or *any* hoop current outside the selected panels. A
+        # shared endpoint on their boundary keeps just its mean current.
+        selected = np.asarray(angular_panels, dtype=bool)
+        if selected.shape != (tube.n,):
+            raise ValueError("expected a mask on the axial panels")
+        outside = np.broadcast_to(~selected[:, None], (tube.n, stride)).copy()
+        outside[:, [0, size]] = False
+        if quadratic:
+            outside[:, -1] = False
+        keep = np.ones(v.shape[1], dtype=bool)
+        keep[v[outside.ravel()].indices] = False
+        v, d = v[:, keep], d[:, keep]
     test = (v[::stride] + v[size::stride]) * 0.5
     if quadratic:
         test = test + v[3 * size :: stride] * (2 / 3)
