@@ -138,7 +138,8 @@ class Solution:
         if self._load_loss_w is None:
             if self.has_loads:
                 raise ValueError("loaded solution is missing its dissipated power")
-            return torch.zeros_like(self._hz)
+            # A sum over no loads gives zero with the same graph and frequency axes.
+            return self._currents.real[..., :0].sum(-1)
         return self._load_loss_w.clone()
 
     @property

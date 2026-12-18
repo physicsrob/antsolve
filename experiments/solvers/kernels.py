@@ -248,11 +248,12 @@ class _WireSystem:
     ):
         start = process_time()
         self.conditions = conditions
+        # Later drives must use the same frequency for charge as for assembly.
+        self.hz = frequency_hz.clone() if torch.is_tensor(frequency_hz) else frequency_hz
         self.plan, self.geometry = _wire_plan(
-            wires, sampling, frequency_hz, conditions, integrated=self.integrated
+            wires, sampling, self.hz, conditions, integrated=self.integrated
         )
         self.sampling = sampling
-        self.hz = frequency_hz
         self.surface = None
         if conditions.patches:
             self.surface = mixed.PatchGeometry.from_model(
