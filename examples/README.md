@@ -8,6 +8,7 @@ Each script contains its own antenna and runs with an [installed copy of NEC-Neo
 | What size loading coil would tune a short dipole? | [`python tune_loaded_dipole.py`](tune_loaded_dipole.py) |
 | What impedance reaches the tuner through a bent line? | [`python routed_doublet.py`](routed_doublet.py) |
 | Is a longer Yagi boom worth it? | [`python yagi_spacing.py`](yagi_spacing.py) |
+| Can I tune a Yagi for three frequencies at once? | [`python optimize_yagi.py`](optimize_yagi.py) |
 | Can I reverse an array's beam without rebuilding the antenna? | [`python restart_array.py`](restart_array.py) |
 
 Geometry uses metres. NEC frequency cards use MHz and the design API uses Hz. The examples use peak voltages and report time-averaged power.
@@ -35,6 +36,14 @@ At 7.1 MHz, splitting each of the 49 segments in two changes the input impedance
 ## Yagi spacing
 
 PyTorch differentiates forward gain with respect to the spacing on both sides of the driven element. Increasing each gap from 20 to 21 cm adds 2 cm to the boom. The local slope predicts a 0.044 dB improvement. Solving again gives only **0.021 dB**, and the front-to-back ratio falls from 10.15 to 9.34 dB.
+
+## Yagi optimization
+
+Start with the same three vertical elements in free space. Vary all three tip-to-tip lengths and the two spacings independently. Keep the wire radius at 1 mm and the feed span at 20 mm.
+
+PyTorch's L-BFGS optimizer maximizes mean forward realized gain in dBi at 290, 300 and 310 MHz. At each frequency, multiply the linear gain toward the director by the fraction of incident power accepted from a lossless 50-ohm line, then convert to dBi.
+
+Galerkin uses 45 fixed segments throughout the search. Check the initial and tuned designs again with 69 segments. On those new cuts the mean rises from **5.86 to 7.78 dBi** with Galerkin and from **5.95 to 7.78 dBi** with NEC-2. The tradeoff shows up at 290 MHz, where the antenna loses about 0.7 dB. The three samples give no guarantee between frequencies.
 
 ## Array restart
 
