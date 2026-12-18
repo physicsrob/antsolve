@@ -13,6 +13,7 @@ from necneo.design.physical import PerfectGround
 from necneo.kernels import NEC2, Geometry, Plan, fields
 from necneo.kernels.extension import Dense
 
+from . import loading
 from .problem import Conditions, Sampling, Voltage, Wires
 
 
@@ -114,6 +115,8 @@ class _Response:
     port_currents_a: torch.Tensor
     segment_currents_a: torch.Tensor
     line_charge_c_per_m: torch.Tensor
+    loss_w: torch.Tensor
+    multiply_loaded: bool
     _plan: Plan
     _geometry: Geometry
     _abc: tuple[torch.Tensor, ...]
@@ -157,12 +160,11 @@ class _WireSystem:
         self.plan, self.geometry = _wire_plan(wires, sampling, frequency_hz, conditions)
         self.sampling = sampling
         self.hz = frequency_hz
-        if conditions.loads:
-            raise ValueError("wire experiment does not support wire loading")
         if self.integrated and (conditions.ground is not None or conditions.plane_connections):
             raise ValueError("the integrated wire kernel requires free space")
         if self.integrated and (conditions.extended_kernel or conditions.cutoff_wavelengths != 1.0):
             raise ValueError("the integrated wire kernel does not support EK or nondefault KH")
+        self.loads = loading.prepare(conditions.loads, sampling, self.geometry)
         matrix = self._assemble()
         filled = process_time()
         self.factors = Dense.factor(matrix)
@@ -179,12 +181,21 @@ class _WireSystem:
         feeds = torch.stack([(terminal[s] * w).sum() for s, w in ports])
         if not all(torch.isfinite(x).all() for x in abc):
             raise ArithmeticError("nonfinite wire solution")
-        return _Response(feeds, currents, charge, self.plan, self.geometry, abc, self.integrated)
+        # An empty sum preserves a differentiable zero on unloaded structures.
+        loss = terminal.real[:0].sum() if self.loads is None else self.loads.loss_w(terminal)
+        if not torch.isfinite(loss):
+            raise ArithmeticError("nonfinite load power")
+        warning = self.loads is not None and self.loads.multiply_loaded
+        return _Response(
+            feeds, currents, charge, loss, warning, self.plan, self.geometry, abc, self.integrated
+        )
 
 
 class Collocation(_WireSystem):
     def _assemble(self):
         self.basis = self.plan.basis(self.geometry)
+        if self.loads is not None:
+            return self.loads.collocation(self.plan, self.geometry, self.basis)
         return self.plan.assemble(self.geometry, self.basis)
 
     def _drive(self, voltage):
@@ -201,6 +212,8 @@ class Integrated(_WireSystem):
             raise ValueError("the Galerkin study requires equal wire radii")
         self.trial = sinusoidal._trial(self.plan, self.geometry)
         matrix, self.mean = sinusoidal.galerkin_matrix(self.plan, self.geometry, self.trial)
+        if self.loads is not None:
+            return self.loads.galerkin(matrix, self.mean)
         return matrix
 
     def _drive(self, voltage):
