@@ -195,9 +195,17 @@ measure-backend:
 measure-variants:
 	$(PY) -m compatibility.acceptance --study "$(BACKEND_VARIANTS)" \
 		--suite variants --require-all --check-baseline --output "$(BACKEND_REPORTS)/variants"
+VERSION := $(shell sed -n 's/^__version__ = "\([^"]*\)"/\1/p' necneo/_version.py)
+WHEEL := dist/nec_neo-$(VERSION)-py3-none-any.whl
+wheel check-release: export SOURCE_DATE_EPOCH ?= 1797500769
 wheel:
 	uv --cache-dir "$(CURDIR)/.build/uv-cache" build -p "$(PY)" --offline --no-build-isolation --wheel
-	$(PY) -m tests.check_wheel dist/nec_neo-$$(sed -n 's/^__version__ = "\([^"]*\)"/\1/p' necneo/_version.py)-*.whl
+	$(PY) -m tests.check_wheel "$(WHEEL)"
+
+.PHONY: check-release
+check-release: wheel
+	uv --cache-dir "$(CURDIR)/.build/uv-cache" build -p "$(PY)" --offline --no-build-isolation --sdist
+	$(PY) -m tests.check_release "$(WHEEL)"
 
 
 # Optional diagnostics use locally verified Fortran builds and trusted controls.

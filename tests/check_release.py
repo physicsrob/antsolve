@@ -1,0 +1,183 @@
+"""Verify a local release, rebuild the wheel and run the guides without the checkout."""
+
+import gzip
+from hashlib import sha256
+from io import BytesIO
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+from tempfile import TemporaryDirectory
+
+from .check_wheel import verify_contents
+
+ROOT = Path(__file__).resolve().parents[1]
+GENERATED = {
+    "PKG-INFO",
+    "setup.cfg",
+    "nec_neo.egg-info/PKG-INFO",
+    "nec_neo.egg-info/SOURCES.txt",
+    "nec_neo.egg-info/dependency_links.txt",
+    "nec_neo.egg-info/entry_points.txt",
+    "nec_neo.egg-info/requires.txt",
+    "nec_neo.egg-info/top_level.txt",
+}
+
+
+def sources():
+    """Only generated dipoles, guides, runnable examples and the library belong in the sdist."""
+    patterns = (
+        "README.md",
+        "ARCHITECTURE.md",
+        "CHANGELOG.md",
+        "ROADMAP.md",
+        "pyproject.toml",
+        "MANIFEST.in",
+        "necneo/**/*.py",
+        "docs/*.md",
+        "docs/figures/dipole.svg",
+        "docs/figures/generate_dipole.py",
+        "benchmarks/models/half.nec",
+        "benchmarks/fixed/half.nec",
+        "examples/README.md",
+        "examples/*.py",
+    )
+    names = set()
+    for pattern in patterns:
+        paths = list(ROOT.glob(pattern))
+        if not paths:
+            raise ValueError(f"missing release content {pattern}")
+        names.update(p.relative_to(ROOT).as_posix() for p in paths)
+    return names
+
+
+def verified_files(archive, prefix):
+    files = {}
+    source = sources()
+    allowed = source | GENERATED
+    with tarfile.open(fileobj=archive, mode="r:gz") as tar:
+        for member in tar:
+            if member.isdir():
+                continue
+            name = member.name.removeprefix(prefix + "/")
+            if not member.isfile() or name == member.name or name in files or name not in allowed:
+                raise ValueError(f"unexpected archive entry {member.name!r}")
+            data = tar.extractfile(member).read()
+            if name in source and data != (ROOT / name).read_bytes():
+                raise ValueError(f"source archive differs from checkout at {name}")
+            files[name] = data
+    if missing := allowed - files.keys():
+        raise ValueError(f"missing archive entries {sorted(missing)}")
+    return files
+
+
+def normalized_archive(files, prefix, timestamp):
+    """Keep file bytes intact. Remove the builder's local account, modes, paths and timestamps."""
+    result = BytesIO()
+    with gzip.GzipFile(fileobj=result, mode="wb", mtime=timestamp) as out:
+        with tarfile.open(fileobj=out, mode="w") as tar:
+            for name, data in sorted(files.items()):
+                info = tarfile.TarInfo(prefix + "/" + name)
+                info.mtime, info.size = timestamp, len(data)
+                tar.addfile(info, BytesIO(data))
+    return result.getvalue()
+
+
+def verify_install(wheel, source, scratch):
+    target, caller = scratch / "site", scratch / "caller"
+    caller.mkdir()
+    subprocess.run(
+        [
+            "uv",
+            "--no-cache",
+            "pip",
+            "install",
+            "--offline",
+            "--no-deps",
+            "--python",
+            sys.executable,
+            "--target",
+            target,
+            wheel,
+        ],
+        cwd=caller,
+        check=True,
+    )
+    console = target / ("Scripts/nec-neo.exe" if os.name == "nt" else "bin/nec-neo")
+    for args in ([console], [sys.executable, "-m", "necneo"]):
+        output = subprocess.check_output(
+            [*args, "--version"],
+            cwd=caller,
+            text=True,
+            env={**os.environ, "PYTHONPATH": str(target)},
+        )
+        if output.strip() != "nec-neo " + wheel.name.split("-")[1]:
+            raise ValueError(f"unexpected version {output!r}")
+
+    # These tests resolve documentation relative to their own location.
+    # Copy only the test drivers. The examples and guides come from the archive.
+    drivers = source / "_checks"
+    drivers.mkdir()
+    for filename in (
+        "test_readme.py",
+        "test_release_examples.py",
+        "test_yagi_optimizer.py",
+        "test_design_selection.py",
+    ):
+        shutil.copyfile(ROOT / "tests" / filename, drivers / filename)
+    code = """
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0, sys.argv[1])
+import necneo
+if not Path(necneo.__file__).is_relative_to(sys.argv[1]):
+    raise ImportError(necneo.__file__)
+suite = unittest.defaultTestLoader.discover(sys.argv[2])
+if not suite.countTestCases() or not unittest.TextTestRunner().run(suite).wasSuccessful():
+    sys.exit(1)
+"""
+    subprocess.run([sys.executable, "-I", "-c", code, target, drivers], cwd=caller, check=True)
+    if list(caller.iterdir()):
+        raise ValueError("unexpected output in caller's directory")
+
+
+def check(wheel):
+    verify_contents(wheel)
+    prefix = wheel.name.removesuffix("-py3-none-any.whl")
+    archive = wheel.with_name(prefix + ".tar.gz")
+    with archive.open("rb") as stream:
+        files = verified_files(stream, prefix)
+    normalized = normalized_archive(files, prefix, int(os.environ["SOURCE_DATE_EPOCH"]))
+    with TemporaryDirectory() as folder:
+        scratch = Path(folder)
+        # Reopen the actual bytes that will be released. Write only verified regular files.
+        if verified_files(BytesIO(normalized), prefix) != files:
+            raise ValueError("normalization changed archive contents")
+        source = scratch / prefix
+        for name, data in files.items():
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        build = "from setuptools.build_meta import build_wheel; build_wheel('dist')"
+        result = subprocess.run(
+            [sys.executable, "-I", "-c", build], cwd=source, capture_output=True
+        )
+        if result.returncode:
+            raise RuntimeError((result.stdout + result.stderr).decode(errors="replace"))
+        if (source / "dist" / wheel.name).read_bytes() != wheel.read_bytes():
+            raise ValueError("wheel rebuilt from the source distribution differs")
+        verify_install(wheel, source, scratch)
+    archive.write_bytes(normalized)
+    checksums = "".join(
+        f"{sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in (wheel, archive)
+    )
+    wheel.with_name(prefix + ".sha256").write_text(checksums, encoding="ascii")
+    print(f"Verified {len(files)} source archive files and an identical wheel rebuild")
+    print(checksums, end="")
+
+
+if __name__ == "__main__":
+    check(Path(sys.argv[1]).resolve())
