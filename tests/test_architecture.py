@@ -53,6 +53,9 @@ class Boundaries(unittest.TestCase):
     def test_package_dependencies_are_acyclic_and_research_is_external(self):
         modules = {_module(p): p for p in ROOT.rglob("*.py")}
         graph = {}
+        # Only the public design entry points may choose a solver. Physical
+        # layout, meshing, solutions and measurements remain independent.
+        design_callers = {"necneo.design", "necneo.design.selection"}
         views = (
             "necneo.listing",
             "necneo.writer",
@@ -80,13 +83,16 @@ class Boundaries(unittest.TestCase):
                         d
                         for d in internal
                         if d != "necneo.model"
+                        and not (name in design_callers and d == "necneo.solvers")
                         and not d.startswith(("necneo.kernels", "necneo.design"))
                     },
                     name,
                 )
-            elif not name.startswith("necneo.solvers"):
+            elif name != "necneo" and not name.startswith("necneo.solvers"):
                 self.assertFalse({d for d in internal if d.startswith("necneo.design")}, name)
-            if name not in ("necneo", "necneo.__main__") and not name.startswith("necneo.solvers"):
+            if name not in {"necneo", "necneo.__main__", *design_callers} and not name.startswith(
+                "necneo.solvers"
+            ):
                 self.assertFalse({d for d in internal if d.startswith("necneo.solvers")}, name)
             if name in ("necneo.model", "necneo.cards"):
                 self.assertEqual(internal, set(), name)

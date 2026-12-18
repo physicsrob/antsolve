@@ -7,7 +7,7 @@ import torch
 from experiments.design.antennas import dipole
 from experiments.meshing import optimize_mesh
 from necneo import NEC2, Galerkin
-from necneo.design import mesh_for
+from necneo.design import mesh_for, solve
 from necneo.design.physical import PerfectGround, SeriesLoad
 from tests.test_solver_components import SOIL, F, _horizontal
 
@@ -108,8 +108,18 @@ class SolverMeshSelection(unittest.TestCase):
                         gain = s.gain(azimuth_deg=35, elevation_deg=25)
                         self.assertAlmostEqual(gain.item(), sample.gain[0], delta=1e-9)
 
-    def test_installed_default_rejects_loads(self):
+    def test_default_uses_same_loaded_solves_as_explicit_nec2(self):
         wires, source, loads = _loaded_dipole(0.489)
         seed = mesh_for(wires, source, max_length_m=0.04)
-        with self.assertRaisesRegex(ValueError, "does not support loads"):
-            optimize_mesh(wires, source, loads=loads, mesh=seed, frequency_hz=HZ, stability=0.06)
+        kwargs = dict(loads=loads, mesh=seed, frequency_hz=HZ, stability=0.2, max_solves=4)
+        default = optimize_mesh(wires, source, **kwargs)
+        explicit = optimize_mesh(wires, source, solve=NEC2().solve, **kwargs)
+        self.assertEqual(default.trials, explicit.trials)
+        self.assertEqual(len(default.trials), 4)
+        for parts in (1, 2):
+            options = dict(loads=loads, mesh=seed, frequency_hz=HZ, subdivisions=parts)
+            direct = solve(wires, source, **options)
+            reference = NEC2().solve(wires, source, **options)
+            torch.testing.assert_close(direct.impedance_ohm, reference.impedance_ohm)
+            torch.testing.assert_close(direct.load_loss_w, reference.load_loss_w)
+            self.assertTrue((direct.load_loss_w > 0).all())

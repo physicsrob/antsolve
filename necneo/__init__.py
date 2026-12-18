@@ -1,5 +1,6 @@
 """Antenna simulation and design with double-precision PyTorch on the CPU."""
 
+from . import design as design
 from ._version import __version__ as __version__
 from .api import Run, simulate
 from .backend import execute

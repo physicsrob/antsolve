@@ -30,7 +30,7 @@ print(study.met, study.stop, study.mesh.segment_count)
 print(study.selected.impedance, study.selected.gain)
 ```
 
-The default `necneo.design.solve` runs NEC-2 for unloaded wires in free space or over `Soil`. The nine initial segments comprise four on each arm and one across the voltage source. The first passing mesh has **36 segments**. Its largest impedance change is 4.82% at 300 MHz and its largest gain change is 4.14% at 290 MHz.
+The default `necneo.design.solve` runs NEC-2. You can supply a solver explicitly with `solve=method.solve`. The nine initial segments comprise four on each arm and one across the voltage source. The first passing mesh has **36 segments**. Its largest impedance change is 4.82% at 300 MHz and its largest gain change is 4.14% at 290 MHz.
 
 * Each direction is an (azimuth, elevation) pair in degrees. Omit `directions` to check impedance alone. Azimuth runs from +x toward +y. Elevation runs from −90° to 90° in free space and from 0° to 90° over ground.
 * Each comparison uses `abs(b - a) / max(abs(a), abs(b))`, with zero for two zeros. A change in reactance counts even if impedance magnitude stays constant. Relative changes near a radiation null can be large.
@@ -39,7 +39,7 @@ The default `necneo.design.solve` runs NEC-2 for unloaded wires in free space or
 
 ## Keep the solver, ground and loads together
 
-Now put a perfect conductor at z = 0 and add a 7.5 Ω resistor in series with the source. Supply the solver's bound `solve` method and pass `loads` separately. Each component uses the same two `Point` objects as its wire leg or voltage span. Both methods also accept `Soil`. Keep the conductors, including the voltage span, clear of the plane.
+Now put a perfect conductor at z = 0 and add a 7.5 Ω resistor in series with the source. Pass `loads` separately from the solver. Each component uses the same two `Point` objects as its wire leg or voltage span. Both methods also accept `Soil`. Keep the conductors, including the voltage span, clear of the plane.
 
 ```python
 from necneo import NEC2, Galerkin

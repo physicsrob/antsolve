@@ -60,6 +60,8 @@ class SolverArchitecture(unittest.TestCase):
     def test_two_methods_keep_one_caller_contract(self):
         self.assertIs(necneo.NEC2, solvers.NEC2)
         self.assertIs(necneo.Galerkin, solvers.Galerkin)
+        self.assertEqual(signature(design.solve), signature(necneo.NEC2().solve))
+        self.assertIs(signature(design.optimize_mesh).parameters["solve"].default, design.solve)
         for verb in ("solve", "simulate", "execute", "read_green"):
             with self.subTest(verb=verb):
                 first = getattr(necneo.NEC2(), verb)

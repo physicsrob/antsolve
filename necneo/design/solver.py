@@ -343,26 +343,3 @@ def _nec2(
         _solver="nec2",
         _subdivisions=subdivisions,
     )
-
-
-def solve(
-    wires: Mapping[str, Wire],
-    source: Voltage,
-    *,
-    frequency_hz: _RealInput,
-    ground: Soil | None = None,
-    mesh: Mesh | None = None,
-    max_length_m: Scalar | None = None,
-) -> Solution:
-    """Solve one physical layout in free space or over homogeneous GN 0 soil.
-
-    Supply a positive scalar or vector in Hz. Without a mesh the initial
-    ordinary leg limit defaults to 1/40 of the shortest wavelength in the
-    call. Supply max_length_m to choose a different initial limit in metres.
-    An explicit mesh keeps the original cuts through changes of dimensions.
-    Discrete cut choices are outside autograd. No refinement runs here.
-    """
-    layout, mesh, hz = _inputs(
-        wires, source, frequency_hz=frequency_hz, mesh=mesh, max_length_m=max_length_m
-    )
-    return _nec2(layout, mesh, hz, ground=ground, subdivisions=1)

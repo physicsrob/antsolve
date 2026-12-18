@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 import warnings
 
-from necneo import design
+from necneo import NEC2, design
 from necneo.design import MeshStudy, PerfectGround, Point, StabilityWarning, Voltage, wire
 
 
@@ -84,10 +84,23 @@ class SelectionInputTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "supplied mesh"):
             self.study(solve=same_cuts)
 
+    def test_default_mesh_study_over_a_perfect_conductor(self):
+        ground = PerfectGround()
+        # Use a relaxed target to check the actual four samples.
+        options = dict(mesh=self.mesh, frequency_hz=300e6, stability=0.5, ground=ground)
+        study = design.optimize_mesh(self.wires, self.drive, **options)
+        self.assertTrue(study.met)
+        self.assertEqual(len(study.trials), 4)
+        for trial in study.trials:
+            mesh = self.mesh.subdivide(wire_factor=trial.factor, drive_factor=trial.parts)
+            result = NEC2().solve(
+                self.wires, self.drive, mesh=mesh, ground=ground, frequency_hz=300e6
+            )
+            self.assertAlmostEqual(result.impedance_ohm.item(), trial.samples[0].impedance_ohm)
+
     def test_actionable_solver_and_direction_errors(self):
         for options, message in (
             ({"solve": None}, r"solve=method\.solve"),
-            ({"ground": PerfectGround()}, r"solve=method\.solve"),
             ({"directions": (90, 30)}, "pairs"),
             ({"directions": ((90, float("nan")),)}, "elevation"),
             ({"directions": ((90, -1),), "ground": PerfectGround()}, "elevation"),

@@ -10,9 +10,10 @@ import warnings
 import torch
 
 from ..kernels.domain import MeshContactError
+from ..solvers import _default_solve
 from .mesh import Mesh
 from .physical import PerfectGround, SeriesLoad, Soil, Voltage, Wire, _real
-from .solver import Solution, solve as installed_solve
+from .solver import Solution
 
 Direction = tuple[float, float]
 
@@ -154,15 +155,11 @@ def _probes(steps, *, double=False):
         k = finer
 
 
-def _sweep(wires, source, mesh, hz, ground, directions, probes, *, solve=installed_solve, loads=()):
+def _sweep(wires, source, mesh, hz, ground, directions, probes, *, solve=_default_solve, loads=()):
     """Solve the seed once, then each specified pair of multipliers in order."""
     loads = tuple(loads)
     if not callable(solve):
         raise ValueError("pass a solve function, for example solve=method.solve")
-    if loads and solve is installed_solve:
-        raise ValueError("necneo.design.solve does not support loads. Pass solve=method.solve")
-    if isinstance(ground, PerfectGround) and solve is installed_solve:
-        raise ValueError("for PerfectGround pass solve=method.solve")
     seed = _sample(wires, source, mesh, hz, ground, directions, 1, solve=solve, loads=loads)
     yield seed
     _, result = seed
@@ -238,7 +235,7 @@ def optimize_mesh(
     frequency_hz,
     stability: float,
     ground: Soil | PerfectGround | None = None,
-    solve: Callable[..., Solution] = installed_solve,
+    solve: Callable[..., Solution] = _default_solve,
     loads: Iterable[SeriesLoad] = (),
     directions: Iterable[Direction] = (),
     growth: Literal["double", "increment"] = "double",
@@ -258,10 +255,8 @@ def optimize_mesh(
     with the smallest worst change, or the first usable trial if there is
     no complete comparison. Check study.met before using the result.
 
-    The default uses necneo.design.solve for unloaded wires in free space
-    or above soil. Pass solve=method.solve to choose a solver, use loads
-    or specify PerfectGround. Supply loads separately so their endpoints
-    follow the frozen layout.
+    The default uses NEC-2. Pass solve=method.solve to choose a solver.
+    Supply loads separately so their endpoints follow the frozen layout.
     Trial solutions use inference mode. Reuse study.mesh in a fresh
     differentiable solve with the same method after the search.
     """

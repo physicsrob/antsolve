@@ -3,8 +3,9 @@
 from ..kernels.domain import MeshContactError
 from .mesh import Mesh, mesh_for
 from .physical import PerfectGround, Point, SeriesLoad, Soil, Voltage, Wire, wire
+from .solver import Solution
+from ..solvers import _default_solve as solve
 from .selection import MeshStudy, StabilityWarning, optimize_mesh
-from .solver import Solution, solve
 
 __all__ = [
     "Mesh",

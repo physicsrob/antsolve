@@ -6,9 +6,10 @@ from functools import partial
 
 import torch
 
-from .. import design as native
 from ..api import Run, _simulate
-from ..design.physical import PerfectGround, SeriesLoad
+from ..design.mesh import Mesh
+from ..design.physical import PerfectGround, Scalar, SeriesLoad, Soil, Voltage, Wire
+from ..design.solver import Solution, _RealInput
 from ..kernels.somnec import GroundTable
 from ..ngf import SavedGreen
 from ..requests import Program
@@ -58,17 +59,27 @@ class Solver(ABC):
 
     def solve(
         self,
-        wires: Mapping[str, native.Wire],
-        source: native.Voltage,
+        wires: Mapping[str, Wire],
+        source: Voltage,
         *,
-        frequency_hz,
-        ground: native.Soil | PerfectGround | None = None,
+        frequency_hz: _RealInput,
+        ground: Soil | PerfectGround | None = None,
         loads: Iterable[SeriesLoad] = (),
-        mesh: native.Mesh | None = None,
-        max_length_m=None,
+        mesh: Mesh | None = None,
+        max_length_m: Scalar | None = None,
         subdivisions: Subdivisions = 1,
-    ) -> native.Solution:
-        """Solve a physical wire layout. Hold the selected numerical cuts fixed."""
+    ) -> Solution:
+        """Solve a wire layout at one frequency or a vector of frequencies in Hz.
+
+        Without a mesh the initial ordinary leg limit defaults to 1/40 of
+        the shortest wavelength. Supply max_length_m to set a limit in
+        metres. An explicit mesh keeps the cuts through dimension changes.
+        Cut selection is outside autograd. No mesh search runs here.
+
+        Attach series components to both endpoints of a leg or the drive.
+        Choose free space (None), PerfectGround, or homogeneous Soil.
+        Subdivisions change internal resolution within each reported segment.
+        """
         return design.solve(
             self,
             wires,

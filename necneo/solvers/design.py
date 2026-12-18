@@ -6,9 +6,8 @@ from itertools import pairwise
 
 import torch
 
-from .. import design
 from ..design.mesh import _check_clearance
-from ..design.physical import PerfectGround, SeriesLoad
+from ..design.physical import PerfectGround, SeriesLoad, Soil, Wire
 from ..design.solver import Solution, _inputs, _nec2
 from ..kernels import NEC2
 from .problem import (
@@ -75,7 +74,7 @@ def _attachments(wires, source, snapshot, active, mesh, loads):
 
 def solve(
     solver,
-    wires: Mapping[str, design.Wire],
+    wires: Mapping[str, Wire],
     source,
     *,
     frequency_hz,
@@ -88,7 +87,7 @@ def solve(
     layout, mesh, hz = _inputs(
         wires, source, frequency_hz=frequency_hz, mesh=mesh, max_length_m=max_length_m
     )
-    if ground is not None and not isinstance(ground, (PerfectGround, design.Soil)):
+    if ground is not None and not isinstance(ground, (PerfectGround, Soil)):
         raise ValueError("ground must be PerfectGround, Soil or None")
     legs = tuple(mesh._legs())
     sampling = Sampling.from_counts(tuple(n for _, _, n in legs), subdivisions)
