@@ -303,11 +303,14 @@ struct Pair {
     // resolves the log singularity. Subdivide large length/radius ratios.
     template<class Fn> void radial(double x, double y, double scale, bool singular, Fn fn) const {
         if (y <= x) return;
-        if (x == 0. && singular) {
+        // A probe may cover only a tiny part of one long trial panel.
+        // Resolve the logarithm also on intervals starting close to zero.
+        if (singular && (x == 0. || (x < scale && y > 2.8*x))) {
             double edge = std::min(y, scale);
+            double start = x == 0. ? 0. : std::sqrt(std::sqrt(x/edge));
             for (int i = 0; i < r.fine.n; ++i) {
-                double t = r.fine.x[i];
-                fn(edge*t*t*t*t, 4*edge*t*t*t*r.fine.w[i]);
+                double t = start+(1-start)*r.fine.x[i];
+                fn(edge*t*t*t*t, 4*edge*t*t*t*r.fine.w[i]*(1-start));
             }
             x = edge;
         }
@@ -443,6 +446,28 @@ extern "C" int integrate(int n, const double *panels, double a, double k, int m,
         for (int j = 0; j <= i; ++j) {
             auto index = (static_cast<size_t>(i)*(i+1))/2 + j;
             Pair{rule,mesh[i],mesh[j],out+block*index}.run();
+        }
+    }
+    return 0;
+}
+
+// Rows on the identical surface, with independent cuts along the wire.
+// Section IDs identify the same smooth arcs in both panel lists.
+extern "C" int rectangular(int rows, const double *tests, int n, const double *panels,
+                           double a, double k, int m, int order, const double *gauss,
+                           int high, const double *fine, int threads, Z *out) {
+    if (m < 0 || m > max_order || order < 4 || order > 20 || high < order) return -1;
+    std::vector<Panel> mesh;
+    for (int i = 0; i < n; ++i) mesh.push_back(unpack(panels+16*i));
+    const Rule rule(m, a, k, {order,gauss,gauss+order}, {high,fine,fine+high});
+    int v = 3*rule.size+1, s = rule.size+1;
+    int block = v*v + s*s;
+    #pragma omp parallel for schedule(dynamic) num_threads(threads)
+    for (int i = 0; i < rows; ++i) {
+        Panel row = unpack(tests+16*i);
+        for (int j = 0; j < n; ++j) {
+            auto index = static_cast<size_t>(i)*n+j;
+            Pair{rule,row,mesh[j],out+block*index}.run();
         }
     }
     return 0;

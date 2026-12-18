@@ -57,11 +57,15 @@ def _kernel():
             ],
             check=True,
         )
-        fn = CDLL(str(library)).integrate
+        lib = CDLL(str(library))
+        fn = lib.integrate
     real = np.ctypeslib.ndpointer(dtype=np.float64, flags="C_CONTIGUOUS")
     out = np.ctypeslib.ndpointer(dtype=np.complex128, flags="C_CONTIGUOUS, WRITEABLE")
     fn.argtypes = [c_int, real, c_double, c_double, c_int, c_int, real, c_int, real, c_int, out]
     fn.restype = c_int
+    fn.rectangular = lib.rectangular
+    fn.rectangular.argtypes = [c_int, real, *fn.argtypes]
+    fn.rectangular.restype = c_int
     return fn
 
 
@@ -70,8 +74,7 @@ def _gauss(n):
     return np.stack(((x + 1) * 0.5, w * 0.5))
 
 
-def integrate(tube, m=2, *, order=8, threads=1):
-    """One triangular panel-pair table, shared by all nested angular truncations."""
+def _mesh(tube, m, order, threads):
     if not 0 <= m <= 7 or not 4 <= order <= 20 or threads < 1:
         raise ValueError("unsupported angular order, quadrature or thread count")
     if np.any(tube.length <= 0) or not np.isfinite(tube.length).all():
@@ -80,6 +83,46 @@ def integrate(tube, m=2, *, order=8, threads=1):
         (tube.origin, tube.tangent, tube.e1, tube.e2, tube.curvature, tube.length, tube.section)
     )
     assert mesh.shape == (tube.n, 16)
+    return mesh
+
+
+def _cross_rows(tests, tube, m, *, order=8, threads=1):
+    """Green blocks for independently cut test panels on the same sections."""
+    if tests.k != tube.k or tests.a != tube.a:
+        raise ValueError("wavenumber and wire radius must match")
+    rows = _mesh(tests, m, order, threads)
+    mesh = _mesh(tube, m, order, threads)
+    size = 2 * m + 1
+    block = (3 * size + 1) ** 2 + (size + 1) ** 2
+    high = order + 6
+    chunk = max(1, 2**23 // (block * tube.n))
+    for i in range(0, tests.n, chunk):
+        part = rows[i : i + chunk]
+        out = np.zeros((len(part), tube.n, block), complex)
+        if _kernel().rectangular(
+            len(part),
+            part,
+            tube.n,
+            mesh,
+            tube.a,
+            tube.k,
+            m,
+            order,
+            _gauss(order),
+            high,
+            _gauss(high),
+            threads,
+            out,
+        ):
+            raise ValueError("test rule failed")
+        if not np.isfinite(out).all():
+            raise ArithmeticError("nonfinite test integral")
+        yield slice(i, i + len(part)), out
+
+
+def integrate(tube, m=2, *, order=8, threads=1):
+    """One triangular panel-pair table, shared by all nested angular truncations."""
+    mesh = _mesh(tube, m, order, threads)
     n = tube.n
     size = 2 * m + 1
     out = np.zeros((n * (n + 1) // 2, (3 * size + 1) ** 2 + (size + 1) ** 2), complex)
