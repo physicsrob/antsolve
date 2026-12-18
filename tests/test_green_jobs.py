@@ -1,6 +1,7 @@
 """Saved systems are program actions and may be reused by later jobs."""
 
 import unittest
+from dataclasses import replace
 from itertools import product
 from unittest.mock import patch
 
@@ -10,7 +11,16 @@ import torch
 from compatibility import frozen, ngf, patch_join
 from compatibility.acceptance.compare import compare
 from compatibility.surface_reports import read_report
-from necneo import DeckError, GreenResult, Unsupported, execute, parse_program, read_green, simulate
+from necneo import (
+    DeckError,
+    GreenResult,
+    Unsupported,
+    backend,
+    execute,
+    parse_program,
+    read_green,
+    simulate,
+)
 from necneo.kernels import Plan, somnec
 from tests.test_ground_lifetime import WIRE as SOIL
 
@@ -47,8 +57,6 @@ def splice(first, second):
 
 class Jobs(unittest.TestCase):
     def test_only_the_setup_with_a_late_save_retains_its_matrix(self):
-        from necneo import backend
-
         deck = DIPOLE + FEED + "LD 0 1 4 4 10\nXQ\nWG\nLD -1\nXQ\nEN\n"
         with patch.object(backend, "prepare", wraps=backend.prepare) as setups:
             run = simulate(deck)
@@ -84,6 +92,12 @@ class Jobs(unittest.TestCase):
         self.assertFalse(compare(run.listing, run.listing).passed)
         with self.assertRaises(ValueError):
             read_report(run.listing.replace("FUNCTION FILE ON TAPE", "function file on tape"))
+
+    def test_mismatched_file_frequency_rejected(self):
+        run = simulate(SAVE)
+        other = simulate(SAVE.replace("299.8", "255"))
+        with self.assertRaisesRegex(ValueError, "mismatched saved file"):
+            replace(run, actions=(replace(run.saves[0], file=other.saves[0].file),))
 
     def test_no_extension_does_not_refill(self):
         saved = simulate(SAVE)

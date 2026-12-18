@@ -15,6 +15,29 @@ from tests.test_green_jobs import DIPOLE, FEED, SAVE
 
 
 class SavedIdentity(unittest.TestCase):
+    def test_run_rejects_foreign_file_even_with_original_action_labels(self):
+        cases = [
+            solver.simulate(data, subdivisions=parts)
+            for solver, parts, data in (
+                (NEC2(), 1, SAVE),
+                (NEC2(), 2, SAVE),
+                (Galerkin(), 1, SAVE),
+                (Galerkin(), (1, 1, 2, 1, 1, 1, 1), SAVE),
+                (Galerkin(), 1, SAVE.replace("299.8", "265")),
+                (NEC2(), 1, SAVE.replace("299.8", "265")),
+            )
+        ]
+        for i, run in enumerate(cases):
+            for j, other in enumerate(cases):
+                if i == j:
+                    continue
+                with (
+                    self.subTest(dest=i, source=j),
+                    self.assertRaisesRegex(ValueError, "mismatched saved file"),
+                ):
+                    action = replace(run.saves[0], file=other.saves[0].file)
+                    replace(run, actions=(action,))
+
     def test_stale_equation_revision_rejected_even_with_valid_checksum(self):
         for solver, parts, current, incompatible in ((NEC2(), 2, 1, 2), (Galerkin(), 1, 2, 1)):
             with self.subTest(solver=solver.name):

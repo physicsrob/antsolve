@@ -61,6 +61,10 @@ class Checkpoint(SavedGreen):
     def __reduce__(self):
         return read_green, (self.to_bytes(),)
 
+    def _matches(self, model, solver, subdivisions):
+        parts = subdivisions if isinstance(subdivisions, tuple) else (subdivisions,) * model.n
+        return self.solver == solver and self.parts == parts and self.model == model
+
     def controls(self, event):
         """An explicit continuation card supersedes the saved setting."""
         ek = event.model.ek if event.ek_explicit else self.model.ek

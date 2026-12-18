@@ -175,6 +175,16 @@ def checked_actions(
             raise ValueError(
                 f"mismatched solver or subdivisions for job {event.job}, action {event.ordinal}"
             )
+        if isinstance(action, GreenResult):
+            saved = action.file
+            if (
+                not isinstance(saved, SavedGreen)
+                or saved.dialect != program.dialect
+                or not saved._matches(event.model, action.solver, action.subdivisions)
+            ):
+                raise ValueError(
+                    f"mismatched saved file for job {event.job}, action {event.ordinal}"
+                )
         yield action
     if next(stream, missing) is not missing:
         raise ValueError("extra result after the final scheduled action")

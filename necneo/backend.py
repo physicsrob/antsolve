@@ -222,6 +222,16 @@ def _schedule(
     The builder sees this setup's actions and any incoming file. It can retain
     just the data required by the scheduled drives and saves.
     """
+    # Only an in-program GF needs a WG after the file has been yielded.
+    # One producer can have several readers across unrelated NX jobs.
+    last_read = {
+        e.green.line: i
+        for i, e in enumerate(program.executions)
+        if e.matrix_setup
+        and e.green is not None
+        and not e.writes_green
+        and e.green.external is None
+    }
     saved = prepared = response = None
     setup_key = drive_key = None
     coupling = CouplingSweep()
@@ -247,6 +257,8 @@ def _schedule(
                     incoming = event.green.external if event.green.external is not None else saved
                     if incoming is None:
                         raise AssertionError("missing WG producer")
+                    if last_read.get(event.green.line) == index:
+                        saved = None
                 # Both callbacks may retain the current dense factors. Drop them
                 # before starting the next allocation, even on a long sweep.
                 prepared = response = None
@@ -258,8 +270,9 @@ def _schedule(
                 if prepared.save is None:
                     raise ValueError("the selected solver cannot save this structure")
                 action = prepared.save(event)
-                saved = action.file
+                saved = action.file if event.trigger.line in last_read else None
                 yield action
+                del action
                 continue
             if event.new_solution:
                 response = prepared.excite(event)

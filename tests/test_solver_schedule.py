@@ -6,7 +6,7 @@ import weakref
 
 import numpy as np
 
-from experiments.solvers import Galerkin
+from experiments.solvers import Galerkin, NEC2
 from experiments.solvers.replay import _SharedNEC2, _untimed
 import necneo
 from necneo import backend
@@ -23,6 +23,32 @@ def _report_rows(run, layout):
 
 
 class Schedule(unittest.TestCase):
+    def test_discarded_save_lives_only_until_the_last_reader(self):
+        reader = "CE Reader\nGF\nGE\n" + FEED + "NX\n"
+        unrelated = WIRE + FEED + "NX\n"
+        for solver, k in ((NEC2(), 1), (_SharedNEC2(), 1), (NEC2(), 2), (Galerkin(), 2)):
+            for resume in (False, True):
+                with self.subTest(solver=type(solver).__name__, k=k, resume=resume):
+                    data = WIRE + "WG\nNX\n" + unrelated
+                    if resume:
+                        data += reader + unrelated + reader
+                    stream = solver.execute(
+                        necneo.parse_program(data + WIRE + FEED + "EN\n"), subdivisions=k
+                    )
+                    saved = weakref.ref(next(stream).file)
+                    first = next(stream)
+                    if resume:
+                        self.assertIsNotNone(saved())
+                        for _ in range(3):
+                            self.assertIsNotNone(saved())
+                            np.testing.assert_allclose(next(stream).impedances, first.impedances)
+                    else:
+                        self.assertIsNone(saved())
+                    last = next(stream)
+                    self.assertIsNone(saved())
+                    np.testing.assert_allclose(last.impedances, first.impedances)
+                    self.assertIsNone(next(stream, None))
+
     def test_stream_reuses_then_drops_factors_between_frequencies(self):
         program = necneo.parse_program(
             WIRE + FEED + NEAR + "EX 0 1 2 0 .5 -.25\nXQ\nFR 0 2 0 0 301 5\n" + PATTERN + "EN\n"

@@ -181,6 +181,16 @@ class SavedGreen:
     def to_bytes(self) -> bytes:
         return self._data
 
+    def _matches(self, model: Model, solver: str, subdivisions: int | tuple[int, ...]) -> bool:
+        """Native files store individual wire segments and omit the original load cards."""
+        return (
+            solver == "nec2"
+            and (subdivisions == 1 or subdivisions == (1,) * self.model.n)
+            and model.n == self.model.n
+            and model.f == self.model.f
+            and len(model.patches) == len(self.model.patches)
+        )
+
     def __reduce__(self):
         # The native bytes contain the geometry and factors in either profile.
         return read_green, (self._data,)
