@@ -1,5 +1,6 @@
 """Test the PEC boundary with angular modes omitted from a surface solve."""
 
+import argparse
 import csv
 import sys
 from types import SimpleNamespace
@@ -227,15 +228,74 @@ def cases(case, radius_mm, order):
                 )
 
 
+def log_scale(sol):
+    """RMS over each interior ring of the log coefficient of the axial field."""
+    tube = sol.tube
+    count = sol.axial.shape[-1]
+    _, q = _source(tube, sol, count)
+    phi = 2 * np.pi * np.arange(64) / 64
+    angles = phi[:, None] * np.arange(1, count // 2 + 1)
+    modes = np.ones((len(phi), count))
+    modes[:, 1::2], modes[:, 2::2] = np.cos(angles), np.sin(angles)
+    h = 1 - tube.a * tube.curvature @ np.stack((np.cos(phi), np.sin(phi)))
+    mean = q[:, :-1] @ modes.T
+    bubble = q[:, -1:]
+    left = (mean + bubble) / h
+    right = (mean - bubble) / h
+    # At cut j compare the outgoing limit in j to the incoming limit in j-1.
+    delta = (left[1:] - right[:-1]) / (2 * np.pi * tube.a)
+    return (surface.ETA / (2 * np.pi * tube.k)) * np.sqrt(np.mean(abs(delta) ** 2, axis=1))
+
+
+def jumps():
+    for order in (8, 12):
+        for local in ("none", *REPEATS):
+            tube = geometry.doublet(2)
+            if local != "none":
+                tube = _split(tube, {i: 4 for i in REPEATS[local]})
+            pairs = surface.integrate(tube, BANDWIDTH, order=order, threads=2)
+            sol = surface.solve(pairs, m=1)
+            del pairs
+            ring = log_scale(sol)
+            for patch in ("upper", "lower", "drive"):
+                idx = np.flatnonzero(tube.section == PATCHES["doublet"][patch])
+                scales = ring[idx[0] - 1 : idx[-1] + 1]
+                yield dict(
+                    case="doublet",
+                    radius_mm=10,
+                    level=2,
+                    local=local,
+                    panels=tube.n,
+                    order=order,
+                    m=1,
+                    patch=patch,
+                    patch_panels=len(idx),
+                    start_v_m=scales[0],
+                    end_v_m=scales[-1],
+                    max_interior_v_m=scales[1:-1].max(),
+                )
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--jumps", action="store_true", help="logarithmic field coefficients")
+    args = parser.parse_args()
     writer = None
-    for case, r in (("bend", 10), ("bend", 2), ("doublet", 10)):
-        for order in (8, 12):
-            for row in cases(case, r, order):
-                if writer is None:
-                    writer = csv.DictWriter(sys.stdout, fieldnames=row, lineterminator="\n")
-                    writer.writeheader()
-                writer.writerow(row)
+    rows = (
+        jumps()
+        if args.jumps
+        else (
+            row
+            for case, r in (("bend", 10), ("bend", 2), ("doublet", 10))
+            for order in (8, 12)
+            for row in cases(case, r, order)
+        )
+    )
+    for row in rows:
+        if writer is None:
+            writer = csv.DictWriter(sys.stdout, fieldnames=row, lineterminator="\n")
+            writer.writeheader()
+        writer.writerow(row)
 
 
 if __name__ == "__main__":
