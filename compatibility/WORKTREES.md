@@ -14,6 +14,10 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `research/bendwire`, `research/bendfan` | [Rounded wire controls](../experiments/bends/wire.md) and [three-way wire junctions](../experiments/bends/fan_wire.md) |
+| `research/bendloop`, `research/bendtem` | [Closed ring](../experiments/bends/loop.md) and [two-wire line](../experiments/bends/tem.md) references |
+| `research/bendflux`, `research/bendtest` | [Poynting flux](../experiments/bends/local.md) and [tangential field](../experiments/bends/boundary.md) at the metal |
+| `research/bendtri`, `research/bendrwg`, `research/bendcheck` | [Triangular geometry](../experiments/bends/facets.md), [edge currents](../experiments/bends/triangles.md) and [independent checks](../experiments/bends/test_pairs.py) |
 | `research/galerkin-kernel`, `research/galerkin-panels` | [Controlled wire study](../experiments/galerkin/README.md), cylinder interactions, linear currents and off-center probes |
 | `research/galerkin-reference`, `research/galerkin-rims` | [Spectral references](../experiments/galerkin/reference.md), coupled cylinders and zero-tip sinusoidal controls |
 | `research/galerkin-flux` | [Local power check](../experiments/galerkin/flux.md) at both ends of the explicit doublet feeder |
@@ -97,6 +101,8 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
 
+The local `.build/bends.bundle` holds the [bend and junction experiments](../experiments/bends/README.md), preceding work on `main` and both baseline tags. The [reproduction instructions](../experiments/bends/methods.md#reproduce-the-study) cover the required compiler and Python packages. The experiments use the included fixtures and do not require the private reference archive.
+
 The local `.build/design-review.bundle` contains the [dev9 review](../docs/wire-review.md), [package verification](acceptance/evidence/dev9/README.md) and both existing tags. The wheel and source archive are in `dist/` in the original workspace. The bundle excludes build products and reference archives.
 
 The local `.build/physical-api.bundle` captures the [dev8 package](acceptance/evidence/dev8/README.md) and [mesh study](../experiments/meshing/README.md) on `main` with both existing tags.
@@ -114,6 +120,6 @@ A local Git bundle is available at `.build/nec-neo.bundle` in the original works
 The original workspace also holds local executables at `.build/printed/nec` and `.build/printed/somnec`, a two-report [dipole example](reproduce.md#inspect-a-historical-comparison) under `.build/half-1981/` and the integrated replay at `.build/recovered-run/`. Use `run=.build/recovered-run` in those instructions to inspect existing reports. Regenerate ignored files on another host.
 
 ```sh
-git -C .worktrees/main bundle verify ../../.build/physical-api.bundle
-git clone -b main .build/physical-api.bundle /path/to/new/nec-neo
+git -C .worktrees/main bundle verify ../../.build/bends.bundle
+git clone -b main .build/bends.bundle /path/to/new/nec-neo
 ```

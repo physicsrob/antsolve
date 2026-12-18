@@ -50,6 +50,7 @@ The local tag `compatibility-dev6` pins the [compatibility baseline](compatibili
 - Follow the [offline replay instructions](compatibility/reproduce.md) and [local Git workflow](compatibility/WORKTREES.md).
 - The [NEC-2 through NEC-5 comparison](compatibility/validation/history.md) and [deferred physics log](compatibility/validation/log.md) keep physical validation separate from historical compatibility. Both input paths retain the NEC-2 wire calculation.
 - The [wire equation study](experiments/galerkin/README.md) compares point and Galerkin testing, open ends and cylindrical interactions. It explains how total power can balance while passive bends still show an apparent surplus. Run `make test-galerkin` in a checkout.
+- The [bend and junction study](experiments/bends/README.md) compares two conducting-surface calculations, including a doublet with an explicit feeder and a fan with two three-way joints. A [fixed-count mesh change](experiments/bends/transition.md) reduced the worst sampled power error by 84% while impedance moved by less than one part per million. Run `make test-bends` in a checkout.
 
 ## Earlier feasibility study
 
