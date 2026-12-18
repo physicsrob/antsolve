@@ -51,6 +51,9 @@ run_bend_group() {
             done
             "$sci" -m experiments.bends.sectors "$out" --threads "$threads"
             ;;
+        ladder)
+            "$sci" -m experiments.bends.faceted_line "$out" --threads "$threads"
+            ;;
         *)
             echo "Unknown study $1" >&2
             return 2
@@ -60,7 +63,7 @@ run_bend_group() {
 
 if [[ "$group" == all ]]
 then
-    for name in wires sheets reference power boundary triangles
+    for name in wires sheets reference power boundary triangles ladder
     do
         run_bend_group "$name"
     done

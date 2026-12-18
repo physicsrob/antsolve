@@ -156,12 +156,17 @@ class Currents:
     outgoing: np.ndarray
 
 
-def solve(mesh, **options):
-    k, inc, matrix, rhs = equation(mesh, **options)
+def unrestricted(system):
+    """Solve in the full edge space, allowing reuse of the assembled matrix."""
+    k, inc, matrix, rhs = system
     solution = linalg.solve(matrix, rhs, assume_a="sym")
     residual = np.linalg.norm(matrix @ solution - rhs) / np.linalg.norm(rhs)
     outgoing = (inc @ solution).reshape(-1, 3)
     return Currents(k, 1 / (rhs @ solution), residual, len(solution), outgoing)
+
+
+def solve(mesh, **options):
+    return unrestricted(equation(mesh, **options))
 
 
 def elements(mesh, outgoing, degree=6):
