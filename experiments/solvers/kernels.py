@@ -1,6 +1,7 @@
 """Private adapters for two existing formulations with sinusoidal wire currents."""
 
-from dataclasses import dataclass
+from copy import copy
+from dataclasses import dataclass, replace
 from itertools import accumulate, groupby
 from time import process_time
 
@@ -122,19 +123,32 @@ class _Response:
     def far_field(self, theta_rad, phi_rad):
         if self._integrated:
             et, ep = observe.field(self._geometry, theta_rad, phi_rad, abc=self._abc).unbind(-1)
+            if self._plan.ground != -1:
+                g = self._geometry
+                flip = g.center.new_tensor([1.0, 1.0, -1.0])
+                image = replace(g, center=g.center * flip, direction=g.direction * flip)
+                it, ip = observe.field(image, theta_rad, phi_rad, abc=self._abc).unbind(-1)
+                if self._plan.ground == 0:
+                    tm, te = self._plan.reflection(g, theta_rad.cos())
+                    it, ip = tm * it, te * ip
+                et, ep = et - it, ep - ip
             return et, ep
         return self._plan.field(self._geometry, self._abc, theta_rad, phi_rad)
 
     def near_field(self, points_m, kind):
         # Collocation retains its kernel, cutoff, and image settings.
-        # Integrated testing has no distant-pair KH approximation.
+        # Integrated testing has no distant-pair KH approximation. A shallow
+        # copy retains the bound ground settings without changing the plan.
+        plan = self._plan
+        if self._integrated:
+            plan = copy(plan)
+            plan.kh = None
         e, h = fields(
             self._geometry,
             self._abc,
             points_m,
             only=kind,
-            plan=None if self._integrated else self._plan,
-            kh=None,
+            plan=plan,
         )
         return e if kind == "E" else h
 
@@ -159,8 +173,6 @@ class _WireSystem:
         self.hz = frequency_hz
         if conditions.loads:
             raise ValueError("wire experiment does not support wire loading")
-        if self.integrated and (conditions.ground is not None or conditions.plane_connections):
-            raise ValueError("the integrated wire kernel requires free space")
         if self.integrated and (conditions.extended_kernel or conditions.cutoff_wavelengths != 1.0):
             raise ValueError("the integrated wire kernel does not support EK or nondefault KH")
         matrix = self._assemble()
