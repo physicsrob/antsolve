@@ -1,0 +1,151 @@
+"""Change only the tests on the NEC trial functions in a common reduced kernel."""
+
+from dataclasses import dataclass
+from functools import lru_cache
+from math import ceil, pi
+
+import numpy as np
+import torch
+
+from necneo.kernels import NEC2, Geometry, Plan
+
+K = NEC2.two_pi
+
+
+@dataclass(frozen=True)
+class Solution:
+    matrix: torch.Tensor
+    rhs: torch.Tensor
+    coeff: torch.Tensor
+    abc: tuple[torch.Tensor, torch.Tensor, torch.Tensor]
+
+
+@lru_cache(maxsize=32)
+def _rule(order, device):
+    x, w = np.polynomial.legendre.leggauss(order)
+    return torch.tensor(x, device=device), torch.tensor(w, device=device)
+
+
+def _line(z, rho, h, x0, x1, r0, r1, order):
+    """Integral of exp(-ikR)/R along a straight source segment in wavelengths."""
+    # Integrate 1/R and the first three odd powers of R exactly. This leaves
+    # a smooth remainder even for the 2 m segments of the 1 mm radius doublet.
+    rho2 = rho.square()
+    static = torch.asinh(x1 / rho) - torch.asinh(x0 / rho)
+    i1 = (x1 * r1 - x0 * r0 + rho2 * static) / 2
+    i3 = (x1 * r1**3 - x0 * r0**3 + 3 * rho2 * i1) / 4
+    i5 = (x1 * r1**5 - x0 * r0**5 + 5 * rho2 * i3) / 6
+    exact = static - K**2 / 2 * i1 + K**4 / 24 * i3 - K**6 / 720 * i5
+    nodes, weights = _rule(order, z.device)
+    r = ((h[:, None] * nodes - z[..., None]).square() + rho2[..., None]).sqrt()
+    q = K * r
+    q2 = q.square()
+    real = q2 * (0.5 + q2 * (-1 / 24 + q2 / 720)) - 2 * torch.sin(q / 2).square()
+    remainder = torch.complex(real, -torch.sin(q)) / r
+    return exact + h * (remainder * weights).sum(-1)
+
+
+def _response(g, i, s, source_order):
+    """Minus lambda E_t for unit local 1, sin(kt), cos(kt)-1 currents.
+
+    s has one row of test coordinates per observed segment. Keep segment
+    endpoint terms, including the small nonzero currents on NEC's open tips.
+    """
+    u, v = g.direction[i, None, None, :], g.direction
+    p = (u * v).sum(-1)
+    delta = g.center[i, None, None, :] - g.center + s[..., None, None] * u
+    z = (v * delta).sum(-1)
+    perp = delta - z[..., None] * v
+    b = (perp * u).sum(-1)
+    rho2 = perp.square().sum(-1) + g.radius[i, None, None].square()
+    h = g.length / 2
+    sin, cos = torch.sin(K * h), torch.cos(K * h)
+    cm1 = -2 * torch.sin(0.5 * K * h).square()
+    x0, x1 = -h - z, h - z
+    r0, r1 = (x0.square() + rho2).sqrt(), (x1.square() + rho2).sqrt()
+    line = _line(z, rho2.sqrt(), h, x0, x1, r0, r1, source_order)
+    a = K**2 * p * line
+    bs = 0
+    dc = -a
+    for side, x, r in ((-1, x0, r0), (1, x1, r1)):
+        phase = torch.exp(-1j * K * r)
+        green = phase / r
+        d = -(1 + 1j * K * r) * green / r.square()
+        radial = green + x.square() * d
+        a = a + side * (p * x - b) * d
+        bs = bs + p * (sin * x * d - side * K * cos * green)
+        bs = bs + b / rho2 * (sin * radial - side * K * cos * x * green)
+        # Rearrange cos(kt)-1 before summation to avoid cancellation in the
+        # short-segment limit. G + R² d = -ik exp(-ikR).
+        dc = dc + p * (K * sin * green + side * cm1 * x * d)
+        dc = dc + b / rho2 * (K * sin * x * green + side * (cm1 * radial - 1j * K * phase))
+    return (1j * NEC2.eta / (4 * pi * K)) * torch.stack((a, bs, dc), -1)
+
+
+def _trial(plan, g):
+    # Each column is a full NEC trial function. Normalize at its own center
+    # so the expansion coefficients are in amperes and the tests are O(1).
+    eye = torch.eye(plan.n, dtype=g.center.dtype, device=g.center.device)
+    a, b, c = plan.currents(g, plan.basis(g), eye / g.wavelength)
+    peak = (a + c).diagonal()
+    return (torch.stack((a + c, b, c), -1).permute(1, 2, 0) / peak).to(torch.complex128)
+
+
+def _observation(g, order):
+    """Two graded half intervals on each observation segment."""
+    x, w = _rule(order, g.center.device)
+    h = 0.5 * g.length[:, None]
+    radius = g.radius[:, None]
+    upper = torch.asinh(h / radius)
+    panels = ceil(upper.detach().max().item() / 2.4)
+    v = (x + 1 + 2 * torch.arange(panels, device=x.device)[:, None]).flatten()
+    v = v * upper / (2 * panels)
+    s = h - radius * torch.sinh(v)
+    weight = w.repeat(panels) * upper / (2 * panels) * radius * torch.cosh(v)
+    return torch.cat((-s, s), 1), torch.cat((weight, weight), 1)
+
+
+def _slices(n, points):
+    # Keep the temporary point/source tables bounded for the refinement runs.
+    tile = max(1, 32768 // (n * points))
+    for start in range(0, n, tile):
+        yield slice(start, start + tile)
+
+
+def _system(plan, g, trial, testing, order, source_order):
+    n = plan.n
+    if testing == "center":
+        s = torch.zeros_like(g.length[:, None])
+        rhs = plan.voltage / g.length
+        h = torch.cat([_response(g, i, s[i], source_order) for i in _slices(n, 1)])
+        return h.reshape(n, 3 * n) @ trial.reshape(3 * n, n), rhs
+    if testing != "galerkin":
+        raise ValueError("expected 'center' or 'galerkin'")
+    s, weight = _observation(g, order)
+    phase = K * s
+    basis = torch.stack(
+        (torch.ones_like(s), torch.sin(phase), -2 * torch.sin(phase / 2).square()), -1
+    )
+    test = (weight[..., None] * basis).to(trial.dtype)
+    blocks = []
+    for i in _slices(n, s.shape[1]):
+        field = _response(g, i, s[i], source_order)
+        blocks.append(torch.bmm(test[i].transpose(1, 2), field.flatten(2)))
+    h = torch.cat(blocks).reshape(3 * n, 3 * n)
+    t = trial.reshape(3 * n, n)
+    # Integrate the constant impressed field analytically on each segment.
+    mean = trial[:, 0] + trial[:, 2] * (torch.sinc(K * g.length[:, None] / (2 * pi)) - 1)
+    return t.mH @ h @ t, mean.mH @ plan.voltage
+
+
+def solve(plan: Plan, g: Geometry, *, testing="galerkin", order=12, source_order=8):
+    """Compare two ways of testing the same unloaded, equal-radius wire equation."""
+    if plan.ground != -1 or plan.m.loads or plan.ek or plan.profile != NEC2 or plan.m.ge == 1:
+        raise ValueError("expected ordinary, unloaded NEC-2 wires in free space")
+    if g.length.ndim != 1 or not torch.all(g.radius == g.radius[0]):
+        raise ValueError("expected a single geometry with uniform wire radius")
+    trial = _trial(plan, g)
+    matrix, rhs = _system(plan, g, trial, testing, order, source_order)
+    coeff = torch.linalg.solve(matrix, rhs)
+    center, b, c = (trial @ coeff).unbind(1)
+    return Solution(matrix, rhs, coeff, (center - c, b, c))
