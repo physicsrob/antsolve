@@ -70,6 +70,10 @@ if deck.run.solver != "nec2" or deck.result.solver != "nec2" or deck.result.subd
 if abs(deck.impedance-(84.8163+48.0086j))>0.0001:
     raise ValueError("incorrect dipole in standalone guide")
 design = example(sys.argv[4])
+if design.solution.solver != "nec2" or design.solution.subdivisions != 1:
+    raise ValueError("unexpected method on the default design path")
+if design.solution.loads or design.solution.load_loss_w.count_nonzero().item():
+    raise ValueError("unexpected wire load on the standalone antenna")
 import torch
 from necneo.design import MeshContactError
 from necneo.design.diagnostics import mesh_change, power_balance

@@ -228,12 +228,27 @@ def _layout_for_mesh(wires: Mapping[str, Wire], source: Voltage, mesh: Mesh) -> 
     return layout
 
 
+def _check_clearance(layout: _Layout) -> None:
+    """The entire metal must clear the plane, including the voltage span."""
+    for name, route in layout.joints.items():
+        for a, b in pairwise(route):
+            # Form the direction cosine first so horizontal legs use
+            # exactly one radius even at tangency.
+            start, end = layout.coords[a], layout.coords[b]
+            horizontal = math.dist(start[:2], end[:2])
+            drop = layout.radius_m[name] * (horizontal / math.dist(start, end))
+            if min(start[2], end[2]) <= drop:
+                raise ValueError("wires and voltage span must clear the ground")
+
+
 def _compile(
     layout: _Layout, mesh: Mesh, ground: Soil | None, hz: torch.Tensor
 ) -> tuple[Plan, Geometry]:
     """Translate the validated routes and their cuts to the shared numerical model."""
-    if ground is not None and not isinstance(ground, Soil):
-        raise ValueError("ground must be Soil or None")
+    if ground is not None:
+        if not isinstance(ground, Soil):
+            raise ValueError("ground must be Soil or None")
+        _check_clearance(layout)
     xyz = layout.xyz
     coords = layout.coords
     spans, starts, ends, radii = [], [], [], []
@@ -241,14 +256,6 @@ def _compile(
         radius = layout.radii[route.wire]
         radius_m = layout.radius_m[route.wire]
         for (a, b), n in zip(pairwise(route.joints), route.counts, strict=True):
-            if ground is not None:
-                # Form the direction cosine first so horizontal legs use
-                # exactly one radius even at tangency.
-                start, end = coords[a], coords[b]
-                horizontal = math.dist(start[:2], end[:2])
-                drop = radius_m * (horizontal / math.dist(start, end))
-                if min(start[2], end[2]) <= drop:
-                    raise ValueError("wires and voltage span must clear the ground")
             spans.append(ModelWire(len(spans) + 1, n, coords[a], coords[b], radius_m))
             starts.append(xyz[a])
             ends.append(xyz[b])

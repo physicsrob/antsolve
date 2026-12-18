@@ -11,7 +11,7 @@ from numpy.typing import ArrayLike
 import torch
 
 from .mesh import Mesh
-from .physical import Scalar, scalar
+from .physical import PerfectGround, Scalar, scalar
 from .solver import Solution, _Subdivisions, _finite
 
 __all__ = [
@@ -26,17 +26,20 @@ __all__ = [
 
 @dataclass(frozen=True, eq=False, slots=True)
 class PowerBalance:
-    """Signed accepted power and two full-sphere integrals in watts, one per frequency."""
+    """Port work, dissipated power and two field integrals in watts per frequency."""
 
     orders: tuple[int, int]
     accepted_w: torch.Tensor
     coarse_far_w: torch.Tensor
     far_w: torch.Tensor
+    _: KW_ONLY
+    load_loss_w: torch.Tensor | None = None
 
     @property
     def residual_w(self) -> torch.Tensor:
-        """Higher-order far power minus signed accepted power, in watts."""
-        return _finite(self.far_w - self.accepted_w, "power residual")
+        """Outgoing power plus dissipated power minus signed accepted power, in watts."""
+        loss = 0.0 if self.load_loss_w is None else self.load_loss_w
+        return _finite(self.far_w + loss - self.accepted_w, "power residual")
 
     @property
     def quadrature_change_w(self) -> torch.Tensor:
@@ -51,6 +54,9 @@ def _integer(value: object) -> bool:
 def _far_power(solution: Solution, n: int) -> torch.Tensor:
     # Integrate in cos(theta) and azimuth, retaining any leading frequency axis.
     u, weights = np.polynomial.legendre.leggauss(n)
+    if isinstance(solution.ground, PerfectGround):
+        # Only the upper hemisphere contributes above a perfect conductor.
+        u, weights = (u + 1) / 2, weights / 2
     deg = solution.radians_per_degree
     et, ep = solution.far_field(
         azimuth_deg=np.arange(2 * n) * (np.pi / n) / deg,
@@ -63,14 +69,15 @@ def _far_power(solution: Solution, n: int) -> torch.Tensor:
 
 @torch.no_grad()
 def power_balance(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> PowerBalance:
-    """Compare power at the port and in the far field for unloaded wires in free space.
+    """Compare port work with radiated and dissipated power.
 
     Give two increasing positive orders. Each order n uses n Gauss–Legendre
     nodes in cos(theta) and 2n equally spaced azimuths for both polarizations.
-    Power entering the soil would require a separate measurement.
+    Integrate a full sphere in free space and the upper hemisphere over a
+    perfect conductor. Power entering soil would need a separate measurement.
     """
-    if solution.ground is not None or solution.has_loads:
-        raise ValueError("power balance requires unloaded wires in free space")
+    if solution.ground is not None and not isinstance(solution.ground, PerfectGround):
+        raise ValueError("power balance requires free space or perfect ground")
     message = "provide two increasing positive integer orders"
     try:
         low, high = orders
@@ -85,6 +92,7 @@ def power_balance(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> 
         solution.accepted_power_w.detach(),
         _far_power(solution, low),
         _far_power(solution, high),
+        load_loss_w=solution.load_loss_w.detach(),
     )
 
 
@@ -108,6 +116,18 @@ def _spans(solution: Solution):
     source = solution.source
     spans[None, 0] = span(source.minus, source.plus, source.radius)
     return spans
+
+
+def _load_keys(solution: Solution):
+    """Compare components on frozen physical terminals, independent of cut order."""
+
+    def endpoints(load):
+        return tuple(sorted((p.x, p.y, p.z) for p in (load.a, load.b)))
+
+    return sorted(
+        (endpoints(load), load.resistance_ohm, load.inductance_h, load.capacitance_f)
+        for load in solution.loads
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +154,8 @@ def _ring_axes(solution: Solution, wire: str, leg: int, position_m: Scalar):
     if (wire, leg) not in spans:
         raise ValueError("unknown wire or leg")
     span = spans.pop((wire, leg))
+    if any(ends == tuple(sorted((span.a, span.b))) for ends, *_ in _load_keys(solution)):
+        raise ValueError("choose an unloaded leg for a surface ring")
     step = np.subtract(span.b, span.a)
     length = np.linalg.norm(step)
     position = scalar(position_m).item()
@@ -217,6 +239,7 @@ class MeshChange:
     solver: str | None = None
     before_subdivisions: _Subdivisions = 1
     after_subdivisions: _Subdivisions = 1
+    delta_load_loss_w: torch.Tensor | None = None
 
 
 def _drive_parts(solution: Solution) -> int:
@@ -248,11 +271,13 @@ def mesh_change(
     if (
         before.voltage_v != after.voltage_v
         or before.ground != after.ground
-        or before.has_loads != after.has_loads
+        or _load_keys(before) != _load_keys(after)
         or not torch.equal(hz, after.frequency_hz)
         or _spans(before) != _spans(after)
     ):
-        raise ValueError("mesh comparison requires the same layout, drive, ground and frequencies")
+        raise ValueError(
+            "mesh comparison requires the same layout, drive, loads, ground and frequencies"
+        )
     # Both solutions have the same ground, so the same directions are valid.
     az, el = before._directions(azimuth_deg, elevation_deg)
     az, el = az.detach().clone(), el.detach().clone()
@@ -287,4 +312,5 @@ def mesh_change(
         solver=before.solver,
         before_subdivisions=before.subdivisions,
         after_subdivisions=after.subdivisions,
+        delta_load_loss_w=delta(before.load_loss_w, after.load_loss_w),
     )

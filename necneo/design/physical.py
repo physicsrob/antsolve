@@ -88,6 +88,30 @@ class PerfectGround:
 
 
 @dataclass(frozen=True, slots=True)
+class SeriesLoad:
+    """One passive series impedance between two existing endpoints.
+
+    A zero component value omits that component. The complete load belongs
+    to the span between the endpoints, independently of numerical cuts.
+    """
+
+    a: Point
+    b: Point
+    resistance_ohm: float = 0.0
+    inductance_h: float = 0.0
+    capacitance_f: float = 0.0
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.a, Point) or not isinstance(self.b, Point) or self.a is self.b:
+            raise ValueError("a series load needs two distinct Points")
+        for name in ("resistance_ohm", "inductance_h", "capacitance_f"):
+            value = _real(getattr(self, name), name)
+            if value < 0:
+                raise ValueError(f"{name} must be nonnegative")
+            object.__setattr__(self, name, value)
+
+
+@dataclass(frozen=True, slots=True)
 class Soil:
     """Relative permittivity and conductivity in S/m for the NEC-2 GN 0 ground model."""
 

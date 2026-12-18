@@ -55,7 +55,7 @@ slope, = torch.autograd.grad(z[0].real, length)
 print(f"Z = {z[0].item():.4f} ohm, dR/dL = {slope.item():.2f} ohm/m")
 ```
 
-At 299.792458 MHz the impedance matches the deck. The local derivative of resistance with respect to tip-to-tip length is **535.38 Ω/m**. The two complex arrays hold distance times electric field in volts, indexed by frequency then elevation. Azimuth runs from +x toward +y and elevation is measured from the horizon.
+At 299.792458 MHz the impedance matches the deck. Both `solution.solver` and `run.solver` report `"nec2"`. The local derivative of resistance with respect to tip-to-tip length is **535.38 Ω/m**. The two complex arrays hold distance times electric field in volts, indexed by frequency then elevation. Azimuth runs from +x toward +y and elevation is measured from the horizon.
 
 For another length, rebuild the points with `dipole(new_length)` and solve again with the same `mesh`. The ten segments on each arm stretch with the wire while the single driven segment stays fixed. Check sensitivity to the cuts before relying on a derivative.
 

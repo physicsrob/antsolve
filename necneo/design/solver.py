@@ -10,7 +10,7 @@ import torch
 
 from ..kernels import NEC2, Geometry, Plan, Profile, fields
 from .mesh import Mesh, _compile, _initial_mesh, _layout_for_mesh
-from .physical import Scalar, Soil, Voltage, Wire, _Layout, _layout
+from .physical import PerfectGround, Scalar, SeriesLoad, Soil, Voltage, Wire, _Layout, _layout
 
 _RealInput = ArrayLike | torch.Tensor
 _Subdivisions = int | tuple[int, ...]
@@ -101,7 +101,7 @@ class Solution:
     _mesh: Mesh
     _wires: dict[str, Wire]
     _source: Voltage
-    _ground: Soil | None
+    _ground: Soil | PerfectGround | None
     _hz: torch.Tensor
     _feed: torch.Tensor
     _currents: torch.Tensor
@@ -109,7 +109,8 @@ class Solution:
     _profile: Profile
     _solver: str
     _subdivisions: _Subdivisions
-    _has_loads: bool
+    _loads: tuple[SeriesLoad, ...] = ()
+    _load_loss_w: torch.Tensor | None = None
 
     @property
     def solver(self) -> str:
@@ -124,7 +125,21 @@ class Solution:
     @property
     def has_loads(self) -> bool:
         """Whether the antenna contains wire loads."""
-        return self._has_loads
+        return bool(self._loads)
+
+    @property
+    def loads(self) -> tuple[SeriesLoad, ...]:
+        """Fixed load values with the same point identities as the solved wires."""
+        return self._loads
+
+    @property
+    def load_loss_w(self) -> torch.Tensor:
+        """Signed average power in lumped loads at each frequency, in watts."""
+        if self._load_loss_w is None:
+            if self.has_loads:
+                raise ValueError("loaded solution is missing its dissipated power")
+            return torch.zeros_like(self._hz)
+        return self._load_loss_w.clone()
 
     @property
     def wave_impedance_ohm(self) -> float:
@@ -152,8 +167,8 @@ class Solution:
         return self._source
 
     @property
-    def ground(self) -> Soil | None:
-        """Homogeneous reflection-coefficient ground, or None for free space."""
+    def ground(self) -> Soil | PerfectGround | None:
+        """Homogeneous soil, a perfect conductor or None for free space."""
         return self._ground
 
     @property
@@ -320,7 +335,6 @@ def _nec2(wires, source, *, ground, subdivisions: _Subdivisions, **options) -> S
         _profile=plan.profile,
         _solver="nec2",
         _subdivisions=subdivisions,
-        _has_loads=bool(plan.m.loads),
     )
 
 

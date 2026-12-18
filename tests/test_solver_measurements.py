@@ -13,6 +13,7 @@ from experiments.galerkin import flux, meshes, sinusoidal
 from experiments.solvers import NEC2, Galerkin
 from necneo.design import Solution, mesh_for, solve
 from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
+from necneo.design.physical import SeriesLoad
 from necneo.kernels import Plan
 from tests.test_solver_design import F0, _doublet
 
@@ -94,8 +95,9 @@ class SharedMeasurements(unittest.TestCase):
         expected = (np.cos(1.1) ** 2 + np.sin(1.8) ** 2) * scale.two_pi / scale.eta
         gain = sample.gain(azimuth_deg=90, elevation_deg=35)
         self.assertAlmostEqual((gain * sample.accepted_power_w).item(), expected, places=14)
-        loaded = replace(sample, _has_loads=True)
-        with self.assertRaisesRegex(ValueError, "unloaded"):
+        series = SeriesLoad(sample.source.minus, sample.source.plus, resistance_ohm=12)
+        loaded = replace(sample, _loads=(series,))
+        with self.assertRaisesRegex(ValueError, "missing its dissipated power"):
             power_balance(loaded)
         with self.assertRaisesRegex(ValueError, "same layout"):
             mesh_change(sample, loaded, **LOOK)
