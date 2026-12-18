@@ -66,6 +66,14 @@ An extension also uses the current controls. The backend keeps this
 state within one `execute` or `simulate` call. Selecting another report
 layout changes the timing section only.
 
+A restart can differ numerically from building the whole antenna at once.
+For example, attach four branches at an interior junction of a saved
+ten-segment mast over soil at 299.8 MHz. Both historical programs report
+12.0268 − j336.957 Ω either way with the ordinary kernel. With `EK` on both
+jobs they give 11.9338 − j333.675 Ω after restart and 11.9940 − j333.819 Ω
+on a fresh assembly. The [mast test](../tests/test_green_jobs.py) preserves
+the distinction in both input dialects.
+
 The backend rejects `EX 5` following `GF` for either file lifetime. A
 fresh NEC2DX process and a continuation of the writer can disagree by
 orders of magnitude on the same saved dipole. The

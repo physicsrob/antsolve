@@ -56,6 +56,37 @@ def splice(first, second):
 
 
 class Jobs(unittest.TestCase):
+    def test_extended_kernel_mast_restart_matches_the_native_job(self):
+        # Both historical executables give distinct EK answers after a branch
+        # is attached to a saved mast. Ordinary-kernel jobs agree either way.
+        mast = b"GW  1   10        0.        0.        0.        0.        0.       .25      .001\n"
+        branches = (
+            b"GW  2    7        0.        0.       .05        .2        0.       .03     .0008\n"
+            b"GW  3    7        0.        0.       .05        0.        .2       .03     .0008\n"
+            b"GW  4    7        0.        0.       .05       -.2        0.       .03     .0008\n"
+            b"GW  5    7        0.        0.       .05        0.       -.2       .03     .0008\n"
+        )
+        header = b"CE Synthetic mast\n"
+        ge = b"GE  1\n"
+        for dialect, ek in product(("free", "fixed-bz"), (b"", b"EK\n")):
+            with self.subTest(dialect=dialect, ek=bool(ek)):
+                setup = ge + b"FR  0    1    0    0     299.8\n" + FINITE + ek
+                writer = simulate(header + mast + setup + b"WG\nEN\n", dialect=dialect)
+                saved = read_green(writer.saves[0].file.to_bytes(), dialect=dialect)
+                via = simulate(
+                    header + b"GF\n" + branches + ge + ek + DRIVE, dialect=dialect, green=saved
+                )
+                direct = simulate(header + mast + branches + setup + DRIVE, dialect=dialect)
+
+                def feed(job):
+                    tables = read_report(job.listing).tables
+                    row = next(t for t in tables if t.kind == "feed").rows[0]
+                    return complex(*row[6:8])
+
+                ordinary = 12.0268 - 336.957j
+                self.assertEqual(feed(via), 11.9338 - 333.675j if ek else ordinary)
+                self.assertEqual(feed(direct), 11.9940 - 333.819j if ek else ordinary)
+
     def test_only_the_setup_with_a_late_save_retains_its_matrix(self):
         deck = DIPOLE + FEED + "LD 0 1 4 4 10\nXQ\nWG\nLD -1\nXQ\nEN\n"
         with patch.object(backend, "prepare", wraps=backend.prepare) as setups:
