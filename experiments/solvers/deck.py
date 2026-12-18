@@ -21,12 +21,6 @@ from .kernels import NEC2_CUTOFF
 from .problem import Conditions, Response, Sampling, Wires, checked_response, far_field
 
 
-def _native(method, subdivisions):
-    return method == "nec2" and (
-        subdivisions == 1 or isinstance(subdivisions, tuple) and all(k == 1 for k in subdivisions)
-    )
-
-
 def _preflight(solver, program, subdivisions):
     """Check all scheduled requests before preparing the first operator."""
     jobs = {}
@@ -52,7 +46,7 @@ def _preflight(solver, program, subdivisions):
             ):
                 raise Unsupported(event.trigger, "GF subdivisions differ from the saved mesh")
             if (
-                not _native(solver.name, subdivisions)
+                not solver._native_factors(subdivisions)
                 and m.patch_connections
                 and not event.ek_explicit
                 and event.green.model.ek
@@ -215,7 +209,7 @@ def _wire_setup(
     solver, sampling, dialect, subdivisions, event, incoming, retain, conditions, report_plan
 ):
     hz = event.model.f * 1e6
-    native = _native(solver.name, subdivisions)
+    native = solver._native_factors(subdivisions)
     added = 0
     reuse = None
     if incoming is not None:
@@ -309,7 +303,7 @@ def execute(solver, program, ground_table, subdivisions):
         conditions = _conditions(
             event, sampling, grids, program.dialect, incoming, default_cutoff=solver._default_cutoff
         )
-        if _native(solver.name, subdivisions):
+        if solver._native_factors(subdivisions):
             active = execution_plan(
                 event, program.dialect, conditions.sommerfeld_table, incoming, active
             )

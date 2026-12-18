@@ -87,6 +87,12 @@ class Mesh:
         """Total count, including the active span, without materializing the cuts."""
         return sum(sum(route.counts) for route in self.routes)
 
+    def _legs(self):
+        """Iterate oriented joint pairs and counts in the solver's input order."""
+        for route in self.routes:
+            for ends, count in zip(pairwise(route.joints), route.counts, strict=True):
+                yield route.wire, ends, count
+
     def subdivide(self, *, wire_factor: int = 1, drive_factor: int = 1) -> "Mesh":
         """Split each ordinary and driven segment into the specified equal parts.
 
@@ -252,14 +258,11 @@ def _compile(
     xyz = layout.xyz
     coords = layout.coords
     spans, starts, ends, radii = [], [], [], []
-    for route in mesh.routes:
-        radius = layout.radii[route.wire]
-        radius_m = layout.radius_m[route.wire]
-        for (a, b), n in zip(pairwise(route.joints), route.counts, strict=True):
-            spans.append(ModelWire(len(spans) + 1, n, coords[a], coords[b], radius_m))
-            starts.append(xyz[a])
-            ends.append(xyz[b])
-            radii.append(radius)
+    for name, (a, b), n in mesh._legs():
+        spans.append(ModelWire(len(spans) + 1, n, coords[a], coords[b], layout.radius_m[name]))
+        starts.append(xyz[a])
+        ends.append(xyz[b])
+        radii.append(layout.radii[name])
     sources = tuple(
         (spans[-1].tag, i, weight * layout.peak_v) for i, weight in enumerate(mesh.drive_weights, 1)
     )

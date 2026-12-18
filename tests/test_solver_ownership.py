@@ -1,16 +1,38 @@
 """Frequency ownership and zero loss on differentiable wire systems."""
 
+from dataclasses import replace
 import unittest
+from unittest.mock import patch
 
 import torch
 
 from experiments.design.antennas import dipole
-from experiments.solvers import Galerkin, NEC2
+from experiments.solvers import Galerkin, NEC2, SeriesLoad
 from experiments.solvers.problem import Sampling, Wires
 from necneo.design import mesh_for
+from necneo.kernels import Plan
 
 
 class BoundMeasurements(unittest.TestCase):
+    def test_sampling_limit_applies_before_batched_or_single_preparation(self):
+        wires, drive = dipole()
+        wires = {name: replace(wire, radius=1e-6) for name, wire in wires.items()}
+        mesh = mesh_for(wires, drive, counts={"lower": (2048,), "upper": (2048,)})
+        self.assertEqual(mesh.segment_count, 4097)
+        for solver in (NEC2(), Galerkin()):
+            for options in (
+                {},
+                {"loads": (SeriesLoad(drive.minus, drive.plus),)},
+                {"subdivisions": (1,) * mesh.segment_count},
+            ):
+                with (
+                    self.subTest(solver=solver.name, options=tuple(options)),
+                    patch.object(Plan, "solve", side_effect=AssertionError("allocated a matrix")),
+                    patch.object(type(solver), "prepare", side_effect=AssertionError("prepared")),
+                    self.assertRaisesRegex(ValueError, "4096"),
+                ):
+                    solver.solve(wires, drive, mesh=mesh, frequency_hz=299.8e6, **options)
+
     def test_reused_preparation_owns_the_frequency_used_for_charge(self):
         points = torch.tensor([[0, 0, -0.25], [0, 0, 0.25]], dtype=torch.float64)
         wires = Wires(tuple(points), ((0, 1),), (points.new_tensor(0.001),))

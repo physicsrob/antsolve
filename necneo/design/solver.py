@@ -305,9 +305,15 @@ def _inputs(
     return layout, mesh, hz
 
 
-def _nec2(wires, source, *, ground, subdivisions: _Subdivisions, **options) -> Solution:
-    """Run the batched historical calculation only on the original cuts."""
-    layout, mesh, hz = _inputs(wires, source, **options)
+def _nec2(
+    layout: _Layout,
+    mesh: Mesh,
+    hz: torch.Tensor,
+    *,
+    ground: Soil | None,
+    subdivisions: _Subdivisions,
+) -> Solution:
+    """Run the batched historical calculation on an already bound layout."""
     if isinstance(subdivisions, tuple):
         if len(subdivisions) != mesh.segment_count:
             raise ValueError("subdivisions needs one count per input interval")
@@ -356,12 +362,7 @@ def solve(
     An explicit mesh keeps the original cuts through changes of dimensions.
     Discrete cut choices are outside autograd. No refinement runs here.
     """
-    return _nec2(
-        wires,
-        source,
-        frequency_hz=frequency_hz,
-        ground=ground,
-        mesh=mesh,
-        max_length_m=max_length_m,
-        subdivisions=1,
+    layout, mesh, hz = _inputs(
+        wires, source, frequency_hz=frequency_hz, mesh=mesh, max_length_m=max_length_m
     )
+    return _nec2(layout, mesh, hz, ground=ground, subdivisions=1)

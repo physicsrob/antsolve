@@ -44,12 +44,6 @@ class _WireFields:
         return response.near_field(points_m, "E"), response.near_field(points_m, "H")
 
 
-def installed(name: str, subdivisions: Subdivisions, wires, source, **options) -> Solution:
-    if name != "nec2":
-        raise ValueError("the installed calculation requires NEC-2")
-    return _nec2(wires, source, subdivisions=subdivisions, **options)
-
-
 def _attachments(wires, source, snapshot, active, mesh, loads):
     """Resolve point identity in mesh order and bind each component to the snapshot."""
     if not loads:
@@ -95,20 +89,19 @@ def solve(
     layout, mesh, hz = _inputs(
         wires, source, frequency_hz=frequency_hz, mesh=mesh, max_length_m=max_length_m
     )
+    if ground is not None and not isinstance(ground, (PerfectGround, design.Soil)):
+        raise ValueError("ground must be PerfectGround, Soil or None")
+    legs = tuple(mesh._legs())
+    sampling = Sampling.from_counts(tuple(n for _, _, n in legs), subdivisions)
+    # Validate the exact same physical layout and cuts before choosing the
+    # batched historical calculation or a per-frequency preparation.
+    if solver._use_installed(subdivisions) and not loads and not isinstance(ground, PerfectGround):
+        return _nec2(layout, mesh, hz, ground=ground, subdivisions=subdivisions)
     if ground is not None:
-        if not isinstance(ground, (PerfectGround, design.Soil)):
-            raise ValueError("ground must be PerfectGround, Soil or None")
         _check_clearance(layout)
-
-    legs = tuple(
-        (r.wire, ends, n)
-        for r in mesh.routes
-        for ends, n in zip(pairwise(r.joints), r.counts, strict=True)
-    )
     body = Wires(
         layout.xyz, tuple(e for _, e, _ in legs), tuple(layout.radii[name] for name, _, _ in legs)
     )
-    sampling = Sampling.from_counts(tuple(n for _, _, n in legs), subdivisions)
     stop = mesh.segment_count
     drive = Voltage(len(legs) - 1, layout.peak_v)
     snapshot, active = layout.snapshot()
