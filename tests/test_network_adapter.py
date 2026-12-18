@@ -72,6 +72,20 @@ class TerminalCircuit(unittest.TestCase):
         with self.assertRaisesRegex(ArithmeticError, "residual"):
             self.circuit.measure(v, y.T @ v)
 
+    def test_driven_ports_must_be_present_and_finite_even_without_a_floating_row(self):
+        model, cards = fixture()
+        plan = Plan(model)
+        geometry = plan.geometry()
+        for invalid in (0, model.n + 1):
+            with self.assertRaisesRegex(ValueError, "Source segment"):
+                Circuit(cards, (invalid,), geometry, self.drive, plan.profile.two_pi)
+        with self.assertRaisesRegex(ValueError, "complex drive"):
+            Circuit(cards, (11,), geometry, self.drive.real, plan.profile.two_pi)
+        drive = self.drive.new_ones(2)
+        circuit = Circuit(cards, (11, 32), geometry, drive, plan.profile.two_pi)
+        with self.assertRaisesRegex(ArithmeticError, "nonfinite terminal current"):
+            circuit.measure(drive, drive.new_tensor([float("inf"), 1]))
+
 
 # From the printed build on benchmarks/networks/fixed. Input impedance,
 # first connection voltage/current, network loss and the nonzero field

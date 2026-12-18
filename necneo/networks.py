@@ -188,6 +188,12 @@ class Circuit:
             raise ValueError("Expected at least one network")
         if not feeds or len(set(feeds)) != len(feeds) or drive.shape != (len(feeds),):
             raise ValueError("Expected distinct voltage sources")
+        if any(type(s) is not int or not 1 <= s <= len(geometry.length) for s in feeds):
+            raise ValueError("Source segment out of range")
+        if not drive.is_complex() or drive.device != geometry.length.device:
+            raise ValueError("expected complex drive voltages on the geometry device")
+        if not torch.isfinite(drive).all():
+            raise ArithmeticError("nonfinite drive voltage")
         terminals = dict.fromkeys(s for card in cards for s in (card.first, card.second))
         if max(terminals) > len(geometry.length):
             raise ValueError("Network segment out of range")
@@ -235,10 +241,19 @@ class Circuit:
 
     def measure(self, voltage: torch.Tensor, wire_current: torch.Tensor) -> _Measurements:
         """Check KCL against the actual combined response, including any roundoff."""
-        if voltage.shape != (len(self.segments),) or wire_current.shape != voltage.shape:
-            raise ValueError("expected one voltage and current per antenna port")
+        for value in (voltage, wire_current):
+            if (
+                value.shape != (len(self.segments),)
+                or value.dtype != self._drive.dtype
+                or value.device != self._drive.device
+            ):
+                raise ValueError(
+                    "expected one matching complex voltage and current per antenna port"
+                )
         circuit_current = self._admittance @ voltage
         total = wire_current + circuit_current
+        if not torch.isfinite(total).all():
+            raise ArithmeticError("nonfinite terminal current")
         source = total[: len(self._drive)]
         residual = torch.linalg.vector_norm(total[len(self._drive) :])
         kcl_error = residual / torch.linalg.vector_norm(source).clamp_min(1e-30)
