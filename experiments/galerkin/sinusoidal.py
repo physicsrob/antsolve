@@ -51,19 +51,28 @@ def _line(z, rho, h, x0, x1, r0, r1, order):
     return exact + h * (remainder * weights).sum(-1)
 
 
-def _response(g, i, s, source_order):
+def _response(g, i, s, source_order, *, image_plan=None):
     """Minus lambda E_t for unit local 1, sin(kt), cos(kt)-1 currents.
 
     s has one row of test coordinates per observed segment. Keep segment
     endpoint terms, including the small nonzero currents on NEC's open tips.
     """
-    u, v = g.direction[i, None, None, :], g.direction
-    p = (u * v).sum(-1)
-    delta = g.center[i, None, None, :] - g.center + s[..., None, None] * u
+    u = g.direction[i, None, None, :]
+    src, v = g.center, g.direction
+    if image_plan is not None:
+        flip = src.new_tensor([1.0, 1.0, -1.0])
+        src, v = src * flip, v * flip
+    delta = g.center[i, None, None, :] - src + s[..., None, None] * u
     z = (v * delta).sum(-1)
     perp = delta - z[..., None] * v
-    b = (perp * u).sum(-1)
     rho2 = perp.square().sum(-1) + g.radius[i, None, None].square()
+    if image_plan is not None and image_plan.ground == 0:
+        # The symmetric GN 0 reflection tensor acts on the receiving
+        # tangent at each test point, after locating it on the actual wire.
+        unit, tm, te = image_plan.image_factors(g, delta, (z.square() + rho2).sqrt())
+        u = tm[..., None] * u + ((te - tm) * (u * unit).sum(-1))[..., None] * unit
+    p = (u * v).sum(-1)
+    b = (perp * u).sum(-1)
     h = g.length / 2
     sin, cos = torch.sin(K * h), torch.cos(K * h)
     cm1 = -2 * torch.sin(0.5 * K * h).square()
@@ -133,6 +142,12 @@ def _system(plan, g, trial, testing, order, source_order):
 
 def galerkin_matrix(plan, g, trial, order=12, source_order=8):
     """Return the drive-independent operator and mean-current map for each interval."""
+    if plan.ground not in (-1, 0, 1) or plan.screen is not None:
+        raise ValueError(
+            "integrated testing supports free space, perfect or homogeneous GN 0 ground"
+        )
+    if plan.ground == -1 and plan.m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in plan.m.wires):
+        raise ValueError("integrated testing needs electrical ground for a GE 1 plane contact")
     n = plan.n
     s, weight = _observation(g, order)
     phase = K * s
@@ -143,6 +158,8 @@ def galerkin_matrix(plan, g, trial, order=12, source_order=8):
     blocks = []
     for i in _slices(n, s.shape[1]):
         field = _response(g, i, s[i], source_order)
+        if plan.ground != -1:
+            field = field - _response(g, i, s[i], source_order, image_plan=plan)
         blocks.append(torch.bmm(test[i].transpose(1, 2), field.flatten(2)))
     h = torch.cat(blocks).reshape(3 * n, 3 * n)
     t = trial.reshape(3 * n, n)
