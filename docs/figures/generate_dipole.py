@@ -1,4 +1,4 @@
-"""Rebuild the README's dipole figure with the installed solver and NumPy."""
+"""Recreate the 20-metre-band dipole comparison in the README using NEC-Neo."""
 
 from pathlib import Path
 
@@ -6,125 +6,134 @@ import numpy as np
 import torch
 
 from necneo import Galerkin
-from necneo.design import Point, Voltage, mesh_for, wire
-
-FREQUENCY = 299_792_458
+from necneo.design import Point, Soil, Voltage, mesh_for, wire
 
 
-def dipole(length):
-    a, b = Point(0, 0, -0.25 / 21), Point(0, 0, 0.25 / 21)
+def dipole(height):
+    a, b = Point(-0.025, 0, height), Point(0.025, 0, height)
     wires = {
-        "lower": wire(Point(0, 0, -length / 2), a, radius=0.001),
-        "upper": wire(b, Point(0, 0, length / 2), radius=0.001),
+        "left": wire(Point(-5, 0, height), a, radius=0.001),
+        "right": wire(b, Point(5, 0, height), radius=0.001),
     }
-    return wires, Voltage(a, b)
+    return wires, Voltage(minus=a, plus=b)
 
 
-def measure():
-    method = Galerkin()
-    mesh = mesh_for(*dipole(0.5), counts={"lower": (10,), "upper": (10,)})
+AZ = np.linspace(0.0, 360.0, 129)
+EL = np.linspace(0.0, 90.0, 73)
 
-    def solve(length):
-        return method.solve(*dipole(length), mesh=mesh, frequency_hz=FREQUENCY)
 
-    length = torch.tensor(0.50, dtype=torch.float64)
-    for _ in range(3):
-        x = solve(length.requires_grad_()).impedance_ohm.imag
-        (slope,) = torch.autograd.grad(x, length)
-        length = (length - x / slope).detach()
+@torch.no_grad()
+def patterns():
+    solver = Galerkin()
+    soil = Soil(epsilon_r=13, conductivity_s_per_m=0.005)
+    mesh = mesh_for(*dipole(6), max_length_m=0.25)
+    result = []
+    for height in (6, 12):
+        antenna = solver.solve(*dipole(height), mesh=mesh, ground=soil, frequency_hz=14.2e6)
+        surface = antenna.gain(azimuth_deg=AZ[None, :], elevation_deg=EL[:, None])
+        angles = np.linspace(0.0, 90.0, 901)
+        broadside = antenna.gain(azimuth_deg=90, elevation_deg=angles)
+        result.append((surface.numpy(), 10 * np.log10(broadside.numpy())))
+    return result
 
-    with torch.no_grad():
-        antenna = solve(length)
-        elevation = np.linspace(-90, 90, 101)
-        gain = antenna.gain(azimuth_deg=0, elevation_deg=elevation).numpy()
-        curve = [(mm, solve(mm / 1000).impedance_ohm.imag.item()) for mm in range(440, 511, 2)]
-        return float(length) * 1000, np.radians(elevation), gain, curve
+
+SPIN, TILT = np.deg2rad([24, 20])
+SCALE = 8  # Pixels per metre of physical wire and height
+
+
+def field_radius(gain):
+    """Plot field amplitude on the same scale for both antennas at equal accepted power."""
+    return 250 * np.sqrt(gain / 6)
 
 
 def line(points):
-    return "M" + " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+    clean = np.asarray(points).round(1) + 0.0  # Collapse the two signs of zero.
+    return "M" + " ".join(f"{x:.1f},{y:.1f}" for x, y in clean)
 
 
-def surface(el, gain):
-    """Draw an orthographic wireframe of linear power gain, normalized to its maximum."""
-    az = np.linspace(-np.pi, np.pi, 129)
-    angle = np.radians(26)
-    radius = 205 * gain[:, None] / gain.max()
-    x = radius * np.cos(el[:, None]) * np.sin(az)
-    depth = radius * np.cos(el[:, None]) * np.cos(az)
-    z = radius * np.sin(el[:, None])
-    y = depth * np.sin(angle) - z * np.cos(angle)
-    xy = np.stack((x + 250, y + 202), axis=-1)
-    # Use thin curves on the back half so the shape remains legible through the front.
-    front, back = [], []
-    for i in range(10, 92, 4):
-        back.extend((line(xy[i, :33]), line(xy[i, 96:])))
-        front.append(line(xy[i, 32:97]))
+def project(x, y, z):
+    """Orthographic projection from above the plane of the dipole."""
+    depth = x * np.cos(SPIN) + y * np.sin(SPIN)
+    return np.stack(
+        (y * np.cos(SPIN) - x * np.sin(SPIN), depth * np.sin(TILT) - z * np.cos(TILT)), axis=-1
+    )
+
+
+def surface(gain):
+    az, el = np.radians(AZ[None, :]), np.radians(EL[:, None])
+    radius = field_radius(gain)
+    x = radius * np.cos(el) * np.cos(az)
+    y = radius * np.cos(el) * np.sin(az)
+    z = radius * np.sin(el)
+    xy = project(x, y, z)
+    # A lighter stroke on the far side makes the intersecting lobes easier to see.
+    back, front = [], []
     for j in range(0, 128, 4):
-        (back if j < 32 or j > 96 else front).append(line(xy[::2, j]))
+        (front if j <= 40 or j >= 105 else back).append(line(xy[:, j]))
+    for i in range(2, 72, 3):
+        back.append(line(xy[i, 40:106]))
+        front.append(line(xy[i, :41]))
+        front.append(line(xy[i, 105:]))
     return "".join(back), "".join(front)
 
 
+def panel(x, height, data, color):
+    gain, cut = data
+    back, front = surface(gain)
+    lines = []
+    for a in range(-144, 145, 36):
+        lines.extend(
+            (
+                line([project(a, -144, 0), project(a, 144, 0)]),
+                line([project(-144, a, 0), project(144, a, 0)]),
+            )
+        )
+    ground = "".join(lines)
+    wire = line((project(-5 * SCALE, 0, 0), project(5 * SCALE, 0, 0)))
+    rise = height * SCALE * np.cos(TILT)
+    y = 304 - rise
+    peak = cut.argmax() / 10
+    elevation = np.deg2rad(15)
+    radius = field_radius(10 ** (cut[150] / 10))
+    ax, ay = project(0, radius * np.cos(elevation), radius * np.sin(elevation))
+    sightline = f"M0 0L{ax:.1f} {ay:.1f}"
+    return f"""
+<g transform="translate({x},0)">
+   <text y="44" fill="{color}" font-size="26" font-weight="bold">{height} m above ground</text>
+   <g transform="translate(0,304)" stroke-linejoin="round" fill="none">
+     <path d="{ground}" stroke="#345369" stroke-opacity=".62"/>
+     <path d="M0 0V-{rise:.1f}" stroke="#a2c1d3" stroke-dasharray="4 4" stroke-width="1.6"/>
+     <circle r="2" fill="#a2c1d3"/>
+   </g>
+   <g transform="translate(0,{y:.1f})" fill="none" stroke-linejoin="round">
+     <path d="{back}" stroke="{color}" stroke-width="1.1" stroke-opacity=".36"/>
+     <path d="{front}" stroke="{color}" stroke-width="1.45" stroke-opacity=".95"/>
+     <path d="{wire}" stroke="#ffffff" stroke-width="4.8" stroke-linecap="round"/>
+     <path d="{sightline}" stroke="#061a27" stroke-opacity=".7" stroke-width="4.8"/>
+     <path d="{sightline}" stroke="#fff" stroke-width="1.9" stroke-dasharray="5 4"/>
+     <circle cx="{ax:.1f}" cy="{ay:.1f}" r="6" fill="#f8feff" stroke="#0b2434" stroke-width="2.5"/>
+     <circle r="4" fill="#fff" stroke="#142f40" stroke-width="2"/>
+   </g>
+   <text y="395" fill="#eef8ff" font-size="22" font-weight="bold">{cut[150]:.1f} dBi at 15°</text>
+   <text y="426" fill="#bbd0d9" font-size="19">Peak gain {cut.max():.1f} dBi at {peak:g}°</text>
+</g>"""
+
+
 def figure():
-    resonance, elevation, gain, curve = measure()
-    back, front = surface(elevation, gain)
-    reactance = dict(curve)[500]
-    broadside_db = 10 * np.log10(gain.max())
-
-    def px(mm):
-        return 608 + (mm - 440) * 6.4
-
-    def py(ohms):
-        return 209 - 1.70 * ohms
-
-    trace = line((px(length), py(x)) for length, x in curve)
-    ticks = []
-    for ohms in (-60, -30, 0, 30, 60):
-        y = py(ohms)
-        ticks.append(f'<path d="M608 {y}H1056" stroke="{"#93b7c3" if ohms==0 else "#284354"}"/>')
-        ticks.append(f'<text x="593" y="{y+5}" text-anchor="end">{ohms}</text>')
-    for mm in (440, 460, 480, 500):
-        x = px(mm)
-        ticks.append(f'<path d="M{x} 82V336" stroke="#284354"/>')
-        ticks.append(f'<text x="{x}" y="360" text-anchor="middle">{mm}</text>')
-    grid = "\n".join(ticks)
-    r = px(resonance)
-    start = py(reactance)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1104" height="420" viewBox="0 0 1104 420" role="img" aria-labelledby="title desc">
-<title id="title">Tuning a dipole at {FREQUENCY/1e6:g} MHz</title>
-<desc id="desc">The surface is proportional to linear gain at resonance. The 21-segment Galerkin calculation predicts {reactance:.1f} ohms of reactance at 500 mm, falling to zero at {resonance:.2f} mm.</desc>
+    low, high = patterns()
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1104" height="454" viewBox="0 0 1104 454" role="img" aria-labelledby="title desc">
+<title id="title">Raising a horizontal dipole on the 20-metre band</title>
+<desc id="desc">The wireframe shows field strength for equal accepted power above soil. White dots mark 15° elevation broadside to the wire. The broadside peak moves from {low[1].argmax()/10:g} degrees to {high[1].argmax()/10:g} degrees at 14.2 MHz.</desc>
 <defs>
-  <radialGradient id="sky" cx=".24" cy=".52" r=".55">
-    <stop stop-color="#10394a"/>
-    <stop offset="1" stop-color="#0b1c2d"/>
+  <radialGradient id="sky" cx=".52" cy=".46" r=".64">
+    <stop stop-color="#103646"/><stop offset="1" stop-color="#08192b"/>
   </radialGradient>
-  <linearGradient id="wire" x1="0" y1="0" x2="0" y2="1">
-    <stop stop-color="#88ffd9"/><stop offset=".55" stop-color="#4fd8cd"/><stop offset="1" stop-color="#3e9cc8"/>
-  </linearGradient>
 </defs>
-<rect width="1104" height="420" rx="20" fill="url(#sky)"/>
-<g font-family="DejaVu Sans, sans-serif" font-size="16" fill="#b3ced8">
-  <text x="250" y="45" text-anchor="middle" fill="#eef9fc" font-size="22" font-weight="bold">Radiation at resonance</text>
-  <g fill="none" stroke-linejoin="round">
-    <path d="{back}" stroke="#5088aa" stroke-opacity=".55" stroke-width="1.1"/>
-    <path d="M250 75V193M250 211V329" stroke="#ffbd84" stroke-linecap="round" stroke-width="6"/>
-    <circle cx="250" cy="202" r="6" stroke="#ffdeb2" stroke-width="2.5"/>
-    <path d="{front}" stroke="url(#wire)" stroke-width="1.4" stroke-opacity=".9"/>
-  </g>
-  <text x="250" y="392" text-anchor="middle">Linear gain · {broadside_db:.2f} dBi peak</text>
-  <path d="M506 32V388" stroke="#2e495a"/>
-  <text x="558" y="45" font-size="22" font-weight="bold" fill="#eef9fc">Feed reactance (Ω)</text>
-  <text x="1056" y="45" text-anchor="end" fill="#90aecc">{FREQUENCY/1e6:.2f} MHz</text>
-  <g fill="#a6c4d1">{grid}</g>
-  <g fill="none" stroke-linecap="round">
-    <path d="{trace}" stroke="#6be9ce" stroke-width="4"/>
-    <path d="M{r:.1f} 209V336 M992 {start:.1f}V336" stroke-dasharray="4 7" stroke="#8ca8bb" stroke-width="1.3"/>
-  </g>
-  <circle cx="992" cy="{start:.1f}" r="7" stroke="#0a1e2d" stroke-width="3" fill="#ffbf83"/>
-  <text x="972" y="{start-9:.1f}" text-anchor="end" fill="#ffca98" font-weight="bold" font-size="19">+{reactance:.1f} Ω</text>
-  <circle cx="{r:.1f}" cy="209" r="8" stroke="#0a1e2d" stroke-width="3" fill="#82ffda"/>
-  <text x="{r-10:.1f}" y="183" text-anchor="end" fill="#82ffda" font-size="19" font-weight="bold">{resonance:.2f} mm</text>
-  <text x="832" y="395" text-anchor="middle">Tip-to-tip length (mm)</text>
+<rect width="1104" height="454" fill="url(#sky)" rx="21"/>
+<path d="M552 24V430" stroke="#335264"/>
+<g font-family="DejaVu Sans, sans-serif" text-anchor="middle">
+{panel(276,6,low,"#ffbb78")}
+{panel(828,12,high,"#6af4d7")}
 </g>
 </svg>
 """

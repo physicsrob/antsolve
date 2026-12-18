@@ -115,7 +115,7 @@ The [tuning test](../tests/test_solver_optimization.py) adjusts a dipole's lengt
 
 Convergence of the optimizer says how well it solved the problem on the chosen mesh. Keep mesh selection and the final check outside the geometry update.
 
-For a complete example run `python -m experiments.solvers.study`. The [loaded dipole study](../experiments/solvers/study.py) passes `solve=method.solve` and the physical loads to [mesh selection](../experiments/meshing/README.md). It binds that same method to the length search. Each new geometry gets a fresh resistor between its own drive endpoints. A 47-interval mesh then tests both selected lengths with both methods. The [results](solver-architecture-review.md#optimizing-geometry) include a missed NEC-2 stability target.
+From the research checkout, run `python -m experiments.solvers.study`. The [Yagi optimization](../examples/optimize_yagi.py) is also available in the source distribution. The [loaded dipole study](../experiments/solvers/study.py) passes `solve=method.solve` and the physical loads to [mesh selection](../experiments/meshing/README.md). It binds that same method to the length search. Each new geometry gets a fresh resistor between its own drive endpoints. A 47-interval mesh then tests both selected lengths with both methods. The [results](solver-architecture-review.md#optimizing-geometry) include a missed NEC-2 stability target.
 
 ## What is shared
 

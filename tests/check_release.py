@@ -27,7 +27,7 @@ GENERATED = {
 
 
 def sources():
-    """Only generated dipoles, guides, runnable examples and the library belong in the sdist."""
+    """Include the library, guides, runnable examples and the three named antenna inputs."""
     patterns = (
         "README.md",
         "ARCHITECTURE.md",
@@ -42,6 +42,7 @@ def sources():
         "benchmarks/models/half.nec",
         "benchmarks/fixed/half.nec",
         "examples/README.md",
+        "examples/vertical.nec",
         "examples/*.py",
     )
     names = set()

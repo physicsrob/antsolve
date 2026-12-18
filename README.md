@@ -1,145 +1,161 @@
 # NEC-Neo
 
-**Run NEC-2 antenna models. Design antennas with PyTorch.**
+**Antenna simulation with NEC-2 compatibility and PyTorch gradients.**
 
-How much wire should you trim from a half-metre dipole to bring it to resonance at 299.792458 MHz? For the wire below, about **13 mm off each end**. Start with an ordinary NEC-2 input file. Then describe the antenna in Python, differentiate its reactance with respect to length and find the cut in three steps.
+NEC-Neo calculates feedpoint impedance, currents, near fields and radiation patterns. It has two independent APIs.
 
-![The Galerkin calculation shows a doughnut-shaped radiation pattern and +48.9 ohms of reactance at 500 mm, dropping to zero at 474.01 mm.](docs/figures/dipole.svg)
+* **[NEC-2 compatibility](#the-nec-2-interface)** · Run an existing `.nec` file and get a NEC-2 report. From Python, you can also read the unrounded results as NumPy arrays.
+* **[Python design](#the-python-interface)** · Describe the wires, feed and ground in physical units. Make a dimension a PyTorch parameter to see how moving a wire changes the result.
 
-[Run a deck](#run-a-deck) · [Tune a dipole](#tune-a-dipole) · [Model a feed line](#model-the-feed-line) · [Examples](examples/README.md) · [Compatibility](#how-far-does-compatibility-go)
+![Radiation patterns of the same horizontal dipole at two heights above soil. Raising the wire from 6 m to 12 m increases gain at 15 degrees elevation from 0.2 to 6.3 dBi.](docs/figures/dipole.svg)
+
+*One dipole, two heights, equal accepted power. The wireframes show field strength at 14.2 MHz on a common scale. The white dots mark 15° elevation, broadside to the wire. [Run the calculation in Python](#the-python-interface).*
+
+## Two solvers
+
+You can use either solver with either API. Both use the method of moments to find the currents that produce the radiated field. They differ in how they enforce the field equation along a wire.
+
+**`NEC2()` is the default.** It reproduces the historical NEC-2 calculation, testing the equation at the centre of each wire segment. Choose it to reproduce an existing model or compare a new design with a published NEC-2 result.
+
+**`Galerkin()` is experimental.** It tests the equation by integrating along the wire. This can make the answer less sensitive to exactly where the segments meet. On a [doublet with a two-wire feed line](examples/README.md#routed-doublet), doubling the number of segments changed the predicted input impedance by 41 Ω with NEC-2 and 1.2 Ω with Galerkin. A stable prediction still needs [checking against measurements](docs/validation.md#how-close-is-the-prediction-to-a-real-antenna).
 
 ## Install
 
-To install the **0.1.0rc1** release candidate from source with Python 3.10 or newer, run
+With Python 3.10 or newer, run this from a checkout or the unpacked **0.1.0rc1** source archive.
 
 ```sh
 python -m pip install .
 ```
 
-Both solvers use NumPy and PyTorch on the CPU in double precision. You can run the [examples](examples/README.md) without a separate NEC executable, a Fortran compiler or a GPU. For the wheel and verification steps, see the [release guide](docs/release.md).
+Both solvers use NumPy and PyTorch on the CPU in double precision. You can run the [examples](examples/README.md) without a Fortran compiler, a separate NEC executable or a GPU. [Wheel installation and verification](docs/release.md)
 
-## Run a deck
+## The NEC-2 interface
 
-A deck is a sequence of instructions called cards. This one describes a 1 mm radius wire in free space, drives the middle segment with one volt and requests a pattern from pole to pole. Frequencies on NEC cards are in MHz. The default solver is NEC-2.
+The **Numerical Electromagnetics Code** is a Fortran antenna simulator. Its second version, NEC-2, gave antenna designers a common format for sharing models. The original program read a *deck* of instructions, one per card. Today each card occupies one line of a `.nec` file. The first two letters identify the instruction.
 
-```python
-from necneo import simulate
+In [`vertical.nec`](examples/vertical.nec), `GW` describes a 49 cm vertical wire and `GN` places it over a perfect ground plane. `FR` selects three frequencies starting at 144 MHz, `EX` drives the base and `RP` requests a radiation pattern.
 
-run = simulate("""CE Half-metre dipole
-GW 1 21 0 0 -0.25 0 0 0.25 0.001
-GE
-FR 0 1 0 0 299.792458
-EX 0 1 11 0 1
-RP 0 181 1 1000 0 0 1 0
+```text
+CE Quarter-wave vertical over perfect ground
+GW 1 15 0 0 0 0 0 0.49 0.003
+GE 1
+GN 1
+FR 0 3 0 0 144 2
+EX 0 1 1 0 1
+RP 0 91 1 1000 0 0 1 0
 EN
-""")
-
-result, = run.results
-print(result.impedances[0])                           # 84.816 + 48.009j Ω
-print(result.observations[0].pattern.total_db.max())  # 2.18 dBi
 ```
 
-Use the full-precision results for calculations, `run.listing` for the NEC-2 report and `run.artifacts` for the requested files. The Python call writes nothing to disk.
-
-Already have a deck? The [file runner](docs/cli.md) accepts free fields and the original fixed columns. Try the two copies of the dipole below from the source directory. Choose a new output name for each report.
+From the source directory, write a standard NEC-2 listing or try the experimental solver on the same input. Choose a new file name for each report.
 
 ```sh
-nec-neo benchmarks/models/half.nec -o half.out
-nec-neo --dialect fixed-bz benchmarks/fixed/half.nec -o half-1981.out
-nec-neo --solver galerkin benchmarks/models/half.nec -o integrated.out
+nec-neo examples/vertical.nec -o vertical.out
+nec-neo --solver galerkin examples/vertical.nec -o comparison.out
 ```
 
-## Tune a dipole
-
-Now use the Galerkin solver that produced the figure. Keep the feed terminals fixed and shorten both arms equally. Starting from +48.9 Ω, each Newton step asks PyTorch how fast the reactance changes with length. Geometry is in metres and frequency is in Hz.
+For a script, read the file once and use the unrounded results directly.
 
 ```python
-import torch
-from necneo import Galerkin
-from necneo.design import Point, Voltage, mesh_for, wire
+from pathlib import Path
+from necneo import NEC2
 
-def dipole(length):
-    a = Point(0, 0, -0.25 / 21)
-    b = Point(0, 0, 0.25 / 21)
+deck = Path("examples/vertical.nec").read_bytes()
+run = NEC2().simulate(deck)
+for result in run.results:
+    z = result.impedances[0]
+    print(f"{result.frequency_mhz:.0f} MHz   {z.real:.1f} {z.imag:+.1f}j Ω")
+```
+
+```text
+144 MHz   35.8 -0.5j Ω
+146 MHz   37.4 +5.3j Ω
+148 MHz   39.0 +11.0j Ω
+```
+
+`run.listing` gives you the full text report. `run.artifacts` contains any requested side files. The Python call writes nothing to disk.
+
+### What does compatibility mean?
+
+Use the **default NEC-2 solver and the original segmentation** to reproduce a historical calculation. Free-field input follows NEC2DX. For the original January 1981 fixed columns use `--dialect fixed-bz` or `NEC2().simulate(deck, dialect="fixed-bz")`.
+
+For the vertical above, [598 of 603 lines](docs/validation.md#a-complete-report-comparison) matched NEC2DX exactly, including all 273 rows of the radiation patterns. Only the program banner and four timing lines differed.
+
+The interpreter recognises [35 card names](docs/cards.md), with [limits on some options and combinations](docs/backend.md#current-scope). We compare execution order, numerical results, report layout and requested files with NEC2DX and the reconstructed January 1981 Fortran program. The numerical checks allow for differences in the last digits.
+
+All ten manual examples run in both formats. The default solver passes **104 of 105** and **80 of 82** programs in two public development sets. The [three exceptions](docs/validation.md#what-still-differs) remain in those counts. The [pass rate on unseen files](docs/qualification.md) is still an open question.
+
+[Card reference](docs/cards.md) · [Command line](docs/cli.md) · [Python access to NEC-2 results](docs/backend.md)
+
+## The Python interface
+
+**Is it worth raising a dipole from 6 m to 12 m on the 20-metre band?** In the Galerkin calculation shown above, the higher wire gains **6.1 dB** at 15° above the horizon and loses **11.7 dB** at 60°.
+
+Define the antenna once as a function of height. The tips stay 10 m apart, the feed terminals stay 5 cm apart and both arms move together. `mesh_for` divides the wire into segments once, so the two calculations use the same cuts. Distances are in metres and frequency is in Hz.
+
+```python
+from necneo import Galerkin
+from necneo.design import Point, Soil, Voltage, mesh_for, wire
+
+def dipole(height):
+    a, b = Point(-0.025, 0, height), Point(0.025, 0, height)
     wires = {
-        "lower": wire(Point(0, 0, -length / 2), a, radius=0.001),
-        "upper": wire(b, Point(0, 0, length / 2), radius=0.001),
+        "left": wire(Point(-5, 0, height), a, radius=0.001),
+        "right": wire(b, Point(5, 0, height), radius=0.001),
     }
     return wires, Voltage(minus=a, plus=b)
 
 solver = Galerkin()
-mesh = mesh_for(*dipole(0.50), counts={"lower": (10,), "upper": (10,)})
+soil = Soil(epsilon_r=13, conductivity_s_per_m=0.005)
+mesh = mesh_for(*dipole(6), max_length_m=0.25)
 
-def reactance(length, cuts):
-    antenna = solver.solve(*dipole(length), mesh=cuts, frequency_hz=299_792_458)
-    return antenna.impedance_ohm.imag
+def gain_dbi(height, elevation):
+    antenna = solver.solve(*dipole(height), mesh=mesh, ground=soil, frequency_hz=14.2e6)
+    gain = antenna.gain(azimuth_deg=90, elevation_deg=elevation)
+    return 10 * gain.log10()
 
-length = torch.tensor(0.50, dtype=torch.float64)
-for _ in range(3):
-    length.requires_grad_()
-    x = reactance(length, mesh)
-    slope, = torch.autograd.grad(x, length)
-    length = (length - x / slope).detach()
-
-print(f"{length.item() * 1000:.2f} mm")
-finer = mesh.subdivide(wire_factor=2, drive_factor=2)
-print(f"{reactance(length, finer).item():+.2f} Ω on {finer.segment_count} segments")
+for height in (6, 12):
+    print(f"{height} m   {gain_dbi(height, 15):.1f} dBi")
 ```
 
-The last two lines check the answer on a different mesh. They keep the dimensions and double the number of segments in both arms and the drive. To repeat the whole calculation with NEC-2, replace `Galerkin` with `NEC2` in the import and the constructor.
+The wire runs along the x-axis, so 90° azimuth looks broadside. The two heights give **0.2 dBi** and **6.3 dBi** at 15° elevation. Change `15` to `60` to see the tradeoff. The model includes reflection from homogeneous soil. It omits the mast, feed line and mismatch losses.
 
-| Solver | Resonant length on 21 segments | Reactance at that length on 42 segments |
-| --- | ---: | ---: |
-| `NEC2()` | 474.44 mm | +1.16 Ω |
-| `Galerkin()` | 474.01 mm | +0.73 Ω |
+### How much would another metre buy?
 
-The optimizer found a zero on the mesh it was given. The last column shows the reactance that reappears when the cuts change. [Select a mesh](docs/meshing.md) separately, keep it fixed during optimization and check the final antenna again. [Power balance](docs/design.md#check-the-numerical-result-separately) provides a second check in free space or above a perfect conductor.
-
-For a larger design problem, the [Yagi example](examples/optimize_yagi.py) tunes three element lengths and two spacings with PyTorch’s L-BFGS optimizer. On an independent mesh, both solvers predict **7.78 dBi** of mean forward realized gain over three frequencies. The average hides a loss of about 0.7 dB at 290 MHz. [See the tradeoff](examples/README.md#yagi-optimization).
-
-## Model the feed line
-
-Where should the voltage source go if you want to know what the tuner sees? Put it at the shack. Follow each conductor of the line up to its own antenna terminal. The pair can radiate and carry common-mode current.
+The result is a PyTorch tensor. Continue the example to differentiate gain with respect to height.
 
 ```python
-from necneo import NEC2
-from necneo.design import Point, Soil, Voltage, wire
+import torch
 
-a, b = Point(3, -0.05, 2), Point(3, 0.05, 2)
-left, right = Point(0, -0.05, 15), Point(0, 0.05, 15)
-wires = {
-    "line_a": wire(a, left, radius=0.001),
-    "line_b": wire(b, right, radius=0.001),
-    "left": wire(left, Point(-10, -0.05, 15), radius=0.001),
-    "right": wire(right, Point(10, 0.05, 15), radius=0.001),
-}
-station = NEC2().solve(
-    wires, Voltage(minus=a, plus=b),
-    ground=Soil(epsilon_r=13, conductivity_s_per_m=0.005),
-    frequency_hz=[7.1e6, 14.2e6, 28.4e6], max_length_m=0.5,
-)
-print(station.impedance_ohm)
+h = torch.tensor(12.0, dtype=torch.float64, requires_grad=True)
+slope, = torch.autograd.grad(gain_dbi(h, 15), h)
+print(f"{slope.item():+.2f} dB per metre")
 ```
 
-Share a `Point` to make an electrical joint. Share a dimension to move two wires together. The [routed doublet](docs/design.md#what-impedance-will-the-tuner-see) adds a bend to each conductor and differentiates gain with respect to the line's position. Closely spaced wires are particularly sensitive to the mesh.
+At 12 m the local slope is **+0.58 dB per metre**. Raising the wire a full metre gives **+0.44 dB**, which you can check with `gain_dbi(13, 15) - gain_dbi(12, 15)`. The slope changes as the pattern moves.
 
-## Choose the calculation
+### How much does the mesh matter?
 
-Both [solvers](docs/solver-interface.md) offer `simulate` for text or bytes, `execute` for a parsed program, `read_green` for saved systems and `solve` for physical designs. Changing the method leaves the antenna, measurement code and units alone.
+Import `NEC2` and set `solver = NEC2()`. Both solvers predict a 6.1 dB improvement at 15°, but look at the absolute gain for the higher antenna.
 
-| Solver | Use it for |
+| `max_length_m` | Segments | NEC-2 | Galerkin |
+| --- | ---: | ---: | ---: |
+| `0.25` | 41 | 7.1 dBi | 6.3 dBi |
+| `0.05` | 201 | 6.3 dBi | 6.3 dBi |
+
+The finer mesh brings the two predictions together. [Choose a mesh](docs/meshing.md) before optimizing, keep it fixed during the search and check the final design on different cuts.
+
+For a complete optimization, the [Yagi example](examples/optimize_yagi.py) adjusts three element lengths and two spacings with PyTorch. On a second mesh, both solvers predict **7.78 dBi** mean forward realized gain across three frequencies. The average improves, [at a cost of about 0.7 dB at 290 MHz](examples/README.md#yagi-optimization).
+
+## More antenna designs
+
+| Question | Example |
 | --- | --- |
-| **NEC-2** · default | Reproducing historical NEC-2 calculations, listings and native numerical Green's function files. |
-| **Galerkin** · experimental | Testing the wire equation over each interval and studying sensitivity to the mesh. It uses its own saved factors. |
+| What impedance will the tuner see at the end of a two-wire feed line? | [Route both conductors and allow common-mode current](examples/routed_doublet.py) |
+| How much inductance will tune a short dipole? | [Choose a coil and account for winding loss](examples/tune_loaded_dipole.py) |
+| Can I reverse an array's beam by changing the feed phase? | [Reuse the saved system for a second drive](examples/restart_array.py) |
 
-[Decks](docs/backend.md) can include wire and surface models, multiple drives, networks, ground, near fields, patterns and restarts. The [differentiable API](docs/design.md) covers round wires, one voltage span, series components, and free space, perfect ground or homogeneous soil. Both paths report which solver ran.
+The [Python design API](docs/design.md) covers round wires, one voltage source, series components and free space, perfect ground or homogeneous soil. The [NEC-2 interface](docs/backend.md) also supports surface patches, networks, multiple sources, incident waves and saved systems.
 
-## How far does compatibility go?
+[All examples](examples/README.md) · [Solver guide](docs/solver-interface.md) · [Validation and measurements](docs/validation.md) · [Architecture](ARCHITECTURE.md) · [Release notes](CHANGELOG.md)
 
-Both solvers complete [87 reference programs](docs/validation.md#can-both-solvers-do-the-job) covering all 35 supported card names. The historical path is checked separately against two Fortran implementations. All ten manual examples run in both input profiles.
-
-We still have [three known exceptions](docs/validation.md#what-still-differs) in the public development sets. The [99% target on unseen programs](docs/qualification.md) remains open. Agreement with NEC-2 tells you how faithfully a program was reproduced. For a physical prediction, check the mesh and compare against [independent measurements](docs/validation.md#how-close-is-the-prediction-to-a-real-antenna). On six measured Yagis, both methods came within 0.4 dB of the relative forward gain, yet overestimated one beamwidth by about 16°.
-
-[Card reference](docs/cards.md) · [Solver guide](docs/solver-interface.md) · [Architecture](ARCHITECTURE.md) · [Validation](docs/validation.md) · [Release notes](CHANGELOG.md)
-
-The source archive includes the guides and runnable examples. Links to tests, experiments and reference archives in the guides assume the [full research checkout](docs/research-index.md).
+The source archive includes the examples and guides. The [research checkout](docs/research-index.md) also includes the experiments and tests linked from the guides.

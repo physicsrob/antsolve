@@ -63,8 +63,9 @@ section and retains the last matrix fill's `KH` and `EK` values for the
 electric near field. An independent run starts with both values zero.
 The 1981 program prints matrix timing and uses the current controls.
 An extension also uses the current controls. The backend keeps this
-state within one `execute` or `simulate` call. Selecting another report
-layout changes the timing section only.
+state within one `execute` or `simulate` call. The input dialect determines
+which near-field convention applies. Changing the report layout affects
+presentation, including the timing section.
 
 A restart can differ numerically from building the whole antenna at once.
 For example, attach four branches at an interior junction of a saved

@@ -4,4 +4,4 @@ include ARCHITECTURE.md ROADMAP.md CHANGELOG.md
 include benchmarks/models/half.nec benchmarks/fixed/half.nec
 include docs/*.md
 include docs/figures/dipole.svg docs/figures/generate_dipole.py
-include examples/*.md examples/*.py
+include examples/*.md examples/*.py examples/vertical.nec

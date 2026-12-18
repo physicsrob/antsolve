@@ -25,6 +25,12 @@ Use the default `NEC2()` with the original cut locations for historical reproduc
 
 These are the [frozen development expectations](../compatibility/acceptance/check.md), measured again whenever the backend changes. Keep the sets separate. The two larger public sets influenced development after their first assessments. Their independent first results were 41/105 and 66/82 on older builds. **The independent 99% target remains open.** No personal models contribute to the public scores.
 
+## A complete report comparison
+
+The [vertical](../examples/vertical.nec) on the front page is a small direct check. We ran the free-field file through the native NEC2DX executable and through `nec-neo`, both from new directories. Both wrote 603 lines. The program banner, three matrix timing records and the final run time are the only differences. The other 598 lines agree exactly on this build, including the feedpoint data and all 273 pattern rows. This example is separate from the public scores. Other models can pass with small differences in printed values.
+
+The [release verification](../compatibility/acceptance/evidence/rc1/README.md) records the build, the comparison and the commands to repeat it in the research checkout.
+
 ## What still differs?
 
 Three programs in the public sets remain outside the acceptance limits.

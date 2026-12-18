@@ -2,7 +2,7 @@
 
 ## 0.1.0rc1
 
-This is the first release candidate to put **both solvers in one installable backend**. It runs on the CPU with NumPy and PyTorch. The [README](README.md) takes a free-space dipole from a NEC-2 input file to a geometry optimization.
+This is the first release candidate to put **both solvers in one installable backend**. It runs on the CPU with NumPy and PyTorch. The [README](README.md) shows two ways to use it. Run a quarter-wave vertical from a NEC-2 file or use Python to study how the height of a dipole changes its radiation pattern.
 
 ### What you can do
 

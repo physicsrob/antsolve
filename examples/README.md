@@ -1,6 +1,8 @@
 # Antenna examples
 
-Each script contains its own antenna and runs with an [installed copy of NEC-Neo](../README.md#install). From this directory, run any of the commands below. You can also copy a single script into another project.
+The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `nec-neo vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../README.md#the-nec-2-interface) for access to the numerical results.
+
+Each Python script contains its own antenna and runs with an [installed copy of NEC-Neo](../README.md#install). From this directory, run any of the commands below. You can also copy a single script into another project.
 
 | Question | Command |
 | --- | --- |
