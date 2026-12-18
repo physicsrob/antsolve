@@ -19,11 +19,22 @@ def _prescribed():
     return p.tube(geometry.F0), z, current
 
 
-def _direct(n, ns, nphi):
+def _direct(n, ns, nphi, bubble=None):
     """Direct curl H, potential E and weak work with independent source quadrature."""
     tube, z, current = _prescribed()
     a, k, eta = tube.a, tube.k, 376.73
     q = np.diff(current) / np.diff(z)
+    if bubble is None:
+        bubble = np.zeros(tube.n)
+
+    def evaluate(panel, pos):
+        length = tube.length[panel]
+        u = (pos - z[panel]) / length
+        b = bubble[panel]
+        value = current[panel] + q[panel] * (pos - z[panel]) + 4 * b * u * (1 - u)
+        derivative = q[panel] + 4 * b * (1 - 2 * u) / length
+        return value, derivative
+
     # Axial currents are rotationally symmetric. Resolve the observer azimuth
     # and the jump at the cut on each side of the sheet.
     v, wv = local._rule(ns)
@@ -38,7 +49,7 @@ def _direct(n, ns, nphi):
         d = np.sqrt((rho - a) ** 2 + 2 * rho * a * dphi)
         out = np.zeros((3, len(zz)), dtype=complex)
         if target is not None:
-            ip = current[target] + q[target] * (zz - z[target])
+            ip, qp = evaluate(target, zz)
         for j in range(tube.n):
             # s = z_obs + d sinh(u) resolves narrow peaks. ds = R du.
             lo = np.arcsinh((z[j] - zz) / d)
@@ -51,15 +62,15 @@ def _direct(n, ns, nphi):
                 u = lo[row, col, None] + (band + v) * du
                 r = d[row, col, None] * np.cosh(u)
                 dz = -d[row, col, None] * np.sinh(u)
-                i = current[j] + q[j] * (zz[row] - z[j] - dz)
+                i, di = evaluate(j, zz[row] - dz)
                 g = du * wv * wt[col, None] * np.exp(-1j * k * r) / (4 * pi)
                 if target is not None:
-                    value = (g * (k * k * ip[row].conj() * i - q[target].conj() * q[j])).sum(1)
+                    value = (g * (k * k * ip[row].conj() * i - qp[row].conj() * di)).sum(1)
                     np.add.at(out[0], row, 1j * eta / k * value)
                 else:
                     b = g * (1 + 1j * k * r) / r**2
-                    np.add.at(out[0], row, 1j * eta / k * q[j] * (b * dx[row, col, None]).sum(1))
-                    np.add.at(out[1], row, -1j * eta / k * (k * k * i * g - q[j] * dz * b).sum(1))
+                    np.add.at(out[0], row, 1j * eta / k * (di * b * dx[row, col, None]).sum(1))
+                    np.add.at(out[1], row, -1j * eta / k * (k * k * i * g - di * dz * b).sum(1))
                     np.add.at(out[2], row, (i * dx[row, col, None] * b).sum(1))
         return out
 
@@ -140,8 +151,60 @@ class TestLocal(unittest.TestCase):
         length = a * np.array([0.0001, 1.0, 15000.0])
         primitive = np.arcsinh(length[:, None] / (2 * a * np.sin(angle / 2)))
         moments = primitive @ ((8 * w * x**7)[:, None] * np.cos(angle[:, None] * np.arange(5)))
-        got = local._coaxial(np.zeros(3), length, a, 0.0, 4, 12)
+        got, linear = local._coaxial(np.zeros(3), length, a, 0.0, 4, 12)
         np.testing.assert_allclose(got, moments, atol=5e-13, rtol=0)
+        b = 2 * a * np.sin(angle / 2)
+        ratio = length[:, None] / (b + np.hypot(length[:, None], b))
+        exact = (primitive - 2 * ratio) @ (8 * w * x**7)
+        np.testing.assert_allclose(linear, exact, atol=5e-13, rtol=0)
+
+    def test_direct_with_quadratic_current(self):
+        tube, z, current = _prescribed()
+        bubble = 1e-3 * np.array([0.02 - 0.1j, 0.4 + 0.01j, -0.3 + 0.12j, 0.2 + 0.09j])
+        q = np.diff(current) / np.diff(z)
+        seam = local._seam(
+            tube,
+            tube.frame(np.arange(tube.n), 0.0),
+            2,
+            np.array([current[2]]),
+            q[:, None],
+            12,
+            4 * bubble / tube.length,
+        )
+        direct, weak = _direct(24, 16, 80, bubble)
+        self.assertAlmostEqual(direct, weak + seam, delta=1e-12)
+
+    def test_quadratic_drive_and_remote_source(self):
+        sol = _sample(geometry.bend(), m=0)
+        sol.bubble = np.full(sol.tube.n, 0.0006 + 0.0008j)
+        first = local.regions(sol, "bend")
+        second = local.regions(sol, "bend", order=16)
+        baseline = _sample(sol.tube, m=0)
+        linear = local.regions(baseline, "bend")
+        for f, g, b in zip(first, second, linear, strict=True):
+            self.assertAlmostEqual(
+                f.input - b.input, 0.0002 if f.half > 0.022 else 0.0, delta=1e-14
+            )
+            self.assertAlmostEqual(f.seam, g.seam, delta=1e-12)
+        # Keep only a remote curved source bubble and compare to the
+        # integral with its derivative projected onto constant subpanels.
+        r = geometry.bend(arcs=1)
+        p = np.flatnonzero(np.any(r.curvature != 0, axis=1))
+        j = np.argmin(np.abs(r.origin[:, 2] + 0.022))
+        x, _, e, f = r.frame(j, 0.0)
+        b = local._remote(
+            r, p, x, e, f, np.array([1.0 + 0j]), np.zeros((r.n, 1), complex), 12, np.ones(r.n)
+        )
+
+        def uniform(n):
+            t = geometry.bend(arcs=n)
+            rows = np.flatnonzero(np.any(t.curvature != 0, axis=1))
+            q = np.zeros((t.n, 1))
+            q[rows, 0] = 1 - 2 * (np.arange(n) + 0.5) / n
+            return local._remote(t, rows, x, e, f, np.array([1.0 + 0j]), q, 8)
+
+        self.assertGreater(abs(b), 1e-3)
+        self.assertLess(abs((4 * uniform(64) - uniform(32)) / 3 - b), 1e-7)
 
     def test_angular_derivative(self):
         sol = _sample(geometry.bend())

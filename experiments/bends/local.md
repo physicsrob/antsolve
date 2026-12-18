@@ -48,7 +48,7 @@ The sign $\sigma$ is +1 where the path leaves the box and −1 where it enters. 
 
 ## Potential at the crossing
 
-The effective divergence per unit of centerline length and normalized angle is $q=\partial_s I+\partial_\phi H$, in A/m. Here $H$ denotes the hoop current coefficient, distinct from the magnetic field $\mathbf H$. The axial interpolation is linear and the hoop coefficient is constant along each panel. This makes $q$ constant in $s$ on each panel. We differentiate the real Fourier harmonics analytically.
+The effective divergence per unit of centerline length and normalized angle is $q=\partial_s I+\partial_\phi H$, in A/m. Here $H$ denotes the hoop current coefficient, distinct from the magnetic field $\mathbf H$. With linear axial interpolation and the hoop coefficient constant along each panel, $q$ is constant in $s$ on each panel. We differentiate the real Fourier harmonics analytically.
 
 On the same straight axis with a common angular frame, the Green function depends on angular difference $\delta$. Matching constant modes have weight one. Matching sine or cosine modes of positive order have weight one half. We integrate the static kernel $1/R$ in axial displacement $z$ first. For radius $a$ put $b=2a\sin(\delta/2)$ with $0<\delta<\pi$. The primitive is
 
@@ -62,6 +62,20 @@ The last logarithm has zero mean. Its mean against $\cos(m\delta)$ is $-1/(2m)$ 
 
 For other sections we integrate the source and target angles separately on periodic grids and use Gaussian quadrature along the source. We subdivide until the interval is short compared to the distance to the cut and resolves the phase. The direct rule assumes separated rings and rejects panels that approach too closely.
 
+### Quadratic axial current
+
+An optional panel coefficient $B$ adds $4u(1-u)B$ to the uniform axial mode, where $u$ runs from 0 to 1 along a panel of length $h$. The current at a boundary stays the same. The panel mean for drive work increases by $2B/3$ and the divergence gains $4B(1-2u)/h$. We evaluate the latter directly at the dynamic and off-axis quadrature points.
+
+For the coaxial static term use signed endpoints $z_0,z_1$, $g=z_0+z_1$ and $t=h/(R_0+R_1)$. The additional moment is
+
+$$
+\int_{z_0}^{z_1}\frac{1-2u}{R}\,dz
+=\frac{g}{h}\left(\int_{z_0}^{z_1}\frac{dz}{R}-2t\right)
+=\frac{2g}{h}(\operatorname{atanh}t-t).
+$$
+
+The first form reuses the static angle average. On short distant panels with $h<|g|/8$ we use the odd power series of the last form starting at $t^3/3$, avoiding cancellation.
+
 ## Direct check on a known current
 
 [The test](test_local.py) prescribes a piecewise linear axial current on a 1 mm radius open sheet at 299.792458 MHz. At $z=(-7,-3,0,3,7)$ mm the peak currents are $(0,1+0.4j,0.65+0.15j,-0.1+0.7j,0)$ mA. The charge changes abruptly at the cut $z=0$. These currents are chosen to test the identity and need no antenna solve.
@@ -74,6 +88,8 @@ We integrate $\tfrac12\operatorname{Re}(\mathbf E\times\mathbf H^*)$ directly on
 | 20, 16, 64 | −426.722663205 | −72.852941667 | −353.869721321 | −0.216 |
 | 24, 16, 80 | −426.722662998 | −72.852941667 | −353.869721321 | −0.010 |
 | 32, 18, 100 | −426.722662988 | −72.852941667 | −353.869721321 | +0.001 |
+
+Repeating the 24, 16, 80 calculation with $B=(0.02-0.10j,0.4+0.01j,-0.3+0.12j,0.2+0.09j)$ mA gives **−868.413844 µW** directly. The weak and cut contributions of −219.080375 and −649.333469 µW reproduce it within 0.03 pW.
 
 Run `python -m unittest experiments.bends.test_local` with NumPy in the repository checkout. Tests also check the static moments over length-to-radius ratios from $10^{-4}$ to $15000$, a nonuniform harmonic against independent angular integration, the sign of the hoop derivative, angular frame invariance on the tightest approach to the compact cut and integration refinement on the doublet.
 
