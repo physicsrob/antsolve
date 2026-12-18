@@ -1,0 +1,55 @@
+# Building and checking NEC-Neo
+
+The [release notes](../CHANGELOG.md) describe the candidate. The [validation guide](validation.md) explains the evidence and known gaps. The commands below build local files only.
+
+## Try the package
+
+From a source checkout or an unpacked source distribution, use a clean environment with a supported Python and compatible CPU builds of PyTorch and NumPy.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+nec-neo --version
+python examples/dipole_sweep.py
+python examples/optimize_yagi.py
+```
+
+To install a wheel directly, substitute `python -m pip install dist/nec_neo-0.1.0rc1-py3-none-any.whl` for the installation command. The examples come with the source archive. The wheel includes the backend, console entry point and [standalone guide](package.md) in the metadata.
+
+## Verify a build
+
+Use the full repository for developer checks. The build below needs Make, uv, Python, setuptools 68 or newer, wheel and the runtime dependencies. Use the same interpreter for build and test. The Makefile looks for `.venv/bin/python` or accepts an explicit `PY`. The builds use the local environment with network resolution disabled.
+
+```sh
+make check-release PY="$(command -v python)"
+(cd dist && sha256sum -c nec_neo-0.1.0rc1.sha256)
+```
+
+The [wheel check](../tests/check_wheel.py) verifies package files, the distribution record and entry point, then imports the wheel in an isolated interpreter. It blocks research packages, SciPy and PyNEC. Both standalone examples, both impedance derivatives and ten deck inputs run in this setting.
+
+The [archive check](../tests/check_release.py) compares the source distribution with an explicit file inventory. It normalizes archive ownership, permissions and timestamps, rebuilds the wheel from the archive, and checks for byte equality. It then installs to an empty target, calls both entry points, and runs the front-page and example tests against the packaged sources. The checksum file names only the version under test. Reproducibility comparisons use the same build tools and `SOURCE_DATE_EPOCH`, by default `1797500769`.
+
+## Check numerical behavior
+
+| Command | What to inspect |
+| --- | --- |
+| `make test-backend` | Public Python and CLI behavior, assembly, output, reports and design examples |
+| `make test-solvers` | Both solver interfaces, continuation, derivatives and the 113-case replay |
+| `make test-solver-coverage` | All 87 programs on the requested intervals |
+| `make test-solver-refinement` | Explicit wire subdivisions, including a rejected new contact |
+| `make test-design test-meshing` | Physical layouts, parameter changes, warnings and mesh sensitivity |
+| `python -m compatibility.validation.nbs --check` | Predictions for the existing six NBS Yagis and folded-dipole reference |
+| `make check-compatibility` | A new wheel against the [local historical archives](../compatibility/acceptance/check.md) |
+
+The historical check requires the retained reference cache, which is outside the repository. `COMPAT_CACHE` selects it. A missing or corrupt reference makes that check incomplete. The [development baseline](qualification.md) records exceptions per program. Extra passes on other programs cannot compensate for a regression.
+
+On the development machine, [research studies](research-index.md) use additional native tools and a separate SciPy interpreter. These are optional for running the backend.
+
+## Before publication
+
+**The owner still needs to review provenance, choose distribution terms and approve notices.** No package license has been selected. See the [source inventory](../research/sources.md#implementation-provenance) and [backend provenance](backend.md#implementation-provenance). The numerical prototype consulted NEC2++ and a published Fortran listing. The recorded upstream notices and distribution metadata differ. Inspect the numerical kernels, constants, transforms and report conventions as part of that review. A successful build cannot resolve those questions.
+
+1. Record the agreed license, credit and notices. Add the approved files and metadata to both builds, check their bytes in the package tests, then rebuild and verify the exact artifacts for distribution.
+2. Keep the research checkout separate. The [model provenance notes](../compatibility/models/README.md) track third-party collections. The package omits the native programs, external archives, research corpora and personal designs. The two source-distribution decks are generated versions of the elementary dipole.
+3. Review the known compatibility limits and experimental solver status in the [release notes](../CHANGELOG.md). Run the historical comparison on the intended wheel sources. Save the version, hashes, build environment and test results. Publishing or changing tags is a separate owner action.

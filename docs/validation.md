@@ -1,0 +1,59 @@
+# What has been validated?
+
+A historical calculation, a second numerical method and a real antenna give us three different comparisons. The distinction matters most when the methods agree with each other and both miss a measurement.
+
+## Can both solvers do the job?
+
+Yes on the [87 reference programs](../experiments/solvers/coverage.md) in the capability audit. Each method completed all 171 scheduled actions on the original wire intervals. The programs cover the [35 supported card names](cards.md), including all 33 from the fixed-column grammar plus `GH` and `PL` for free fields. Passing requires all the requested results, including fields, output files and restarts. A test of one card option does not establish every combination of options.
+
+The [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs) checks execution order and reuse. Each of the 274 Galerkin actions agrees with a fresh calculation. Running NEC-2 through the same wire adapter, with the historical executor bypassed, reproduces its untimed listings and files. Some programs occur in both sets.
+
+Both methods accepted 86 of the 87 programs when asked to split each wire interval in two. In the remaining program, two unconnected dipoles cross in the middle of their central intervals. Bisection would put endpoints at the crossing and create a joint. Both solvers rejected that mesh and completed the job with thirds. A change to the number of pieces can change what the numerical model treats as connected.
+
+## Does it reproduce NEC-2?
+
+Use the default `NEC2()` with the original cut locations for historical reproduction. The [reference builds](qualification.md) are the reconstructed January 1981 listing for fixed columns and NEC2DX for free fields. A program passes only when every applicable input profile passes. The checks cover behavior, physical quantities within prespecified limits, report structure and required external files. Both profiles run all ten manual examples.
+
+| Development set | Programs passing | What it exercises |
+| --- | ---: | --- |
+| Smoke | 12 / 12 | Basic input, output and sweeps |
+| Inventory | 138 / 150 | All 288 comparisons with usable reference data. Twelve guarded comparisons remain unverified. |
+| Generated variants | 192 / 192 | Controlled changes to wire calculations |
+| First public set | 104 / 105 | 186 program and profile pairs |
+| Second public set | 80 / 82 | 142 pairs from other projects |
+| Spot checks | 5 / 5 | Ten pairs on a small separate sample |
+
+These are the [frozen development expectations](../compatibility/acceptance/check.md), measured again whenever the backend changes. Keep the sets separate. The two larger public sets influenced development after their first assessments. Their independent first results were 41/105 and 66/82 on older builds. **The independent 99% target remains open.** No personal models contribute to the public scores.
+
+## What still differs?
+
+Three programs in the public sets remain outside the acceptance limits.
+
+* **Moxon with zero-length transmission line.** The historical reference emits a floating-point diagnostic and nonfinite data. NEC-Neo rejects the singular job.
+* **Coastal soil.** Both historical ground generators reported underflow. The capture failed before the comparison. A [separate check](coastal-reference.md) reproduced the printed results but leaves the original failed measurement in place.
+* **Network terminal with almost zero current.** Two currents near 10⁻¹⁵ A differ by about 2.9 × 10⁻¹⁹ A. Dividing by that current amplifies the difference beyond the [terminal impedance tolerance](qualification.md#two-remaining-failures). Both main feed impedances agree to printed precision.
+
+The [backend scope](backend.md#current-scope) describes other input and execution limits. The historical saved file format requires NEC-2 on the original intervals. Use a matching solver to read its saved systems.
+
+## How close is the prediction to a real antenna?
+
+We ran each method on six existing Yagi reconstructions from [NBS Technical Note 688](https://doi.org/10.6028/NBS.TN.688). The measured and simulated gains are relative to a matched folded dipole at 400 MHz. Each simulation uses the same method for the array and its reference. The nominal decks assume free space and omit the boom, supporting structures and matching hardware. Some driver dimensions are reconstruction choices.
+
+| Measurement | Range | NEC-2 | Galerkin |
+| --- | ---: | ---: | ---: |
+| Three elements, forward gain relative to the reference | 7.10 dB | 6.77 dB | 6.79 dB |
+| Three elements, H-plane half-power beamwidth | 72° | 88.07° | 87.75° |
+| Three elements, front to back | 8 dB | 14.47 dB | 14.31 dB |
+| Five elements, forward gain relative to the reference | 9.20 dB | 8.97 dB | 8.97 dB |
+| Five elements, H-plane half-power beamwidth | 56° | 57.21° | 56.89° |
+
+On [all six arrays](../compatibility/validation/nbs.md), the methods both predict too little forward gain. The mean absolute differences are **0.266 dB for NEC-2** and **0.270 dB for Galerkin**. Their predictions differ by at most 0.019 dB, well below the 0.2 dB repeatability estimated for gain on the range. This experiment gives no basis for ranking the solvers. The larger beamwidth and front-to-back discrepancies are good reasons to check the actual quantity you plan to use.
+
+## Can I trust an optimized design?
+
+1. **Check the gradient** on a fixed mesh. The [Yagi example](../examples/optimize_yagi.py) varies five dimensions. The tests compare the derivative in each direction with centered changes of 10 μm.
+2. **Check different cuts** on the initial and final designs. Keep the feed width and other physical dimensions fixed. The [mesh guide](meshing.md) shows a result that met a 1% study target and changed by 1.20% on a fresh mesh.
+3. **Check power conservation** separately. For free space or perfect ground, [integrate the field](design.md#check-the-numerical-result-separately), add component losses and compare with accepted power. Converge the angular quadrature. A small residual is necessary but does not establish stability of impedance or local fields.
+4. **Test the objective at additional frequencies and directions.** In the [five-parameter optimization](../examples/README.md#yagi-optimization), mean gain improves even as performance at the low end of the band drops.
+
+The [solver review](solver-architecture-review.md#what-remains-open) also shows a fixed-mesh integration problem on close parallel wires. The [release guide](release.md) lists the commands used to reproduce the checks.
