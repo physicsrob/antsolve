@@ -10,10 +10,9 @@ import numpy as np
 from numpy.typing import ArrayLike
 import torch
 
-from ..kernels import fields
 from .mesh import Mesh
 from .physical import Scalar, scalar
-from .solver import Solution, _finite
+from .solver import Solution, _Subdivisions, _finite
 
 __all__ = [
     "MeshChange",
@@ -52,12 +51,12 @@ def _integer(value: object) -> bool:
 def _far_power(solution: Solution, n: int) -> torch.Tensor:
     # Integrate in cos(theta) and azimuth, retaining any leading frequency axis.
     u, weights = np.polynomial.legendre.leggauss(n)
-    deg = solution._plan.profile.radians_per_degree
+    deg = solution.radians_per_degree
     et, ep = solution.far_field(
         azimuth_deg=np.arange(2 * n) * (np.pi / n) / deg,
         elevation_deg=90 - np.arccos(u[:, None]) / deg,
     )
-    intensity = (et.abs().square() + ep.abs().square()) / (2 * solution._plan.profile.eta)
+    intensity = (et.abs().square() + ep.abs().square()) / (2 * solution.wave_impedance_ohm)
     watts = (intensity.sum(-1) @ torch.from_numpy(weights)) * (np.pi / n)
     return _finite(watts.detach(), "integrated far-field power")
 
@@ -70,7 +69,7 @@ def power_balance(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> 
     nodes in cos(theta) and 2n equally spaced azimuths for both polarizations.
     Power entering the soil would require a separate measurement.
     """
-    if solution.ground is not None or solution._plan.m.loads:
+    if solution.ground is not None or solution.has_loads:
         raise ValueError("power balance requires unloaded wires in free space")
     message = "provide two increasing positive integer orders"
     try:
@@ -168,8 +167,6 @@ def surface_ring(
     an interior site where a ball enclosing the ring clears all other legs
     and the drive. Over soil, the full ring must lie above the ground plane.
     """
-    if solution.frequency_hz.ndim:
-        raise ValueError("near fields require one scalar frequency")
     if not _integer(samples) or samples < 3:
         raise ValueError("a ring needs at least three angular samples")
     samples = int(samples)
@@ -178,9 +175,7 @@ def surface_ring(
     u /= np.linalg.norm(u)
     angle = np.arange(samples)[:, None] * (2 * np.pi / samples)
     normal = np.cos(angle) * u + np.sin(angle) * np.cross(axis, u)
-    e, h = fields(solution._geometry, solution._abc, center + radius * normal, plan=solution._plan)
-    if not np.isfinite(e).all() or not np.isfinite(h).all():
-        raise ArithmeticError("nonfinite fields on the wire surface")
+    e, h = solution._near_fields(center + radius * normal)
 
     def rms(component):
         return float(np.sqrt(np.mean(abs(component) ** 2)))
@@ -201,7 +196,9 @@ class MeshChange:
     Port values in ohms, peak amperes and watts have the frequency shape.
     Both complex rE components in volts and linear gain append the broadcast
     direction shape. Gain change is unavailable when either solution has
-    nonpositive accepted power at any sampled frequency.
+    nonpositive accepted power at any sampled frequency. drive_parts counts
+    internal pieces in the original active span. Both meshes describe the
+    reporting intervals, before any internal subdivision.
     """
 
     drive_parts: tuple[int, int]
@@ -217,6 +214,17 @@ class MeshChange:
     elevation_deg: torch.Tensor | None = None
     before_mesh: Mesh | None = None
     after_mesh: Mesh | None = None
+    solver: str | None = None
+    before_subdivisions: _Subdivisions = 1
+    after_subdivisions: _Subdivisions = 1
+
+
+def _drive_parts(solution: Solution) -> int:
+    # The voltage span is the last route. Multiple reporting intervals
+    # within that span may each have a different number of internal pieces.
+    n = solution.mesh.drive_parts
+    parts = solution.subdivisions
+    return sum(parts[-n:]) if isinstance(parts, tuple) else n * parts
 
 
 @torch.no_grad()
@@ -230,13 +238,17 @@ def mesh_change(
     """Compare two meshes at the same directions in degrees.
 
     Named, oriented wire legs, drive span, radii, peak voltage, ground and
-    frequencies must agree exactly. Mapping order and cut counts may differ.
+    frequencies must agree exactly. Both runs must use the same solver.
+    Mapping order and cut counts may differ.
     Azimuth runs from +x toward +y. Elevation is measured from the xy plane.
     """
+    if before.solver != after.solver:
+        raise ValueError("mesh comparison requires the same solver")
     hz = before.frequency_hz
     if (
         before.voltage_v != after.voltage_v
         or before.ground != after.ground
+        or before.has_loads != after.has_loads
         or not torch.equal(hz, after.frequency_hz)
         or _spans(before) != _spans(after)
     ):
@@ -260,7 +272,7 @@ def mesh_change(
         )
 
     return MeshChange(
-        (before.mesh.drive_parts, after.mesh.drive_parts),
+        (_drive_parts(before), _drive_parts(after)),
         delta(before.impedance_ohm, after.impedance_ohm),
         delta(before.feed_current_a, after.feed_current_a),
         delta(pin0, pin1),
@@ -272,4 +284,7 @@ def mesh_change(
         elevation_deg=el,
         before_mesh=before.mesh,
         after_mesh=after.mesh,
+        solver=before.solver,
+        before_subdivisions=before.subdivisions,
+        after_subdivisions=after.subdivisions,
     )

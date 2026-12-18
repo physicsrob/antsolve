@@ -130,14 +130,16 @@ class DiagnosticTests(unittest.TestCase):
         axis = np.array([-0.6, 0, 0.8])
 
         def observe(g, abc, points, *, plan):
-            self.assertIs(plan, s._plan)
+            self.assertIs(plan, s._fields.plan)
+            self.assertIs(g, s._fields.geometry)
+            self.assertIs(abc, s._fields.abc)
             normal = (points - [1.5, -0.05, 13]) / 0.001
             np.testing.assert_allclose(normal @ axis, 0, atol=1e-11)
             np.testing.assert_allclose(np.linalg.norm(normal, axis=-1), 1)
             around = np.cross(axis, normal)
             return 3j * axis + 4 * around, 2j * around
 
-        with patch("necneo.design.diagnostics.fields", observe):
+        with patch("necneo.design.solver.fields", observe):
             r = surface_ring(s, wire="line_a", leg=1, position_m=2.5, samples=17)
         self.assertAlmostEqual(r.axial_rms_v_per_m, 3)
         self.assertAlmostEqual(r.circumferential_rms_v_per_m, 4)
@@ -211,8 +213,8 @@ class DiagnosticTests(unittest.TestCase):
         angles = dict(azimuth_deg=az, elevation_deg=el)
         with (
             patch.object(Plan, "solve", side_effect=AssertionError("unexpected solve")),
-            patch.object(first._plan, "field", wraps=first._plan.field) as a,
-            patch.object(last._plan, "field", wraps=last._plan.field) as b,
+            patch.object(first._fields.plan, "field", wraps=first._fields.plan.field) as a,
+            patch.object(last._fields.plan, "field", wraps=last._fields.plan.field) as b,
         ):
             d = mesh_change(first, last, **angles)
         self.assertEqual((a.call_count, b.call_count), (1, 1))

@@ -88,8 +88,10 @@ class DesignResultTests(unittest.TestCase):
         self.assertEqual(gain.shape, (3, 3, 513))
         self.assertEqual(fields[0].dtype, torch.complex128)
         self.assertEqual(gain.dtype, torch.float64)
-        currents = (s._abc[0] + s._abc[2])[:, s._plan.feeds]
-        powers = 0.5 * (currents.conj() * s._plan.voltage[s._plan.feeds]).real
+        # Cross-check against the private NEC-2 expansion and actual drive vector.
+        plan, (a, _, c) = s._fields.plan, s._fields.abc
+        currents = (a + c)[:, plan.feeds]
+        powers = 0.5 * (currents.conj() * plan.voltage[plan.feeds]).real
         torch.testing.assert_close(powers.sum(-1), s.accepted_power_w)
         for i, f in enumerate(hz):
             ref = solve(wires, v, ground=SOIL, mesh=mesh, frequency_hz=f)
