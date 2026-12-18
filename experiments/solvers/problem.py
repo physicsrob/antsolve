@@ -1,0 +1,166 @@
+"""Physical wires, requested intervals, internal cuts and impressed voltages.
+
+Only these quantities cross into a wire formulation. No deck records, wavelength
+scaling, basis coefficients or matrix indexing are needed to describe them.
+"""
+
+from dataclasses import dataclass
+from fractions import Fraction
+from itertools import accumulate
+from numbers import Integral
+from typing import Protocol
+
+import torch
+
+
+@dataclass(frozen=True, eq=False)
+class Wires:
+    """Connected, oriented straight legs in metres, including any driven metal."""
+
+    points_m: tuple[torch.Tensor, ...]
+    ends: tuple[tuple[int, int], ...]
+    radii_m: tuple[torch.Tensor, ...]
+
+
+@dataclass(frozen=True)
+class Voltage:
+    """Uniform peak voltage rise between two fractions of an oriented physical leg."""
+
+    leg: int
+    peak_v: complex
+    start: Fraction = Fraction(0)
+    end: Fraction = Fraction(1)
+
+
+Subdivisions = int | tuple[int, ...]
+
+
+def checked_subdivisions(value: Subdivisions) -> Subdivisions:
+    """Validate a call even if it contains no solve or takes the installed route."""
+    parts = value if isinstance(value, tuple) else (value,)
+    if not parts or any(isinstance(p, bool) or not isinstance(p, Integral) or p < 1 for p in parts):
+        raise ValueError("subdivisions needs a positive integer or one per input interval")
+    parts = tuple(map(int, parts))
+    if sum(parts) > 4096:
+        raise ValueError("subdivision exceeds 4096 internal wire intervals")
+    return parts if isinstance(value, tuple) else parts[0]
+
+
+@dataclass(frozen=True)
+class Sampling:
+    """Original equal intervals per leg and child counts per original interval."""
+
+    counts: tuple[int, ...]
+    parts: tuple[int, ...]
+
+    @classmethod
+    def from_counts(cls, counts: tuple[int, ...], subdivisions: Subdivisions):
+        n = sum(counts)
+        if not 0 < n <= 4096:
+            raise ValueError("expected 1 to 4096 wire intervals")
+        parts = subdivisions if isinstance(subdivisions, tuple) else (subdivisions,) * n
+        if len(parts) != n:
+            raise ValueError("subdivisions needs one count per input interval")
+        if sum(parts) > 4096:
+            raise ValueError("subdivision exceeds 4096 internal wire intervals")
+        return cls(counts, parts)
+
+    def voltage_on_segment(self, number: int, peak_v: complex) -> Voltage:
+        """Resolve one absolute one-based EX 0 address on the original geometry."""
+        index = number - 1
+        for leg, count in enumerate(self.counts):
+            if 0 <= index < count:
+                return Voltage(leg, peak_v, Fraction(index, count), Fraction(index + 1, count))
+            index -= count
+        raise ValueError("source outside the wire geometry")
+
+    def weights(self, sources: tuple[Voltage, ...]):
+        """One sparse column per port. Apply the same weights to V and to I.
+
+        Locate endpoints on the internal cuts, even if a reporting interval
+        straddles an endpoint. Every piece gets its length fraction.
+        """
+        offsets = tuple(accumulate(self.parts, initial=0))
+        starts = tuple(accumulate(self.counts, initial=0))
+        for source in sources:
+            leg = source.leg
+            if not 0 <= leg < len(self.counts) or not 0 <= source.start < source.end <= 1:
+                raise ValueError("voltage outside the wire geometry")
+
+            def locate(position):
+                x = position * self.counts[leg]
+                i = starts[leg] + int(x)
+                if x.denominator == 1:
+                    return offsets[i]
+                within = (x - int(x)) * self.parts[i]
+                if within.denominator != 1:
+                    raise ValueError("the mesh must preserve both voltage endpoints")
+                return offsets[i] + int(within)
+
+            start, end = locate(source.start), locate(source.end)
+            length = (source.end - source.start) * self.counts[leg]
+            weights = []
+            for i in range(starts[leg], starts[leg + 1]):
+                overlap = min(end, offsets[i + 1]) - max(start, offsets[i])
+                if overlap > 0:
+                    weights.extend([float(1 / (length * self.parts[i]))] * overlap)
+            yield slice(start, end), weights
+
+
+class Response(Protocol):
+    """Physical samples from one drive, still bound to the solved geometry."""
+
+    port_currents_a: torch.Tensor
+    segment_currents_a: torch.Tensor
+    line_charge_c_per_m: torch.Tensor
+
+    def far_field(
+        self, theta_rad: torch.Tensor, phi_rad: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Paired complex rE components in volts, for flat paired directions."""
+        ...
+
+    def near_field(self, points_m, kind: str):
+        """Cartesian complex E or H, in V/m or A/m, at host positions."""
+        ...
+
+
+class Prepared(Protocol):
+    """A fixed structure, sampling, frequency and method. Reusable across drives."""
+
+    fill_seconds: float
+    factor_seconds: float
+
+    def excite(self, sources: tuple[Voltage, ...]) -> Response: ...
+
+
+def excite(system: Prepared, sources: tuple[Voltage, ...], sampling: Sampling) -> Response:
+    """Validate measurements before an incorrect vector can become a plausible report."""
+    result = system.excite(sources)
+    for label, values, count in (
+        ("port currents", result.port_currents_a, len(sources)),
+        ("wire currents", result.segment_currents_a, len(sampling.parts)),
+        ("line charge", result.line_charge_c_per_m, len(sampling.parts)),
+    ):
+        if (
+            values.device.type != "cpu"
+            or values.dtype != torch.complex128
+            or values.shape != (count,)
+        ):
+            raise ValueError(f"expected {count} complex128 {label} values on the CPU")
+        if not torch.isfinite(values).all():
+            raise ArithmeticError(f"nonfinite {label}")
+    return result
+
+
+def far_field(response: Response, theta: torch.Tensor, phi: torch.Tensor):
+    """The two polarizations must each cover the exact direction batch."""
+    components = response.far_field(theta, phi)
+    for value in components:
+        if (
+            value.shape != theta.shape
+            or value.dtype != torch.complex128
+            or value.device.type != "cpu"
+        ):
+            raise ValueError("expected one complex128 field per direction on the CPU")
+    return components

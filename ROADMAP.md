@@ -34,6 +34,8 @@ The [two independent assessments](docs/qualification.md) passed 41/105 and 66/82
 
 **Pause model collection.** Use [`make check-compatibility`](compatibility/acceptance/check.md) against the frozen dev6 baseline and the five subsequent spot checks. Keep the three known public exceptions and twelve guarded inventory comparisons visible. Verify each change by input and profile. Preserve the independent 99% objective for a future qualification decision. Maintain separate checks on manual examples, file handoffs, surface models, incident waves, gradients and rare options.
 
+The [solver interface design](docs/solver-interface.md) separates the caller's antenna and requested measurements from the solver's numerical representation. The [checkout replay](experiments/solvers/README.md) checks the interface on existing inputs. It contributes no new independent qualification cases.
+
 ## What the earlier research resolved
 
 - We can rebuild the fixed-column reference, run all ten manual examples and compare [11,038 readable printed cells](compatibility/paper_tables/README.md). The [direct candidate trial](compatibility/printed_candidate/README.md) measures 106 pairs across 150 fixed inputs. Eleven of those pairs still lack storage diagnostics. All 106 have numerical differences.

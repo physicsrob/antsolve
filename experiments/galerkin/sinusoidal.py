@@ -21,9 +21,15 @@ class Solution:
 
 
 @lru_cache(maxsize=32)
+def _legendre(order):
+    # Cache quadrature values only. A tensor created during an inference-only
+    # mesh search cannot be saved for backward on a later design step.
+    return np.polynomial.legendre.leggauss(order)
+
+
 def _rule(order, device):
-    x, w = np.polynomial.legendre.leggauss(order)
-    return torch.tensor(x, device=device), torch.tensor(w, device=device)
+    x, w = _legendre(order)
+    return torch.as_tensor(x, device=device), torch.as_tensor(w, device=device)
 
 
 def _line(z, rho, h, x0, x1, r0, r1, order):
@@ -121,6 +127,13 @@ def _system(plan, g, trial, testing, order, source_order):
         return h.reshape(n, 3 * n) @ trial.reshape(3 * n, n), rhs
     if testing != "galerkin":
         raise ValueError("expected 'center' or 'galerkin'")
+    matrix, mean = galerkin_matrix(plan, g, trial, order, source_order)
+    return matrix, mean.mH @ plan.voltage
+
+
+def galerkin_matrix(plan, g, trial, order=12, source_order=8):
+    """Return the drive-independent operator and mean-current map for each interval."""
+    n = plan.n
     s, weight = _observation(g, order)
     phase = K * s
     basis = torch.stack(
@@ -135,7 +148,7 @@ def _system(plan, g, trial, testing, order, source_order):
     t = trial.reshape(3 * n, n)
     # Integrate the constant impressed field analytically on each segment.
     mean = trial[:, 0] + trial[:, 2] * (torch.sinc(K * g.length[:, None] / (2 * pi)) - 1)
-    return t.mH @ h @ t, mean.mH @ plan.voltage
+    return t.mH @ h @ t, mean
 
 
 def solve(plan: Plan, g: Geometry, *, testing="galerkin", order=12, source_order=8):

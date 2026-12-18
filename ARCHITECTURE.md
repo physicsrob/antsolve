@@ -1,6 +1,6 @@
 # Architecture of the NEC-2 simulation backend
 
-**Today both inputs use NEC-2.** The [deck API](docs/backend.md) runs an ordered NEC program and can return all results, yield successive actions, or write the requested files. The [wire API](docs/design.md) binds a physical layout to a mesh and returns a differentiable solution. Both use the same wire matrix, drives and field operators. The [review](docs/architecture-review.md) explains the current implementation.
+**Both installed APIs use NEC-2.** The [deck API](docs/backend.md) runs an ordered NEC program and can return all results, yield successive actions, or write the requested files. The [wire API](docs/design.md) binds a physical layout to a mesh and returns a differentiable solution. Both use the same wire matrix, drives and field operators. The [review](docs/architecture-review.md) explains the current implementation.
 
 ## Two interchangeable solvers
 
@@ -10,11 +10,13 @@
 * **Solver responsibilities.** Choose the numerical representation, assemble and solve the equations, then evaluate the requested physical quantities. Keep basis coefficients and factors private to the formulation. Preserve explicit mesh choices during a solve. Mesh optimization remains a separate step. Internal subdivisions must preserve the metal, drive extent, attachment points and original reporting locations.
 * **Capability gaps.** Identify the selected solver in run provenance. Report unsupported operations explicitly and count them against parity. Never substitute another solver. For saved systems, distinguish the ability to save and resume a calculation from the ability to read historical NEC-2 factors. A factorization depends on its formulation. File interoperability needs a separate check.
 
-### First test of interchangeability
+### Testing interchangeability
+
+The [shared solver interface](docs/solver-interface.md) is executable in a [checkout-only prototype](experiments/solvers/README.md). Both solvers offer `simulate` for a complete deck, `execute` for a parsed program and `solve` for a Python design. Run `make test-solvers` for the interface tests and the [113 recorded runs](experiments/solvers/replay.csv).
 
 The [dipole test](tests/test_galerkin_inputs.py) compares the [half-wave deck](benchmarks/models/half.nec) with its equivalent Python design on matching cuts. It repeats the comparison with the feed moved from segment 11 to segment 7. For each formulation it checks complex impedance, accepted power, all 21 oriented center currents and both complex field components in all 3,660 pattern rows. NEC-2 uses both public entry points. The experimental Galerkin calculation takes the two compiled inputs directly. Run it with `python -m unittest tests.test_galerkin_inputs`.
 
-The next test should subdivide the driven interval internally. The original deck must still address segment 11, apply a total of 1 V over the original 0.5/21 m span and report 21 currents. Repeat for segment 7 to catch a misplaced feed that symmetry could hide.
+The [subdivision tests](tests/test_solver_sampling.py) compare the original deck to explicitly expanded geometry for both segment 11 and segment 7. They verify the voltage over the same span and 21 current samples when each interval has two or three internal pieces. The [design tests](tests/test_solver_design.py) check a dipole, Yagi, explicit feeder, unequal subdivision of one drive and a mesh search followed by differentiation. A [different current basis](tests/test_solver_basis.py) returns 21 samples from 20 unknowns.
 
 **The feed current and the current at a segment center are distinct measurements.** For the uniform distributed drive the current that gives the source work is the mean over the driven span. NEC-2 approximates it with the center sample on this deck. In the [21-segment Galerkin calculation](experiments/galerkin/evidence/primary.csv) for `half`, the same solved current gives 84.873 + j48.908 Ω using the mean and 85.089 + j48.699 Ω using the center. Keep center samples for the current table. Use each solver's source current consistently for impedance, accepted power and gain. With a network, include the external circuit in the source current.
 
