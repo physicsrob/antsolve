@@ -16,7 +16,6 @@ from .requests import Program
 
 @dataclass(frozen=True)
 class System:
-    key: tuple
     geometry: Geometry
     basis: list
     surface: mixed.PatchGeometry | None
@@ -24,6 +23,14 @@ class System:
     factors: Factor
     matrix: torch.Tensor | None
     added_unknowns: int = 0
+
+    def save(self, event, dialect, table):
+        """Reuse native factors or serialize the retained operator for a later WG."""
+        if isinstance(self.factors, SavedGreen):
+            return self.factors
+        if self.matrix is None:
+            raise AssertionError("missing operator for WG")
+        return _save(event, self.matrix, dialect, table)
 
     @cached_property
     def host_geometry(self) -> Geometry:
@@ -102,25 +109,13 @@ def _save(event, matrix, dialect, table):
     )
 
 
-def prepare(event, plan: Plan, previous, dialect, table, saved: SavedGreen | None, retain=False):
-    """Return the system, CPU times and any new file for this event.
+def prepare(event, plan: Plan, dialect, table, saved: SavedGreen | None, retain=False):
+    """Build the operator once, returning the system and CPU times.
 
     The last full operator is needed only if a later WG can request its
     serialization. A GF continuation always consumes the stored factors.
     """
     model = event.model
-    key = (event.job, replace(model, sources=()), event.kh)
-    if not event.matrix_setup:
-        if previous is None or previous.key != key:
-            raise AssertionError("invalid structure reuse")
-        result = None
-        if event.writes_green:
-            if isinstance(previous.factors, SavedGreen):
-                result = previous.factors
-            else:
-                result = _save(event, previous.matrix, dialect, table)
-        return previous, 0.0, 0.0, result
-
     before = process_time()
     geometry = plan.geometry()
     basis = plan.basis(geometry)
@@ -132,14 +127,15 @@ def prepare(event, plan: Plan, previous, dialect, table, saved: SavedGreen | Non
     if saved is not None and saved.loading:
         loads[:count] = plan.alg.arr(saved.loading, "complex128") * geometry.length[:count]
     applied = loads if model.loads or (saved is not None and saved.loading) else None
-    matrix = output = None
+    matrix = None
     added = 0
     if saved is None:
         matrix = _complete(plan, geometry, basis, surface, applied)
         filled = process_time()
         if event.writes_green:
-            output = _save(event, matrix, dialect, table)
-            factors = output
+            factors = _save(event, matrix, dialect, table)
+            # A repeated WG can reuse the serialized factors directly.
+            matrix = None
         else:
             factors = Dense.factor(matrix)
     else:
@@ -157,10 +153,8 @@ def prepare(event, plan: Plan, previous, dialect, table, saved: SavedGreen | Non
                 blocks = Blocks.from_matrix(partition, whole)
             filled = process_time()
             factors = blocks.factor(saved)
-    system = System(
-        key, geometry, basis, surface, loads, factors, matrix if retain else None, added
-    )
-    return system, filled - before, process_time() - filled, output
+    system = System(geometry, basis, surface, loads, factors, matrix if retain else None, added)
+    return system, filled - before, process_time() - filled
 
 
 def program_grids(program, supplied):
