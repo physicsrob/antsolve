@@ -323,7 +323,7 @@ struct Pair {
     // Average both linear hats analytically, including their covariance.
     void convolution(bool arc) const {
         const Frame &x = p.start, &y = q.start;
-        double sign = arc ? 1 : x.t.dot(y.t);
+        double sign = arc || x.t.dot(y.t)>0 ? 1. : -1.;
         double d0 = (x.p-y.p).dot(x.t);
         Vec offset = (x.p-y.p)-x.t*d0;
         double len = std::sqrt(offset.norm2());
@@ -390,7 +390,7 @@ struct Pair {
     void cross(double s0, double ds, double t0, double dt) const {
         Vec mid = p.at(s0+ds/2).p-q.at(t0+dt/2).p;
         double distance = std::sqrt(mid.norm2());
-        if (ds+dt > 1.20*distance && ds+dt > 0.10*r.a) {
+        if (ds+dt > 1.20*distance) {
             if (ds+dt < 6*r.a && std::max(ds,dt) < 4*std::min(ds,dt)) {
                 for (double u : {0., 1.}) {
                     for (double v : {0., 1.}) {
@@ -421,7 +421,8 @@ struct Pair {
     }
     void run() const {
         if (p.section == q.section && p.bend() != 0) convolution(true);
-        else if (p.bend() == 0 && q.bend() == 0 && std::abs(p.start.t.dot(q.start.t)) == 1)
+        else if (p.bend() == 0 && q.bend() == 0 &&
+                 std::min((p.start.t-q.start.t).norm2(), (p.start.t+q.start.t).norm2()) < 1e-26)
             convolution(false);
         else cross(0, p.length, 0, q.length);
     }

@@ -64,14 +64,17 @@ class _Path:
 
     def line(self, length, panels, *, grading=1, drive=False, move=False):
         cuts = np.linspace(0, 1, panels + 1)
-        if move:
-            if panels < 2:
-                raise ValueError("moving a cut requires two panels")
-            cuts[1] *= 0.5
         if grading > 0:
             cuts = cuts**grading
         else:
             cuts = 1 - (1 - cuts) ** (-grading)
+        if move:
+            if panels < 2:
+                raise ValueError("moving a cut requires two panels")
+            if grading > 0:
+                cuts[1] *= 0.5
+            else:
+                cuts[-2] = 1 - (1 - cuts[-2]) * 0.5
         self._step(length, cuts, drive, np.zeros(2))
         self.p = self.p + length * self.t
 
