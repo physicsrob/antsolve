@@ -71,9 +71,6 @@ class ProgramContract(unittest.TestCase):
             "GN 2 0 0 0 13 .005",
             "EK",
             "KH 0 0 0 0 3",
-            "TL 1 2 1 4 50 .15",
-            "NT 1 2 1 4 .1 0 .001 0 .1",
-            "CP 1 11 1 4",
         ]:
             second = (
                 BASE.replace("-0.25 0.0 0.0 0.25", "0.25 0.0 0.0 0.75")

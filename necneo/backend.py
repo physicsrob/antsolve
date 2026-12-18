@@ -141,6 +141,8 @@ class _Response:
 
     solution: Solution
     project: Callable[[Grid, np.ndarray], np.ndarray]
+    # Some formulations use work currents distinct from reported center samples.
+    coupling_currents: np.ndarray | None = None
 
 
 @dataclass(frozen=True)
@@ -234,7 +236,9 @@ def _schedule(
             if event.new_solution:
                 response = prepared.excite(event)
                 drive_key = drive
-                pairs = coupling.add(event, response.solution, matrix_key)
+                pairs = coupling.add(
+                    event, response.solution, matrix_key, target_currents=response.coupling_currents
+                )
             elif response is None or drive_key != drive:
                 raise AssertionError("attempted reuse across a state change")
             solution = response.solution

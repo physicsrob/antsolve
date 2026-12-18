@@ -84,8 +84,12 @@ class CouplingSweep:
         self._group = self._matrix = None
         self._rows = []
 
-    def add(self, event, solution, matrix_key) -> tuple[Coupling, ...]:
-        """Sample an ordered single drive. Observations of old currents never count."""
+    def add(self, event, solution, matrix_key, *, target_currents=None) -> tuple[Coupling, ...]:
+        """Sample an ordered single drive. Observations of old currents never count.
+
+        An optional vector of complex terminal currents in CP order lets a
+        formulation retain its own work measure independently of wire samples.
+        """
         targets = event.coupling
         if not targets:
             return ()
@@ -101,6 +105,9 @@ class CouplingSweep:
         if self._rows and self._matrix != matrix_key:
             raise ValueError("structure changed between CP drives")
         self._matrix = matrix_key
-        indices = [s[2] - 1 for s in targets]
-        self._rows.append(solution.currents[indices] / solution.ports[0].voltage)
+        if target_currents is None:
+            target_currents = solution.currents[[s[2] - 1 for s in targets]]
+        if target_currents.shape != (len(targets),) or not np.isfinite(target_currents).all():
+            raise ValueError("expected one finite current per CP target")
+        self._rows.append(target_currents / solution.ports[0].voltage)
         return compute(targets, self._rows) if len(self._rows) == len(targets) else ()
