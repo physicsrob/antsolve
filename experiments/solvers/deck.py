@@ -8,11 +8,12 @@ import torch
 
 import necneo
 from necneo import Unsupported, backend
+from necneo.design.physical import PerfectGround, Soil
 from necneo.kernels import NEC2, Geometry, Plan
 from necneo.kernels.arrays import snapshot
 from necneo.results import Port, Solution
 
-from .problem import Response, Sampling, Wires, excite, far_field
+from .problem import Conditions, Response, Sampling, Wires, excite, far_field
 
 
 def _preflight(solver, program, subdivisions):
@@ -99,12 +100,32 @@ def _project(response: Response, grid, points):
     return torch.stack((et, ep), 1).detach().numpy()
 
 
+def _conditions(event, sampling):
+    model = event.model
+    if model.ground == -1:
+        ground = None
+    elif model.ground == 1:
+        ground = PerfectGround()
+    elif model.ground == 0 and model.screen is None:
+        ground = Soil(*model.soil)
+    else:
+        raise ValueError("unsupported ground for the wire calculation")
+    return Conditions(
+        ground=ground,
+        plane_connections=model.ge == 1,
+        extended_kernel=model.ek,
+        cutoff_wavelengths=event.kh,
+    )
+
+
 def _wire_setup(solver, jobs, event, incoming, retain):
     if incoming is not None or retain:
         raise AssertionError("WG and GF must fail preflight")
     sampling = jobs[event.job]
     hz = torch.tensor(event.model.f * 1e6, dtype=torch.float64, device="cpu")
-    system = solver.prepare(_wires(event.model), sampling, hz)
+    system = solver.prepare(
+        _wires(event.model), sampling, hz, conditions=_conditions(event, sampling)
+    )
     geometry = _report_geometry(event.model)
 
     def drive(action):

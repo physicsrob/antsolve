@@ -12,6 +12,8 @@ from typing import Protocol
 
 import torch
 
+from necneo.design.physical import PerfectGround, Soil
+
 
 @dataclass(frozen=True, eq=False)
 class Wires:
@@ -30,6 +32,29 @@ class Voltage:
     peak_v: complex
     start: Fraction = Fraction(0)
     end: Fraction = Fraction(1)
+
+
+@dataclass(frozen=True)
+class Series:
+    """One series load on a specified interval, independent of mesh cuts."""
+
+    leg: int
+    resistance_ohm: float
+    inductance_h: float
+    capacitance_f: float
+    start: Fraction = Fraction(0)
+    end: Fraction = Fraction(1)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Conditions:
+    """Inputs held fixed during preparation and subsequent changes of drive."""
+
+    loads: tuple[Series, ...] = ()
+    ground: Soil | PerfectGround | None = None
+    plane_connections: bool = False
+    extended_kernel: bool = False
+    cutoff_wavelengths: float = 1.0
 
 
 Subdivisions = int | tuple[int, ...]
@@ -74,7 +99,7 @@ class Sampling:
             index -= count
         raise ValueError("source outside the wire geometry")
 
-    def weights(self, sources: tuple[Voltage, ...]):
+    def weights(self, sources: tuple[Voltage | Series, ...]):
         """One sparse column per port. Apply the same weights to V and to I.
 
         Locate endpoints on the internal cuts, even if a reporting interval

@@ -10,7 +10,7 @@ from necneo import GreenResult, GroundTable, Program, Result, Run, SavedGreen, d
 from necneo.api import _simulate
 
 from . import deck, design, kernels
-from .problem import Prepared, Sampling, Subdivisions, Wires, checked_subdivisions
+from .problem import Conditions, Prepared, Sampling, Subdivisions, Wires, checked_subdivisions
 
 __all__ = ["NEC2", "Galerkin"]
 
@@ -21,8 +21,15 @@ class Solver(ABC):
     _requires_uniform_radius = False
 
     @abstractmethod
-    def prepare(self, wires: Wires, sampling: Sampling, frequency_hz: torch.Tensor) -> Prepared:
-        """Internal boundary for the free-space wire experiment."""
+    def prepare(
+        self,
+        wires: Wires,
+        sampling: Sampling,
+        frequency_hz: torch.Tensor,
+        *,
+        conditions: Conditions = Conditions(),
+    ) -> Prepared:
+        """Internal boundary for the wire experiment."""
 
     def _use_installed(self, subdivisions):
         return False
@@ -92,8 +99,8 @@ class NEC2(Solver):
     def _use_installed(self, subdivisions):
         return max(subdivisions) == 1 if isinstance(subdivisions, tuple) else subdivisions == 1
 
-    def prepare(self, wires, sampling, frequency_hz):
-        return kernels.Collocation(wires, sampling, frequency_hz)
+    def prepare(self, wires, sampling, frequency_hz, *, conditions=Conditions()):
+        return kernels.Collocation(wires, sampling, frequency_hz, conditions=conditions)
 
 
 class Galerkin(Solver):
@@ -103,5 +110,5 @@ class Galerkin(Solver):
     name = "galerkin"
     _requires_uniform_radius = True
 
-    def prepare(self, wires, sampling, frequency_hz):
-        return kernels.Integrated(wires, sampling, frequency_hz)
+    def prepare(self, wires, sampling, frequency_hz, *, conditions=Conditions()):
+        return kernels.Integrated(wires, sampling, frequency_hz, conditions=conditions)

@@ -9,17 +9,20 @@ import torch
 from experiments.galerkin import observe, sinusoidal
 from necneo import Model, Wire
 from necneo.design import MeshContactError
+from necneo.design.physical import PerfectGround
 from necneo.kernels import NEC2, Geometry, Plan, fields
 from necneo.kernels.extension import Dense
 
-from .problem import Sampling, Voltage, Wires
+from .problem import Conditions, Sampling, Voltage, Wires
 
 
 def _xyz(point):
     return tuple(v.item() for v in point.detach().unbind())
 
 
-def _wire_plan(wires: Wires, sampling: Sampling, hz: torch.Tensor):
+def _wire_plan(
+    wires: Wires, sampling: Sampling, hz: torch.Tensor, conditions: Conditions = Conditions()
+):
     """Keep one kernel span until the child length changes. Never rerun GE."""
     points = list(wires.points_m)
     coordinates = list(map(_xyz, points))
@@ -60,7 +63,21 @@ def _wire_plan(wires: Wires, sampling: Sampling, hz: torch.Tensor):
             radii.append(radius)
             a = b
         index += count
-    plan = Plan(Model(tuple(spans), (), hz.detach().item() / 1e6, ge=0))
+    ground = conditions.ground
+    environment = {}
+    if isinstance(ground, PerfectGround):
+        environment = dict(ground=1)
+    elif ground is not None:
+        environment = dict(ground=0, soil=(ground.epsilon_r, ground.conductivity_s_per_m))
+    model = Model(
+        tuple(spans),
+        (),
+        hz.detach().item() / 1e6,
+        ge=int(conditions.plane_connections),
+        ek=conditions.extended_kernel,
+        **environment,
+    )
+    plan = Plan(model, kh=conditions.cutoff_wavelengths)
     geometry = plan.geometry(
         starts=torch.stack(starts),
         ends=torch.stack(ends),
@@ -109,14 +126,15 @@ class _Response:
         return self._plan.field(self._geometry, self._abc, theta_rad, phi_rad)
 
     def near_field(self, points_m, kind):
-        # Both current expansions use the same free-space wire projector.
-        # The integrated formulation has no distant-pair KH approximation.
+        # Collocation retains its kernel, cutoff, and image settings.
+        # Integrated testing has no distant-pair KH approximation.
         e, h = fields(
             self._geometry,
             self._abc,
             points_m,
             only=kind,
-            kh=None if self._integrated else self._plan.kh,
+            plan=None if self._integrated else self._plan,
+            kh=None,
         )
         return e if kind == "E" else h
 
@@ -126,11 +144,25 @@ class _WireSystem:
 
     integrated = False
 
-    def __init__(self, wires: Wires, sampling: Sampling, frequency_hz: torch.Tensor):
+    def __init__(
+        self,
+        wires: Wires,
+        sampling: Sampling,
+        frequency_hz: torch.Tensor,
+        *,
+        conditions: Conditions = Conditions(),
+    ):
         start = process_time()
-        self.plan, self.geometry = _wire_plan(wires, sampling, frequency_hz)
+        self.conditions = conditions
+        self.plan, self.geometry = _wire_plan(wires, sampling, frequency_hz, conditions)
         self.sampling = sampling
         self.hz = frequency_hz
+        if conditions.loads:
+            raise ValueError("wire experiment does not support wire loading")
+        if self.integrated and (conditions.ground is not None or conditions.plane_connections):
+            raise ValueError("the integrated wire kernel requires free space")
+        if self.integrated and (conditions.extended_kernel or conditions.cutoff_wavelengths != 1.0):
+            raise ValueError("the integrated wire kernel does not support EK or nondefault KH")
         matrix = self._assemble()
         filled = process_time()
         self.factors = Dense.factor(matrix)

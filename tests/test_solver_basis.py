@@ -22,7 +22,7 @@ HALF = Path(__file__).resolve().parents[1] / "benchmarks/models/half.nec"
 
 
 class BasisIndependence(unittest.TestCase):
-    def _prepare(self, wires, sampling, frequency):
+    def _prepare(self, wires, sampling, frequency, *, conditions=None):
         # A test fixture only. Use the existing piecewise-linear reference on
         # the input intervals. It has no NEC sinusoidal coefficients.
         p, g = _wire_plan(wires, sampling, frequency)
@@ -70,8 +70,8 @@ class BasisIndependence(unittest.TestCase):
         np.testing.assert_allclose(np.column_stack(fields), obs.values, rtol=1e-9, atol=1e-12)
 
     def test_internal_values_cannot_leak_or_broadcast_into_reports(self):
-        def prepare_with_fault(*args):
-            system = self._prepare(*args)
+        def prepare_with_fault(*args, **kwargs):
+            system = self._prepare(*args, **kwargs)
 
             def excite(sources):
                 response = system.excite(sources)

@@ -83,6 +83,11 @@ class Voltage:
 
 
 @dataclass(frozen=True, slots=True)
+class PerfectGround:
+    """A perfectly conducting plane at z = 0."""
+
+
+@dataclass(frozen=True, slots=True)
 class Soil:
     """Relative permittivity and conductivity in S/m for the NEC-2 GN 0 ground model."""
 
