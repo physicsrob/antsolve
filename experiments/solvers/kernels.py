@@ -71,7 +71,10 @@ def _wire_plan(
     if isinstance(ground, PerfectGround):
         environment = dict(ground=1)
     elif ground is not None:
-        environment = dict(ground=0, soil=(ground.epsilon_r, ground.conductivity_s_per_m))
+        environment = dict(
+            ground=2 if conditions.sommerfeld_table is not None else 0,
+            soil=(ground.epsilon_r, ground.conductivity_s_per_m),
+        )
     # A deck already has a fixed host frequency. Use the same wavelength
     # calculation as its report geometry. Live design tensors keep their graph.
     live = hz if torch.is_tensor(hz) else None
@@ -83,7 +86,7 @@ def _wire_plan(
         ek=conditions.extended_kernel,
         **environment,
     )
-    plan = Plan(model, kh=conditions.cutoff_wavelengths)
+    plan = Plan(model, kh=conditions.cutoff_wavelengths, ground_table=conditions.sommerfeld_table)
     geometry = plan.geometry(
         starts=torch.stack(starts),
         ends=torch.stack(ends),
@@ -124,6 +127,7 @@ class _Response:
     _geometry: Geometry
     _abc: tuple[torch.Tensor, ...]
     _integrated: bool
+    _magnetic_via_curl: bool
 
     def far_field(self, theta_rad, phi_rad):
         if self._integrated:
@@ -139,6 +143,7 @@ class _Response:
             self._abc,
             points_m,
             only=kind,
+            dx_ground_h=self._magnetic_via_curl,
             plan=None if self._integrated else self._plan,
             kh=None,
         )
@@ -185,7 +190,16 @@ class _WireSystem:
         feeds = torch.stack([(terminal[s] * w).sum() for s, w in ports])
         if not all(torch.isfinite(x).all() for x in abc):
             raise ArithmeticError("nonfinite wire solution")
-        return _Response(feeds, currents, charge, self.plan, self.geometry, abc, self.integrated)
+        return _Response(
+            feeds,
+            currents,
+            charge,
+            self.plan,
+            self.geometry,
+            abc,
+            self.integrated,
+            self.conditions.magnetic_via_curl,
+        )
 
 
 class Collocation(_WireSystem):

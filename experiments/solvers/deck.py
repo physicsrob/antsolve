@@ -12,6 +12,7 @@ from necneo.design.physical import PerfectGround, Soil
 from necneo.kernels import NEC2, Geometry, Plan
 from necneo.kernels.arrays import snapshot
 from necneo.results import Port, Solution
+from necneo.system import program_grids
 
 from .problem import Conditions, Response, Sampling, Wires, excite, far_field
 
@@ -24,7 +25,13 @@ def _preflight(solver, program, subdivisions):
         checks = (
             (event.green is not None, "saved factors (WG/GF)"),
             (m.patches, "surface patches"),
-            (m.ground != -1 or m.ge == 1, "ground or ground connections"),
+            (m.ground == 2 and not solver._nec2_controls, "GN 2 ground"),
+            (m.screen is not None, "a radial ground screen"),
+            (m.ground in (0, 2) and m.soil == (1.0, 0.0), "ground with vacuum parameters"),
+            (
+                m.ground == -1 and m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in m.wires),
+                "a GE 1 plane contact without electrical ground",
+            ),
             (m.loads, "wire loading"),
             (not solver._nec2_controls and (m.ek or event.kh != 1.0), "EK or nondefault KH"),
             (event.networks, "NT/TL networks"),
@@ -100,13 +107,13 @@ def _project(response: Response, grid, points):
     return torch.stack((et, ep), 1).detach().numpy()
 
 
-def _conditions(event, sampling):
+def _conditions(event, sampling, grids, dialect):
     model = event.model
     if model.ground == -1:
         ground = None
     elif model.ground == 1:
         ground = PerfectGround()
-    elif model.ground == 0 and model.screen is None:
+    elif model.ground in (0, 2) and model.screen is None:
         ground = Soil(*model.soil)
     else:
         raise ValueError("unsupported ground for the wire calculation")
@@ -115,16 +122,18 @@ def _conditions(event, sampling):
         plane_connections=model.ge == 1,
         extended_kernel=model.ek,
         cutoff_wavelengths=event.kh,
+        sommerfeld_table=grids[event.job] if model.ground == 2 else None,
+        magnetic_via_curl=model.ground == 2 and dialect == "free",
     )
 
 
-def _wire_setup(solver, jobs, event, incoming, retain):
+def _wire_setup(solver, jobs, grids, dialect, event, incoming, retain):
     if incoming is not None or retain:
         raise AssertionError("WG and GF must fail preflight")
     sampling = jobs[event.job]
     hz = event.model.f * 1e6
     system = solver.prepare(
-        _wires(event.model), sampling, hz, conditions=_conditions(event, sampling)
+        _wires(event.model), sampling, hz, conditions=_conditions(event, sampling, grids, dialect)
     )
     geometry = _report_geometry(event.model)
 
@@ -157,9 +166,11 @@ def execute(solver, program, ground_table, subdivisions):
         for action in necneo.execute(program, ground_table=ground_table):
             yield action if subdivisions == 1 else replace(action, subdivisions=subdivisions)
         return
-    if ground_table is not None:
-        raise ValueError("wire experiment cannot use a ground table")
     jobs = _preflight(solver, program, subdivisions)
+    grids = program_grids(program, ground_table)
     yield from backend._schedule(
-        program, partial(_wire_setup, solver, jobs), solver=solver.name, subdivisions=subdivisions
+        program,
+        partial(_wire_setup, solver, jobs, grids, program.dialect),
+        solver=solver.name,
+        subdivisions=subdivisions,
     )

@@ -12,6 +12,7 @@ from typing import Protocol
 
 import torch
 
+from necneo import GroundTable
 from necneo.design.physical import PerfectGround, Soil
 
 
@@ -55,6 +56,8 @@ class Conditions:
     plane_connections: bool = False
     extended_kernel: bool = False
     cutoff_wavelengths: float = 1.0
+    sommerfeld_table: GroundTable | None = None
+    magnetic_via_curl: bool = False
 
 
 Subdivisions = int | tuple[int, ...]
