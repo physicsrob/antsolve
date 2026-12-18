@@ -27,12 +27,22 @@ These are the [frozen development expectations](../compatibility/acceptance/chec
 
 ## A complete report comparison
 
+For the [14-element Yagi](yagi.md), we ran the same [DK7ZB reconstruction](../examples/yagi-dk7zb.nec) and [rounded redesign](../examples/yagi-redesign.nec) through NEC-Neo and native Fortran NEC2DX. Each requested 41 frequencies in 250 kHz steps from 430 to 440 MHz, with a horizontal cut from 0° through 360° at 1° intervals. The last row repeats the forward direction.
+
+**All 29,602 radiation pattern rows and all 82 feedpoint rows matched byte for byte.** Each listing had 31,150 lines. Outside the banner and timings, the only differences were the signs of zero-valued segment coordinates in the current table. There were 369 such rows on the original geometry and 246 on the redesign.
+
+The lowest ratio of forward gain to the largest gain from 90° to 270° improved from 18.93 to 29.12 dB in NEC2DX. Both minima occurred at 440 MHz. The [design notes](yagi.md#what-changed-across-the-band) include realized gain, SWR and the cost at the lower end of the band. The research checkout has the [individual mesh and construction error checks](../experiments/design/README.md#rear-rejection-on-a-14-element-yagi). The two programs implement the same numerical method. Their agreement checks reproducibility. A [measurement comparison](#how-close-is-the-prediction-to-a-real-antenna) asks a different question.
+
+### A smaller Yagi
+
 We gave the [original](../examples/yagi-original.nec) and [trimmed](../examples/yagi-trimmed.nec) Yagi files to the native Fortran NEC2DX executable and NEC-Neo. Each listing has 6,615 lines. We set aside the program banner, 31 matrix timings and the final run time. That leaves 6,582 lines per design, including 2,263 pattern rows.
 
 * For the **trimmed Yagi**, all 6,582 lines matched byte for byte, including line endings.
 * For the **original Yagi**, 6,551 lines matched. At all 31 frequencies, one segment coordinate in the current table printed as `-0.0000` in NEC2DX and `0.0000` in NEC-Neo.
 
 We used NEC2DX’s printed impedance and forward power gain to [calculate SWR and realized gain](../examples/README.md#read-the-plot) at all 31 frequencies. The trimmed Yagi’s worst SWR was 1.85:1 and its lowest forward realized gain was 7.09 dBi. Using the unrounded NEC-Neo results gives 1.85:1 and 7.08 dBi. The last digit changes because NEC2DX prints power gain to two decimal places. These are predictions for the same free-space model. See the [measurement comparison](#how-close-is-the-prediction-to-a-real-antenna) for other Yagis tested on a range.
+
+### A quarter-wave vertical
 
 The [vertical](../examples/vertical.nec) in the [worked examples](worked-examples.md) is a smaller direct check. We ran the free-field file through the native NEC2DX executable and through `nec-neo`, both from new directories. Both wrote 603 lines. The program banner, three matrix timing records and the final run time are the only differences. The other 598 lines agree exactly on this build, including the feedpoint data and all 273 pattern rows. This example is separate from the public scores. Other models can pass with small differences in printed values.
 

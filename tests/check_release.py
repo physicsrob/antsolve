@@ -42,12 +42,19 @@ def sources():
         "docs/figures/yagi.svg",
         "docs/figures/yagi-narrow.svg",
         "docs/figures/generate_yagi.py",
+        "docs/figures/rejection.svg",
+        "docs/figures/rejection-narrow.svg",
+        "docs/figures/generate_rejection.py",
+        "benchmarks/yagi_search.py",
+        "benchmarks/results/yagi_search.json",
         "benchmarks/models/half.nec",
         "benchmarks/fixed/half.nec",
         "examples/README.md",
         "examples/vertical.nec",
         "examples/yagi-original.nec",
         "examples/yagi-trimmed.nec",
+        "examples/yagi-dk7zb.nec",
+        "examples/yagi-redesign.nec",
         "examples/*.py",
     )
     names = set()
@@ -130,6 +137,7 @@ def verify_install(wheel, source, scratch):
         "test_readme.py",
         "test_release_examples.py",
         "test_yagi_optimizer.py",
+        "test_yagi_rejection.py",
         "test_design_selection.py",
     ):
         shutil.copyfile(ROOT / "tests" / filename, drivers / filename)

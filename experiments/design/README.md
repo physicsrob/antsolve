@@ -4,6 +4,20 @@ The [installed wire API](../../docs/design.md) takes named physical wires and on
 
 **[Three searches](results.md) found improvements that survived all four comparison meshes.** Some small steps reversed. Recheck a proposed design on the same mesh as its starting point, then repeat on other meshes. The [energy checks](balance.md) show why a better score alone is insufficient.
 
+## Rear rejection on a 14-element Yagi
+
+The [70 cm design](../../docs/yagi.md) has 14 independent lengths and 12 adjustable positions. The [search timings](../../benchmarks/results/yagi_search.json) compare L-BFGS and COBYQA at the same three frequencies. Run [the benchmark](../../benchmarks/yagi_search.py) with SciPy installed.
+
+The [additional checks](yagi_checks.py) use the rounded free-field decks and the [local NEC2DX build](../../compatibility/fortran/README.md). They reproduce the [cutting and drilling study](../../docs/yagi.md#cutting-and-drilling-errors). To compare against the [recorded pairs](evidence/yagi_checks.csv), run from the repository root.
+
+```sh
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  python -m experiments.design.yagi_checks --build .build/reference --workers 3 > yagi_checks.csv
+diff -u experiments/design/evidence/yagi_checks.csv yagi_checks.csv
+```
+
+The first five rows vary mesh or solver, holding dimensions fixed. Subsequent rows keep 23 segments per element and give both antennas the same errors in length and position. Subtract `dk7zb_min_rejection_db` from `redesign_min_rejection_db` within each row. The median of those differences gives the reported advantage for each error range. The [41-frequency check](../../tests/readme_reference.py) separately compares both complete reports.
+
 ## What will the tuner see?
 
 The [station](antennas.py) has two 10 m arms 15 m above ground. Two bare wires 100 mm apart go up from the shack to a guide, then diagonally to separate joints on the arms. Moving both guides together changes the line length. The drive stays at the shack.

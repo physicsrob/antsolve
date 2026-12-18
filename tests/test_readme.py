@@ -1,4 +1,4 @@
-"""Run the front page and the two worked examples, including the figures."""
+"""Check the release version, the trimming example and the two worked examples."""
 
 from contextlib import redirect_stdout
 from io import StringIO
@@ -21,7 +21,9 @@ from necneo.__main__ import main
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text("utf-8")
 GUIDE = (ROOT / "docs/worked-examples.md").read_text("utf-8")
-(OBJECTIVE,) = re.findall(r"```python\n(.*?)\n```", README, re.DOTALL)
+TRIM = (ROOT / "examples/README.md").read_text("utf-8").split("## Trim a 70 cm Yagi")[1]
+TRIM = TRIM.split("## Dipole sweep")[0]
+(OBJECTIVE,) = re.findall(r"```python\n(.*?)\n```", TRIM, re.DOTALL)
 DECK, DESIGN, GRADIENT = re.findall(r"```python\n(.*?)\n```", GUIDE, re.DOTALL)
 VERTICAL, IMPEDANCES = re.findall(r"```text\n(.*?)\n```", GUIDE, re.DOTALL)
 
@@ -39,7 +41,7 @@ class Readme(unittest.TestCase):
         self.assertIn(f"## {__version__}", (ROOT / "CHANGELOG.md").read_text("utf-8"))
 
     def test_trim_yagi(self):
-        (command,) = re.findall(r"^python examples/.+$", README, re.MULTILINE)
+        (command,) = re.findall(r"^python examples/.+$", TRIM, re.MULTILINE)
         self.assertEqual(shlex.split(command), ["python", "examples/trim_yagi.py"])
         script = ROOT / shlex.split(command)[1]
         self.assertIn(indent(OBJECTIVE, " " * 8), script.read_text("utf-8"))
@@ -102,9 +104,9 @@ class Readme(unittest.TestCase):
         torch.testing.assert_close(lengths.grad, centered, rtol=1e-5, atol=1e-6)
 
     def test_yagi_listing(self):
-        (command,) = re.findall(r"^nec-neo .+$", README, re.MULTILINE)
+        (command,) = re.findall(r"^nec-neo .+$", TRIM, re.MULTILINE)
         _, deck, flag, filename = shlex.split(command)
-        self.assertIn(f"cd examples\n{command}", README)
+        self.assertIn(f"cd examples\n{command}", TRIM)
         self.assertEqual((deck, flag), ("yagi-trimmed.nec", "-o"))
         with TemporaryDirectory() as folder:
             output = Path(folder, filename)
@@ -115,7 +117,7 @@ class Readme(unittest.TestCase):
         variable = ("NUMERICAL ELECTROMAGNETICS CODE", "FILL=", "RUN TIME =")
         fixed = [row for row in listing.splitlines() if not row.lstrip().startswith(variable)]
         self.assertEqual(len(fixed), 6582)
-        self.assertIn(f"{len(fixed):,}", README)
+        self.assertIn(f"{len(fixed):,}", TRIM)
 
     def test_yagi_figure(self):
         folder = ROOT / "docs/figures"
@@ -126,7 +128,7 @@ class Readme(unittest.TestCase):
                 self.assertIn("450 MHz", ET.fromstring(svg).findtext("{*}desc"))
                 for value in ("1.93 dBi", "7.31 dBi", "+5.4 dB", "11.44:1", "1.85:1"):
                     self.assertIn(value, svg)
-                self.assertIn(f"docs/figures/{name}", README)
+                self.assertIn(f"../docs/figures/{name}", TRIM)
                 self.assertEqual(svg, (folder / name).read_text("utf-8"))
 
     def test_vertical(self):

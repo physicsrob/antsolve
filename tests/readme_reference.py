@@ -48,7 +48,16 @@ def compare(data, reference):
     for i, (a, b) in enumerate(zip(lines, new_lines, strict=True), 1):
         if i in omitted or a == b:
             continue
-        if a.replace(" -0.0000 ", "  0.0000 ") != b.replace(" -0.0000 ", "  0.0000 "):
+        # Only the sign of the z coordinate in a segment current row can differ.
+        parts = a.split()
+        if not (
+            len(parts) == 10
+            and parts[0].isdigit()
+            and parts[1].isdigit()
+            and parts[4] == "-0.0000"
+            and b.split()[4] == "0.0000"
+            and a.replace(" -0.0000 ", "  0.0000 ", 1) == b
+        ):
             raise ValueError(f"unexpected difference on line {i}")
         differences.append(i)
     return dict(
@@ -74,15 +83,18 @@ def yagi(build, folder, name):
     if name == "trimmed" and summary["signed_zero_differences"]:
         raise ValueError("trimmed Yagi listing differs from NEC2DX")
 
-    # Derive both targets directly from the independent Fortran feed and pattern tables.
+    # Derive all metrics directly from the independent Fortran feed and pattern tables.
+    long_boom = name in ("dk7zb", "redesign")
+    frequencies = np.linspace(430, 440, 41).tolist() if long_boom else range(420, 451)
+    angles = [(90, phi) for phi in range(0, 361, 1 if long_boom else 5)]
     tables = read_report(text).tables
     feeds = [t for t in tables if t.kind == "feed"]
     patterns = [t for t in tables if t.kind == "RP"]
     sweep = []
-    for mhz, feed, pattern in zip(range(420, 451), feeds, patterns, strict=True):
+    for mhz, feed, pattern in zip(frequencies, feeds, patterns, strict=True):
         if mhz != feed.frequency_mhz or mhz != pattern.frequency_mhz:
             raise ValueError("unexpected frequency")
-        if len(pattern.rows) != 73 or pattern.rows[0][:2] != (90, 0):
+        if [row[:2] for row in pattern.rows] != angles:
             raise ValueError("unexpected Yagi pattern")
         (port,) = feed.rows
         z = complex(*port[6:8])
@@ -100,6 +112,16 @@ def yagi(build, folder, name):
                 realized_dbi=round(float(realized), 4),
             )
         )
+        if long_boom:
+            peak = max(row[4] for row in pattern.rows if 90 <= row[1] <= 270)
+            rejection = pattern.rows[0][4] - peak
+            sweep[-1].update(peak_rear_dbi=peak, front_to_rear_db=round(rejection, 2))
+            if name == "redesign" and not (rejection >= 29 and realized >= 16 and swr <= 1.5):
+                raise ValueError(f"redesign missed the target at {mhz} MHz")
+    if long_boom:
+        # Keep the record compact for two 31,150-line listings.
+        summary["signed_zero_count"] = len(summary.pop("signed_zero_differences"))
+        summary["matching_pattern_rows"] = len(angles) * len(sweep)
     return dict(**summary, fortran_sweep=sweep)
 
 
@@ -170,6 +192,7 @@ def main():
             reference_executable_sha256=sha256((build / DX.solver).read_bytes()).hexdigest(),
             vertical=vertical(build, folder),
             yagi={name: yagi(build, folder, name) for name in ("original", "trimmed")},
+            yagi_14={name: yagi(build, folder, name) for name in ("dk7zb", "redesign")},
             elevation_deg=[15, 60],
             rows=[
                 dipole(build, folder, design, h, step, n)

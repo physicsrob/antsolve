@@ -1,6 +1,6 @@
 # Antenna examples
 
-To reproduce the [70 cm Yagi](#trim-a-70-cm-yagi), run `python trim_yagi.py` from this directory. You can also open [the original](yagi-original.nec) and [the trimmed design](yagi-trimmed.nec) in a NEC-2 editor.
+For the [14-element Yagi on the front page](../docs/yagi.md), run `python yagi_rejection.py` from this directory. The script prints dimensions in millimetres, then checks the rounded design across 430–440 MHz. You can also open the [DK7ZB geometry](yagi-dk7zb.nec) and [redesign](yagi-redesign.nec) in a NEC-2 editor.
 
 The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `nec-neo vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../docs/worked-examples.md#read-a-nec-2-report-and-its-numerical-results) for access to the numerical results.
 
@@ -8,6 +8,7 @@ Each Python script contains its own antenna and runs with an [installed copy of 
 
 | Question | Command |
 | --- | --- |
+| Can I suppress a Yagi’s rear lobes on the same boom? | [`python yagi_rejection.py`](yagi_rejection.py) |
 | Can I improve a Yagi while keeping its element spacings? | [`python trim_yagi.py`](trim_yagi.py) |
 | How does the match to 50 ohms change across a band? | [`python dipole_sweep.py`](dipole_sweep.py) |
 | What size loading coil would tune a short dipole? | [`python tune_loaded_dipole.py`](tune_loaded_dipole.py) |
@@ -20,7 +21,22 @@ Geometry uses metres. NEC frequency cards use MHz and the design API uses Hz. Th
 
 ## Trim a 70 cm Yagi
 
-The version on the [front page](../README.md) has three vertical elements in free space. The forward direction is +x, toward the director. Both spacings are 140 mm. The model uses 2 mm diameter, perfectly conducting wires. The central 14 mm of the driven element spans the voltage source. The support and the feed line are absent. A lossless 50 Ω line sets the reference for mismatch.
+Suppose the holes in the boom are already drilled. Can you trim three elements for SWR below 2:1 and at least 7 dBi of forward realized gain across 420–450 MHz? Run these commands from the source directory.
+
+```sh
+python examples/trim_yagi.py
+cd examples
+nec-neo yagi-trimmed.nec -o trimmed.out
+```
+
+<p>
+<picture>
+  <source media="(max-width: 720px)" srcset="../docs/figures/yagi-narrow.svg">
+  <img src="../docs/figures/yagi.svg" alt="At 450 MHz, trimming the Yagi raises forward realized gain from 1.93 to 7.31 dBi and lowers SWR from 11.44 to 1.85 on a 50 Ω line. At 420 MHz it costs 0.8 dB. The patterns use equal incident power.">
+</picture>
+</p>
+
+This Yagi has three vertical elements in free space. The forward direction is +x, toward the director. Both spacings are 140 mm. The model uses 2 mm diameter, perfectly conducting wires. The central 14 mm of the driven element spans the voltage source. The support and the feed line are absent. A lossless 50 Ω line sets the reference for mismatch.
 
 | Element | Original length | Trimmed length | Remove from each end |
 | --- | ---: | ---: | ---: |
@@ -30,6 +46,13 @@ The version on the [front page](../README.md) has three vertical elements in fre
 
 The [Python model](trim_yagi.py) lets PyTorch shorten each element by up to 40 mm in total. The optimizer sees only **420, 435 and 450 MHz**. Each step uses the Galerkin solver on the same 45 segments. L-BFGS maximizes mean forward realized gain in dBi with a quadratic penalty for SWR above 1.8. The penalty leaves room for rounding before the final 2:1 test. A backward pass differentiates the whole calculation, including the mismatch, with respect to all three optimization variables.
 
+```python
+excess = (swr - 1.8).clamp_min(0)
+penalty = 10 * excess.square().sum()
+loss = penalty - gain_dbi.mean()
+loss.backward()
+```
+
 Round the three lengths to the nearest millimetre. The script checks both designs with the NEC-2 solver on 69 segments, every 1 MHz from 420 through 450 MHz. The [original](yagi-original.nec) and [trimmed](yagi-trimmed.nec) decks describe those same two antennas. Each requests a full azimuth cut every 5° at each frequency.
 
 | Frequency | Original SWR | Trimmed SWR | Original realized gain | Trimmed realized gain |
@@ -38,7 +61,7 @@ Round the three lengths to the nearest millimetre. The script checks both design
 | 435 MHz | 4.93 | 1.08 | 6.24 dBi | 7.47 dBi |
 | 450 MHz | 11.44 | 1.85 | 1.93 dBi | 7.31 dBi |
 
-The table uses NEC-Neo’s unrounded results. We also ran both files through [Fortran NEC2DX](../docs/validation.md#a-complete-report-comparison). At every sampled frequency the trimmed antenna meets both targets of **SWR below 2:1** and **at least 7 dBi forward realized gain**. The improvement at the top of the band costs 0.83 dB at 420 MHz.
+The table uses NEC-Neo’s unrounded results. We also ran both files through [Fortran NEC2DX](../docs/validation.md#a-complete-report-comparison). The trimmed design’s report matched on all **6,582 lines** outside the banner and timings. At every sampled frequency the trimmed antenna meets both targets of **SWR below 2:1** and **at least 7 dBi forward realized gain**. The improvement at the top of the band costs 0.83 dB at 420 MHz.
 
 ### Read the plot
 

@@ -1,4 +1,4 @@
-"""Render the README figure from the two supplied Yagi decks with the NEC-2 solver."""
+"""Render the three-element trimming example with the NEC-2 solver."""
 
 from pathlib import Path
 
