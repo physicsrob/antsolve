@@ -18,9 +18,24 @@ All 338 profile comparisons retained their inputs, exit status, diagnostics and 
 
 The smoke kit passed 12/12, the generated variants passed 192/192 and the execution sequences passed 81/81. The inventory passed 138/150 programs, including every one of 288 usable profile comparisons. Twelve guarded pairs lack safe reference results. Some inputs occur in several checks.
 
-## The 70 cm Yagi
+## The 14-element Yagi
 
-The [front page](../../../../README.md#the-boom-is-already-drilled) uses a new free-space example. Neither deck contributes to the frozen scores. The [optimization](../../../../examples/trim_yagi.py) shortened each element independently. It used 45 segments, Galerkin and just three frequencies. The nearest whole-millimetre lengths were 345, 320 and 282 mm for the reflector, driven element and director.
+The [front page](../../../../README.md#suppress-the-rear-lobes-of-a-14-element-yagi) uses the [4 mm version of DK7ZB’s 70 cm Yagi](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm). We reconstructed the published dimensions and used the default NEC-2 solver in the [optimization](../../../../examples/yagi_rejection.py). PyTorch varied all 14 lengths and 12 interior positions on 266 segments at 430, 435 and 440 MHz. The [cut list](../../../../docs/yagi.md#cut-list) rounds both positions and lengths to whole millimetres.
+
+Fortran NEC2DX and NEC-Neo read both 322-segment decks unchanged. Each listing had 31,150 lines. We omitted one banner, 41 matrix timing lines and one final run time. All **29,602 pattern rows and 82 feedpoint rows** matched exactly across the pair. The 615 differing lines were in the current tables, where the printed z coordinate was negative zero in NEC2DX and positive zero in NEC-Neo. Neither deck contributes to the historical scores.
+
+| Input | Minimum front-to-rear | Minimum realized gain | Maximum SWR | Identical lines after exclusions |
+| --- | ---: | ---: | ---: | ---: |
+| [DK7ZB geometry](../../../../examples/yagi-dk7zb.nec) | 18.93 dB | 15.96 dBi | 1.88:1 | 30,738 / 31,107 |
+| [Redesign](../../../../examples/yagi-redesign.nec) | 29.12 dB | 16.22 dBi | 1.29:1 | 30,861 / 31,107 |
+
+We used the printed Fortran tables for these figures. At each 250 kHz step we found the maximum gain from 90° through 270° in 1° steps and subtracted it from the gain at 0°. Both minima occurred at 440 MHz. The [record](examples.json) retains the input hashes, listing hashes, feed impedances, peak rear gains, forward gains, rejection, SWR and realized gain at each frequency. Calculating with unrounded NEC-Neo values gives a minimum original realized gain of 15.95 dBi.
+
+The [five timing pairs](../../../../benchmarks/results/yagi_search.json) measure the first trial to reach 25 dB of rejection, 16 dBi of realized gain and SWR no higher than 1.5 at all three design frequencies. L-BFGS took 14 trials and a median of 8.1 s. COBYQA took 142 trials and a median of 24.4 s. Each timing includes its optimizer’s work through the qualifying trial. The [comparison procedure](../../../../docs/yagi.md#what-gradients-bought-us) separates this timing from the final design check. The [additional checks](../../../../experiments/design/README.md#rear-rejection-on-a-14-element-yagi) vary the solver, segmentation and construction errors.
+
+## The three-element Yagi
+
+The [trimming example](../../../../examples/README.md#trim-a-70-cm-yagi) uses another pair of free-space models outside the historical scores. The [optimization](../../../../examples/trim_yagi.py) shortened each element independently. It used 45 segments, Galerkin and just three frequencies. The nearest whole-millimetre lengths were 345, 320 and 282 mm for the reflector, driven element and director.
 
 We ran both 69-segment decks in [Fortran NEC2DX](../../../fortran/README.md) at every integer MHz from 420 to 450. The [record](examples.json) includes all 62 printed input impedances and forward gains, plus the SWRs and realized gains calculated from those values. The [plot](../../../../docs/figures/generate_yagi.py) uses the unrounded NEC-Neo results.
 
@@ -64,7 +79,7 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
   python -m tests.readme_reference --build .build/reference
 ```
 
-The [documentation tests](../../../../tests/test_readme.py) also run without Fortran. They rerun the optimization and compare the Python prediction with each Yagi deck at every frequency. Centred changes of 0.001 mm in each length verify the gradient of the printed objective. The tests also execute the CLI commands and both worked examples, repeat the dipole mesh comparison and regenerate all three SVGs.
+The [14-element checks](../../../../tests/test_yagi_rejection.py) and [other documentation tests](../../../../tests/test_readme.py) run without Fortran. They execute the README’s Python model and CLI command, repeat both optimizations, verify the decks and regenerate all five SVGs. For the 14-element design we checked all 26 derivatives with centred differences at the starting geometry. A step of 0.00001 in each dimensionless variable gave a largest relative difference of 2.1 × 10⁻⁷ on PyTorch 2.13. For the trimming objective we used a centred change of 0.001 mm in each length.
 
 ## Moving both solvers into the package
 
@@ -74,11 +89,11 @@ We compared the installed wheel directly with the [reviewed dev12 checkout](../d
 
 ## Build and install
 
-The documentation and example update at `9b0c973` produced the same wheel as the historical comparison. Rebuilding from the new source archive gave the same wheel bytes. The [build instructions](../../../../docs/release.md) describe the local procedure and the [owner decisions before publication](../../../../docs/release.md#before-publication).
+The documentation and example update at `4892c95` produced the same wheel as the historical comparison. Rebuilding from the new source archive gave the same wheel bytes. The [build instructions](../../../../docs/release.md) describe the local procedure and the [owner decisions before publication](../../../../docs/release.md#before-publication).
 
-* The archive check verified 162 files and ran 25 tests using the installed package and archived guides. The wheel check verified 79 Python files, both guide examples and ten additional antenna inputs.
-* Fresh virtual environments installed the wheel and source archive independently with pip from a local dependency cache. Both passed `pip check` and ran all seven Python examples, the three file comparisons, the independent NEC2DX checks and the NBS comparison. Rebuilding through pip produced the same wheel.
-* On Linux x86-64 with Python 3.12.3, the backend passed 598 tests and the solver suite passed 196 tests with both PyTorch 2.13.0 and 2.6.0 on CPU. The 2.6 test used a CUDA-enabled distribution on the CPU. NumPy versions were 2.5.5 and 2.4.4 respectively. We did not exercise every allowed Python or dependency version.
+* The archive check verified 171 files and ran 31 tests using the installed package and archived guides. The wheel check verified 79 Python files, both guide examples and ten additional antenna inputs.
+* Fresh virtual environments installed the wheel and source archive independently with pip from a local dependency cache. Both passed `pip check` and ran all eight Python examples, the five file comparisons, the independent NEC2DX checks and the NBS comparison. Rebuilding through pip produced the same wheel.
+* On Linux x86-64 with Python 3.12.3, the backend passed 604 tests and the solver suite passed 196 tests with both PyTorch 2.13.0 and 2.6.0 on CPU. The 2.6 test used a CUDA-enabled distribution on the CPU. NumPy versions were 2.5.5 and 2.4.4 respectively. We did not exercise every allowed Python or dependency version.
 * The compatibility suite passed 248 tests plus four in the SciPy environment. Design passed 80, mesh selection 62 and the NBS study four. These targets overlap.
 * A separate test transferred 152 trusted local results to the installed wheel before and after rendering. It exercised 19 programs, both solvers, original and doubled wire resolution, both report layouts, side files and saved systems.
 * The earlier candidate at `e0910bb` reproduced nine design study tables, 13 mesh study tables and the [Yagi gradient check](../phase3/gradient_check.json). The numerical implementation stayed the same through the README revision. The final runtime changes reject directory spellings for a report file and consistently require a parsed program for `execute`.
