@@ -131,7 +131,8 @@ def _assemble(vertices, map_, n, k, order, degree, cutoff, threads):
         threads,
         raw,
     )
-    return raw * (1j * ETA / (4 * pi * k))
+    raw *= 1j * ETA / (4 * pi * k)
+    return raw
 
 
 def equation(mesh, *, order=12, degree=5, cutoff=2.0, threads=1):

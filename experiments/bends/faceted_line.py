@@ -10,7 +10,7 @@ import numpy as np
 from . import facets, fields, geometry, rwg, sectors, tables
 
 
-def mesh(level, sides, *, exchange=0.0, flip=False, vertex_radius=geometry.A):
+def mesh(level, sides, *, exchange=0.0, flip=False, vertex_radius=geometry.A, strips=1):
     """Use the same centerline samples and angular frame, with polygonal rings."""
     t = geometry.doublet(level, exchange=exchange)
     sheet = facets._Sheet(level, sides, flip, False)
@@ -19,6 +19,12 @@ def mesh(level, sides, *, exchange=0.0, flip=False, vertex_radius=geometry.A):
     position, _, e, f = t.frame(i, np.r_[np.zeros(t.n), 1.0])
     radial = sheet.c * e[:, None, :] + sheet.s * f[:, None, :]
     rings = position[:, None, :] + vertex_radius * radial
+    if strips > 1:
+        # Subdivide the original planar faces without moving the corners.
+        u = np.arange(strips)[None, None, :, None] / strips
+        step = np.roll(rings, -1, axis=1) - rings
+        rings = (rings[:, :, None, :] + u * step[:, :, None, :]).reshape(t.n + 1, sides * strips, 3)
+        sheet.around = sides * strips
     for j in range(t.n):
         sheet.sections.append((rings[j : j + 2], t.drive[j] * t.tangent[j]))
     return replace(sheet.finish(), hz=t.hz)
