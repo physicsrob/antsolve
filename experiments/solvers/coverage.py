@@ -1,10 +1,9 @@
-"""Bounded checkout-only capability audit. Run from the checkout with -m."""
+"""Checkout-only capability audit on a fixed collection of complete programs."""
 
 import argparse
 import csv
 from dataclasses import dataclass, fields, is_dataclass
 from io import StringIO
-from math import prod
 from pathlib import Path
 import sys
 
@@ -256,10 +255,7 @@ def audit(case):
     program = necneo.parse_program(case.data, dialect=case.dialect)
     events = program.executions
     size = max(e.model.unknowns for e in events)
-    requests = sum(prod(g.counts) for e in events for g in e.requests)
     row = [case.name, case.dialect, size, len(events), " ".join(features(program))]
-    if size > 320 or len(events) > 24 or requests > 4096:
-        return (*row, "", "", "", "", "excluded", "-", "-")
     expected = necneo.simulate(case.data, dialect=case.dialect)
     compare(expected, expected, historical=True)
     _output(expected)
@@ -297,7 +293,7 @@ CSV = Path(__file__).with_suffix(".csv")
 
 
 def summary():
-    """Each feature counts whole bounded decks, including explicit refusals."""
+    """Each feature counts whole decks, including explicit refusals."""
     with CSV.open() as stream:
         rows = [r for r in csv.DictReader(stream) if r["installed"] == "ok"]
     writer = csv.writer(sys.stdout, lineterminator="\n")

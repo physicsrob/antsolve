@@ -2,13 +2,13 @@
 
 The [per-deck audit](coverage.csv) asks whether each solver completes a whole program and returns the requested products. It complements the [113-case replay](README.md#replay-on-existing-inputs). Read the **shared_nec2** column to see what collocation can reproduce through the same checkout interfaces as Galerkin. A normal `NEC2()` call on original cuts uses the installed executor. This audit forces the checkout calculation.
 
-The fixed inventory has **83 bounded decks, 164 actions and 56,520 observation points** in the installed path. Its 70 connection rows count terminals on each result, including reused observations. Four coupling pairs and 13 output files are checked. Run `python -m experiments.solvers.coverage --summary` to group the recorded successes by feature, or filter the CSV for the exact cases and refusal reasons.
+**All three paths complete the same 85 programs.** The fixed inventory covers 169 actions and 57,606 observation points. Its 70 connection rows count terminals on each result, including reused observations. Four coupling pairs and 14 output files are checked. Run `python -m experiments.solvers.coverage --summary` to group the recorded successes by feature, or filter the CSV for the exact cases and refusal reasons.
 
 ## What the counts mean
 
 * An `ok` requires all actions and output checks for a deck. `unsupported` gives the first explicit refusal. For example, a job with wire-to-patch contacts and a coupling request may be rejected for the contacts alone. That row cannot establish whether the solver supports coupling in isolation. `failed` means calculation or comparison failed and needs investigation.
 * Each feature counts complete decks containing the feature. Counts overlap. One 20-action guide deck contributes once to each applicable row. These are regression examples, so a success fraction here estimates neither physical accuracy nor compatibility across unseen antennas.
-* The two `excluded` rows are the 361-unknown FUNET Tonna array and the 552-unknown four-stack. The script parses the candidates first and limits each program to 320 simultaneous unknowns, 24 actions and 4,096 requested point samples. The reported point count uses the returned coordinates after any horizon clipping. Both internal cuts and input dialect are held fixed for the three runs.
+* Every listed program runs in full, including the 361-unknown FUNET Tonna array and the 552-unknown four-stack. The reported point count uses the returned coordinates after any horizon clipping. All three runs use the same cuts and input dialect for a given deck.
 
 ## Examples and boundaries
 
@@ -39,8 +39,7 @@ From a checkout with CPU PyTorch and NumPy, run
 ```sh
 export PYTHONPATH="$PWD" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m unittest tests.test_solver_coverage
-python -m experiments.solvers.coverage --check
-python -m experiments.solvers.coverage --summary
+make test-solver-coverage PY=python
 ```
 
 After a capability change, generate a fresh CSV with `python -m experiments.solvers.coverage > new-coverage.csv`. Review the changes before replacing the checked-in file. The [negative controls](../../tests/test_solver_coverage.py) exercise displaced samples, truncated or nonfinite arrays, terminal and CP reordering, broken reuse and damaged output files.

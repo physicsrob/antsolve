@@ -23,15 +23,14 @@ class CapabilityAudit(unittest.TestCase):
         with coverage.CSV.open() as stream:
             rows = list(csv.DictReader(stream))
         self.assertEqual([r["case"] for r in rows], list(self.inputs))
-        excluded = [r["case"] for r in rows if r["installed"] == "excluded"]
-        self.assertEqual(excluded, ["public/funet-ra20x4", "public/funet-tonna"])
+        self.assertEqual(len(rows), 85)
         seen = set()
         for row in rows:
             case = self.inputs[row["case"]]
             program = necneo.parse_program(case.data, dialect=case.dialect)
             self.assertEqual(row["features"].split(), coverage.features(program))
-            if case.name not in excluded:
-                seen.update(row["features"].split())
+            self.assertEqual([row[k] for k in coverage.HEADER[-3:]], ["ok"] * 3, row["case"])
+            seen.update(row["features"].split())
         required = set(
             "free GN0 GN1 GN2 screen EK KH NT TL CP SP SM SC mixed contact WG GF NX PL reuse redrive sweep".split()
         )

@@ -125,7 +125,7 @@ COMPAT_JOBS ?= 4
 check-compatibility:
 	$(PY) -m compatibility.acceptance.check --cache "$(COMPAT_CACHE)" --jobs "$(COMPAT_JOBS)"
 
-.PHONY: test-backend test-design test-meshing test-galerkin test-solvers measure-backend wheel
+.PHONY: test-backend test-design test-meshing test-galerkin test-solvers test-solver-coverage measure-backend wheel
 BACKEND_STUDY ?= .build/recovered-run
 BACKEND_REPORTS ?= .build/backend-reports
 BACKEND_VARIANTS ?= .build/variants
@@ -160,6 +160,9 @@ test-meshing:
 test-solvers:
 	$(PY) -m unittest discover -s tests -t . -p 'test_solver_*.py'
 	$(PY) -m experiments.solvers.replay --check
+test-solver-coverage:
+	$(PY) -m experiments.solvers.coverage --check
+	$(PY) -m experiments.solvers.coverage --summary
 test-galerkin:
 	$(PY) -m unittest discover -s tests -t . -p 'test_galerkin*.py'
 	$(SCI) -m unittest tests.test_galerkin_reference tests.test_galerkin_pair_reference
