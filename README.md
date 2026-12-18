@@ -28,7 +28,7 @@ The [backend guide](docs/backend.md) includes a dipole over lossy soil and a cyl
 
 The installed [`necneo.design` guide](docs/design.md) builds a multiband doublet, routes two feeder conductors to the shack, and calculates impedance and elevation patterns over soil. Share a point to make an electrical joint. Share a dimension to move two separate wires together. Set the physical terminals first, then choose numerical cuts with `mesh_for`.
 
-Use `solve(..., mesh=mesh)` to keep those cuts through a sweep or a geometry optimization. Results retain PyTorch derivatives. The [design study](experiments/design/results.md) checks whether improvements survive changes to the mesh. The separate [mesh experiment](experiments/meshing/README.md) tests how much impedance and gain change when the cuts move. Both studies run from a checkout.
+Use `solve(..., mesh=mesh)` to keep those cuts through a sweep or a geometry optimization. Results retain PyTorch derivatives. To check sensitivity at fixed geometry, [subdivide and compare](docs/design.md#check-the-numerical-result-separately) with the installed package. The [wire API review](docs/wire-review.md) explains why automatic selection stays separate. The [design study](experiments/design/results.md) and [mesh experiment](experiments/meshing/README.md) run from a checkout.
 
 ## Compatibility status
 

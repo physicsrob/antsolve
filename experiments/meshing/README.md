@@ -4,6 +4,8 @@
 
 The [wire solver](../../docs/design.md) ships in `necneo.design`. This experiment runs from the checkout. It applies the same NEC-2 calculation repeatedly. A stability request measures changes on specified meshes and directions. It supplies no bound on physical error.
 
+The [architecture review](../../docs/wire-review.md) explains which operations moved into the package. Its [threshold replay](evidence/thresholds.csv) also tests intermediate requests on these saved measurements. At 2%, all eight increment searches passed their own checks and failed an additional placement check.
+
 ## Try it on the line to the shack
 
 The [existing doublet](../design/antennas.py) has two separate feeder conductors, one voltage rise across the shack terminals and a guide 11 m above ground. The example deliberately asks for tighter agreement than the budget delivers.
@@ -36,6 +38,7 @@ Expect a `StabilityWarning` and a usable 236-segment result. The first impedance
 * The [search](selection.py) fixes the terminals and total voltage. Each trial changes ordinary counts only, drive parts only or both. Each child of the drive receives its share of the peak voltage. By default each step doubles the counts. Try `growth="increment", max_solves=13` for successive integer multiples of the seed. A batched solve counts once regardless of frequency count. The default limits are 10 calls and 512 segments per mesh. The segment limit also applies to comparison meshes.
 * The first passing candidate wins. A comparison mesh needs its own complete set of probes to win. On exhaustion the study warns and returns the candidate with the smallest worst change among complete checks. Ties favor the smaller mesh. Failed probes invalidate a check. If no check completes, expect a warning, the earliest usable result and no assessed changes. No usable solve raises an error. Invalid user inputs raise directly.
 * `study.trials` records calls, raw measurements and failures. `study.checks` records the limiting change for each candidate. `factor` multiplies the initial ordinary counts and `parts` gives the actual number of drive segments. `study.met` covers only the search comparisons. Use `study.unresolved`, `study.selected` and `study.stop` to inspect the outcome. The supplied `Solution` is for inference. Use `study.mesh` with the original trainable geometry in a fresh `solve` for derivatives.
+* Each trial uses `mesh.subdivide(wire_factor=..., drive_factor=...)` on the seed. A numerical node contact on a particular set of cuts rejects that trial. The [contact test](../../tests/test_meshing_client.py) shows how the search can recover on a finer mesh. Physical intersections and invalid inputs still raise immediately.
 
 ## Which stopping rules held up?
 
@@ -97,6 +100,7 @@ out=$(mktemp -d)
 "$py" -m experiments.meshing.confirm "$out"
 "$py" -m experiments.meshing.energy --steps "$out"
 "$py" -m experiments.meshing.verify --steps "$out"
+"$py" -I -S experiments/meshing/thresholds.py "$out"
 for f in experiments/meshing/evidence/*.csv
 do
     cmp "$f" "$out/$(basename "$f")" || exit 1

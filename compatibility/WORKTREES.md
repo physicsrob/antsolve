@@ -14,6 +14,8 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `review/wire-state`, `review/wire-contract`, `review/wire-trials` | [Wire API review](../docs/wire-review.md), differentiable radii, rejected meshes and PyTorch transforms |
+| `review/wire-comparison`, `review/mesh-evidence` | Signed comparison results and [replay of mesh stability requests](../experiments/meshing/evidence/thresholds.csv) |
 | `api/layout`, `api/diagnostics`, `api/wheel`, `api/audit` | [Installed physical wire API](../docs/design.md), layout checks, diagnostics, installation and independent audit |
 | `research/meshing-replay`, `research/meshing-audit`, `research/meshing-audit-checks`, `research/meshing-energy` | [Mesh selection study](../experiments/meshing/README.md), independent assembly, decision verification and energy audit |
 | `research/meshing-qa`, `research/meshing-client`, `research/meshing-review`, `research/meshing-report-review` | Selection failures, differentiable reuse, test cases and review |

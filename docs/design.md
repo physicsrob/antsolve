@@ -83,6 +83,7 @@ The initial slopes are about +0.187 per metre of arm length and −0.0312 per me
 * `mesh.routes` records named paths, joint indices and counts. `mesh.segments` gives the wire, zero-based leg and fractional start and end of each oriented segment. The drive uses `wire=None`. Public endpoints remain relative to route order. Keep names, orientations, shared joints and terminal order consistent.
 * Supplying `mesh=` fixes cuts and stretches the pieces as the geometry changes. Rebuild the mesh for a change in connectivity. If you omit the mesh, `solve` uses `max_length_m` or 1/40 of the shortest wavelength in the call as an initial limit. Adding frequencies can change that default. Initial cuts give no stability guarantee.
 * `station.wires` and `station.source` give a detached physical snapshot, including resolved drive radius and shared joints. Use them with `station.mesh`, `station.ground` and `station.frequency_hz` to repeat a calculation. Keep the original parameterized function for differentiation.
+* You can also apply `torch.func.grad`, `jacrev`, `jacfwd` or `jvp` to a function that builds the points and returns a real measurement on fixed cuts. If two adjoining radii can vary independently, equal starting values leave the drive radius ambiguous. Set `Voltage(..., radius=...)` to a constant or the specific parameter the drive should follow.
 
 ## Check the numerical result separately
 
@@ -90,9 +91,10 @@ The initial slopes are about +0.187 per metre of arm length and −0.0312 per me
 from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
 
 spot = solve(station.wires, station.source, ground=soil, frequency_hz=hz[0], mesh=mesh)
-fine = solve(station.wires, station.source, ground=soil, frequency_hz=hz[0], max_length_m=0.5)
+finer = mesh.subdivide(wire_factor=2)
+fine = solve(station.wires, station.source, ground=soil, frequency_hz=hz[0], mesh=finer)
 change = mesh_change(spot, fine, azimuth_deg=60, elevation_deg=15)
-print(change.delta_impedance_ohm)
+print(mesh.segment_count, finer.segment_count, change.delta_impedance_ohm, change.delta_gain)
 ring = surface_ring(spot, wire="line_a", leg=1, position_m=2.5)
 
 free = solve(station.wires, station.source, frequency_hz=hz, mesh=mesh)
@@ -100,7 +102,11 @@ balance = power_balance(free, orders=(24, 48))
 print(balance.residual_w, balance.quadrature_change_w)
 ```
 
-These checks are outside autograd. `mesh_change` compares the same physical layout, drive, medium and frequencies. Deltas are second minus first. `surface_ring` samples fields around a passive leg at a distance from its start in metres. It takes one scalar frequency and requires clearance from the joints and neighbouring wires. See [diagnostic definitions](../experiments/design/diagnostics.md).
+The first mesh has 49 segments. Doubling the ordinary counts gives 97, including the original single driven segment. Use `mesh.subdivide(drive_factor=2)` to split only the drive, or set both factors to double both. Each positive integer factor multiplies the current counts and defaults to one. Subdivision leaves the original mesh unchanged. The next solve checks the new cuts against the actual geometry. A `necneo.design.MeshContactError` means distinct nodes fall within the numerical contact tolerance on those cuts. Check the layout and try another mesh. Physical intersections raise a separate input error.
+
+These checks are outside autograd. `mesh_change` compares the same physical layout, drive, medium and frequencies. Deltas are second minus first. The comparison retains both meshes, frequencies and broadcast directions. `delta_gain` is in linear units and is `None` if either solution has nonpositive accepted power anywhere in the sweep. The signed port and complex field differences remain available.
+
+`surface_ring` samples fields around a passive leg at a distance from its start in metres. It takes one scalar frequency and requires clearance from the joints and neighbouring wires. See [diagnostic definitions](../experiments/design/diagnostics.md).
 
 `power_balance` integrates the far field in free space. The residual is integrated far power minus accepted power. The quadrature change is the higher-order integral minus the lower-order one. The free-space copy has a different power budget from the antenna over soil. Keep changes in impedance and gain separate from violations of conservation. A [doublet check](../experiments/design/diagnostics.md#what-a-mesh-study-can-establish) found a 6.52% deficit despite a 0.28% impedance change.
 

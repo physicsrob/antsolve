@@ -51,12 +51,16 @@ The [routed doublet study](../compatibility/validation/mesh/design.md) sketches 
 
 **Choose the mesh with the antenna fixed. Vary the antenna with the cuts fixed.** The caller decides when to run another mesh study. The following decisions guide the native Python API.
 
+The [dev9 review](wire-review.md) tested the installed API and the research client together. It moved explicit subdivision into the package, extended mesh comparisons and fixed two problems with differentiation. At a 2% request, local checks with small increments passed on eight layouts. All eight failed additional placement checks. Selection policy remains experimental.
+
 * **Connections.** Sharing a `Point` between conductor paths makes a joint. Sharing a dimension in Python can move two conductors together while leaving them electrically separate. Model ladder line with two ordinary wire paths. A helper that generates those paths should expose the actual terminal points for connections. Leave specialized constructors open until more layouts call for them.
 * **Feed.** The two terminals of `Voltage` define the physical separation. Keep their locations, polarity and total voltage fixed during a mesh study. Record how the solver represents the excitation across the gap. The current straight driven span is a numerical approximation. For NEC-2 input, preserve the deck's own segmentation and excitation semantics. A driven segment's length alone cannot tell us the physical terminal separation.
 
 | Operation | Responsibility | Status |
 | --- | --- | --- |
 | `mesh_for(...)` | Generate initial cuts from a length limit or explicit counts. | [`necneo.design`](design.md) |
+| `mesh.subdivide(...)` | Multiply wire and drive counts independently, preserving the joints. | [`Mesh`](design.md#check-the-numerical-result-separately) |
+| `mesh_change(...)` | Compare two solutions for the same antenna and keep signed differences with their sample coordinates. | [Diagnostics](../experiments/design/diagnostics.md) |
 | `optimize_mesh(...)` | Compare cuts for one antenna, drive, environment and frequency set. Return the chosen mesh and evidence for each requested measurement. | [Checkout experiment](../experiments/meshing/README.md) |
 | `solve(..., mesh=mesh)` | Solve on the supplied cuts without modifying them. A call without a mesh may generate initial cuts. | [`necneo.design`](design.md) |
 | Geometry optimization | Rebuild the points using ordinary Python and PyTorch, keeping the joint relationships and fractional cuts fixed. Compare finalists on common meshes. | [Working example](../experiments/design/search.py) |
