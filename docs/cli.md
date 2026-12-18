@@ -57,6 +57,8 @@ Within one deck, a later job after `NX` can read the preceding save with `GF` di
 
 The runner stages the report and side files before publication. It refuses existing destinations and needs hard links for file output. Standard output stays empty until the run completes and any side files are published. Diagnostics go to standard error.
 
+On a name conflict or a failed write to standard output, the runner tries to remove the files it just published. It checks that each name still refers to its staged file before removing it. A reader may already have received part of the report when a pipe closes.
+
 | Status | Meaning |
 | --- | --- |
 | `0` | Success |
