@@ -1,6 +1,6 @@
 # Ground in the integrated wire experiment
 
-The checkout-only `Galerkin()` calculation now supports a perfectly conducting plane (`GN 1`) and the homogeneous reflection-coefficient approximation (`GN 0`). In both modes the plane is at `z = 0`. The installed NEC-2 calculation is unchanged.
+The checkout-only `Galerkin()` calculation supports a perfectly conducting plane (`GN 1`), reflection coefficients with or without a radial wire screen (`GN 0`) and Sommerfeld/Norton ground (`GN 2`). The plane is at `z = 0`. The installed NEC-2 calculation is unchanged.
 
 ## How the images enter
 
@@ -10,7 +10,7 @@ For `GN 0` the [NEC-2 reflection rules](../../necneo/kernels/wire.py) use the ra
 
 The [far-field calculation](kernels.py) projects the two complex image components with TM on θ and TE on φ, using the same integrated current moments and normalization as the free-space calculation. The deck's ordinary `RP 0` grid keeps the upper half-space and the NEC-2 horizon tolerance. [Near fields](../../necneo/kernels/near.py) retain the existing Cartesian observation and on-axis conventions. Magnetic reflection exchanges TM and TE. The integrated projector disables the distant-pair approximation on its own copy of the plan. It rejects points below the plane.
 
-`GE 1` controls electrical connections at wire ends on the plane. `GN` selects the environment independently. An elevated model can use `GN -1` after `GN 1`. The experimental path rejects a `GE 1` contact left without an electrical ground. `GN 0` with vacuum parameters, radial screens and the [Sommerfeld/Norton calculation](../../docs/ground.md) remain outside the integrated solver.
+`GE 1` controls electrical connections at wire ends on the plane. `GN` selects the environment independently. An elevated model can use `GN -1` after `GN 1`. The experimental path rejects a `GE 1` contact left without an electrical ground and finite-ground cards with vacuum parameters. `GN 2` requires wires strictly above the plane.
 
 ## Perfect-ground checks
 
@@ -26,7 +26,7 @@ For 1 mm radius wires at 299.792458 MHz and a peak drive of `1 + 0.7j` V on the 
 
 At 12 and 24 Gauss points in cos θ, each with twice as many azimuths, doubling the upper power agreed with full-sphere integration for the corresponding free-space pair within 1.5 × 10⁻¹⁴ W. The small residual against accepted power remains in these reduced-kernel wire examples.
 
-## Finite-ground checks and limits
+## Homogeneous reflection checks and limits
 
 The [independent quadrature](../../tests/test_solver_ground_reflection.py) integrates the point-source electric dyad and magnetic curl in NumPy. Two oblique wires at 287.3 MHz exercise both polarizations. The tests use relative permittivity 13 with conductivity 0.005 S/m and relative permittivity 3 with zero conductivity. The control shares the trial functions, geometry and free-space matrix. It independently constructs the reflected matrix, solves for currents and evaluates the fields by spatial integration.
 
@@ -52,9 +52,35 @@ The [exchange test](../../tests/test_solver_ground_reflection.py) puts a voltage
 
 At the coarsest resolution over soil, the absolute transfer difference is 0.152 Ω with NEC-2 and 0.00105 Ω with Galerkin. The finite-soil approximation breaks the near-perfect symmetry observed for integrated testing in free space. The discrepancy decreases with refinement in this fixture. Symmetry alone cannot establish either absolute impedance.
 
+## Radial wire screens
+
+A `GN 0` screen changes the matrix and near fields through the impedance at the specular point. The [screen calculation](../../necneo/kernels/terrain.py) uses a radial offset equal to the number of wires times their radius. The projected radius squared plus this offset squared determines whether the ray hits the screen. The ordinary `RP 0` pattern uses the homogeneous reflection coefficients with currents solved in the presence of the screen. Explicitly modeled radial wires, such as those in [guide 10](../../docs/screen-ground.md), are a separate geometry.
+
+The [receiver quadrature](../galerkin/sinusoidal.py) splits panels where the reflection point crosses the screen rim. For a 0.5 m horizontal dipole 0.24 m above a 32-wire screen of length 0.103 m and wire radius 1 mm, the [independent integral](../../tests/test_solver_ground_integrals.py) gave relative image-matrix error 3.87 × 10⁻¹¹. Leaving those panels unsplit gave 2.55 × 10⁻³ in the same run. Both calculations used seven wire intervals and one metre wavelength.
+
+The [tilted dipole check](../../tests/test_solver_ground_screen.py) uses the existing terrain example. It independently integrates both polarizations for current and field comparisons, including near-field rays inside and outside the rim. A centered vertical monopole has zero radial screen impedance on every wire-to-wire ray. Its currents agree with the perfect-plane solution while its ordinary `RP 0` pattern differs.
+
+## Sommerfeld/Norton ground
+
+At every receiving quadrature point the integrated wire equation uses `E_direct − FRATI E_image + E_correction`, with `FRATI = (ε − 1) / (ε + 1)`. The [source correction](../../necneo/kernels/ground.py) retains the established NEC-2 source rule. The adaptive ROM2 integration uses the full Cartesian constant-current field before projection. For distant pairs the Norton approximation uses the source moment at the image center. Receiver panels split at the squared image distance 0.95 in wavelengths, before the observation-radius shift. The correction for each local `cos − 1` current is the cosine correction minus the constant correction. The integrated tests use the same sinusoidal trial functions and port work as in free space.
+
+The [independent test](../../tests/test_solver_ground_integrals.py) subtracts the free-space matrix to isolate the ground contribution. It integrates a seven-interval horizontal wire with ordinary Gauss panels in Cartesian coordinates, using the same wire geometry and trial functions. It evaluates the supplied SOMNEC grid by Lagrange interpolation in NumPy and uses the separate [cylindrical GWAVE routine](../../necneo/kernels/ground_wave.py) to evaluate the Norton image. The table shows relative Frobenius errors against the 20-point integral at 299.8 MHz for soil with εᵣ = 13 and conductivity 0.005 S/m.
+
+| Wire height | Correction | Default ROM2 tolerance 10⁻⁴ | Diagnostic ROM2 tolerance 10⁻⁷ | Change from 12 to 20 Gauss points |
+| --- | --- | ---: | ---: | ---: |
+| 0.24 m | Sommerfeld | 7.22 × 10⁻⁵ | 1.62 × 10⁻⁷ | 9.69 × 10⁻⁸ |
+| 0.46 m | Both branches | 4.54 × 10⁻⁵ | 1.57 × 10⁻⁶ | 1.01 × 10⁻⁸ |
+| 0.58 m | Norton | 2.94 × 10⁻⁷ | 2.94 × 10⁻⁷ | 2.73 × 10⁻¹¹ |
+
+The tighter source tolerance is a diagnostic only. The ordinary solve keeps the historical value. These controls test spatial integration with the chosen ground approximation and share its grid data. They do not independently validate the soil model or the SOMNEC generator. For a larger example, the pinned `horizontal_g2` [smoke decks](../../compatibility/smoke/README.md) both gave `49.824756 − j15.236702 Ω` with integrated testing at 7.15 MHz.
+
+The [dialect tests](../../tests/test_solver_sommerfeld.py) reconstruct `NH` from six offset electric observations for `free` and integrate the reflected magnetic field directly for `fixed-bz`. Both use the same solved current and `NE`. A matching [ground table](../../docs/ground-lifetime.md) must cover the job sequence. Each `GN 2` plan holds frequency fixed. Impedance derivatives for a height change across the Sommerfeld/Norton transition and for lateral displacement across a screen agree with centered differences on the tested cuts. The derivatives follow the selected source integration, interpolation and receiver panels. Tangencies, coincident cuts and changes in those discrete choices can be nonsmooth.
+
 Run the checks from the checkout root with NumPy and CPU PyTorch installed.
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m unittest \
-    tests.test_solver_ground tests.test_solver_ground_reflection
+    tests.test_solver_ground tests.test_solver_ground_reflection \
+    tests.test_solver_ground_integrals tests.test_solver_ground_screen \
+    tests.test_solver_sommerfeld
 ```

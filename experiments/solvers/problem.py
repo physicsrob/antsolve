@@ -12,7 +12,7 @@ from typing import Protocol
 
 import torch
 
-from necneo import GroundTable
+from necneo import GroundTable, RadialScreen
 from necneo.design.physical import PerfectGround, Soil
 
 
@@ -53,6 +53,7 @@ class Conditions:
 
     loads: tuple[Series, ...] = ()
     ground: Soil | PerfectGround | None = None
+    screen: RadialScreen | None = None
     plane_connections: bool = False
     extended_kernel: bool = False
     cutoff_wavelengths: float = 1.0

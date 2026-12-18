@@ -1,15 +1,18 @@
-"""Shared collocation retains historical GN 2 tables and the chosen NH convention."""
+"""Both wire solvers retain GN 2 tables and the chosen NH convention."""
 
 from unittest.mock import patch
 import unittest
 
 import numpy as np
+import torch
 
 from compatibility.contracts.probes import record
 import necneo
-from necneo.kernels import somnec
+from necneo.kernels import Plan, somnec
 from experiments.solvers import Galerkin, NEC2
 from experiments.solvers.replay import _SharedNEC2, _untimed
+from tests.test_solver_ground import _prepare
+from tests.test_solver_ground_reflection import ANGLES, _Quadrature
 
 
 def _deck(fixed, *, split=1):
@@ -71,9 +74,56 @@ class SharedSommerfeld(unittest.TestCase):
         changed = text.replace("13. .005", "9. .005")
         self.assertNotEqual(text, changed)
         sequence = text.replace("EN\n", "NX\n") + changed
-        with patch.object(_SharedNEC2, "prepare", side_effect=AssertionError):
-            with self.assertRaisesRegex(necneo.Unsupported, "matching SOMNEC table"):
-                _SharedNEC2().simulate(sequence, ground_table=self.table)
-        with patch.object(somnec, "generate", side_effect=AssertionError):
-            with self.assertRaisesRegex(necneo.Unsupported, "GN 2"):
-                Galerkin().simulate(text)
+        for solver in (_SharedNEC2(), Galerkin()):
+            with patch.object(type(solver), "prepare", side_effect=AssertionError):
+                with self.assertRaisesRegex(necneo.Unsupported, "matching SOMNEC table"):
+                    solver.simulate(sequence, ground_table=self.table)
+
+    def test_integrated_solution_follows_the_dialect_for_nh(self):
+        with (
+            patch.object(Plan, "assemble", side_effect=AssertionError("used collocation")),
+            patch.object(somnec, "generate", side_effect=AssertionError("replaced grid")),
+        ):
+            system, response = _prepare(_deck(False), table=self.table)
+            runs = [
+                Galerkin().simulate(_deck(fixed), dialect=dialect, ground_table=self.table)
+                for fixed, dialect in ((False, "free"), (True, "fixed-bz"))
+            ]
+        free, fixed = ([step.observations[0] for step in run.results] for run in runs)
+        for idx in (0, 2):
+            np.testing.assert_allclose(free[idx].values, fixed[idx].values, rtol=1e-10, atol=1e-12)
+        self.assertGreater(np.max(abs(free[1].values - fixed[1].values)), 1e-8)
+        sites = free[1].points
+        wave = system.geometry.wavelength.item()
+        # NEC2DX takes a centered curl of six offset electric readings.
+        gradients = []
+        for step in np.eye(3) * (0.001 * wave):
+            plus = response.near_field(sites + step, "E")
+            minus = response.near_field(sites - step, "E")
+            gradients.append((plus - minus) / 0.002)
+        dx, dy, dz = gradients
+        curl = np.column_stack((dy[:, 2] - dz[:, 1], dz[:, 0] - dx[:, 2], dx[:, 1] - dy[:, 0]))
+        np.testing.assert_allclose(free[1].values, 4.2246e-4j * curl, rtol=1e-8, atol=1e-12)
+        with self.assertRaisesRegex(ValueError, "stencil"):
+            response.near_field(np.array([[0.1, 0.1, 0.0001]]), "H")
+
+        # The 1981 rule directly reflects H even for GN 2. Reconstruct the
+        # complete current from physical center samples for spatial integration.
+        ref = _Quadrature(system.geometry, system.plan.soil, system.trial, 20)
+        coeff = np.linalg.solve(system.trial[:, 0].numpy(), response.segment_currents_a.numpy())
+        expected = ref.near(coeff, sites)[1]
+        np.testing.assert_allclose(fixed[1].values, expected, rtol=1e-5, atol=1e-10)
+        far = np.column_stack(response.far_field(*torch.from_numpy(ANGLES)))
+        np.testing.assert_allclose(far, ref.far(coeff), rtol=1e-9, atol=1e-12)
+
+    def test_integrated_subdivision_matches_explicit_half_volt_sources(self):
+        opts = dict(ground_table=self.table)
+        actual = Galerkin().simulate(_deck(False), subdivisions=2, **opts)
+        explicit = Galerkin().simulate(_deck(False, split=2), **opts)
+        (port,) = actual.results[0].solution.ports
+        expected = np.mean([p.current for p in explicit.results[0].solution.ports])
+        self.assertAlmostEqual(port.current, expected, delta=1e-10)
+        for a, b in zip(actual.results, explicit.results, strict=True):
+            np.testing.assert_allclose(
+                a.observations[0].values, b.observations[0].values, rtol=1e-9, atol=1e-12
+            )

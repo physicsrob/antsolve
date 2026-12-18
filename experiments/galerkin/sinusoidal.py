@@ -51,11 +51,13 @@ def _line(z, rho, h, x0, x1, r0, r1, order):
     return exact + h * (remainder * weights).sum(-1)
 
 
-def _response(g, i, s, source_order, *, image_plan=None):
+def _response(g, i, s, source_order, *, image_plan=None, constant=False):
     """Minus lambda E_t for unit local 1, sin(kt), cos(kt)-1 currents.
 
     s has one row of test coordinates per observed segment. Keep segment
     endpoint terms, including the small nonzero currents on NEC's open tips.
+    For GN 2, also return positive lambda E in Cartesian components for
+    the constant current. ROM2 uses its norm before tangential projection.
     """
     u = g.direction[i, None, None, :]
     src, v = g.center, g.direction
@@ -80,6 +82,8 @@ def _response(g, i, s, source_order, *, image_plan=None):
     r0, r1 = (x0.square() + rho2).sqrt(), (x1.square() + rho2).sqrt()
     line = _line(z, rho2.sqrt(), h, x0, x1, r0, r1, source_order)
     a = K**2 * p * line
+    if constant:
+        vector = (K**2 * line)[..., None] * v
     bs = 0
     dc = -a
     for side, x, r in ((-1, x0, r0), (1, x1, r1)):
@@ -88,13 +92,46 @@ def _response(g, i, s, source_order, *, image_plan=None):
         d = -(1 + 1j * K * r) * green / r.square()
         radial = green + x.square() * d
         a = a + side * (p * x - b) * d
+        if constant:
+            vector = vector + side * (x[..., None] * v - perp) * d[..., None]
         bs = bs + p * (sin * x * d - side * K * cos * green)
         bs = bs + b / rho2 * (sin * radial - side * K * cos * x * green)
         # Rearrange cos(kt)-1 before summation to avoid cancellation in the
         # short-segment limit. G + R² d = -ik exp(-ikR).
         dc = dc + p * (K * sin * green + side * cm1 * x * d)
         dc = dc + b / rho2 * (K * sin * x * green + side * (cm1 * radial - 1j * K * phase))
-    return (1j * NEC2.eta / (4 * pi * K)) * torch.stack((a, bs, dc), -1)
+    scale = 1j * NEC2.eta / (4 * pi * K)
+    tested = scale * torch.stack((a, bs, dc), -1)
+    return (tested, -scale * vector) if constant else tested
+
+
+def _tile(plan, g, i, s, source_order):
+    """Evaluate all three source functions along the receiving intervals."""
+    soil = plan.sommerfeld
+    direct = _response(g, i, s, source_order, constant=soil is not None)
+    if plan.ground == -1:
+        return direct
+    image = _response(g, i, s, source_order, image_plan=plan, constant=soil is not None)
+    if soil is None:
+        return direct - image
+
+    # The image and the correction enter E with opposite signs.
+    # Apply the historical source rule at *each* Galerkin quadrature point.
+    direct, ed = direct
+    image, ei = image
+    flip = g.center.new_tensor([1.0, 1.0, -1.0])
+    u = g.direction[i, None, None, :]
+    delta = g.center[i, None, None, :] - g.center * flip + s[..., None, None] * u
+    correction = soil.correction(
+        delta,
+        g.direction[None, None] * flip,
+        g.radius[i, None, None],
+        g.length,
+        ed - soil.frati * ei,
+    )
+    # The correction supplies 1, sin, cos. Our last local function is cos − 1.
+    a, b, c = (correction * u[..., None, :]).sum(-1).unbind(-1)
+    return direct - soil.frati * image - torch.stack((a, b, c - a), -1)
 
 
 def _trial(plan, g):
@@ -106,13 +143,92 @@ def _trial(plan, g):
     return (torch.stack((a + c, b, c), -1).permute(1, 2, 0) / peak).to(torch.complex128)
 
 
-def _observation(g, order):
-    """Two graded half intervals on each observation segment."""
+def _ground_cuts(plan, g):
+    """Signed receiver arclengths where the ground response changes branch."""
+    if plan.sommerfeld is None and plan.screen is None:
+        return None
+    point = g.center[:, None]
+    tangent = g.direction[:, None]
+    if plan.sommerfeld is not None:
+        # EFLD compares the squared distance to the image center before
+        # shifting by the wire radius. Find both crossings, if present.
+        ray = point - g.center * g.center.new_tensor([1.0, 1.0, -1.0])
+        a = tangent.square().sum(-1)
+        b = (ray * tangent).sum(-1)
+        c = ray.square().sum(-1) - 0.95
+    else:
+        # The screen edge is a circle on the plane. The specular point
+        # on a ray to receiver p is (source.z*p.xy + p.z*source.xy) / D,
+        # with D = p.z + source.z. Clear D² before solving for p(s).
+        screen = plan.screen
+        radial2 = screen.length**2 - (screen.count * screen.radius) ** 2
+        if radial2 <= 0:
+            return None
+        radial2 = radial2 / g.wavelength.square()
+        xy, z = g.center[:, :2], g.center[:, 2:]
+        q = point[..., :2] * z + point[..., 2:] * xy
+        v = tangent[..., :2] * z + tangent[..., 2:] * xy
+        d = point[..., 2] + g.center[:, 2]
+        dz = tangent[..., 2]
+        a = v.square().sum(-1) - radial2 * dz.square()
+        b = (q * v).sum(-1) - radial2 * d * dz
+        c = q.square().sum(-1) - radial2 * d.square()
+
+    # Solve a s² + 2 b s + c = 0 without subtractive cancellation.
+    # c / q also gives the single root in the linear screen case a = 0.
+    disc = b.square() - a * c
+    crossing = disc > 0
+    q = -b - torch.copysign(torch.sqrt(torch.where(crossing, disc, 1.0)), b)
+    # Discard inactive roots before division, including a vanishing
+    # quadratic coefficient or an axis tangent to the rim.
+    outside = g.length[:, None]
+
+    def internal(num, den):
+        keep = crossing & (num.abs() < den.abs() * outside / 2)
+        return torch.where(keep, num / torch.where(keep, den, 1.0), outside)
+
+    first, second = internal(q, a), internal(c, q)
+    roots = torch.cat((first, second), dim=1)
+    return roots if (roots.abs() < outside / 2).any() else None
+
+
+def _observation(g, order, *, cuts=None):
+    """Grade both ends and split quadrature panels at changes of kernel.
+
+    Optional signed cut positions are measured from the center in wavelengths.
+    Keep the original rule and node order for segments with no active cuts.
+    """
     x, w = _rule(order, g.center.device)
     h = 0.5 * g.length[:, None]
     radius = g.radius[:, None]
     upper = torch.asinh(h / radius)
     panels = ceil(upper.detach().max().item() / 2.4)
+    if cuts is not None:
+        active = cuts.abs() < h
+        if active.any():
+            # Map the physical breakpoints into the same graded coordinate
+            # as the original rule. Invalid entries pad with the last edge.
+            positions = torch.where(active, cuts, h)
+            signed = positions.sign() * (1 - torch.asinh((h - positions.abs()) / radius) / upper)
+            edges = torch.arange(-panels, panels + 1, device=x.device, dtype=x.dtype) / panels
+            edges = torch.cat((edges.expand(h.shape[0], -1), signed), dim=1).sort(1).values
+            # Repeated crossings (e.g. coplanar sources) need only one panel.
+            # Bound the working set by the largest number of distinct cuts.
+            width = edges[:, 1:] - edges[:, :-1]
+            keep = width > 0
+            count = int(keep.sum(1).max())
+            slot = keep.long().cumsum(1) - 1
+            row = torch.arange(h.shape[0], device=x.device)[:, None].expand_as(keep)[keep]
+            idx = row, slot[keep]
+            mid = edges.new_zeros((len(h), count))
+            half = torch.zeros_like(mid)
+            half[idx] = width[keep] / 2
+            mid[idx] = edges[:, :-1][keep] + half[idx]
+            point = (mid[..., None] + half[..., None] * x).flatten(1)
+            v = (1 - point.abs()) * upper
+            s = point.sign() * (h - radius * torch.sinh(v))
+            weights = (half[..., None] * w).flatten(1) * upper * radius * torch.cosh(v)
+            return s, weights
     v = (x + 1 + 2 * torch.arange(panels, device=x.device)[:, None]).flatten()
     v = v * upper / (2 * panels)
     s = h - radius * torch.sinh(v)
@@ -142,14 +258,12 @@ def _system(plan, g, trial, testing, order, source_order):
 
 def galerkin_matrix(plan, g, trial, order=12, source_order=8):
     """Return the drive-independent operator and mean-current map for each interval."""
-    if plan.ground not in (-1, 0, 1) or plan.screen is not None:
-        raise ValueError(
-            "integrated testing supports free space, perfect or homogeneous GN 0 ground"
-        )
+    if plan.sommerfeld is not None:
+        plan.sommerfeld.check_wavelength(g.wavelength)
     if plan.ground == -1 and plan.m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in plan.m.wires):
         raise ValueError("integrated testing needs electrical ground for a GE 1 plane contact")
     n = plan.n
-    s, weight = _observation(g, order)
+    s, weight = _observation(g, order, cuts=_ground_cuts(plan, g))
     phase = K * s
     basis = torch.stack(
         (torch.ones_like(s), torch.sin(phase), -2 * torch.sin(phase / 2).square()), -1
@@ -157,9 +271,7 @@ def galerkin_matrix(plan, g, trial, order=12, source_order=8):
     test = (weight[..., None] * basis).to(trial.dtype)
     blocks = []
     for i in _slices(n, s.shape[1]):
-        field = _response(g, i, s[i], source_order)
-        if plan.ground != -1:
-            field = field - _response(g, i, s[i], source_order, image_plan=plan)
+        field = _tile(plan, g, i, s[i], source_order)
         blocks.append(torch.bmm(test[i].transpose(1, 2), field.flatten(2)))
     h = torch.cat(blocks).reshape(3 * n, 3 * n)
     t = trial.reshape(3 * n, n)
