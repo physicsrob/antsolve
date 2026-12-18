@@ -30,10 +30,10 @@ def orders(modes):
     return np.arange(1, 2 * modes, 2)
 
 
-def excitation(modes):
+def excitation(modes, *, fraction=DRIVE_FRACTION):
     """Exact averages of cos(n asin(x)) over the central driven interval."""
     n = orders(modes)
-    d = DRIVE_FRACTION
+    d = fraction
     t = np.arcsin(d)
     return t / (2 * d) * (np.sinc((n - 1) * t / np.pi) + np.sinc((n + 1) * t / np.pi))
 
@@ -57,17 +57,17 @@ def odd_bessels(modes, q):
     return result
 
 
-def _evanescent(kappa, q):
-    x = RHO * np.sqrt(q**2 - kappa**2)
+def _evanescent(kappa, q, rho=RHO):
+    x = rho * np.sqrt(q**2 - kappa**2)
     return special.i0e(x) * special.k0e(x) / (2 * np.pi)
 
 
-def _remainder(kappa, q, green):
+def _remainder(kappa, q, green, rho=RHO):
     # The subtracted large-q term is integrated to infinity in operator().
-    return (kappa**2 / q**2 - 1) * green + 1 / (4 * np.pi * RHO * q)
+    return (kappa**2 / q**2 - 1) * green + 1 / (4 * np.pi * rho * q)
 
 
-def branch_integral(kappa, modes, order):
+def branch_integral(kappa, modes, order, *, rho=RHO):
     """Integrate from 0 to 8, splitting at the propagating spectrum edge."""
     node, weight = special.roots_legendre(order)
     u = (1 + node) / 2
@@ -76,14 +76,14 @@ def branch_integral(kappa, modes, order):
     q = np.concatenate((lower, upper))
     w = 2 * weight * u**3
     w = np.concatenate((kappa * w, (8 - kappa) * w))
-    x = RHO * np.sqrt(kappa**2 - lower**2)
+    x = rho * np.sqrt(kappa**2 - lower**2)
     propagating = -0.25j * special.j0(x) * special.hankel2(0, x)
-    green = np.concatenate((propagating, _evanescent(kappa, upper)))
+    green = np.concatenate((propagating, _evanescent(kappa, upper, rho)))
     bessel = special.jv(orders(modes)[:, None], q)
-    return (bessel * (w * _remainder(kappa, q, green))) @ bessel.T
+    return (bessel * (w * _remainder(kappa, q, green, rho))) @ bessel.T
 
 
-def high_integral(kappa, modes, cutoff, order):
+def high_integral(kappa, modes, cutoff, order, *, rho=RHO):
     """Integrate the evanescent remainder on panels of width 8, in blocks."""
     if cutoff < 8 or cutoff % 8 != 0:
         raise ValueError("cutoff must be a positive multiple of 8")
@@ -94,18 +94,18 @@ def high_integral(kappa, modes, cutoff, order):
         q = (mid[:, None] + 4 * node).ravel()
         w = np.tile(4 * weight, len(mid))
         bessel = odd_bessels(modes, q)
-        r = _remainder(kappa, q, _evanescent(kappa, q))
+        r = _remainder(kappa, q, _evanescent(kappa, q, rho), rho)
         integral += (bessel * (w * r)) @ bessel.T
     return integral
 
 
-def operator(kappa, high, branch_order):
+def operator(kappa, high, branch_order, *, rho=RHO):
     """Complex symmetric Galerkin impedance in the global open-rim basis."""
     modes = len(high)
     n = orders(modes)
-    matrix = branch_integral(kappa, modes, branch_order) + high
+    matrix = branch_integral(kappa, modes, branch_order, rho=rho) + high
     # For positive odd n,m the integral of J_n(q) J_m(q) / q is delta_nm/(2n).
-    matrix[np.diag_indices(modes)] -= 1 / (8 * np.pi * RHO * n)
+    matrix[np.diag_indices(modes)] -= 1 / (8 * np.pi * rho * n)
     return 1j * ETA * np.pi / kappa * n[:, None] * n * matrix
 
 

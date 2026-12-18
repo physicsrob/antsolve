@@ -125,7 +125,7 @@ COMPAT_JOBS ?= 4
 check-compatibility:
 	$(PY) -m compatibility.acceptance.check --cache "$(COMPAT_CACHE)" --jobs "$(COMPAT_JOBS)"
 
-.PHONY: test-backend test-design test-meshing measure-backend wheel
+.PHONY: test-backend test-design test-meshing test-galerkin measure-backend wheel
 BACKEND_STUDY ?= .build/recovered-run
 BACKEND_REPORTS ?= .build/backend-reports
 BACKEND_VARIANTS ?= .build/variants
@@ -157,6 +157,9 @@ test-design:
 	$(PY) -m unittest discover -s tests -t . -p 'test_design*.py'
 test-meshing:
 	$(PY) -m unittest discover -s tests -t . -p 'test_mesh*.py'
+test-galerkin:
+	$(PY) -m unittest discover -s tests -t . -p 'test_galerkin*.py'
+	$(SCI) -m unittest tests.test_galerkin_reference tests.test_galerkin_pair_reference
 measure-backend:
 	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
 		tests.test_somnec tests.test_ground_lifetime tests.test_mixed \

@@ -14,7 +14,7 @@ WIDTH = 0.5 / 21
 @dataclass(frozen=True)
 class Sample:
     case: str
-    count: int  # segments per passive arm on the dipole, subdivision factor otherwise
+    count: int  # per passive arm for dipole, graded and pair, subdivision factor otherwise
     move: str
     model: Model
 

@@ -63,10 +63,7 @@ class ReferenceEvidence(unittest.TestCase):
                 if r["frequency_hz"] == ref["frequency_hz"]
                 and (
                     (r["study"] == "basis" and r["modes"] == "512")
-                    or (
-                        r["study"] in {"rim", "branch", "panel", "tail"}
-                        and r["modes"] == "1024"
-                    )
+                    or (r["study"] in {"rim", "branch", "panel", "tail"} and r["modes"] == "1024")
                 )
             ]
             self.assertCountEqual(
