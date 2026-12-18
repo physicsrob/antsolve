@@ -32,7 +32,7 @@ def _ring(g, mu):
     return 1 + y * (-1 + y * (1 / 4 + y * (-1 / 36 + y * (1 / 576 - y / 14400))))
 
 
-def field(g, theta, phi, *, abc=None, endpoints=None, tube=False):
+def field(g, theta, phi, *, abc=None, endpoints=None, tube=False, image_factors=None):
     """Return paired (r E_theta, r E_phi) phasors in volts for radian directions."""
     if (abc is None) == (endpoints is None):
         raise ValueError("expected one current representation")
@@ -55,6 +55,22 @@ def field(g, theta, phi, *, abc=None, endpoints=None, tube=False):
     if tube:
         moment = moment * _ring(g, mu)
     current = g.length * moment * torch.exp(1j * K * (ray @ g.center.T))
+    if image_factors is not None:
+        # Each segment can reflect off a different medium. Sum each polarization
+        # only after its complex reflection coefficient and delay are applied.
+        return (
+            -1j
+            * ETA
+            * K
+            / (4 * pi)
+            * torch.stack(
+                [
+                    (((current * factor) @ g.direction.to(current.dtype)) * t).sum(-1)
+                    for factor, t in zip(image_factors, (theta_hat, phi_hat), strict=True)
+                ],
+                -1,
+            )
+        )
     vector = (-1j * ETA * K / (4 * pi)) * (current @ g.direction.to(current.dtype))
     return torch.stack([(vector * t).sum(-1) for t in (theta_hat, phi_hat)], -1)
 

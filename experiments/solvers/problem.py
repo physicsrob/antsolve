@@ -188,9 +188,15 @@ class Response(Protocol):
     multiply_loaded: bool
 
     def far_field(
-        self, theta_rad: torch.Tensor, phi_rad: torch.Tensor
+        self, theta_rad: torch.Tensor, phi_rad: torch.Tensor, *, mode: int = 0, cliff=None
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Paired complex rE components in volts, for flat paired directions."""
+        ...
+
+    def ground_wave(
+        self, rho_m: torch.Tensor, phi_rad: torch.Tensor, height_m: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Complex Etheta, Ephi and Er in V/m on a cylindrical grid."""
         ...
 
     def near_field(self, points_m, kind: str):
@@ -254,9 +260,13 @@ def checked_response(result: Response, ports: int, sampling: Sampling) -> Respon
     return result
 
 
-def far_field(response: Response, theta: torch.Tensor, phi: torch.Tensor):
+def far_field(response: Response, theta: torch.Tensor, phi: torch.Tensor, *, mode=0, cliff=None):
     """The two polarizations must each cover the exact direction batch."""
-    components = response.far_field(theta, phi)
+    components = (
+        response.far_field(theta, phi, mode=mode, cliff=cliff)
+        if mode
+        else response.far_field(theta, phi)
+    )
     for value in components:
         if (
             value.shape != theta.shape

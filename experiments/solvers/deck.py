@@ -32,7 +32,6 @@ def _preflight(solver, program, subdivisions):
                 "a GE 1 plane contact without electrical ground",
             ),
             (event.source_kind == 5, "discontinuity sources"),
-            (any(g.kind == "RP" and g.mode for g in event.requests), "RP mode other than 0"),
         )
         for present, feature in checks:
             if present:
@@ -100,8 +99,12 @@ def _solution(response: Response, event, geometry, fill, factor, connections):
 def _project(response: Response, grid, points):
     if grid.kind != "RP":
         return response.near_field(points, "E" if grid.kind == "NE" else "H")
+    if grid.mode == 1:
+        rho, phi, height = torch.from_numpy(points.T)
+        field = response.ground_wave(rho, phi * NEC2.radians_per_degree, height)
+        return torch.stack(field, 1).detach().numpy()
     theta, phi = torch.from_numpy(points.T) * NEC2.radians_per_degree
-    et, ep = far_field(response, theta, phi)
+    et, ep = far_field(response, theta, phi, mode=grid.mode, cliff=grid.cliff)
     return torch.stack((et, ep), 1).detach().numpy()
 
 

@@ -107,11 +107,12 @@ def _norton(g, abc, rho, phi, height, r, u, profile):
     )
 
 
-def field(plan, geom, abc, rho, phi, height):
+def field(plan, geom, abc, rho, phi, height, *, space_field=None):
     """Return complex (Etheta, Ephi, Er) in V/m for a single wire solution.
 
     The three observation coordinates broadcast. Rho and height use metres,
     phi uses radians, and abc contains the Plan.currents coefficients in A.
+    An optional space_field(theta, phi) returns the solved structure's rE in V.
     """
     if geom.center.ndim != 2 or geom.wavelength.ndim or any(a.ndim != 1 for a in abc):
         raise ValueError("RP 1 requires one wire solution at a time")
@@ -142,7 +143,10 @@ def field(plan, geom, abc, rho, phi, height):
         theta = torch.where(
             horizon, plan.profile.pi * 0.5, torch.atan(rho[space] / torch.where(horizon, 1, z))
         )
-        et, ep = plan.field(geom, scaled, theta, phi[space])
+        if space_field is None:
+            et, ep = plan.field(geom, scaled, theta, phi[space])
+        else:
+            et, ep = (component / wave for component in space_field(theta, phi[space]))
         result[:, space] = torch.stack((et, ep, torch.zeros_like(et))) / r[space]
     if u is not None and (~space).any():
         coords = (a[~space] for a in (rho, phi, height, r))

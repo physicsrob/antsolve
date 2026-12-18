@@ -10,7 +10,7 @@ from experiments.galerkin import observe, sinusoidal
 from necneo import Model, Wire
 from necneo.design import MeshContactError
 from necneo.design.physical import PerfectGround
-from necneo.kernels import NEC2, Geometry, Plan, fields
+from necneo.kernels import NEC2, Geometry, Plan, fields, ground_wave, terrain
 from necneo.kernels.extension import Dense
 from necneo.kernels.incident import plane_rhs
 
@@ -142,20 +142,40 @@ class _Response:
     _magnetic_via_curl: bool
     _patch_coefficients: torch.Tensor | None = None
 
-    def far_field(self, theta_rad, phi_rad):
+    def far_field(self, theta_rad, phi_rad, *, mode=0, cliff=None):
         if self._integrated:
             et, ep = observe.field(self._geometry, theta_rad, phi_rad, abc=self._abc).unbind(-1)
             if self._plan.ground != -1:
                 g = self._geometry
                 flip = g.center.new_tensor([1.0, 1.0, -1.0])
                 image = replace(g, center=g.center * flip, direction=g.direction * flip)
-                it, ip = observe.field(image, theta_rad, phi_rad, abc=self._abc).unbind(-1)
-                if self._plan.ground in (0, 2):
+                factors = (
+                    terrain.far(self._plan, g, theta_rad, phi_rad, mode, cliff)
+                    if mode >= 2
+                    else None
+                )
+                it, ip = observe.field(
+                    image, theta_rad, phi_rad, abc=self._abc, image_factors=factors
+                ).unbind(-1)
+                if factors is None and self._plan.ground in (0, 2):
                     tm, te = self._plan.reflection(g, theta_rad.cos())
                     it, ip = tm * it, te * ip
                 et, ep = et - it, ep - ip
             return et, ep
-        return self._plan.field(self._geometry, self._abc, theta_rad, phi_rad)
+        return self._plan.field(
+            self._geometry, self._abc, theta_rad, phi_rad, mode=mode, cliff=cliff
+        )
+
+    def ground_wave(self, rho_m, phi_rad, height_m):
+        return ground_wave.field(
+            self._plan,
+            self._geometry,
+            self._abc,
+            rho_m,
+            phi_rad,
+            height_m,
+            space_field=self.far_field if self._integrated else None,
+        )
 
     def near_field(self, points_m, kind):
         # The bound plan retains the selected cutoff, endpoint and image rules.
