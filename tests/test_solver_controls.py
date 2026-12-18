@@ -1,6 +1,7 @@
 """Check active EK/KH effects separately from scheduled rebuilds and cancellations."""
 
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -9,7 +10,7 @@ from compatibility.sequences import probes
 from experiments.galerkin import sinusoidal
 from experiments.solvers import NEC2, Galerkin
 from experiments.solvers.controls import CASES, KH, MODELS, deck, effect
-from experiments.solvers.replay import _SharedNEC2
+from experiments.solvers.replay import _SharedNEC2, _independent
 from necneo import Unsupported, parse_program, wire_plan
 from necneo.kernels import fields
 
@@ -123,6 +124,25 @@ class WireControls(unittest.TestCase):
             expected = [[5], [5], [5, 15]] if name == "pending_loads" else [[15], [15]]
             self.assertEqual(active, expected)
             self.assertTrue(events[-1].matrix_setup)
+
+    def test_mixed_load_sequences_on_supplied_and_refined_intervals(self):
+        cases = {p.name: p.deck for p in probes()}
+        for name in ("load_EK", "load_KH", "pending_loads", "load_GN1"):
+            data = cases[name]
+            solvers = [_SharedNEC2()]
+            if name == "load_GN1":
+                solvers.append(Galerkin())
+            else:
+                with patch.object(Galerkin, "prepare", side_effect=AssertionError):
+                    with self.assertRaisesRegex(Unsupported, "EK or nondefault KH"):
+                        Galerkin().simulate(data, subdivisions=2)
+            for solver in solvers:
+                for k in (1, 2):
+                    with self.subTest(name=name, solver=solver.name, parts=k):
+                        run = solver.simulate(data, subdivisions=k)
+                        for result in run.results:
+                            self.assertGreater(result.solution.loss, 0)
+                            _independent(solver, run.program, result)
 
     def test_restored_settings_and_pending_cards_are_harmless(self):
         prefix = deck("single").split("NE ")[0]

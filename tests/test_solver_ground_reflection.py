@@ -212,7 +212,10 @@ class Reflection(unittest.TestCase):
                 shift = x.new_tensor([0, 0, 1]) * x[0]
                 body = replace(wires, points_m=tuple(p + shift for p in wires.points_m))
                 trial = Galerkin().prepare(
-                    body, cuts, x[1] * 1e6, conditions=_conditions(event, cuts)
+                    body,
+                    cuts,
+                    x[1] * 1e6,
+                    conditions=_conditions(event, cuts, grids={}, dialect="free"),
                 )
                 response = trial.excite((feed,))
                 et, ep = response.far_field(*torch.from_numpy(ANGLES))

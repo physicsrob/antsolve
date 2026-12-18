@@ -43,7 +43,7 @@ def _prepare(data, parts=1):
         _wires(m),
         sampling,
         torch.tensor(m.f * 1e6, dtype=torch.float64),
-        conditions=_conditions(event, sampling),
+        conditions=_conditions(event, sampling, grids={}, dialect="free"),
     )
     drives = tuple(
         sampling.voltage_on_segment(number, complex(v))

@@ -84,7 +84,9 @@ def _independent(solver, program, result):
         group_size=1,
         impedance_reference=None,
     )
-    (cold,) = solver.execute(replace(program, executions=(action,)))
+    (cold,) = solver.execute(
+        replace(program, executions=(action,)), subdivisions=result.subdivisions
+    )
     _same_measurements(result, cold)
 
 
