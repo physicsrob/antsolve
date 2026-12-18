@@ -15,6 +15,7 @@ import torch
 
 from necneo import GroundTable, RadialScreen
 from necneo.design.physical import PerfectGround, Soil
+from necneo.kernels.incident import PlaneWave
 
 
 @dataclass(frozen=True, eq=False)
@@ -212,6 +213,8 @@ class Prepared(Protocol):
     factor_seconds: float
 
     def excite(self, sources: tuple[Voltage, ...]) -> Response: ...
+
+    def illuminate(self, wave: PlaneWave) -> Response: ...
 
     def multiport(self, unit_sources: tuple[Voltage, ...]) -> Multiport: ...
 

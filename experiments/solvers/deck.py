@@ -15,7 +15,7 @@ from necneo.results import Port, Solution
 from necneo.system import program_grids
 
 from . import circuits, loading
-from .problem import Conditions, Response, Sampling, Wires, far_field
+from .problem import Conditions, Response, Sampling, Wires, checked_response, far_field
 
 
 def _preflight(solver, program, subdivisions):
@@ -31,7 +31,7 @@ def _preflight(solver, program, subdivisions):
                 m.ground == -1 and m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in m.wires),
                 "a GE 1 plane contact without electrical ground",
             ),
-            (event.source_kind != 0 or event.incident is not None, "excitation other than EX 0"),
+            (event.source_kind == 5, "discontinuity sources"),
             (any(g.kind == "RP" and g.mode for g in event.requests), "RP mode other than 0"),
         )
         for present, feature in checks:
@@ -70,8 +70,8 @@ def _solution(response: Response, event, geometry, fill, factor, connections):
             event.feeds, event.model.sources, connections.source_current_a, strict=True
         )
     )
-    accepted = sum(p.power for p in ports)
-    if not np.isfinite(accepted) or accepted == 0:
+    accepted = sum(p.power for p in ports) if event.incident is None else None
+    if accepted is not None and (not np.isfinite(accepted) or accepted == 0):
         raise ArithmeticError("invalid accepted power")
     warning = response.multiply_loaded
     if event.model.symmetry and len(event.model.loads) > 1:
@@ -139,7 +139,11 @@ def _wire_setup(solver, jobs, grids, dialect, event, incoming, retain):
     geometry = _report_geometry(original)
 
     def drive(action):
-        response, connections = circuits.drive(system, sampling, action, original)
+        if action.incident is None:
+            response, connections = circuits.drive(system, sampling, action, original)
+        else:
+            response = checked_response(system.illuminate(action.incident), 0, sampling)
+            connections = circuits.Connections(response.port_currents_a)
         solution = _solution(
             response,
             action,

@@ -12,6 +12,7 @@ from necneo.design import MeshContactError
 from necneo.design.physical import PerfectGround
 from necneo.kernels import NEC2, Geometry, Plan, fields
 from necneo.kernels.extension import Dense
+from necneo.kernels.incident import plane_rhs
 
 from . import loading
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
@@ -216,6 +217,10 @@ class _WireSystem:
             voltage[s] += source.peak_v * weights
         return self._response(ports, *self._drive(voltage))
 
+    def illuminate(self, wave):
+        """A scattered field has no impressed voltage or feed current."""
+        return self._response((), *self._recover(self._incident(wave)))
+
     def multiport(self, unit_sources: tuple[Voltage, ...]) -> Multiport:
         """Solve all unit drives at once. Superpose before measuring fields and losses."""
         if not unit_sources or any(source.peak_v != 1 for source in unit_sources):
@@ -267,9 +272,14 @@ class Collocation(_WireSystem):
         return self.plan.assemble(self.geometry, self.basis)
 
     def _drive(self, voltage):
+        return self._recover(self.plan.rhs(self.geometry, voltage).transpose(0, -1))
+
+    def _incident(self, wave):
+        return plane_rhs(wave, self.geometry, None, self.plan.ground, self.plan.soil)
+
+    def _recover(self, rhs):
         # The factors expect columns of drives. The wire projection expects rows.
-        rhs = self.plan.rhs(self.geometry, voltage)
-        coeff = self.factors.solve(rhs.transpose(0, -1))
+        coeff = self.factors.solve(rhs)
         abc = self.plan.currents(self.geometry, self.basis, coeff.transpose(0, -1))
         return abc, abc[0] + abc[2], None
 
@@ -287,7 +297,29 @@ class Integrated(_WireSystem):
         return matrix
 
     def _drive(self, voltage):
-        coeff = self.factors.solve(self.mean.mH @ voltage.transpose(0, -1))
+        return self._recover(self.mean.mH @ voltage.transpose(0, -1))
+
+    def _incident(self, wave):
+        """Integrate the incident electric field against each actual wire test."""
+        g = self.geometry
+        s, weights = sinusoidal._observation(g, 12)
+        locations = g.center[:, None] + s[..., None] * g.direction[:, None]
+        samples = replace(
+            g,
+            center=locations.flatten(0, 1),
+            direction=g.direction[:, None].expand_as(locations).flatten(0, 1),
+        )
+        negative = plane_rhs(wave, samples, None, self.plan.ground, self.plan.soil).view_as(s)
+        # plane_rhs is minus E in V/m. Testing uses lengths in wavelengths.
+        phase = NEC2.two_pi * s
+        functions = torch.stack(
+            (torch.ones_like(s), phase.sin(), -2 * (phase / 2).sin().square()), -1
+        )
+        moments = ((weights * negative)[..., None] * functions).sum(1)
+        return -g.wavelength * (self.trial.flatten(0, 1).mH @ moments.flatten())
+
+    def _recover(self, rhs):
+        coeff = self.factors.solve(rhs)
         center, b, c = (self.trial @ coeff).unbind(1)
         abc = tuple(x.transpose(0, -1) for x in (center - c, b, c))
         return abc, (self.mean @ coeff).transpose(0, -1), None
