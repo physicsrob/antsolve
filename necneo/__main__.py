@@ -9,38 +9,61 @@ from .backend import execute
 from .cards import DIALECTS, Unsupported
 from .files import write_outputs
 from .kernels.somnec import read_grid
-from .ngf import read_green
 from .program import parse_program
+from .results import _Calculation
+from .solvers import NEC2, Galerkin
 from .writer import LAYOUTS, report_layout
+
+_SOLVERS = {"nec2": NEC2, "galerkin": Galerkin}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="nec-neo", description="Run a NEC-2 antenna deck.")
     parser.add_argument("deck", help="NEC-2 input file or - for stdin")
     parser.add_argument("-o", "--output", type=Path, help="new report file (default stdout)")
+    parser.add_argument(
+        "--solver", choices=_SOLVERS, default="nec2", help="numerical method (default nec2)"
+    )
+    parser.add_argument(
+        "--subdivisions",
+        type=int,
+        metavar="N",
+        default=1,
+        help="internal pieces per input wire segment (default 1)",
+    )
     parser.add_argument("--dialect", choices=DIALECTS, default="free")
     parser.add_argument("--layout", choices=LAYOUTS, help="override the report layout")
     parser.add_argument(
         "--ground-table", type=Path, help="use an explicit double-precision SOMNEC file for GN 2"
     )
-    parser.add_argument("--green-file", type=Path, help="read a saved WG file for a GF job")
+    parser.add_argument(
+        "--green-file", type=Path, help="read a WG file saved with the same solver and cuts"
+    )
     parser.add_argument(
         "--artifact-dir",
         type=Path,
         help="existing directory for WG, PL and GE files (default beside report, or cwd with stdout)",
     )
     args = parser.parse_args(argv)
+    if args.subdivisions < 1:
+        parser.error("--subdivisions must be a positive integer")
+    solver = _SOLVERS[args.solver]()
     try:
         data = sys.stdin.buffer.read() if args.deck == "-" else Path(args.deck).read_bytes()
         grid = read_grid(args.ground_table) if args.ground_table else None
-        green = read_green(args.green_file.read_bytes()) if args.green_file else None
+        green = solver.read_green(args.green_file.read_bytes()) if args.green_file else None
         layout = report_layout(args.dialect, args.layout)
         start = process_time()
         program = parse_program(data, dialect=args.dialect, green=green)
+        if args.solver == "nec2" and args.subdivisions == 1:
+            actions = execute(program, ground_table=grid)
+        else:
+            actions = solver.execute(program, ground_table=grid, subdivisions=args.subdivisions)
         write_outputs(
             program,
-            execute(program, ground_table=grid),
+            actions,
             layout,
+            calculation=_Calculation(solver=solver.name, subdivisions=args.subdivisions),
             output=args.output,
             artifact_dir=args.artifact_dir,
             stdout=sys.stdout.buffer if args.output is None else None,

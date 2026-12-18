@@ -26,7 +26,9 @@ def _publish(staged):
         raise
 
 
-def write_outputs(program, actions, layout, *, output, artifact_dir, stdout, elapsed):
+def write_outputs(
+    program, actions, layout, *, output, artifact_dir, stdout, elapsed, calculation=None
+):
     """Consume the action stream once. Publish only after a complete render."""
     base = artifact_dir or (output.parent if output else Path.cwd())
     with ExitStack() as stack:
@@ -43,7 +45,7 @@ def write_outputs(program, actions, layout, *, output, artifact_dir, stdout, ela
             else stack.enter_context(SpooledTemporaryFile(max_size=1 << 20))
         )
         stream = with_artifacts(program, actions, lambda name: stage(base / name))
-        for block in records(program, stream, layout, elapsed):
+        for block in records(program, stream, layout, elapsed, calculation=calculation):
             report.write((block + "\n").encode("ascii"))
         for file, _ in staged:
             file.flush()
