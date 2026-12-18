@@ -12,6 +12,7 @@ import torch
 
 from necneo.design import Mesh, MeshContactError, Soil, Solution, Voltage, Wire
 from necneo.design import solve as installed_solve
+from necneo.design.physical import PerfectGround, SeriesLoad
 
 Direction = tuple[float, float]
 
@@ -218,9 +219,9 @@ def optimize_mesh(
     mesh: Mesh,
     frequency_hz,
     stability: float,
-    ground: Soil | None = None,
+    ground: Soil | PerfectGround | None = None,
     solve: Callable[..., Solution] = installed_solve,
-    loads: Iterable = (),
+    loads: Iterable[SeriesLoad] = (),
     directions: Iterable[Direction] = (),
     growth: Literal["double", "increment"] = "double",
     max_solves: int = 10,

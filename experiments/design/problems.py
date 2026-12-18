@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from typing import Callable
 
+from necneo.design.physical import PerfectGround
+
 from . import Soil, Solution, mesh_for, solve as default_solve
 from .antennas import dipole, doublet, yagi
 
@@ -20,7 +22,7 @@ class Problem:
     frequency_hz: float | tuple[float, ...]
     counts: dict[str, tuple[int, ...]]
     direction: tuple[float, float] | None = None
-    ground: Soil | None = None
+    ground: Soil | PerfectGround | None = None
     solve: Callable[..., Solution] = field(default=default_solve, kw_only=True, repr=False)
 
     def mesh(self, factor=1, drive_parts=1):

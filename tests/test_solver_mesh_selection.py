@@ -6,8 +6,9 @@ import torch
 
 from experiments.design.antennas import dipole
 from experiments.meshing import optimize_mesh
-from experiments.solvers import NEC2, Galerkin, SeriesLoad
+from experiments.solvers import NEC2, Galerkin, PerfectGround, SeriesLoad
 from necneo.design import mesh_for
+from tests.test_solver_components import F, SOIL, _horizontal
 
 HZ = (282e6, 305e6)
 
@@ -72,6 +73,39 @@ class SolverMeshSelection(unittest.TestCase):
                 fd = (resistance(x.item() + h) - resistance(x.item() - h)) / (2 * h)
                 self.assertGreater(abs(slope.item()), 1)
                 torch.testing.assert_close(slope, fd, rtol=1e-5, atol=1e-6)
+
+    def test_horizontal_wire_preserves_ground_and_components_on_all_probes(self):
+        wires, source, loads = _horizontal()
+        seed = mesh_for(wires, source, counts={"left": (5,), "right": (2, 1, 4)})
+        for method in (NEC2(), Galerkin()):
+            for ground in (PerfectGround(), SOIL):
+                with self.subTest(solver=method.name, ground=ground):
+                    study = optimize_mesh(
+                        wires,
+                        source,
+                        mesh=seed,
+                        solve=method.solve,
+                        loads=loads,
+                        frequency_hz=F,
+                        ground=ground,
+                        directions=((35, 25),),
+                        stability=0.1,
+                        max_solves=4,
+                    )
+                    self.assertEqual(len(study.trials), 4)
+                    self.assertEqual(study.solution.ground, ground)
+                    self.assertEqual(study.solution.solver, method.name)
+                    for trial in study.trials:
+                        mesh = seed.subdivide(wire_factor=trial.factor, drive_factor=trial.parts)
+                        s = method.solve(
+                            wires, source, mesh=mesh, loads=loads, ground=ground, frequency_hz=F
+                        )
+                        (sample,) = trial.samples
+                        self.assertAlmostEqual(
+                            s.impedance_ohm.item(), sample.impedance_ohm, delta=1e-8
+                        )
+                        gain = s.gain(azimuth_deg=35, elevation_deg=25)
+                        self.assertAlmostEqual(gain.item(), sample.gain[0], delta=1e-9)
 
     def test_installed_default_rejects_loads(self):
         wires, source, loads = _loaded_dipole(0.489)
