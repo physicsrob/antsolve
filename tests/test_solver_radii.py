@@ -11,8 +11,10 @@ import torch
 from experiments.galerkin import sinusoidal
 from experiments.solvers import Galerkin, PerfectGround
 from experiments.solvers.problem import Conditions, Sampling, Wires
+from necneo import parse_program
 from necneo.design import mesh_for
 from necneo.design.diagnostics import power_balance
+from necneo.kernels import Plan
 from tests.test_solver_design import _doublet
 
 
@@ -45,6 +47,70 @@ GW 4 5 0 0 -.12 .06 .12 -.14 .002
         body + "GE 1\nGN 1\n" + drive + observe,
         body + reflection + "GE 0\n" + drive + "EX 0 3 3 0 -1 -.7\n" + observe,
     )
+
+
+class EqualRadius(unittest.TestCase):
+    # Closely spaced, offset intervals expose the difference between the two
+    # receiver quadratures in each pair even with identical wire radii.
+    pair = """CE
+GW 1 7 0 0 -7 0 0 7 .001
+GW 2 7 .01 0 -6.25 .01 0 7.75 .001
+"""
+
+    def test_both_quadratures_of_a_reciprocal_pair_are_used(self):
+        deck = self.pair + "GE\nFR 0 1 0 0 7.1\nEX 0 1 4 0 1\nXQ\nEN\n"
+        plan = Plan(parse_program(deck).executions[0].model)
+        g = plan.geometry()
+        # The original study integrates each receiver independently. The
+        # deliberately coarse rule here makes the two estimates disagree.
+        direct = sinusoidal.solve(plan, g).matrix
+        self.assertGreater((direct - direct.mT).norm() / direct.norm(), 0.01)
+        paired, _ = sinusoidal.galerkin_matrix(plan, g, sinusoidal._trial(plan, g))
+        expected = (direct + direct.mT) / 2
+        self.assertLess((paired - expected).norm() / expected.norm(), 1e-12)
+
+    def test_frequency_optimization_does_not_change_the_primal(self):
+        sampling = Sampling.from_counts((7, 7), 1)
+        drive = sampling.voltage_on_segment(4, 1.0)
+        mhz = torch.tensor(7.1, dtype=torch.float64)
+        points = ((0, 0, -7), (0, 0, 7), (0.01, 0, -6.25), (0.01, 0, 7.75))
+        wires = Wires(
+            tuple(mhz.new_tensor(p) for p in points),
+            ((0, 1), (2, 3)),
+            (mhz.new_tensor(0.001), mhz.new_tensor(0.001)),
+        )
+
+        def reactance(frequency):
+            system = Galerkin().prepare(wires, sampling, frequency * 1e6)
+            return (1 / system.excite((drive,)).port_currents_a[0]).imag
+
+        with torch.inference_mode():
+            value = reactance(mhz)
+        active = mhz.clone().requires_grad_()
+        tracked = reactance(active)
+        torch.testing.assert_close(tracked, value, rtol=1e-12, atol=1e-12)
+        (reverse,) = torch.autograd.grad(tracked, active)
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore", r"`torch\.jit\.script` is deprecated", DeprecationWarning
+            )
+            primal, forward = torch.func.jvp(reactance, (mhz,), (torch.ones_like(mhz),))
+        torch.testing.assert_close(primal, value, rtol=1e-12, atol=1e-12)
+        torch.testing.assert_close(reverse, forward)
+        torch.testing.assert_close(reverse, torch.func.grad(reactance)(mhz))
+        step = 1e-4
+        difference = (reactance(mhz + step) - reactance(mhz - step)) / (2 * step)
+        torch.testing.assert_close(reverse, difference, rtol=1e-6, atol=1e-7)
+
+    def test_appending_a_thicker_wire_does_not_change_the_existing_block(self):
+        addition = "GW 3 3 15 0 -1 15 0 1 .002\n"
+        frequency = "GE\nFR 0 1 0 0 7.1\n"
+        drive = "EX 0 1 4 0 1\nXQ\nEN\n"
+        saved = self.pair + frequency + "WG\nNX\nCE\nGF\n" + addition + "GE\n" + drive
+        fresh = self.pair + addition + frequency + drive
+        a, b = (Galerkin().simulate(deck).results[0] for deck in (saved, fresh))
+        np.testing.assert_allclose(a.impedances, b.impedances, rtol=1e-10)
+        np.testing.assert_allclose(a.solution.currents, b.solution.currents, rtol=1e-9, atol=1e-13)
 
 
 class SteppedWire(unittest.TestCase):

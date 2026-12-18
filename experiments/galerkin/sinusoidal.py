@@ -384,11 +384,19 @@ def _charge_potential(g, q, radius, trace, order):
 
 
 def _joint_traces(plan, g):
-    """Return incident ends and one common radius per conducting joint.
+    """Return incident ends and common radii when a joint correction may be needed.
 
     Use the current basis connections. A reflected or patch endpoint has a
     self-link, and crossing wires need not be electrically connected.
     """
+    # At a uniform radius the joint correction vanishes, but its derivative
+    # can be nonzero if the radii can vary independently.
+    if len(plan.m.wires) == 1 or (
+        not g.radius.requires_grad
+        and torch.autograd.forward_ad.unpack_dual(g.radius).tangent is None
+        and torch.all(g.radius == g.radius[0])
+    ):
+        return plan.idx[:0], plan.idx[:0], g.radius[:0]
     own = g.radius.repeat_interleave(2)
     change, count = torch.zeros_like(own), torch.zeros_like(own)
     for j, side, _ in plan.conn:
@@ -448,8 +456,11 @@ def _system(plan, g, trial, testing, order, source_order):
         return h.reshape(n, 3 * n) @ trial.reshape(3 * n, n), rhs
     if testing != "galerkin":
         raise ValueError("expected 'center' or 'galerkin'")
-    matrix, mean = galerkin_matrix(plan, g, trial, order, source_order)
-    return matrix, mean.mH @ plan.voltage
+    # Preserve the original free-space research comparison against direct
+    # field integration, before reciprocal averaging of the two quadratures.
+    h, _ = _local_fields(plan, g, trial, order, source_order)
+    t = trial.flatten(0, 1)
+    return t.mH @ h @ t, means(g, trial).mH @ plan.voltage
 
 
 def galerkin_matrix(plan, g, trial, order=12, source_order=8, *, cutoff=None):
@@ -460,6 +471,18 @@ def galerkin_matrix(plan, g, trial, order=12, source_order=8, *, cutoff=None):
 
 def galerkin_map(plan, g, trial, order=12, source_order=8, *, cutoff=None):
     """Test the field of every local current before restricting it to the trial space."""
+    h, extra = _local_fields(plan, g, trial, order, source_order, cutoff=cutoff)
+    # Every ordinary reduced pair gets the same two-way quadrature, even
+    # in a single-wire system or when all radii happen to be identical.
+    if not plan.ek:
+        h = _reciprocal(plan, g, h, order)
+    if extra is not None:
+        h = h + extra
+    return trial.flatten(0, 1).mH @ h, means(g, trial)
+
+
+def _local_fields(plan, g, trial, order, source_order, *, cutoff=None):
+    """Return the local reactions and any separate KH or finite-ground terms."""
     if plan.sommerfeld is not None:
         plan.sommerfeld.check_wavelength(g.wavelength)
     n = plan.n
@@ -471,21 +494,11 @@ def galerkin_map(plan, g, trial, order=12, source_order=8, *, cutoff=None):
         (torch.ones_like(s), torch.sin(phase), -2 * torch.sin(phase / 2).square()), -1
     )
     test = (weight[..., None] * basis).to(trial.dtype)
-    # At equal but independently trainable radii, the value of the correction
-    # vanishes but its derivative need not. Keep it on both AD paths.
-    mixed = (
-        not plan.ek
-        and len(plan.m.wires) > 1
-        and (
-            g.radius.requires_grad
-            or torch.autograd.forward_ad.unpack_dual(g.radius).tangent is not None
-            or not torch.all(g.radius == g.radius[0])
-        )
-    )
+    reciprocal = not plan.ek
     blocks, extras = [], []
     for i in _slices(n, s.shape[1]):
         field, extra = _tile(plan, g, i, s[i], source_order, cutoff=cutoff)
-        if mixed and cutoff is not None:
+        if reciprocal and cutoff is not None:
             # KH explicitly replaces a subset of source fields. Keep that
             # approximation separate from the reciprocal reduced kernel.
             full = _response(g, i, s[i], source_order)
@@ -496,18 +509,13 @@ def galerkin_map(plan, g, trial, order=12, source_order=8, *, cutoff=None):
             field = full
         w = test[i].transpose(1, 2)
         if extra is not None:
-            if mixed:
+            if reciprocal:
                 extras.append(torch.bmm(w, extra.flatten(2)))
             else:
                 field = field + extra
         blocks.append(torch.bmm(w, field.flatten(2)))
     h = torch.cat(blocks).reshape(3 * n, 3 * n)
-    if mixed:
-        h = _reciprocal(plan, g, h, order)
-        if extras:
-            h = h + torch.cat(extras).reshape_as(h)
-    t = trial.reshape(3 * n, n)
-    return t.mH @ h, means(g, trial)
+    return h, torch.cat(extras).reshape_as(h) if extras else None
 
 
 def means(g, trial):
@@ -516,7 +524,11 @@ def means(g, trial):
 
 
 def solve(plan: Plan, g: Geometry, *, testing="galerkin", order=12, source_order=8):
-    """Compare two ways of testing the same unloaded, equal-radius wire equation."""
+    """Reproduce the free-space study with center or direct integral testing.
+
+    The direct test keeps its original receiver quadrature. The checkout
+    solver uses galerkin_map to average the reciprocal pair of quadratures.
+    """
     if plan.ground != -1 or plan.m.loads or plan.ek or plan.profile != NEC2 or plan.m.ge == 1:
         raise ValueError("expected ordinary, unloaded NEC-2 wires in free space")
     if g.length.ndim != 1 or not torch.all(g.radius == g.radius[0]):
