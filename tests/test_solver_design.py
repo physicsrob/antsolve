@@ -210,6 +210,16 @@ EN
                 (partial,) = torch.autograd.grad(evaluate(r.detach(), x), x)
                 diff = (evaluate(r.detach(), value + h) - evaluate(r.detach(), value - h)) / (2 * h)
                 torch.testing.assert_close(partial, diff, rtol=2e-5, atol=1e-6)
+                with warnings.catch_warnings():
+                    warnings.filterwarnings(
+                        "ignore", r"`torch\.jit\.script` is deprecated", DeprecationWarning
+                    )
+                    _, tangent = torch.func.jvp(
+                        lambda leg: evaluate(r.detach(), leg),
+                        (x.detach(),),
+                        (torch.ones_like(x),),
+                    )
+                torch.testing.assert_close(partial, tangent, rtol=1e-8, atol=1e-6)
                 self.assertGreater(abs(partial.item()), 0.1)
 
     def test_inference_mesh_search_then_autograd_and_forward_mode(self):

@@ -178,11 +178,11 @@ def _cutoff_cuts(plan, g, cutoff):
 
 
 def _tile(plan, g, i, s, source_order, *, cutoff=None):
-    """Evaluate all three source functions along the receiving intervals."""
+    """Evaluate the wire field and separate finite-ground corrections."""
     soil = plan.sommerfeld
     direct = _response(g, i, s, source_order, kernel=plan, cutoff=cutoff, constant=soil is not None)
     if plan.ground == -1:
-        return direct
+        return direct, None
     image = _response(
         g,
         i,
@@ -193,8 +193,10 @@ def _tile(plan, g, i, s, source_order, *, cutoff=None):
         cutoff=cutoff,
         constant=soil is not None,
     )
+    if plan.ground == 1:
+        return direct - image, None
     if soil is None:
-        return direct - image
+        return direct, -image
 
     # The image and the correction enter E with opposite signs.
     # Apply the historical source rule at *each* Galerkin quadrature point.
@@ -212,7 +214,7 @@ def _tile(plan, g, i, s, source_order, *, cutoff=None):
     )
     # The correction supplies 1, sin, cos. Our last local function is cos − 1.
     a, b, c = (correction * u[..., None, :]).sum(-1).unbind(-1)
-    return direct - soil.frati * image - torch.stack((a, b, c - a), -1)
+    return direct, -soil.frati * image - torch.stack((a, b, c - a), -1)
 
 
 def _trial(plan, g):
@@ -348,11 +350,93 @@ def _observation(g, order, *, cuts=None):
     return torch.cat((-s, s), 1), torch.cat((weight, weight), 1)
 
 
-def _slices(n, points):
+def _slices(n, points, *, sources=None):
     # Keep the temporary point/source tables bounded for the refinement runs.
-    tile = max(1, 32768 // (n * points))
+    tile = max(1, 32768 // ((n if sources is None else sources) * points))
     for start in range(0, n, tile):
         yield slice(start, start + tile)
+
+
+def _charge_potential(g, q, radius, trace, order):
+    """Potential of the derivative of each zero-extended local current.
+
+    With t = z + rho sinh(u), dt/R = du. This resolves the nearby source
+    even for a receiving wire much thinner than its neighbor.
+    """
+    delta = q[:, None] - g.center
+    z = (delta * g.direction).sum(-1)
+    rho = ((delta - z[..., None] * g.direction).square().sum(-1) + radius[:, None].square()).sqrt()
+    x = g.length[:, None] * q.new_tensor([-0.5, 0.5]) - z[..., None]
+    lower, upper = torch.asinh(x / rho[..., None]).unbind(-1)
+    panels = max(1, ceil((upper - lower).detach().max().item() / 2.4))
+    nodes, weights = _rule(order, q.device)
+    fraction = (nodes + 1 + 2 * torch.arange(panels, device=q.device)[:, None]).flatten()
+    step = (upper - lower) / (2 * panels)
+    u = lower[..., None] + step[..., None] * fraction
+    phase = K * (z[..., None] + rho[..., None] * torch.sinh(u))
+    wave = torch.exp(-1j * K * rho[..., None] * torch.cosh(u)) * weights.repeat(panels)
+    sine = K * step * (wave * torch.cos(phase)).sum(-1)
+    cosine = -K * step * (wave * torch.sin(phase)).sum(-1)
+    integral = torch.stack((torch.zeros_like(sine), sine, cosine), -1)
+    r = torch.hypot(x, rho[..., None])
+    green = torch.exp(-1j * K * r) / r
+    return integral - (green[..., None] * trace).sum(-2)
+
+
+def _joint_traces(plan, g):
+    """Return incident ends and one common radius per conducting joint.
+
+    Use the current basis connections. A reflected or patch endpoint has a
+    self-link, and crossing wires need not be electrically connected.
+    """
+    own = g.radius.repeat_interleave(2)
+    change, count = torch.zeros_like(own), torch.zeros_like(own)
+    for j, side, _ in plan.conn:
+        connected = (j != plan.idx) & (plan.wid[j] != plan.wid)
+        end = (2 * plan.idx + (side == 1))[connected]
+        diff = g.radius[j[connected]] - own[end]
+        change = change.index_add(0, end, diff)
+        count = count.index_add(0, end, torch.ones_like(diff))
+    ends = torch.where(count > 0)[0]
+    radius = own[ends] + change[ends] / (count[ends] + 1)
+    return ends // 2, ends % 2, radius
+
+
+def _reciprocal(plan, g, h, order):
+    """Make the reduced kernel reciprocal after canceling interior traces.
+
+    Integration by parts of the receiver derivative gives one signed end
+    current times the source charge potential. With different radii that
+    potential depends on the side from which the joint is approached. Use
+    a common value so Kirchhoff's sum cancels before averaging the two
+    radius kernels. Retain the physical open-end charges.
+    """
+    i, end, common = _joint_traces(plan, g)
+    if len(i):
+        side = g.center.new_tensor([-1.0, 1.0])
+        offset = g.length[:, None] * side / 2
+        phase = K * offset
+        trace = side[:, None] * torch.stack(
+            (torch.ones_like(phase), phase.sin(), -2 * (phase / 2).sin().square()), -1
+        )
+        q = g.center[i] + offset[i, end, None] * g.direction[i]
+
+        def difference(point, rows):
+            own = _charge_potential(g, point, g.radius[i[rows]], trace, order)
+            shared = _charge_potential(g, point, common[rows], trace, order)
+            return own - shared
+
+        contrast = []
+        for rows in _slices(len(i), order, sources=plan.n):
+            value = difference(q[rows], rows)
+            if plan.ground == 1:
+                value = value - difference(q[rows] * q.new_tensor([1.0, 1.0, -1.0]), rows)
+            contrast.append(value.flatten(1))
+        scale = 1j * NEC2.eta / (4 * pi * K)
+        correction = -scale * trace[i, end, :, None] * torch.cat(contrast)[:, None, :]
+        h = h.view(plan.n, 3, -1).index_add(0, i, correction).reshape_as(h)
+    # Reciprocity is complex symmetric, without conjugation.
+    return (h + h.mT) / 2
 
 
 def _system(plan, g, trial, testing, order, source_order):
@@ -387,11 +471,41 @@ def galerkin_map(plan, g, trial, order=12, source_order=8, *, cutoff=None):
         (torch.ones_like(s), torch.sin(phase), -2 * torch.sin(phase / 2).square()), -1
     )
     test = (weight[..., None] * basis).to(trial.dtype)
-    blocks = []
+    # At equal but independently trainable radii, the value of the correction
+    # vanishes but its derivative need not. Keep it on both AD paths.
+    mixed = (
+        not plan.ek
+        and len(plan.m.wires) > 1
+        and (
+            g.radius.requires_grad
+            or torch.autograd.forward_ad.unpack_dual(g.radius).tangent is not None
+            or not torch.all(g.radius == g.radius[0])
+        )
+    )
+    blocks, extras = [], []
     for i in _slices(n, s.shape[1]):
-        field = _tile(plan, g, i, s[i], source_order, cutoff=cutoff)
-        blocks.append(torch.bmm(test[i].transpose(1, 2), field.flatten(2)))
+        field, extra = _tile(plan, g, i, s[i], source_order, cutoff=cutoff)
+        if mixed and cutoff is not None:
+            # KH explicitly replaces a subset of source fields. Keep that
+            # approximation separate from the reciprocal reduced kernel.
+            full = _response(g, i, s[i], source_order)
+            if plan.ground == 1:
+                full = full - _response(g, i, s[i], source_order, image_plan=plan)
+            delta = field - full
+            extra = delta if extra is None else extra + delta
+            field = full
+        w = test[i].transpose(1, 2)
+        if extra is not None:
+            if mixed:
+                extras.append(torch.bmm(w, extra.flatten(2)))
+            else:
+                field = field + extra
+        blocks.append(torch.bmm(w, field.flatten(2)))
     h = torch.cat(blocks).reshape(3 * n, 3 * n)
+    if mixed:
+        h = _reciprocal(plan, g, h, order)
+        if extras:
+            h = h + torch.cat(extras).reshape_as(h)
     t = trial.reshape(3 * n, n)
     return t.mH @ h, means(g, trial)
 
