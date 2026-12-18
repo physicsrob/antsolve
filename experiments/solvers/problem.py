@@ -55,7 +55,7 @@ class Conditions:
     ground: Soil | PerfectGround | None = None
     plane_connections: bool = False
     extended_kernel: bool = False
-    cutoff_wavelengths: float = 1.0
+    cutoff_wavelengths: float | None = None
     sommerfeld_table: GroundTable | None = None
     magnetic_via_curl: bool = False
 

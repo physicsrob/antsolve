@@ -68,9 +68,7 @@ class ProgramContract(unittest.TestCase):
     def test_program_is_checked_before_any_numerical_work(self):
         for extra in [
             "LD 2 1 11 11 9",
-            "GN 2 0 0 0 13 .005",
-            "EK",
-            "KH 0 0 0 0 3",
+            "GN 0 0 0 0 1 0",
             "TL 1 2 1 4 50 .15",
             "NT 1 2 1 4 .1 0 .001 0 .1",
             "CP 1 11 1 4",

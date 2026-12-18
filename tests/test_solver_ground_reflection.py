@@ -211,7 +211,7 @@ class Reflection(unittest.TestCase):
                     np.linalg.norm(observed - expected) / np.linalg.norm(expected), 1e-6
                 )
                 np.testing.assert_allclose(observed[-1], expected[-1], rtol=1e-4, atol=1e-9)
-            self.assertEqual(plan.kh, 1.0)
+            self.assertIsNone(plan.kh)
             with self.assertRaisesRegex(ValueError, "below ground"):
                 response.near_field(np.array([[0, 0, -0.01]]), "E")
 

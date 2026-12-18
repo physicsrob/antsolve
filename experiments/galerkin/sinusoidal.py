@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from necneo.kernels import NEC2, Geometry, Plan
+from necneo.kernels.electric import current_element, electric
 
 K = NEC2.two_pi
 
@@ -51,7 +52,35 @@ def _line(z, rho, h, x0, x1, r0, r1, order):
     return exact + h * (remainder * weights).sum(-1)
 
 
-def _response(g, i, s, source_order, *, image_plan=None):
+def _extended(g, plan, z, rho, h, p, b, perp, v, source_order, cutoff, constant):
+    """Integrate the extended source kernel on the same graded receiving tests."""
+
+    def line(z, r, h):
+        left, right = -h - z, h - z
+        return _line(
+            z, r, h, left, right, torch.hypot(left, r), torch.hypot(right, r), source_order
+        )
+
+    pairs = electric(
+        z,
+        rho,
+        h,
+        False,
+        cutoff,
+        plan.profile,
+        radius=g.radius,
+        ek_ends=plan.ek_ends,
+        line_integral=line,
+    )
+    a, sine, cosine = (-(p * ez + b / rho * er) for ez, er in pairs)
+    tested = torch.stack((a, sine, cosine - a), -1)
+    if constant:
+        ez, er = pairs[0]
+        return tested, ez[..., None] * v + (er / rho)[..., None] * perp
+    return tested
+
+
+def _response(g, i, s, source_order, *, image_plan=None, kernel=None, cutoff=None, constant=False):
     """Minus lambda E_t for unit local 1, sin(kt), cos(kt)-1 currents.
 
     s has one row of test coordinates per observed segment. Keep segment
@@ -74,12 +103,18 @@ def _response(g, i, s, source_order, *, image_plan=None):
     p = (u * v).sum(-1)
     b = (perp * u).sum(-1)
     h = g.length / 2
+    if kernel is not None and kernel.ek:
+        return _extended(
+            g, kernel, z, rho2.sqrt(), h, p, b, perp, v, source_order, cutoff, constant
+        )
     sin, cos = torch.sin(K * h), torch.cos(K * h)
     cm1 = -2 * torch.sin(0.5 * K * h).square()
     x0, x1 = -h - z, h - z
     r0, r1 = (x0.square() + rho2).sqrt(), (x1.square() + rho2).sqrt()
     line = _line(z, rho2.sqrt(), h, x0, x1, r0, r1, source_order)
     a = K**2 * p * line
+    if constant:
+        vector = (K**2 * line)[..., None] * v
     bs = 0
     dc = -a
     for side, x, r in ((-1, x0, r0), (1, x1, r1)):
@@ -88,13 +123,56 @@ def _response(g, i, s, source_order, *, image_plan=None):
         d = -(1 + 1j * K * r) * green / r.square()
         radial = green + x.square() * d
         a = a + side * (p * x - b) * d
+        if constant:
+            vector = vector + side * (x[..., None] * v - perp) * d[..., None]
         bs = bs + p * (sin * x * d - side * K * cos * green)
         bs = bs + b / rho2 * (sin * radial - side * K * cos * x * green)
         # Rearrange cos(kt)-1 before summation to avoid cancellation in the
         # short-segment limit. G + R² d = -ik exp(-ikR).
         dc = dc + p * (K * sin * green + side * cm1 * x * d)
         dc = dc + b / rho2 * (K * sin * x * green + side * (cm1 * radial - 1j * K * phase))
-    return (1j * NEC2.eta / (4 * pi * K)) * torch.stack((a, bs, dc), -1)
+    scale = 1j * NEC2.eta / (4 * pi * K)
+    tested = scale * torch.stack((a, bs, dc), -1)
+    if constant:
+        vector = -scale * vector
+    if cutoff is not None:
+        # Replace the radiating source at each receiving location beyond KH.
+        # A short current element has zero sine moment about its own center.
+        rho = rho2.sqrt()
+        r = (z.square() + rho2).sqrt()
+        ez, er = current_element(z, rho, r, NEC2)
+        moment = -(p * ez + b / rho * er)
+        element = torch.stack(
+            (moment * (2 * h), torch.zeros_like(moment), moment * (sin / NEC2.pi - 2 * h)), -1
+        )
+        far = (r >= cutoff)[..., None]
+        tested = torch.where(far, element, tested)
+        if constant:
+            field = ez[..., None] * v + (er / rho)[..., None] * perp
+            vector = torch.where(far, field * (2 * h[:, None]), vector)
+    return (tested, vector) if constant else tested
+
+
+def _cutoff_cuts(plan, g, cutoff):
+    """Intersections of the observation lines with each source's KH sphere."""
+    if cutoff is None:
+        return None
+    radius = g.radius[:, None]
+    sources = [g.center]
+    if plan.ground != -1:
+        sources.append(g.center * g.center.new_tensor([1.0, 1.0, -1.0]))
+    positions = []
+    for src in sources:
+        delta = g.center[:, None] - src
+        u = g.direction[:, None]
+        along = (delta * u).sum(-1)
+        cross = (delta - along[..., None] * u).square().sum(-1) + radius.square()
+        gap = cutoff**2 - cross
+        valid = gap > 0
+        root = torch.sqrt(torch.where(valid, gap, 1.0))
+        for value in (-along - root, -along + root):
+            positions.append(torch.where(valid, value, g.length[:, None]))
+    return torch.cat(positions, dim=1)
 
 
 def _trial(plan, g):
@@ -170,7 +248,7 @@ def _system(plan, g, trial, testing, order, source_order):
     return matrix, mean.mH @ plan.voltage
 
 
-def galerkin_matrix(plan, g, trial, order=12, source_order=8):
+def galerkin_matrix(plan, g, trial, order=12, source_order=8, *, cutoff=None):
     """Return the drive-independent operator and mean-current map for each interval."""
     if plan.ground not in (-1, 0, 1) or plan.screen is not None:
         raise ValueError(
@@ -179,7 +257,7 @@ def galerkin_matrix(plan, g, trial, order=12, source_order=8):
     if plan.ground == -1 and plan.m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in plan.m.wires):
         raise ValueError("integrated testing needs electrical ground for a GE 1 plane contact")
     n = plan.n
-    s, weight = _observation(g, order)
+    s, weight = _observation(g, order, cuts=_cutoff_cuts(plan, g, cutoff))
     phase = K * s
     basis = torch.stack(
         (torch.ones_like(s), torch.sin(phase), -2 * torch.sin(phase / 2).square()), -1
@@ -187,9 +265,11 @@ def galerkin_matrix(plan, g, trial, order=12, source_order=8):
     test = (weight[..., None] * basis).to(trial.dtype)
     blocks = []
     for i in _slices(n, s.shape[1]):
-        field = _response(g, i, s[i], source_order)
+        field = _response(g, i, s[i], source_order, kernel=plan, cutoff=cutoff)
         if plan.ground != -1:
-            field = field - _response(g, i, s[i], source_order, image_plan=plan)
+            field = field - _response(
+                g, i, s[i], source_order, image_plan=plan, kernel=plan, cutoff=cutoff
+            )
         blocks.append(torch.bmm(test[i].transpose(1, 2), field.flatten(2)))
     h = torch.cat(blocks).reshape(3 * n, 3 * n)
     t = trial.reshape(3 * n, n)

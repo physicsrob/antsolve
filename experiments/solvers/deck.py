@@ -34,7 +34,6 @@ def _preflight(solver, program, subdivisions):
                 "a GE 1 plane contact without electrical ground",
             ),
             (any(ld[0] != 0 for ld in m.loads), "wire loading other than LD 0"),
-            (not solver._nec2_controls and (m.ek or event.kh != 1.0), "EK or nondefault KH"),
             (event.networks, "NT/TL networks"),
             (event.coupling, "CP coupling"),
             (event.source_kind != 0 or event.incident is not None, "excitation other than EX 0"),
@@ -127,7 +126,7 @@ def _conditions(event, sampling, grids, dialect):
         ground=ground,
         plane_connections=model.ge == 1,
         extended_kernel=model.ek,
-        cutoff_wavelengths=event.kh,
+        cutoff_wavelengths=event.kh if event.kh_explicit or event.kh != 1.0 else None,
         sommerfeld_table=grids[event.job] if model.ground == 2 else None,
         magnetic_via_curl=model.ground == 2 and dialect == "free",
     )

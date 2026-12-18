@@ -1,6 +1,5 @@
 """Private adapters for two existing formulations with sinusoidal wire currents."""
 
-from copy import copy
 from dataclasses import dataclass, replace
 from itertools import accumulate, groupby
 from time import process_time
@@ -27,6 +26,8 @@ def _wire_plan(
     sampling: Sampling,
     hz: float | torch.Tensor,
     conditions: Conditions = Conditions(),
+    *,
+    integrated=False,
 ):
     """Keep one kernel span until the child length changes. Never rerun GE."""
     points = list(wires.points_m)
@@ -88,7 +89,12 @@ def _wire_plan(
         ek=conditions.extended_kernel,
         **environment,
     )
-    plan = Plan(model, kh=conditions.cutoff_wavelengths, ground_table=conditions.sommerfeld_table)
+    cutoff = conditions.cutoff_wavelengths
+    if cutoff is not None and not (0 < cutoff < float("inf")):
+        raise ValueError("KH must be finite and positive")
+    if cutoff is None and not integrated:
+        cutoff = 1.0
+    plan = Plan(model, kh=cutoff, ground_table=conditions.sommerfeld_table)
     geometry = plan.geometry(
         starts=torch.stack(starts),
         ends=torch.stack(ends),
@@ -149,20 +155,14 @@ class _Response:
         return self._plan.field(self._geometry, self._abc, theta_rad, phi_rad)
 
     def near_field(self, points_m, kind):
-        # Collocation retains its kernel, cutoff, and image settings.
-        # Integrated testing has no distant-pair KH approximation. A shallow
-        # copy retains the bound ground settings without changing the plan.
-        plan = self._plan
-        if self._integrated:
-            plan = copy(plan)
-            plan.kh = None
+        # The bound plan retains the selected cutoff, endpoint and image rules.
         e, h = fields(
             self._geometry,
             self._abc,
             points_m,
             only=kind,
             dx_ground_h=self._magnetic_via_curl,
-            plan=plan,
+            plan=self._plan,
         )
         return e if kind == "E" else h
 
@@ -182,13 +182,13 @@ class _WireSystem:
     ):
         start = process_time()
         self.conditions = conditions
-        self.plan, self.geometry = _wire_plan(wires, sampling, frequency_hz, conditions)
+        self.plan, self.geometry = _wire_plan(
+            wires, sampling, frequency_hz, conditions, integrated=self.integrated
+        )
         self.sampling = sampling
         self.hz = frequency_hz
         if self.integrated and conditions.sommerfeld_table is not None:
             raise ValueError("the integrated wire kernel does not support GN 2")
-        if self.integrated and (conditions.extended_kernel or conditions.cutoff_wavelengths != 1.0):
-            raise ValueError("the integrated wire kernel does not support EK or nondefault KH")
         self.loads = loading.prepare(conditions.loads, sampling, self.geometry)
         matrix = self._assemble()
         filled = process_time()
@@ -245,7 +245,9 @@ class Integrated(_WireSystem):
         if not torch.all(self.geometry.radius == self.geometry.radius[0]):
             raise ValueError("the Galerkin study requires equal wire radii")
         self.trial = sinusoidal._trial(self.plan, self.geometry)
-        matrix, self.mean = sinusoidal.galerkin_matrix(self.plan, self.geometry, self.trial)
+        matrix, self.mean = sinusoidal.galerkin_matrix(
+            self.plan, self.geometry, self.trial, cutoff=self.plan.kh
+        )
         if self.loads is not None:
             return self.loads.galerkin(matrix, self.mean)
         return matrix

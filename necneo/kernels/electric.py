@@ -51,11 +51,25 @@ def _end(x, rho, k, radius, extended, actual):
     return (*values, torch.where(extended, x * deriv, 0j))
 
 
-def electric(z, rho, h, diagonal, kh, profile, *, radius=None, ek_ends=None):
+def current_element(z, rho, r, profile):
+    """Unit-moment limit of EFLD used at and beyond the KH cutoff."""
+    k = profile.two_pi
+    kr = k * r
+    factor = profile.eta * torch.exp(-1j * kr) / (k * r**2)
+    longitudinal = factor * (z / r) * (1 - 1j / kr)
+    transverse = factor * (rho / r) * (1 + 1j * (kr - 1 / kr)) / 2
+    ez = (longitudinal * z - transverse * rho) / r
+    er = (longitudinal * rho + transverse * z) / r
+    return ez, er
+
+
+def electric(z, rho, h, diagonal, kh, profile, *, radius=None, ek_ends=None, line_integral=None):
     """EFLD responses to constant, sine and cosine currents.
 
     Return (axial, radial) pairs. The observation radius is already included
     in rho. Lengths are in wavelengths, h is half the source length.
+    An optional line integral evaluates exp(-ikR)/R over the full source
+    from the axial offset, effective radius and half length.
     """
     # A batch of radii alone adds axes to rho but leaves z unbatched.
     z, rho = torch.broadcast_tensors(z, rho)
@@ -70,7 +84,10 @@ def electric(z, rho, h, diagonal, kh, profile, *, radius=None, ek_ends=None):
         actual = rho
         inner = rho < radius
         effective, radius = torch.where(inner, radius, rho), torch.where(inner, rho, radius)
-    integral = integrate(z, effective, torch.where(far, 0, h), diagonal, profile)
+    if line_integral is None:
+        integral = integrate(z, effective, torch.where(far, 0, h), diagonal, profile)
+    else:
+        integral = line_integral(z, effective, h)
     correction = (profile.pi * radius) ** 2 if ek_ends is not None else 0
     az = -(k**2) * integral * (1 - correction)
     ar = bz = br = cz = cr = 0
@@ -86,12 +103,7 @@ def electric(z, rho, h, diagonal, kh, profile, *, radius=None, ek_ends=None):
         cr = cr - k * sin * x * fr - side * cos * (fr + x * dr)
 
     # At and beyond KH replace the segment by a lumped current element.
-    kr = k * r
-    factor = profile.eta * torch.exp(-1j * kr) / (k * r**2)
-    longitudinal = factor * (z / r) * (1 - 1j / kr)
-    transverse = factor * (rho / r) * (1 + 1j * (kr - 1 / kr)) / 2
-    ez = (longitudinal * z - transverse * rho) / r
-    er = (longitudinal * rho + transverse * z) / r
+    ez, er = current_element(z, rho, r, profile)
     scale = 1j * profile.field_scale
 
     def pair(axial, radial, weight):

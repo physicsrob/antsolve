@@ -43,10 +43,10 @@ def _sections(result, layout, saved):
         yield "\n\n\n\n" + " " * 33 + "- - - - - - FREQUENCY - - - - - -\n"
         yield " " * 36 + f"FREQUENCY={event.model.f:11.4E} MHZ"
         yield " " * 36 + f"WAVELENGTH={float(sol.geometry.wavelength):11.4E} METERS"
-        if result.solver == "nec2":
+        if result.solver == "nec2" or event.kh_explicit:
             yield "\n\n\n\n" + " " * 20 + f"APPROXIMATE INTEGRATION EMPLOYED FOR SEGMENTS MORE THAN{event.kh:8.3f} WAVELENGTHS APART"
-            if event.model.ek:
-                yield "\n" + " " * 20 + "THE EXTENDED THIN WIRE KERNEL WILL BE USED"
+        if event.model.ek:
+            yield "\n" + " " * 20 + "THE EXTENDED THIN WIRE KERNEL WILL BE USED"
     if event.matrix_setup:
         yield from structure.matrix(result, layout, saved)
     if event.writes_green:

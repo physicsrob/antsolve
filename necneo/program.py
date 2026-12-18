@@ -63,6 +63,7 @@ class _Job:
         self.last_screen = last_screen or RadialScreen(0, 0.0, 0.0)
         self.finite_ground_setup = False
         self.ek, self.kh = False, 1.0
+        self.kh_explicit = False
         self.near = self.far = None
         self.near_replacements = []
         self.completed_triggers = []
@@ -151,6 +152,7 @@ class _Job:
         elif key == "KH":
             _require(c, not any(i + f[1:]) and f[0] > 0, "unsupported KH fields")
             self.kh = f[0]
+            self.kh_explicit = True
         elif key == "LD":
             self._load(c, prev)
         elif key == "GD":
@@ -363,6 +365,7 @@ class _Job:
             step=1,
             model=model,
             kh=self.kh,
+            kh_explicit=self.kh_explicit,
             frequency_header=self.stage == _Stage.FREQUENCY,
             matrix_setup=setup,
             new_solution=False,
@@ -560,6 +563,7 @@ class _Job:
                     step=step,
                     model=self.solved,
                     kh=self.kh,
+                    kh_explicit=self.kh_explicit,
                     frequency_header=index == 0 and start == _Stage.FREQUENCY,
                     matrix_setup=index == 0 and start <= _Stage.MATRIX,
                     new_solution=solve,

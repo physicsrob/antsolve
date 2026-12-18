@@ -1,5 +1,6 @@
 """Check active EK/KH effects separately from scheduled rebuilds and cancellations."""
 
+from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
@@ -11,7 +12,7 @@ from experiments.galerkin import sinusoidal
 from experiments.solvers import NEC2, Galerkin
 from experiments.solvers.controls import CASES, KH, MODELS, deck, effect
 from experiments.solvers.replay import _SharedNEC2, _independent
-from necneo import Unsupported, parse_program, wire_plan
+from necneo import parse_program, wire_plan
 from necneo.kernels import fields
 
 
@@ -55,6 +56,54 @@ def check_controls(solver, subdivisions=1, *, loads=True):
 
 
 class WireControls(unittest.TestCase):
+    def test_galerkin_ek_fields_before_testing_against_tighter_romberg(self):
+        for case in ("close", "far", "bend"):
+            text = (
+                deck(case, "EK")
+                if case != "bend"
+                else (MODELS / "bend.nec").read_text().replace("EX ", "EK\nEX ")
+            )
+            plan = _plan(text)
+            plan.profile = replace(plan.profile, romberg_tolerance=1e-9)
+            g = plan.geometry()
+            # At the centers compare both the positive and negative ends
+            # against the historical adaptive source integral. Integrated
+            # testing evaluates the same kernel at many off-center points.
+            a, b, c = plan.interactions(g, slice(None))
+            fields = sinusoidal._response(
+                g, slice(None), torch.zeros_like(g.length[:, None]), 8, kernel=plan, cutoff=plan.kh
+            )
+            ref = torch.stack((-a, -b, a - c), -1)
+            torch.testing.assert_close(fields[:, 0], ref, rtol=1e-7, atol=1e-7)
+
+    def test_cutoff_divides_test_intervals_without_moving_ports(self):
+        for control in ("", "EK"):
+            plan = _plan(deck("far", control))
+            g = plan.geometry()
+            trial = sinusoidal._trial(plan, g)
+            cutoff = 1.204
+            cuts = sinusoidal._cutoff_cuts(plan, g, cutoff)
+            # Two vertical wires, wavelength = 1 m. The axial offset
+            # solves 1.2² + .001² + dz² = KH², including observation radius.
+            dz = (cutoff**2 - 1.2**2 - 0.001**2) ** 0.5
+            z = g.center[:, 2]
+            local = cuts[3, cuts[3].abs() < g.length[3] / 2]
+            np.testing.assert_allclose(
+                local.sort().values, np.sort([z[11] - dz, z[9] + dz]), atol=1e-13
+            )
+            s, w = sinusoidal._observation(g, 12, cuts=cuts)
+            for k in range(5):
+                exact = 0 if k % 2 else g.length ** (k + 1) / ((k + 1) * 2**k)
+                torch.testing.assert_close(
+                    (s**k * w).sum(1), torch.zeros_like(g.length) + exact, rtol=1e-10, atol=1e-15
+                )
+            a, mean = sinusoidal.galerkin_matrix(plan, g, trial, cutoff=cutoff)
+            b, other = sinusoidal.galerkin_matrix(plan, g, trial, order=32, cutoff=cutoff)
+            torch.testing.assert_close(mean, other)
+            self.assertLess((a - b).norm().item() / b.norm().item(), 1e-9)
+            full, _ = sinusoidal.galerkin_matrix(plan, g, trial)
+            self.assertGreater((full - a).norm().item(), 1e-5)
+
     def test_nec2_controls_and_series_load(self):
         check_controls(NEC2())
         check_controls(_SharedNEC2())
@@ -129,14 +178,7 @@ class WireControls(unittest.TestCase):
         cases = {p.name: p.deck for p in probes()}
         for name in ("load_EK", "load_KH", "pending_loads", "load_GN1"):
             data = cases[name]
-            solvers = [_SharedNEC2()]
-            if name == "load_GN1":
-                solvers.append(Galerkin())
-            else:
-                with patch.object(Galerkin, "prepare", side_effect=AssertionError):
-                    with self.assertRaisesRegex(Unsupported, "EK or nondefault KH"):
-                        Galerkin().simulate(data, subdivisions=2)
-            for solver in solvers:
+            for solver in (_SharedNEC2(), Galerkin()):
                 for k in (1, 2):
                     with self.subTest(name=name, solver=solver.name, parts=k):
                         run = solver.simulate(data, subdivisions=k)
@@ -164,10 +206,7 @@ class WireControls(unittest.TestCase):
         self.assertGreater(abs(extended - full), 1e-3)
         self.assertAlmostEqual(restored, initial, delta=1e-9)
 
-    def test_galerkin_rejects_active_choices_and_uses_no_distance_cutoff(self):
-        for card in ("EK", KH):
-            with self.assertRaisesRegex(Unsupported, card[:2]):
-                Galerkin().simulate(deck("single", card).split("NE ")[0] + "XQ\nEN\n")
+    def test_galerkin_default_integrates_all_pairs(self):
         text = deck("single")
         p = _plan(text)
         g = p.geometry()
@@ -179,3 +218,42 @@ class WireControls(unittest.TestCase):
         self.assertGreater(np.max(abs(direct - truncated)), 1e-4)
         np.testing.assert_allclose(e.observations[0].values, direct, rtol=1e-8, atol=1e-11)
         np.testing.assert_allclose(h.observations[0].values, magnetic, rtol=1e-8, atol=1e-11)
+
+    def test_explicit_one_wavelength_control_and_reset_at_next_job(self):
+        text = deck("single", "KH 0 0 0 0 1").replace("EN\n", "NX\n") + deck("single")
+        with patch("necneo.execute", side_effect=AssertionError):
+            run = Galerkin().simulate(text)
+        e1, h1, e2, h2 = run.results
+        self.assertTrue(e1.execution.kh_explicit)
+        self.assertFalse(e2.execution.kh_explicit)
+        self.assertEqual(run.listing.count("APPROXIMATE INTEGRATION EMPLOYED"), 1)
+        np.testing.assert_allclose(e1.impedances, e2.impedances, rtol=1e-11)
+        self.assertGreater(np.max(abs(e1.observations[0].values - e2.observations[0].values)), 1e-4)
+        np.testing.assert_allclose(h1.observations[0].values, h2.observations[0].values, rtol=1e-11)
+
+    def test_changes_are_active_in_an_integrated_solve(self):
+        for case, setting in (
+            ("close", "EK"),
+            ("far", "KH 0 0 0 0 1"),
+            ("far", "EK\nKH 0 0 0 0 1"),
+        ):
+            for k in (1, 2):
+                opts = dict(subdivisions=k)
+                base, controlled, loaded = [
+                    Galerkin().simulate(deck(case, choice, load=load), **opts)
+                    for choice, load in (("", False), (setting, False), (setting, True))
+                ]
+                a, b, c = (r.results[0] for r in (base, controlled, loaded))
+                self.assertGreater(abs(a.impedances[0] - b.impedances[0]), 1e-5)
+                self.assertEqual("EXTENDED THIN WIRE" in controlled.listing, "EK" in setting)
+                self.assertEqual("APPROXIMATE INTEGRATION" in controlled.listing, "KH" in setting)
+                z = 12 + 2j * np.pi * 299.8e6 * 5e-9
+                self.assertAlmostEqual(c.impedances[0] - b.impedances[0], z, delta=1e-6)
+                for bare, added in zip(controlled.results, loaded.results, strict=True):
+                    scale = b.impedances[0] / (b.impedances[0] + z)
+                    np.testing.assert_allclose(
+                        added.observations[0].values,
+                        scale * bare.observations[0].values,
+                        rtol=1e-7,
+                        atol=1e-10,
+                    )

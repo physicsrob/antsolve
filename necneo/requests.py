@@ -104,6 +104,9 @@ class Execution:
     receiving_segment: int | None = None
     group_size: int = 1
     green: GreenSource | None = None
+    # Preserve an explicit one-wavelength cutoff separately from NEC-2's
+    # default. Another formulation may integrate all pairs by default.
+    kh_explicit: bool = False
 
     @property
     def writes_green(self):
