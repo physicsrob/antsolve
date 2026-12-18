@@ -20,7 +20,7 @@
     "replay.csv": "ac9e40103e39b6c06bb668cddd4e92640179bc71d0a46617850e85a75b215c47"
   },
   "checkout_unit_tests": {
-    "backend_with_archives": 594,
+    "backend_with_archives": 598,
     "design": 80,
     "meshing": 62,
     "nbs": 4,
@@ -31,10 +31,10 @@
   },
   "compatibility_jobs": 6,
   "design_study_build": "e0910bb0ed44b6d703edab2a45f02cd04a72c266",
-  "examples_sha256": "ca3210397291cb03a7322baf176c8f5ac3078167bf7971526c99231436bfb31d",
+  "examples_sha256": "758c797be788b8cd42e6d6af07844b6b58533e7cdd78e3bdd30cf4cb6d0a00ba",
   "gradient_check_sha256": "031b860eb71c8e411e1b44425fb95be42c231df2f06be01ada75573fffa5cb04",
   "lower_pytorch_cpu_check": {
-    "backend_with_archives": 594,
+    "backend_with_archives": 598,
     "numpy": "2.4.4",
     "solver": 196,
     "solver_replay_cases": 113,
@@ -86,10 +86,10 @@
       "untimed_comparison_index_sha256": "d12f0cac04ba530a1017480a83372783119bca1b580221d19c825809c07e37b9"
     }
   },
-  "readme_tests": 8,
+  "readme_tests": 12,
   "result_transfers": 152,
-  "sdist_input": "f0470127d5e5a0e912a5b19f2cf7bddf546b8b65",
-  "sdist_sha256": "56402bd20487a7c9b405685b6cab68a61a3c670e80c0b5732f072f15f75d9f3d",
+  "sdist_input": "9b0c973de77b2e591605ba2fd7144d64742c6b5b",
+  "sdist_sha256": "651da69413d17c67cd69366453ee504189f36becab8f532bc7d776438e0a1680",
   "solver_coverage": {
     "actions": 171,
     "card_names": 35,
@@ -112,9 +112,33 @@
     "refusals": 2,
     "sha256": "df0b5c3b3727f01fc7481d83b9eb53ed0cfa0345e3f0de7a73f6270703400942"
   },
-  "source_archive_files": 155,
+  "source_archive_files": 162,
   "source_date_epoch": 1797500769,
-  "source_tests_from_archive": 21,
+  "source_tests_from_archive": 25,
+  "trimmed_yagi": {
+    "check_frequencies": 31,
+    "check_segments": 69,
+    "filtered_listing_sha256": "c6bc765a6d7b037cc7550e633e43ab035ed2061451dd42eb0c7edfd3c50f26a9",
+    "galerkin_maximum_swr": 1.8793,
+    "galerkin_minimum_realized_dbi": 7.1065,
+    "input_sha256": "51248533feeaab3a328c8375fd6161c1b8c332ae199206631035e3e39b166f7e",
+    "matching_fixed_lines": 6582,
+    "nec2dx_maximum_swr": 1.853,
+    "nec2dx_minimum_realized_dbi": 7.0869,
+    "objective_mhz": [
+      420,
+      435,
+      450
+    ],
+    "report_lines": 6615,
+    "search_segments": 45,
+    "search_solver": "galerkin",
+    "tip_to_tip_mm": [
+      345,
+      320,
+      282
+    ]
+  },
   "vertical": {
     "equal_non_timing_non_banner_lines": 598,
     "filtered_listing_sha256": "698176d08eacac631f41ac55961fc2bc1eb5ea4704b6c36e6b068662eafc878a",

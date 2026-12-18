@@ -18,6 +18,30 @@ All 338 profile comparisons retained their inputs, exit status, diagnostics and 
 
 The smoke kit passed 12/12, the generated variants passed 192/192 and the execution sequences passed 81/81. The inventory passed 138/150 programs, including every one of 288 usable profile comparisons. Twelve guarded pairs lack safe reference results. Some inputs occur in several checks.
 
+## The 70 cm Yagi
+
+The [front page](../../../../README.md#the-boom-is-already-drilled) uses a new free-space example. Neither deck contributes to the frozen scores. The [optimization](../../../../examples/trim_yagi.py) shortened each element independently. It used 45 segments, Galerkin and just three frequencies. The nearest whole-millimetre lengths were 345, 320 and 282 mm for the reflector, driven element and director.
+
+We ran both 69-segment decks in [Fortran NEC2DX](../../../fortran/README.md) at every integer MHz from 420 to 450. The [record](examples.json) includes all 62 printed input impedances and forward gains, plus the SWRs and realized gains calculated from those values. The [plot](../../../../docs/figures/generate_yagi.py) uses the unrounded NEC-Neo results.
+
+| Deck | Highest SWR from NEC2DX | Lowest forward realized gain from NEC2DX | Matching lines outside the banner and timings |
+| --- | ---: | ---: | ---: |
+| [Original](../../../../examples/yagi-original.nec) | 11.44 | 1.93 dBi | 6,551 / 6,582 |
+| [Trimmed](../../../../examples/yagi-trimmed.nec) | 1.85 | 7.09 dBi | 6,582 / 6,582 |
+
+Each listing contains 6,615 lines, including 31 matrix timing lines, one run time and one banner line. We compared the remaining bytes, including line endings. On the original antenna the sign of a printed zero coordinate differs once per frequency. On the trimmed antenna the hashes match. Recomputing realized gain with full precision gives a minimum of 7.08 dBi on the trimmed design. The [validation guide](../../../../docs/validation.md#a-complete-report-comparison) explains the last digit.
+
+We also ran `nec-neo --solver galerkin examples/yagi-trimmed.nec -o gal.out` and solved the rounded Python geometry on the same 69 segments. Both met the targets at all 31 frequencies. The model’s highest SWR was 1.88 and its lowest realized forward gain was 7.11 dBi. To reproduce the latter check, run this from `examples/`.
+
+```python
+import torch
+from trim_yagi import Galerkin, SWEEP_MHZ, mesh, response
+
+lengths_mm = torch.tensor([345, 320, 282], dtype=torch.float64)
+gain, swr = response(Galerkin(), lengths_mm, mesh(11), SWEEP_MHZ)
+print(f"Worst SWR {swr.max():.2f}, minimum forward realized gain {gain.min():.2f} dBi")
+```
+
 ## The vertical and dipole examples
 
 For the [quarter-wave vertical](../../../../examples/vertical.nec), both the installed CLI and the Python call produced the same 598 lines as NEC2DX after excluding the banner and four timing lines. This count includes all 273 rows of the three radiation patterns. The two SHA-256 digests in [the record](examples.json) cover the remaining ASCII bytes including line endings.
@@ -40,7 +64,7 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
   python -m tests.readme_reference --build .build/reference
 ```
 
-The [front-page tests](../../../../tests/test_readme.py) also run without Fortran. They execute the printed commands and code, check the slope of gain with a centred height change, repeat the mesh comparison, and regenerate the SVG.
+The [documentation tests](../../../../tests/test_readme.py) also run without Fortran. They rerun the optimization and compare the Python prediction with each Yagi deck at every frequency. Centred changes of 0.001 mm in each length verify the gradient of the printed objective. The tests also execute the CLI commands and both worked examples, repeat the dipole mesh comparison and regenerate all three SVGs.
 
 ## Moving both solvers into the package
 
@@ -50,11 +74,11 @@ We compared the installed wheel directly with the [reviewed dev12 checkout](../d
 
 ## Build and install
 
-A clean clone at `f047012` and a rebuild from its source archive produced the same wheel as the historical comparison. The two source archives also matched. The [build instructions](../../../../docs/release.md) describe the local procedure and the [owner decisions before publication](../../../../docs/release.md#before-publication).
+The documentation and example update at `9b0c973` produced the same wheel as the historical comparison. Rebuilding from the new source archive gave the same wheel bytes. The [build instructions](../../../../docs/release.md) describe the local procedure and the [owner decisions before publication](../../../../docs/release.md#before-publication).
 
-* The archive check verified 155 files and ran 21 tests using the installed package and archived guides. The wheel check verified 79 Python files, both guide examples and ten additional antenna inputs.
-* Fresh virtual environments installed the wheel and source archive independently with pip from a local dependency cache. Both passed `pip check`, ran all six Python examples, both README workflows, the CLI restart and the NBS comparison. Rebuilding through pip produced the same wheel.
-* On Linux x86-64 with Python 3.12.3, the backend passed 594 tests and the solver suite passed 196 tests with both PyTorch 2.13.0 and 2.6.0 on CPU. The 2.6 test used a CUDA-enabled distribution on the CPU. NumPy versions were 2.5.5 and 2.4.4 respectively. We did not exercise every allowed Python or dependency version.
+* The archive check verified 162 files and ran 25 tests using the installed package and archived guides. The wheel check verified 79 Python files, both guide examples and ten additional antenna inputs.
+* Fresh virtual environments installed the wheel and source archive independently with pip from a local dependency cache. Both passed `pip check` and ran all seven Python examples, the three file comparisons, the independent NEC2DX checks and the NBS comparison. Rebuilding through pip produced the same wheel.
+* On Linux x86-64 with Python 3.12.3, the backend passed 598 tests and the solver suite passed 196 tests with both PyTorch 2.13.0 and 2.6.0 on CPU. The 2.6 test used a CUDA-enabled distribution on the CPU. NumPy versions were 2.5.5 and 2.4.4 respectively. We did not exercise every allowed Python or dependency version.
 * The compatibility suite passed 248 tests plus four in the SciPy environment. Design passed 80, mesh selection 62 and the NBS study four. These targets overlap.
 * A separate test transferred 152 trusted local results to the installed wheel before and after rendering. It exercised 19 programs, both solvers, original and doubled wire resolution, both report layouts, side files and saved systems.
 * The earlier candidate at `e0910bb` reproduced nine design study tables, 13 mesh study tables and the [Yagi gradient check](../phase3/gradient_check.json). The numerical implementation stayed the same through the README revision. The final runtime changes reject directory spellings for a report file and consistently require a parsed program for `execute`.
