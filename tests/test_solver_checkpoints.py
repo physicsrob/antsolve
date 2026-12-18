@@ -18,7 +18,18 @@ from experiments.solvers import Galerkin, NEC2
 from experiments.solvers.checkpoint import _HEADER
 from experiments.solvers.kernels import Collocation, Integrated
 from experiments.solvers.replay import _SharedNEC2, _untimed
-from tests.test_green_jobs import DIPOLE, FEED, READ, SAVE, splice
+from tests.test_green_jobs import (
+    DIPOLE,
+    FEED,
+    READ,
+    SAVE,
+    CENTER,
+    NEAR,
+    RESTART,
+    SHORT_KH,
+    STRAIGHT,
+    splice,
+)
 
 
 def _assert_same(a, b):
@@ -147,16 +158,80 @@ class Checkpoints(unittest.TestCase):
                 self.assertEqual(_untimed(actual.listing), _untimed(base.listing))
                 self.assertEqual(actual.artifacts, base.artifacts)
 
-    def test_incompatible_solver_controls_and_corruption_fail_before_work(self):
+    def test_controls_are_inherited_independently_and_changes_rebuild(self):
+        for method, k in ((Galerkin(), 1), (NEC2(), 2)):
+            options = dict(subdivisions=k)
+            controls = "EK\nKH 0 0 0 0 .15\n"
+            # A real wire basis sees both controls. Changing just one invalidates the LU.
+            file = method.simulate(DIPOLE + controls + "WG\nEN\n", **options).saves[0].file
+            for override in ("", "KH 0 0 0 0 .24\n", "EK -1\n"):
+                with self.subTest(method=method.name, override=override):
+                    with patch.object(Dense, "factor", wraps=Dense.factor) as factor:
+                        run = method.simulate(
+                            READ.replace(FEED, override + FEED), green=file, **options
+                        )
+                    self.assertEqual(factor.call_count, int(bool(override)))
+                    direct = method.simulate(
+                        DIPOLE + controls + override + FEED + "EN\n", **options
+                    )
+                    _assert_same(run.results[0], direct.results[0])
+                    self.assertEqual("REBUILDING THE SAVED OPERATOR" in run.listing, bool(override))
+                    self.assertEqual(
+                        "EXTENDED THIN WIRE KERNEL" in run.listing, "EK -1" not in override
+                    )
+                    self.assertIn(
+                        ("0.240" if "KH" in override else "0.150") + " WAVELENGTHS", run.listing
+                    )
+
+    def test_wires_added_to_saved_patches_take_the_continuation_controls(self):
+        for method, k in ((Galerkin(), 1), (NEC2(), 2)):
+            options = dict(subdivisions=k)
+            file = method.simulate(patch_join.WRITER, **options).saves[0].file
+            for name, control in (("gap", b"EK\nKH 0 0 0 0 .1\n"), ("up", b"KH 0 0 0 0 .1\n")):
+                with self.subTest(method=method.name, contact=name):
+
+                    def data(direct):
+                        return patch_join.deck(name, direct).replace(b"EX ", control + b"EX ")
+
+                    via = method.simulate(data(False), green=file, **options)
+                    direct = method.simulate(data(True), **options)
+                    self.assertNotIn("REBUILDING THE SAVED OPERATOR", via.listing)
+                    _assert_same(via.results[0], direct.results[0])
+
+    def test_shared_nec2_external_unextended_near_e_uses_the_last_fill(self):
+        data = RESTART + b"GE\n" + NEAR
+        for dialect in ("free", "fixed-bz"):
+            saved = necneo.simulate(STRAIGHT + b"WG\nEN\n", dialect=dialect).saves[0].file
+            for earlier in (None, b"EK\n", SHORT_KH):
+                source = (
+                    data
+                    if earlier is None
+                    else splice(STRAIGHT + earlier + CENTER + b"XQ\nEN\n", data)
+                )
+                with self.subTest(dialect=dialect, earlier=earlier):
+                    args = dict(dialect=dialect, green=saved)
+                    ref = necneo.simulate(source, **args)
+                    trial = _SharedNEC2().simulate(source, **args)
+                    _assert_same(ref.results[-1], trial.results[-1])
+                    self.assertEqual(_untimed(trial.listing), _untimed(ref.listing))
+
+    def test_saved_load_warning_is_not_repeated_by_an_unrelated_new_load(self):
+        saved = DIPOLE + "LD 0 1 3 3 10\nLD 0 1 3 3 8\nWG\nNX\n"
+        data = saved + "CE\nGF\nGW 2 7 .2 0 -.25 .2 0 .25 .001\nGE\nLD 0 2 1 7 5\n" + FEED + "EN\n"
+        for method, k in ((Galerkin(), 1), (NEC2(), 2), (_SharedNEC2(), 1)):
+            output = method.simulate(data, subdivisions=k)
+            self.assertTrue(output.saves[0].multiply_loaded)
+            self.assertFalse(output.results[0].solution.multiply_loaded)
+            self.assertGreater(output.results[0].solution.loss, 0)
+            self.assertEqual(output.listing.count("LOADED TWICE"), 1)
+
+    def test_incompatible_solver_mesh_and_corruption_fail_before_work(self):
         method = Galerkin()
         file = method.simulate(SAVE).saves[0].file
         data = file.to_bytes()
         with patch.object(Galerkin, "prepare", side_effect=AssertionError):
             with self.assertRaisesRegex(necneo.Unsupported, "saved mesh"):
                 method.simulate(READ, green=file, subdivisions=2)
-            for control in ("EK", "KH 0 0 0 0 1"):
-                with self.assertRaisesRegex(necneo.Unsupported, "EK or KH"):
-                    method.simulate(READ.replace(FEED, control + "\n" + FEED), green=file)
         with self.assertRaisesRegex(ValueError, "cannot import"):
             NEC2().read_green(data)
         with self.assertRaisesRegex(ValueError, "dialect"):

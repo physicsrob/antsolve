@@ -9,7 +9,7 @@ import torch
 
 from necneo import Model
 from necneo.kernels import links
-from necneo.kernels.extension import Blocks, Factor, Partition
+from necneo.kernels.extension import Blocks, Dense, Factor, Partition
 from necneo.topology import vertices
 
 
@@ -63,11 +63,24 @@ class _Lift:
 
 
 @dataclass(frozen=True)
+class _Active:
+    """Eliminate both components of a deleted patch when rebuilding a system."""
+
+    rows: torch.Tensor
+    factor: Factor
+
+    def solve(self, rhs):
+        active = self.factor.solve(rhs[self.rows])
+        return torch.zeros_like(rhs).index_copy(0, self.rows, active)
+
+
+@dataclass(frozen=True)
 class Reuse:
     """An original factor and a continuation in report-interval numbering."""
 
     saved: _Saved
     model: Model
+    rebuild: bool = False
 
     def __post_init__(self):
         old = self.saved.model
@@ -77,7 +90,7 @@ class Reuse:
             or len(old.patches) > len(self.model.patches)
         ):
             raise ValueError("continuation must retain the saved intervals and patch IDs")
-        if old.ek != self.model.ek and old.n:
+        if not self.rebuild and old.ek != self.model.ek and old.n:
             raise ValueError("continuation cannot change the saved extended kernel")
         removed = self.model.suppressed_patches
         if len(set(removed)) != len(removed) or any(
@@ -106,7 +119,8 @@ class Reuse:
     def unchanged(self):
         old = self.saved.model
         return (
-            self.model.n == old.n
+            not self.rebuild
+            and self.model.n == old.n
             and self.model.patches == old.patches
             and set(self.model.patch_connections) == set(old.patch_connections)
             and not self.model.suppressed_patches
@@ -177,6 +191,15 @@ class Reuse:
             raise ValueError("wrong dimensions for extended operator")
         if self.unchanged:
             return self.saved
+        if self.rebuild:
+            if not full.suppressed_patches:
+                return Dense.factor(matrix)
+            keep = torch.ones(size, device=matrix.device, dtype=torch.bool)
+            for patch in full.suppressed_patches:
+                first = n + 2 * (patch - 1)
+                keep[first : first + 2] = False
+            rows = keep.nonzero().flatten()
+            return _Active(rows, Dense.factor(matrix[rows][:, rows]))
 
         indices, copies, border = self._partition(wire, parts, system.integrated)
         b = matrix[:, list(border + indices.replaced)][list(indices.old)]

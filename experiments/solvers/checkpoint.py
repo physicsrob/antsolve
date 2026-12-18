@@ -47,6 +47,16 @@ class Checkpoint(SavedGreen):
         permutation, lower, upper = torch.lu_unpack(self._factors.lu, self._factors.pivots)
         return permutation @ (lower @ upper)
 
+    def controls(self, event):
+        """An explicit continuation card supersedes the saved setting."""
+        ek = event.model.ek if event.ek_explicit else self.model.ek
+        kh = event.kh if event.kh_explicit else self.cutoff
+        return ek, kh
+
+    def rebuild(self, event):
+        """A change of wire kernel leaves a patch-only operator intact."""
+        return self.model.n > 0 and self.controls(event) != (self.model.ek, self.cutoff)
+
 
 def _point(row):
     if len(row) != 3 or not all(map(math.isfinite, row)):

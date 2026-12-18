@@ -13,10 +13,17 @@ from necneo.kernels import NEC2, Geometry, Plan
 from necneo.kernels.arrays import snapshot
 from necneo.kernels.extension import Blocks, Partition
 from necneo.results import GreenResult, Port, Solution
-from necneo.system import _save, program_grids
+from necneo.system import _save, execution_plan, program_grids
 
 from . import checkpoint, circuits, loading
+from .extension import Reuse
 from .problem import Conditions, Response, Sampling, Wires, checked_response, far_field
+
+
+def _native(method, subdivisions):
+    return method == "nec2" and (
+        subdivisions == 1 or isinstance(subdivisions, tuple) and all(k == 1 for k in subdivisions)
+    )
 
 
 def _preflight(solver, program, subdivisions):
@@ -30,7 +37,7 @@ def _preflight(solver, program, subdivisions):
             jobs[event.job] = Sampling.from_counts(counts, subdivisions)
         parts = jobs[event.job].parts
         if event.writes_green:
-            saved = parts, m.ek, _cutoff(event, solver.name)
+            saved = parts
         elif event.green:
             source = event.green.external
             if source is not None:
@@ -38,27 +45,22 @@ def _preflight(solver, program, subdivisions):
                     checkpoint.check_method(solver.name, source)
                 except ValueError as exc:
                     raise Unsupported(event.trigger, str(exc)) from exc
-                if source.native:
-                    saved = (1,) * source.model.n, None, None
-                else:
-                    saved = source.parts, source.model.ek, source.cutoff
-            previous, extended, cutoff = saved
-            if parts[: len(previous)] != previous or (
+                saved = (1,) * source.model.n if source.native else source.parts
+            if parts[: len(saved)] != saved or (
                 source is not None and source.native and any(n != 1 for n in parts)
             ):
                 raise Unsupported(event.trigger, "GF subdivisions differ from the saved mesh")
-            if solver.name == "galerkin" or any(k != 1 for k in previous):
-                if (event.ek_explicit and extended != m.ek) or (
-                    event.kh_explicit and cutoff != event.kh
-                ):
-                    raise Unsupported(
-                        event.trigger, "GF cannot change EK or KH on a saved operator"
-                    )
+            if (
+                not _native(solver.name, subdivisions)
+                and m.patch_connections
+                and not event.ek_explicit
+                and event.green.model.ek
+            ):
+                raise Unsupported(
+                    event.trigger,
+                    "use EK -1 to disable the inherited extended kernel at a patch contact",
+                )
     return jobs
-
-
-def _cutoff(event, method):
-    return event.kh if method == "nec2" or event.kh_explicit or event.kh != 1.0 else None
 
 
 def _wires(model):
@@ -92,10 +94,12 @@ def _solution(response: Response, event, geometry, fill, factor, connections):
     if accepted is not None and (not np.isfinite(accepted) or accepted == 0):
         raise ArithmeticError("invalid accepted power")
     warning = response.multiply_loaded
-    if event.model.symmetry and len(event.model.loads) > 1:
-        # LOAD checks overlaps before copying the first cell's impedances.
+    if event.green or (event.model.symmetry and len(event.model.loads) > 1):
+        # LOAD checks only the active continuation cards, before copying cells.
         wire_model = replace(event.model, patches=())
-        warning = backend._load_warning(wire_model, Plan(wire_model).geometry())
+        warning = backend._load_warning(
+            wire_model, geometry, start=event.green.model.n if event.green else 0
+        )
     patch_currents = np.empty((0, 3), complex)
     if event.model.patches:
         patch_currents = response.patch_currents_a_per_m
@@ -160,7 +164,11 @@ def _conditions(event, sampling, grids, dialect, incoming=None):
             )
             original = replace(original, loads=laws, symmetry=0)
         loads = loading.resolve(original, sampling) + loads
-    restore = incoming is not None and not incoming.native
+    if incoming is not None and not incoming.native:
+        extended, cutoff = incoming.controls(event)
+    else:
+        extended = model.ek
+        cutoff = event.kh if event.kh_explicit or event.kh != 1.0 else None
     return Conditions(
         loads=loads,
         patches=model.patches,
@@ -168,8 +176,8 @@ def _conditions(event, sampling, grids, dialect, incoming=None):
         ground=ground,
         screen=model.screen,
         plane_connections=model.ge == 1,
-        extended_kernel=incoming.model.ek if restore else model.ek,
-        cutoff_wavelengths=incoming.cutoff if restore else _cutoff(event, "galerkin"),
+        extended_kernel=extended,
+        cutoff_wavelengths=cutoff,
         sommerfeld_table=grids[event.job] if model.ground == 2 else None,
         magnetic_via_curl=model.ground == 2 and dialect == "free",
     )
@@ -195,16 +203,11 @@ class _NativeReuse:
         return matrix.factor(self.saved)
 
 
-def _wire_setup(solver, jobs, grids, dialect, subdivisions, event, incoming, retain):
-    sampling = jobs[event.job]
+def _wire_setup(
+    solver, sampling, dialect, subdivisions, event, incoming, retain, conditions, report_plan
+):
     hz = event.model.f * 1e6
-    conditions = _conditions(event, sampling, grids, dialect, incoming)
-    report_plan = Plan(
-        replace(event.model, sources=(), patches=()), ground_table=conditions.sommerfeld_table
-    )
-    native = solver.name == "nec2" and (
-        subdivisions == 1 or (isinstance(subdivisions, tuple) and all(k == 1 for k in subdivisions))
-    )
+    native = _native(solver.name, subdivisions)
     added = 0
     reuse = None
     if incoming is not None:
@@ -213,9 +216,11 @@ def _wire_setup(solver, jobs, grids, dialect, subdivisions, event, incoming, ret
         if incoming.native:
             reuse = _NativeReuse(incoming, indices)
         else:
-            from .extension import Reuse
-
-            reuse = Reuse(incoming, replace(event.model, ek=conditions.extended_kernel))
+            reuse = Reuse(
+                incoming,
+                replace(event.model, ek=conditions.extended_kernel),
+                rebuild=incoming.rebuild(event),
+            )
     system = solver.prepare(
         _wires(event.model),
         sampling,
@@ -253,6 +258,9 @@ def _wire_setup(solver, jobs, grids, dialect, subdivisions, event, incoming, ret
         else:
             response = checked_response(system.illuminate(action.incident), 0, sampling)
             connections = circuits.Connections(response.port_currents_a)
+        if incoming is not None and incoming.native and not added and dialect == "free":
+            # The historical unextended restart retains /DATAJ/ for NEFLD.
+            response = replace(response, _plan=report_plan)
         solution = _solution(
             response,
             action,
@@ -281,9 +289,36 @@ def execute(solver, program, ground_table, subdivisions):
         return
     jobs = _preflight(solver, program, subdivisions)
     grids = program_grids(program, ground_table)
+    active = None
+
+    def build(event, incoming, retain):
+        nonlocal active
+        sampling = jobs[event.job]
+        conditions = _conditions(event, sampling, grids, program.dialect, incoming)
+        if _native(solver.name, subdivisions):
+            active = execution_plan(
+                event, program.dialect, conditions.sommerfeld_table, incoming, active
+            )
+        else:
+            active = Plan(
+                replace(event.model, sources=(), patches=()),
+                ground_table=conditions.sommerfeld_table,
+            )
+        return _wire_setup(
+            solver,
+            sampling,
+            program.dialect,
+            subdivisions,
+            event,
+            incoming,
+            retain,
+            conditions,
+            active,
+        )
+
     yield from backend._schedule(
         program,
-        partial(_wire_setup, solver, jobs, grids, program.dialect, subdivisions),
+        build,
         solver=solver.name,
         subdivisions=subdivisions,
     )

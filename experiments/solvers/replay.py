@@ -62,7 +62,11 @@ def _tables(listing):
 def _same_measurements(result, other):
     if result.solution.multiply_loaded != other.solution.multiply_loaded:
         raise AssertionError("overlapping load warning changed")
-    for name in ("currents", "charge", "accepted", "loss", "radiated"):
+    for name in ("currents", "patch_currents", "charge", "accepted", "loss", "radiated"):
+        if getattr(result.solution, name) is None or getattr(other.solution, name) is None:
+            if getattr(result.solution, name) is not getattr(other.solution, name):
+                raise AssertionError(f"availability of {name} changed")
+            continue
         np.testing.assert_allclose(
             getattr(result.solution, name),
             getattr(other.solution, name),

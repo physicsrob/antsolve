@@ -43,9 +43,18 @@ def _sections(result, layout, saved):
         yield "\n\n\n\n" + " " * 33 + "- - - - - - FREQUENCY - - - - - -\n"
         yield " " * 36 + f"FREQUENCY={event.model.f:11.4E} MHZ"
         yield " " * 36 + f"WAVELENGTH={float(sol.geometry.wavelength):11.4E} METERS"
-        if result.solver == "nec2" or event.kh_explicit:
-            yield "\n\n\n\n" + " " * 20 + f"APPROXIMATE INTEGRATION EMPLOYED FOR SEGMENTS MORE THAN{event.kh:8.3f} WAVELENGTHS APART"
-        if event.model.ek:
+    checkpoint = saved is not None and not saved.native
+    if event.frequency_header or (checkpoint and event.matrix_setup):
+        if checkpoint:
+            extended, cutoff = saved.controls(event)
+            if saved.rebuild(event):
+                yield " " * 20 + "WIRE KERNEL CHANGED. REBUILDING THE SAVED OPERATOR."
+        else:
+            extended = event.model.ek
+            cutoff = event.kh if result.solver == "nec2" or event.kh_explicit else None
+        if cutoff is not None:
+            yield "\n\n\n\n" + " " * 20 + f"APPROXIMATE INTEGRATION EMPLOYED FOR SEGMENTS MORE THAN{cutoff:8.3f} WAVELENGTHS APART"
+        if extended:
             yield "\n" + " " * 20 + "THE EXTENDED THIN WIRE KERNEL WILL BE USED"
     if event.matrix_setup:
         yield from structure.matrix(result, layout, saved)
