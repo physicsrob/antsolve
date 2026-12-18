@@ -94,3 +94,37 @@ Repeating the 24, 16, 80 calculation with $B=(0.02-0.10j,0.4+0.01j,-0.3+0.12j,0.
 Run `python -m unittest experiments.bends.test_local` with NumPy in the repository checkout. Tests also check the static moments over length-to-radius ratios from $10^{-4}$ to $15000$, a nonuniform harmonic against independent angular integration, the sign of the hoop derivative, angular frame invariance on the tightest approach to the compact cut and integration refinement on the doublet.
 
 **Limits.** The direct check establishes the sign and magnitude of a nonzero cut term for a prescribed straight current. The power calculation on the bends shares the weak operator with the solver. A small discrepancy can still hide compensating field errors within the region or components excluded from the current basis. The boxes measure the total enclosed discrepancy. Additional spatial tests are needed to locate its cause.
+
+## A box can miss a discrepancy on a straight wire
+
+**At level 2, changing the upper half-side from 0.50 to 0.72 m increased the apparent power deficit from 0.045 to 1.504 µW.** The same currents flow through both measurement boundaries. Of the extra 1.4589 µW deficit, 1.3635 µW comes from the two straight arm strips and 0.0954 µW from the vertical strips. The elbow lies inside both boxes. A discrepancy in a box containing it cannot by itself implicate the elbow.
+
+We [scanned the doublet](scan.py) with the quadratic mean mode and one positive angular harmonic, retaining both cosine and sine terms. Each level uses one solve at integration order 8. The first scan used 30 half-sides from 0.05 to 2 m, every 0.05 m through 1 m and every 0.10 m above it. A large change across 0.70 m prompted 18 more samples in the interval 0.68–0.78 m. These are sampled values, with no guarantee of catching an extremum.
+
+| Half-side (m) | Upper discrepancy, 98 panels (µW) | Upper discrepancy, 196 panels (µW) |
+| --- | ---: | ---: |
+| 0.300 | −0.444 | −0.094 |
+| 0.500 | −0.323 | −0.045 |
+| 0.600 | +0.206 | −0.074 |
+| 0.699 | −1.347 | −0.507 |
+| 0.700 | −1.825 | −0.759 |
+| 0.701 | −2.302 | −1.010 |
+| 0.720 | −3.357 | **−1.504** |
+| 0.730 | **−3.385** | −1.485 |
+| 1.200 | +0.487 | +0.676 |
+
+The largest sampled magnitudes are 1.89% and 0.84% of the respective inputs of 179.217 and 179.252 µW. Around the drive they are 0.427 and 0.096 µW, both surpluses. At 0.70 m the coarse arm panel length jumps from 0.20 to 2.5203 m and the vertical length from 0.20 to 1.26 m. On the finer grid those transitions are 0.10 to 1.3264 m and 0.10 to 0.63 m. Across just 0.699 to 0.701 m the two straight arms together contribute −0.820 and −0.466 µW. The corresponding vertical contributions are −0.136 and −0.036 µW. These measurements locate a sensitivity at the spacing transition. They give no causal estimate of the effect of moving it.
+
+### How to sample between panel boundaries
+
+For measurement only, split each crossed panel at the face, evaluating all axial current modes at the inserted cut. Copy the hoop coefficients and multiply the quadratic mean coefficient by the square of the fractional length of the new interval. This represents the same current polynomial and its derivative exactly. Reintegrate the weak work on these pieces with **no new current solve**. For an added strip, take the change in weak power on the corresponding axis plus the change in its oriented ring terms. All curved panels remain in both boxes.
+
+[The scan table](evidence/scan.csv) gives the added arm and feeder powers relative to the preceding half-side in the same region, level and quadrature group. The first row of each group has zero increments. The table includes the sum of absolute changes in real panel power after regrouping the split pieces, and the shift of the original three measurements wherever available. At the original integration order the latter shifts were below $10^{-16}$ W. At nine half-sides we also raised work order from 8 to 10 and ring order from 12 to 16 with the same solved currents. The recorded discrepancies changed by less than $10^{-16}$ W.
+
+To regenerate the 228 rows, use the SciPy environment with a C++ compiler and single-threaded BLAS from the checkout root.
+
+~~~sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m experiments.bends.scan > /tmp/scan.csv
+python -m unittest experiments.bends.test_scan
+~~~
