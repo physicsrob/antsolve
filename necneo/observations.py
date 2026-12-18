@@ -36,28 +36,34 @@ def _near(plan, system, abc, currents, points, kind, dialect):
     return values + extra
 
 
-def observe(plan, system, abc, patch_currents, solution, grid, dialect, incident):
+def project_nec2(plan, system, abc, patch_currents, dialect, grid, points):
+    """Evaluate one batch on the original NEC-2 current expansion."""
     geom = system.geometry
-    # Sample exactly once, preserving historical clipping and accumulation.
+    if grid.kind != "RP":
+        return _near(plan, system, abc, patch_currents, points, grid.kind, dialect)
+    if grid.mode == 1:
+        rho, phi, z = plan.alg.arr(points).T
+        field = ground_wave_field(plan, geom, abc, rho, phi * NEC2.radians_per_degree, z)
+        return np.stack(tuple(map(host, field)), axis=1)
+    theta, phi = plan.alg.arr(points * NEC2.radians_per_degree).T
+    et, ep = plan.field(geom, abc, theta, phi, mode=grid.mode, cliff=grid.cliff)
+    if system.surface is not None:
+        pt, pp = mixed.field(plan, geom, system.surface, patch_currents, theta, phi)
+        et, ep = et + pt, ep + pp
+    return np.stack((host(et), host(ep)), axis=1)
+
+
+def observe(solution, project, grid, incident):
+    """Sample once and build immutable observations for any bound field projector."""
     width = 2 if grid.kind == "RP" and grid.mode != 1 else 3
     points = np.fromiter(grid.samples(), dtype=(np.float64, width))
     values = np.empty(points.shape, dtype=np.complex128)
     for start in range(0, len(points), 128):
         part = points[start : start + 128]
-        target = values[start : start + len(part)]
-        if grid.kind == "RP" and grid.mode == 1:
-            rho, phi, z = plan.alg.arr(part).T
-            field = ground_wave_field(plan, geom, abc, rho, phi * NEC2.radians_per_degree, z)
-            target[:] = np.stack(tuple(map(host, field)), axis=1)
-        elif grid.kind == "RP":
-            theta, phi = plan.alg.arr(part * NEC2.radians_per_degree).T
-            et, ep = plan.field(geom, abc, theta, phi, mode=grid.mode, cliff=grid.cliff)
-            if system.surface is not None:
-                pt, pp = mixed.field(plan, geom, system.surface, patch_currents, theta, phi)
-                et, ep = et + pt, ep + pp
-            target[:] = np.stack((host(et), host(ep)), axis=1)
-        else:
-            target[:] = _near(plan, system, abc, patch_currents, part, grid.kind, dialect)
+        batch = project(grid, part)
+        if batch.shape != part.shape or batch.dtype != np.complex128:
+            raise ValueError("expected a complex128 field vector per observation point")
+        values[start : start + len(part)] = batch
     if not np.isfinite(values).all():
         raise ArithmeticError(f"nonfinite {grid.kind} result")
     data = None
@@ -67,7 +73,7 @@ def observe(plan, system, abc, patch_currents, solution, grid, dialect, incident
             points,
             values,
             solution.accepted,
-            float(geom.wavelength),
+            float(solution.geometry.wavelength),
             incident=incident,
             radiated=solution.radiated,
         )

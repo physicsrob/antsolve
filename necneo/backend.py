@@ -1,7 +1,8 @@
 """Run the ordered program and yield unrounded measurements at each action."""
 
-from dataclasses import replace
-from typing import Iterator
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, replace
+from functools import partial
 
 import numpy as np
 import torch
@@ -13,8 +14,9 @@ from .kernels.arrays import host, snapshot
 from .kernels.discontinuity import solve as solve_discontinuity
 from .kernels.incident import plane_rhs
 from .networks import solve_network
-from .observations import observe
-from .requests import Program
+from .ngf import SavedGreen
+from .observations import observe, project_nec2
+from .requests import Execution, Grid, Program
 from .results import GreenResult, Port, Result, Solution
 from .summaries import Summaries
 from .system import execution_plan, prepare, program_grids
@@ -129,57 +131,112 @@ def _solve(event, plan, system, fill_time, factor_time):
     return solution, abc, patch_currents
 
 
-def execute(
-    program: Program, *, ground_table: somnec.GroundTable | None = None
+@dataclass(frozen=True)
+class _Response:
+    """Unrounded measurements and a field projector for this drive only.
+
+    project(grid, points) returns complex128 values in the units and column
+    order of Observation, with the exact shape of the requested host array.
+    """
+
+    solution: Solution
+    project: Callable[[Grid, np.ndarray], np.ndarray]
+
+
+@dataclass(frozen=True)
+class _Prepared:
+    """Operations bound to one structure at one frequency, private to this run."""
+
+    excite: Callable[[Execution], _Response]
+    save: Callable[[Execution], GreenResult] | None = None
+    added_unknowns: int = 0
+
+
+class _NEC2:
+    """Retain the last plan for NEC-2 source mapping and unextended GF conventions."""
+
+    def __init__(self, program, ground_table):
+        self.dialect = program.dialect
+        self.grids = program_grids(program, ground_table)
+        self.active = None
+
+    def build(self, event, incoming, retain):
+        table = self.grids.get(event.job) if event.model.ground == 2 else None
+        self.active = execution_plan(event, self.dialect, table, incoming, self.active)
+        system, fill, factor = prepare(event, self.active, self.dialect, table, incoming, retain)
+
+        def bind(action):
+            # EX may change the RHS and port addresses without another matrix fill.
+            if action.matrix_setup:
+                return self.active, fill, factor
+            self.active = execution_plan(action, self.dialect, table, incoming, self.active)
+            return self.active, 0.0, 0.0
+
+        def excite(action):
+            plan, fill_time, factor_time = bind(action)
+            solution, abc, patches = _solve(action, plan, system, fill_time, factor_time)
+            project = partial(project_nec2, plan, system, abc, patches, self.dialect)
+            return _Response(solution, project)
+
+        def save(action):
+            plan, fill_time, factor_time = bind(action)
+            output = system.save(action, self.dialect, table)
+            warning = _load_warning(plan.m, system.geometry)
+            return GreenResult(action, output, fill_time, factor_time, warning)
+
+        return _Prepared(excite, save, system.added_unknowns)
+
+
+def _schedule(
+    program: Program,
+    build: Callable[[Execution, SavedGreen | None, bool], _Prepared],
 ) -> Iterator[Result | GreenResult]:
-    """Yield one result per action. A GN 2 table lasts until GF loads another."""
-    grids = program_grids(program, ground_table)
-    saved = None
+    """Consume resolved actions in order, sharing only within this iterator.
+
+    Each setup replaces the structure, each drive replaces its response, and
+    additional observations use that response unchanged. A save needs no drive.
+    The builder takes the setup action, any incoming file and a flag indicating
+    that a later WG may need the original operator.
+    """
     keep = {e.job for e in program.executions if e.writes_green and not e.matrix_setup}
-    previous = system = active = None
+    saved = prepared = response = None
+    matrix_key = drive_key = None
     coupling = CouplingSweep()
     summaries = Summaries()
     for event in program.executions:
-        key = (event.job, event.model, event.kh, event.networks, event.incident, event.source_kind)
+        structure = event.job, replace(event.model, sources=()), event.kh
+        drive = event.model.sources, event.networks, event.incident, event.source_kind
         pairs = ()
         try:
-            if event.new_solution or event.writes_green:
+            if event.matrix_setup:
                 incoming = None
                 if event.green is not None and not event.writes_green:
                     incoming = event.green.external if event.green.external is not None else saved
                     if incoming is None:
                         raise AssertionError("missing WG producer")
-                grid = grids.get(event.job) if event.model.ground == 2 else None
-                active = execution_plan(event, program.dialect, grid, incoming, active)
-                if event.matrix_setup:
-                    # Drop the previous dense factors before allocating a new system.
-                    system = None
-                system, fill, factor, output = prepare(
-                    event,
-                    active,
-                    system,
-                    program.dialect,
-                    grid,
-                    incoming,
-                    event.job in keep,
-                )
-                if event.writes_green:
-                    saved = output
-                    yield GreenResult(
-                        event, output, fill, factor, _load_warning(active.m, system.geometry)
-                    )
-                    continue
-                plan = active
-                solution, abc, patch_currents = _solve(event, plan, system, fill, factor)
-                previous = key
-                pairs = coupling.add(event, solution, system.key)
-            elif previous != key:
+                # Both callbacks may retain the current dense factors. Drop them
+                # before starting the next allocation, even on a long sweep.
+                prepared = response = None
+                prepared = build(event, incoming, event.job in keep)
+                matrix_key = structure
+            elif matrix_key != structure:
+                raise AssertionError("invalid structure reuse")
+            if event.writes_green:
+                if prepared.save is None:
+                    raise ValueError("the selected solver cannot save this structure")
+                action = prepared.save(event)
+                saved = action.file
+                yield action
+                continue
+            if event.new_solution:
+                response = prepared.excite(event)
+                drive_key = drive
+                pairs = coupling.add(event, response.solution, matrix_key)
+            elif response is None or drive_key != drive:
                 raise AssertionError("attempted reuse across a state change")
+            solution = response.solution
             observations = tuple(
-                observe(
-                    plan, system, abc, patch_currents, solution, r, program.dialect, event.incident
-                )
-                for r in event.requests
+                observe(solution, response.project, grid, event.incident) for grid in event.requests
             )
             impedance, receiving = summaries.add(event, solution)
             yield Result(
@@ -189,11 +246,20 @@ def execute(
                 coupling=pairs,
                 impedance_sweep=impedance,
                 receiving=receiving,
-                added_unknowns=system.added_unknowns,
+                added_unknowns=prepared.added_unknowns,
             )
+        except Unsupported:
+            raise
         except ValueError as exc:
             raise Unsupported(event.trigger, str(exc)) from exc
         except (ArithmeticError, torch.linalg.LinAlgError) as exc:
             raise ArithmeticError(
                 f"line {event.trigger.line} ({event.trigger.code}): {exc}"
             ) from exc
+
+
+def execute(
+    program: Program, *, ground_table: somnec.GroundTable | None = None
+) -> Iterator[Result | GreenResult]:
+    """Yield one result per action. A GN 2 table lasts until GF loads another."""
+    yield from _schedule(program, _NEC2(program, ground_table).build)

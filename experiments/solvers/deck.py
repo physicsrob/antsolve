@@ -1,19 +1,17 @@
 """Ordered program adapter. The numerical methods never read a card or write a row."""
 
 from dataclasses import dataclass, fields, replace
-from functools import cached_property
+from functools import cached_property, partial
 from time import process_time
 
 import numpy as np
 import torch
 
 import necneo
-from necneo import Unsupported
+from necneo import Unsupported, backend
 from necneo.kernels import NEC2, Geometry, Plan
 from necneo.kernels.arrays import snapshot
-from necneo.pattern import pattern
-from necneo.results import Observation, Port, Solution
-from necneo.summaries import Summaries
+from necneo.results import Port, Solution
 from necneo.writer import records, report_layout
 
 from .problem import Response, Sampling, Subdivisions, Wires, excite, far_field
@@ -107,42 +105,38 @@ def _solution(response: Response, event, geometry, fill, factor):
     )
 
 
-def _observe(response: Response, solution, grid):
-    far = grid.kind == "RP"
-    points = np.fromiter(grid.samples(), dtype=(np.float64, 2 if far else 3))
-    values = np.empty_like(points, dtype=np.complex128)
-    for i in range(0, len(points), 128):
-        part = points[i : i + 128]
-        if far:
-            theta, phi = torch.from_numpy(part.T) * NEC2.radians_per_degree
-            et, ep = far_field(response, theta, phi)
-            values[i : i + 128] = torch.stack((et, ep), 1).detach().numpy()
-        else:
-            near = response.near_field(part, "E" if grid.kind == "NE" else "H")
-            if near.shape != part.shape or near.dtype != np.complex128:
-                raise ValueError("expected a complex128 field vector per observation point")
-            values[i : i + 128] = near
-    if not np.isfinite(values).all():
-        raise ArithmeticError(f"nonfinite {grid.kind} field")
-    data = None
-    if far:
-        data = pattern(
-            grid,
-            points,
-            values,
-            solution.accepted,
-            float(solution.geometry.wavelength),
-            radiated=solution.radiated,
+def _project(response: Response, grid, points):
+    if grid.kind != "RP":
+        return response.near_field(points, "E" if grid.kind == "NE" else "H")
+    theta, phi = torch.from_numpy(points.T) * NEC2.radians_per_degree
+    et, ep = far_field(response, theta, phi)
+    return torch.stack((et, ep), 1).detach().numpy()
+
+
+def _wire_setup(solver, jobs, event, incoming, retain):
+    if incoming is not None or retain:
+        raise AssertionError("WG and GF must fail preflight")
+    sampling = jobs[event.job]
+    hz = torch.tensor(event.model.f * 1e6, dtype=torch.float64, device="cpu")
+    system = solver.prepare(_wires(event.model), sampling, hz)
+    geometry = _report_geometry(event.model)
+
+    def drive(action):
+        sources = tuple(
+            sampling.voltage_on_segment(number, complex(v))
+            for (_, number), (_, _, v) in zip(action.feeds, action.model.sources, strict=True)
         )
-        data = replace(
-            data,
-            **{
-                key: snapshot(value)
-                for key, value in vars(data).items()
-                if isinstance(value, np.ndarray)
-            },
+        response = excite(system, sources, sampling)
+        solution = _solution(
+            response,
+            action,
+            geometry,
+            system.fill_seconds if action.matrix_setup else 0.0,
+            system.factor_seconds if action.matrix_setup else 0.0,
         )
-    return Observation(grid, snapshot(points), snapshot(values), data)
+        return backend._Response(solution, partial(_project, response))
+
+    return backend._Prepared(drive)
 
 
 def execute(solver, program, ground_table, subdivisions):
@@ -153,61 +147,15 @@ def execute(solver, program, ground_table, subdivisions):
             len(subdivisions) != e.model.n for e in program.executions
         ):
             raise ValueError("subdivisions needs one count per input interval")
-        for action in necneo.execute(program, ground_table=ground_table):
-            kind = GreenResult if isinstance(action, necneo.GreenResult) else Result
-            yield kind(**vars(action), solver=solver.name, subdivisions=subdivisions)
-        return
-    if ground_table is not None:
-        raise ValueError("wire experiment cannot use a ground table")
-    jobs = _preflight(solver, program, subdivisions)
-    summaries = Summaries()
-    prepared = response = previous = key = None
-    for event in program.executions:
-        model = event.model
-        structure = event.job, replace(model, sources=()), event.kh
-        try:
-            if event.matrix_setup:
-                prepared = response = None
-                hz = torch.tensor(model.f * 1e6, dtype=torch.float64, device="cpu")
-                prepared = solver.prepare(_wires(model), jobs[event.job], hz)
-                geometry = _report_geometry(model)
-                key = structure
-            elif key != structure:
-                raise AssertionError("structure changed without setup")
-            if event.new_solution:
-                drives = tuple(
-                    jobs[event.job].voltage_on_segment(number, complex(v))
-                    for (_, number), (_, _, v) in zip(event.feeds, model.sources, strict=True)
-                )
-                response = excite(prepared, drives, jobs[event.job])
-                solution = _solution(
-                    response,
-                    event,
-                    geometry,
-                    prepared.fill_seconds if event.matrix_setup else 0.0,
-                    prepared.factor_seconds if event.matrix_setup else 0.0,
-                )
-                previous = structure, model.sources
-            elif response is None or previous != (structure, model.sources):
-                raise AssertionError("excitation changed without a solve")
-            observations = tuple(_observe(response, solution, r) for r in event.requests)
-            impedance, receiving = summaries.add(event, solution)
-            yield Result(
-                event,
-                solution,
-                observations,
-                (),
-                impedance,
-                receiving,
-                solver=solver.name,
-                subdivisions=subdivisions,
-            )
-        except ValueError as exc:
-            raise Unsupported(event.trigger, str(exc)) from exc
-        except (ArithmeticError, torch.linalg.LinAlgError) as exc:
-            raise ArithmeticError(
-                f"line {event.trigger.line} ({event.trigger.code}): {exc}"
-            ) from exc
+        actions = necneo.execute(program, ground_table=ground_table)
+    else:
+        if ground_table is not None:
+            raise ValueError("wire experiment cannot use a ground table")
+        jobs = _preflight(solver, program, subdivisions)
+        actions = backend._schedule(program, partial(_wire_setup, solver, jobs))
+    for action in actions:
+        kind = GreenResult if isinstance(action, necneo.GreenResult) else Result
+        yield kind(**vars(action), solver=solver.name, subdivisions=subdivisions)
 
 
 @dataclass(frozen=True)
