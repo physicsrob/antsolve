@@ -27,7 +27,14 @@ These are the [frozen development expectations](../compatibility/acceptance/chec
 
 ## A complete report comparison
 
-The [vertical](../examples/vertical.nec) on the front page is a small direct check. We ran the free-field file through the native NEC2DX executable and through `nec-neo`, both from new directories. Both wrote 603 lines. The program banner, three matrix timing records and the final run time are the only differences. The other 598 lines agree exactly on this build, including the feedpoint data and all 273 pattern rows. This example is separate from the public scores. Other models can pass with small differences in printed values.
+We gave the [original](../examples/yagi-original.nec) and [trimmed](../examples/yagi-trimmed.nec) Yagi files to the native Fortran NEC2DX executable and NEC-Neo. Each listing has 6,615 lines. We set aside the program banner, 31 matrix timings and the final run time. That leaves 6,582 lines per design, including 2,263 pattern rows.
+
+* For the **trimmed Yagi**, all 6,582 lines matched byte for byte, including line endings.
+* For the **original Yagi**, 6,551 lines matched. At all 31 frequencies, one segment coordinate in the current table printed as `-0.0000` in NEC2DX and `0.0000` in NEC-Neo.
+
+We used NEC2DX’s printed impedance and forward power gain to [calculate SWR and realized gain](../examples/README.md#read-the-plot) at all 31 frequencies. The trimmed Yagi’s worst SWR was 1.85:1 and its lowest forward realized gain was 7.09 dBi. Using the unrounded NEC-Neo results gives 1.85:1 and 7.08 dBi. The last digit changes because NEC2DX prints power gain to two decimal places. These are predictions for the same free-space model. See the [measurement comparison](#how-close-is-the-prediction-to-a-real-antenna) for other Yagis tested on a range.
+
+The [vertical](../examples/vertical.nec) in the [worked examples](worked-examples.md) is a smaller direct check. We ran the free-field file through the native NEC2DX executable and through `nec-neo`, both from new directories. Both wrote 603 lines. The program banner, three matrix timing records and the final run time are the only differences. The other 598 lines agree exactly on this build, including the feedpoint data and all 273 pattern rows. This example is separate from the public scores. Other models can pass with small differences in printed values.
 
 The [release verification](../compatibility/acceptance/evidence/rc1/README.md) records the build, the comparison and the commands to repeat it in the research checkout.
 
@@ -54,6 +61,18 @@ We ran each method on six existing Yagi reconstructions from [NBS Technical Note
 | Five elements, H-plane half-power beamwidth | 56° | 57.21° | 56.89° |
 
 On [all six arrays](../compatibility/validation/nbs.md), the methods both predict too little forward gain. The mean absolute differences are **0.266 dB for NEC-2** and **0.270 dB for Galerkin**. Their predictions differ by at most 0.019 dB, well below the 0.2 dB repeatability estimated for gain on the range. This experiment gives no basis for ranking the solvers. The larger beamwidth and front-to-back discrepancies are good reasons to check the actual quantity you plan to use.
+
+## Beyond NEC-2
+
+The Galerkin option changes how NEC-Neo tests the field equation on wires. The [routed doublet](../examples/README.md#routed-doublet) shows why this matters when a feed line bends close to another conductor. Halving the segment lengths changes the predicted input impedance by 41.26 Ω with NEC-2 and 1.18 Ω with Galerkin. The smaller change measures sensitivity to these cuts. Establishing accuracy takes a reference for the physical antenna.
+
+The [research log](../compatibility/validation/log.md) draws on the [NEC-4 theory and NEC-5 validation manuals](../compatibility/validation/history.md). Our goal is to improve on NEC-2 in the cases that motivated later work, while keeping the original method available. NEC-Neo implements neither of those later codes.
+
+* **Parallel wires and feeds.** Test close pairs with aligned and offset segments. Separate errors in mutual coupling from errors at bends and sources. Hold terminal positions and the feed span fixed.
+* **Stepped diameters.** Compare a tube of uniform radius with a single step, first away from the feed and then close to it. Use measured impedance or a resolved surface model as the reference.
+* **Wire and surface junctions.** Change the resolution on the wire and the adjoining patches separately. Compare input impedance, local fields and integrated power.
+
+The [validation cases](../compatibility/validation/README.md) describe how to set up those comparisons. Checks that need the historical programs or the full research materials run in the research checkout.
 
 ## Can I trust an optimized design?
 

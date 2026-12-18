@@ -4,4 +4,6 @@ include ARCHITECTURE.md ROADMAP.md CHANGELOG.md
 include benchmarks/models/half.nec benchmarks/fixed/half.nec
 include docs/*.md
 include docs/figures/dipole.svg docs/figures/generate_dipole.py
+include docs/figures/yagi.svg docs/figures/yagi-narrow.svg docs/figures/generate_yagi.py
 include examples/*.md examples/*.py examples/vertical.nec
+include examples/yagi-original.nec examples/yagi-trimmed.nec

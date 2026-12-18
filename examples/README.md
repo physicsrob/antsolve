@@ -1,11 +1,14 @@
 # Antenna examples
 
-The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `nec-neo vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../README.md#the-nec-2-interface) for access to the numerical results.
+To reproduce the [70 cm Yagi](#trim-a-70-cm-yagi), run `python trim_yagi.py` from this directory. You can also open [the original](yagi-original.nec) and [the trimmed design](yagi-trimmed.nec) in a NEC-2 editor.
 
-Each Python script contains its own antenna and runs with an [installed copy of NEC-Neo](../README.md#install). From this directory, run any of the commands below. You can also copy a single script into another project.
+The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `nec-neo vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../docs/worked-examples.md#read-a-nec-2-report-and-its-numerical-results) for access to the numerical results.
+
+Each Python script contains its own antenna and runs with an [installed copy of NEC-Neo](../README.md#install-and-run-the-optimizer). From this directory, run any of the commands below. You can also copy a single script into another project.
 
 | Question | Command |
 | --- | --- |
+| Can I improve a Yagi while keeping its element spacings? | [`python trim_yagi.py`](trim_yagi.py) |
 | How does the match to 50 ohms change across a band? | [`python dipole_sweep.py`](dipole_sweep.py) |
 | What size loading coil would tune a short dipole? | [`python tune_loaded_dipole.py`](tune_loaded_dipole.py) |
 | What impedance reaches the tuner through a bent line? | [`python routed_doublet.py`](routed_doublet.py) |
@@ -14,6 +17,34 @@ Each Python script contains its own antenna and runs with an [installed copy of 
 | Can I reverse an array's beam without rebuilding the antenna? | [`python restart_array.py`](restart_array.py) |
 
 Geometry uses metres. NEC frequency cards use MHz and the design API uses Hz. The examples use peak voltages and report time-averaged power.
+
+## Trim a 70 cm Yagi
+
+The version on the [front page](../README.md) has three vertical elements in free space. The forward direction is +x, toward the director. Both spacings are 140 mm. The model uses 2 mm diameter, perfectly conducting wires. The central 14 mm of the driven element spans the voltage source. The support and the feed line are absent. A lossless 50 Ω line sets the reference for mismatch.
+
+| Element | Original length | Trimmed length | Remove from each end |
+| --- | ---: | ---: | ---: |
+| Reflector | 360 mm | 345 mm | 7.5 mm |
+| Driven, including the feed | 340 mm | 320 mm | 10 mm |
+| Director | 310 mm | 282 mm | 14 mm |
+
+The [Python model](trim_yagi.py) lets PyTorch shorten each element by up to 40 mm in total. The optimizer sees only **420, 435 and 450 MHz**. Each step uses the Galerkin solver on the same 45 segments. L-BFGS maximizes mean forward realized gain in dBi with a quadratic penalty for SWR above 1.8. The penalty leaves room for rounding before the final 2:1 test. A backward pass differentiates the whole calculation, including the mismatch, with respect to all three optimization variables.
+
+Round the three lengths to the nearest millimetre. The script checks both designs with the NEC-2 solver on 69 segments, every 1 MHz from 420 through 450 MHz. The [original](yagi-original.nec) and [trimmed](yagi-trimmed.nec) decks describe those same two antennas. Each requests a full azimuth cut every 5° at each frequency.
+
+| Frequency | Original SWR | Trimmed SWR | Original realized gain | Trimmed realized gain |
+| ---: | ---: | ---: | ---: | ---: |
+| 420 MHz | 1.81 | 1.83 | 7.91 dBi | 7.08 dBi |
+| 435 MHz | 4.93 | 1.08 | 6.24 dBi | 7.47 dBi |
+| 450 MHz | 11.44 | 1.85 | 1.93 dBi | 7.31 dBi |
+
+The table uses NEC-Neo’s unrounded results. We also ran both files through [Fortran NEC2DX](../docs/validation.md#a-complete-report-comparison). At every sampled frequency the trimmed antenna meets both targets of **SWR below 2:1** and **at least 7 dBi forward realized gain**. The improvement at the top of the band costs 0.83 dB at 420 MHz.
+
+### Read the plot
+
+NEC reports gain relative to accepted power. To include mismatch, set `ρ = |(Z − 50)/(Z + 50)|` with `Z` in ohms. Then `SWR = (1 + ρ)/(1 − ρ)`. Add `10 log₁₀(1 − ρ²)` to the forward power gain in dBi. The [figure generator](../docs/figures/generate_yagi.py) uses that correction for the sweep and plots field amplitude for equal incident power at 450 MHz. The two patterns share a scale. The white wires show the trimmed geometry at a separate scale.
+
+To see what changes when you can also move the elements, try the [five-variable optimization](#yagi-optimization) on a different Yagi. To explore the effect of height, use the [20 m dipole](../docs/worked-examples.md#raise-a-dipole-over-soil).
 
 ## Dipole sweep
 

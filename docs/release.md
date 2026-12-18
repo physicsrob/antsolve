@@ -11,8 +11,8 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install .
 nec-neo --version
-python examples/dipole_sweep.py
-python examples/optimize_yagi.py
+python examples/trim_yagi.py
+nec-neo examples/yagi-trimmed.nec -o yagi.out
 ```
 
 To install a wheel directly, substitute `python -m pip install dist/nec_neo-0.1.0rc1-py3-none-any.whl` for the installation command. The examples come with the source archive. The wheel includes the backend, console entry point and [standalone guide](package.md) in the metadata.
@@ -28,7 +28,7 @@ make check-release PY="$(command -v python)"
 
 The [wheel check](../tests/check_wheel.py) verifies package files, the distribution record and entry point, then imports the wheel in an isolated interpreter. It blocks research packages, SciPy and PyNEC. The [isolated checks](../tests/wheel_smoke.py) run both standalone examples, verify derivatives of gain and impedance for each method and exercise ten additional deck inputs.
 
-The [archive check](../tests/check_release.py) compares the source distribution with an explicit file inventory. It normalizes archive ownership, permissions and timestamps, rebuilds the wheel from the archive, and checks for byte equality. It then installs to an empty target, calls both entry points, and runs the front-page and example tests against the packaged sources. The checksum file names only the version under test. Reproducibility comparisons use the same build tools and `SOURCE_DATE_EPOCH`, by default `1797500769`.
+The [archive check](../tests/check_release.py) compares the source distribution with an explicit file inventory. It normalizes archive ownership, permissions and timestamps, rebuilds the wheel from the archive, and checks for byte equality. It then installs to an empty target, calls both entry points, and runs the README, worked example and design tests against the packaged sources. The checksum file names only the version under test. Reproducibility comparisons use the same build tools and `SOURCE_DATE_EPOCH`, by default `1797500769`.
 
 ## Check numerical behavior
 
@@ -51,5 +51,5 @@ On the development machine, [research studies](research-index.md) use additional
 **The owner still needs to review provenance, choose distribution terms and approve notices.** No package license has been selected. See the [source inventory](../research/sources.md#implementation-provenance) and [backend provenance](backend.md#implementation-provenance). The numerical prototype consulted NEC2++ and a published Fortran listing. The recorded upstream notices and distribution metadata differ. Inspect the numerical kernels, constants, transforms and report conventions as part of that review. A successful build cannot resolve those questions.
 
 1. Record the agreed license, credit and notices. Add the approved files and metadata to both builds, check their bytes in the package tests, then rebuild and verify the exact artifacts for distribution.
-2. Keep the research checkout separate. The [model provenance notes](../compatibility/models/README.md) track third-party collections. The package omits the native programs, external archives, research corpora and personal designs. The source distribution includes two generated versions of the elementary dipole and the [quarter-wave vertical](../examples/vertical.nec) written for the README.
+2. Keep the research checkout separate. The [model provenance notes](../compatibility/models/README.md) track third-party collections. The package omits the native programs, external archives, research corpora and personal designs. The source distribution includes two generated versions of the elementary dipole, the [quarter-wave vertical](../examples/vertical.nec) and both [70 cm Yagi decks](../examples/README.md#trim-a-70-cm-yagi).
 3. Review the known compatibility limits and experimental solver status in the [release notes](../CHANGELOG.md). Run the historical comparison on the intended wheel sources. Save the version, hashes, build environment and test results. Publishing or changing tags is a separate owner action.

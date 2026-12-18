@@ -2,6 +2,17 @@
 
 The installed command `nec-neo` and `python -m necneo` accept the same arguments. Supply the deck path or `-` for standard input. Reports go to standard output unless you give a new file name with `-o`. Include the file name even when writing to a subdirectory, for example `-o reports/antenna.out`. The directory must already exist.
 
+## Use a model from an antenna editor
+
+Export a complete, plain NEC-2 deck. Have the editor resolve variables, formulas and any instructions specific to that editor. Keep the original segments if you want to compare with a previous calculation. The [original](../examples/yagi-original.nec) and [trimmed](../examples/yagi-trimmed.nec) Yagis are examples of the free-field input the command expects.
+
+```sh
+nec-neo examples/yagi-original.nec -o original.out
+nec-neo examples/yagi-trimmed.nec -o trimmed.out
+```
+
+You can read the output as text or use [Python to access the results](worked-examples.md#read-a-nec-2-report-and-its-numerical-results). A GUI that can import NEC-2 listings may also be able to display the report. The [compatibility tests](qualification.md#first-independent-assessment) cover the numerical programs behind files such as the xnec2c examples. They do not test a specific GUI’s import or solver-launch conventions. NEC-Neo has no GUI plug-in.
+
 ## Compare two calculations
 
 From a checkout, run the same dipole with both methods. The third command doubles the internal resolution of each wire segment.

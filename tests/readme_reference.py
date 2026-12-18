@@ -1,4 +1,4 @@
-"""Reproduce the two README calculations with the local Fortran NEC2DX build.
+"""Reproduce the README and the two worked examples with the local Fortran NEC2DX build.
 
 The user needs one description per design. Here we intentionally use a second
 representation of the horizontal dipole as an independent check of the API.
@@ -29,10 +29,8 @@ def native(build, directory, data):
     return text
 
 
-def vertical(build, folder):
-    """Count identical lines on this build without defining a new compatibility threshold."""
-    data = (ROOT / "examples/vertical.nec").read_bytes()
-    reference = native(build, folder / "vertical", data)
+def compare(data, reference):
+    """Compare every line outside the banner and timings, including signed zeros."""
     candidate = NEC2().simulate(data).listing
     timing = ("NUMERICAL ELECTROMAGNETICS CODE", "FILL=", "RUN TIME =")
 
@@ -40,19 +38,69 @@ def vertical(build, folder):
         lines = text.splitlines(keepends=True)
         omit = [i for i, line in enumerate(lines, 1) if line.lstrip().startswith(timing)]
         body = "".join(line for i, line in enumerate(lines, 1) if i not in omit)
-        return len(lines), omit, sha256(body.encode("ascii")).hexdigest()
+        return lines, omit, sha256(body.encode("ascii")).hexdigest()
 
-    count, omitted, digest = records(reference)
-    new_count, new_omitted, new_digest = records(candidate)
-    if (count, omitted) != (new_count, new_omitted):
+    lines, omitted, digest = records(reference)
+    new_lines, new_omitted, new_digest = records(candidate)
+    if omitted != new_omitted:
         raise ValueError("different number or position of variable records")
+    differences = []
+    for i, (a, b) in enumerate(zip(lines, new_lines, strict=True), 1):
+        if i in omitted or a == b:
+            continue
+        if a.replace(" -0.0000 ", "  0.0000 ") != b.replace(" -0.0000 ", "  0.0000 "):
+            raise ValueError(f"unexpected difference on line {i}")
+        differences.append(i)
     return dict(
         input_sha256=sha256(data).hexdigest(),
-        report_lines=count,
+        report_lines=len(lines),
+        matching_fixed_lines=len(lines) - len(omitted) - len(differences),
+        signed_zero_differences=differences,
         omitted_lines=omitted,
         fortran_listing_sha256_without_banner_or_timings=digest,
         candidate_listing_sha256_without_banner_or_timings=new_digest,
     )
+
+
+def vertical(build, folder):
+    data = (ROOT / "examples/vertical.nec").read_bytes()
+    return compare(data, native(build, folder / "vertical", data))
+
+
+def yagi(build, folder, name):
+    data = (ROOT / f"examples/yagi-{name}.nec").read_bytes()
+    text = native(build, folder / name, data)
+    summary = compare(data, text)
+    if name == "trimmed" and summary["signed_zero_differences"]:
+        raise ValueError("trimmed Yagi listing differs from NEC2DX")
+
+    # Derive both targets directly from the independent Fortran feed and pattern tables.
+    tables = read_report(text).tables
+    feeds = [t for t in tables if t.kind == "feed"]
+    patterns = [t for t in tables if t.kind == "RP"]
+    sweep = []
+    for mhz, feed, pattern in zip(range(420, 451), feeds, patterns, strict=True):
+        if mhz != feed.frequency_mhz or mhz != pattern.frequency_mhz:
+            raise ValueError("unexpected frequency")
+        if len(pattern.rows) != 73 or pattern.rows[0][:2] != (90, 0):
+            raise ValueError("unexpected Yagi pattern")
+        (port,) = feed.rows
+        z = complex(*port[6:8])
+        rho = abs((z - 50) / (z + 50))
+        realized = pattern.rows[0][4] + 10 * np.log10(1 - rho**2)
+        swr = (1 + rho) / (1 - rho)
+        if name == "trimmed" and not (swr < 2 and realized >= 7):
+            raise ValueError(f"trimmed Yagi missed the target at {mhz} MHz")
+        sweep.append(
+            dict(
+                mhz=mhz,
+                impedance_ohm=[z.real, z.imag],
+                forward_dbi=pattern.rows[0][4],
+                swr=round(swr, 4),
+                realized_dbi=round(float(realized), 4),
+            )
+        )
+    return dict(**summary, fortran_sweep=sweep)
 
 
 def dipole_deck(height, count):
@@ -121,6 +169,7 @@ def main():
         output = dict(
             reference_executable_sha256=sha256((build / DX.solver).read_bytes()).hexdigest(),
             vertical=vertical(build, folder),
+            yagi={name: yagi(build, folder, name) for name in ("original", "trimmed")},
             elevation_deg=[15, 60],
             rows=[
                 dipole(build, folder, design, h, step, n)

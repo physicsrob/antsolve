@@ -10,7 +10,7 @@ make check-compatibility
 
 The command builds the current working files in a clean directory and checks the wheel contents. Uncommitted changes to `necneo` count. An old wheel in `dist/` cannot substitute for them. One wheel supplies the in-memory calls, CLI executions and standalone package example. The scorer uses retained historical reports. It never launches Fortran or downloads a model.
 
-The [0.1.0rc1 verification](evidence/rc1/README.md) covers the wheel with both solvers, the two public APIs and the direct NEC2DX comparisons for the README examples.
+The [0.1.0rc1 verification](evidence/rc1/README.md) covers the wheel with both solvers, the two public APIs and the direct NEC2DX comparisons for the Yagis, vertical and dipole.
 
 The [dev12 verification](evidence/dev12/README.md) covers the two-solver architecture review, including circuit reuse, file handling and the physical design API. The [dev11 verification](evidence/dev11/README.md) covers the expanded checkout interface and its shared backend changes. The [dev10 verification](evidence/dev10/README.md) checks the common scheduler, writer, result types and physical measurements. The [dev9 verification](evidence/dev9/README.md) covers explicit subdivision, mesh comparisons and differentiation. The [dev8 verification](evidence/dev8/README.md) records the first installed wire API and [completed comparison](evidence/dev8/summary.json). The [dev7 verification](evidence/dev7/README.md) also covers deliberate failures used to test the comparison logic.
 

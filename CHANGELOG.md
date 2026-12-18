@@ -2,7 +2,7 @@
 
 ## 0.1.0rc1
 
-This is the first release candidate to put **both solvers in one installable backend**. It runs on the CPU with NumPy and PyTorch. The [README](README.md) shows two ways to use it. Run a quarter-wave vertical from a NEC-2 file or use Python to study how the height of a dipole changes its radiation pattern.
+This is the first release candidate to put **both solvers in one installable backend**. It runs on the CPU with NumPy and PyTorch. The [70 cm Yagi](README.md#the-boom-is-already-drilled) shows how to optimize three element lengths in PyTorch and check the resulting design in NEC-2. The [worked examples](docs/worked-examples.md) cover the quarter-wave vertical and the dipole over soil.
 
 ### What you can do
 
@@ -10,7 +10,7 @@ This is the first release candidate to put **both solvers in one installable bac
 * Compare methods using `NEC2()` and `Galerkin()` from `necneo`. Both provide `simulate`, `execute`, `read_green` and `solve`. Select the second method at the command line with `--solver galerkin`. [Solver guide](docs/solver-interface.md)
 * Build wire designs with shared endpoints and a physical voltage span. `necneo.design.solve` now accepts series components, perfect ground and internal subdivision just like `NEC2().solve`. Differentiate impedance, fields and gain on a fixed mesh. [Design guide](docs/design.md)
 * Test the sensitivity of impedance and gain to separate changes in wire and feed cuts with `necneo.design.optimize_mesh`. Inspect `study.met` and the unresolved measurements before using the mesh for a search. [Mesh guide](docs/meshing.md)
-* Run [six examples](examples/README.md), including a routed two-wire feed, a loaded dipole, a phased array restart and a five-dimensional Yagi optimization.
+* Run [seven examples](examples/README.md), including a routed two-wire feed, a loaded dipole, a phased array restart and a five-dimensional Yagi optimization.
 
 ### Upgrading a development checkout
 

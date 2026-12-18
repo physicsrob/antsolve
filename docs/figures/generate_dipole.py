@@ -1,4 +1,4 @@
-"""Recreate the 20-metre-band dipole comparison in the README using NEC-Neo."""
+"""Recreate the 20-metre-band dipole comparison in the worked examples."""
 
 from pathlib import Path
 

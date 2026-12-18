@@ -1,4 +1,4 @@
-"""Execute both independent examples from the front page and verify the plotted results."""
+"""Run the front page and the two worked examples, including the figures."""
 
 from contextlib import redirect_stdout
 from io import StringIO
@@ -8,24 +8,28 @@ import re
 import runpy
 import shlex
 from tempfile import TemporaryDirectory
+from textwrap import indent
 import unittest
 import xml.etree.ElementTree as ET
 
+import numpy as np
 import torch
 
-from necneo import NEC2, __version__
+from necneo import NEC2, Galerkin, __version__
 from necneo.__main__ import main
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text("utf-8")
-DECK, DESIGN, GRADIENT = re.findall(r"```python\n(.*?)\n```", README, re.DOTALL)
-VERTICAL, IMPEDANCES = re.findall(r"```text\n(.*?)\n```", README, re.DOTALL)
+GUIDE = (ROOT / "docs/worked-examples.md").read_text("utf-8")
+(OBJECTIVE,) = re.findall(r"```python\n(.*?)\n```", README, re.DOTALL)
+DECK, DESIGN, GRADIENT = re.findall(r"```python\n(.*?)\n```", GUIDE, re.DOTALL)
+VERTICAL, IMPEDANCES = re.findall(r"```text\n(.*?)\n```", GUIDE, re.DOTALL)
 
 
 def example(source):
     env = {}
     with redirect_stdout(StringIO()) as output:
-        exec(compile(source, "README.md", "exec"), env)
+        exec(compile(source, "docs/worked-examples.md", "exec"), env)
     return env, output.getvalue().splitlines()
 
 
@@ -33,6 +37,97 @@ class Readme(unittest.TestCase):
     def test_version(self):
         self.assertIn(f"**{__version__}**", README)
         self.assertIn(f"## {__version__}", (ROOT / "CHANGELOG.md").read_text("utf-8"))
+
+    def test_trim_yagi(self):
+        (command,) = re.findall(r"^python examples/.+$", README, re.MULTILINE)
+        self.assertEqual(shlex.split(command), ["python", "examples/trim_yagi.py"])
+        script = ROOT / shlex.split(command)[1]
+        self.assertIn(indent(OBJECTIVE, " " * 8), script.read_text("utf-8"))
+        with redirect_stdout(StringIO()) as output:
+            demo = runpy.run_path(str(script), run_name="__main__")
+        lines = output.getvalue().splitlines()
+        self.assertEqual(demo["TARGET_MHZ"].tolist(), [420, 435, 450])
+        self.assertEqual(demo["mesh"](7).segment_count, 45)
+        self.assertEqual(demo["mesh"](11).segment_count, 69)
+        reported = [row.split() for row in lines[1:4]]
+        self.assertEqual([row[0] for row in reported], ["Reflector", "Driven", "Director"])
+        self.assertEqual([int(row[2]) for row in reported], [345, 320, 282])
+        for i, name in enumerate(("original", "trimmed"), start=1):
+            with self.subTest(name=name):
+                lengths = torch.tensor([float(row[i]) for row in reported], dtype=torch.float64)
+                gain, swr = demo["response"](NEC2(), lengths, demo["mesh"](11), demo["SWEEP_MHZ"])
+                self.assertIn(f"Worst SWR {swr.max():.2f}:1", lines[-3 + i])
+                self.assertIn(f"Minimum realized gain {gain.min():.2f} dBi", lines[-3 + i])
+                # The decks and the Python antenna must represent the same cut list.
+                deck = (ROOT / f"examples/yagi-{name}.nec").read_bytes()
+                results = NEC2().simulate(deck).results
+                self.assertEqual([r.frequency_mhz for r in results], list(range(420, 451)))
+                z = np.array([r.impedances[0] for r in results])
+                accepted = 4 * 50 * z.real / np.abs(z + 50) ** 2
+                forward = np.array([r.observations[0].pattern.total_db[0] for r in results])
+                np.testing.assert_allclose(
+                    gain, forward + 10 * np.log10(accepted), rtol=0, atol=1e-9
+                )
+                rho = np.sqrt(1 - accepted)
+                np.testing.assert_allclose(swr, (1 + rho) / (1 - rho), rtol=0, atol=1e-9)
+                if name == "trimmed":
+                    self.assertLess(swr.max().item(), 2)
+                    self.assertGreater(gain.min().item(), 7)
+
+    def test_trim_gradient(self):
+        # Check the printed objective against separate solves along each length.
+        demo = runpy.run_path(str(ROOT / "examples/trim_yagi.py"))
+        solver, cuts = Galerkin(), demo["mesh"](7)
+        start = demo["ORIGINAL_MM"]
+
+        def readings(lengths):
+            return demo["response"](solver, lengths, cuts, demo["TARGET_MHZ"])
+
+        def evaluate(lengths):
+            gain, swr = readings(lengths)
+            return -gain.mean() + 10 * sum(max(v.item() - 1.8, 0) ** 2 for v in swr)
+
+        lengths = start.clone().requires_grad_()
+        gain, swr = readings(lengths)
+        exec(OBJECTIVE, {"gain_dbi": gain, "swr": swr})
+        step_mm = 0.001
+        directions = torch.eye(len(start), dtype=start.dtype)
+        centered = torch.stack(
+            [
+                (evaluate(start + step_mm * d) - evaluate(start - step_mm * d)) / (2 * step_mm)
+                for d in directions
+            ]
+        )
+        self.assertTrue((centered.abs() > 1e-3).all())
+        torch.testing.assert_close(lengths.grad, centered, rtol=1e-5, atol=1e-6)
+
+    def test_yagi_listing(self):
+        (command,) = re.findall(r"^nec-neo .+$", README, re.MULTILINE)
+        _, deck, flag, filename = shlex.split(command)
+        self.assertIn(f"cd examples\n{command}", README)
+        self.assertEqual((deck, flag), ("yagi-trimmed.nec", "-o"))
+        with TemporaryDirectory() as folder:
+            output = Path(folder, filename)
+            self.assertEqual(main([str(ROOT / "examples" / deck), flag, str(output)]), 0)
+            listing = output.read_text("ascii")
+        self.assertEqual(listing.count("ANTENNA INPUT PARAMETERS"), 31)
+        self.assertEqual(len(listing.splitlines()), 6615)
+        variable = ("NUMERICAL ELECTROMAGNETICS CODE", "FILL=", "RUN TIME =")
+        fixed = [row for row in listing.splitlines() if not row.lstrip().startswith(variable)]
+        self.assertEqual(len(fixed), 6582)
+        self.assertIn(f"{len(fixed):,}", README)
+
+    def test_yagi_figure(self):
+        folder = ROOT / "docs/figures"
+        figures = runpy.run_path(str(folder / "generate_yagi.py"))["figures"]()
+        self.assertEqual(set(figures), {"yagi.svg", "yagi-narrow.svg"})
+        for name, svg in figures.items():
+            with self.subTest(name=name):
+                self.assertIn("450 MHz", ET.fromstring(svg).findtext("{*}desc"))
+                for value in ("1.93 dBi", "7.31 dBi", "+5.4 dB", "11.44:1", "1.85:1"):
+                    self.assertIn(value, svg)
+                self.assertIn(f"docs/figures/{name}", README)
+                self.assertEqual(svg, (folder / name).read_text("utf-8"))
 
     def test_vertical(self):
         path = ROOT / "examples/vertical.nec"
@@ -87,7 +182,7 @@ class Readme(unittest.TestCase):
             for method in (NEC2(), integrated):
                 env["solver"] = method
                 readings.append(f"{env['gain_dbi'](12, 15):.1f} dBi")
-            self.assertIn(f"| `{step}` | {n} | {readings[0]} | {readings[1]} |", README)
+            self.assertIn(f"| `{step}` | {n} | {readings[0]} | {readings[1]} |", GUIDE)
 
     def test_local_gradient_and_one_metre_change(self):
         env, lines = example(DESIGN + "\n" + GRADIENT)
@@ -98,7 +193,7 @@ class Readme(unittest.TestCase):
         self.assertAlmostEqual((gain(13, 15) - gain(12, 15)).item(), 0.44, delta=0.005)
 
     def test_file_commands(self):
-        commands = re.findall(r"^nec-neo .+$", README, re.MULTILINE)
+        commands = re.findall(r"^nec-neo .+$", GUIDE, re.MULTILINE)
         self.assertEqual(len(commands), 2)
         with TemporaryDirectory() as folder:
             for command in commands:
@@ -111,7 +206,7 @@ class Readme(unittest.TestCase):
                     self.assertEqual(report.count("ANTENNA INPUT PARAMETERS"), 3)
                     self.assertEqual("GALERKIN" in report.upper(), "galerkin" in flags)
 
-    def test_illustration(self):
+    def test_dipole_figure(self):
         path = ROOT / "docs/figures/dipole.svg"
         svg = runpy.run_path(str(path.with_name("generate_dipole.py")))["figure"]()
         self.assertIn("14.2 MHz", ET.fromstring(svg).findtext("{*}desc"))

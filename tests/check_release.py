@@ -27,7 +27,7 @@ GENERATED = {
 
 
 def sources():
-    """Include the library, guides, runnable examples and the three named antenna inputs."""
+    """Include the library, guides, runnable examples and the named antenna inputs."""
     patterns = (
         "README.md",
         "ARCHITECTURE.md",
@@ -39,10 +39,15 @@ def sources():
         "docs/*.md",
         "docs/figures/dipole.svg",
         "docs/figures/generate_dipole.py",
+        "docs/figures/yagi.svg",
+        "docs/figures/yagi-narrow.svg",
+        "docs/figures/generate_yagi.py",
         "benchmarks/models/half.nec",
         "benchmarks/fixed/half.nec",
         "examples/README.md",
         "examples/vertical.nec",
+        "examples/yagi-original.nec",
+        "examples/yagi-trimmed.nec",
         "examples/*.py",
     )
     names = set()

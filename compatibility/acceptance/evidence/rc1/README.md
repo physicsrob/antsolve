@@ -1,8 +1,8 @@
 # NEC-Neo 0.1.0rc1 verification
 
-**The release candidate preserved every recorded historical decision.** Both the [NEC-2 file interface](../../../../README.md#the-nec-2-interface) and the [Python design interface](../../../../README.md#the-python-interface) work with either installed solver. NEC-2 remains the default. Galerkin is experimental.
+**The release candidate preserved every recorded historical decision.** Both the [NEC-2 file interface](../../../../README.md#run-an-existing-model) and the [Python design interface](../../../../docs/design.md) work with either installed solver. NEC-2 remains the default. Galerkin is experimental.
 
-The [summary](summary.json) comes directly from the historical check. The [verification record](verification.json) identifies the build inputs, wheel, source archive, tested environments and numerical comparisons. The [README comparisons](examples.json) retain the predictions and the independent Fortran results.
+The [summary](summary.json) comes directly from the historical check. The [verification record](verification.json) identifies the build inputs, wheel, source archive, tested environments and numerical comparisons. The [antenna comparisons](examples.json) retain the predictions and the independent Fortran results.
 
 ## Historical NEC-2
 
@@ -18,7 +18,7 @@ All 338 profile comparisons retained their inputs, exit status, diagnostics and 
 
 The smoke kit passed 12/12, the generated variants passed 192/192 and the execution sequences passed 81/81. The inventory passed 138/150 programs, including every one of 288 usable profile comparisons. Twelve guarded pairs lack safe reference results. Some inputs occur in several checks.
 
-## The two README examples
+## The vertical and dipole examples
 
 For the [quarter-wave vertical](../../../../examples/vertical.nec), both the installed CLI and the Python call produced the same 598 lines as NEC2DX after excluding the banner and four timing lines. This count includes all 273 rows of the three radiation patterns. The two SHA-256 digests in [the record](examples.json) cover the remaining ASCII bytes including line endings.
 
