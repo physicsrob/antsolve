@@ -271,7 +271,8 @@ def checked_response(result: Response, ports: int, sampling: Sampling) -> Respon
         ("line charge", result.line_charge_c_per_m, len(sampling.parts)),
     ):
         if (
-            values.device.type != "cpu"
+            not torch.is_tensor(values)
+            or values.device.type != "cpu"
             or values.dtype != torch.complex128
             or values.shape != (count,)
         ):
@@ -300,9 +301,12 @@ def far_field(response: Response, theta: torch.Tensor, phi: torch.Tensor, *, mod
         if mode
         else response.far_field(theta, phi)
     )
+    if not isinstance(components, tuple) or len(components) != 2:
+        raise ValueError("expected two field polarizations")
     for value in components:
         if (
-            value.shape != theta.shape
+            not torch.is_tensor(value)
+            or value.shape != theta.shape
             or value.dtype != torch.complex128
             or value.device.type != "cpu"
         ):

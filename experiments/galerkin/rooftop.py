@@ -184,13 +184,19 @@ def segment_blocks(plan: Plan, g: Geometry, *, order=12) -> torch.Tensor:
     return blocks
 
 
-def solve(plan: Plan, g: Geometry, *, order=12) -> Solution:
-    """Solve for joint currents. Use a 1 V drive profile for feed_current in A."""
+def operator(plan: Plan, g: Geometry, *, order=12):
+    """Return the joint-to-endpoint projection and the undriven operator in ohms."""
     p = projection(plan)
     if not p.shape[1] or not p.reshape(plan.n, 2, -1).any(dim=(1, 2)).all():
         raise ValueError("each segment needs at least one interior joint")
     blocks = segment_blocks(plan, g, order=order)
     matrix = p.T @ blocks.transpose(1, 2).reshape(2 * plan.n, 2 * plan.n) @ p
+    return p, matrix
+
+
+def solve(plan: Plan, g: Geometry, *, order=12) -> Solution:
+    """Solve for joint currents. Use a 1 V drive profile for feed_current in A."""
+    p, matrix = operator(plan, g, order=order)
     rhs = p.T @ (plan.voltage.repeat_interleave(2) / 2)
     coeff = torch.linalg.solve(matrix, rhs)
     endpoints = (p @ coeff).reshape(plan.n, 2)

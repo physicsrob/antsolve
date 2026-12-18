@@ -1,6 +1,5 @@
 """Prove that the reporting contract does not prescribe the number of unknowns."""
 
-from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -11,41 +10,44 @@ import torch
 
 from compatibility.reports import read_report
 from experiments.design.antennas import dipole
-from experiments.galerkin import observe, rooftop
-from experiments.solvers import Galerkin
+from experiments.galerkin import fields, rooftop
+from experiments.solvers import Solver, checkpoint
 from experiments.solvers.kernels import _wire_plan
-from necneo import Unsupported
+from necneo import Unsupported, parse_program, wire_plan
 from necneo.design import mesh_for
-from necneo.kernels import Plan
 
 HALF = Path(__file__).resolve().parents[1] / "benchmarks/models/half.nec"
 
 
-class BasisIndependence(unittest.TestCase):
-    def _prepare(self, wires, sampling, frequency, *, conditions=None, reuse=None, retain=False):
-        # A test fixture only. Use the existing piecewise-linear reference on
-        # the input intervals. It has no NEC sinusoidal coefficients.
-        self.assertIsNone(reuse)
-        self.assertFalse(retain)
+class _Rooftop(Solver):
+    """Test fixture for a single voltage on an unloaded free-space dipole."""
+
+    name = "rooftop"
+
+    def prepare(self, wires, sampling, frequency, *, conditions, reuse=None, retain=False):
+        if reuse or retain or conditions.loads or conditions.ground is not None:
+            raise AssertionError("unexpected request for a test fixture")
         p, g = _wire_plan(wires, sampling, frequency)
-        self.assertEqual(p.n, 21)
-        self.assertEqual(p.feeds, [])
+        projection, matrix = rooftop.operator(p, g)
+        factors = torch.linalg.lu_factor(matrix)
 
         def excite(sources):
             (port,) = sources
             ((support, weights),) = sampling.weights(sources)
-            self.assertEqual(weights, [1.0])
-            model = replace(p.m, sources=((0, support.start + 1, port.peak_v),))
-            trial = rooftop.solve(Plan(model), g)
-            self.assertEqual(tuple(trial.matrix.shape), (20, 20))
-            slope = (trial.endpoints[:, 1] - trial.endpoints[:, 0]) / (g.length * g.wavelength)
+            voltage = p.voltage.new_zeros(p.n)
+            voltage[support] = port.peak_v * g.length.new_tensor(weights)
+            rhs = projection.T @ (voltage.repeat_interleave(2) / 2)
+            coeff = torch.linalg.lu_solve(*factors, rhs[:, None])[:, 0]
+            ends = (projection @ coeff).reshape(-1, 2)
+            mean = ends.mean(-1)
+            slope = (ends[:, 1] - ends[:, 0]) / (g.length * g.wavelength)
 
             def field(t, phi):
-                return observe.field(g, t, phi, endpoints=trial.endpoints).unbind(-1)
+                return fields.field(g, t, phi, endpoints=ends).unbind(-1)
 
             return SimpleNamespace(
-                port_currents_a=trial.mean[support],
-                segment_currents_a=trial.mean,
+                port_currents_a=mean[support],
+                segment_currents_a=mean,
                 line_charge_c_per_m=1j * slope / (2 * torch.pi * frequency),
                 loss_w=g.length.new_zeros(()),
                 multiply_loaded=False,
@@ -54,12 +56,15 @@ class BasisIndependence(unittest.TestCase):
 
         return SimpleNamespace(fill_seconds=0.0, factor_seconds=0.0, excite=excite)
 
+
+class BasisIndependence(unittest.TestCase):
     def test_different_basis_both_entry_points(self):
         args = dipole()
         mesh = mesh_for(*args, counts={"lower": (10,), "upper": (10,)})
-        with patch.object(Galerkin, "prepare", side_effect=self._prepare):
-            run = Galerkin().simulate(HALF.read_bytes())
-            design = Galerkin().solve(*args, frequency_hz=299_792_458, mesh=mesh)
+        method = _Rooftop()
+        run = method.simulate(HALF.read_bytes())
+        design = method.solve(*args, frequency_hz=299_792_458, mesh=mesh)
+        self.assertEqual((run.solver, design.solver), ("rooftop", "rooftop"))
         (result,) = run.results
         current_tables = [t for t in read_report(run.listing).tables if t.kind == "current"]
         self.assertEqual([len(t.rows) for t in current_tables], [21])
@@ -73,14 +78,38 @@ class BasisIndependence(unittest.TestCase):
         fields = design.far_field(azimuth_deg=obs.points[:, 1], elevation_deg=90 - obs.points[:, 0])
         np.testing.assert_allclose(np.column_stack(fields), obs.values, rtol=1e-9, atol=1e-12)
 
+    def test_one_factorization_for_multiple_drives_and_observations(self):
+        program = parse_program(HALF.read_text().replace("RP 0", "XQ\nEX 0 1 7 0 .6 -.8\nXQ\nRP 0"))
+        with patch.object(torch.linalg, "lu_factor", wraps=torch.linalg.lu_factor) as factor:
+            center, offset, pattern = _Rooftop().execute(program)
+            self.assertEqual(factor.call_count, 1)
+            self.assertEqual(factor.call_args.args[0].shape, (20, 20))
+        self.assertIs(pattern.solution, offset.solution)
+        for index, result in enumerate((center, offset)):
+            plan = wire_plan(program, index=index)
+            direct = rooftop.solve(plan, plan.geometry())
+            self.assertEqual(len(result.solution.currents), 21)
+            np.testing.assert_allclose(result.solution.currents, direct.mean, rtol=1e-10)
+
+    def test_saving_requires_a_known_basis_before_preparation(self):
+        deck = HALF.read_text().replace("EN\n", "WG\nEN\n")
+        with patch.object(_Rooftop, "prepare", side_effect=AssertionError):
+            with self.assertRaisesRegex(Unsupported, "no saved factor format for rooftop"):
+                _Rooftop().simulate(deck)
+
     def test_internal_values_cannot_leak_or_broadcast_into_reports(self):
         def prepare_with_fault(*args, **kwargs):
-            system = self._prepare(*args, **kwargs)
+            system = original(*args, **kwargs)
+            self.assertNotIsInstance(system, checkpoint.Savable)
 
             def excite(sources):
                 response = system.excite(sources)
                 if fault == "wire currents":
                     response.segment_currents_a = response.segment_currents_a[:-1]
+                elif fault == "line charge":
+                    response.line_charge_c_per_m = None
+                elif fault == "field polarizations":
+                    response.far_field = lambda t, p: (t,)
                 elif fault == "load power":
                     response.loss_w = torch.zeros(1, dtype=torch.float64)
                 elif fault == "load overlap":
@@ -91,10 +120,18 @@ class BasisIndependence(unittest.TestCase):
 
             return SimpleNamespace(fill_seconds=0.0, factor_seconds=0.0, excite=excite)
 
-        for fault in ("wire currents", "field per direction", "load power", "load overlap"):
+        original = _Rooftop().prepare
+        for fault in (
+            "wire currents",
+            "line charge",
+            "field per direction",
+            "field polarizations",
+            "load power",
+            "load overlap",
+        ):
             with (
                 self.subTest(fault=fault),
-                patch.object(Galerkin, "prepare", side_effect=prepare_with_fault),
+                patch.object(_Rooftop, "prepare", side_effect=prepare_with_fault),
             ):
                 with self.assertRaisesRegex(Unsupported, fault):
-                    Galerkin().simulate(HALF.read_bytes())
+                    _Rooftop().simulate(HALF.read_bytes())
