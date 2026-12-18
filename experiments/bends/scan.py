@@ -2,6 +2,7 @@
 
 import csv
 from dataclasses import replace
+from itertools import islice
 import sys
 
 import numpy as np
@@ -20,10 +21,12 @@ HALVES = np.sort(np.r_[BASE, FINE])
 CHECK = np.array([0.3, 0.5, 0.699, 0.7, 0.701, 0.72, 0.73, 0.75, 1.2])
 
 
-def _split(tube, halves):
+def _split(tube, halves, *, upper_only=False):
     """Straight portions of the specified doublet. Keep all original cuts."""
     rows, edges = [], []
     planes = {0: np.r_[-halves, halves], 2: np.r_[1 + halves, 15 - halves]}
+    if upper_only:
+        planes[2] = 15 - halves
     for p in range(tube.n):
         internal = []
         for axis, values in planes.items():
@@ -37,10 +40,10 @@ def _split(tube, halves):
     return np.asarray(rows), np.asarray(edges)
 
 
-def _refine(solution, halves):
+def _refine(solution, halves, *, upper_only=False):
     """Copy the same polynomial current onto shorter integration intervals."""
     tube = solution.tube
-    p, u = _split(tube, halves)
+    p, u = _split(tube, halves, upper_only=upper_only)
     du = u[:, 1] - u[:, 0]
     node = np.arange(len(p) + 1)
     node[[0, -1]] = -1
@@ -86,7 +89,7 @@ def _work(solution, order):
     return 1j * local.ETA * tube.k * (term(v, 3) - term(d, 1))
 
 
-def _strips(solution, halves, order):
+def _strips(solution, halves, order, *, upper_only=False, source=None):
     """Compare enclosed straight sheet on successive boxes, separately by axis."""
     tube = solution.tube
     mid = tube.frame(np.arange(tube.n), 0.5)[0]
@@ -95,7 +98,10 @@ def _strips(solution, halves, order):
     feed = straight & (abs(tube.tangent[:, 2]) > 1 - 1e-12)
     weak = solution.weak.real * 0.5
     prev = {}
-    for f, cut in local._records(solution, "doublet", order, halves):
+    records = local._records(solution, "doublet", order, halves, source=source)
+    if upper_only:
+        records = islice(records, len(halves))
+    for f, cut in records:
         upper = f.region == "upper"
         edge = 15 - mid[:, 2] if upper else mid[:, 2] - 1
         feeder = weak[feed & (edge < f.half)].sum() + cut[2]
