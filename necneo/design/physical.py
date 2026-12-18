@@ -111,13 +111,24 @@ def _radius(value: Scalar) -> torch.Tensor:
     return radius
 
 
+def _live_radius(value: Scalar) -> bool:
+    # Check the original input. Casting under no_grad can lose requires_grad,
+    # and inference mode hides an existing forward-mode tangent.
+    if not isinstance(value, torch.Tensor):
+        return False
+    with torch.inference_mode(False):
+        return (
+            value.requires_grad or torch.autograd.forward_ad.unpack_dual(value).tangent is not None
+        )
+
+
 def _drive_radius(adjoining: list[tuple[Scalar, torch.Tensor]]) -> torch.Tensor:
     # Equal values from independent parameters do not define a unique derivative.
     first, radius = adjoining[0]
     for value, other in adjoining[1:]:
         if value is first:
             continue
-        if radius.requires_grad or other.requires_grad or radius.item() != other.item():
+        if _live_radius(first) or _live_radius(value) or radius.item() != other.item():
             raise ValueError("ambiguous adjoining radii, specify the voltage span radius")
     return radius
 
