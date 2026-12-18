@@ -1,0 +1,80 @@
+"""Select cuts and differentiate a loaded dipole through the same physical solve."""
+
+import unittest
+
+import torch
+
+from experiments.design.antennas import dipole
+from experiments.meshing import optimize_mesh
+from experiments.solvers import NEC2, Galerkin, SeriesLoad
+from necneo.design import mesh_for
+
+HZ = (282e6, 305e6)
+
+
+def _loaded_dipole(length):
+    wires, source = dipole(length)
+    loads = (
+        SeriesLoad(source.plus, source.minus, 10),
+        SeriesLoad(*wires["lower"].points, 4, inductance_h=1e-9),
+    )
+    return wires, source, loads
+
+
+class SolverMeshSelection(unittest.TestCase):
+    def test_loaded_trials_and_fixed_mesh_gradient(self):
+        length = torch.tensor(0.489, dtype=torch.float64, requires_grad=True)
+        wires, source, loads = _loaded_dipole(length)
+        seed = mesh_for(wires, source, max_length_m=0.04)
+        for method in (NEC2(), Galerkin()):
+            with self.subTest(solver=method.name):
+                study = optimize_mesh(
+                    wires,
+                    source,
+                    solve=method.solve,
+                    loads=iter(loads),
+                    frequency_hz=HZ,
+                    mesh=seed,
+                    stability=0.06,
+                    directions=((0, 0),),
+                    max_solves=7,
+                )
+                self.assertTrue(study.met)
+                s = study.solution
+                self.assertEqual(s.solver, method.name)
+                self.assertFalse(s.impedance_ohm.requires_grad)
+                drive, leg = s.loads
+                self.assertIsNot(drive.a, source.plus)
+                self.assertIs(drive.a, s.source.plus)
+                self.assertIs(drive.b, s.source.minus)
+                self.assertIs(leg.a, s.wires["lower"].points[0])
+                self.assertIs(leg.b, s.wires["lower"].points[1])
+
+                # Each frozen probe must match a solve on the original load endpoints.
+                with torch.no_grad():
+                    for trial in study.trials:
+                        cuts = seed.subdivide(wire_factor=trial.factor, drive_factor=trial.parts)
+                        direct = method.solve(
+                            wires, source, mesh=cuts, frequency_hz=HZ, loads=loads
+                        )
+                        for row, z in zip(trial.samples, direct.impedance_ohm, strict=True):
+                            self.assertAlmostEqual(row.impedance_ohm, z.item(), delta=1e-8)
+
+                def resistance(length):
+                    w, v, components = _loaded_dipole(length)
+                    fresh = method.solve(w, v, mesh=study.mesh, frequency_hz=HZ, loads=components)
+                    self.assertIs(fresh.mesh, study.mesh)
+                    return fresh.impedance_ohm.real.mean()
+
+                x = torch.tensor(0.48, dtype=torch.float64, requires_grad=True)
+                (slope,) = torch.autograd.grad(resistance(x), x)
+                h = 1e-6
+                fd = (resistance(x.item() + h) - resistance(x.item() - h)) / (2 * h)
+                self.assertGreater(abs(slope.item()), 1)
+                torch.testing.assert_close(slope, fd, rtol=1e-5, atol=1e-6)
+
+    def test_installed_default_rejects_loads(self):
+        wires, source, loads = _loaded_dipole(0.489)
+        seed = mesh_for(wires, source, max_length_m=0.04)
+        with self.assertRaisesRegex(ValueError, "does not support loads"):
+            optimize_mesh(wires, source, loads=loads, mesh=seed, frequency_hz=HZ, stability=0.06)

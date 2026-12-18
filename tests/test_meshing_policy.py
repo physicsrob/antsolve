@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock
 
 import torch
 
@@ -80,12 +80,12 @@ class MeshPolicyTests(unittest.TestCase):
         self.assertIs(study.solution, runs[1][1])
         self.assertIsNone(study.selected.worst)
 
-    @patch.object(policy, "solve")
-    def test_record_numerical_failures_but_propagate_input_errors(self, solve):
+    def test_record_numerical_failures_but_propagate_input_errors(self):
+        solve = Mock()
         mesh = SimpleNamespace(drive_parts=1, segment_count=11)
 
         def sample():
-            return policy._sample({}, None, mesh, (7e6, 14e6), None, LOOKS, 1)
+            return policy._sample({}, None, mesh, (7e6, 14e6), None, LOOKS, 1, solve=solve)
 
         for power in (0.0, -0.05):
             solve.return_value.accepted_power_w = torch.tensor([1.0, power])

@@ -1,6 +1,6 @@
-"""Bounded sensitivity study. All solves go through the installed physical wire API."""
+"""Bounded sensitivity study using one physical wire solve callable throughout."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from itertools import islice
 import math
@@ -10,7 +10,8 @@ import warnings
 
 import torch
 
-from necneo.design import Mesh, MeshContactError, Soil, Solution, Voltage, Wire, solve
+from necneo.design import Mesh, MeshContactError, Soil, Solution, Voltage, Wire
+from necneo.design import solve as installed_solve
 
 Direction = tuple[float, float]
 
@@ -96,12 +97,13 @@ def relative(a, b):
 
 
 @torch.inference_mode()
-def _sample(wires, source, mesh, hz, ground, directions, factor):
+def _sample(wires, source, mesh, hz, ground, directions, factor, *, solve, loads=()):
     def record(samples=(), error=None):
         return Trial(factor, mesh.drive_parts, mesh.segment_count, samples, error)
 
     try:
-        s = solve(wires, source, frequency_hz=hz, ground=ground, mesh=mesh)
+        options = {"loads": loads} if loads else {}
+        s = solve(wires, source, frequency_hz=hz, ground=ground, mesh=mesh, **options)
         if (s.accepted_power_w <= 0).any():
             raise ArithmeticError("nonpositive accepted power")
         frequencies = s.frequency_hz.flatten().tolist()
@@ -133,17 +135,23 @@ def _probes(steps, *, double=False):
         k = finer
 
 
-def _sweep(wires, source, mesh, hz, ground, directions, probes):
+def _sweep(wires, source, mesh, hz, ground, directions, probes, *, solve=installed_solve, loads=()):
     """Solve the seed once, then each specified pair of multipliers in order."""
-    seed = _sample(wires, source, mesh, hz, ground, directions, 1)
+    loads = tuple(loads)
+    if loads and solve is installed_solve:
+        raise ValueError("necneo.design.solve does not support loads. Pass solve=method.solve")
+    seed = _sample(wires, source, mesh, hz, ground, directions, 1, solve=solve, loads=loads)
     yield seed
     _, result = seed
     if result is not None:
         # Reuse this solve's physical snapshot, including its resolved drive radius.
         wires, source, hz = result.wires, result.source, result.frequency_hz
+        if loads:
+            # A load belongs to a pair of Point objects, even at identical coordinates.
+            loads = result.loads
     for m, p in probes:
         cuts = mesh.subdivide(wire_factor=m, drive_factor=p)
-        yield _sample(wires, source, cuts, hz, ground, directions, m)
+        yield _sample(wires, source, cuts, hz, ground, directions, m, solve=solve, loads=loads)
 
 
 def _check(candidate, probes, directions):
@@ -211,6 +219,8 @@ def optimize_mesh(
     frequency_hz,
     stability: float,
     ground: Soil | None = None,
+    solve: Callable[..., Solution] = installed_solve,
+    loads: Iterable = (),
     directions: Iterable[Direction] = (),
     growth: Literal["double", "increment"] = "double",
     max_solves: int = 10,
@@ -226,8 +236,10 @@ def optimize_mesh(
     try successive integer multiples of the seed instead. The budget counts
     the seed plus three batched solves per complete step.
     An unresolved study warns and returns its best measured candidate.
+    Pass solve=method.solve to use the same method for every trial. Supply
+    any loads separately so their endpoints follow the frozen layout.
     Trial solutions use inference mode. Reuse study.mesh in a fresh
-    differentiable solve after the search.
+    differentiable solve with the same method after the search.
     """
     if not _number(stability) or stability <= 0:
         raise ValueError("stability must be a positive finite fraction")
@@ -253,7 +265,9 @@ def optimize_mesh(
     by_size = factor_limit.bit_length() - 1 if growth == "double" else factor_limit - 1
     limit = "max_solves" if by_calls <= by_size else "max_segments"
     probes = _probes(min(by_calls, by_size), double=growth == "double")
-    runs = _sweep(wires, source, mesh, frequency_hz, ground, directions, probes)
+    runs = _sweep(
+        wires, source, mesh, frequency_hz, ground, directions, probes, solve=solve, loads=loads
+    )
     study = _choose(runs, float(stability), directions, limit)
     if not study.met:
         observed = study.selected.worst
