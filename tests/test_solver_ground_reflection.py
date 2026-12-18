@@ -7,7 +7,7 @@ import numpy as np
 import torch
 
 from experiments.galerkin import sinusoidal
-from experiments.solvers import Galerkin
+from experiments.solvers import Galerkin, NEC2 as Collocation
 from experiments.solvers.deck import _conditions, _wires
 from experiments.solvers.problem import Sampling
 from necneo import parse_program
@@ -132,6 +132,38 @@ class _Quadrature:
 
 
 class Reflection(unittest.TestCase):
+    def test_exchanging_transmit_and_receive_ports(self):
+        # Solve for both columns of the impedance matrix with independent
+        # in-phase and opposing voltages. Preserve the original port widths.
+        voltage = np.array([[1, 1], [1, -1]])
+        prefix = OBLIQUE.split("EX ")[0]
+        drives = "".join(f"EX 0 1 3 0 1\nEX 0 2 2 0 {v}\nXQ\n" for v in voltage[1])
+        soil = "GN 0 0 0 0 13 .005"
+        for ground in ("GN -1", "GN 1", soil):
+            text = prefix.replace(soil, ground) + drives + "EN\n"
+            for solver in (Collocation(), Galerkin()):
+                errors = []
+                for parts in (1, 2, 4):
+                    first, second = solver.simulate(text, subdivisions=parts).results
+                    self.assertFalse(second.execution.matrix_setup)
+                    current = np.column_stack(
+                        [[p.current for p in r.solution.ports] for r in (first, second)]
+                    )
+                    z = np.linalg.solve(current.T, voltage.T).T
+                    errors.append(abs(z[0, 1] - z[1, 0]) / abs((z[0, 1] + z[1, 0]) / 2))
+                with self.subTest(solver=solver.name, ground=ground):
+                    if isinstance(solver, Galerkin) and ground != soil:
+                        self.assertLess(max(errors), 1e-10)
+                        continue
+                    # Record the finite approximation error at the ports.
+                    # Both collocation and the GN 0 center-ray rule contribute.
+                    if ground == soil:
+                        expected = 1.46178e-4 if isinstance(solver, Galerkin) else 2.28051e-2
+                        self.assertAlmostEqual(errors[0] / expected, 1.0, delta=1e-4)
+                    self.assertGreater(errors[0], 0)
+                    self.assertLess(errors[1], 0.3 * errors[0])
+                    self.assertLess(errors[2], 0.3 * errors[1])
+
     def test_vertical_contact_has_one_normal_incidence_factor(self):
         # Every image ray is vertical, even at the grounded end. Use
         # the same connected trial space for all three matrix evaluations.

@@ -26,6 +26,12 @@ The [literature review](mesh/formulation.md) connects Burke's unequal-segment di
 
 **Next mesh test.** In the [straight-arm intervention](../../experiments/bends/transition.md) a one-cut change improved a chosen power check by 90% and worsened the largest sampled discrepancy by 52%. The [lower elbow field](../../experiments/bends/boundary.md) improved more when adding panels to the drive than to the elbow itself. Compare local refinement, refinement of the neighbor and a redistribution at the same cost. Reserve displaced measurements for an independent final check. Alongside impedance, track the complex pattern, [individual derivative components and arm interchange](../../experiments/bends/sensitivity.md). Keep the mesh fixed for the derivative. The package and NEC-2 controls remain unchanged.
 
+### Do correct load measurements imply a correct power balance?
+
+The [series impedance experiment](../../experiments/solvers/loading.md) checks an off-center load by separately terminating an unloaded antenna. A [three-branch case](../../tests/test_solver_termination.py) adds unequal cuts and a load across the drive. Both wire methods pass the circuit checks. For an unevenly cut loaded dipole, integrated radiation plus load dissipation reaches 104.97% of accepted power with NEC-2 and 100.0007% with the current Galerkin method. Track the circuit identity, global residual and [local fields](../../tests/test_solver_measurements.py) separately when changing the wire equation.
+
+The [perfect-ground control](../../experiments/solvers/ground.md) compares a separate mirror antenna and checks the boundary fields. For homogeneous soil the reflected center-ray approximation leaves a relative matrix asymmetry of about 9.3 × 10⁻⁷ on the oblique-wire fixture. [Exchanging the ports](../../experiments/solvers/ground.md#what-the-two-ports-see) changes the coarse transfer impedance by 2.28% with NEC-2 and 0.0146% with integrated testing. Both differences shrink with refinement. A conservation check over soil also needs the actual downward power flux. The upper-hemisphere integral alone omits it.
+
 ### Radius steps and close conductors
 
 **Direct NEC-2 concern.** §2.1, pp. 3–10 / 5–12, figs. 2.1.1–7, and [Burke on 4.1](https://aces-society.org/includes/downloadpaper.php?nf=dca3f1a86f4562e02a674f98a08590aa&of=60) identify inaccurate radius transitions. Thin-wire models also restrict variation of current around the circumference. A smaller segment cannot recover a missing angular degree of freedom.

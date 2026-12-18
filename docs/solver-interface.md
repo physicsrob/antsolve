@@ -2,7 +2,7 @@
 
 **Choose the solver once. Keep the antenna, excitation and measurement code the same.** Both solvers should eventually handle the same decks and Python designs. NEC-2 remains available for historical reproduction. The second solver has to demonstrate better accuracy and stability on independent tests.
 
-The [working prototype](../experiments/solvers/README.md) lives in the checkout. The installed [deck](backend.md) and [wire](design.md) APIs still use NEC-2. The examples below run from the repository root.
+The [solver choices](../experiments/solvers/README.md) live in the checkout. The installed [deck](backend.md) and [wire](design.md) APIs still use NEC-2. They share their result types, deck scheduler, writer and design diagnostics with the checkout calculations. Run the examples below in order from the repository root.
 
 ## Change one choice
 
@@ -46,7 +46,7 @@ for solver in (NEC2(), Galerkin()):
 
 The derivative is in ohms per metre of common arm length on these cuts. This deliberately coarse example tests the interface. At this resolution NEC-2 predicts approximately 162% as much radiated power as accepted power. The Galerkin result is close to 100%, yet [local flux tests](../experiments/galerkin/flux.md) still show a large discrepancy. Neither result establishes the physical impedance of a built antenna.
 
-The Galerkin prototype supports unloaded wires in free space, with one common radius. To optimize the radius, use one shared PyTorch scalar for all the wires. NEC-2 also accepts different radii. The [replay and limitations](../experiments/solvers/README.md) detail which deck features run today.
+Both methods now handle a [lumped series impedance](../experiments/solvers/loading.md) in free space, over a perfectly conducting plane or over [homogeneous soil](../experiments/solvers/ground.md). The Galerkin calculation needs one common wire radius. Use one shared PyTorch scalar if optimizing it. NEC-2 also accepts different radii. The [replay and limitations](../experiments/solvers/README.md) describe the supported deck features.
 
 ## Caller contract
 
@@ -54,11 +54,11 @@ The Galerkin prototype supports unloaded wires in free space, with one common ra
 | --- | --- |
 | `solver.simulate(data, …)` | One complete ordered run, including `actions`, `results`, `saves`, lazy `listing`, `render` and `artifacts`. Input dialect and report layout stay independent of solver choice. |
 | `solver.execute(program, …)` | Stream the actions of an existing `necneo.parse_program` result. Run the same program through both solvers without parsing twice. Each execution has independent state. |
-| `solver.solve(wires, source, …)` | A bound design solution with PyTorch impedance, feed current, accepted power, segment currents, complex far field and gain. Each measurement retains the frequency shape. Field measurements append the broadcast direction shape. |
+| `solver.solve(wires, source, …)` | A bound `necneo.design.Solution` with PyTorch impedance, feed current, accepted power, load loss, segment currents, complex far field and gain. Each measurement retains the frequency shape. Field measurements append the broadcast direction shape. |
 
 Keep these operations distinct. A deck is a program with card order, several possible jobs and file effects. A Python design includes live dimensions and joint identity. Translating a design through text loses the gradient graph. Translating a program into a single wire layout loses its schedule. Solver choice is independent of input choice.
 
-Leave existing top-level calls unchanged. Keep one explicit solver on a run, its streamed actions and each design result. An unsupported combination must fail by name, with card context on a deck. Validate the scheduled features before the first calculation. Numerical errors may still occur later. Never silently switch methods, move a feed or modify a bend.
+A run, each streamed action and a design solution expose `solver` and `subdivisions`. The writer checks these against all actions, even when rendering a different layout after serialization. An unsupported combination must fail by name, with card context on a deck. Validate the scheduled features before the first calculation. Numerical errors may still occur later. Never silently switch methods, move a feed or modify a bend.
 
 ## Where the formulations meet
 
@@ -70,11 +70,11 @@ Python wires + voltage  →  live physical layout ────┘       ↑     
                                            deck tables or tensor measurements ←─┘
 ```
 
-The small [wire contract](../experiments/solvers/problem.py) is internal. The solver receives live points and radii in metres, oriented legs connecting those points, sampling instructions and frequency in Hz. Voltage drives are specified independently. The caller never supplies basis functions or current coefficients.
+The small [wire contract](../experiments/solvers/problem.py) is internal. The solver receives live points and radii in metres, oriented legs connecting those points, sampling instructions, fixed conditions and frequency in Hz. Conditions hold the resolved load intervals, ground, ground-plane connections and numerical settings. Voltage drives are specified independently. The caller never supplies basis functions or current coefficients.
 
 1. **Prepare** a structure for one frequency and fixed discretization. The solver owns its unknowns, basis, field operators, numerical integration and reusable factors. A solver may batch frequencies internally.
 2. **Excite** the prepared structure with one or more applied voltages. Keep the solution bound to that exact geometry and excitation. A new voltage can reuse a preparation. It needs a new response.
-3. **Measure** the response at the requested locations. The solver supplies port currents, oriented wire currents, line charge, complex far fields and near fields. The adapters handle units, ordering, requested grids, summaries and presentation. New directions reuse the response. Measurements cannot be projected on another geometry by accident.
+3. **Measure** the response at the requested locations. The solver supplies port currents, oriented wire currents, line charge, dissipated load power, complex far fields and near fields. The adapters handle units, ordering, requested grids, summaries and presentation. New directions reuse the response. Measurements cannot be projected on another geometry by accident.
 
 Keep this boundary independent of the size and ordering of the matrix. A [test with a different basis](../tests/test_solver_basis.py) solves for 20 joint currents and supplies 21 segment samples. The deck and design adapters consume the result unchanged. Even when two methods happen to use the same basis, a vector of coefficients is private to its solver.
 
@@ -94,9 +94,28 @@ Use a source current that accounts for the work done by the applied field. For a
 
 Report `Z = V / I` and signed average power `½ Re(V I*)` with peak phasors. Sum over driven ports. For a circuit, distinguish wire current from total source current including the network. Use the same accepted power for gain normalization. Keep a separate integral of far-field power available for conservation checks. Subtracting losses from accepted power cannot test energy balance independently.
 
+A [series load](../experiments/solvers/loading.md#one-load-per-selected-interval) uses the same voltage and current weights. The impedance acts once across its original span. A resistance R dissipates ½ R |I|². Subdivision changes how that current is evaluated. It cannot multiply the number of physical resistors.
+
+### Shared measurements and mesh checks
+
+Both solvers bind their fields and normalization constants to the same [design solution](../necneo/design/solver.py). The [diagnostics](../necneo/design/diagnostics.py) ask that solution for physical measurements, without accessing a basis or LU factors.
+
+* `power_balance(station)` integrates the far field at two quadrature orders. Its residual is integrated radiation plus load loss minus accepted power. Integrate over the whole sphere in free space and over the upper hemisphere for a perfectly conducting plane. With finite soil this calculation refuses a balance because the power entering the ground is unknown.
+* `surface_ring` samples the local fields on a passive section of a wire. Choose an unloaded leg and a physical distance from its first endpoint. A local discrepancy can persist after total radiated power agrees.
+* `mesh_change` compares two solutions from the same method, physical layout, loads, excitation, frequencies and ground. It reports signed changes including impedance, gain and load loss. To compare methods directly, inspect their measurements separately.
+
+The [tuning test](../tests/test_solver_optimization.py) adjusts a dipole's length at 299.792458 MHz with the feed width fixed. Both methods reached |X| below 10⁻⁷ Ω in three Newton steps using PyTorch derivatives on 21 segments. Each geometry was then solved unchanged with 42 segments.
+
+| Method | Tuned length, m | Reactance on 42 segments, Ω |
+| --- | ---: | ---: |
+| NEC-2 | 0.4744365 | +1.1571 |
+| Galerkin | 0.4740052 | +0.7334 |
+
+Convergence of the optimizer says how well it solved the problem on the chosen mesh. Keep mesh selection and the final check outside the geometry update.
+
 ## Extending the contract
 
-The free-space experiment establishes how to transfer a physical request and receive a measurement. Its wire-only types cover a subset of the eventual contract. Grow the contract from tested requests on both methods. Keep unsupported cases visible in the [replay](../experiments/solvers/replay.csv).
+The two paths share a working wire interface. This table sets out what needs to carry over as support expands. The [replay](../experiments/solvers/replay.csv) records the current refusals.
 
 | Boundary | Shared meaning | Formulation-specific work |
 | --- | --- | --- |
@@ -112,11 +131,10 @@ The free-space experiment establishes how to transfer a physical request and rec
 
 ## Moving into the package
 
-The prototype delegates unmodified NEC-2 calls to the installed implementation. This keeps the existing compatibility path usable throughout the experiment. The [replay](../experiments/solvers/replay.py) also runs the NEC-2 formulation through the shared wire code on the original cuts. Its 66 supported runs match the historical executor's untimed listings and output files. The smaller wire executor, output labeling and native wrappers are scaffolding. Production should have one scheduler, one result type per input route and one writer.
+The installed [scheduler](../necneo/backend.py) controls preparation, excitation and observation reuse. The [historical adapter](../necneo/system.py) and [checkout wire adapter](../experiments/solvers/deck.py) supply the method-specific operations. Both produce `necneo.Run` and its normal result records. The [writer](../necneo/writer.py) labels Galerkin and refined calculations. Unmodified NEC-2 calls keep their historical headings. The [interpreter](../necneo/program.py), [file adapter](../necneo/files.py) and low-level NEC-2 `wire_plan` remain in place.
 
-1. Extract the preparation, excitation and projection operations from the [existing executor](../necneo/backend.py) and [design solution](../necneo/design/solver.py). Keep the [interpreter](../necneo/program.py), [writer](../necneo/writer.py) and [file adapter](../necneo/files.py) in place. Pass solver metadata to the writer explicitly. Keep `wire_plan` as a low-level NEC-2 API for callers that explicitly need NEC coefficients.
-2. Move [diagnostics](../necneo/design/diagnostics.py) onto bound physical field measurements and explicit normalization constants. They currently read private NEC-2 state. Run a single diagnostics suite on both solvers, including source power, a full sphere and passive local regions.
-3. Verify that unchanged NEC-2 calls preserve the [development baseline](../compatibility/acceptance/check.md). Keep the [independent qualification](qualification.md) separate. For every capability, compare the two input routes within a solver and compare reused calculations to fresh ones.
-4. Extend the second method one physical capability at a time. An ordinary loaded dipole is the next useful test. Split the loaded interval and verify the same total lumped impedance, then repeat for distributed loading and conductor loss. This exercises the new boundary without deciding the final wire equation.
+The [replay](../experiments/solvers/README.md#replay-on-existing-inputs) explicitly routes NEC-2 through the wire adapter on the original cuts. All 113 runs match the historical adapter's untimed listings and output files. Galerkin completes 97, with every action checked against a fresh solve. [Historical regression](../compatibility/acceptance/check.md) and [independent qualification](qualification.md) answer different questions.
 
-The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives. A method switch should never be required just to read a deck or use the design API.
+The two methods still need a common treatment of distributed loading, conductor loss, networks, other source types, surface currents and saved state. The historical [kernel controls](../experiments/solvers/controls.md) and [Sommerfeld ground](ground.md) require explicit decisions for the second method. The installed package retains the NEC-2 default while the second method and its supported inputs are being evaluated.
+
+The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.

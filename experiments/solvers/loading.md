@@ -14,6 +14,37 @@ for solver in (NEC2(), Galerkin()):
         print(solver.name, cuts, b.impedances[0] - a.impedances[0], b.solution.loss)
 ```
 
+## Attach a component to physical points
+
+Build a horizontal dipole 0.3 m above a perfect conductor. Give the source and the series component the same two terminal points. The field integral and the circuit use the same accepted power.
+
+```python
+from experiments.solvers import NEC2, Galerkin, PerfectGround, SeriesLoad
+from necneo.design import Point, Voltage, mesh_for, wire
+from necneo.design.diagnostics import power_balance
+
+a, b = Point(-0.01, 0, 0.3), Point(0.01, 0, 0.3)
+wires = {
+    "left": wire(Point(-0.25, 0, 0.3), a, radius=0.001),
+    "right": wire(b, Point(0.25, 0, 0.3), radius=0.001),
+}
+feed = Voltage(a, b)
+coil = SeriesLoad(a, b, resistance_ohm=12, inductance_h=5e-9)
+mesh = mesh_for(wires, feed, counts={"left": (10,), "right": (10,)})
+for solver in (NEC2(), Galerkin()):
+    station = solver.solve(
+        wires, feed, loads=[coil], ground=PerfectGround(),
+        frequency_hz=299_792_458, mesh=mesh,
+    )
+    balance = power_balance(station)
+    print(station.solver, station.impedance_ohm.item(),
+          station.load_loss_w.item(), balance.residual_w.item())
+```
+
+Each load spans one leg between adjacent points of a wire or the voltage span. Reuse the actual `Point` objects. For a component partway along an arm, put both terminal points on its wire route. Reversing the component or reordering the declarations preserves the circuit. A second component on the same span adds in series. Values are fixed, nonnegative numbers in Ω, H and F. Zero omits the corresponding element. Geometry and frequency remain differentiable.
+
+These [physical attachment checks](../../tests/test_solver_components.py) also use a feed load and an off-center load on the public 41-segment horizontal dipole. They compare the design and deck entry points on both sets of cuts, in free space, over perfect ground and over soil. The [three-port check](../../tests/test_solver_termination.py) applies voltages to individual pieces of a bare T junction. Terminating its measured admittance matrix separately recovers the loaded currents, loss and charge, even when a terminal falls inside a reporting interval.
+
 ## One load per selected interval
 
 The [deck adapter](deck.py) uses the active load group from the interpreter. `LD 0` assigns one series impedance to each selected original segment. A nonzero tag counts occurrences across wires sharing that tag. Zero selects absolute segment numbers. Under symmetry the historical calculation copies the first cell after checking the entered cards for overlapping loads. The experimental path preserves both behaviors. Other loading laws still require separate treatment.

@@ -2,7 +2,9 @@
 
 from dataclasses import replace
 from pathlib import Path
+import re
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -54,6 +56,21 @@ EN
 
 
 class PhysicalComponents(unittest.TestCase):
+    def test_loading_examples(self):
+        guide = MODELS.parents[1] / "experiments/solvers/loading.md"
+        blocks = re.findall(r"```python\n(.*?)\n```", guide.read_text(), re.DOTALL)
+        self.assertEqual(len(blocks), 2)
+        with patch("builtins.print") as output:
+            for code in blocks:
+                exec(compile(code, str(guide), "exec"), {})
+        self.assertEqual(output.call_count, 6)
+        for row in output.call_args_list[:4]:
+            self.assertAlmostEqual(row.args[2], 12 + 9.418258j, delta=1e-6)
+        for row in output.call_args_list[4:]:
+            _, impedance, loss, residual = row.args
+            self.assertAlmostEqual(loss, 6 / abs(impedance) ** 2, delta=1e-12)
+            self.assertTrue(np.isfinite(residual))
+
     def test_same_loads_and_ground_through_both_entry_points(self):
         wires, source, loads = _horizontal()
         mesh = _mesh(wires, source)

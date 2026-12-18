@@ -38,6 +38,20 @@ The [independent quadrature](../../tests/test_solver_ground_reflection.py) integ
 
 These checks measure implementation of the selected approximation. For instance, on these oblique wires the relative lack of matrix symmetry `‖Z − Zᵀ‖F / ‖Z‖F` is about 9.3 × 10⁻⁷ with `GN 0` and 1.3 × 10⁻¹⁴ with `GN 1`. Sampling finite-ground reflection from the image center to each receiving point need not preserve reciprocity. No symmetrization is applied. The quadrature checks cover elevated wires. They establish neither the accuracy of a finite-soil connection at the plane nor soil absorption. A finite-ground upper-hemisphere integral alone cannot establish power balance.
 
+## What the two ports see
+
+The [exchange test](../../tests/test_solver_ground_reflection.py) puts a voltage across the original center interval of each oblique wire at 287.3 MHz. It uses two drives, (1, 1) V and (1, −1) V. From the two measured port-current columns form the impedance matrix `Z = V I⁻¹`. A reciprocal two-port has equal complex transfer impedances `Z₁₂` and `Z₂₁`. The table gives the magnitude of the difference divided by the magnitude of their mean. The voltage supports and observation points stay fixed across refinements.
+
+| Ground | Method | 8 intervals | 16 intervals | 32 intervals |
+| --- | --- | ---: | ---: | ---: |
+| Free space | NEC-2 | 1.78% | 0.429% | 0.107% |
+| Perfect | NEC-2 | 2.47% | 0.631% | 0.158% |
+| Free space or perfect | Galerkin | <10⁻⁹% | <10⁻⁹% | <10⁻⁹% |
+| Homogeneous soil | NEC-2 | 2.28% | 0.575% | 0.144% |
+| Homogeneous soil | Galerkin | 0.0146% | 0.00375% | 0.000940% |
+
+At the coarsest resolution over soil, the absolute transfer difference is 0.152 Ω with NEC-2 and 0.00105 Ω with Galerkin. The finite-soil approximation breaks the near-perfect symmetry observed for integrated testing in free space. The discrepancy decreases with refinement in this fixture. Symmetry alone cannot establish either absolute impedance.
+
 Run the checks from the checkout root with NumPy and CPU PyTorch installed.
 
 ```sh

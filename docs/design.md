@@ -4,6 +4,8 @@ Use `necneo.design` to describe the physical conductors and differentiate a meas
 
 This API handles unloaded round wires, one peak voltage source, free space and homogeneous NEC-2 reflection-coefficient ground (`GN 0`). For a deck, use [`necneo.simulate`](backend.md) to preserve the input's segment numbering, excitation, execution order and requested outputs. The two paths use the same double-precision CPU wire solver.
 
+The [checkout solver interface](solver-interface.md) adds an experimental second method, [physical series loads](../experiments/solvers/loading.md#attach-a-component-to-physical-points) and perfect ground. Both methods return the same bound solution. Its `solver` and `subdivisions` attributes identify how it was computed. The examples here use the installed NEC-2 defaults.
+
 ## What impedance will the tuner see?
 
 Here a bare pair runs from the shack at z = 2 m to a guide at z = 11 m, then to separate joints on the two arms at z = 15 m. The wires are 100 mm apart. Moving the guide changes the line length. The voltage source stays across the shack terminals.

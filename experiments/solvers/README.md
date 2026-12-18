@@ -1,6 +1,6 @@
 # Testing the shared solver interface
 
-**The same deck and Python design can drive either calculation.** The [design guide](../../docs/solver-interface.md) shows both entry points. This prototype is confined to the checkout. It changes no installed default, deck grammar or production equation.
+**The same deck and Python design can drive either calculation.** The [design guide](../../docs/solver-interface.md) shows both entry points. Both paths return the installed types and share the deck scheduler, report writer and measurement code. Method selection and the new numerical experiments remain in the checkout. Existing calls continue to use NEC-2.
 
 ```python
 from pathlib import Path
@@ -19,15 +19,15 @@ The input determines which measurements you get. The solver determines how to ca
 
 | Selection | Scope |
 | --- | --- |
-| `NEC2()` on the supplied cuts | Delegates to the existing [deck executor](../../necneo/backend.py) or [wire solve](../../necneo/design/solver.py), preserving the installed calculation. |
-| `Galerkin()` | The [reduced-kernel study](../galerkin/README.md) with the same sinusoidal current functions and integrated testing. Equal-radius, unloaded wires in free space. |
-| `NEC2()` with extra subdivisions | An explicit research calculation using NEC-2 collocation on the refined wires. The original reporting intervals stay fixed. Historical reproduction requires the original cuts. |
+| `NEC2()` on the supplied deck cuts | The [historical executor](../../necneo/backend.py) with its full existing coverage. |
+| `NEC2()` with extra cuts | NEC-2 collocation on refined wires with the original reporting intervals. It supports the shared cases below plus `EK`, `KH` and [GN 2](../../tests/test_solver_sommerfeld.py). Historical reproduction requires the original cuts. |
+| `Galerkin()` | The [reduced wire kernel](../galerkin/README.md) with sinusoidal currents and integrated testing. Use equal wire radii and the method's own kernel settings. |
 
-The experimental deck path supports free-space wires with ordinary voltage sources (`EX 0`), including simultaneous complex sources, ordered jobs, frequency sweeps, current and charge selections, near electric and magnetic fields, ordinary `RP 0` patterns, `XQ` cuts, impedance sweeps and NEC2DX plot output. It rejects active ground, `GE 1`, patches, loads, extended kernels, a nondefault `KH`, other excitations, networks, `CP`, other pattern modes and saved factors. The parser can reject additional combinations before execution. Changing output layout cannot enable a calculation.
+The two wire formulations handle ordinary voltage sources (`EX 0`), simultaneous complex drives, [lumped series loads](loading.md) (`LD 0`), free space, [perfect ground and homogeneous reflection-coefficient ground](ground.md) (`GN 1` and `GN 0`). They run ordered jobs, sweeps, current and charge selections, near E and H, ordinary `RP 0` patterns, `XQ` cuts, impedance sweeps and NEC2DX plot output. A change of output layout only affects reporting.
 
-Both experimental formulations use the project's CPU float64 and complex128 conventions. The Galerkin calculation integrates the reduced wire kernel across all pairs. Its near-field observations use the existing free-space sinusoidal projector with the range cutoff disabled. This comparison retains the historical wavelength and impedance constants. The [cylindrical](../galerkin/rims.md) and [surface](../bends/README.md) studies remain separate. No bend has been rounded automatically.
+The shared wire path rejects patches, other loading laws, radial screens, non-voltage excitations, networks, `CP`, other pattern modes and saved systems. The parser can also reject a request. Galerkin explicitly refuses `GN 2`, active `EK` and a nondefault `KH`. The [kernel controls](controls.md) affect the matrix, field observations or both. The Galerkin experiment integrates every pair. Its near-field projector uses the bound ground settings without a distance cutoff. Both methods use CPU float64 and complex128, with the same historical wavelength and impedance constants. The [cylindrical](../galerkin/rims.md) and [surface](../bends/README.md) studies remain separate. No bends are rounded automatically.
 
-For native designs the shared experiment supports one voltage rise and scalar or vector frequencies. An ordinary NEC-2 design can also use the existing `Soil` model. The prototype returns its own bound solution. Use its public field and port measurements. The installed diagnostics depend on private state of the installed solution. Converting those routines is part of the [integration plan](../../docs/solver-interface.md#moving-into-the-package).
+For Python designs both methods support one voltage rise, scalar or vector frequencies and optional [physical series components](loading.md#attach-a-component-to-physical-points). Pass `ground=None`, `PerfectGround()` or `necneo.design.Soil`. Keep all metal above the plane. An unrefined, unloaded NEC-2 solve in free space or over soil uses the [installed implementation](../../necneo/design/solver.py). All paths produce the same `necneo.design.Solution`. The [measurement tests](../../tests/test_solver_measurements.py) cover integrated power, surface fields and changes under refinement. Soil absorption remains outside the power check.
 
 Both input routes accept unequal radii with NEC-2. For Galerkin, use one common wire radius, including the drive. If optimizing that radius, supply the same tensor to all conductors. Independent parameters that agree at just one iterate would give derivatives outside the study's domain.
 
@@ -37,15 +37,15 @@ The [replay](replay.py) checks the same cases after each change. The [individual
 
 | Suite | Default NEC-2 matches | NEC-2 matches via shared wire code | Galerkin runs completed | Galerkin actions compared to fresh solves |
 | --- | ---: | ---: | ---: | ---: |
-| [Smoke kits](../../compatibility/smoke/README.md), 12 decks in two profiles | 24/24 | 12/24 | 12/24 | 32 |
-| [Card-order probes](../../compatibility/sequences/README.md) | 81/81 | 46/81 | 46/81 | 124 |
+| [Smoke kits](../../compatibility/smoke/README.md), 12 decks in two profiles | 24/24 | 24/24 | 22/24 | 42 |
+| [Card-order probes](../../compatibility/sequences/README.md) | 81/81 | 81/81 | 67/81 | 181 |
 | Yagi, offset dipole, crossed wires, parallel pair, bend, fan, loop and explicit doublet | 8/8 | 8/8 | 8/8 | 8 |
-| **Total** | **113/113** | **66/113** | **66/113** | **164** |
+| **Total** | **113/113** | **113/113** | **97/113** | **231** |
 
-* Each NEC-2 run matched the existing Python backend's entire listing after removing timing lines. The final file maps matched as well. Both calls use the same historical executor. This checks the adapter. The [earlier Fortran verification](../../compatibility/acceptance/evidence/dev9/README.md) supplies separate compatibility evidence.
-* For a stronger test, bypass that executor and run NEC-2 through the same wire preparation and measurement code as Galerkin on the original cuts. On all 66 supported runs the original writer still produced the same untimed listing and file map. The replay also compares the underlying numerical values for each action before printing.
-* For Galerkin, compare the scheduled program, original tag and segment addresses, complex drive voltages, observation positions and independently parsed report table identities, widths and row counts against the NEC-2 run. Then force a fresh Galerkin matrix and excitation for every action and compare currents, charge, power, impedance and fields to the reused calculation. The 164 actions used 127 preparations and 133 drives. The 31 remaining actions only needed observations.
-* Both experimental paths report the first unsupported condition in the same 47 runs. Loading accounts for 20, ground for 16 and kernel controls for 11. These are gaps in the experiment. Solver choice never changes after an error.
+* Each NEC-2 run matched the existing Python backend's entire listing after removing timing lines. The final file maps matched as well. Both calls use the same historical executor. This checks the adapter. The [development replay](../../compatibility/acceptance/check.md) separately checks the package against the historical references.
+* For a stronger test, bypass that executor and run NEC-2 through the same wire preparation and measurement code as Galerkin on the original cuts. On all 113 runs the original writer still produced the same untimed listing and file map. The replay checks currents, charge, feed impedance, power, load loss, overlap warnings and observation coordinates and values before printing. The 274 actions use 219 preparations and 227 drives.
+* For Galerkin, compare the scheduled program, original tag and segment addresses, complex drive voltages, observation positions and independently parsed report table identities, widths and row counts against the NEC-2 run. Then force a fresh Galerkin matrix and excitation for every action and compare currents, charge, power, impedance and fields to the reused calculation. The 231 actions used 185 preparations and 191 drives. The 40 remaining actions only needed observations.
+* The original [free-space replay](../../docs/solver-interface.md#moving-into-the-package) completed 66 cases on both experimental paths. Of the 16 Galerkin refusals today, two use Sommerfeld ground and 14 exercise active `EK` or nondefault `KH`. The [mixed cases](../../tests/test_solver_controls.py) check that unsupported combinations fail before the first solve, even if the control appears later. Solver choice never changes after an error.
 
 ## Checks that can catch a shared mistake
 
@@ -55,7 +55,7 @@ The [design tests](../../tests/test_solver_design.py) use three independent inpu
 
 The same tests start with an inference-only mesh evaluation, then compare a fresh gradient on fixed cuts against centered differences and forward and reverse PyTorch transforms. This caught an inference tensor retained by the original quadrature cache. The [cache](../galerkin/sinusoidal.py) now keeps numerical values outside PyTorch and creates the tensors in the current context.
 
-The [basis test](../../tests/test_solver_basis.py) passes a real 20-unknown piecewise-linear dipole solution through both adapters. It also injects a short current vector and a field with one value for many directions. Both errors are rejected. The [program tests](../../tests/test_solver_deck.py) cover factor lifetimes, late unsupported requests, plot data, saved systems, process transfer and an unconnected crossing where extra cuts would create a spurious junction.
+The [basis test](../../tests/test_solver_basis.py) passes a real 20-unknown piecewise-linear dipole solution through both adapters. Deliberate errors in the current vector, field batch, load power and overlap flag are detected. The [program tests](../../tests/test_solver_deck.py) cover factor lifetimes, late unsupported requests, plot data, saved systems, process transfer and an unconnected crossing where extra cuts would create a spurious junction.
 
 ## Reproduce
 

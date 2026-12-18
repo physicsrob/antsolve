@@ -10,6 +10,14 @@
 * **Solver responsibilities.** Choose the numerical representation, assemble and solve the equations, then evaluate the requested physical quantities. Keep basis coefficients and factors private to the formulation. Preserve explicit mesh choices during a solve. Mesh optimization remains a separate step. Internal subdivisions must preserve the metal, drive extent, attachment points and original reporting locations.
 * **Capability gaps.** Identify the selected solver in run provenance. Report unsupported operations explicitly and count them against parity. Never substitute another solver. For saved systems, distinguish the ability to save and resume a calculation from the ability to read historical NEC-2 factors. A factorization depends on its formulation. File interoperability needs a separate check.
 
+### Shared execution and measurements
+
+The [deck scheduler](necneo/backend.py) owns the lifetime of one prepared system and its driven response. A method supplies preparation, excitation and, where available, a save operation. The response pairs a result record with a field projector bound to that solution. This lets an observation reuse the response and a new drive reuse the factors. The [common sampler](necneo/observations.py) selects the grids and units. [One writer](necneo/writer.py) renders either layout from the same records.
+
+A [design solution](necneo/design/solver.py) provides tensor measurements and carries its own field implementation. Its [diagnostics](necneo/design/diagnostics.py) work from these fields, normalization constants, load loss and physical snapshots. They require the same method and physical layout for comparisons between meshes. Neither the scheduler nor the diagnostics import experimental code.
+
+The [checkout adapter](experiments/solvers/problem.py) resolves loads and drives onto physical intervals before internal subdivision. [Component tests](tests/test_solver_components.py) compare deck and design measurements on the same loaded dipole in free space, above a perfect conductor and over homogeneous soil. The [independent termination test](tests/test_solver_termination.py) uses individual segment drives on a bare T junction to reconstruct its three loaded ports.
+
 ### Testing interchangeability
 
 The [shared solver interface](docs/solver-interface.md) is executable in a [checkout-only prototype](experiments/solvers/README.md). Both solvers offer `simulate` for a complete deck, `execute` for a parsed program and `solve` for a Python design. Run `make test-solvers` for the interface tests and the [113 recorded runs](experiments/solvers/replay.csv).

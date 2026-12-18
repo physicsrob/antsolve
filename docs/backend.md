@@ -4,6 +4,8 @@ NEC-Neo runs a subset of NEC-2 wire, surface and mixed antenna programs on the C
 
 For an antenna built from physical dimensions, see the [installed wire API](design.md). It supports differentiable geometry, separate feed conductors and a fixed mesh. This guide covers the historical program interface.
 
+`Run` and each streamed action carry the solver name and subdivision counts. Existing calls use `solver="nec2"` and `subdivisions=1`. The [checkout experiment](solver-interface.md) reuses the scheduler and writer for two wire methods and identifies experimental computations in the report heading.
+
 ## Install and solve a dipole
 
 Install from the repository with `python -m pip install .` in an environment with Python 3.10 or newer. The runtime uses PyTorch and NumPy. The Fortran reconstructions, PyNEC and the research packages are separate development tools.

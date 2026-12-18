@@ -34,7 +34,7 @@ The [two independent assessments](docs/qualification.md) passed 41/105 and 66/82
 
 **Pause model collection.** Use [`make check-compatibility`](compatibility/acceptance/check.md) against the frozen dev6 baseline and the five subsequent spot checks. Keep the three known public exceptions and twelve guarded inventory comparisons visible. Verify each change by input and profile. Preserve the independent 99% objective for a future qualification decision. Maintain separate checks on manual examples, file handoffs, surface models, incident waves, gradients and rare options.
 
-The [solver interface design](docs/solver-interface.md) separates the caller's antenna and requested measurements from the solver's numerical representation. The [checkout replay](experiments/solvers/README.md) checks the interface on existing inputs. It contributes no new independent qualification cases.
+The [solver interface design](docs/solver-interface.md) separates the caller's antenna and requested measurements from the solver's numerical representation. The [checkout replay](experiments/solvers/README.md) exercises a common scheduler, results and measurements. Shared NEC-2 collocation covers 113/113 runs. Integrated testing covers 97/113, including series loads and two ground models. The 16 refusals involve `GN 2` or active kernel controls. The replay contributes no new independent qualification cases. Other gaps such as networks and mixed geometry need their own controls outside this set.
 
 ## What the earlier research resolved
 
