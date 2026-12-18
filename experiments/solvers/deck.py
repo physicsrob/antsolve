@@ -26,8 +26,6 @@ def _preflight(solver, program, subdivisions):
         checks = (
             (event.green is not None, "saved factors (WG/GF)"),
             (m.patches, "surface patches"),
-            (m.ground == 2 and not solver._nec2_controls, "GN 2 ground"),
-            (m.screen is not None, "a radial ground screen"),
             (m.ground in (0, 2) and m.soil == (1.0, 0.0), "ground with vacuum parameters"),
             (
                 m.ground == -1 and m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in m.wires),
@@ -116,13 +114,14 @@ def _conditions(event, sampling, grids, dialect):
         ground = None
     elif model.ground == 1:
         ground = PerfectGround()
-    elif model.ground in (0, 2) and model.screen is None:
+    elif model.ground in (0, 2):
         ground = Soil(*model.soil)
     else:
         raise ValueError("unsupported ground for the wire calculation")
     return Conditions(
         loads=loading.resolve(model, sampling),
         ground=ground,
+        screen=model.screen,
         plane_connections=model.ge == 1,
         extended_kernel=model.ek,
         cutoff_wavelengths=event.kh if event.kh_explicit or event.kh != 1.0 else None,

@@ -86,6 +86,7 @@ def _wire_plan(
         (),
         (live.detach().item() if live is not None else hz) / 1e6,
         ge=int(conditions.plane_connections),
+        screen=conditions.screen,
         ek=conditions.extended_kernel,
         **environment,
     )
@@ -148,7 +149,7 @@ class _Response:
                 flip = g.center.new_tensor([1.0, 1.0, -1.0])
                 image = replace(g, center=g.center * flip, direction=g.direction * flip)
                 it, ip = observe.field(image, theta_rad, phi_rad, abc=self._abc).unbind(-1)
-                if self._plan.ground == 0:
+                if self._plan.ground in (0, 2):
                     tm, te = self._plan.reflection(g, theta_rad.cos())
                     it, ip = tm * it, te * ip
                 et, ep = et - it, ep - ip
@@ -188,8 +189,6 @@ class _WireSystem:
         )
         self.sampling = sampling
         self.hz = frequency_hz
-        if self.integrated and conditions.sommerfeld_table is not None:
-            raise ValueError("the integrated wire kernel does not support GN 2")
         self.loads = loading.prepare(conditions.loads, sampling, self.geometry)
         matrix = self._assemble()
         filled = process_time()

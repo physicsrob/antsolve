@@ -11,6 +11,7 @@ from experiments.solvers.deck import _conditions, _wires
 from experiments.solvers.problem import Sampling
 from necneo import Unsupported, parse_program
 from necneo.kernels import NEC2 as constants
+from necneo.system import program_grids
 
 # Position, reflected position in the original order, cuts and driven interval.
 HORIZONTAL = ("-.25 0 .17 .25 0 .17", "-.25 0 -.17 .25 0 -.17", 21, 11)
@@ -35,15 +36,18 @@ def _decks(case):
     return pec, pair
 
 
-def _prepare(data, parts=1):
-    event = parse_program(data).executions[0]
+def _prepare(data, parts=1, *, table=None, dialect="free"):
+    program = parse_program(data, dialect=dialect)
+    event = program.executions[0]
     m = event.model
     sampling = Sampling.from_counts(tuple(w.n for w in m.wires), parts)
     system = Galerkin().prepare(
         _wires(m),
         sampling,
         torch.tensor(m.f * 1e6, dtype=torch.float64),
-        conditions=_conditions(event, sampling, grids={}, dialect="free"),
+        conditions=_conditions(
+            event, sampling, grids=program_grids(program, table), dialect=dialect
+        ),
     )
     drives = tuple(
         sampling.voltage_on_segment(number, complex(v))
@@ -130,9 +134,8 @@ class PerfectGround(unittest.TestCase):
     def test_unsupported_ground_is_rejected_before_first_preparation(self):
         for case, gn, reason in (
             (MONOPOLE, "GN -1", "plane contact"),
-            (HORIZONTAL, "GN 2 0 0 0 13 .005", "GN 2"),
-            (HORIZONTAL, "GN 0 4 0 0 13 .005 .5 .001", "screen"),
             (HORIZONTAL, "GN 0 0 0 0 1 0", "vacuum"),
+            (HORIZONTAL, "GN 2 0 0 0 1 0", "vacuum"),
         ):
             data = _decks(case)[0].split("NE ")[0] + f"XQ\n{gn}\nXQ\nEN\n"
             with self.subTest(gn=gn), patch.object(Galerkin, "prepare", side_effect=AssertionError):

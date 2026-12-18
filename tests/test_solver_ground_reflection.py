@@ -66,7 +66,7 @@ class _Quadrature:
         self.xyz = self.centers[:, None] + self.axes[:, None] * (half * x)[..., None]
         self.flip = np.array([1.0, 1.0, -1.0])
 
-    def factors(self, cosine):
+    def factors(self, cosine, displacement=None):
         # TM/TE in the convention where both tend to +1 for a perfect mirror.
         root = np.sqrt(self.eps - 1 + cosine**2)
         return (self.eps * cosine - root) / (self.eps * cosine + root), (root - cosine) / (
@@ -78,7 +78,7 @@ class _Quadrature:
         transverse = np.cross([0, 0, 1], displacement)
         transverse /= np.linalg.norm(transverse, axis=-1, keepdims=True)
         distance = np.sqrt(_dot(displacement, displacement) + radius**2)
-        tm, te = self.factors(displacement[..., 2] / distance)
+        tm, te = self.factors(displacement[..., 2] / distance, displacement)
         if magnetic:
             tm, te = te, tm
         planar = _dot(data, transverse)[..., None] * transverse
@@ -96,8 +96,8 @@ class _Quadrature:
         z = projected.reshape(len(self.weighted), -1)
         return self.weighted.conj().T @ z @ self.weighted
 
-    def near(self, coeff):
-        observer = SITES[:, None, :] / self.wave
+    def near(self, coeff, sites=SITES):
+        observer = sites[:, None, :] / self.wave
         weighted = (self.weighted @ coeff).reshape(*self.xyz.shape[:2], 1)
 
         def contribution(mirror):
