@@ -1,0 +1,65 @@
+# Run NEC-2 decks from the command line
+
+The installed command `nec-neo` and `python -m necneo` accept the same arguments. Supply the deck path or `-` for standard input. Reports go to standard output unless you give a new file name with `-o`.
+
+## Compare two calculations
+
+From a checkout, run the same dipole with both methods. The third command doubles the internal resolution of each wire segment.
+
+```sh
+nec-neo benchmarks/models/half.nec -o historical.out
+nec-neo --solver galerkin benchmarks/models/half.nec -o integrated.out
+nec-neo --solver galerkin --subdivisions 2 benchmarks/models/half.nec -o finer.out
+```
+
+The defaults are `--solver nec2 --subdivisions 1`. These preserve the historical calculation and native numerical Green's function files. `--solver galerkin` selects the experimental integrated wire calculation. `--subdivisions N` takes a positive integer and applies to all jobs in the deck. Input segment numbers, feed locations and reported intervals stay fixed. More internal pieces increase memory use and solve time. See the [solver guide](solver-interface.md) for the numerical differences.
+
+## Read and write files
+
+| Option | Effect |
+| --- | --- |
+| `--dialect free` | Read free fields and default to the `nec2d` report layout. This is the default input dialect. |
+| `--dialect fixed-bz` | Read January 1981 fixed columns and default to the `nec1981` layout. |
+| `--layout nec2d` or `--layout nec1981` | Override report formatting while keeping the input dialect and its file names. |
+| `--ground-table PATH` | Supply a matching double-precision SOMNEC file for `GN 2`. The solver can generate the table if omitted. |
+| `--green-file PATH` | Read a saved system for `GF`. Use the original solver, dialect and subdivisions. |
+| `--artifact-dir DIR` | Place side files in an existing directory. By default they go beside the report, or into the current directory for standard output. |
+
+Use a separate directory for each run that writes side files. The free-field dialect can produce `fort.8` for geometry, `PLTDAT.NEC` for plots and `NGF2D.NEC` for `WG`. The fixed-column dialect uses `fort.20` for `WG`. The last `WG` supplies the final file.
+
+## Reuse a saved system
+
+Save a dipole at 299.8 MHz and drive it in a second process. Start with a fresh directory.
+
+```sh
+mkdir dipole-run
+nec-neo --solver galerkin --subdivisions 2 - -o dipole-run/save.out <<'DECK'
+CE Save a dipole
+GW 1 7 0 0 -.25 0 0 .25 .001
+GE
+FR 0 1 0 0 299.8
+WG
+EN
+DECK
+nec-neo --solver galerkin --subdivisions 2 --green-file dipole-run/NGF2D.NEC - <<'DECK'
+CE Drive the saved dipole
+GF
+GE
+EX 0 1 4 0 1
+XQ
+EN
+DECK
+```
+
+Within one deck, a later job after `NX` can read the preceding save with `GF` directly. Only the default NEC-2 calculation writes [native NEC-2 factors](ngf.md). Galerkin and refined NEC-2 use method-specific checkpoints under the same file names. A mismatch stops the run. To change solver or cuts, repeat the original `WG` calculation with the desired settings.
+
+## Exit status
+
+The runner stages the report and side files before publication. It refuses existing destinations and needs hard links for file output. Standard output stays empty until the run completes and any side files are published. Diagnostics go to standard error.
+
+| Status | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Invalid deck or saved file, numerical failure, or file error |
+| `2` | Incorrect command usage |
+| `3` | Unsupported card or combination, including incompatible cuts on a restart |
