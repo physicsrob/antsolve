@@ -54,10 +54,8 @@ def _plot_stream(program, actions, create):
         raise ValueError("plot results do not match the input program")
 
 
-def with_artifacts(
-    program: Program, actions: Iterable[Action], create: OpenFile
-) -> Iterator[Action]:
-    """Forward each action once. Only the last WG supplies the final file."""
+def _products(program, actions, create, save):
+    """Stream plot rows. Only the last WG supplies a complete binary file."""
     actions = checked_actions(program, actions)
     if program.dialect == "free" and any(
         c.code == "PL" or (c.code == "GE" and c.ints[1]) for c in program.cards
@@ -69,17 +67,31 @@ def with_artifacts(
             saved = action.file
         yield action
     if saved is not None:
-        create(filename(program.dialect)).write(saved.to_bytes())
+        save(filename(program.dialect), saved.to_bytes())
+
+
+def with_artifacts(
+    program: Program, actions: Iterable[Action], create: OpenFile
+) -> Iterator[Action]:
+    """Forward each action once and write the requested binary destinations."""
+
+    def save(name, data):
+        create(name).write(data)
+
+    yield from _products(program, actions, create, save)
 
 
 def collect(program: Program, actions: Iterable[Action]) -> dict[str, bytes]:
     """In-memory destinations for the Python API."""
-    files = {}
+    streams: dict[str, BytesIO] = {}
+    saved: dict[str, bytes] = {}
 
     def create(name):
-        files[name] = BytesIO()
-        return files[name]
+        streams[name] = BytesIO()
+        return streams[name]
 
-    for _ in with_artifacts(program, actions, create):
+    # The WG payload is already immutable bytes. Keep a shared reference
+    # so a cached file map never doubles the dense factors in a pickled Run.
+    for _ in _products(program, actions, create, saved.__setitem__):
         pass
-    return {name: stream.getvalue() for name, stream in files.items()}
+    return {name: stream.getvalue() for name, stream in streams.items()} | saved

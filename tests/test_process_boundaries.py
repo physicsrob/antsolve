@@ -166,12 +166,14 @@ class ProcessBoundaries(unittest.TestCase):
             run = simulate(SAVE, dialect=dialect)
             original = run.saves[0].file
             data = run.artifacts[name]
+            self.assertIs(original.to_bytes(), data)
             for protocol in PROTOCOLS:
                 with self.subTest(dialect=dialect, protocol=protocol):
                     restored = pickle.loads(pickle.dumps(run, protocol))
                     self.assertEqual(restored.artifacts[name], data)
                     saved = restored.saves[0].file
                     self.assertEqual(saved.dialect, dialect)
+                    self.assertIs(saved.to_bytes(), restored.artifacts[name])
                     self.check_arrays(original.geometry, saved.geometry)
                     self.check_arrays(original._factors, saved._factors)
                     restart = simulate(RESTART, dialect=dialect, green=saved)

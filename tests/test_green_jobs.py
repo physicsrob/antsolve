@@ -46,6 +46,15 @@ def splice(first, second):
 
 
 class Jobs(unittest.TestCase):
+    def test_late_saves_share_the_file_only_within_one_preparation(self):
+        deck = DIPOLE + FEED + "WG\nWG\nLD 0 1 4 4 10\nWG\nEN\n"
+        run = simulate(deck)
+        first, repeated, loaded = run.saves
+        self.assertIs(first.file, repeated.file)
+        self.assertIsNot(loaded.file, repeated.file)
+        self.assertNotEqual(loaded.file.to_bytes(), first.file.to_bytes())
+        self.assertIs(loaded.file.to_bytes(), run.artifacts["NGF2D.NEC"])
+
     def test_save_is_not_a_drive(self):
         run = simulate(SAVE)
         (save,) = run.actions

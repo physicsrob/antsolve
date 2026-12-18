@@ -169,6 +169,7 @@ class _NEC2:
         table = self.grids.get(event.job) if event.model.ground == 2 else None
         self.active = execution_plan(event, self.dialect, table, incoming, self.active)
         system, fill, factor = prepare(event, self.active, self.dialect, table, incoming, retain)
+        output = None
 
         def bind(action):
             # EX may change the RHS and port addresses without another matrix fill.
@@ -184,8 +185,10 @@ class _NEC2:
             return _Response(solution, project)
 
         def save(action):
+            nonlocal output
             plan, fill_time, factor_time = bind(action)
-            output = system.save(action, self.dialect, table)
+            if output is None:
+                output = system.save(action, self.dialect, table)
             warning = _load_warning(plan.m, system.geometry)
             return GreenResult(action, output, fill_time, factor_time, warning)
 
