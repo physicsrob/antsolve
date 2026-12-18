@@ -13,7 +13,7 @@ from typing import Protocol
 
 import torch
 
-from necneo import GroundTable, RadialScreen
+from necneo import GroundTable, Patch, RadialScreen
 from necneo.design.physical import PerfectGround, Soil
 from necneo.kernels.incident import PlaneWave
 
@@ -103,6 +103,9 @@ class Conditions:
 
     loads: tuple[Load, ...] = ()
     ground: Soil | PerfectGround | tuple[float, float] | None = None
+    patches: tuple[Patch, ...] = ()
+    # One-based original interval, signed end and first of four joined patches.
+    patch_connections: tuple[tuple[int, int, int], ...] = ()
     screen: RadialScreen | None = None
     plane_connections: bool = False
     extended_kernel: bool = False
@@ -135,7 +138,7 @@ class Sampling:
     @classmethod
     def from_counts(cls, counts: tuple[int, ...], subdivisions: Subdivisions):
         n = sum(counts)
-        if not 0 < n <= 4096:
+        if counts and not 0 < n <= 4096:
             raise ValueError("expected 1 to 4096 wire intervals")
         parts = subdivisions if isinstance(subdivisions, tuple) else (subdivisions,) * n
         if len(parts) != n:
@@ -192,6 +195,7 @@ class Response(Protocol):
     port_currents_a: torch.Tensor
     segment_currents_a: torch.Tensor
     line_charge_c_per_m: torch.Tensor
+    patch_currents_a_per_m: torch.Tensor
     loss_w: torch.Tensor
     multiply_loaded: bool
 

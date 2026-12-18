@@ -17,6 +17,7 @@ def eligible(sampling: Sampling, conditions: Conditions):
         len(sampling.counts) == 1
         and sampling.counts[0] >= 3
         and conditions.ground is None
+        and not conditions.patches
         and not conditions.extended_kernel
         and all(isinstance(load, Conductivity) for load in conditions.loads)
     )

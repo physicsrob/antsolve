@@ -25,12 +25,6 @@ def _preflight(solver, program, subdivisions):
     saved = None
     for event in program.executions:
         m = event.model
-        checks = (
-            (m.patches, "surface patches"),
-        )
-        for present, feature in checks:
-            if present:
-                raise Unsupported(event.trigger, f"wire experiment does not support {feature}")
         if event.job not in jobs:
             counts = tuple(w.n for w in m.wires)
             jobs[event.job] = Sampling.from_counts(counts, subdivisions)
@@ -100,11 +94,22 @@ def _solution(response: Response, event, geometry, fill, factor, connections):
     warning = response.multiply_loaded
     if event.model.symmetry and len(event.model.loads) > 1:
         # LOAD checks overlaps before copying the first cell's impedances.
-        warning = backend._load_warning(event.model, Plan(event.model).geometry())
+        wire_model = replace(event.model, patches=())
+        warning = backend._load_warning(wire_model, Plan(wire_model).geometry())
+    patch_currents = np.empty((0, 3), complex)
+    if event.model.patches:
+        patch_currents = response.patch_currents_a_per_m
+        if (
+            patch_currents.shape != (len(event.model.patches), 3)
+            or patch_currents.dtype != torch.complex128
+        ):
+            raise ValueError("expected one complex128 Cartesian current per patch")
+        if not torch.isfinite(patch_currents).all():
+            raise ArithmeticError("nonfinite patch current")
     return Solution(
         geometry=geometry,
         currents=snapshot(response.segment_currents_a),
-        patch_currents=snapshot(np.empty((0, 3), complex)),
+        patch_currents=snapshot(patch_currents),
         charge=snapshot(response.line_charge_c_per_m),
         ports=ports,
         accepted=accepted,
@@ -158,6 +163,8 @@ def _conditions(event, sampling, grids, dialect, incoming=None):
     restore = incoming is not None and not incoming.native
     return Conditions(
         loads=loads,
+        patches=model.patches,
+        patch_connections=model.patch_connections,
         ground=ground,
         screen=model.screen,
         plane_connections=model.ge == 1,
