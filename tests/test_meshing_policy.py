@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import torch
 
-from experiments.meshing import selection as policy
+from necneo.design import selection as policy
 
 LOOKS = ((15.0, 20.0), (75.0, 45.0))
 
