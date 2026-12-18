@@ -16,6 +16,7 @@ On the [7.1 MHz doublet](../log.md#ladder-line-on-a-doublet) with 10 cm feeder s
 | Does keeping the sign help? | [A second frequency](signed.md) and [another split](repeat.md) | Four of five first choices were best. They matched the previous winners. Recomputing the rule on those meshes made four of five balances worse. |
 | Can a good ratio validate a source or an impedance? | [Drive width and sampling controls](drive.md) | Even over the same physical width, dividing the voltage differently can reverse which mesh appears to be closer to a fine comparison. |
 | Can an optimizer trust a correct derivative? | [Routed doublet design and gradient checks](design.md) | The derivative agrees with finite differences on each mesh. Its value changes by 31% across meshes at 7.1 MHz. |
+| Does changing the field tests help? | [Integrated testing on the same current functions](../../../experiments/galerkin/README.md) | Impedance became much less sensitive to cuts at the drive. The global balance masked a substantial local discrepancy at the upper bends. |
 
 The [field tests](laws.md) follow Maxwell's equations and the [PEC boundary condition](prediction.md#two-physical-tests). The rule “split the span with the largest error” is a separate hypothesis. A check in empty air can pass even with deliberately wrong currents. A power ratio near one can conceal large opposing errors. A local rule can correctly predict a small change's direction and still overshoot when a segment is halved.
 

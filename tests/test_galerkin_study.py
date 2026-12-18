@@ -120,17 +120,37 @@ class Study(unittest.TestCase):
             self.assertEqual(count, 28)
         stress = self.rows[Key("feeder50", 7_100_000, 1, 1, "uniform", "legacy")]
         self.assertAlmostEqual(float(stress["center_defect_pp"]), 62.066916, places=5)
+        with (ROOT / "compatibility/validation/evidence/ladder.csv").open() as old:
+            doublet = next(row for row in csv.DictReader(old) if row["case"] == "5cm-5-7")
+        for column in ("pct_1981", "pct_dx"):
+            self.assertEqual(float(doublet[column]), 162.072)
+        self.assertAlmostEqual(
+            100 + float(stress["center_defect_pp"]), float(doublet["pct_24"]), places=5
+        )
 
     def test_registered_comparisons_and_stable_bias(self):
         screen = list(compare.screen(self.rows, self.refs))
         self.assertEqual([s["hz"] for s in screen], list(meshes.FREQUENCIES))
         self.assertTrue(all(s["meets"] for s in screen))
+        larger_reactance_error = []
         for s in screen:
             hz = s["hz"]
             resolution = 0.001 if hz <= F0 else 0.03
             self.assertGreater(s["center_error_ohm"] - s["galerkin_error_ohm"], 10 * resolution)
             fine = z(self.rows[Key("dipole", hz, 128, 12, "uniform", "galerkin")])
-            self.assertGreater(abs(fine - z(self.refs["single", hz])), s["galerkin_error_ohm"])
+            point = z(self.rows[Key("dipole", hz, 128, 12, "uniform", "center")])
+            target = z(self.refs["single", hz])
+            self.assertGreater(abs(fine - target), s["galerkin_error_ohm"])
+            self.assertGreater(abs(fine - target), abs(point - target))
+
+            def reactance_error(method):
+                return abs(
+                    z(self.rows[Key("dipole", hz, 24, 3, "uniform", method)]).imag - target.imag
+                )
+
+            if reactance_error("galerkin") > reactance_error("center"):
+                larger_reactance_error.append(hz)
+        self.assertEqual(larger_reactance_error, [285_000_000, F0, 550_000_000, 575_000_000])
         errors = list(compare.errors(self.rows, self.refs))
         self.assertEqual(len(errors), 646)
         for family in ("graded", "pair"):

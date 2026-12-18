@@ -16,7 +16,11 @@ For manual citations below, the first page range is printed and the second is th
 
 ### Can the wire equations reduce mesh sensitivity?
 
-The [literature review and comparison plan](mesh/formulation.md) connects Burke's unequal-segment dipoles to the [work between NEC-2 test points](mesh/theory.md#what-the-integrals-show). Compare point matching with integrated testing at fixed geometry and cuts. Isolate the port model, cylindrical kernel and approximation order in separate trials. A formulation that conserves power by construction can still give the wrong impedance.
+The [literature review](mesh/formulation.md) connects Burke's unequal-segment dipoles to the [work between NEC-2 test points](mesh/theory.md#what-the-integrals-show). The [checkout study](../../experiments/galerkin/README.md) compared point matching with integrated testing on the same current functions and cuts. Moving cuts beside the drive on the 24/3 dipole changed impedance by 3.33% and 0.0010% respectively. With the reduced kernel, the ranking against a cylindrical reference reversed on finer meshes. Galerkin testing alone does not settle the end condition or kernel.
+
+**Promising straight-wire candidate.** The [matched zero-tip sinusoidal cylinder](../../experiments/galerkin/rims.md) with extra resolution at the ends stayed within 0.053% of the independent cylinder impedance at seven frequencies on the 64/6 mesh. This is numerical agreement for a single idealized open sheet and a fixed impressed field. The [parallel pair](../../experiments/galerkin/pair_reference.md) still excludes nonuniform current around the wires.
+
+**Next physical check.** Specify a bent conductor with a finite bend radius and a reproducible drive, then refine a separate surface calculation along and around the conductors. Compare to the axial model at the same reference plane. Include both ends of the feeder and several measurement surfaces. In the [5 cm doublet control](../../experiments/galerkin/flux.md), the apparent 61 µW surplus around the upper bends persisted despite global balance within 1 pW. Recheck the complex fields and the [individual derivative components](../../experiments/galerkin/sensitivity.md) before trusting optimization. The package and NEC-2 controls remain unchanged.
 
 ### Radius steps and close conductors
 

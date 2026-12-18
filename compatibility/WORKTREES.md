@@ -14,6 +14,9 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `research/galerkin-kernel`, `research/galerkin-panels` | [Controlled wire study](../experiments/galerkin/README.md), cylinder interactions, linear currents and off-center probes |
+| `research/galerkin-reference`, `research/galerkin-rims` | [Spectral references](../experiments/galerkin/reference.md), coupled cylinders and zero-tip sinusoidal controls |
+| `research/galerkin-flux` | [Local power check](../experiments/galerkin/flux.md) at both ends of the explicit doublet feeder |
 | `review/wire-state`, `review/wire-contract`, `review/wire-trials` | [Wire API review](../docs/wire-review.md), differentiable radii, rejected meshes and PyTorch transforms |
 | `review/wire-comparison`, `review/mesh-evidence` | Signed comparison results and [replay of mesh stability requests](../experiments/meshing/evidence/thresholds.csv) |
 | `api/layout`, `api/diagnostics`, `api/wheel`, `api/audit` | [Installed physical wire API](../docs/design.md), layout checks, diagnostics, installation and independent audit |

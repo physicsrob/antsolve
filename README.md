@@ -49,6 +49,7 @@ The local tag `compatibility-dev6` pins the [compatibility baseline](compatibili
 - Review the [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [evidence by requirement](compatibility/coverage/README.md). The [source and reference study](compatibility/README.md) records the earlier prototype, including its numerical differences.
 - Follow the [offline replay instructions](compatibility/reproduce.md) and [local Git workflow](compatibility/WORKTREES.md).
 - The [NEC-2 through NEC-5 comparison](compatibility/validation/history.md) and [deferred physics log](compatibility/validation/log.md) keep physical validation separate from historical compatibility. Both input paths retain the NEC-2 wire calculation.
+- The [wire equation study](experiments/galerkin/README.md) compares point and Galerkin testing, open ends and cylindrical interactions. It explains how total power can balance while passive bends still show an apparent surplus. Run `make test-galerkin` in a checkout.
 
 ## Earlier feasibility study
 

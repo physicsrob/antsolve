@@ -1,6 +1,8 @@
 # Making wire solutions less sensitive to the mesh
 
-**First experiment to run after compatibility review.** Test how the solver enforces the electric boundary condition along a wire. Hold the antenna, drive interval, current basis and cuts fixed for the comparison. A new rule for placing cuts could hide the effect we want to measure.
+**Research question.** How much does the way a solver enforces the electric boundary condition along a wire affect sensitivity to the mesh? Hold the antenna, drive interval, current basis and cuts fixed for the comparison. A new rule for placing cuts could hide the effect we want to measure.
+
+The [completed experiment](../../../experiments/galerkin/README.md) isolates the testing method, then varies the end condition, current functions and kernel. It includes independent straight-wire references and a [local power check on the doublet](../../../experiments/galerkin/flux.md). The installed backend retains the historical calculation.
 
 ## Evidence for changing the testing method
 
