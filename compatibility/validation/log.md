@@ -14,6 +14,10 @@ For manual citations below, the first page range is printed and the second is th
 
 ## First investigations after the freeze
 
+### Can the wire equations reduce mesh sensitivity?
+
+The [literature review and comparison plan](mesh/formulation.md) connects Burke's unequal-segment dipoles to the [work between NEC-2 test points](mesh/theory.md#what-the-integrals-show). Compare point matching with integrated testing at fixed geometry and cuts. Isolate the port model, cylindrical kernel and approximation order in separate trials. A formulation that conserves power by construction can still give the wrong impedance.
+
 ### Radius steps and close conductors
 
 **Direct NEC-2 concern.** §2.1, pp. 3–10 / 5–12, figs. 2.1.1–7, and [Burke on 4.1](https://aces-society.org/includes/downloadpaper.php?nf=dca3f1a86f4562e02a674f98a08590aa&of=60) identify inaccurate radius transitions. Thin-wire models also restrict variation of current around the circumference. A smaller segment cannot recover a missing angular degree of freedom.
