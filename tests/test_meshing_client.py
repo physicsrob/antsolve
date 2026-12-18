@@ -7,7 +7,8 @@ import torch
 
 from experiments.design.antennas import dipole, yagi
 from experiments.meshing import StabilityWarning, optimize_mesh
-from necneo.design import mesh_for, solve
+from necneo.design import Point, Voltage, mesh_for, solve, wire
+from necneo.kernels.domain import MeshContactError
 
 HZ = (282e6, 305e6)
 LOOKS = ((0, 0), (65, 35))
@@ -102,6 +103,43 @@ class MeshClientTests(unittest.TestCase):
                 stability=0.05,
                 max_segments=len(self.seed.segments) - 1,
             )
+
+    def test_mesh_dependent_node_contact_invalidates_only_affected_probes(self):
+        # A tip is 0.4 mm from the left wire's midpoint. Two segments put
+        # a node there with 0.5 mm tolerance. Four reduce that to 0.25 mm.
+        a, b = Point(1, 0, 0), Point(1.2, 0, 0)
+        wires = {
+            "left": wire(Point(0, 0, 0), a, radius=1e-5),
+            "right": wire(b, Point(2, 0, 0), radius=1e-5),
+            "tip": wire(Point(0.5, 0.0004, 0), Point(0.5, 0.1, 0), radius=1e-5),
+        }
+        source = Voltage(a, b)
+        seed = mesh_for(wires, source, max_length_m=1.0)
+        rejected = mesh_for(wires, source, counts={name: (2,) for name in wires})
+        with self.assertRaisesRegex(MeshContactError, "new wire contact") as exc:
+            solve(wires, source, mesh=rejected, frequency_hz=7.1e6)
+        self.assertIsInstance(exc.exception, ValueError)
+
+        kwargs = dict(mesh=seed, frequency_hz=7.1e6, stability=0.05)
+        with self.assertWarnsRegex(StabilityWarning, "no complete comparison"):
+            short = optimize_mesh(wires, source, max_solves=4, **kwargs)
+        self.assertIs(short.mesh, seed)
+        self.assertEqual(short.unresolved, ("impedance",))
+        self.assertIsNone(short.checks[0].worst)
+        self.assertEqual(
+            [t.error for t in short.trials], [None, str(exc.exception), None, str(exc.exception)]
+        )
+
+        study = optimize_mesh(wires, source, max_solves=10, **kwargs)
+        self.assertTrue(study.met)
+        self.assertEqual(study.selected.candidate.factor, 4)
+        self.assertEqual(study.trials[:4], short.trials)
+        self.assertIsNone(study.checks[1].worst)
+
+        # Actual intersection is an invalid layout, independent of the cuts.
+        wires["tip"] = wire(Point(0.5, 0, 0), Point(0.5, 0.1, 0), radius=1e-5)
+        with self.assertRaisesRegex(ValueError, "unintended contact"):
+            optimize_mesh(wires, source, **kwargs)
 
     def test_differentiate_new_geometry_with_returned_cuts(self):
         x = torch.tensor(0.489, dtype=torch.float64, requires_grad=True)

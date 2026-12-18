@@ -3,6 +3,10 @@
 import torch
 
 
+class MeshContactError(ValueError):
+    """Distinct wire nodes fall inside the contact tolerance for these cuts."""
+
+
 def grounded(model):
     ge = getattr(model, "ge", None)
     return model.ground == 1 if ge is None else ge == 1
@@ -71,7 +75,7 @@ def _check_contacts(points, limits, groups):
         # A one-way near match is also outside the current topology.
         near = distance <= torch.maximum(lengths[..., offset:], lengths[..., :-offset])
         if (near & (labels[..., offset:] != labels[..., :-offset])).any():
-            raise ValueError("new wire contact at a segment node, rebuild the plan")
+            raise MeshContactError("new wire contact at a segment node, rebuild the plan")
 
 
 class Nodes:
