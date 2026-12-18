@@ -407,6 +407,29 @@ class Collocation(_WireSystem):
 class Integrated(_WireSystem):
     integrated = True
 
+    def _retested(self, old, parts):
+        """Identify previous tests whose quadrature changed after extension."""
+        count = sum(parts)
+        sampling = Sampling.from_counts(tuple(w.n for w in old.wires), parts)
+        # The saved geometry describes report intervals. Reconstruct the
+        # actual receiving intervals with the original cuts and connections.
+        conditions = replace(
+            self.conditions,
+            patches=old.patches,
+            patch_connections=old.patch_connections,
+            plane_connections=old.ge == 1,
+        )
+        plan, g = _wire_plan(
+            Wires.from_model(old), sampling, old.f * 1e6, conditions, integrated=True
+        )
+        if sinusoidal._grading(g)[1] != sinusoidal._grading(self.geometry)[1]:
+            return set(range(count))
+        # A new source can split a panel of an existing receiver. It then
+        # changes the test of every source on that interval.
+        before = sinusoidal._active_cuts(plan, g, count)
+        after = sinusoidal._active_cuts(self.plan, self.geometry, count)
+        return {i for i in before.keys() | after.keys() if before.get(i) != after.get(i)}
+
     def _restore(self):
         self.trial = sinusoidal._trial(self.plan, self.geometry)
         self.mean = sinusoidal.means(self.geometry, self.trial)

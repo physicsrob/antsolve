@@ -63,19 +63,7 @@ def _preflight(solver, program, subdivisions):
     return jobs
 
 
-def _wires(model):
-    # GE has already split interior junctions and reconciled endpoints.
-    nodes = {}
-
-    def index(p):
-        return nodes.setdefault(p, len(nodes))
-
-    ends = tuple((index(w.a), index(w.b)) for w in model.wires)
-
-    def tensor(x):
-        return torch.tensor(x, device="cpu", dtype=torch.float64)
-
-    return Wires(tuple(map(tensor, nodes)), ends, tuple(tensor(w.radius) for w in model.wires))
+_wires = Wires.from_model
 
 
 def _report_geometry(g):
