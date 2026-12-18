@@ -19,6 +19,7 @@ __all__ = ["NEC2", "Galerkin", "PerfectGround", "SeriesLoad"]
 class Solver(ABC):
     __slots__ = ()
     name: str
+    _default_cutoff: float | None = None
 
     @abstractmethod
     def prepare(
@@ -109,6 +110,7 @@ class NEC2(Solver):
 
     __slots__ = ()
     name = "nec2"
+    _default_cutoff = kernels.NEC2_CUTOFF
 
     def _use_installed(self, subdivisions):
         return max(subdivisions) == 1 if isinstance(subdivisions, tuple) else subdivisions == 1

@@ -203,6 +203,52 @@ EN
                 (wrong,) = compute(targets, rows)
                 self.assertGreater(abs(actual.input_impedance - wrong.input_impedance), 0.01)
 
+    def test_cp_compares_effective_controls_across_checkpoint_drives(self):
+        # The GF cards start with default EK/KH even though the saved operator
+        # uses EK and KH=.15. Restating either setting leaves that operator intact.
+        controls = "EK\nKH 0 0 0 0 .15\n"
+        first = "CE\nGF\nGE\nCP 1 6 2 6\nEX 0 1 6 0 1\nXQ\n"
+        last = "EX 0 2 6 0 1\nXQ\nEN\n"
+        for solver, cuts in ((Galerkin(), 1), (NEC2(), 2)):
+            write = solver.simulate(DIPOLES + controls + "WG\nEN\n", subdivisions=cuts)
+            options = dict(green=write.saves[0].file, subdivisions=cuts)
+            (expected,) = solver.simulate(first + last, **options).results[-1].coupling
+            for same in ("EK\n", "KH 0 0 0 0 .15\n"):
+                with self.subTest(solver=solver.name, control=same):
+                    run = solver.simulate(first + same + last, **options)
+                    self.assertEqual(run.results[-1].coupling, (expected,))
+            for change in ("EK -1\n", "KH 0 0 0 0 1\n"):
+                with self.subTest(solver=solver.name, control=change):
+                    with self.assertRaisesRegex(necneo.Unsupported, "structure changed"):
+                        solver.simulate(first + change + last, **options)
+
+    def test_cp_native_restart_only_applies_controls_to_extensions(self):
+        writer = DIPOLES + "WG\nNX\nCE\nGF\n"
+        first = "GE\nCP 1 6 2 6\nEX 0 1 6 0 1\nXQ\n"
+        last = "EX 0 2 6 0 1\nXQ\nEN\n"
+        change = "EK\nKH 0 0 0 0 .15\n"
+        extra = "GW 3 3 .5 0 -.1 .5 0 .1 .001\n"
+        for solver in (NEC2(), _SharedNEC2()):
+            with self.subTest(solver=solver):
+                expected = solver.simulate(writer + first + last).results[-1]
+                actual = solver.simulate(writer + first + change + last).results[-1]
+                self.assertEqual(actual.coupling, expected.coupling)
+                with self.assertRaisesRegex(necneo.Unsupported, "structure changed"):
+                    solver.simulate(writer + extra + first + change + last)
+
+    def test_cp_distinguishes_explicit_kh_from_an_unlimited_default(self):
+        first = DIPOLES + "CP 1 6 2 6\nEX 0 1 6 0 1\nXQ\n"
+        last = "EX 0 2 6 0 1\nXQ\nEN\n"
+        explicit = first + "KH 0 0 0 0 1\n" + last
+        with self.assertRaisesRegex(necneo.Unsupported, "structure changed"):
+            Galerkin().simulate(explicit)
+        for cuts in (1, 2):
+            with self.subTest(cuts=cuts):
+                # NEC-2 already uses one wavelength in the absence of a KH card.
+                expected = NEC2().simulate(first + last, subdivisions=cuts).results[-1]
+                actual = NEC2().simulate(explicit, subdivisions=cuts).results[-1]
+                self.assertEqual(actual.coupling, expected.coupling)
+
     def test_network_changes_do_not_require_new_antenna_factors(self):
         data = DIPOLES + """TL 1 6 2 6 50 0
 EX 0 2 6 0 -.3 .7
