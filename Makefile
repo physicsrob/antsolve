@@ -152,7 +152,9 @@ test-backend:
 		tests.test_reserve tests.test_reserve_cards tests.test_reserve_checks tests.test_catalog tests.test_fresh \
 		tests.test_plots tests.test_plot_reports tests.test_plot_reference \
 		tests.test_design_api tests.test_design_physical tests.test_design_mesh \
-		tests.test_design_solver tests.test_design_diagnostics tests.test_design_transforms
+		tests.test_design_solver tests.test_design_diagnostics tests.test_design_transforms \
+		tests.test_solver_architecture tests.test_design_selection tests.test_cli_solvers \
+		tests.test_readme tests.test_release_examples
 test-design:
 	$(PY) -m unittest discover -s tests -t . -p 'test_design*.py'
 test-meshing:
