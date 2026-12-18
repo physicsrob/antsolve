@@ -106,13 +106,43 @@ def _trial(plan, g):
     return (torch.stack((a + c, b, c), -1).permute(1, 2, 0) / peak).to(torch.complex128)
 
 
-def _observation(g, order):
-    """Two graded half intervals on each observation segment."""
+def _observation(g, order, *, cuts=None):
+    """Grade both ends and split quadrature panels at changes of kernel.
+
+    Optional signed cut positions are measured from the center in wavelengths.
+    Keep the original rule and node order for segments with no active cuts.
+    """
     x, w = _rule(order, g.center.device)
     h = 0.5 * g.length[:, None]
     radius = g.radius[:, None]
     upper = torch.asinh(h / radius)
     panels = ceil(upper.detach().max().item() / 2.4)
+    if cuts is not None:
+        active = cuts.abs() < h
+        if active.any():
+            # Map the physical breakpoints into the same graded coordinate
+            # as the original rule. Invalid entries pad with the last edge.
+            positions = torch.where(active, cuts, h)
+            signed = positions.sign() * (1 - torch.asinh((h - positions.abs()) / radius) / upper)
+            edges = torch.arange(-panels, panels + 1, device=x.device, dtype=x.dtype) / panels
+            edges = torch.cat((edges.expand(h.shape[0], -1), signed), dim=1).sort(1).values
+            # Repeated crossings (e.g. coplanar sources) need only one panel.
+            # Bound the working set by the largest number of distinct cuts.
+            width = edges[:, 1:] - edges[:, :-1]
+            keep = width > 0
+            count = int(keep.sum(1).max())
+            slot = keep.long().cumsum(1) - 1
+            row = torch.arange(h.shape[0], device=x.device)[:, None].expand_as(keep)[keep]
+            idx = row, slot[keep]
+            mid = edges.new_zeros((len(h), count))
+            half = torch.zeros_like(mid)
+            half[idx] = width[keep] / 2
+            mid[idx] = edges[:, :-1][keep] + half[idx]
+            point = (mid[..., None] + half[..., None] * x).flatten(1)
+            v = (1 - point.abs()) * upper
+            s = point.sign() * (h - radius * torch.sinh(v))
+            weights = (half[..., None] * w).flatten(1) * upper * radius * torch.cosh(v)
+            return s, weights
     v = (x + 1 + 2 * torch.arange(panels, device=x.device)[:, None]).flatten()
     v = v * upper / (2 * panels)
     s = h - radius * torch.sinh(v)
