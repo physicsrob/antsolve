@@ -180,6 +180,18 @@ def excite(system: Prepared, sources: tuple[Voltage, ...], sampling: Sampling) -
             raise ValueError(f"expected {count} complex128 {label} values on the CPU")
         if not torch.isfinite(values).all():
             raise ArithmeticError(f"nonfinite {label}")
+    loss = result.loss_w
+    if (
+        not torch.is_tensor(loss)
+        or loss.device.type != "cpu"
+        or loss.dtype != torch.float64
+        or loss.ndim != 0
+    ):
+        raise ValueError("expected scalar float64 load power on the CPU")
+    if not torch.isfinite(loss):
+        raise ArithmeticError("nonfinite load power")
+    if type(result.multiply_loaded) is not bool:
+        raise ValueError("expected a boolean load overlap flag")
     return result
 
 

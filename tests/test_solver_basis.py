@@ -79,13 +79,17 @@ class BasisIndependence(unittest.TestCase):
                 response = system.excite(sources)
                 if fault == "wire currents":
                     response.segment_currents_a = response.segment_currents_a[:-1]
+                elif fault == "load power":
+                    response.loss_w = torch.zeros(1, dtype=torch.float64)
+                elif fault == "load overlap":
+                    response.multiply_loaded = 1
                 else:
                     response.far_field = lambda t, p: (torch.zeros(1, dtype=torch.complex128),) * 2
                 return response
 
             return SimpleNamespace(fill_seconds=0.0, factor_seconds=0.0, excite=excite)
 
-        for fault in ("wire currents", "field per direction"):
+        for fault in ("wire currents", "field per direction", "load power", "load overlap"):
             with (
                 self.subTest(fault=fault),
                 patch.object(Galerkin, "prepare", side_effect=prepare_with_fault),

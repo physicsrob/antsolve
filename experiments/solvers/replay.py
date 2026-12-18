@@ -60,7 +60,9 @@ def _tables(listing):
 
 
 def _same_measurements(result, other):
-    for name in ("currents", "charge", "accepted"):
+    if result.solution.multiply_loaded != other.solution.multiply_loaded:
+        raise AssertionError("overlapping load warning changed")
+    for name in ("currents", "charge", "accepted", "loss", "radiated"):
         np.testing.assert_allclose(
             getattr(result.solution, name),
             getattr(other.solution, name),
@@ -92,7 +94,7 @@ def _shared_nec2(original):
         actions = tuple(_SharedNEC2().execute(original.program))
     except necneo.Unsupported as exc:
         return exc.reason
-    # Use the original writer directly, so the experimental banner is irrelevant.
+    # On supplied cuts the collocation calculation uses the historical banner.
     run = necneo.Run(original.program, actions, original.layout, 0.0)
     if _untimed(run.listing) != _untimed(original.listing) or run.artifacts != original.artifacts:
         raise AssertionError("shared wire path changed historical output")

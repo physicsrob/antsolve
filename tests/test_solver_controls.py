@@ -9,6 +9,7 @@ from compatibility.sequences import probes
 from experiments.galerkin import sinusoidal
 from experiments.solvers import NEC2, Galerkin
 from experiments.solvers.controls import CASES, KH, MODELS, deck, effect
+from experiments.solvers.replay import _SharedNEC2
 from necneo import Unsupported, parse_program, wire_plan
 from necneo.kernels import fields
 
@@ -55,6 +56,8 @@ def check_controls(solver, subdivisions=1, *, loads=True):
 class WireControls(unittest.TestCase):
     def test_nec2_controls_and_series_load(self):
         check_controls(NEC2())
+        check_controls(_SharedNEC2())
+        check_controls(NEC2(), subdivisions=2)
 
     def test_projection_and_current_are_separate(self):
         # Keep the current expansion fixed first. Direct H should then be

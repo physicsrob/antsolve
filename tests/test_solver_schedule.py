@@ -19,12 +19,7 @@ PATTERN = "RP 0 3 2 0 10. 20. 15. 30.\n"
 
 
 def _report_rows(run, layout):
-    # Only the experiment label differs between these two paths.
-    return [
-        line
-        for line in _untimed(run.render(layout=layout))
-        if "NUMERICAL ELECTROMAGNETICS CODE (" not in line
-    ]
+    return _untimed(run.render(layout=layout))
 
 
 class Schedule(unittest.TestCase):
