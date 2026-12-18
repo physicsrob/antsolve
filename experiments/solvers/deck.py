@@ -83,7 +83,19 @@ def _report_geometry(g):
     return Geometry(*[snapshot(getattr(g, f.name)) for f in fields(g)])
 
 
-def _solution(response: Response, event, geometry, fill, factor, connections):
+def _load_warning(response, event, original):
+    if event.green or (event.model.symmetry and len(event.model.loads) > 1):
+        # LOAD checks the active cards before copying cells. Its impedance
+        # calculation needs the original tensors, before the read-only snapshot.
+        return backend._load_warning(
+            replace(event.model, patches=()),
+            original,
+            start=event.green.model.n if event.green else 0,
+        )
+    return response.multiply_loaded
+
+
+def _solution(response: Response, event, geometry, fill, factor, connections, warning):
     ports = tuple(
         Port(tag, index, complex(voltage), complex(current))
         for (tag, index), (_, _, voltage), current in zip(
@@ -93,13 +105,6 @@ def _solution(response: Response, event, geometry, fill, factor, connections):
     accepted = sum(p.power for p in ports) if event.incident is None else None
     if accepted is not None and (not np.isfinite(accepted) or accepted == 0):
         raise ArithmeticError("invalid accepted power")
-    warning = response.multiply_loaded
-    if event.green or (event.model.symmetry and len(event.model.loads) > 1):
-        # LOAD checks only the active continuation cards, before copying cells.
-        wire_model = replace(event.model, patches=())
-        warning = backend._load_warning(
-            wire_model, geometry, start=event.green.model.n if event.green else 0
-        )
     patch_currents = np.empty((0, 3), complex)
     if event.model.patches:
         patch_currents = response.patch_currents_a_per_m
@@ -268,6 +273,7 @@ def _wire_setup(
             system.fill_seconds if action.matrix_setup else 0.0,
             system.factor_seconds if action.matrix_setup else 0.0,
             connections,
+            _load_warning(response, action, original),
         )
         return backend._Response(
             solution, partial(_project, response), connections.coupling_currents

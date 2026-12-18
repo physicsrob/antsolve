@@ -78,9 +78,14 @@ class LoadAddresses(unittest.TestCase):
                     _same(run(SYMMETRY + primary), run(EXPLICIT + primary + copy))
                     # An overlapping pair in a non-primary cell triggers a
                     # warning but the unloaded primary cell is still copied.
-                    result = run(SYMMETRY + ignored)
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("error", UserWarning)
+                        result = run(SYMMETRY + ignored)
+                        stacked = run(SYMMETRY + primary + "LD 0 1 4 4 8\n")
                     _same(result, run(EXPLICIT))
                     self.assertTrue(result.solution.multiply_loaded)
+                    _same(stacked, run(SYMMETRY + "LD 0 1 4 4 33\n"))
+                    self.assertTrue(stacked.solution.multiply_loaded)
 
     def test_loaded_dipole_power_from_independent_far_field_integrals(self):
         # The vertical wire is axially symmetric. Integrate in cos(theta)
