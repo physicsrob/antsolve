@@ -83,6 +83,25 @@ class Mesh:
         return self.routes[-1].counts[0]
 
     @property
+    def segment_count(self) -> int:
+        """Total count, including the active span, without materializing the cuts."""
+        return sum(sum(route.counts) for route in self.routes)
+
+    def subdivide(self, *, wire_factor: int = 1, drive_factor: int = 1) -> "Mesh":
+        """Split each ordinary and driven segment into the specified equal parts.
+
+        The two factors multiply the current counts. This preserves wire order,
+        joint incidence and drive orientation. No geometry or solve is needed.
+        """
+        wires, drive = _count(wire_factor), _count(drive_factor)
+        routes = []
+        for route in self.routes:
+            factor = drive if route.wire is None else wires
+            counts = tuple(n * factor for n in route.counts)
+            routes.append(Route(route.wire, route.joints, counts))
+        return Mesh(tuple(routes))
+
+    @property
     def drive_weights(self) -> tuple[float, ...]:
         """Equal fractions of the total voltage in minus-to-plus segment order."""
         return (1.0 / self.drive_parts,) * self.drive_parts
@@ -100,7 +119,9 @@ class Mesh:
 
 def _count(n: int) -> int:
     if isinstance(n, bool) or not isinstance(n, Integral) or n < 1:
-        raise ValueError("leg counts and drive_parts must be positive integers")
+        raise ValueError(
+            "leg counts, drive_parts and subdivision factors must be positive integers"
+        )
     return int(n)
 
 

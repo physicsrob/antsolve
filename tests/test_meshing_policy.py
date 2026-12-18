@@ -82,10 +82,10 @@ class MeshPolicyTests(unittest.TestCase):
 
     @patch.object(policy, "solve")
     def test_record_numerical_failures_but_propagate_input_errors(self, solve):
-        mesh = SimpleNamespace(drive_parts=1)
+        mesh = SimpleNamespace(drive_parts=1, segment_count=11)
 
         def sample():
-            return policy._sample({}, None, mesh, (7e6, 14e6), None, LOOKS, 1, 11)
+            return policy._sample({}, None, mesh, (7e6, 14e6), None, LOOKS, 1)
 
         for power in (0.0, -0.05):
             solve.return_value.accepted_power_w = torch.tensor([1.0, power])

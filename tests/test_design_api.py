@@ -55,6 +55,7 @@ class DesignAPITests(unittest.TestCase):
 
         names = {
             "Mesh",
+            "MeshContactError",
             "Point",
             "Soil",
             "Solution",
@@ -72,8 +73,36 @@ class DesignAPITests(unittest.TestCase):
         for name in original.__all__:
             self.assertIs(getattr(original, name), getattr(design, name))
         self.assertIs(diagnostics.mesh_change, mesh_change)
-        for method in (solve, mesh_for, wire, design.Solution.gain, design.Solution.far_field):
+        for method in (
+            solve,
+            mesh_for,
+            design.Mesh.subdivide,
+            wire,
+            design.Solution.gain,
+            design.Solution.far_field,
+        ):
             self.assertIn("return", get_type_hints(method))
+
+    def test_subdivision_changes_only_the_requested_counts(self):
+        from experiments.design.antennas import doublet
+
+        layout = doublet()
+        seed = mesh_for(*layout, max_length_m=1, drive_parts=2)
+        wires = seed.subdivide(wire_factor=np.int8(2))
+        drive = seed.subdivide(drive_factor=3)
+        both = wires.subdivide(drive_factor=3)
+        self.assertEqual(both, drive.subdivide(wire_factor=2))
+        self.assertEqual(seed, seed.subdivide())
+        self.assertEqual(wires.drive_parts, 2)
+        self.assertEqual(seed.counts, drive.counts)
+        self.assertEqual(drive.drive_parts, 6)
+        self.assertEqual([m.segment_count for m in (seed, wires, drive, both)], [50, 98, 54, 102])
+        self.assertEqual(both, mesh_for(*layout, max_length_m=0.5, drive_parts=6))
+        self.assertEqual(both.segment_count, len(both.segments))
+        for name in ("wire_factor", "drive_factor"):
+            for invalid in (0, -1, True, 1.5):
+                with self.subTest(name=name, factor=invalid), self.assertRaises(ValueError):
+                    seed.subdivide(**{name: invalid})
 
     def test_original_decks_match_after_mapping_the_physical_drive_interval(self):
         for name in ("half", "yagi"):

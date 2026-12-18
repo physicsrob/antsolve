@@ -10,8 +10,7 @@ import warnings
 
 import torch
 
-from necneo.design import Mesh, Soil, Solution, Voltage, Wire, mesh_for, solve
-from necneo.kernels.domain import MeshContactError
+from necneo.design import Mesh, MeshContactError, Soil, Solution, Voltage, Wire, solve
 
 Direction = tuple[float, float]
 
@@ -97,9 +96,9 @@ def relative(a, b):
 
 
 @torch.inference_mode()
-def _sample(wires, source, mesh, hz, ground, directions, factor, segments):
+def _sample(wires, source, mesh, hz, ground, directions, factor):
     def record(samples=(), error=None):
-        return Trial(factor, mesh.drive_parts, segments, samples, error)
+        return Trial(factor, mesh.drive_parts, mesh.segment_count, samples, error)
 
     try:
         s = solve(wires, source, frequency_hz=hz, ground=ground, mesh=mesh)
@@ -136,21 +135,15 @@ def _probes(steps, *, double=False):
 
 def _sweep(wires, source, mesh, hz, ground, directions, probes):
     """Solve the seed once, then each specified pair of multipliers in order."""
-    counts = mesh.counts
-    ordinary = sum(map(sum, counts.values()))
-    seed = _sample(wires, source, mesh, hz, ground, directions, 1, ordinary + mesh.drive_parts)
+    seed = _sample(wires, source, mesh, hz, ground, directions, 1)
     yield seed
     _, result = seed
     if result is not None:
         # Reuse this solve's physical snapshot, including its resolved drive radius.
         wires, source, hz = result.wires, result.source, result.frequency_hz
-    else:
-        wires = {name: wires[name] for name in counts}
     for m, p in probes:
-        sizes = {name: tuple(m * n for n in legs) for name, legs in counts.items()}
-        parts = p * mesh.drive_parts
-        cuts = mesh_for(wires, source, counts=sizes, drive_parts=parts)
-        yield _sample(wires, source, cuts, hz, ground, directions, m, m * ordinary + parts)
+        cuts = mesh.subdivide(wire_factor=m, drive_factor=p)
+        yield _sample(wires, source, cuts, hz, ground, directions, m)
 
 
 def _check(candidate, probes, directions):
@@ -252,7 +245,7 @@ def optimize_mesh(
         angles.append((float(az), float(el)))
     directions = tuple(angles)
 
-    size = sum(map(sum, mesh.counts.values())) + mesh.drive_parts
+    size = mesh.segment_count
     if size > max_segments:
         raise ValueError("the seed exceeds max_segments")
     by_calls = (int(max_solves) - 1) // 3
