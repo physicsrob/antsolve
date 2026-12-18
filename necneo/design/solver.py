@@ -150,6 +150,11 @@ class Solution:
         Azimuth runs from +x toward +y. Elevation above the xy plane lies
         in [-90, 90] degrees in free space or [0, 90] over soil.
         """
+        return self._project(*self._directions(azimuth_deg, elevation_deg))
+
+    def _directions(
+        self, azimuth_deg: _RealInput, elevation_deg: _RealInput
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         try:
             az, el = torch.broadcast_tensors(
                 _real(azimuth_deg, "azimuth_deg"), _real(elevation_deg, "elevation_deg")
@@ -159,6 +164,9 @@ class Solution:
         lower = -90 if self.ground is None else 0
         if ((el < lower) | (el > 90)).any():
             raise ValueError(f"expected elevations in [{lower}, 90] degrees")
+        return az, el
+
+    def _project(self, az: torch.Tensor, el: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         deg = self._plan.profile.radians_per_degree
         theta = (90 - el.reshape(-1)) * deg
         phi = az.reshape(-1) * deg
@@ -181,6 +189,11 @@ class Solution:
         if (pin <= 0).any():
             raise ValueError("gain needs finite positive accepted power")
         et, ep = self.far_field(azimuth_deg=azimuth_deg, elevation_deg=elevation_deg)
+        return self._gain_from_fields(et, ep, pin)
+
+    def _gain_from_fields(
+        self, et: torch.Tensor, ep: torch.Tensor, pin: torch.Tensor
+    ) -> torch.Tensor:
         profile = self._plan.profile
         watts = (et.abs().square() + ep.abs().square()) / (2 * profile.eta)
         gain = 2 * profile.two_pi * watts / pin.reshape(pin.shape + (1,) * (watts.ndim - pin.ndim))
