@@ -163,6 +163,10 @@ test-solvers:
 test-solver-coverage:
 	$(PY) -m experiments.solvers.coverage --check
 	$(PY) -m experiments.solvers.coverage --summary
+.PHONY: test-solver-refinement
+test-solver-refinement:
+	$(PY) -m experiments.solvers.coverage --refined --check
+	$(PY) -m experiments.solvers.coverage --refined --summary
 test-galerkin:
 	$(PY) -m unittest discover -s tests -t . -p 'test_galerkin*.py'
 	$(SCI) -m unittest tests.test_galerkin_reference tests.test_galerkin_pair_reference

@@ -3,6 +3,7 @@
 import argparse
 import csv
 from dataclasses import dataclass, fields, is_dataclass
+from difflib import unified_diff
 from io import StringIO
 from pathlib import Path
 import sys
@@ -25,6 +26,7 @@ from tests import (
     test_solver_circuits,
     test_solver_deck,
     test_terrain as terrain,
+    test_wire_shapes_reference as shapes,
 )
 
 from . import Galerkin, controls
@@ -46,6 +48,10 @@ def cases():
         yield Case("network/" + path.stem, path.read_bytes())
     for name in ("copper", "horizontal_g2", "manual3_g0", "skew"):
         yield Case("wire/" + name, (ROOT / f"benchmarks/models/{name}.nec").read_bytes())
+    for control in shapes.cases():
+        if control.name in {"arc_taper", "helix_cone"}:
+            dialect = "free" if control.free_only else "fixed-bz"
+            yield Case("wire/" + control.name, control.deck(), dialect)
     yield Case("wire/kernel", controls.deck("far", "EK\n" + controls.KH, load=True))
     yield Case("wire/cutoff", controls.deck("far", controls.KH))
     for name in ("rlc_0", "rlc_1", "rlc_2", "rlc_3", "fixed", "wire", "replace"):
@@ -91,7 +97,8 @@ def cases():
 
 def features(program):
     """Use resolved requests for numerical choices. A cancelled card contributes nothing."""
-    tags = {c.code for c in program.cards if c.code in {"SP", "SC", "SM", "NX", "PL", "GF"}}
+    geometry = {"GA", "GC", "GH", "GM", "GR", "GS", "GX", "SP", "SC", "SM", "GF"}
+    tags = {c.code for c in program.cards if c.code in geometry or c.code in {"NX", "PL", "GD"}}
     for a in program.executions:
         m = a.model
         tags.add("free" if m.ground < 0 else f"GN{m.ground}")
@@ -239,11 +246,14 @@ def compare(expected, actual, *, historical):
         _require(_output(expected) == _output(actual), "report tables or plot layout")
 
 
-def _trial(expected, solver):
+def _trial(expected, solver, subdivisions):
     try:
-        run = solver.simulate(expected.program.source, dialect=expected.program.dialect)
+        run = solver.simulate(
+            expected.program.source, dialect=expected.program.dialect, subdivisions=subdivisions
+        )
         _require(run.solver == solver.name, "wrong solver")
-        compare(expected, run, historical=solver.name == "nec2")
+        _require(run.subdivisions == subdivisions, "wrong subdivisions")
+        compare(expected, run, historical=solver.name == "nec2" and subdivisions == 1)
     except necneo.Unsupported as exc:
         return "unsupported: " + exc.reason.removeprefix("wire experiment does not support ")
     except (ValueError, ArithmeticError, RuntimeError) as exc:
@@ -251,7 +261,7 @@ def _trial(expected, solver):
     return "ok"
 
 
-def audit(case):
+def audit(case, *, subdivisions=1):
     program = necneo.parse_program(case.data, dialect=case.dialect)
     events = program.executions
     size = max(e.model.unknowns for e in events)
@@ -270,8 +280,8 @@ def audit(case):
         pairs,
         files,
         "ok",
-        _trial(expected, _SharedNEC2()),
-        _trial(expected, Galerkin()),
+        _trial(expected, _SharedNEC2(), subdivisions),
+        _trial(expected, Galerkin(), subdivisions),
     )
 
 
@@ -290,13 +300,32 @@ HEADER = (
     "galerkin",
 )
 CSV = Path(__file__).with_suffix(".csv")
+REFINEMENT = CSV.with_name("refinement.csv")
+REFINED_HEADER = ("case", "dialect", "subdivisions", *HEADER[-2:])
 
 
-def summary():
+def refinements(case):
+    """Always include bisection. Also try an odd count at the unjoined crossing."""
+    yield 2
+    if case.name == "public/udel-wire08":
+        yield 3
+
+
+def summary(refined=False):
     """Each feature counts whole decks, including explicit refusals."""
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    if refined:
+        with REFINEMENT.open() as stream:
+            rows = list(csv.DictReader(stream))
+        writer.writerow(["subdivisions", "programs", *HEADER[-2:]])
+        for k in sorted({r["subdivisions"] for r in rows}):
+            group = [r for r in rows if r["subdivisions"] == k]
+            writer.writerow(
+                [k, len(group), *(sum(r[f] == "ok" for r in group) for f in HEADER[-2:])]
+            )
+        return
     with CSV.open() as stream:
         rows = [r for r in csv.DictReader(stream) if r["installed"] == "ok"]
-    writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["feature", *HEADER[-3:]])
     labels = sorted({tag for r in rows for tag in r["features"].split()})
     for tag in ["all", *labels]:
@@ -310,20 +339,40 @@ def main():
     options.add_argument(
         "--check", action="store_true", help="recompute and verify the saved audit"
     )
-    options.add_argument("--summary", action="store_true", help="group the saved audit by feature")
+    parser.add_argument(
+        "--refined", action="store_true", help="select the separate wire refinement audit"
+    )
+    options.add_argument(
+        "--summary", action="store_true", help="group saved results by feature or subdivisions"
+    )
     args = parser.parse_args()
     if args.summary:
-        return summary()
+        return summary(args.refined)
+    recorded = REFINEMENT if args.refined else CSV
     stream = StringIO() if args.check else sys.stdout
     writer = csv.writer(stream, lineterminator="\n")
-    writer.writerow(HEADER)
-    for case in cases():
-        writer.writerow(audit(case))
+    writer.writerow(REFINED_HEADER if args.refined else HEADER)
+    for number, case in enumerate(cases(), 1):
+        if args.check and number % 10 == 0:
+            print(f"Checking program {number} ({case.name})", file=sys.stderr, flush=True)
+        if args.refined:
+            for k in refinements(case):
+                row = audit(case, subdivisions=k)
+                writer.writerow((case.name, case.dialect, k, *row[-2:]))
+        else:
+            writer.writerow(audit(case))
         stream.flush()
     if args.check:
-        if stream.getvalue() != CSV.read_text():
-            raise SystemExit("capability results changed, inspect a fresh CSV")
-        print("Capability audit matches the recorded results.")
+        expected, actual = recorded.read_text(), stream.getvalue()
+        if actual != expected:
+            diff = unified_diff(
+                expected.splitlines(True),
+                actual.splitlines(True),
+                recorded.name,
+                "current",
+            )
+            raise SystemExit("".join(diff))
+        print(f"Capability audit matches {recorded.name}.")
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import unittest
 import numpy as np
 
 import necneo
+from necneo.cards import SUPPORTED
 from experiments.solvers import coverage
 
 
@@ -23,14 +24,16 @@ class CapabilityAudit(unittest.TestCase):
         with coverage.CSV.open() as stream:
             rows = list(csv.DictReader(stream))
         self.assertEqual([r["case"] for r in rows], list(self.inputs))
-        self.assertEqual(len(rows), 85)
-        seen = set()
+        self.assertEqual(len(rows), 87)
+        seen, cards = set(), set()
         for row in rows:
             case = self.inputs[row["case"]]
             program = necneo.parse_program(case.data, dialect=case.dialect)
+            cards.update(c.code for c in program.cards)
             self.assertEqual(row["features"].split(), coverage.features(program))
             self.assertEqual([row[k] for k in coverage.HEADER[-3:]], ["ok"] * 3, row["case"])
             seen.update(row["features"].split())
+        self.assertEqual(cards, SUPPORTED)
         required = set(
             "free GN0 GN1 GN2 screen EK KH NT TL CP SP SM SC mixed contact WG GF NX PL reuse redrive sweep".split()
         )
@@ -39,10 +42,36 @@ class CapabilityAudit(unittest.TestCase):
         required.update(f"RP{k}" for k in range(7))
         self.assertFalse(required - seen)
 
+    def test_every_program_is_bisected_and_the_crossing_remains_unjoined(self):
+        with coverage.REFINEMENT.open() as stream:
+            rows = list(csv.DictReader(stream))
+        crossing = "public/udel-wire08"
+        requested = [
+            (name, case.dialect, k)
+            for name, case in self.inputs.items()
+            for k in ((2, 3) if name == crossing else (2,))
+        ]
+        self.assertEqual(
+            [(r["case"], r["dialect"], int(r["subdivisions"])) for r in rows], requested
+        )
+        for row, (name, _, parts) in zip(rows, requested, strict=True):
+            results = tuple(row[k] for k in coverage.REFINED_HEADER[-2:])
+            if name == crossing:
+                case = self.inputs[name]
+                self.assertEqual(coverage.audit(case, subdivisions=parts)[-2:], results)
+                if parts == 2:
+                    self.assertEqual(results[0], results[1])
+                    self.assertIn("unsupported: new wire contact", results[0])
+                    continue
+            self.assertEqual(results, ("ok", "ok"), (name, parts))
+
     def test_complete_wire_cases_through_all_three_paths(self):
         for name in ("schedule/circuit", "schedule/coupling", "plot/geometry_gain"):
-            with self.subTest(name=name):
-                self.assertEqual(coverage.audit(self.inputs[name])[-3:], ("ok",) * 3)
+            for parts in (1, 2):
+                with self.subTest(name=name, parts=parts):
+                    self.assertEqual(
+                        coverage.audit(self.inputs[name], subdivisions=parts)[-3:], ("ok",) * 3
+                    )
 
     def test_magnitudes_may_differ_but_not_samples_or_finiteness(self):
         baseline = self.run_case("ground/rp2")

@@ -3,20 +3,20 @@ public/funet-auerbach,free,19,1,EX0 LD5 PL RP0 free,722,0,0,PLTDAT.NEC,ok,ok,ok
 public/funet-delta,free,120,3,EX0 GN1 RP0 sweep,111,0,0,,ok,ok,ok
 public/funet-lpda,free,81,2,EX0 RP0 TL free sweep,2738,18,0,,ok,ok,ok
 public/funet-monopole,free,8,1,EX0 GN1 RP0,182,0,0,,ok,ok,ok
-public/funet-quad,free,160,3,EX0 GN1 RP0 sweep,111,0,0,,ok,ok,ok
+public/funet-quad,free,160,3,EX0 GN1 GS RP0 sweep,111,0,0,,ok,ok,ok
 public/funet-ra10,free,61,1,EX0 LD5 PL RP0 free,362,0,0,PLTDAT.NEC,ok,ok,ok
 public/funet-ra20,free,230,1,EX0 LD5 PL RP0 free,362,0,0,PLTDAT.NEC,ok,ok,ok
 public/funet-ra20x4,free,552,1,EX0 LD5 PL RP0 free,362,0,0,PLTDAT.NEC,ok,ok,ok
 public/funet-rhombic,free,40,1,EX0 GN1 LD0 RP0,2263,0,0,,ok,ok,ok
-public/funet-tonna,free,361,4,EK EX0 LD5 RP0 free reuse,724,0,0,,ok,ok,ok
+public/funet-tonna,free,361,4,EK EX0 GS LD5 RP0 free reuse,724,0,0,,ok,ok,ok
 public/funet-w1jr,free,248,2,EX0 RP0 free reuse,362,0,0,,ok,ok,ok
 public/funet-yagi,free,105,1,EX0 RP0 free,2263,0,0,,ok,ok,ok
-public/guide01-04,free,32,20,EK EX0 EX1 EX5 GN0 GN1 LD0 LD5 NE NX PT2 RP0 RP1 SP contact free impedance mixed redrive reuse sweep,105,0,0,,ok,ok,ok
+public/guide01-04,free,32,20,EK EX0 EX1 EX5 GN0 GN1 GX LD0 LD5 NE NX PT2 RP0 RP1 SP contact free impedance mixed redrive reuse sweep,105,0,0,,ok,ok,ok
 public/guide05,free,78,1,EX0 RP0 TL free,37,12,0,,ok,ok,ok
-public/guide06,free,121,2,CP EX0 RP0 SP contact free mixed redrive,73,0,1,,ok,ok,ok
+public/guide06,free,121,2,CP EX0 GM GR GS RP0 SP contact free mixed redrive,73,0,1,,ok,ok,ok
 public/guide07-08,free,29,6,EX1 GN0 GN1 NX RP0 free redrive sweep,44,0,0,,ok,ok,ok
-public/guide09,free,160,8,EX1 NE NH RP0 SP free reuse,104,0,0,,ok,ok,ok
-public/guide10,free,78,2,EX0 GF GN2 NX RP0 WG,38,0,0,NGF2D.NEC,ok,ok,ok
+public/guide09,free,160,8,EX1 GS GX NE NH RP0 SP free reuse,104,0,0,,ok,ok,ok
+public/guide10,free,78,2,EX0 GF GN2 GR NX RP0 WG,38,0,0,NGF2D.NEC,ok,ok,ok
 public/test299,free,299,1,EX0 GN1 RP1,1,0,0,,ok,ok,ok
 public/udel-patch01,free,108,2,EX1 NE RP0 SC SM free reuse,784,0,0,,ok,ok,ok
 public/udel-patch02,free,16,3,EX1 RP0 SC SP free redrive sweep,2109,0,0,,ok,ok,ok
@@ -48,6 +48,8 @@ wire/copper,free,21,1,EX0 LD5 RP0 free,3660,0,0,,ok,ok,ok
 wire/horizontal_g2,free,41,1,EX0 GN2 RP0,1860,0,0,,ok,ok,ok
 wire/manual3_g0,free,9,1,EK EX0 GN0 RP0,1860,0,0,,ok,ok,ok
 wire/skew,free,38,1,EX0 RP0 free,3660,0,0,,ok,ok,ok
+wire/arc_taper,fixed-bz,19,1,EX0 GA GC RP0 free,8,0,0,,ok,ok,ok
+wire/helix_cone,free,20,1,EX0 GH RP0 free,8,0,0,,ok,ok,ok
 wire/kernel,free,14,2,EK EX0 KH LD0 NE NH free reuse,6,0,0,,ok,ok,ok
 wire/cutoff,free,14,2,EX0 KH NE NH free reuse,6,0,0,,ok,ok,ok
 load/rlc_0,fixed-bz,7,1,EX0 LD0 free,0,0,0,,ok,ok,ok
@@ -63,11 +65,11 @@ receive/ex3,free,7,6,EX3 PT2 free redrive sweep,0,0,0,,ok,ok,ok
 wire/ex5,fixed-bz,11,2,EX5 free impedance sweep,0,0,0,,ok,ok,ok
 ground/wave,free,7,1,EX0 GN0 RP1,6,0,0,,ok,ok,ok
 ground/rp0,free,7,3,EX0 GN0 NE NH RP0 reuse screen,16,0,0,,ok,ok,ok
-ground/rp2,free,7,1,EX0 GN0 RP2,8,0,0,,ok,ok,ok
-ground/rp3,free,7,1,EX0 GN0 RP3,8,0,0,,ok,ok,ok
+ground/rp2,free,7,1,EX0 GD GN0 RP2,8,0,0,,ok,ok,ok
+ground/rp3,free,7,1,EX0 GD GN0 RP3,8,0,0,,ok,ok,ok
 ground/rp4,free,7,1,EX0 GN0 RP4 screen,8,0,0,,ok,ok,ok
-ground/rp5,free,7,1,EX0 GN0 RP5 screen,8,0,0,,ok,ok,ok
-ground/rp6,free,7,1,EX0 GN0 RP6 screen,8,0,0,,ok,ok,ok
+ground/rp5,free,7,1,EX0 GD GN0 RP5 screen,8,0,0,,ok,ok,ok
+ground/rp6,free,7,1,EX0 GD GN0 RP6 screen,8,0,0,,ok,ok,ok
 mixed/near,free,26,3,EX0 NE NH RP0 SC SP free mixed reuse,16,0,0,,ok,ok,ok
 mixed/nt,free,26,1,EX0 NT RP0 SC SP free mixed,8,2,0,,ok,ok,ok
 mixed/soil,free,26,1,EX0 GN0 RP0 SC SP mixed,8,0,0,,ok,ok,ok
