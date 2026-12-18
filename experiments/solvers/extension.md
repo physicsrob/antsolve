@@ -1,6 +1,6 @@
 # Extending a saved operator
 
-[Reuse](extension.py) extends a saved Galerkin or refined collocation factor. An unchanged structure can accept new drives directly. If the structure changes, the checkout solver assembles its full continuation matrix once. Only the Schur complement receives a new LU factorization. The original NEC-2 route retains its historical continuation rules.
+[Reuse](extension.py) extends a saved Galerkin or refined collocation factor. An unchanged structure can accept new drives directly. For a geometry change with compatible controls, the checkout solver assembles its full continuation matrix once. Only the Schur complement receives a new LU factorization. Changing a wire kernel on a saved wire structure invalidates the old factor and requires a fresh solve. See the [save and restart rules](checkpoints.md#what-gets-reused). The original NEC-2 route retains its historical continuation rules.
 
 The deck adapter checks the method, frequency, ground, mesh and kernel controls and resolves saved loads. The extension compares the original report intervals after GE, including their actual endpoints and incident wires. A new branch can move an old vertex. Switching a ground connection can change the basis with zero added intervals. The numerical indices place all internal wires first, followed by both tangents of each patch. The reported count of added unknowns remains in deck numbering.
 

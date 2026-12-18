@@ -8,9 +8,9 @@ Reflect each source location and tangent across the plane, keeping its local cur
 
 For `GN 0` the [NEC-2 reflection rules](../../necneo/kernels/wire.py) use the ray from the center of each image segment to the receiving point. The scalar distance includes the receiving radius for wire testing. If `s` is the horizontal unit vector perpendicular to the ray, the electric image operator is `TM I + (TE − TM) s sᵀ`. This symmetric tensor can act on the receiving tangent before projection. Near vertical incidence the existing axial rule applies. In the perfect-conductor case both factors are one.
 
-The [far-field calculation](kernels.py) projects the two complex image components with TM on θ and TE on φ, using the same integrated current moments and normalization as the free-space calculation. The deck's ordinary `RP 0` grid keeps the upper half-space and the NEC-2 horizon tolerance. [Near fields](../../necneo/kernels/near.py) retain the existing Cartesian observation and on-axis conventions. Magnetic reflection exchanges TM and TE. The integrated projector disables the distant-pair approximation on its own copy of the plan. It rejects points below the plane.
+The [far-field calculation](kernels.py) projects the two complex image components with TM on θ and TE on φ, using the same integrated current moments and normalization as the free-space calculation. The deck's ordinary `RP 0` grid keeps the upper half-space and the NEC-2 horizon tolerance. [Near fields](../../necneo/kernels/near.py) retain the existing Cartesian observation and on-axis conventions. Magnetic reflection exchanges TM and TE. The integrated projector uses the full source field unless a [distance cutoff](controls.md#integrated-wire-calculation) is explicit. It rejects points below the plane.
 
-`GE 1` controls electrical connections at wire ends on the plane. `GN` selects the environment independently. An elevated model can use `GN -1` after `GN 1`. The experimental path rejects a `GE 1` contact left without an electrical ground and finite-ground cards with vacuum parameters. `GN 2` requires wires strictly above the plane.
+`GE 1` controls electrical connections at wire ends on the plane. `GN` selects the environment independently. An elevated model can use `GN -1` after `GN 1`. The [connection tests](../../tests/test_solver_ground.py) keep the same current basis on the plane even with `GN -1`. They verify that `GN 0` with unit relative permittivity and zero conductivity produces no image on the tested wire. `GN 2` requires wires strictly above the plane.
 
 ## Perfect-ground checks
 
@@ -36,7 +36,7 @@ The [independent quadrature](../../tests/test_solver_ground_reflection.py) integ
 * Fixed-cut derivatives of port impedance and far-field components with respect to height and frequency agree with centered differences for both ground modes.
 * For a separate vertical monopole with a `GE 1` contact, every ray to the image center is vertical. The finite-ground image matrix agrees with the perfect-ground image matrix times the single normal-incidence factor `(√ε − 1) / (√ε + 1)` for complex relative permittivity ε.
 
-These checks measure implementation of the selected approximation. For instance, on these oblique wires the relative lack of matrix symmetry `‖Z − Zᵀ‖F / ‖Z‖F` is about 9.3 × 10⁻⁷ with `GN 0` and 1.3 × 10⁻¹⁴ with `GN 1`. Sampling finite-ground reflection from the image center to each receiving point need not preserve reciprocity. No symmetrization is applied. The quadrature checks cover elevated wires. They establish neither the accuracy of a finite-soil connection at the plane nor soil absorption. A finite-ground upper-hemisphere integral alone cannot establish power balance.
+These checks measure implementation of the selected approximation. For instance, on these oblique wires the relative lack of matrix symmetry `‖Z − Zᵀ‖F / ‖Z‖F` is about 9.3 × 10⁻⁷ with `GN 0` and 1.3 × 10⁻¹⁴ with `GN 1`. Sampling finite-ground reflection from the image center to each receiving point need not preserve reciprocity. The [unequal-radius calculation](radii.md) preserves this finite-ground correction separately. The quadrature checks cover elevated wires. They establish neither the accuracy of a finite-soil connection at the plane nor soil absorption. A finite-ground upper-hemisphere integral alone cannot establish power balance.
 
 ## What the two ports see
 
@@ -76,11 +76,15 @@ The tighter source tolerance is a diagnostic only. The ordinary solve keeps the 
 
 The [dialect tests](../../tests/test_solver_sommerfeld.py) reconstruct `NH` from six offset electric observations for `free` and integrate the reflected magnetic field directly for `fixed-bz`. Both use the same solved current and `NE`. A matching [ground table](../../docs/ground-lifetime.md) must cover the job sequence. Each `GN 2` plan holds frequency fixed. Impedance derivatives for a height change across the Sommerfeld/Norton transition and for lateral displacement across a screen agree with centered differences on the tested cuts. The derivatives follow the selected source integration, interpolation and receiver panels. Tangencies, coincident cuts and changes in those discrete choices can be nonsmooth.
 
+## Terrain and observation modes
+
+The [terrain tests](../../tests/test_solver_terrain.py) run `RP 0–6` on one prepared solution. The angular modes use the [screen and cliff rules](../../docs/terrain.md) with each solver's currents. With identical soil on both sides of a zero-height boundary, the cliff has no effect. The cylindrical `RP 1` calculation returns complex field components at a physical range, including the phase of propagation. The checks exercise both the space wave and the Norton contribution, including the radial component.
+
 Run the checks from the checkout root with NumPy and CPU PyTorch installed.
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m unittest \
     tests.test_solver_ground tests.test_solver_ground_reflection \
     tests.test_solver_ground_integrals tests.test_solver_ground_screen \
-    tests.test_solver_sommerfeld
+    tests.test_solver_sommerfeld tests.test_solver_terrain tests.test_solver_radii
 ```

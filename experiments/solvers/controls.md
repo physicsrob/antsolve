@@ -43,14 +43,30 @@ In the [card-order probes](../../compatibility/sequences/__init__.py), substitut
 
 * In `load_EK` and `load_KH`, the intervening switch ends the first load group. Only the 10 Ω load at segment 15 remains active. In `pending_loads`, the first two actions see only 5 Ω at segment 5. The `KH` restart activates both loads. Deleting the card can change the circuit even when no wire pair crosses its cutoff.
 * Validate the resolved state at each scheduled action. A switch restored to the defaults before execution or discarded at `EN` needs no special numerical support. Retain any scheduled rebuild. [Saved-system restarts](../../docs/ngf.md#restart-behavior) have separate rules.
-* The [reduced Galerkin experiment](../galerkin/README.md) integrates every pair. It has no EK correction or distance cutoff. It treats the default control state, including a reset to one wavelength, as selection of the method's own defaults. It omits the historical approximation claim from the listing. Reject active `EK` or a nondefault `KH` before assembly, even on a small antenna. A future implementation needs a defined meaning in both the tested interaction and the field projector.
+* An [experimental save](checkpoints.md) carries the selected kernel and cutoff. A later `GF` can override either independently. Native restarts retain the [historical conventions](../../docs/ngf.md#restart-behavior).
+
+## Integrated wire calculation
+
+For `Galerkin()`, omission of `KH` means full integration at every distance. An explicit `KH`, including a value of 1, selects the historical current element at and beyond the entered range. `EK` selects the extended source treatment. These choices apply to both the matrix and the electric field projector. The [listing](../../necneo/writer.py) identifies the method and reports an approximation range only when selected. The historical calculation keeps its default of one wavelength.
+
+The [receiving rule](../galerkin/sinusoidal.py) cuts a panel at each intersection with a cutoff sphere. On the distant pair above, a 1.204-wavelength sphere cuts through a receiving interval. Here are the Galerkin feed measurements for the unloaded pair at 299.8 MHz.
+
+| Setting | Input impedance, Ω |
+| --- | ---: |
+| Omitted `KH` or `KH = 5` | 80.870405 + j50.168287 |
+| `KH = 1` | 80.875328 + j50.171995 |
+| `KH = 1.204` | 80.877044 + j50.173681 |
+| `EK` | 80.815369 + j49.952165 |
+| `EK` and `KH = 1.204` | 80.821976 + j49.957590 |
+
+At the crossing, changing Gauss order from 12 to 36 changed the ordinary matrix by 3.1 × 10⁻¹⁴ in relative norm and the extended matrix by 2.5 × 10⁻¹². The [combined controls](../../tests/test_solver_combinations.py) also split a panel when an oblique receiving line crosses the radius where EKSCX exchanges the two radii. The test uses a loaded elbow with different leg radii, a plane wave, an active `KH` and either a screen or Sommerfeld ground. It independently places the boundary from the angle between the wires and compares solved currents with a higher-order calculation.
 
 ## Reproduce
 
 Run the [tests](../../tests/test_solver_controls.py) and [measurements](controls.py) from a checkout with CPU PyTorch and NumPy. The final command also requires the local pinned Fortran builds.
 
 ```sh
-python -m unittest tests.test_solver_controls
+python -m unittest tests.test_solver_controls tests.test_solver_combinations
 python -m experiments.solvers.controls
 NECNEO_NATIVE=.build python -m experiments.solvers.controls --native
 ```

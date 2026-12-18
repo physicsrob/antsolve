@@ -12,7 +12,7 @@
 
 ### Shared execution and measurements
 
-The [deck scheduler](necneo/backend.py) owns the lifetime of one prepared system and its driven response. A method supplies preparation, excitation and, where available, a save operation. The response pairs a result record with a field projector bound to that solution. This lets an observation reuse the response and a new drive reuse the factors. The [common sampler](necneo/observations.py) selects the grids and units. [One writer](necneo/writer.py) renders either layout from the same records.
+The [deck scheduler](necneo/backend.py) owns the lifetime of one prepared system and its driven response. A method supplies preparation, excitation and a save operation. The response pairs a result record with a field projector bound to that solution. For networks and coupling, the method also supplies currents induced by terminal test voltages. This lets an observation reuse the response and a new drive reuse the factors. The [common sampler](necneo/observations.py) selects the grids and units. [One writer](necneo/writer.py) renders either layout from the same records.
 
 A [design solution](necneo/design/solver.py) provides tensor measurements and carries its own field implementation. Its [diagnostics](necneo/design/diagnostics.py) work from these fields, normalization constants, load loss and physical snapshots. They require the same method and physical layout for comparisons between meshes. Neither the scheduler nor the diagnostics import experimental code.
 
@@ -20,7 +20,9 @@ The [checkout adapter](experiments/solvers/problem.py) resolves loads and drives
 
 ### Testing interchangeability
 
-The [shared solver interface](docs/solver-interface.md) is executable in a [checkout-only prototype](experiments/solvers/README.md). Both solvers offer `simulate` for a complete deck, `execute` for a parsed program and `solve` for a Python design. Run `make test-solvers` for the interface tests and the [113 recorded runs](experiments/solvers/replay.csv).
+The [shared solver interface](docs/solver-interface.md) is executable in a [checkout-only prototype](experiments/solvers/README.md). Both solvers offer `simulate` for a complete deck, `execute` for a parsed program, `read_green` for a saved calculation and `solve` for a Python design. Run `make test-solvers` for the interface tests and the [113 recorded runs](experiments/solvers/replay.csv). The [capability audit](experiments/solvers/coverage.md) checks 87 complete programs through three paths, including NEC-2 with the ordinary executor bypassed.
+
+The integrated method changes the wire testing, terminal work and the coupling between [wires and surfaces](experiments/solvers/surfaces.md). It shares the magnetic surface equations. Its [checkpoint](experiments/solvers/checkpoints.md) owns its mesh and numerical controls. A continuation can [reuse unchanged factors](experiments/solvers/extension.md), replace changed equations or refactor when a saved kernel changes. Keep the experimental binary representation distinct from native NGF even though the interpreter supplies the same output names.
 
 The [dipole test](tests/test_galerkin_inputs.py) compares the [half-wave deck](benchmarks/models/half.nec) with its equivalent Python design on matching cuts. It repeats the comparison with the feed moved from segment 11 to segment 7. For each formulation it checks complex impedance, accepted power, all 21 oriented center currents and both complex field components in all 3,660 pattern rows. NEC-2 uses both public entry points. The experimental Galerkin calculation takes the two compiled inputs directly. Run it with `python -m unittest tests.test_galerkin_inputs`.
 

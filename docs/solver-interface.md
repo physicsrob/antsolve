@@ -1,6 +1,6 @@
 # One interface for two antenna solvers
 
-**Choose the solver once. Keep the antenna, excitation and measurement code the same.** Both solvers should eventually handle the same decks and Python designs. NEC-2 remains available for historical reproduction. The second solver has to demonstrate better accuracy and stability on independent tests.
+**Choose the solver once. Keep the antenna, excitation and measurement code the same.** Both checkout solvers handle the [same 87 reference programs](../experiments/solvers/coverage.md) and the same physical wire designs in the tests. NEC-2 remains available for historical reproduction. The second solver has to demonstrate better accuracy and stability on independent tests.
 
 The [solver choices](../experiments/solvers/README.md) live in the checkout. The installed [deck](backend.md) and [wire](design.md) APIs still use NEC-2. They share their result types, deck scheduler, writer and design diagnostics with the checkout calculations. Run the examples below in order from the repository root.
 
@@ -17,7 +17,7 @@ for solver in (NEC2(), Galerkin()):
     print(run.solver, result.impedances[0])
 ```
 
-The 21-segment dipole gives 84.816 + j48.009 Ω with NEC-2 and 84.873 + j48.908 Ω with the experimental Galerkin calculation. Both return the source at segment 11 and the same 3,660 observation directions. The [experiment](../experiments/galerkin/README.md) uses the reduced wire kernel and sinusoidal currents. The name `Galerkin` identifies this control during research. The final formulation remains open.
+The 21-segment dipole gives 84.816 + j48.009 Ω with NEC-2 and 84.873 + j48.908 Ω with the experimental Galerkin calculation. Both return the source at segment 11 and the same 3,660 observation directions. The [wire experiment](../experiments/galerkin/README.md) uses the reduced wire kernel and sinusoidal currents on this example. The name `Galerkin` identifies this control during research. The final formulation remains open.
 
 For a design, describe the physical conductors directly. This example uses the [doublet with a two-wire feeder](../compatibility/validation/evidence/doublet.nec). The two runs of wire reach the arms at separate points. The voltage rise spans the 50 mm between the shack terminals. Both solvers can find current on either conductor without an imposed differential-current constraint.
 
@@ -46,7 +46,7 @@ for solver in (NEC2(), Galerkin()):
 
 The derivative is in ohms per metre of common arm length on these cuts. This deliberately coarse example tests the interface. At this resolution NEC-2 predicts approximately 162% as much radiated power as accepted power. The Galerkin result is close to 100%, yet [local flux tests](../experiments/galerkin/flux.md) still show a large discrepancy. Neither result establishes the physical impedance of a built antenna.
 
-Both methods now handle a [lumped series impedance](../experiments/solvers/loading.md) in free space, over a perfectly conducting plane or over [homogeneous soil](../experiments/solvers/ground.md). The Galerkin calculation needs one common wire radius. Use one shared PyTorch scalar if optimizing it. NEC-2 also accepts different radii. The [replay and limitations](../experiments/solvers/README.md) describe the supported deck features.
+Both methods handle [series components](../experiments/solvers/loading.md) in free space, over a perfectly conducting plane or over [homogeneous soil](../experiments/solvers/ground.md). The arms and feeder can have [different trainable radii](../experiments/solvers/radii.md). When the radii at the two source terminals differ or have independent derivatives, specify the voltage span's own radius. Keep the same mesh during a geometry step.
 
 ## Caller contract
 
@@ -54,6 +54,7 @@ Both methods now handle a [lumped series impedance](../experiments/solvers/loadi
 | --- | --- |
 | `solver.simulate(data, …)` | One complete ordered run, including `actions`, `results`, `saves`, lazy `listing`, `render` and `artifacts`. Input dialect and report layout stay independent of solver choice. |
 | `solver.execute(program, …)` | Stream the actions of an existing `necneo.parse_program` result. Run the same program through both solvers without parsing twice. Each execution has independent state. |
+| `solver.read_green(data, …)` | Decode a [saved system](../experiments/solvers/checkpoints.md) for the same method. Pass the result as `green=` to `simulate` or `parse_program`. |
 | `solver.solve(wires, source, …)` | A bound `necneo.design.Solution` with PyTorch impedance, feed current, accepted power, load loss, segment currents, complex far field and gain. Each measurement retains the frequency shape. Field measurements append the broadcast direction shape. |
 
 Keep these operations distinct. A deck is a program with card order, several possible jobs and file effects. A Python design includes live dimensions and joint identity. Translating a design through text loses the gradient graph. Translating a program into a single wire layout loses its schedule. Solver choice is independent of input choice.
@@ -70,11 +71,11 @@ Python wires + voltage  →  live physical layout ────┘       ↑     
                                            deck tables or tensor measurements ←─┘
 ```
 
-The small [wire contract](../experiments/solvers/problem.py) is internal. The solver receives live points and radii in metres, oriented legs connecting those points, sampling instructions, fixed conditions and frequency in Hz. Conditions hold the resolved load intervals, ground, ground-plane connections and numerical settings. Voltage drives are specified independently. The caller never supplies basis functions or current coefficients.
+The [numerical contract](../experiments/solvers/problem.py) is internal. The solver receives live points and radii in metres, oriented legs connecting those points, sampling instructions, fixed conditions and frequency in Hz. Conditions include the original load intervals, patches and their wire contacts, ground and numerical controls. The drive can change after preparation. The caller never supplies basis functions or current coefficients.
 
 1. **Prepare** a structure for one frequency and fixed discretization. The solver owns its unknowns, basis, field operators, numerical integration and reusable factors. A solver may batch frequencies internally.
-2. **Excite** the prepared structure with one or more applied voltages. Keep the solution bound to that exact geometry and excitation. A new voltage can reuse a preparation. It needs a new response.
-3. **Measure** the response at the requested locations. The solver supplies port currents, oriented wire currents, line charge, dissipated load power, complex far fields and near fields. The adapters handle units, ordering, requested grids, summaries and presentation. New directions reuse the response. Measurements cannot be projected on another geometry by accident.
+2. **Excite** the prepared structure with applied voltages, a discontinuity source or an incident field. The [circuit solver](../experiments/solvers/circuits.md) uses the selected method's responses to terminal voltages. Keep the solution bound to that exact geometry and excitation. A new voltage can reuse a preparation. It needs a new response.
+3. **Measure** the response at the requested locations. The solver supplies port currents, oriented wire currents, line charge, surface currents, dissipated load power, complex far fields and near fields. The adapters handle units, ordering, requested grids, summaries and presentation. New directions reuse the response. Measurements cannot be projected on another geometry by accident.
 
 Keep this boundary independent of the size and ordering of the matrix. A [test with a different basis](../tests/test_solver_basis.py) solves for 20 joint currents and supplies 21 segment samples. The deck and design adapters consume the result unchanged. Even when two methods happen to use the same basis, a vector of coefficients is private to its solver.
 
@@ -86,7 +87,7 @@ Keep this boundary independent of the size and ordering of the matrix. A [test w
 | Where is a quantity requested? | Keep the original centers for current and charge rows. Resolve an ordinary voltage on segment 11 of 21 into the oriented interval from 10/21 to 11/21 along the wire. The interval moves with the wire. |
 | Where does the calculation need resolution? | The internal mesh can place several pieces inside an input interval. Reconstruct samples at their original coordinates. An even split places a center on a boundary. For the two continuous sinusoidal calculations, evaluate both traces there and take their mean. |
 
-An explicit Python mesh remains fixed. Mesh selection operates separately from the solve. A geometry optimization uses fresh live dimensions and the same fractional cuts. The prototype's `subdivisions` option is an experimental control for testing these distinctions. It never searches for a mesh.
+An explicit Python mesh remains fixed. Mesh selection operates separately from the solve. A geometry optimization uses fresh live dimensions and the same fractional cuts. The prototype's `subdivisions` option is an experimental control for testing these distinctions. It never searches for a mesh. The [crossed-dipole example](../experiments/solvers/coverage.md#changing-the-numerical-cuts) shows why both methods can reject a particular split.
 
 ### Ports and power
 
@@ -113,9 +114,9 @@ The [tuning test](../tests/test_solver_optimization.py) adjusts a dipole's lengt
 
 Convergence of the optimizer says how well it solved the problem on the chosen mesh. Keep mesh selection and the final check outside the geometry update.
 
-## Extending the contract
+## What is shared
 
-The two paths share a working wire interface. This table sets out what needs to carry over as support expands. The [replay](../experiments/solvers/replay.csv) records the current refusals.
+The [capability audit](../experiments/solvers/coverage.md) compares the actual deck products against the installed interpreter's [supported input scope](backend.md#current-scope). Its checks include ordinary wire models, mixed structures, circuits, incident waves, plot files and restarts.
 
 | Boundary | Shared meaning | Formulation-specific work |
 | --- | --- | --- |
@@ -127,14 +128,14 @@ The two paths share a working wire interface. This table sets out what needs to 
 
 **Reuse stays local to a run.** The interpreter controls when an execution needs new factors, new currents or only another observation. The solver can rebuild when reuse would be invalid. Carry changes in geometry, mesh, medium, frequency, loading and numerical options into the preparation's lifetime. A new job can inherit an explicitly saved file. An unrelated run cannot inherit the factors. A save must work without a fictitious source.
 
-**Keep numerical controls explicit.** Historical kernel choices such as `EK` and `KH` need a documented interpretation on the second method. Report an unsupported request if its meaning cannot be preserved. Treat solver choice separately from fixed-column versus free-field input and from the selected listing format.
+**Keep numerical controls explicit.** Both methods honor [`EK` and an explicit `KH`](../experiments/solvers/controls.md). Omission of `KH` selects a one-wavelength cutoff for NEC-2 and full integration for Galerkin. Input dialect, solver choice and report layout are independent.
 
-## Moving into the package
+## Package boundary and evidence
 
 The installed [scheduler](../necneo/backend.py) controls preparation, excitation and observation reuse. The [historical adapter](../necneo/system.py) and [checkout wire adapter](../experiments/solvers/deck.py) supply the method-specific operations. Both produce `necneo.Run` and its normal result records. The [writer](../necneo/writer.py) labels Galerkin and refined calculations. Unmodified NEC-2 calls keep their historical headings. The [interpreter](../necneo/program.py), [file adapter](../necneo/files.py) and low-level NEC-2 `wire_plan` remain in place.
 
-The [replay](../experiments/solvers/README.md#replay-on-existing-inputs) explicitly routes NEC-2 through the wire adapter on the original cuts. All 113 runs match the historical adapter's untimed listings and output files. Galerkin completes 97, with every action checked against a fresh solve. [Historical regression](../compatibility/acceptance/check.md) and [independent qualification](qualification.md) answer different questions.
+On the [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs) the shared collocation adapter reproduces all untimed NEC-2 listings and output files with the historical executor bypassed. Galerkin completes all 113 programs. Each of its 274 scheduled actions agrees with a fresh solve of the same method. The [87-case capability audit](../experiments/solvers/coverage.md) overlaps with this replay and checks a wider range of output products. [Historical regression](../compatibility/acceptance/check.md) and [independent qualification](qualification.md) answer different questions.
 
-The two methods still need a common treatment of distributed loading, conductor loss, networks, other source types, surface currents and saved state. The historical [kernel controls](../experiments/solvers/controls.md) and [Sommerfeld ground](ground.md) require explicit decisions for the second method. The installed package retains the NEC-2 default while the second method and its supported inputs are being evaluated.
+Both checkout methods implement the tested categories. A [native saved system](ngf.md) still requires unrefined NEC-2. Experimental [checkpoints](../experiments/solvers/checkpoints.md) contain method-specific factors. The installed package keeps its NEC-2 default. The [drive reversal](../experiments/solvers/discontinuity.md), [wire-to-surface junction](../experiments/solvers/surfaces.md) and [passive bend](../experiments/galerkin/flux.md) checks show why running the same inputs is only one part of deciding whether to offer the second method in the package.
 
 The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.

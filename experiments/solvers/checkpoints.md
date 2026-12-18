@@ -1,0 +1,60 @@
+# Save and reuse a calculation
+
+Both checkout solvers accept `WG` to save a single-frequency system and `GF` to start a new job from it. A save can precede any excitation. It contains the structure and its factors. A subsequent drive supplies its own voltage, incident field or circuit.
+
+## Restart in another call
+
+The following example prepares an unloaded dipole at 299.8 MHz. It reads the actual file bytes in a second call and checks that the result matches a direct solve. Run it in the repository root.
+
+```python
+from experiments.solvers import NEC2, Galerkin
+
+body = """CE Dipole
+GW 1 7 0 0 -.25 0 0 .25 .001
+GE
+FR 0 1 0 0 299.8
+"""
+drive = """EX 0 1 4 0 1
+XQ
+EN
+"""
+for solver, parts in ((NEC2(), 1), (NEC2(), 2), (Galerkin(), 1)):
+    save = solver.simulate(body + "WG\nEN\n", subdivisions=parts)
+    data = save.artifacts["NGF2D.NEC"]
+    saved = solver.read_green(data, dialect="free")
+    resume = solver.simulate(
+        "CE New drive\nGF\nGE\n" + drive, green=saved, subdivisions=parts
+    )
+    fresh = solver.simulate(body + drive, subdivisions=parts)
+    result, = resume.results
+    assert result.added_unknowns == 0
+    assert abs(result.impedances[0] - fresh.results[0].impedances[0]) < 1e-8
+    print(solver.name, parts, saved.native, result.impedances[0])
+```
+
+In one program, follow `WG` with `NX` and a new job containing `GF`. The scheduler supplies the preceding file. [Guide 10](../../compatibility/models/free/guide10.nec) saves a radial screen and attaches a monopole in this way. The [capability audit](coverage.md) runs the entire program. Both entry points use the input dialect's file name, `NGF2D.NEC` for free fields or `fort.20` for fixed columns. Changing the report layout leaves that choice alone.
+
+## Which file belongs to which solver?
+
+| Calculation | File contents | Reader |
+| --- | --- | --- |
+| NEC-2, original wire cuts | [Native NEC-2 NGF](../../docs/ngf.md) | `NEC2().read_green` or installed `necneo.read_green` |
+| NEC-2, refined cuts | Collocation checkpoint, including subdivisions | `NEC2().read_green` with the saved cuts on continuation |
+| Galerkin, any cuts | Integrated equation checkpoint, including subdivisions | `Galerkin().read_green` with the saved cuts on continuation |
+
+Use the checkout reader and the same solver that wrote the checkpoint. It rejects another solver's factors. The continuation checks the subdivisions of every retained interval before preparing an operator. A native file requires the original cuts. Keep separate files when comparing methods. A checkpoint retains the dialect's file name for the benefit of the job schedule, and its listing identifies it as a solver checkpoint. Only the native row is interchangeable with the historical programs.
+
+The [checkpoint format](checkpoint.py) begins with `NECNEOLU` and version 1. It records JSON metadata for the method, frequency, numerical controls, ground, connectivity, sampling, patches and load laws. Optional ground table bytes precede the little-endian integer pivots and complex128 LU factors. The reader checks lengths, integrity with SHA-256, metadata, matrix dimensions, pivots and finite entries. Treat inputs as trusted local data. The digest detects accidental damage. It does not identify an author. This experimental format may change.
+
+## What gets reused?
+
+* A matching system and a new drive need only the saved factors. A later `WG` in the original job can reuse the same factors as an earlier solve. A file alone creates no feed or power budget.
+* A changed wire connection, new patch or added conductor can change old equations as well as add new ones. The [extension calculation](extension.md) assembles the changed system and factors the Schur complement. A suppressed face keeps its original identifier and reports zero current.
+* An experimental checkpoint inherits `EK` and `KH` independently. An explicit card overrides just that setting. Changing the kernel on saved wires requires a fresh factorization. A patch-only operator survives a change to the kernel for new wires. Use `EK -1` when a new contact requires the ordinary wire kernel. Native NGF keeps the [original restart rules](../../docs/ngf.md#restart-behavior).
+* Repeat the intended `GE` setting in the new job. The interpreter preserves the historical limitations on changes to frequency and ground, subsequent saves within the same `GF` job and discontinuity sources after a restart.
+
+The [file tests](../../tests/test_solver_checkpoints.py) check separate calls and consecutive jobs, streaming, incompatible methods and meshes, independent control overrides, warning counts, loaded networks and corrupted files. The [matrix tests](../../tests/test_solver_extension.py) compare changed systems to fresh calculations, including multiple complex drives, moving a joint and joining a wire to a surface.
+
+```sh
+python -m unittest tests.test_solver_checkpoints tests.test_solver_extension
+```

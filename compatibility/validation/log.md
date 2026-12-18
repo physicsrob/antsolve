@@ -34,6 +34,8 @@ The [perfect-ground control](../../experiments/solvers/ground.md) compares a sep
 
 ### Radius steps and close conductors
 
+**Checkout result.** A [three-leg test](../../experiments/solvers/radii.md) distinguishes charge continuity at a joint from reciprocity of the wire interaction. On the doublet with 0.7 mm arms and 1 mm feeder, symmetrizing the matrix alone balanced total power but left 76.7 Ω of change from 25 to 100 pieces. Using one potential at the joint reduced that change to 2.53 Ω. Independent integration checks the reduced equation. The next physical comparison still needs a resolved junction and a specified feed.
+
 **Direct NEC-2 concern.** §2.1, pp. 3–10 / 5–12, figs. 2.1.1–7, and [Burke on 4.1](https://aces-society.org/includes/downloadpaper.php?nf=dca3f1a86f4562e02a674f98a08590aa&of=60) identify inaccurate radius transitions. Thin-wire models also restrict variation of current around the circumference. A smaller segment cannot recover a missing angular degree of freedom.
 
 - Start from the [taper and parallel-line probes](README.md#open-two-wire-line). Preserve the W4RNL study's original metal, geometry and frequency alongside uniform-radius and PEC controls. Isolate a *single* step away from the source, then move it toward the feed. Compare with a resolved closed-cylinder surface model or a measured impedance sweep with specified junction and gap. The literature's Leeson substitute is a modeling alternative, never a measurement.
@@ -140,6 +142,8 @@ When revisiting the wire physics, repeat the independent boundary motions and si
 
 ### Wire and surface junctions
 
+The [mixed solver experiment](../../experiments/solvers/surfaces.md) found that a rule adequate at a wire center could miss most of the field close to a contact. Integrating the full contribution of the joined face on every wire test reduced the change under wire refinement. Both methods retain the historical magnetic patch tests. Compare with independent metal-surface calculations and measured admittances before drawing a conclusion about accuracy.
+
 **Needs historical and independent checks.** §3.1, pp. 30–37 / 32–39, figs. 3.1.1–14. Model a 10 cm conducting cube with a 6 cm vertical monopole of radius 0.8 mm. Compare centered placement against a 5.15 cm displacement toward a corner along the diagonal. The measurement used a 78 cm square ground plane. Burke's model used an infinite one. Treat the two planes as distinct trials.
 
 1. Compare both complex admittance components at the [16 secondary observations](evidence/box.csv). The central susceptance is near zero at 1,140 MHz. The corner curve crosses zero between 1,180 and 1,200 MHz. Test sensitivity to a few MHz of frequency displacement and to transcription of the axes. Obtain primary [impedance](https://doi.org/10.1109/TAP.1987.1144172) and [pattern](https://doi.org/10.1109/8.60978) evidence before selecting quantitative acceptance limits.
@@ -173,6 +177,8 @@ After compatibility, isolate the grid-selection rule around 0.2λ in INTRP and t
 Run the [NBS comparisons](README.md#independent-measurements) alongside any later numerical improvement. Preserve the signed residuals for all six arrays, beamwidths, and front-to-back ratios. A change smaller than the stated range accuracy needs additional evidence. Record antenna height, feed geometry, matching, conductor, boom, ground and illumination assumptions. A model tuned on these six Yagis needs a new independent measurement set.
 
 ### Saved systems and the discontinuity source
+
+On the ordinary free-space wire, [point work and jump tests](../../experiments/solvers/discontinuity.md) check the integrated source independently of a saved system. Reversing an inclined wire with unequal neighboring lengths changed feed current by 21.8% under collocation and 0.66% under Galerkin. Both use the length of the segment after the source. Compare against a symmetric drive of specified physical width or a resolved gap before changing that convention. The installed historical convention remains fixed.
 
 **Observed restart dependence, December 2026.** The [synthetic dipole](../../tests/test_green_jobs.py) is a straight 0.5 m wire of radius 1 mm in free space at 299.8 MHz. Save its nine-segment system with `WG`, then use `GF`, plain `GE`, `EX 5 1 5 0 1` and `XQ`. Both pinned Fortran builds give 96.1942 + j50.6059 Ω when the reader follows the writer across `NX`. A fresh process reading the native file gives the same answer in the 1981 build and 0.00870511 + j0.00519489 Ω in NEC2DX.
 

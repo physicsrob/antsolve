@@ -14,6 +14,11 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `parity/ground`, `parity/combinations` | [Ground quadrature](../experiments/solvers/ground.md) and [crossing kernel boundaries](../tests/test_solver_combinations.py) |
+| `parity/loads`, `parity/circuits` | [LD 0–5](../experiments/solvers/loading.md) and [NT, TL and CP](../experiments/solvers/circuits.md) |
+| `parity/surfaces`, `parity/discontinuity` | [Patches and wire contacts](../experiments/solvers/surfaces.md) and [EX 5](../experiments/solvers/discontinuity.md) |
+| `parity/extension`, `parity/audit` | [Saved system updates](../experiments/solvers/extension.md) and [program audit](../experiments/solvers/coverage.md) |
+| `parity/radius-tests` | Independent [three-way junction integrals](../tests/test_solver_radii_weak.py) |
 | `solvers/scheduler`, `solvers/measurements` | [Shared deck execution](../necneo/backend.py) and [physical diagnostics](../necneo/design/diagnostics.py) |
 | `solvers/load_tests`, `solvers/loading` | [Independent circuit tests](../tests/test_solver_loads.py) and [series impedances](../experiments/solvers/loading.md) |
 | `solvers/ground`, `solvers/controls` | [Perfect and homogeneous ground](../experiments/solvers/ground.md) and [EK and KH](../experiments/solvers/controls.md) |
@@ -104,7 +109,9 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
 
-The local `.build/parallel.bundle` contains the [shared solver work](../docs/solver-interface.md) and [dev10 verification](acceptance/evidence/dev10/README.md) on `main` with the two existing tags. The wheel and source distribution live in the original workspace's `dist/`. The bundle contains Git objects only. The checkout experiments require NumPy and CPU PyTorch.
+The local `.build/parity.bundle` contains [the extended checkout solvers](../experiments/solvers/README.md) and [dev11 verification](acceptance/evidence/dev11/README.md). It carries `main` and both baseline tags. The package in `dist/` retains the NEC-2 default. Use the checkout to run both methods.
+
+The earlier `.build/parallel.bundle` contains the [shared solver work](../docs/solver-interface.md) and [dev10 verification](acceptance/evidence/dev10/README.md) on `main` with the two existing tags. The wheel and source distribution live in the original workspace's `dist/`. The bundle contains Git objects only. The checkout experiments require NumPy and CPU PyTorch.
 
 The local `.build/bends.bundle` holds the [bend and junction experiments](../experiments/bends/README.md), preceding work on `main` and both baseline tags. The [reproduction instructions](../experiments/bends/methods.md#reproduce-the-study) cover the required compiler and Python packages. The experiments use the included fixtures and do not require the private reference archive.
 
@@ -125,6 +132,6 @@ A local Git bundle is available at `.build/nec-neo.bundle` in the original works
 The original workspace also holds local executables at `.build/printed/nec` and `.build/printed/somnec`, a two-report [dipole example](reproduce.md#inspect-a-historical-comparison) under `.build/half-1981/` and the integrated replay at `.build/recovered-run/`. Use `run=.build/recovered-run` in those instructions to inspect existing reports. Regenerate ignored files on another host.
 
 ```sh
-git -C .worktrees/main bundle verify ../../.build/parallel.bundle
-git clone -b main .build/parallel.bundle /path/to/new/nec-neo
+git -C .worktrees/main bundle verify ../../.build/parity.bundle
+git clone -b main .build/parity.bundle /path/to/new/nec-neo
 ```
