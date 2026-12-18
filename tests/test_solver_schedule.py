@@ -82,16 +82,17 @@ class Schedule(unittest.TestCase):
                 atol=1e-12,
             )
 
-    def test_late_save_rejected_before_any_wire_preparation(self):
+    def test_late_save_has_its_own_geometry_and_no_excitation(self):
         program = necneo.parse_program(WIRE + FEED + "NX\n" + WIRE + "WG\nEN\n")
         for solver in (_SharedNEC2(), Galerkin()):
-            with (
-                self.subTest(solver=solver),
-                patch.object(type(solver), "prepare", side_effect=AssertionError),
-                self.assertRaises(necneo.Unsupported) as rejection,
-            ):
-                next(solver.execute(program))
-            self.assertIs(rejection.exception.card, program.executions[-1].trigger)
+            with self.subTest(solver=solver), patch("necneo.execute", side_effect=AssertionError):
+                first, second = solver.execute(program)
+                self.assertIsInstance(first, necneo.Result)
+                self.assertIsInstance(second, necneo.GreenResult)
+                self.assertIs(second.execution, program.executions[-1])
+                self.assertEqual(second.solver, solver.name)
+                self.assertEqual(second.file.model.sources, ())
+                self.assertIsNot(first.solution.geometry, second.geometry)
 
     def test_one_field_sample_cannot_silently_fill_a_batch(self):
         data = WIRE + FEED + NEAR + "EN\n"

@@ -206,6 +206,8 @@ class _WireSystem:
         frequency_hz: float | torch.Tensor,
         *,
         conditions: Conditions = Conditions(),
+        reuse=None,
+        retain=False,
     ):
         start = process_time()
         self.conditions = conditions
@@ -217,9 +219,16 @@ class _WireSystem:
         self.loads = loading.prepare(
             conditions.loads, sampling, self.geometry, integrated=self.integrated
         )
+        if reuse is not None and reuse.unchanged:
+            self._restore()
+            self.factors = reuse.saved
+            self.fill_seconds, self.factor_seconds = process_time() - start, 0.0
+            return
         matrix = self._assemble()
         filled = process_time()
-        self.factors = Dense.factor(matrix)
+        self.factors = Dense.factor(matrix) if reuse is None else reuse.factor(self, matrix)
+        if retain:
+            self.matrix = matrix
         self.fill_seconds = filled - start
         self.factor_seconds = process_time() - filled
 
@@ -289,8 +298,11 @@ class _WireSystem:
 
 
 class Collocation(_WireSystem):
-    def _assemble(self):
+    def _restore(self):
         self.basis = self.plan.basis(self.geometry)
+
+    def _assemble(self):
+        self._restore()
         if self.loads is not None:
             return self.loads.collocation(self.plan, self.geometry, self.basis)
         return self.plan.assemble(self.geometry, self.basis)
@@ -310,6 +322,10 @@ class Collocation(_WireSystem):
 
 class Integrated(_WireSystem):
     integrated = True
+
+    def _restore(self):
+        self.trial = sinusoidal._trial(self.plan, self.geometry)
+        self.mean = sinusoidal.means(self.geometry, self.trial)
 
     def _assemble(self):
         self.trial = sinusoidal._trial(self.plan, self.geometry)

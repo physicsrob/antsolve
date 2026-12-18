@@ -10,7 +10,7 @@ from necneo import GreenResult, GroundTable, Program, Result, Run, SavedGreen, d
 from necneo.api import _simulate
 from necneo.design.physical import PerfectGround, SeriesLoad
 
-from . import deck, design, kernels
+from . import checkpoint, deck, design, kernels
 from .problem import Conditions, Prepared, Sampling, Subdivisions, Wires, checked_subdivisions
 
 __all__ = ["NEC2", "Galerkin", "PerfectGround", "SeriesLoad"]
@@ -28,11 +28,19 @@ class Solver(ABC):
         frequency_hz: float | torch.Tensor,
         *,
         conditions: Conditions = Conditions(),
+        reuse=None,
+        retain=False,
     ) -> Prepared:
         """Internal boundary for the wire experiment."""
 
     def _use_installed(self, subdivisions):
         return False
+
+    def read_green(self, data: bytes, *, dialect: str | None = None) -> SavedGreen:
+        """Read saved factors for this method. Mesh compatibility is checked on GF."""
+        saved = checkpoint.read_green(data, dialect=dialect)
+        checkpoint.check_method(self.name, saved)
+        return saved
 
     def solve(
         self,
@@ -82,8 +90,8 @@ class Solver(ABC):
     ) -> Run:
         """Interpret an ordered deck and collect its results and lazy output products."""
         subdivisions = checked_subdivisions(subdivisions)
-        if green is not None and not self._use_installed(subdivisions):
-            raise ValueError("wire experiment cannot import NEC-2 factors")
+        if green is not None:
+            checkpoint.check_method(self.name, green)
         return _simulate(
             data,
             partial(self.execute, subdivisions=subdivisions),
@@ -105,8 +113,12 @@ class NEC2(Solver):
     def _use_installed(self, subdivisions):
         return max(subdivisions) == 1 if isinstance(subdivisions, tuple) else subdivisions == 1
 
-    def prepare(self, wires, sampling, frequency_hz, *, conditions=Conditions()):
-        return kernels.Collocation(wires, sampling, frequency_hz, conditions=conditions)
+    def prepare(
+        self, wires, sampling, frequency_hz, *, conditions=Conditions(), reuse=None, retain=False
+    ):
+        return kernels.Collocation(
+            wires, sampling, frequency_hz, conditions=conditions, reuse=reuse, retain=retain
+        )
 
 
 class Galerkin(Solver):
@@ -115,5 +127,9 @@ class Galerkin(Solver):
     __slots__ = ()
     name = "galerkin"
 
-    def prepare(self, wires, sampling, frequency_hz, *, conditions=Conditions()):
-        return kernels.Integrated(wires, sampling, frequency_hz, conditions=conditions)
+    def prepare(
+        self, wires, sampling, frequency_hz, *, conditions=Conditions(), reuse=None, retain=False
+    ):
+        return kernels.Integrated(
+            wires, sampling, frequency_hz, conditions=conditions, reuse=reuse, retain=retain
+        )

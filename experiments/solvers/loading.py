@@ -24,25 +24,29 @@ def _component(kind, leg, a, b, f1, f2, f3) -> Load:
     raise ValueError(f"unsupported load type {kind}")
 
 
-def resolve(model, sampling: Sampling) -> tuple[Load, ...]:
+def resolve(model, sampling: Sampling, *, start=0) -> tuple[Load, ...]:
     """Resolve the deck's original tag ranges before any internal subdivision."""
     if not model.loads:
         return ()
     segments = [
-        (wire.tag, leg, Fraction(i, count), Fraction(i + 1, count))
-        for leg, (wire, count) in enumerate(zip(model.wires, sampling.counts, strict=True))
+        (leg, Fraction(i, count), Fraction(i + 1, count))
+        for leg, count in enumerate(sampling.counts)
         for i in range(count)
     ]
     # LOAD first applies cards to the entered geometry. Under symmetry the
     # first cell supplies every copy's impedance, including zero impedance.
     cell = model.cell_n
+    tags = [w.tag for w in model.wires for _ in range(w.n)]
     result = []
     for kind, tag, first, last, *fields in model.loads:
-        matches = [i for i, segment in enumerate(segments) if not tag or segment[0] == tag]
+        # A GF continuation can introduce a joint inside a saved leg.
+        # Resolve selections using original numbers, then use the new leg map.
+        first_allowed = start if tag or not first else 0
+        matches = [i for i, t in enumerate(tags) if i >= first_allowed and (not tag or t == tag)]
         for index in matches[(first or 1) - 1 : last or first or None]:
             if index < cell:
-                for i in range(index, len(segments), cell):
-                    _, leg, a, b = segments[i]
+                for i in range(index, len(tags), cell):
+                    leg, a, b = segments[i]
                     result.append(_component(kind, leg, a, b, *fields))
     return tuple(result)
 

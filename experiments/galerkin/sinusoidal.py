@@ -355,9 +355,12 @@ def galerkin_matrix(plan, g, trial, order=12, source_order=8, *, cutoff=None):
         blocks.append(torch.bmm(test[i].transpose(1, 2), field.flatten(2)))
     h = torch.cat(blocks).reshape(3 * n, 3 * n)
     t = trial.reshape(3 * n, n)
-    # Integrate the constant impressed field analytically on each segment.
-    mean = trial[:, 0] + trial[:, 2] * (torch.sinc(K * g.length[:, None] / (2 * pi)) - 1)
-    return t.mH @ h @ t, mean
+    return t.mH @ h @ t, means(g, trial)
+
+
+def means(g, trial):
+    """Integrate the constant impressed field analytically on each segment."""
+    return trial[:, 0] + trial[:, 2] * (torch.sinc(K * g.length[:, None] / (2 * pi)) - 1)
 
 
 def solve(plan: Plan, g: Geometry, *, testing="galerkin", order=12, source_order=8):

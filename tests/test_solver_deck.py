@@ -80,11 +80,16 @@ class ProgramContract(unittest.TestCase):
             run = NEC2().simulate(deck, dialect=dialect)
             self.assertEqual(run.saves[0].solver, "nec2")
             self.assertTrue(run.artifacts)
-            with self.assertRaisesRegex(necneo.Unsupported, "WG/GF"):
-                Galerkin().simulate(deck, dialect=dialect)
+            other = Galerkin().simulate(deck, dialect=dialect)
+            self.assertEqual(other.saves[0].solver, "galerkin")
+            self.assertNotEqual(other.artifacts, run.artifacts)
+            with self.assertRaisesRegex(ValueError, "cannot import"):
+                NEC2().simulate(frozen.deck("bare"), dialect=dialect, green=other.saves[0].file)
+            with self.assertRaisesRegex(necneo.Unsupported, "native saved"):
+                necneo.simulate(frozen.deck("bare"), dialect=dialect, green=other.saves[0].file)
             with self.assertRaisesRegex(ValueError, "cannot import"):
                 Galerkin().simulate(frozen.deck("bare"), dialect=dialect, green=run.saves[0].file)
-            with self.assertRaisesRegex(necneo.Unsupported, "WG/GF"):
+            with self.assertRaisesRegex(necneo.Unsupported, "cannot import"):
                 next(
                     Galerkin().execute(
                         necneo.parse_program(
