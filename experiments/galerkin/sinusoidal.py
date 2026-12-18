@@ -339,6 +339,12 @@ def _system(plan, g, trial, testing, order, source_order):
 
 def galerkin_matrix(plan, g, trial, order=12, source_order=8, *, cutoff=None):
     """Return the drive-independent operator and mean-current map for each interval."""
+    tested, mean = galerkin_map(plan, g, trial, order, source_order, cutoff=cutoff)
+    return tested @ trial.flatten(0, 1), mean
+
+
+def galerkin_map(plan, g, trial, order=12, source_order=8, *, cutoff=None):
+    """Test the field of every local current before restricting it to the trial space."""
     if plan.sommerfeld is not None:
         plan.sommerfeld.check_wavelength(g.wavelength)
     if plan.ground == -1 and plan.m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in plan.m.wires):
@@ -359,7 +365,7 @@ def galerkin_matrix(plan, g, trial, order=12, source_order=8, *, cutoff=None):
     t = trial.reshape(3 * n, n)
     # Integrate the constant impressed field analytically on each segment.
     mean = trial[:, 0] + trial[:, 2] * (torch.sinc(K * g.length[:, None] / (2 * pi)) - 1)
-    return t.mH @ h @ t, mean
+    return t.mH @ h, mean
 
 
 def solve(plan: Plan, g: Geometry, *, testing="galerkin", order=12, source_order=8):

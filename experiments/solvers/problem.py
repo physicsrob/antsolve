@@ -38,6 +38,14 @@ class Voltage:
 
 
 @dataclass(frozen=True)
+class ChargeDiscontinuity:
+    """Peak voltage at one interior boundary of a single straight wire."""
+
+    position: Fraction
+    peak_v: complex
+
+
+@dataclass(frozen=True)
 class _LumpedRLC:
     leg: int
     resistance_ohm: float
@@ -215,6 +223,8 @@ class Prepared(Protocol):
     def excite(self, sources: tuple[Voltage, ...]) -> Response: ...
 
     def illuminate(self, wave: PlaneWave) -> Response: ...
+
+    def discontinuity(self, source: ChargeDiscontinuity) -> Response: ...
 
     def multiport(self, unit_sources: tuple[Voltage, ...]) -> Multiport: ...
 

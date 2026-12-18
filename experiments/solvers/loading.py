@@ -138,6 +138,14 @@ class Loads:
         matrix = plan.assemble(geometry, basis, loads=self.distributed)
         return matrix.index_add(0, self.pieces, rows[:, None] * terminal[self.ports])
 
+    def galerkin_drop(self, mean, trial, terminal, abc):
+        """Test load voltages due to a known current outside the ordinary trial space."""
+        tests = self._work(mean, trial[:, 1], trial[:, 2])
+        sources = self._work(terminal, abc[1], abc[2])
+        return sum(
+            test.mH @ (z * current) for (z, test), (_, current) in zip(tests, sources, strict=True)
+        )
+
     def galerkin(self, matrix, mean, trial):
         for z, current in self._work(mean, trial[:, 1], trial[:, 2]):
             matrix = matrix + current.mH @ (z[:, None] * current)

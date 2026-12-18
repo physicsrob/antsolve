@@ -1,6 +1,7 @@
 """Attach ideal two-ports and measure CP on the original voltage supports."""
 
 from dataclasses import dataclass
+from fractions import Fraction
 
 import numpy as np
 import torch
@@ -11,7 +12,7 @@ from necneo.networks import Asymmetry, Network, _admittance, _asymmetry, _floati
 from necneo.requests import Execution
 from necneo.results import Port
 
-from .problem import Prepared, Response, Sampling, checked_response, excite
+from .problem import ChargeDiscontinuity, Prepared, Response, Sampling, checked_response, excite
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,13 @@ def drive(
     """Use the work-conjugate current of each full interval, including passive probes."""
     feeds = tuple(i for _, i in event.feeds)
     applied = tuple(complex(v) for _, _, v in event.model.sources)
+
+    if event.source_kind == 5:
+        # EX 5 addresses the first endpoint of the entered segment.
+        (number,), (peak,), (count,) = feeds, applied, sampling.counts
+        source = ChargeDiscontinuity(Fraction(number - 1, count), peak)
+        response = checked_response(system.discontinuity(source), 1, sampling)
+        return response, Connections(response.port_currents_a)
 
     cards = event.networks
     if not cards:

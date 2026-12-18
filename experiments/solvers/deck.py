@@ -31,7 +31,6 @@ def _preflight(solver, program, subdivisions):
                 m.ground == -1 and m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in m.wires),
                 "a GE 1 plane contact without electrical ground",
             ),
-            (event.source_kind == 5, "discontinuity sources"),
             (any(g.kind == "RP" and g.mode for g in event.requests), "RP mode other than 0"),
         )
         for present, feature in checks:

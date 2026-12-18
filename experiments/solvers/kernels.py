@@ -14,7 +14,7 @@ from necneo.kernels import NEC2, Geometry, Plan, fields
 from necneo.kernels.extension import Dense
 from necneo.kernels.incident import plane_rhs
 
-from . import loading
+from . import discontinuity, loading
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
 
 
@@ -221,6 +221,14 @@ class _WireSystem:
         """A scattered field has no impressed voltage or feed current."""
         return self._response((), *self._recover(self._incident(wave)))
 
+    def discontinuity(self, source):
+        """Prescribe the charge jump and restore its current after the ordinary solve."""
+        q = discontinuity.temporary(self.geometry, self.sampling, self.conditions, source)
+        regular, terminal, _ = self._recover(self._jump_rhs(q))
+        abc = tuple(x + y for x, y in zip(regular, q.abc, strict=True))
+        terminal = terminal + q.mean if self.integrated else abc[0] + abc[2]
+        return self._response((), abc, terminal, endpoint=q.port(abc))
+
     def multiport(self, unit_sources: tuple[Voltage, ...]) -> Multiport:
         """Solve all unit drives at once. Superpose before measuring fields and losses."""
         if not unit_sources or any(source.peak_v != 1 for source in unit_sources):
@@ -239,9 +247,9 @@ class _WireSystem:
 
         return Multiport(self._measure(ports, terminal), combine)
 
-    def _response(self, ports, abc, terminal, patch_coefficients=None):
+    def _response(self, ports, abc, terminal, patch_coefficients=None, *, endpoint=None):
         currents, charge = _samples(self.geometry, abc, self.sampling, self.hz)
-        feeds = self._measure(ports, terminal)
+        feeds = self._measure(ports, terminal) if endpoint is None else endpoint[None]
         if not all(torch.isfinite(x).all() for x in abc):
             raise ArithmeticError("nonfinite wire solution")
         # An empty sum preserves a differentiable zero on unloaded structures.
@@ -274,6 +282,9 @@ class Collocation(_WireSystem):
     def _drive(self, voltage):
         return self._recover(self.plan.rhs(self.geometry, voltage).transpose(0, -1))
 
+    def _jump_rhs(self, q):
+        return q.collocation(self.plan, self.geometry, self.loads)
+
     def _incident(self, wave):
         return plane_rhs(wave, self.geometry, None, self.plan.ground, self.plan.soil)
 
@@ -289,15 +300,22 @@ class Integrated(_WireSystem):
 
     def _assemble(self):
         self.trial = sinusoidal._trial(self.plan, self.geometry)
-        matrix, self.mean = sinusoidal.galerkin_matrix(
+        tested, self.mean = sinusoidal.galerkin_map(
             self.plan, self.geometry, self.trial, cutoff=self.plan.kh
         )
+        # A later drive can move the source without a new matrix setup.
+        if discontinuity.eligible(self.sampling, self.conditions):
+            self.tested = tested
+        matrix = tested @ self.trial.flatten(0, 1)
         if self.loads is not None:
             return self.loads.galerkin(matrix, self.mean, self.trial)
         return matrix
 
     def _drive(self, voltage):
         return self._recover(self.mean.mH @ voltage.transpose(0, -1))
+
+    def _jump_rhs(self, q):
+        return q.galerkin(self.tested, self.trial, self.mean, self.loads)
 
     def _incident(self, wave):
         """Integrate the incident electric field against each actual wire test."""
