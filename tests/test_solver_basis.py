@@ -45,6 +45,8 @@ class BasisIndependence(unittest.TestCase):
                 port_currents_a=trial.mean[support],
                 segment_currents_a=trial.mean,
                 line_charge_c_per_m=1j * slope / (2 * torch.pi * frequency),
+                loss_w=g.length.new_zeros(()),
+                multiply_loaded=False,
                 far_field=field,
             )
 

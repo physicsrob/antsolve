@@ -26,7 +26,7 @@ def _preflight(solver, program, subdivisions):
             (m.patches, "surface patches"),
             (m.ground != -1 or m.ge == 1, "ground or ground connections"),
             (m.loads, "wire loading"),
-            (m.ek or event.kh != 1.0, "EK or nondefault KH"),
+            (not solver._nec2_controls and (m.ek or event.kh != 1.0), "EK or nondefault KH"),
             (event.networks, "NT/TL networks"),
             (event.coupling, "CP coupling"),
             (event.source_kind != 0 or event.incident is not None, "excitation other than EX 0"),
@@ -122,7 +122,7 @@ def _wire_setup(solver, jobs, event, incoming, retain):
     if incoming is not None or retain:
         raise AssertionError("WG and GF must fail preflight")
     sampling = jobs[event.job]
-    hz = torch.tensor(event.model.f * 1e6, dtype=torch.float64, device="cpu")
+    hz = event.model.f * 1e6
     system = solver.prepare(
         _wires(event.model), sampling, hz, conditions=_conditions(event, sampling)
     )

@@ -138,6 +138,8 @@ class Response(Protocol):
     port_currents_a: torch.Tensor
     segment_currents_a: torch.Tensor
     line_charge_c_per_m: torch.Tensor
+    loss_w: torch.Tensor
+    multiply_loaded: bool
 
     def far_field(
         self, theta_rad: torch.Tensor, phi_rad: torch.Tensor

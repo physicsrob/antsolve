@@ -1,17 +1,28 @@
 """Bind live dimensions and expose design measurements without any basis data."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 
 import torch
 
 from necneo import design
-from necneo.design.physical import _live_radius
+from necneo.design.mesh import _check_clearance
+from necneo.design.physical import PerfectGround, SeriesLoad, _live_radius
 from necneo.design.solver import Solution, _inputs, _nec2
 from necneo.kernels import NEC2
 
-from .problem import Response, Sampling, Subdivisions, Voltage, Wires, excite, far_field
+from .problem import (
+    Conditions,
+    Response,
+    Sampling,
+    Series,
+    Subdivisions,
+    Voltage,
+    Wires,
+    excite,
+    far_field,
+)
 
 
 @dataclass(frozen=True, eq=False, slots=True)
@@ -39,6 +50,36 @@ def installed(name: str, subdivisions: Subdivisions, wires, source, **options) -
     return _nec2(wires, source, subdivisions=subdivisions, **options)
 
 
+def _attachments(wires, source, snapshot, active, mesh, loads):
+    """Resolve point identity in mesh order and bind each component to the snapshot."""
+    if not loads:
+        return (), ()
+    spans = {}
+    leg = 0
+    for route in mesh.routes:
+        if route.wire is None:
+            original, frozen = (source.minus, source.plus), (active.minus, active.plus)
+        else:
+            original, frozen = wires[route.wire].points, snapshot[route.wire].points
+        for (a, b), (start, end) in zip(pairwise(original), pairwise(frozen), strict=True):
+            spans[id(a), id(b)] = leg, start, end
+            spans[id(b), id(a)] = leg, end, start
+            leg += 1
+    fixed, components = [], []
+    for load in loads:
+        if not isinstance(load, SeriesLoad):
+            raise ValueError("loads must contain SeriesLoad objects")
+        key = id(load.a), id(load.b)
+        if key not in spans:
+            raise ValueError(
+                "a series load must share both Points of one wire leg or the voltage span"
+            )
+        leg, a, b = spans[key]
+        fixed.append(replace(load, a=a, b=b))
+        components.append(Series(leg, load.resistance_ohm, load.inductance_h, load.capacitance_f))
+    return tuple(fixed), tuple(components)
+
+
 def solve(
     solver,
     wires: Mapping[str, design.Wire],
@@ -48,13 +89,16 @@ def solve(
     mesh,
     max_length_m,
     ground,
+    loads,
     subdivisions: Subdivisions,
 ) -> Solution:
-    if ground is not None:
-        raise ValueError(f"{solver.name} wire experiment requires free space")
     layout, mesh, hz = _inputs(
         wires, source, frequency_hz=frequency_hz, mesh=mesh, max_length_m=max_length_m
     )
+    if ground is not None:
+        if not isinstance(ground, (PerfectGround, design.Soil)):
+            raise ValueError("ground must be PerfectGround, Soil or None")
+        _check_clearance(layout)
 
     if solver._requires_uniform_radius:
         if len(set(layout.radius_m.values())) != 1:
@@ -78,12 +122,16 @@ def solve(
     sampling = Sampling.from_counts(tuple(n for _, _, n in legs), subdivisions)
     stop = mesh.segment_count
     drive = Voltage(len(legs) - 1, layout.peak_v)
+    snapshot, active = layout.snapshot()
+    fixed, components = _attachments(wires, source, snapshot, active, mesh, loads)
+    conditions = Conditions(loads=components, ground=ground)
     responses = tuple(
-        excite(solver.prepare(body, sampling, f), (drive,), sampling) for f in hz.flatten()
+        excite(solver.prepare(body, sampling, f, conditions=conditions), (drive,), sampling)
+        for f in hz.flatten()
     )
     feed = torch.stack([r.port_currents_a[0] for r in responses]).reshape(hz.shape)
     currents = torch.stack([r.segment_currents_a for r in responses]).reshape(*hz.shape, stop)
-    snapshot, active = layout.snapshot()
+    loss = torch.stack([r.loss_w for r in responses]).reshape(hz.shape) if fixed else None
     return Solution(
         mesh,
         snapshot,
@@ -96,5 +144,6 @@ def solve(
         _profile=NEC2,
         _solver=solver.name,
         _subdivisions=subdivisions,
-        _has_loads=False,
+        _loads=fixed,
+        _load_loss_w=loss,
     )

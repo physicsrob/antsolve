@@ -67,8 +67,8 @@ class ProgramContract(unittest.TestCase):
 
     def test_program_is_checked_before_any_numerical_work(self):
         for extra in [
-            "LD 0 1 11 11 9",
-            "GN 1",
+            "LD 2 1 11 11 9",
+            "GN 2 0 0 0 13 .005",
             "EK",
             "KH 0 0 0 0 3",
             "TL 1 2 1 4 50 .15",
@@ -168,13 +168,13 @@ class ProgramContract(unittest.TestCase):
         run = NEC2().simulate(data, subdivisions=(1,) * 21)
         self.assertEqual(_untimed(run.listing), _untimed(base.listing))
         with self.assertRaisesRegex(necneo.Unsupported, "loading"):
-            NEC2().simulate(data, subdivisions=2)
+            NEC2().simulate(data.replace(b"LD 0 ", b"LD 2 "), subdivisions=2)
         wires, drive = dipole()
         wires["lower"] = replace(wires["lower"], radius=0.0008)
         drive = replace(drive, radius=0.001)
         with self.assertRaisesRegex(ValueError, "equal wire radii"):
             Galerkin().solve(wires, drive, frequency_hz=300e6)
-        with self.assertRaisesRegex(ValueError, "free space"):
+        with self.assertRaisesRegex(ValueError, "clear the ground"):
             Galerkin().solve(*dipole(), ground=Soil(13, 0.005), frequency_hz=300e6)
         # No connection exists where these 1-segment wires cross. Splitting
         # them both at the crossing must fail without creating a new contact.

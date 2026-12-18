@@ -21,7 +21,10 @@ def _xyz(point):
 
 
 def _wire_plan(
-    wires: Wires, sampling: Sampling, hz: torch.Tensor, conditions: Conditions = Conditions()
+    wires: Wires,
+    sampling: Sampling,
+    hz: float | torch.Tensor,
+    conditions: Conditions = Conditions(),
 ):
     """Keep one kernel span until the child length changes. Never rerun GE."""
     points = list(wires.points_m)
@@ -69,10 +72,13 @@ def _wire_plan(
         environment = dict(ground=1)
     elif ground is not None:
         environment = dict(ground=0, soil=(ground.epsilon_r, ground.conductivity_s_per_m))
+    # A deck already has a fixed host frequency. Use the same wavelength
+    # calculation as its report geometry. Live design tensors keep their graph.
+    live = hz if torch.is_tensor(hz) else None
     model = Model(
         tuple(spans),
         (),
-        hz.detach().item() / 1e6,
+        (live.detach().item() if live is not None else hz) / 1e6,
         ge=int(conditions.plane_connections),
         ek=conditions.extended_kernel,
         **environment,
@@ -82,7 +88,7 @@ def _wire_plan(
         starts=torch.stack(starts),
         ends=torch.stack(ends),
         radii=torch.stack(radii),
-        frequency_hz=hz,
+        frequency_hz=live,
     )
     return plan, geometry
 
@@ -148,7 +154,7 @@ class _WireSystem:
         self,
         wires: Wires,
         sampling: Sampling,
-        frequency_hz: torch.Tensor,
+        frequency_hz: float | torch.Tensor,
         *,
         conditions: Conditions = Conditions(),
     ):

@@ -1,31 +1,33 @@
 """Checkout-only solver interface. Existing necneo calls remain unchanged."""
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from functools import partial
 
 import torch
 
 from necneo import GreenResult, GroundTable, Program, Result, Run, SavedGreen, design as native
 from necneo.api import _simulate
+from necneo.design.physical import PerfectGround, SeriesLoad
 
 from . import deck, design, kernels
 from .problem import Conditions, Prepared, Sampling, Subdivisions, Wires, checked_subdivisions
 
-__all__ = ["NEC2", "Galerkin"]
+__all__ = ["NEC2", "Galerkin", "PerfectGround", "SeriesLoad"]
 
 
 class Solver(ABC):
     __slots__ = ()
     name: str
     _requires_uniform_radius = False
+    _nec2_controls = False
 
     @abstractmethod
     def prepare(
         self,
         wires: Wires,
         sampling: Sampling,
-        frequency_hz: torch.Tensor,
+        frequency_hz: float | torch.Tensor,
         *,
         conditions: Conditions = Conditions(),
     ) -> Prepared:
@@ -40,19 +42,25 @@ class Solver(ABC):
         source: native.Voltage,
         *,
         frequency_hz,
-        ground: native.Soil | None = None,
+        ground: native.Soil | PerfectGround | None = None,
+        loads: Iterable[SeriesLoad] = (),
         mesh: native.Mesh | None = None,
         max_length_m=None,
         subdivisions: Subdivisions = 1,
     ) -> native.Solution:
         """Solve a physical wire layout. Hold the selected numerical cuts fixed."""
         subdivisions = checked_subdivisions(subdivisions)
+        loads = tuple(loads)
         options = dict(
             frequency_hz=frequency_hz, ground=ground, mesh=mesh, max_length_m=max_length_m
         )
-        if self._use_installed(subdivisions):
+        if (
+            self._use_installed(subdivisions)
+            and not loads
+            and not isinstance(ground, PerfectGround)
+        ):
             return design.installed(self.name, subdivisions, wires, source, **options)
-        return design.solve(self, wires, source, subdivisions=subdivisions, **options)
+        return design.solve(self, wires, source, subdivisions=subdivisions, loads=loads, **options)
 
     def execute(
         self,
@@ -95,6 +103,7 @@ class NEC2(Solver):
 
     __slots__ = ()
     name = "nec2"
+    _nec2_controls = True
 
     def _use_installed(self, subdivisions):
         return max(subdivisions) == 1 if isinstance(subdivisions, tuple) else subdivisions == 1
