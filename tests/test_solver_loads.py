@@ -5,14 +5,13 @@ that same port to predict the voltage drop and loss, even if an internal cut
 changes the relationship between work current and reported center current.
 """
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 import numpy as np
 
-from experiments.solvers import Galerkin, NEC2
 from experiments.solvers.replay import _SharedNEC2
-from necneo import Unsupported
+from necneo import NEC2, Galerkin, Unsupported
 
 MODELS = Path(__file__).resolve().parents[1] / "benchmarks/models"
 LOADED = (MODELS / "loaded.nec").read_text()

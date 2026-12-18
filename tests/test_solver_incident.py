@@ -7,11 +7,11 @@ import numpy as np
 import torch
 
 import necneo
-from necneo.kernels import NEC2
-from experiments.solvers import Galerkin
-from experiments.solvers.deck import _wires
-from experiments.solvers.problem import Sampling
 from experiments.solvers.replay import _SharedNEC2, _untimed
+from necneo import Galerkin
+from necneo.kernels import NEC2
+from necneo.solvers.deck import _wires
+from necneo.solvers.problem import Sampling
 from tests.test_incident import PUBLIC, WIRE
 
 TILTED = "CE\nGW 1 9 -.16 .04 .08 .2 .11 .44 .001\nGE\nFR 0 1 0 0 247.3\n"
@@ -51,7 +51,7 @@ class PlaneWave(unittest.TestCase):
     def test_handbook_receiving_examples_over_ground(self):
         data = (PUBLIC / "guide07-08.nec").read_bytes()
         installed = necneo.simulate(data)
-        with patch("necneo.execute", side_effect=AssertionError):
+        with patch("necneo.backend.execute", side_effect=AssertionError):
             historical = _SharedNEC2().simulate(data)
             other = Galerkin().simulate(data)
         self.assertEqual(_untimed(historical.listing), _untimed(installed.listing))

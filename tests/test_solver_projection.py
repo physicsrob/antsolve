@@ -1,14 +1,14 @@
 """Differentiate Galerkin radiation patterns at the exact broadside direction."""
 
-from math import pi
 import unittest
 import warnings
+from math import pi
 
 import torch
 
-from experiments.galerkin import fields
-from experiments.solvers import Galerkin
+from necneo import Galerkin
 from necneo.design import Point, Voltage, mesh_for, wire
+from necneo.solvers import fields
 
 
 def _dipole(length):

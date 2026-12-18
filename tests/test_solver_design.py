@@ -1,20 +1,20 @@
 """The same physical model, fixed cuts, measurements and optimization with either solver."""
 
-from dataclasses import replace
-from pathlib import Path
 import re
 import unittest
-from unittest.mock import patch
 import warnings
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import torch
 
 from experiments.design.antennas import dipole, yagi
-from experiments.galerkin import sinusoidal
-from experiments.solvers import NEC2, Galerkin
+from necneo import NEC2, Galerkin
 from necneo.design import Point, Voltage, mesh_for, wire
 from necneo.kernels import NEC2 as profile
+from necneo.solvers import sinusoidal
 
 ROOT = Path(__file__).resolve().parents[1]
 F0 = 299_792_458

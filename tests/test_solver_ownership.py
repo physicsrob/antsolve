@@ -1,16 +1,17 @@
 """Frequency ownership and zero loss on differentiable wire systems."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 import torch
 
 from experiments.design.antennas import dipole
-from experiments.solvers import Galerkin, NEC2, SeriesLoad
-from experiments.solvers.problem import Sampling, Wires
+from necneo import NEC2, Galerkin
 from necneo.design import mesh_for
+from necneo.design.physical import SeriesLoad
 from necneo.kernels import Plan
+from necneo.solvers.problem import Sampling, Wires
 
 
 class BoundMeasurements(unittest.TestCase):

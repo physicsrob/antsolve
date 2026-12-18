@@ -1,19 +1,19 @@
 """Check active EK/KH effects separately from scheduled rebuilds and cancellations."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
 from compatibility.sequences import probes
-from experiments.galerkin import sinusoidal
-from experiments.solvers import NEC2, Galerkin
+from experiments.galerkin import sinusoidal as reference_wire
 from experiments.solvers.controls import CASES, KH, MODELS, deck, effect
-from experiments.solvers.replay import _SharedNEC2, _independent
-from necneo import parse_program, wire_plan
+from experiments.solvers.replay import _independent, _SharedNEC2
+from necneo import NEC2, Galerkin, parse_program, wire_plan
 from necneo.kernels import fields
+from necneo.solvers import sinusoidal
 
 
 def _plan(text):
@@ -210,7 +210,7 @@ class WireControls(unittest.TestCase):
         text = deck("single")
         p = _plan(text)
         g = p.geometry()
-        abc = sinusoidal.solve(p, g).abc
+        abc = reference_wire.solve(p, g).abc
         e, h = Galerkin().simulate(text).results
         points = e.observations[0].points.copy()
         direct, magnetic = fields(g, abc, points, kh=None)
@@ -221,7 +221,7 @@ class WireControls(unittest.TestCase):
 
     def test_explicit_one_wavelength_control_and_reset_at_next_job(self):
         text = deck("single", "KH 0 0 0 0 1").replace("EN\n", "NX\n") + deck("single")
-        with patch("necneo.execute", side_effect=AssertionError):
+        with patch("necneo.backend.execute", side_effect=AssertionError):
             run = Galerkin().simulate(text)
         e1, h1, e2, h2 = run.results
         self.assertTrue(e1.execution.kh_explicit)

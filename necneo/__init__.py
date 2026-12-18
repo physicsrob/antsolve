@@ -13,7 +13,7 @@ from .pattern import Pattern
 from .program import parse_program
 from .requests import Execution, Grid, Program
 from .results import GreenResult, Observation, Port, Result, Solution
-from .solvers import Galerkin, NEC2
+from .solvers import NEC2, Galerkin
 from .summaries import ImpedanceSweep, ReceivingPattern
 from .system import wire_plan
 

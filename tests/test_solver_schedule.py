@@ -1,15 +1,14 @@
 """The same program scheduler must drive each numerical implementation."""
 
 import unittest
-from unittest.mock import patch
 import weakref
+from unittest.mock import patch
 
 import numpy as np
 
-from experiments.solvers import Galerkin, NEC2
-from experiments.solvers.replay import _SharedNEC2, _untimed
 import necneo
-from necneo import backend
+from experiments.solvers.replay import _SharedNEC2, _untimed
+from necneo import NEC2, Galerkin, backend
 from necneo.kernels.extension import Dense
 
 WIRE = "CE Schedule\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\nFR 0 1 0 0 299.8\n"
@@ -111,7 +110,10 @@ class Schedule(unittest.TestCase):
     def test_late_save_has_its_own_geometry_and_no_excitation(self):
         program = necneo.parse_program(WIRE + FEED + "NX\n" + WIRE + "WG\nEN\n")
         for solver in (_SharedNEC2(), Galerkin()):
-            with self.subTest(solver=solver), patch("necneo.execute", side_effect=AssertionError):
+            with (
+                self.subTest(solver=solver),
+                patch("necneo.backend.execute", side_effect=AssertionError),
+            ):
                 first, second = solver.execute(program)
                 self.assertIsInstance(first, necneo.Result)
                 self.assertIsInstance(second, necneo.GreenResult)

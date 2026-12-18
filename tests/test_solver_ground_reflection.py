@@ -1,17 +1,18 @@
 """Check the GN 0 approximation with independent spatial quadrature and image limits."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 
 import numpy as np
 import torch
 
-from experiments.galerkin import sinusoidal
-from experiments.solvers import Galerkin, NEC2 as Collocation
-from experiments.solvers.deck import _conditions, _wires
-from experiments.solvers.problem import Sampling
-from necneo import parse_program
+from experiments.galerkin import sinusoidal as reference_wire
+from necneo import NEC2 as Collocation
+from necneo import Galerkin, parse_program
 from necneo.kernels import NEC2, Plan
+from necneo.solvers import sinusoidal
+from necneo.solvers.deck import _conditions, _wires
+from necneo.solvers.problem import Sampling
 from tests.test_solver_ground import MONOPOLE, _decks, _prepare
 
 K, ETA = NEC2.two_pi, NEC2.eta
@@ -187,7 +188,7 @@ class Reflection(unittest.TestCase):
             plan, g = system.plan, system.geometry
             free = Plan(replace(model, ground=-1, ge=0))
             trial = sinusoidal._trial(free, g)
-            direct = sinusoidal.solve(free, g)
+            direct = reference_wire.solve(free, g)
             matrix, mean = sinusoidal.galerkin_matrix(plan, g, trial)
             first = _Quadrature(g, model.soil, trial, 12)
             ref = _Quadrature(g, model.soil, trial, 20)

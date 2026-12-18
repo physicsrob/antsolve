@@ -1,19 +1,18 @@
 """Read original locations independently of the internal segment numbering."""
 
+import unittest
 from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
-import unittest
 
 import numpy as np
 import torch
 
 from compatibility.reports import read_report
 from experiments.galerkin import observe, sinusoidal
-from experiments.solvers import Galerkin, NEC2
-from experiments.solvers.problem import Sampling, Voltage, Wires
-from necneo import parse_program
+from necneo import NEC2, Galerkin, parse_program
 from necneo.kernels import Plan
+from necneo.solvers.problem import Sampling, Voltage, Wires
 
 HALF = Path(__file__).resolve().parents[1] / "benchmarks/models/half.nec"
 

@@ -1,18 +1,19 @@
 """A physical series load keeps its terminals as cuts, solver and environment change."""
 
-from dataclasses import replace
-from pathlib import Path
 import re
 import unittest
+from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
 from experiments.design.antennas import dipole
-from experiments.solvers import NEC2, Galerkin, PerfectGround, SeriesLoad
+from necneo import NEC2, Galerkin
 from necneo.design import Point, Soil, Voltage, mesh_for, wire
 from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
+from necneo.design.physical import PerfectGround, SeriesLoad
 
 MODELS = Path(__file__).resolve().parents[1] / "benchmarks/models"
 SOIL = Soil(13, 0.005)

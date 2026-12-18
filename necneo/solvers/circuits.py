@@ -11,8 +11,14 @@ from ..kernels.arrays import snapshot
 from ..networks import Asymmetry, Circuit, Network
 from ..requests import Execution
 from ..results import Port
-
-from .problem import ChargeDiscontinuity, Prepared, Response, Sampling, checked_response, excite
+from .problem import (
+    ChargeDiscontinuity,
+    Prepared,
+    Response,
+    Sampling,
+    checked_response,
+    excite,
+)
 
 
 @dataclass(frozen=True)

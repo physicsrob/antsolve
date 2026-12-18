@@ -1,17 +1,16 @@
 """Independent receiver and source integrals for a horizontal wire at λ = 1 m."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 
 import numpy as np
 import torch
 
-from experiments.galerkin import sinusoidal
-from experiments.solvers import Galerkin
-from experiments.solvers.deck import _conditions, _wires
-from experiments.solvers.problem import Sampling
-from necneo import parse_program
+from necneo import Galerkin, parse_program
 from necneo.kernels import NEC2, Plan, ground_wave, somnec
+from necneo.solvers import sinusoidal
+from necneo.solvers.deck import _conditions, _wires
+from necneo.solvers.problem import Sampling
 from tests.test_ground_kernel import oblique
 from tests.test_solver_ground_reflection import K, _Quadrature, _ray
 

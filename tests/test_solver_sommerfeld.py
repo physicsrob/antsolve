@@ -1,16 +1,16 @@
 """Both wire solvers retain GN 2 tables and the chosen NH convention."""
 
-from unittest.mock import patch
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from compatibility.contracts.probes import record
 import necneo
-from necneo.kernels import Plan, somnec
-from experiments.solvers import Galerkin, NEC2
+from compatibility.contracts.probes import record
 from experiments.solvers.replay import _SharedNEC2, _untimed
+from necneo import NEC2, Galerkin
+from necneo.kernels import Plan, somnec
 from tests.test_solver_ground import _prepare
 from tests.test_solver_ground_reflection import ANGLES, _Quadrature
 

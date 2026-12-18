@@ -1,10 +1,10 @@
 """Dependency and reuse contracts for the installed backend."""
 
 import ast
+import unittest
 from graphlib import TopologicalSorter
 from pathlib import Path
 from typing import get_type_hints
-import unittest
 from unittest.mock import patch
 
 import numpy as np
@@ -84,8 +84,10 @@ class Boundaries(unittest.TestCase):
                     },
                     name,
                 )
-            else:
+            elif not name.startswith("necneo.solvers"):
                 self.assertFalse({d for d in internal if d.startswith("necneo.design")}, name)
+            if name not in ("necneo", "necneo.__main__") and not name.startswith("necneo.solvers"):
+                self.assertFalse({d for d in internal if d.startswith("necneo.solvers")}, name)
             if name in ("necneo.model", "necneo.cards"):
                 self.assertEqual(internal, set(), name)
             if name in ("necneo.program", "necneo.backend", "necneo.system", "necneo.results"):
@@ -106,11 +108,13 @@ class Boundaries(unittest.TestCase):
             "Coupling",
             "DeckError",
             "Execution",
+            "Galerkin",
             "GreenResult",
             "Grid",
             "GroundTable",
             "ImpedanceSweep",
             "Model",
+            "NEC2",
             "Network",
             "Observation",
             "Patch",

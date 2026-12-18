@@ -1,17 +1,17 @@
 """Load attachment, reuse and differentiation through the shared wire interface."""
 
-from fractions import Fraction
 import unittest
-from unittest.mock import patch
 import warnings
+from fractions import Fraction
+from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from experiments.solvers import Galerkin, NEC2
-from experiments.solvers.problem import Conditions, Sampling, Series, Voltage, Wires
 from experiments.solvers.replay import _SharedNEC2, _untimed
+from necneo import NEC2, Galerkin
 from necneo.kernels import NEC2 as profile
+from necneo.solvers.problem import Conditions, Sampling, Series, Voltage, Wires
 from tests.test_solver_loads import F0, LOADED, UNEQUAL, V, Z
 
 SPLIT = """CE repeated tags

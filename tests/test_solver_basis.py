@@ -1,8 +1,8 @@
 """Prove that the reporting contract does not prescribe the number of unknowns."""
 
+import unittest
 from pathlib import Path
 from types import SimpleNamespace
-import unittest
 from unittest.mock import patch
 
 import numpy as np
@@ -10,11 +10,12 @@ import torch
 
 from compatibility.reports import read_report
 from experiments.design.antennas import dipole
-from experiments.galerkin import fields, rooftop
-from experiments.solvers import Solver, checkpoint
-from experiments.solvers.kernels import _wire_plan
+from experiments.galerkin import rooftop
 from necneo import Unsupported, parse_program, wire_plan
 from necneo.design import mesh_for
+from necneo.solvers import checkpoint, fields
+from necneo.solvers.api import Solver
+from necneo.solvers.kernels import _wire_plan
 
 HALF = Path(__file__).resolve().parents[1] / "benchmarks/models/half.nec"
 

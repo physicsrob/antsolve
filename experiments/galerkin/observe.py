@@ -5,7 +5,6 @@ from math import pi
 import torch
 
 from compatibility.validation.mesh.evaluate import sphere
-
 from necneo.solvers.fields import ETA, K, field
 
 

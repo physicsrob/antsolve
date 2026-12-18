@@ -11,7 +11,6 @@ from ..design.mesh import _check_clearance
 from ..design.physical import PerfectGround, SeriesLoad
 from ..design.solver import Solution, _inputs, _nec2
 from ..kernels import NEC2
-
 from .problem import (
     Conditions,
     Response,

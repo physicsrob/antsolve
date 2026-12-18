@@ -6,16 +6,14 @@ from time import process_time
 
 import torch
 
-from . import sinusoidal
-from .fields import field as integrated_field
 from ..design.physical import PerfectGround
 from ..kernels import NEC2, Geometry, Plan, fields, ground_wave, mixed, terrain
 from ..kernels.domain import MeshContactError
 from ..kernels.extension import Dense
 from ..kernels.incident import plane_rhs
 from ..model import Model, Wire
-
-from . import discontinuity, loading, surfaces
+from . import discontinuity, loading, sinusoidal, surfaces
+from .fields import field as integrated_field
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
 
 NEC2_CUTOFF = 1.0  # wavelengths

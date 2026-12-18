@@ -5,12 +5,11 @@ import unittest
 import numpy as np
 import torch
 
-from experiments.solvers import Galerkin
-from experiments.solvers.deck import _conditions, _wires
-from experiments.solvers.problem import Sampling
 from experiments.solvers.replay import _SharedNEC2
-from necneo import parse_program
+from necneo import Galerkin, parse_program
 from necneo.kernels import NEC2 as constants
+from necneo.solvers.deck import _conditions, _wires
+from necneo.solvers.problem import Sampling
 from necneo.system import program_grids
 
 # Position, reflected position in the original order, cuts and driven interval.

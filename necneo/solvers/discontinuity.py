@@ -7,7 +7,6 @@ import torch
 from torch.nn.functional import pad
 
 from ..kernels import NEC2
-
 from .problem import ChargeDiscontinuity, Conditions, Conductivity, Sampling
 
 

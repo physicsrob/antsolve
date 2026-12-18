@@ -5,12 +5,12 @@ carries the original geometry and load *laws*, even when there are several
 internal unknowns per reported segment. No executable object is deserialized.
 """
 
-from dataclasses import dataclass, fields, replace
-from hashlib import sha256
-from itertools import pairwise
 import json
 import math
 import struct
+from dataclasses import dataclass, fields, replace
+from hashlib import sha256
+from itertools import pairwise
 from typing import Protocol, runtime_checkable
 
 import numpy as np
@@ -21,10 +21,10 @@ from ..kernels.arrays import snapshot
 from ..kernels.extension import Dense
 from ..kernels.somnec import read_grid
 from ..model import Model, Patch, RadialScreen, Wire
-from ..ngf import SavedGreen, read_green as read_native
+from ..ngf import SavedGreen
+from ..ngf import read_green as read_native
 from ..ngf.codec import _format, _frame, _grid
 from ..topology import vertices
-
 from .problem import checked_subdivisions
 
 _MAGIC = b"NECNEOLU"

@@ -1,14 +1,14 @@
 """Tune length on one mesh. Only then change the mesh at the same length."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 
 import torch
 
 from experiments.design.antennas import dipole
 from experiments.design.problems import PROBLEMS
 from experiments.design.search import search
-from experiments.solvers import NEC2, Galerkin
+from necneo import NEC2, Galerkin
 from necneo.design import mesh_for
 from necneo.design.diagnostics import mesh_change
 

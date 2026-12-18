@@ -4,12 +4,10 @@ from itertools import accumulate
 
 import torch
 
-from . import sinusoidal
 from ..kernels import mixed
 from ..kernels.arrays import host
 from ..kernels.near import dx_curl
-
-from . import contact
+from . import contact, sinusoidal
 
 
 def contacts(sampling, connections):

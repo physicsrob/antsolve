@@ -8,8 +8,15 @@ import torch
 
 from ..kernels import NEC2
 from ..kernels.loads import impedance
-
-from .problem import Conductivity, Distributed, FixedImpedance, Load, Parallel, Sampling, Series
+from .problem import (
+    Conductivity,
+    Distributed,
+    FixedImpedance,
+    Load,
+    Parallel,
+    Sampling,
+    Series,
+)
 
 
 def _component(kind, leg, a, b, f1, f2, f3) -> Load:

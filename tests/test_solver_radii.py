@@ -1,20 +1,21 @@
 """Junction charges on a fed doublet and on an inclined perfect-ground image."""
 
-from dataclasses import replace
 import unittest
-from unittest.mock import patch
 import warnings
+from dataclasses import replace
+from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from experiments.galerkin import sinusoidal
-from experiments.solvers import Galerkin, PerfectGround
-from experiments.solvers.problem import Conditions, Sampling, Wires
-from necneo import parse_program
+from experiments.galerkin import sinusoidal as reference_wire
+from necneo import Galerkin, parse_program
 from necneo.design import mesh_for
 from necneo.design.diagnostics import power_balance
+from necneo.design.physical import PerfectGround
 from necneo.kernels import Plan
+from necneo.solvers import sinusoidal
+from necneo.solvers.problem import Conditions, Sampling, Wires
 from tests.test_solver_design import _doublet
 
 
@@ -63,7 +64,7 @@ GW 2 7 .01 0 -6.25 .01 0 7.75 .001
         g = plan.geometry()
         # The original study integrates each receiver independently. The
         # deliberately coarse rule here makes the two estimates disagree.
-        direct = sinusoidal.solve(plan, g).matrix
+        direct = reference_wire.solve(plan, g).matrix
         self.assertGreater((direct - direct.mT).norm() / direct.norm(), 0.01)
         paired, _ = sinusoidal.galerkin_matrix(plan, g, sinusoidal._trial(plan, g))
         expected = (direct + direct.mT) / 2

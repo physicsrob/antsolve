@@ -12,14 +12,14 @@ recomputes Galerkin field tiles in ordinary reverse mode. This stays inside
 the experiment because checkpoint hooks can conflict with torch.func.
 """
 
-from argparse import SUPPRESS, ArgumentParser
-from contextlib import nullcontext
-from dataclasses import replace
-from functools import partial
 import json
 import os
 import subprocess
 import sys
+from argparse import SUPPRESS, ArgumentParser
+from contextlib import nullcontext
+from dataclasses import replace
+from functools import partial
 from time import process_time
 from unittest.mock import patch
 
@@ -37,6 +37,7 @@ CASES = {p.name: p for p in problems.PROBLEMS}
 
 def _measure(case, mode):
     import resource
+
     from torch.utils.checkpoint import checkpoint
 
     torch.set_num_threads(1)

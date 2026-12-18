@@ -6,9 +6,10 @@ import torch
 
 from experiments.design.antennas import dipole
 from experiments.meshing import optimize_mesh
-from experiments.solvers import NEC2, Galerkin, PerfectGround, SeriesLoad
+from necneo import NEC2, Galerkin
 from necneo.design import mesh_for
-from tests.test_solver_components import F, SOIL, _horizontal
+from necneo.design.physical import PerfectGround, SeriesLoad
+from tests.test_solver_components import SOIL, F, _horizontal
 
 HZ = (282e6, 305e6)
 

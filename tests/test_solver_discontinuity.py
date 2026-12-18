@@ -1,28 +1,27 @@
 """EX 5 endpoint, charge jump and field-work tests on one straight wire."""
 
-from fractions import Fraction
-from pathlib import Path
 import unittest
-from unittest.mock import patch
 import warnings
 import weakref
+from fractions import Fraction
+from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from experiments.galerkin import sinusoidal
-from experiments.solvers import NEC2, Galerkin
-from experiments.solvers.problem import (
+from experiments.solvers.replay import _shared_nec2
+from necneo import NEC2, Galerkin, Unsupported, parse_program
+from necneo.kernels import NEC2 as profile
+from necneo.kernels.extension import Dense
+from necneo.solvers import sinusoidal
+from necneo.solvers.problem import (
     ChargeDiscontinuity,
     Conditions,
     Conductivity,
     Sampling,
     Wires,
 )
-from experiments.solvers.replay import _shared_nec2
-from necneo import Unsupported, parse_program
-from necneo.kernels import NEC2 as profile
-from necneo.kernels.extension import Dense
 from tests.test_discontinuity_kernel_trace import controls, synthetic
 from tests.test_green_jobs import DIPOLE, FEED
 
@@ -133,7 +132,7 @@ class DiscontinuityDeck(unittest.TestCase):
                 self.subTest(method=method.name),
                 patch.object(Dense, "factor", wraps=Dense.factor) as factor,
                 patch.object(sinusoidal, "galerkin_map", wraps=sinusoidal.galerkin_map) as tested,
-                patch("necneo.execute", side_effect=AssertionError),
+                patch("necneo.backend.execute", side_effect=AssertionError),
             ):
                 ordinary, first, same, moved, rotated = method.simulate(
                     text, subdivisions=UNEQUAL

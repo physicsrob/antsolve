@@ -5,9 +5,9 @@ import unittest
 import numpy as np
 import torch
 
-from experiments.solvers import Galerkin
-from experiments.solvers.problem import Sampling, Wires
+from necneo import Galerkin
 from necneo.kernels import NEC2
+from necneo.solvers.problem import Sampling, Wires
 
 K = NEC2.two_pi
 

@@ -1,15 +1,15 @@
 """Provenance follows the physical calculation through every output path."""
 
-from dataclasses import replace
-from pathlib import Path
 import pickle
 import unittest
+from dataclasses import replace
+from pathlib import Path
 
 import necneo
+from experiments.solvers.replay import _untimed
+from necneo import NEC2, Galerkin
 from necneo.products import collect
 from necneo.writer import records
-from experiments.solvers import Galerkin, NEC2
-from experiments.solvers.replay import _untimed
 
 GEOMETRY = """CE Test
 GW 1 7 0 0 -.25 0 0 .25 .001

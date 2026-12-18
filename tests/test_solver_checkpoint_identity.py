@@ -1,16 +1,16 @@
 """A saved equation belongs to a single method, revision and geometry."""
 
-from dataclasses import replace
-from hashlib import sha256
 import pickle
 import unittest
+from dataclasses import replace
+from hashlib import sha256
 from unittest.mock import patch
 
 import torch
 
-from experiments.solvers import Galerkin, NEC2
-from experiments.solvers.checkpoint import _HEADER
+from necneo import NEC2, Galerkin
 from necneo.kernels.extension import Dense
+from necneo.solvers.checkpoint import _HEADER
 from tests.test_green_jobs import DIPOLE, FEED, SAVE
 
 

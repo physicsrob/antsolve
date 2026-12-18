@@ -1,18 +1,17 @@
 """Direct integration of the joined square and electric/magnetic block controls."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 
 import numpy as np
 import torch
 
 from compatibility import patch_join
-from experiments.galerkin import sinusoidal
-from experiments.solvers import Galerkin, contact, surfaces
-from experiments.solvers.deck import _conditions, _wires
-from experiments.solvers.problem import Sampling
-from necneo import parse_program
+from necneo import Galerkin, parse_program
 from necneo.kernels import mixed
+from necneo.solvers import contact, sinusoidal, surfaces
+from necneo.solvers.deck import _conditions, _wires
+from necneo.solvers.problem import Sampling
 from tests.test_solver_ground import _prepare
 from tests.test_solver_ground_reflection import _Quadrature, _ray
 

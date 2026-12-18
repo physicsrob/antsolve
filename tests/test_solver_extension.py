@@ -1,21 +1,21 @@
 """Exercise Schur continuation separately from the WG/GF file format."""
 
+import unittest
 from dataclasses import replace
 from types import SimpleNamespace
-import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
 import torch
 
 from compatibility import patch_join
-from experiments.solvers import Galerkin, NEC2, PerfectGround
-from experiments.solvers.deck import _wires
-from experiments.solvers.extension import Reuse
-from experiments.solvers.problem import Conditions, Sampling
-from necneo import Model, Wire, parse_program
+from necneo import NEC2, Galerkin, Model, Wire, parse_program
+from necneo.design.physical import PerfectGround
 from necneo.kernels import Plan, mixed
 from necneo.kernels.extension import Dense
+from necneo.solvers.deck import _wires
+from necneo.solvers.extension import Reuse
+from necneo.solvers.problem import Conditions, Sampling
 
 
 class ReceivingPanels(unittest.TestCase):

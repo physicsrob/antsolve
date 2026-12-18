@@ -1,15 +1,17 @@
 """Independent circuit, current integral and derivative checks for LD 1 through LD 5."""
 
-from fractions import Fraction
 import unittest
 import warnings
+from fractions import Fraction
 
 import numpy as np
 import torch
 
 from compatibility.contracts.probes import record
-from experiments.solvers import Galerkin, NEC2
-from experiments.solvers.problem import (
+from experiments.solvers.replay import _shared_nec2, _SharedNEC2
+from necneo import NEC2, Galerkin
+from necneo.kernels import NEC2 as profile
+from necneo.solvers.problem import (
     Conditions,
     Conductivity,
     Distributed,
@@ -19,8 +21,6 @@ from experiments.solvers.problem import (
     Voltage,
     Wires,
 )
-from experiments.solvers.replay import _SharedNEC2, _shared_nec2
-from necneo.kernels import NEC2 as profile
 from tests.test_load_fields import BASE, CASES
 from tests.test_solver_loading import (
     END,

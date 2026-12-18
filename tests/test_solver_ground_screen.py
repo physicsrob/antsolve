@@ -1,19 +1,19 @@
 """GN 0 radial screen checks with the pinned tilted-wire terrain example."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 
 import numpy as np
 import torch
 
-from experiments.galerkin import sinusoidal
-from experiments.solvers import Galerkin
-from experiments.solvers.replay import _SharedNEC2, _untimed
 import necneo
+from experiments.solvers.replay import _SharedNEC2, _untimed
+from necneo import Galerkin
 from necneo.kernels import NEC2, Plan
+from necneo.solvers import sinusoidal
 from tests.test_solver_ground import MONOPOLE, _decks, _prepare
 from tests.test_solver_ground_reflection import ANGLES, _Quadrature
-from tests.test_terrain import SCREEN, SOIL, DRIVE, deck, rp
+from tests.test_terrain import DRIVE, SCREEN, SOIL, deck, rp
 
 
 class _Screen(_Quadrature):

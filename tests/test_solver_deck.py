@@ -1,20 +1,20 @@
 """One solver per chronological program. Exercise reuse, files and fail-closed behavior."""
 
-from pathlib import Path
 import pickle
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
+import necneo
 from compatibility import frozen
 from experiments.design.antennas import dipole
-from experiments.solvers import NEC2, Galerkin
-from experiments.solvers import kernels
 from experiments.solvers.replay import _untimed
-import necneo
+from necneo import NEC2, Galerkin
 from necneo.design import Soil, mesh_for
+from necneo.solvers import kernels
 
 MODELS = Path(__file__).resolve().parents[1] / "benchmarks/models"
 BASE = (MODELS / "half.nec").read_text().split("EX ")[0]
@@ -69,7 +69,7 @@ class ProgramContract(unittest.TestCase):
         program = necneo.parse_program(SEQUENCE.replace("EN\n", "NX\n") + second)
         with (
             patch.object(Galerkin, "prepare", side_effect=AssertionError),
-            patch("necneo.execute", side_effect=AssertionError),
+            patch("necneo.backend.execute", side_effect=AssertionError),
             self.assertRaisesRegex(ValueError, "one count per input interval"),
         ):
             next(Galerkin().execute(program, subdivisions=(1,) * 21))
@@ -156,7 +156,7 @@ class ProgramContract(unittest.TestCase):
         base = necneo.simulate(data)
         run = NEC2().simulate(data, subdivisions=(1,) * 21)
         self.assertEqual(_untimed(run.listing), _untimed(base.listing))
-        with patch("necneo.execute", side_effect=AssertionError):
+        with patch("necneo.backend.execute", side_effect=AssertionError):
             run = NEC2().simulate(data.replace(b"LD 0 ", b"LD 2 "), subdivisions=2)
         self.assertGreater(run.results[0].solution.loss, 0)
         with self.assertRaisesRegex(ValueError, "clear the ground"):

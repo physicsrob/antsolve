@@ -1,16 +1,16 @@
 """Drive and measure public patch, wire/patch and attached-face examples."""
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 
+import necneo
 from compatibility import patch_join
 from compatibility.surface_reports import read_report
-from experiments.solvers import Galerkin, NEC2
 from experiments.solvers.replay import _SharedNEC2, _untimed
-import necneo
+from necneo import NEC2, Galerkin
 from necneo.kernels import Plan
 from tests.test_mixed import example
 from tests.test_solver_circuits import MIXED, PARTS

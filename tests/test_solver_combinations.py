@@ -1,18 +1,17 @@
 """Joint EK, KH and ground transitions in loaded Galerkin wire equations."""
 
+import unittest
 from dataclasses import replace
 from math import hypot, sqrt
-import unittest
 from unittest.mock import patch
 
 import torch
 
-from experiments.galerkin import sinusoidal
-from experiments.solvers import Galerkin
-from experiments.solvers.deck import _conditions, _wires
-from experiments.solvers.problem import Sampling
-from necneo import parse_program
+from necneo import Galerkin, parse_program
 from necneo.kernels import Plan, somnec
+from necneo.solvers import sinusoidal
+from necneo.solvers.deck import _conditions, _wires
+from necneo.solvers.problem import Sampling
 from tests.test_solver_ground_integrals import SCREEN, SOMMERFELD
 
 

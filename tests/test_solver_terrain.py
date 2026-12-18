@@ -1,18 +1,18 @@
 """Terrain rows must consume the solved currents and their physical units."""
 
-from math import pi
 import unittest
+from math import pi
 
 import numpy as np
 import torch
 
 import necneo
-from necneo.kernels import NEC2
-from experiments.solvers import Galerkin
 from experiments.solvers.replay import _SharedNEC2, _untimed
+from necneo import Galerkin
+from necneo.kernels import NEC2
 from tests.test_ground_wave import DIPOLE, SCAN
 from tests.test_solver_ground import _prepare
-from tests.test_terrain import SCREEN, SOIL, STEP, DRIVE, deck, rp
+from tests.test_terrain import DRIVE, SCREEN, SOIL, STEP, deck, rp
 
 
 class Terrain(unittest.TestCase):

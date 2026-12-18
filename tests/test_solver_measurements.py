@@ -1,8 +1,8 @@
 """Check the same physical diagnostics on bound responses from either wire solver."""
 
+import unittest
 from dataclasses import replace
 from types import SimpleNamespace
-import unittest
 from unittest.mock import patch
 
 import numpy as np
@@ -10,7 +10,7 @@ import torch
 
 from experiments.design.antennas import dipole, yagi
 from experiments.galerkin import flux, meshes, sinusoidal
-from experiments.solvers import NEC2, Galerkin
+from necneo import NEC2, Galerkin
 from necneo.design import Solution, mesh_for, solve
 from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
 from necneo.design.physical import SeriesLoad

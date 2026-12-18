@@ -1,31 +1,31 @@
 """WG/GF through both entry points, load selectors, contacts and solver identity."""
 
-from hashlib import sha256
-from io import BytesIO
 import pickle
 import unittest
+from hashlib import sha256
+from io import BytesIO
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from compatibility import frozen, patch_join
 import necneo
+from compatibility import frozen, patch_join
+from experiments.solvers.replay import _SharedNEC2, _untimed
+from necneo import NEC2, Galerkin
 from necneo.files import write_outputs
 from necneo.kernels.extension import Dense
 from necneo.ngf import filename
-from experiments.solvers import Galerkin, NEC2
-from experiments.solvers.checkpoint import _HEADER
-from experiments.solvers.kernels import Collocation, Integrated
-from experiments.solvers.replay import _SharedNEC2, _untimed
+from necneo.solvers.checkpoint import _HEADER
+from necneo.solvers.kernels import Collocation, Integrated
 from tests.test_green_jobs import (
+    CENTER,
     DIPOLE,
     FEED,
-    READ,
-    SAVE,
-    CENTER,
     NEAR,
+    READ,
     RESTART,
+    SAVE,
     SHORT_KH,
     STRAIGHT,
     splice,
@@ -252,8 +252,8 @@ class Checkpoints(unittest.TestCase):
                 method.read_green(altered + sha256(altered).digest())
 
     def test_streamed_artifacts_can_start_a_fresh_run(self):
-        from tempfile import TemporaryDirectory
         from pathlib import Path
+        from tempfile import TemporaryDirectory
 
         for method in (NEC2(), Galerkin()):
             program = necneo.parse_program(SAVE)

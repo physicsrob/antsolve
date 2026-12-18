@@ -8,14 +8,20 @@ import torch
 
 from .. import design as native
 from ..api import Run, _simulate
+from ..design.physical import PerfectGround, SeriesLoad
 from ..kernels.somnec import GroundTable
 from ..ngf import SavedGreen
 from ..requests import Program
 from ..results import GreenResult, Result
-from ..design.physical import PerfectGround, SeriesLoad
-
 from . import checkpoint, deck, design, kernels
-from .problem import Conditions, Prepared, Sampling, Subdivisions, Wires, checked_subdivisions
+from .problem import (
+    Conditions,
+    Prepared,
+    Sampling,
+    Subdivisions,
+    Wires,
+    checked_subdivisions,
+)
 
 
 class Solver(ABC):

@@ -1,15 +1,16 @@
 """Check multiple loaded branches by driving the individual pieces of a bare antenna."""
 
+import unittest
 from dataclasses import replace
 from fractions import Fraction
-import unittest
 
 import numpy as np
 import torch
 
-from experiments.solvers import Galerkin, NEC2, PerfectGround
-from experiments.solvers.problem import Conditions, Sampling, Series, Voltage, Wires
+from necneo import NEC2, Galerkin
 from necneo.design import Soil
+from necneo.design.physical import PerfectGround
+from necneo.solvers.problem import Conditions, Sampling, Series, Voltage, Wires
 
 
 def _pieces(counts, parts):

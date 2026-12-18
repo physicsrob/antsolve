@@ -8,15 +8,14 @@ import torch
 
 from .. import backend
 from ..cards import Unsupported
-from ..ngf import SavedGreen
-from ..requests import Program
 from ..design.physical import PerfectGround
 from ..kernels import NEC2, Geometry, Plan
 from ..kernels.arrays import snapshot
 from ..kernels.extension import Blocks, Partition
+from ..ngf import SavedGreen
+from ..requests import Program
 from ..results import GreenResult, Port, Solution
 from ..system import _save, execution_plan, program_grids
-
 from . import checkpoint, circuits, loading
 from .extension import Reuse
 from .kernels import NEC2_CUTOFF
