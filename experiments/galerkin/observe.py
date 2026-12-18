@@ -11,6 +11,15 @@ K = NEC2.two_pi
 ETA = NEC2.eta
 
 
+def _sinc(x):
+    """sin(x)/x with finite curvature at broadside and endfire."""
+    # torch.sinc's double backward can divide by zero. Mask its argument
+    # before evaluation and supply the exact value, slope and curvature there.
+    zero = x == 0
+    regular = torch.sinc(torch.where(zero, 1.0, x) / pi)
+    return torch.where(zero, 1 - x.square() / 6, regular)
+
+
 def _linear(endpoints, x):
     # Integrate a linearly varying current against exp(i x u) on -1 < u < 1.
     left, right = endpoints.unbind(-1)
@@ -20,7 +29,7 @@ def _linear(endpoints, x):
         x * (1 / 3 + x**2 * (-1 / 30 + x**2 * (1 / 840 - x**2 / 45360))),
         (torch.sin(x) - x * torch.cos(x)) / torch.where(small, 1, x**2),
     )
-    return ((right + left) * torch.sinc(x / pi) + 1j * (right - left) * sin_moment) / 2
+    return ((right + left) * _sinc(x) + 1j * (right - left) * sin_moment) / 2
 
 
 def _ring(g, mu):
@@ -50,8 +59,8 @@ def field(g, theta, phi, *, abc=None, endpoints=None, tube=False, image_factors=
         moment = _linear(endpoints, x)
     else:
         a, b, c = abc
-        plus, minus = torch.sinc((h + x) / pi), torch.sinc((h - x) / pi)
-        moment = a * torch.sinc(x / pi) + (c * (plus + minus) - 1j * b * (plus - minus)) / 2
+        plus, minus = _sinc(h + x), _sinc(h - x)
+        moment = a * _sinc(x) + (c * (plus + minus) - 1j * b * (plus - minus)) / 2
     if tube:
         moment = moment * _ring(g, mu)
     current = g.length * moment * torch.exp(1j * K * (ray @ g.center.T))
