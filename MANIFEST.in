@@ -1,2 +1,7 @@
 # The research regressions depend on the full checkout and native archives.
 prune tests
+include ARCHITECTURE.md ROADMAP.md CHANGELOG.md
+include benchmarks/models/half.nec benchmarks/fixed/half.nec
+include docs/*.md
+include docs/figures/dipole.svg docs/figures/generate_dipole.py
+include examples/*.md examples/*.py

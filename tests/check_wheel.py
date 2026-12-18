@@ -1,6 +1,9 @@
 """Check the pure Python wheel in an isolated process with no source checkout on sys.path."""
 
 from email.parser import BytesParser
+import base64
+import csv
+from hashlib import sha256
 from pathlib import Path
 import re
 import subprocess
@@ -14,12 +17,31 @@ def verify_contents(path):
     source = {p.relative_to(root).as_posix() for p in (root / "necneo").rglob("*.py")}
     with zipfile.ZipFile(path) as wheel:
         paths = set(wheel.namelist())
+        if len(paths) != len(wheel.namelist()):
+            raise ValueError("duplicate wheel member")
         (metadata,) = (p for p in paths if p.endswith(".dist-info/METADATA"))
         info = metadata.rsplit("/", 1)[0] + "/"
         package = {p for p in paths if not p.startswith(info)}
         if package != source or any(wheel.read(p) != (root / p).read_bytes() for p in source):
             raise ValueError("wheel does not match the package source")
         headers = BytesParser().parsebytes(wheel.read(metadata))
+        version = headers["Version"]
+        if (
+            headers["Name"] != "nec-neo"
+            or path.name != f"nec_neo-{version}-py3-none-any.whl"
+            or info != f"nec_neo-{version}.dist-info/"
+        ):
+            raise ValueError("wheel name and distribution metadata disagree")
+        record = info + "RECORD"
+        rows = list(csv.reader(wheel.read(record).decode("utf-8").splitlines()))
+        if len(rows) != len(paths) or {p for p, _, _ in rows} != paths:
+            raise ValueError("wheel RECORD does not describe its members")
+        for name, digest, size in rows:
+            data = wheel.read(name)
+            fingerprint = base64.urlsafe_b64encode(sha256(data).digest()).rstrip(b"=").decode()
+            expected = ("", "") if name == record else ("sha256=" + fingerprint, str(len(data)))
+            if (digest, size) != expected:
+                raise ValueError(f"wheel RECORD mismatch for {name}")
         deps = headers.get_all("Requires-Dist", [])
         if len(deps) != 2 or {re.split(r"[<>=!~ ]", s, 1)[0].lower() for s in deps} != {
             "torch",
@@ -44,6 +66,7 @@ def check(path):
     # subprocess sees installed numerical dependencies and the wheel only.
     code = """
 import sys
+from importlib.metadata import version
 from pathlib import Path
 from types import ModuleType
 
@@ -57,6 +80,8 @@ sys.path.insert(0, sys.argv[1])
 import necneo
 if not Path(necneo.__file__).is_relative_to(sys.argv[1]):
     raise ImportError(necneo.__file__)
+if version("nec-neo") != necneo.__version__:
+    raise ValueError("installed version differs from the distribution")
 
 def example(source):
     # Each block has to work when copied on its own.
@@ -69,17 +94,32 @@ if deck.run.solver != "nec2" or deck.result.solver != "nec2" or deck.result.subd
     raise ValueError("unexpected method on the default deck path")
 if abs(deck.impedance-(84.8163+48.0086j))>0.0001:
     raise ValueError("incorrect dipole in standalone guide")
+if deck.other.solver != "galerkin" or abs(deck.other.impedances[0]-(84.8731+48.9078j))>0.0001:
+    raise ValueError("incorrect Galerkin dipole in standalone guide")
 design = example(sys.argv[4])
 if design.solution.solver != "nec2" or design.solution.subdivisions != 1:
     raise ValueError("unexpected method on the default design path")
 if design.solution.loads or design.solution.load_loss_w.count_nonzero().item():
     raise ValueError("unexpected wire load on the standalone antenna")
 import torch
-from necneo.design import MeshContactError
+from necneo.design import MeshContactError, SeriesLoad, optimize_mesh
 from necneo.design.diagnostics import mesh_change, power_balance
 
 # The first frequency and both elevations are in the deck's theta scan.
 torch.testing.assert_close(design.z[0], torch.tensor(deck.impedance, dtype=torch.complex128))
+torch.testing.assert_close(design.integrated.impedance_ohm,
+                           torch.tensor(deck.other.impedances[0], dtype=torch.complex128))
+for method in (necneo.NEC2(), necneo.Galerkin()):
+    wires, source = design.dipole(0.50)
+    load = SeriesLoad(source.minus, source.plus, resistance_ohm=7.5)
+    study = optimize_mesh(
+        wires, source, mesh=design.mesh, frequency_hz=299_792_458,
+        loads=[load], solve=method.solve, max_solves=4, stability=0.2,
+    )
+    if not study.met or study.solution.solver != method.name:
+        raise ValueError("failed to select a mesh for the loaded antenna")
+    expected = deck.impedance if method.name == "nec2" else deck.other.impedances[0]
+    torch.testing.assert_close(study.solution.impedance_ohm.item(), expected+7.5)
 fields = torch.stack((design.rE_theta, design.rE_phi), dim=-1)
 scan, = deck.result.observations
 torch.testing.assert_close(fields[0], torch.tensor(scan.values[[90, 60]]))
@@ -96,6 +136,12 @@ length, h = design.length.item(), 1e-5
 difference = (resistance(length + h) - resistance(length - h)) / (2 * h)
 torch.testing.assert_close(design.slope, difference, rtol=1e-6, atol=1e-6)
 torch.testing.assert_close(design.slope, torch.func.grad(resistance)(design.length.detach()))
+def galerkin_resistance(length):
+    s = necneo.Galerkin().solve(*design.dipole(length), mesh=design.mesh, frequency_hz=299_792_458)
+    return s.impedance_ohm.real
+
+difference = (galerkin_resistance(length + h) - galerkin_resistance(length - h)) / (2 * h)
+torch.testing.assert_close(design.other_slope, difference, rtol=1e-6, atol=1e-6)
 finer = spot.mesh.subdivide(wire_factor=2, drive_factor=2)
 if finer.segment_count != 42 or finer.drive_parts != 2 or not issubclass(MeshContactError, ValueError):
     raise ValueError("unexpected subdivision or contact error type")
@@ -111,6 +157,13 @@ torch.testing.assert_close(balance.accepted_w[0].item(), deck.result.solution.ac
 torch.testing.assert_close(balance.far_w, balance.accepted_w, rtol=1e-3, atol=0)
 
 from necneo.__main__ import main
+try:
+    main(["--version"])
+except SystemExit as exit_status:
+    if exit_status.code != 0:
+        raise
+else:
+    raise ValueError("the version flag failed to exit")
 public = Path(sys.argv[2])
 program = necneo.parse_program((public.parents[2]/"benchmarks/models/half.nec").read_bytes())
 plan = necneo.wire_plan(program)
@@ -170,6 +223,8 @@ raise SystemExit(main(['-']))
             raise ValueError(completed.stderr.decode())
         result = completed.stdout.decode("ascii")
         for expected in (
+            f"nec-neo {path.name.split('-')[1]}",
+            "Galerkin dR/dL = 543.65 ohm/m",
             "Z = 84.8163+48.0086j ohm, dR/dL = 535.38 ohm/m",
             "8.48163E+01 4.80086E+01",
             "SOMMERFELD SOLUTION",

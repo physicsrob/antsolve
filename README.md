@@ -2,7 +2,7 @@
 
 **Run NEC-2 antenna models. Design antennas with PyTorch.**
 
-How much wire should you trim from a half-metre dipole to bring it to resonance at 299.792458 MHz? For the wire below, about **13 mm off each end**. Start with an ordinary NEC-2 input file. Then describe the same antenna in Python, differentiate its reactance with respect to length and find the cut in three steps.
+How much wire should you trim from a half-metre dipole to bring it to resonance at 299.792458 MHz? For the wire below, about **13 mm off each end**. Start with an ordinary NEC-2 input file. Then describe the antenna in Python, differentiate its reactance with respect to length and find the cut in three steps.
 
 ![The Galerkin calculation shows a doughnut-shaped radiation pattern and +48.9 ohms of reactance at 500 mm, dropping to zero at 474.01 mm.](docs/figures/dipole.svg)
 
@@ -94,6 +94,8 @@ The last two lines check the answer on a different mesh. They keep the dimension
 | `Galerkin()` | 474.01 mm | +0.73 Ω |
 
 The optimizer found a zero on the mesh it was given. The last column shows the reactance that reappears when the cuts change. [Select a mesh](docs/meshing.md) separately, keep it fixed during optimization and check the final antenna again. [Power balance](docs/design.md#check-the-numerical-result-separately) provides a second check in free space or above a perfect conductor.
+
+For a larger design problem, the [Yagi example](examples/optimize_yagi.py) tunes three element lengths and two spacings with PyTorch’s L-BFGS optimizer. On an independent mesh, both solvers predict **7.78 dBi** of mean forward realized gain over three frequencies. The average hides a loss of about 0.7 dB at 290 MHz. [See the tradeoff](examples/README.md#yagi-optimization).
 
 ## Model the feed line
 
