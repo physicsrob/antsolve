@@ -189,7 +189,9 @@ class _WireSystem:
         )
         self.sampling = sampling
         self.hz = frequency_hz
-        self.loads = loading.prepare(conditions.loads, sampling, self.geometry)
+        self.loads = loading.prepare(
+            conditions.loads, sampling, self.geometry, integrated=self.integrated
+        )
         matrix = self._assemble()
         filled = process_time()
         self.factors = Dense.factor(matrix)
@@ -238,7 +240,7 @@ class _WireSystem:
         if not all(torch.isfinite(x).all() for x in abc):
             raise ArithmeticError("nonfinite wire solution")
         # An empty sum preserves a differentiable zero on unloaded structures.
-        loss = terminal.real[:0].sum() if self.loads is None else self.loads.loss_w(terminal)
+        loss = terminal.real[:0].sum() if self.loads is None else self.loads.loss_w(terminal, abc)
         if not torch.isfinite(loss):
             raise ArithmeticError("nonfinite load power")
         warning = self.loads is not None and self.loads.multiply_loaded
@@ -281,7 +283,7 @@ class Integrated(_WireSystem):
             self.plan, self.geometry, self.trial, cutoff=self.plan.kh
         )
         if self.loads is not None:
-            return self.loads.galerkin(matrix, self.mean)
+            return self.loads.galerkin(matrix, self.mean, self.trial)
         return matrix
 
     def _drive(self, voltage):

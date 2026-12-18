@@ -129,8 +129,8 @@ class SeriesLoads(unittest.TestCase):
     def test_unsupported_loads_fail_explicitly(self):
         for solver, cuts in ((NEC2(), UNEQUAL), (Galerkin(), 1), (Galerkin(), UNEQUAL)):
             with self.subTest(solver=solver.name, cuts=cuts):
-                with self.assertRaisesRegex(Unsupported, "loading"):
-                    solver.simulate(LOADED.replace("LD 0", "LD 2"), subdivisions=cuts)
+                with self.assertRaisesRegex(Unsupported, "load type"):
+                    solver.simulate(LOADED.replace("LD 0", "LD 6"), subdivisions=cuts)
 
     def test_two_port_prediction_with_a_physical_opposing_voltage(self):
         # Verify the off-feed reference independently of LD support.

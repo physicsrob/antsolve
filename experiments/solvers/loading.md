@@ -1,4 +1,4 @@
-# Series loads on fixed physical intervals
+# Wire loading on fixed physical intervals
 
 The existing [loaded dipole](../../benchmarks/models/loaded.nec) puts a 12 Ω resistor and a 5 nH inductor in series with the source at segment 11. At 299.792458 MHz the expected change in input impedance is 12 + j9.418258 Ω. This identity tests placement, sign, total impedance and port current independently of the wire equation.
 
@@ -47,11 +47,39 @@ These [physical attachment checks](../../tests/test_solver_components.py) also u
 
 ## One load per selected interval
 
-The [deck adapter](deck.py) uses the active load group from the interpreter. `LD 0` assigns one series impedance to each selected original segment. A nonzero tag counts occurrences across wires sharing that tag. Zero selects absolute segment numbers. Under symmetry the historical calculation copies the first cell after checking the entered cards for overlapping loads. The experimental path preserves both behaviors. Other loading laws still require separate treatment.
+Both checkout solvers accept the six historical wire loading laws in the free and fixed-column deck dialects. The [deck adapter](deck.py) uses the interpreter’s active load group, including replacement and cancellation by `LD -1`. A nonzero tag counts occurrences across wires sharing that tag. Zero selects absolute segment numbers. Under symmetry the historical calculation copies the first cell after checking the entered cards for overlapping loads. The experimental path preserves both behaviors. The physical design entry point above continues to accept `SeriesLoad`.
+
+| Card | Model on one original segment | Treatment under internal subdivision |
+| --- | --- | --- |
+| LD 0 | Series RLC | One component |
+| LD 1 | Parallel RLC | One component |
+| LD 4 | Fixed complex impedance R + jX | One component |
+| LD 2 | Series RLC per metre | Distributed along the interval |
+| LD 3 | Parallel RLC per metre | Distributed along the interval |
+| LD 5 | Wire conductivity in S/m | Distributed internal impedance |
+
+### Lumped components
 
 The [load calculation](loading.py) uses the same interval endpoints and length fractions as the source calculation. Splitting the interval into pieces gives a column of weights *w* whose entries add to one. If *i* contains the current of each piece, the load sees a single current *I* = *w*ᵀ*i*. A series impedance *Z* returns the voltage drop *wZI* to the equation and dissipates ½ Re(*Z*) |*I*|² in watts. Follow the selected solver's convention for the piece currents. NEC-2 uses center samples and Galerkin uses integral means. The original current table retains the requested center samples.
 
 The matrix contains the load before factorization. Changes of excitation can reuse that factorization. Voltage and current use the same weights, so the work computed from the individual voltage drops sums to the work at the load. Giving each piece its own current and its own share of *Z* would change the circuit.
+
+### Distributed RLC and conductor loss
+
+The [historical impedance functions](../../necneo/kernels/loads.py) evaluate each card on the selected **original** interval. Let *d* be its length in metres and *u* = j 1.883698955 × 10⁹ / λ, using the wavelength λ in metres. For a complete RLC circuit, the two cards use the following impedances.
+
+- LD 2 gives *Z* = *d*(*R* + *uL*) + 1/(*udC*).
+- LD 3 gives 1/*Z* = 1/(*dR*) + 1/(*udL*) + *udC*.
+
+The capacitive contribution depends on the original interval length. Changing the segment count in the deck can change this circuit. Internal subdivision keeps the specified interval and distributes *Z/d* uniformly along it. LD 5 uses the historical ZINT calculation at the wire radius, conductivity and frequency. Its impedance per metre is independent of interval length.
+
+A piece of length *s* gets impedance *Zs/d*. The local voltage drop follows the local current. Collocation uses the current at the piece center. Galerkin integrates the product of the test current and trial current along the piece, with conjugation of the test current. The same integral gives the load loss, ½ Re(*Z/d*) ∫ |*I*|² ds.
+
+For the sinusoidal current *I(t)* = *a* + *b* sin(*kt*) + *c* cos(*kt*) centered on the piece, the mean, sine and mean-free cosine are orthogonal. With wavenumber *k*, *x* = *ks*/2 and sinc(*x*) = sin(*x*)/*x*, the mean squared magnitude is
+
+|*mean I*|² + ½(1 − sinc(2*x*)) |*b*|² + (½(1 + sinc(2*x*)) − sinc²(*x*)) |*c*|².
+
+The formulation includes both variance terms in the matrix and the loss. Squaring just the mean current would miss dissipation in a piece with a varying current.
 
 ## What the checks establish
 
@@ -69,4 +97,16 @@ A separate power check integrates the complex far field of the vertical dipole. 
 
 The circuit tests pass on every mesh above. The uneven cuts produce nearly 5% excess power in the collocation result. This demonstrates why the antenna still needs an independent energy check. A small total residual also leaves [local errors](../galerkin/flux.md) open.
 
-Run `python -m unittest tests.test_solver_loads tests.test_solver_loading` from the checkout.
+The [load law tests](../../tests/test_solver_load_laws.py) check the same 36 minimal and padded listings used in the [pinned Fortran comparisons](../../docs/load-fields.md). They force the shared collocation path on the original cuts. Other checks cover the two dialects, frequency sweeps, symmetry with different cuts in each cell and fixed-mesh derivatives of input impedance and loss.
+
+One test drives every internal piece of an unloaded 11-segment dipole individually. The measured admittance matrix and current waveforms predict the loaded response with an external circuit calculation. The circuit combines LD 1–4 and all three conductivity ranges, using [native ZINT values](../../tests/test_kernels.py). Independent 16-point Gauss–Legendre integration of the continuous currents checks Galerkin work. The collocation reference uses midpoint samples. Feed current and loss agree with these predictions to a relative tolerance of 10⁻⁸ on the original, doubled and uneven cuts. The same calculation predicts the wire current and charge tables.
+
+Another test gives the 0.5 m dipole a radius of 1 mm, conductivity 10⁷ S/m and 1 V peak drive at 299.8 MHz. The loss columns show each solver’s reported value. The energy ratios use independently integrated wire loss and radiated power, each with 16-point quadrature, divided by accepted power.
+
+| Internal pieces | Collocation loss (µW) | Galerkin loss (µW) | Collocation energy ratio | Galerkin energy ratio |
+| --- | ---: | ---: | ---: | ---: |
+| 21 | 25.2839 | 25.0355 | 0.9992064 | 1.0000081 |
+| 42 | 24.9105 | 24.7892 | 0.9998114 | 1.0000081 |
+| 25, uneven as above | 28.0595 | 24.9134 | 1.0571422 | 1.0000081 |
+
+Run `python -m unittest tests.test_solver_loads tests.test_solver_loading tests.test_solver_load_laws` from the checkout.

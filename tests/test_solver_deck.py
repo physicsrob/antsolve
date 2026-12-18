@@ -66,7 +66,6 @@ class ProgramContract(unittest.TestCase):
 
     def test_program_is_checked_before_any_numerical_work(self):
         for extra in [
-            "LD 2 1 11 11 9",
             "GN 0 0 0 0 1 0",
         ]:
             second = (
@@ -161,8 +160,9 @@ class ProgramContract(unittest.TestCase):
         base = necneo.simulate(data)
         run = NEC2().simulate(data, subdivisions=(1,) * 21)
         self.assertEqual(_untimed(run.listing), _untimed(base.listing))
-        with self.assertRaisesRegex(necneo.Unsupported, "loading"):
-            NEC2().simulate(data.replace(b"LD 0 ", b"LD 2 "), subdivisions=2)
+        with patch("necneo.execute", side_effect=AssertionError):
+            run = NEC2().simulate(data.replace(b"LD 0 ", b"LD 2 "), subdivisions=2)
+        self.assertGreater(run.results[0].solution.loss, 0)
         with self.assertRaisesRegex(ValueError, "clear the ground"):
             Galerkin().solve(*dipole(), ground=Soil(13, 0.005), frequency_hz=300e6)
         # No connection exists where these 1-segment wires cross. Splitting

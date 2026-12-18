@@ -31,7 +31,6 @@ def _preflight(solver, program, subdivisions):
                 m.ground == -1 and m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in m.wires),
                 "a GE 1 plane contact without electrical ground",
             ),
-            (any(ld[0] != 0 for ld in m.loads), "wire loading other than LD 0"),
             (event.source_kind != 0 or event.incident is not None, "excitation other than EX 0"),
             (any(g.kind == "RP" and g.mode for g in event.requests), "RP mode other than 0"),
         )
