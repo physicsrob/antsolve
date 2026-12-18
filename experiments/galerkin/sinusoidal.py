@@ -341,8 +341,6 @@ def galerkin_matrix(plan, g, trial, order=12, source_order=8, *, cutoff=None):
     """Return the drive-independent operator and mean-current map for each interval."""
     if plan.sommerfeld is not None:
         plan.sommerfeld.check_wavelength(g.wavelength)
-    if plan.ground == -1 and plan.m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in plan.m.wires):
-        raise ValueError("integrated testing needs electrical ground for a GE 1 plane contact")
     n = plan.n
     cuts = [c for c in (_ground_cuts(plan, g), _cutoff_cuts(plan, g, cutoff)) if c is not None]
     s, weight = _observation(g, order, cuts=torch.cat(cuts, dim=1) if cuts else None)

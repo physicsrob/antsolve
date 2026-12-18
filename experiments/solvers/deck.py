@@ -8,7 +8,7 @@ import torch
 
 import necneo
 from necneo import Unsupported, backend
-from necneo.design.physical import PerfectGround, Soil
+from necneo.design.physical import PerfectGround
 from necneo.kernels import NEC2, Geometry, Plan
 from necneo.kernels.arrays import snapshot
 from necneo.results import Port, Solution
@@ -26,11 +26,6 @@ def _preflight(solver, program, subdivisions):
         checks = (
             (event.green is not None, "saved factors (WG/GF)"),
             (m.patches, "surface patches"),
-            (m.ground in (0, 2) and m.soil == (1.0, 0.0), "ground with vacuum parameters"),
-            (
-                m.ground == -1 and m.ge == 1 and any(min(w.a[2], w.b[2]) == 0 for w in m.wires),
-                "a GE 1 plane contact without electrical ground",
-            ),
             (event.source_kind == 5, "discontinuity sources"),
         )
         for present, feature in checks:
@@ -115,7 +110,7 @@ def _conditions(event, sampling, grids, dialect):
     elif model.ground == 1:
         ground = PerfectGround()
     elif model.ground in (0, 2):
-        ground = Soil(*model.soil)
+        ground = model.soil
     else:
         raise ValueError("unsupported ground for the wire calculation")
     return Conditions(

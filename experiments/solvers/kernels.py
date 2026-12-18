@@ -77,7 +77,11 @@ def _wire_plan(
     elif ground is not None:
         environment = dict(
             ground=2 if conditions.sommerfeld_table is not None else 0,
-            soil=(ground.epsilon_r, ground.conductivity_s_per_m),
+            soil=(
+                ground
+                if isinstance(ground, tuple)
+                else (ground.epsilon_r, ground.conductivity_s_per_m)
+            ),
         )
     # A deck already has a fixed host frequency. Use the same wavelength
     # calculation as its report geometry. Live design tensors keep their graph.

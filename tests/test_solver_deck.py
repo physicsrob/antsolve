@@ -65,23 +65,14 @@ class ProgramContract(unittest.TestCase):
                 self.assertIsNot(other[0].solution, results[0].solution)
 
     def test_program_is_checked_before_any_numerical_work(self):
-        for extra in [
-            "GN 0 0 0 0 1 0",
-        ]:
-            second = (
-                BASE.replace("-0.25 0.0 0.0 0.25", "0.25 0.0 0.0 0.75")
-                + extra
-                + "\nEX 0 1 11 0 1\nXQ\nEN\n"
-            )
-            program = necneo.parse_program(SEQUENCE.replace("EN\n", "NX\n") + second)
-            with (
-                self.subTest(extra=extra),
-                patch.object(Galerkin, "prepare", side_effect=AssertionError),
-                patch("necneo.execute", side_effect=AssertionError),
-            ):
-                with self.assertRaises(necneo.Unsupported) as failure:
-                    next(Galerkin().execute(program))
-                self.assertIs(failure.exception.card, program.executions[-1].trigger)
+        second = BASE.replace("GW 1 21", "GW 1 19") + "EX 0 1 10 0 1\nXQ\nEN\n"
+        program = necneo.parse_program(SEQUENCE.replace("EN\n", "NX\n") + second)
+        with (
+            patch.object(Galerkin, "prepare", side_effect=AssertionError),
+            patch("necneo.execute", side_effect=AssertionError),
+            self.assertRaisesRegex(ValueError, "one count per input interval"),
+        ):
+            next(Galerkin().execute(program, subdivisions=(1,) * 21))
 
     def test_saved_factors_stay_with_the_original_method(self):
         for dialect in ("free", "fixed-bz"):

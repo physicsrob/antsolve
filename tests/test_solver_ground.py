@@ -1,7 +1,6 @@
 """Perfect-ground identities for the integrated wire solver and its observations."""
 
 import unittest
-from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -9,7 +8,8 @@ import torch
 from experiments.solvers import Galerkin
 from experiments.solvers.deck import _conditions, _wires
 from experiments.solvers.problem import Sampling
-from necneo import Unsupported, parse_program
+from experiments.solvers.replay import _SharedNEC2
+from necneo import parse_program
 from necneo.kernels import NEC2 as constants
 from necneo.system import program_grids
 
@@ -131,13 +131,25 @@ class PerfectGround(unittest.TestCase):
             np.testing.assert_array_equal(observation.points[:, 0], [0, 30, 60, 90])
             self.assertTrue(np.isfinite(observation.values).all())
 
-    def test_unsupported_ground_is_rejected_before_first_preparation(self):
-        for case, gn, reason in (
-            (MONOPOLE, "GN -1", "plane contact"),
-            (HORIZONTAL, "GN 0 0 0 0 1 0", "vacuum"),
-            (HORIZONTAL, "GN 2 0 0 0 1 0", "vacuum"),
-        ):
-            data = _decks(case)[0].split("NE ")[0] + f"XQ\n{gn}\nXQ\nEN\n"
-            with self.subTest(gn=gn), patch.object(Galerkin, "prepare", side_effect=AssertionError):
-                with self.assertRaisesRegex(Unsupported, reason):
-                    Galerkin().simulate(data)
+    def test_ge_contact_and_electrical_ground_are_independent(self):
+        base = _decks(MONOPOLE)[0].split("NE ")[0]
+        pec, off = Galerkin().simulate(base + "XQ\nGN -1\nXQ\nEN\n").results
+        only = Galerkin().simulate(base.replace("GN 1\n", "") + "XQ\nEN\n").results[0]
+        opened = (
+            Galerkin()
+            .simulate(base.replace("GN 1\n", "").replace("GE 1", "GE") + "XQ\nEN\n")
+            .results[0]
+        )
+        np.testing.assert_allclose(off.solution.currents, only.solution.currents, rtol=1e-11)
+        self.assertGreater(abs(off.impedances[0] - opened.impedances[0]), 1.0)
+        self.assertGreater(abs(off.impedances[0] - pec.impedances[0]), 1.0)
+
+    def test_nec2_unity_permittivity_without_conduction_has_no_gn0_image(self):
+        base = _decks(HORIZONTAL)[0].split("NE ")[0]
+        data = base.replace("GN 1", "GN 0 0 0 0 1 0") + "XQ\nGN -1\nXQ\nEN\n"
+        for solver in (Galerkin(), _SharedNEC2()):
+            unity, free = solver.simulate(data).results
+            self.assertEqual(unity.execution.model.ground, 0)
+            np.testing.assert_allclose(
+                unity.solution.currents, free.solution.currents, rtol=1e-10, atol=1e-14
+            )

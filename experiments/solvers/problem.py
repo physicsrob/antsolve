@@ -94,7 +94,7 @@ class Conditions:
     """Inputs held fixed during preparation and subsequent changes of drive."""
 
     loads: tuple[Load, ...] = ()
-    ground: Soil | PerfectGround | None = None
+    ground: Soil | PerfectGround | tuple[float, float] | None = None
     screen: RadialScreen | None = None
     plane_connections: bool = False
     extended_kernel: bool = False

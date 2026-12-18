@@ -6,7 +6,7 @@ smoke,fixed-bz,fr_xq_rp,4,3,3,unchanged,checked,checked
 smoke,fixed-bz,half,1,1,1,unchanged,checked,checked
 smoke,fixed-bz,horizontal_g0,1,1,1,unchanged,checked,checked
 smoke,fixed-bz,horizontal_g1,1,1,1,unchanged,checked,checked
-smoke,fixed-bz,horizontal_g2,1,1,1,unchanged,checked,wire experiment does not support GN 2 ground
+smoke,fixed-bz,horizontal_g2,1,1,1,unchanged,checked,checked
 smoke,fixed-bz,inverted_v,1,1,1,unchanged,checked,checked
 smoke,fixed-bz,loaded,1,1,1,unchanged,checked,checked
 smoke,fixed-bz,monopole,1,1,1,unchanged,checked,checked
@@ -18,16 +18,16 @@ smoke,free,fr_xq_rp,4,3,3,unchanged,checked,checked
 smoke,free,half,1,1,1,unchanged,checked,checked
 smoke,free,horizontal_g0,1,1,1,unchanged,checked,checked
 smoke,free,horizontal_g1,1,1,1,unchanged,checked,checked
-smoke,free,horizontal_g2,1,1,1,unchanged,checked,wire experiment does not support GN 2 ground
+smoke,free,horizontal_g2,1,1,1,unchanged,checked,checked
 smoke,free,inverted_v,1,1,1,unchanged,checked,checked
 smoke,free,loaded,1,1,1,unchanged,checked,checked
 smoke,free,monopole,1,1,1,unchanged,checked,checked
 smoke,free,phased,1,1,1,unchanged,checked,checked
 sequence,free,restart_EX6,3,1,2,unchanged,checked,checked
 sequence,free,restart_FR1,3,2,2,unchanged,checked,checked
-sequence,free,restart_EK,3,2,2,unchanged,checked,wire experiment does not support EK or nondefault KH
+sequence,free,restart_EK,3,2,2,unchanged,checked,checked
 sequence,free,restart_EKoff,3,2,2,unchanged,checked,checked
-sequence,free,restart_KH,3,2,2,unchanged,checked,wire experiment does not support EK or nondefault KH
+sequence,free,restart_KH,3,2,2,unchanged,checked,checked
 sequence,free,restart_GN1,3,2,2,unchanged,checked,checked
 sequence,free,restart_GN0,3,2,2,unchanged,checked,checked
 sequence,free,restart_GNoff,3,2,2,unchanged,checked,checked
@@ -55,10 +55,10 @@ sequence,free,source_NH,3,2,3,unchanged,checked,checked
 sequence,free,load_NH,3,3,3,unchanged,checked,checked
 sequence,free,source_FR1,2,2,2,unchanged,checked,checked
 sequence,free,load_FR1,2,2,2,unchanged,checked,checked
-sequence,free,source_EK,2,2,2,unchanged,checked,wire experiment does not support EK or nondefault KH
-sequence,free,load_EK,2,2,2,unchanged,checked,wire experiment does not support EK or nondefault KH
-sequence,free,source_KH,2,2,2,unchanged,checked,wire experiment does not support EK or nondefault KH
-sequence,free,load_KH,2,2,2,unchanged,checked,wire experiment does not support EK or nondefault KH
+sequence,free,source_EK,2,2,2,unchanged,checked,checked
+sequence,free,load_EK,2,2,2,unchanged,checked,checked
+sequence,free,source_KH,2,2,2,unchanged,checked,checked
+sequence,free,load_KH,2,2,2,unchanged,checked,checked
 sequence,free,source_GN1,2,2,2,unchanged,checked,checked
 sequence,free,load_GN1,2,2,2,unchanged,checked,checked
 sequence,free,replace_PT,2,2,2,unchanged,checked,checked
@@ -76,9 +76,9 @@ sequence,free,pattern_LD5,2,2,2,unchanged,checked,checked
 sequence,free,replace_FR2,2,2,2,unchanged,checked,checked
 sequence,free,defer_FR2,4,2,2,unchanged,checked,checked
 sequence,free,pattern_FR2,2,2,2,unchanged,checked,checked
-sequence,free,replace_KH,2,2,2,unchanged,checked,wire experiment does not support EK or nondefault KH
-sequence,free,defer_KH,4,2,2,unchanged,checked,wire experiment does not support EK or nondefault KH
-sequence,free,pattern_KH,2,2,2,unchanged,checked,wire experiment does not support EK or nondefault KH
+sequence,free,replace_KH,2,2,2,unchanged,checked,checked
+sequence,free,defer_KH,4,2,2,unchanged,checked,checked
+sequence,free,pattern_KH,2,2,2,unchanged,checked,checked
 sequence,free,replace_GNoff,2,2,2,unchanged,checked,checked
 sequence,free,defer_GNoff,4,2,2,unchanged,checked,checked
 sequence,free,pattern_GNoff,2,2,2,unchanged,checked,checked
@@ -94,15 +94,15 @@ sequence,free,carry_pattern,3,3,3,unchanged,checked,checked
 sequence,free,carry_cut,3,3,3,unchanged,checked,checked
 sequence,free,overwritten_cut,2,1,1,unchanged,checked,checked
 sequence,free,multi_cut,3,2,2,unchanged,checked,checked
-sequence,free,pending_sources,3,2,2,unchanged,checked,wire experiment does not support EK or nondefault KH
-sequence,free,pending_loads,3,2,3,unchanged,checked,wire experiment does not support EK or nondefault KH
-sequence,free,kernel_headers,7,7,7,unchanged,checked,wire experiment does not support EK or nondefault KH
+sequence,free,pending_sources,3,2,2,unchanged,checked,checked
+sequence,free,pending_loads,3,2,3,unchanged,checked,checked
+sequence,free,kernel_headers,7,7,7,unchanged,checked,checked
 sequence,free,ground_switch,4,4,4,unchanged,checked,checked
 sequence,free,load_switch,3,3,3,unchanged,checked,checked
-sequence,free,print_switch,4,2,3,unchanged,checked,wire experiment does not support EK or nondefault KH
+sequence,free,print_switch,4,2,3,unchanged,checked,checked
 sequence,free,repeated_steps,4,4,4,unchanged,checked,checked
 sequence,free,after_multiplication,6,3,4,unchanged,checked,checked
-sequence,free,near_with_kernel,2,1,1,unchanged,checked,wire experiment does not support EK or nondefault KH
+sequence,free,near_with_kernel,2,1,1,unchanged,checked,checked
 sequence,free,near_over_ground,2,1,1,unchanged,checked,checked
 wire,free,yagi,1,1,1,unchanged,checked,checked
 wire,free,off_center,1,1,1,unchanged,checked,checked
