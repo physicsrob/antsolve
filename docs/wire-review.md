@@ -1,6 +1,6 @@
 # Wire API and mesh selection review
 
-**Keep mesh selection separate from geometry optimization.** The installed backend now supports making a finer mesh and measuring exactly what changed. Keep [automatic selection](../experiments/meshing/README.md) in the checkout. At a 2% request, one search rule passed all eight layouts. Moving cuts exposed larger changes on every one of them.
+**Keep mesh selection separate from geometry optimization.** The installed backend now supports making a finer mesh and measuring exactly what changed. Keep [automatic selection](../experiments/meshing/README.md) in the checkout. At a 2% request, one search rule passed all eight layouts. Extra checks with different cut placements and counts exposed larger changes on every one of them.
 
 For a runnable example, see the [routed doublet](design.md). To follow the evidence, start with [the stopping rules](#when-does-a-small-change-mislead).
 
@@ -33,7 +33,7 @@ The mesh checks names, joint incidence and terminal order. Preserve the point or
 ## Derivatives that mean what the caller asked for
 
 * [Transform tests](../tests/test_design_transforms.py) compare `torch.func.grad`, `jacrev`, `jacfwd` and `jvp` with ordinary autograd and central differences. They cover dipole resistance as a function of length and radius, and three-band doublet gain as a function of arm length and guide position over soil. They exercise fixed cuts. They give no guarantee about batching different layouts or differentiating a discrete choice.
-* [Radius tests](../tests/test_design_physical.py) cover a silent ambiguity. With two equal 1 mm radii, varying only the lower arm of a 0.5 m dipole previously gave either −6,564 or +10,582 Ω/m for the forward derivative of resistance, depending on wire order. Both orders gave the same impedance. The missing choice was whether the drive radius changed with that arm. Specify `Voltage(..., radius=r)` to follow it or a constant to hold it fixed. Sharing one radius tensor across both arms also resolves the choice. The solver now rejects ambiguous active radii before conversion.
+* [Radius tests](../tests/test_design_physical.py) cover a silent ambiguity. With two equal 1 mm radii, varying only the lower arm of a 0.5 m dipole previously gave either −6,564 or +10,582 Ω/m for the forward derivative of resistance, depending on wire order. Both orders gave the same impedance. The missing choice was whether the drive radius changed with that arm. Specify `Voltage(..., radius=r)` to follow it or a constant to hold it fixed. Sharing one radius tensor across both arms also resolves the choice. The solver now checks the original radius inputs for ambiguity, including forward-mode tangents.
 * Use the mesh returned by a study in a fresh differentiable solve on the live geometry. The study itself runs in inference mode. Check finalists on common meshes and repeat comparisons after material changes to the geometry, drive, sweep or directions. A correct local derivative can still [change with the cuts](../compatibility/validation/mesh/design.md).
 
 ## When does a small change mislead?
@@ -52,9 +52,11 @@ The search checks finer passive cuts, a finer drive and both together. Increment
 
 **A concrete failure occurred on the simple dipole.** At 299.792458 MHz, increment stopped at three times the initial counts after observing a worst change of 1.82% in impedance. Moving one passive boundary beside each terminal halved the adjacent segment lengths without adding any segments. Impedance changed by 3.33%. The terminal positions and total voltage stayed fixed.
 
+The same move beside the drive exceeded 2% on both dipoles and both Yagis. On the four doublets, the larger of the two changes at the shack and at the arms ranged from 1.67% to 1.71%. Changing the ordinary counts to `floor(1.5n) + 1` with the drive unchanged exposed 2.08% to 2.66% changes. This [comparison](../experiments/meshing/evidence/placements.csv) gives a reason to test both local placement and overall count.
+
 Doubling was conservative. Every local pass survived the extra checks. At 3%, three of its six warned fallbacks also passed the extra checks, giving five passes there. Doubling used up to 472 segments, versus 295 for increment. Fewer calls can still require substantially more memory.
 
-The 1% and 5% targets were chosen before the follow-up. The intermediate targets are exploratory. The [80 rows](../experiments/meshing/evidence/thresholds.csv) reuse existing results, with no new antenna or independent qualification. [Replay the table](../experiments/meshing/thresholds.py) with `python -I -S experiments/meshing/thresholds.py "$out"` in a new output directory. The [tests](../tests/test_meshing_thresholds.py) recompute each choice and its limiting sample from the raw observations.
+The 1% and 5% targets were chosen before the follow-up. The intermediate targets are exploratory. The [80 rows](../experiments/meshing/evidence/thresholds.csv) reuse existing results, with no new antenna or independent qualification. [Replay the table](../experiments/meshing/thresholds.py) with `python -I -S experiments/meshing/thresholds.py "$out"` with an existing empty output directory. The script reads the two frozen CSVs from the checkout. The [tests](../tests/test_meshing_thresholds.py) recompute each choice and its limiting sample from the raw observations.
 
 ### What remains open
 
