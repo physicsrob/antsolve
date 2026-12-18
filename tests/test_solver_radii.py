@@ -3,11 +3,14 @@
 from dataclasses import replace
 import unittest
 from unittest.mock import patch
+import warnings
 
 import numpy as np
+import torch
 
 from experiments.galerkin import sinusoidal
-from experiments.solvers import Galerkin
+from experiments.solvers import Galerkin, PerfectGround
+from experiments.solvers.problem import Conditions, Sampling, Wires
 from necneo.design import mesh_for
 from necneo.design.diagnostics import power_balance
 from tests.test_solver_design import _doublet
@@ -45,6 +48,38 @@ GW 4 5 0 0 -.12 .06 .12 -.14 .002
 
 
 class SteppedWire(unittest.TestCase):
+    def test_moving_junction_and_radius_under_an_image_cutoff(self):
+        sampling = Sampling.from_counts((5, 5), 1)
+        drive = sampling.voltage_on_segment(3, 1.0)
+
+        def impedance(dimensions):
+            radius_mm, height_cm = dimensions.unbind()
+            zero = dimensions.new_zeros(())
+            a = dimensions.new_tensor([-0.15, 0, 0.17])
+            b = torch.stack((zero, zero, height_cm * 0.01))
+            c = dimensions.new_tensor([0.06, 0.12, 0.14])
+            wires = Wires(
+                (a, b, c), ((0, 1), (1, 2)), (radius_mm * 0.001, dimensions.new_tensor(0.001))
+            )
+            system = Galerkin().prepare(wires, sampling, 299.8e6, conditions=conditions)
+            return 1 / system.excite((drive,)).port_currents_a[0]
+
+        for ground in (PerfectGround(), (13.0, 0.005)):
+            # The cutoff sphere intersects a receiving interval on the image
+            # path. Its boundary moves with both dimensions of the joint.
+            conditions = Conditions(ground=ground, cutoff_wavelengths=0.3)
+            for radius in (0.7, 1.0):
+                with self.subTest(ground=ground, radius=radius), warnings.catch_warnings():
+                    warnings.filterwarnings(
+                        "ignore", r"`torch\.jit\.script` is deprecated", DeprecationWarning
+                    )
+                    x = torch.tensor([radius, 12.0], dtype=torch.float64, requires_grad=True)
+                    self.assertTrue(
+                        torch.autograd.gradcheck(
+                            impedance, x, check_forward_ad=True, eps=1e-4, atol=2e-6, rtol=2e-6
+                        )
+                    )
+
     def test_charge_and_power_on_the_same_physical_feed(self):
         z, coarse, fine = map(np.asarray, zip(*_fed_arms()))
         np.testing.assert_allclose(coarse, fine, rtol=1e-10)

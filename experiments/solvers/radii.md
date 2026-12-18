@@ -1,6 +1,6 @@
 # Wire junctions with different radii
 
-A 1 mm feed wire can meet a 0.7 mm antenna arm at a point. Keep both radii. In the Python design interface give a voltage span an explicit radius when the conductors on its ends differ or have independent trainable radii. A numerical subdivision leaves that physical span intact. The [radius derivative tests](../../tests/test_solver_design.py) check reverse mode and forward mode against centered differences at both equal and unequal values.
+A 1 mm feed wire can meet a 0.7 mm antenna arm at a point. Keep both radii. In the Python design interface give a voltage span an explicit radius when the conductors on its ends differ or have independent trainable radii. A numerical subdivision leaves that physical span intact. The [radius derivative tests](../../tests/test_solver_design.py) check reverse mode and forward mode against centered differences at both equal and unequal values. A [second test](../../tests/test_solver_radii.py) changes the height of a joint and the radius of one leg as a cutoff passes through the reflected interaction. It checks both real and imaginary impedance derivatives over a perfect plane and finite soil.
 
 ## One scalar potential at a joint
 
