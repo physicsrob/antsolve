@@ -1,5 +1,6 @@
 """Exterior energy flux at both ends of the explicit doublet feeder."""
 
+import argparse
 from itertools import product
 from math import pi
 import sys
@@ -214,6 +215,40 @@ def measurements(factor, spacing):
         )
 
 
+@torch.no_grad()
+def moves():
+    """Move passive cuts on the 25-segment feeder, leaving physical apertures fixed."""
+    base = feeder(1, spacing=0.05).model
+    methods = ("center", "galerkin")
+    for move in ("uniform", "shack", "arms", "both"):
+        plan = Plan(feeder(1, move, spacing=0.05).model)
+        g = plan.geometry()
+        currents = [run.solve(plan, g, method).currents["abc"] for method in methods]
+        metrics = [observe.metrics(plan, g, abc=abc) for abc in currents]
+        for surface, field in (ORDERS[0], ORDERS[-1]):
+            for half in HALVES:
+                upper = outward(g, currents, box(base, True, half, surface), field)
+                for method, read, power in zip(methods, metrics, upper, strict=True):
+                    yield dict(
+                        move=move,
+                        method=method,
+                        segments=plan.n,
+                        surface_order=surface,
+                        field_order=field,
+                        half_side_m=half,
+                        r_ohm=read["r_ohm"],
+                        x_ohm=read["x_ohm"],
+                        accepted_uW=1e6 * read["accepted_w"],
+                        upper_uW=float(power),
+                    )
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--moves", action="store_true", help="Run the fixed-count upper-box check")
     torch.set_num_threads(1)
-    run.write(row for case in CASES for row in measurements(*case))
+    run.write(
+        moves()
+        if parser.parse_args().moves
+        else (row for case in CASES for row in measurements(*case))
+    )

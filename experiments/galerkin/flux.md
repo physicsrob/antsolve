@@ -38,6 +38,17 @@ For the 97-segment case, expanding the upper cube from 0.30 to 0.50 m changes th
 
 The strips expose power crossing a surface on which a perfect conductor should have zero normal real flux. They also check the calculation. The [air between nested cubes](../../compatibility/validation/mesh/cuts.md) has no sources, so outer flux minus inner flux must equal the sum on the added strips. The CSV stores strips and closure errors against the preceding smaller half-side. A box measures the entire enclosed region. These results cannot locate a fault at a single junction or establish which impedance is physically correct.
 
+## Moving cuts at fixed count
+
+On the [25-segment, 5 cm pair](evidence/flux_moves.csv), changing two successive 2 m spans to 1 m then 3 m outward from the upper bends on both arms and both feeder wires **reduces the Galerkin upper flux by 22–67%**, depending on the cut. Its input impedance changes by only 0.358 Ω (0.036%), compared with 25.060 Ω (2.63%) for center testing. Moving cuts only at the shack changes the Galerkin upper flux by less than 0.00003 µW. All four meshes use the original physical apertures. Raising surface and field orders together from 16/12 to 24/18 changes these fluxes by less than 0.000005 µW.
+
+| Moved cuts | Center, 0.50 m (µW) | Galerkin, 0.30 m (µW) | Galerkin, 0.50 m (µW) | Galerkin, 0.70 m (µW) |
+| --- | ---: | ---: | ---: | ---: |
+| None | +73.092 | +61.422 | +60.781 | +54.042 |
+| Shack | +72.960 | +61.422 | +60.781 | +54.042 |
+| Upper bends | +63.754 | +47.699 | +35.666 | +17.588 |
+| Both ends | +63.639 | +47.699 | +35.666 | +17.588 |
+
 ## Integration checks
 
 [The calculation](flux.py) evaluates exterior fields directly from each solved filament current. For $G=e^{-jkR}/(4\pi R)$, tangent $\mathbf t$ and segment coordinate $s$ in wavelengths, the contributions are
@@ -63,5 +74,6 @@ From the repository root, allow about three minutes on one CPU.
 ~~~sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 .venv/bin/python -m experiments.galerkin.flux > /tmp/galerkin-flux.csv
+.venv/bin/python -m experiments.galerkin.flux --moves > /tmp/galerkin-flux-moves.csv
 .venv/bin/python -m unittest tests.test_galerkin_flux
 ~~~
