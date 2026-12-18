@@ -32,6 +32,8 @@ def _preflight(solver, program, subdivisions):
             jobs[event.job] = Sampling.from_counts(counts, subdivisions)
         parts = jobs[event.job].parts
         if event.writes_green:
+            if not checkpoint.supports(solver.name):
+                raise Unsupported(event.trigger, f"no saved factor format for {solver.name}")
             saved = parts
         elif event.green:
             source = event.green.external
@@ -196,81 +198,118 @@ class _NativeReuse:
         return matrix.factor(self.saved)
 
 
-def _wire_setup(
-    solver, sampling, dialect, subdivisions, event, incoming, retain, conditions, report_plan
-):
-    hz = event.model.f * 1e6
-    native = solver._native_factors(subdivisions)
-    added = 0
-    reuse = None
-    if incoming is not None:
-        indices = Partition.from_plan(report_plan, event.model, incoming.model)
-        added = indices.size
-        if incoming.native:
-            reuse = _NativeReuse(incoming, indices)
-        else:
-            reuse = Reuse(
-                incoming,
-                replace(event.model, ek=conditions.extended_kernel),
-                rebuild=incoming.rebuild(event),
-            )
-    system = solver.prepare(
-        _wires(event.model),
-        sampling,
-        hz,
-        conditions=conditions,
-        reuse=reuse,
-        retain=native and (event.writes_green or retain),
+def _continuation(event, incoming, plan, conditions):
+    if incoming is None:
+        return None, 0
+    indices = Partition.from_plan(plan, event.model, incoming.model)
+    if incoming.native:
+        return _NativeReuse(incoming, indices), indices.size
+    reuse = Reuse(
+        incoming,
+        replace(event.model, ek=conditions.extended_kernel),
+        rebuild=incoming.rebuild(event),
     )
-    original = report_plan.geometry()
-    geometry = _report_geometry(original)
-    output = None
+    return reuse, indices.size
 
-    def save(action):
-        nonlocal output
-        if output is None:
-            if native:
-                output = _save(action, system.matrix, dialect, conditions.sommerfeld_table)
+
+class _WireJobs:
+    """Per-iterator inputs and the one historical plan that can outlive its setup."""
+
+    def __init__(self, solver, program, ground_table, subdivisions):
+        self.solver = solver
+        self.dialect = program.dialect
+        self.subdivisions = subdivisions
+        self.native = solver._native_factors(subdivisions)
+        self.jobs = _preflight(solver, program, subdivisions)
+        self.grids = program_grids(program, ground_table)
+        self.active = None
+
+    def _plan(self, event, table, incoming):
+        if self.native:
+            self.active = execution_plan(event, self.dialect, table, incoming, self.active)
+            return self.active
+        return Plan(replace(event.model, sources=(), patches=()), ground_table=table)
+
+    def build(self, actions, incoming):
+        event = actions[0]
+        sampling = self.jobs[event.job]
+        conditions = _conditions(
+            event,
+            sampling,
+            self.grids,
+            self.dialect,
+            incoming,
+            default_cutoff=self.solver._default_cutoff,
+            jump_positions=tuple(
+                circuits.jump_position(a, sampling)
+                for a in actions
+                if a.new_solution and a.source_kind == 5
+            ),
+        )
+        report_plan = self._plan(event, conditions.sommerfeld_table, incoming)
+        reuse, added = _continuation(event, incoming, report_plan, conditions)
+        system = self.solver.prepare(
+            _wires(event.model),
+            sampling,
+            event.model.f * 1e6,
+            conditions=conditions,
+            reuse=reuse,
+            retain=self.native and any(a.writes_green for a in actions),
+        )
+        original = report_plan.geometry()
+        geometry = _report_geometry(original)
+        unchanged_native = incoming is not None and incoming.native and not added
+        output = None
+
+        def save(action):
+            nonlocal output
+            if output is None:
+                operator = system.saved_operator(native=self.native)
+                if self.native:
+                    output = _save(action, operator, self.dialect, conditions.sommerfeld_table)
+                else:
+                    output = checkpoint.save(
+                        self.solver.name, action, self.dialect, sampling, operator, conditions
+                    )
+            return GreenResult(
+                action,
+                output,
+                system.fill_seconds if action.matrix_setup else 0.0,
+                system.factor_seconds if action.matrix_setup else 0.0,
+                backend._load_warning(action.model, original),
+                solver=self.solver.name,
+                subdivisions=self.subdivisions,
+            )
+
+        def drive(action):
+            if action.incident is None:
+                response, connections = circuits.drive(system, sampling, action, original)
             else:
-                output = checkpoint.save(
-                    solver.name, action, dialect, sampling, system, conditions.sommerfeld_table
-                )
-        return GreenResult(
-            action,
-            output,
-            system.fill_seconds if action.matrix_setup else 0.0,
-            system.factor_seconds if action.matrix_setup else 0.0,
-            backend._load_warning(action.model, original),
-            solver=solver.name,
-            subdivisions=subdivisions,
-        )
+                response = checked_response(system.illuminate(action.incident), 0, sampling)
+                connections = circuits.Connections(response.port_currents_a)
+            if unchanged_native and self.dialect == "free":
+                # The historical unextended restart retains /DATAJ/ for NEFLD.
+                response = replace(response, _plan=report_plan)
+            solution = _solution(
+                response,
+                action,
+                geometry,
+                system.fill_seconds if action.matrix_setup else 0.0,
+                system.factor_seconds if action.matrix_setup else 0.0,
+                connections,
+                _load_warning(response, action, original),
+            )
+            return backend._Response(
+                solution, partial(_project, response), connections.coupling_currents
+            )
 
-    def drive(action):
-        if action.incident is None:
-            response, connections = circuits.drive(system, sampling, action, original)
-        else:
-            response = checked_response(system.illuminate(action.incident), 0, sampling)
-            connections = circuits.Connections(response.port_currents_a)
-        if incoming is not None and incoming.native and not added and dialect == "free":
-            # The historical unextended restart retains /DATAJ/ for NEFLD.
-            response = replace(response, _plan=report_plan)
-        solution = _solution(
-            response,
-            action,
-            geometry,
-            system.fill_seconds if action.matrix_setup else 0.0,
-            system.factor_seconds if action.matrix_setup else 0.0,
-            connections,
-            _load_warning(response, action, original),
+        controls = (
+            None
+            if unchanged_native
+            else (conditions.extended_kernel, conditions.cutoff_wavelengths)
         )
-        return backend._Response(
-            solution, partial(_project, response), connections.coupling_currents
-        )
-
-    controls = conditions.extended_kernel, conditions.cutoff_wavelengths
-    if incoming is not None and incoming.native and not added:
-        controls = None
-    return backend._Prepared(drive, controls, save, added)
+        writer = save if isinstance(system, checkpoint.Savable) else None
+        return backend._Prepared(drive, controls, writer, added)
 
 
 def execute(solver, program, ground_table, subdivisions):
@@ -284,52 +323,5 @@ def execute(solver, program, ground_table, subdivisions):
         for action in necneo.execute(program, ground_table=ground_table):
             yield action if subdivisions == 1 else replace(action, subdivisions=subdivisions)
         return
-    jobs = _preflight(solver, program, subdivisions)
-    grids = program_grids(program, ground_table)
-    active = None
-
-    def build(actions, incoming):
-        nonlocal active
-        event = actions[0]
-        sampling = jobs[event.job]
-        positions = tuple(
-            circuits.jump_position(a, sampling)
-            for a in actions
-            if a.new_solution and a.source_kind == 5
-        )
-        conditions = _conditions(
-            event,
-            sampling,
-            grids,
-            program.dialect,
-            incoming,
-            default_cutoff=solver._default_cutoff,
-            jump_positions=positions,
-        )
-        if solver._native_factors(subdivisions):
-            active = execution_plan(
-                event, program.dialect, conditions.sommerfeld_table, incoming, active
-            )
-        else:
-            active = Plan(
-                replace(event.model, sources=(), patches=()),
-                ground_table=conditions.sommerfeld_table,
-            )
-        return _wire_setup(
-            solver,
-            sampling,
-            program.dialect,
-            subdivisions,
-            event,
-            incoming,
-            any(a.writes_green for a in actions),
-            conditions,
-            active,
-        )
-
-    yield from backend._schedule(
-        program,
-        build,
-        solver=solver.name,
-        subdivisions=subdivisions,
-    )
+    jobs = _WireJobs(solver, program, ground_table, subdivisions)
+    yield from backend._schedule(program, jobs.build, solver=solver.name, subdivisions=subdivisions)

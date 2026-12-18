@@ -11,16 +11,17 @@ from itertools import pairwise
 import json
 import math
 import struct
+from typing import Protocol, runtime_checkable
 
 import numpy as np
 import torch
 
-from necneo import Model, SavedGreen, Wire, read_green as read_native
 from necneo.kernels import Geometry, Plan
 from necneo.kernels.arrays import snapshot
 from necneo.kernels.extension import Dense
 from necneo.kernels.somnec import read_grid
-from necneo.model import Patch, RadialScreen
+from necneo.model import Model, Patch, RadialScreen, Wire
+from necneo.ngf import SavedGreen, read_green as read_native
 from necneo.ngf.codec import _format, _frame, _grid
 from necneo.topology import vertices
 
@@ -32,6 +33,20 @@ _DIGEST = sha256().digest_size
 # The binary layout is common. Each method versions the equation behind its LU.
 # Galerkin v1 could use different quadratures for the same saved wire block.
 _VERSIONS = {"nec2": 1, "galerkin": 2}
+
+
+@runtime_checkable
+class Savable(Protocol):
+    """Optional export alongside the drive and measurement interface."""
+
+    def saved_operator(self, *, native: bool) -> torch.Tensor | Dense:
+        """Native NGF requires the operator. The checkout format stores pivoted LU."""
+        ...
+
+
+def supports(method: str) -> bool:
+    """Only the two current wire formulations share this unknown layout."""
+    return method in _VERSIONS
 
 
 @dataclass(frozen=True, eq=False)
@@ -109,16 +124,24 @@ def _model(record):
     return model
 
 
-def save(solver, action, dialect, sampling, system, table):
+def save(solver, action, dialect, sampling, factors: Dense, conditions):
     """Capture the very LU used for the solve, without an extra factorization."""
     m = action.model
+    size = sum(sampling.parts) + 2 * len(m.patches)
+    if (
+        not isinstance(factors, Dense)
+        or factors.lu.shape != (size, size)
+        or factors.pivots.shape != (size,)
+    ):
+        raise ValueError("checkpoint requires one wire unknown per piece and two per patch")
+    table = conditions.sommerfeld_table
     screen = m.screen
     metadata = dict(
         solver=solver,
         dialect=dialect,
         parts=sampling.parts,
         comments=action.green.comments,
-        cutoff=system.plan.kh,
+        cutoff=conditions.cutoff_wavelengths,
         frequency_mhz=m.f,
         ge=m.ge,
         ground=m.ground,
@@ -135,11 +158,11 @@ def save(solver, action, dialect, sampling, system, table):
     )
     info = json.dumps(metadata, allow_nan=False, separators=(",", ":")).encode("ascii")
     grid = _frame(_grid(table, _format(dialect))) if table is not None else b""
-    lu = system.factors.lu.detach().cpu().numpy().astype("<c16", copy=False)
-    pivots = system.factors.pivots.detach().cpu().numpy().astype("<i4", copy=False)
+    lu = factors.lu.detach().cpu().numpy().astype("<c16", copy=False)
+    pivots = factors.pivots.detach().cpu().numpy().astype("<i4", copy=False)
     header = _HEADER.pack(_MAGIC, _VERSIONS[solver], len(info), len(grid), len(pivots))
     content = b"".join((header, info, grid, pivots.tobytes(), lu.tobytes()))
-    return _decode(content + sha256(content).digest(), dialect, prepared=system.factors)
+    return _decode(content + sha256(content).digest(), dialect, prepared=factors)
 
 
 def _decode(data, dialect, *, prepared=None):
