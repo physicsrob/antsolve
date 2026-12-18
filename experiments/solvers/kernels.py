@@ -474,11 +474,7 @@ class Integrated(_WireSystem):
         )
         negative = plane_rhs(wave, samples, None, self.plan.ground, self.plan.soil).view_as(s)
         # plane_rhs is minus E in V/m. Testing uses lengths in wavelengths.
-        phase = NEC2.two_pi * s
-        functions = torch.stack(
-            (torch.ones_like(s), phase.sin(), -2 * (phase / 2).sin().square()), -1
-        )
-        moments = ((weights * negative)[..., None] * functions).sum(1)
+        moments = sinusoidal._weighted_tests(s, weights * negative).sum(1)
         return -g.wavelength * (self.trial.flatten(0, 1).mH @ moments.flatten())
 
     def _recover(self, rhs):

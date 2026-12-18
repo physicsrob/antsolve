@@ -374,6 +374,13 @@ def _observation(g, order, *, cuts=None):
     return torch.cat((-s, s), 1), torch.cat((weight, weight), 1)
 
 
+def _weighted_tests(s, weights, k=K):
+    """Weight the local wire functions 1, sin(ks), cos(ks) − 1 at each point."""
+    phase = k * s
+    functions = torch.stack((torch.ones_like(s), phase.sin(), -2 * (phase / 2).sin().square()), -1)
+    return weights[..., None] * functions
+
+
 def _slices(n, points, *, sources=None):
     # Keep the temporary point/source tables bounded for the refinement runs.
     tile = max(1, 32768 // ((n if sources is None else sources) * points))
@@ -511,11 +518,7 @@ def _local_fields(plan, g, trial, order, source_order, *, cutoff=None):
         plan.sommerfeld.check_wavelength(g.wavelength)
     n = plan.n
     s, weight = _observation(g, order, cuts=_receiver_cuts(plan, g, cutoff))
-    phase = K * s
-    basis = torch.stack(
-        (torch.ones_like(s), torch.sin(phase), -2 * torch.sin(phase / 2).square()), -1
-    )
-    test = (weight[..., None] * basis).to(trial.dtype)
+    test = _weighted_tests(s, weight).to(trial.dtype)
     reciprocal = not plan.ek
     blocks, extras = [], []
     for i in _slices(n, s.shape[1]):
