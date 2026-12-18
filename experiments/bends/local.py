@@ -216,18 +216,19 @@ def _seam(tube, frames, j, current, q, order, q1=None):
     return 0.5 * np.real(1j * ETA / (4 * pi * tube.k) * value)
 
 
-def regions(solution, case="doublet", *, order=12):
-    """Power and discrepancy in W for cubes pierced at existing straight-panel ends."""
+def _records(solution, case, order, halves=None):
+    """Yield the regional power and the three pairs of oriented face terms."""
     if order < 6:
         raise ValueError("use order >= 6")
     if case == "doublet":
         boxes = (("upper", 15.0, 4), ("drive", 1.0, 2))
-        halves = (0.3, 0.5, 0.7)
+        defaults = (0.3, 0.5, 0.7)
     elif case == "bend":
         boxes = (("bend", 0.0, 2),)
-        halves = (0.022, 0.06, 0.10)
+        defaults = (0.022, 0.06, 0.10)
     else:
         raise ValueError("case must be 'doublet' or 'bend'")
+    halves = defaults if halves is None else tuple(halves)
     tube = solution.tube
     q = _divergence(solution)
     bubble = getattr(solution, "bubble", None)
@@ -240,7 +241,6 @@ def regions(solution, case="doublet", *, order=12):
     frames = tube.frame(idx, np.zeros(tube.n))
     mid = tube.frame(idx, np.full(tube.n, 0.5))[0]
     power = 0.5 * np.real(tube.drive * mean.conj()) * tube.length
-    result = []
     for region, z, count in boxes:
         point = np.array([0.0, 0.0, z])
         for half in halves:
@@ -250,6 +250,7 @@ def regions(solution, case="doublet", *, order=12):
             if len(cuts) != count:
                 raise ValueError("unexpected number of tube crossings")
             seam = 0.0
+            oriented = np.zeros(3)
             for j in cuts:
                 delta = np.abs(frames[0][j] - point)
                 axis = np.argmax(delta)
@@ -258,7 +259,13 @@ def regions(solution, case="doublet", *, order=12):
                 current = solution.axial[j, 0]
                 if not np.allclose(current, solution.axial[j - 1, 1], rtol=1e-11, atol=1e-13):
                     raise ValueError("axial current must be continuous at a cut")
-                seam += signs[j - 1] * _seam(tube, frames, j, current, q, order, q1)
+                term = signs[j - 1] * _seam(tube, frames, j, current, q, order, q1)
+                seam += term
+                oriented[axis] += term
             weak = 0.5 * solution.weak[inside].real.sum()
-            result.append(Flux(region, half, power[inside].sum(), weak, seam))
-    return tuple(result)
+            yield Flux(region, half, power[inside].sum(), weak, seam), oriented
+
+
+def regions(solution, case="doublet", *, order=12):
+    """Power and discrepancy in W for cubes pierced at existing straight-panel ends."""
+    return tuple(f for f, _ in _records(solution, case, order))
