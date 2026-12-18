@@ -74,6 +74,34 @@ class DoubletFlux(unittest.TestCase):
         self.assertGreater(arms, 4)
         self.assertAlmostEqual(outer - inner, line + arms, delta=2e-4)
 
+    def test_fixed_count_moves_share_the_original_upper_box(self):
+        evidence = Path(flux.__file__).with_name("evidence")
+        with (evidence / "flux.csv").open() as f:
+            original = {
+                (r["method"], r["surface_order"], r["field_order"], r["half_side_m"]): float(
+                    r["upper_uW"]
+                )
+                for r in csv.DictReader(f)
+                if r["segments"] == "25"
+            }
+        with (evidence / "flux_moves.csv").open() as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(len(rows), 48)
+        coarse = {}
+        for row in rows:
+            self.assertEqual(row["segments"], "25")
+            key = row["move"], row["method"], row["half_side_m"]
+            power = float(row["upper_uW"])
+            orders = (row["surface_order"], row["field_order"])
+            if key[0] == "uniform":
+                self.assertAlmostEqual(power, original[(key[1], *orders, key[2])], delta=1e-9)
+            if orders == ("16", "12"):
+                coarse[key] = power
+            else:
+                self.assertEqual(orders, ("24", "18"))
+                self.assertAlmostEqual(power, coarse[key], delta=1e-5)
+        self.assertEqual(len(coarse), 24)
+
     def test_signed_bookkeeping_and_shell_closure(self):
         evidence = Path(flux.__file__).with_name("evidence") / "flux.csv"
         with evidence.open() as f:
