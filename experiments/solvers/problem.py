@@ -4,6 +4,7 @@ Only these quantities cross into a wire formulation. No deck records, wavelength
 scaling, basis coefficients or matrix indexing are needed to describe them.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import accumulate
@@ -155,6 +156,14 @@ class Response(Protocol):
         ...
 
 
+@dataclass(frozen=True, eq=False)
+class Multiport:
+    """Unit drives at physical intervals. Rows measure current, columns apply voltage."""
+
+    admittance_s: torch.Tensor
+    excite: Callable[[torch.Tensor], Response]
+
+
 class Prepared(Protocol):
     """A fixed structure, sampling, frequency and method. Reusable across drives."""
 
@@ -163,12 +172,18 @@ class Prepared(Protocol):
 
     def excite(self, sources: tuple[Voltage, ...]) -> Response: ...
 
+    def multiport(self, unit_sources: tuple[Voltage, ...]) -> Multiport: ...
+
 
 def excite(system: Prepared, sources: tuple[Voltage, ...], sampling: Sampling) -> Response:
     """Validate measurements before an incorrect vector can become a plausible report."""
-    result = system.excite(sources)
+    return checked_response(system.excite(sources), len(sources), sampling)
+
+
+def checked_response(result: Response, ports: int, sampling: Sampling) -> Response:
+    """Check one combined drive, regardless of how its voltages were found."""
     for label, values, count in (
-        ("port currents", result.port_currents_a, len(sources)),
+        ("port currents", result.port_currents_a, ports),
         ("wire currents", result.segment_currents_a, len(sampling.parts)),
         ("line charge", result.line_charge_c_per_m, len(sampling.parts)),
     ):

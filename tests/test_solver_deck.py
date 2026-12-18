@@ -69,9 +69,6 @@ class ProgramContract(unittest.TestCase):
         for extra in [
             "LD 2 1 11 11 9",
             "GN 0 0 0 0 1 0",
-            "TL 1 2 1 4 50 .15",
-            "NT 1 2 1 4 .1 0 .001 0 .1",
-            "CP 1 11 1 4",
         ]:
             second = (
                 BASE.replace("-0.25 0.0 0.0 0.25", "0.25 0.0 0.0 0.75")

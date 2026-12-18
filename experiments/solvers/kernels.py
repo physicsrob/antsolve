@@ -14,7 +14,7 @@ from necneo.kernels import NEC2, Geometry, Plan, fields
 from necneo.kernels.extension import Dense
 
 from . import loading
-from .problem import Conditions, Sampling, Voltage, Wires
+from .problem import Conditions, Multiport, Sampling, Voltage, Wires
 
 
 def _xyz(point):
@@ -138,6 +138,7 @@ class _Response:
     _abc: tuple[torch.Tensor, ...]
     _integrated: bool
     _magnetic_via_curl: bool
+    _patch_coefficients: torch.Tensor | None = None
 
     def far_field(self, theta_rad, phi_rad):
         if self._integrated:
@@ -196,14 +197,45 @@ class _WireSystem:
         self.fill_seconds = filled - start
         self.factor_seconds = process_time() - filled
 
+    def _ports(self, sources):
+        return tuple(
+            (s, self.plan.voltage.new_tensor(w)) for s, w in self.sampling.weights(sources)
+        )
+
+    @staticmethod
+    def _measure(ports, terminal):
+        if not ports:
+            return terminal.new_empty((0, *terminal.shape[:-1]))
+        return torch.stack([(terminal[..., s] * w).sum(-1) for s, w in ports])
+
     def excite(self, sources: tuple[Voltage, ...]):
         voltage = self.plan.voltage.new_zeros(self.plan.n)
-        ports = tuple((s, voltage.new_tensor(w)) for s, w in self.sampling.weights(sources))
+        ports = self._ports(sources)
         for source, (s, weights) in zip(sources, ports, strict=True):
             voltage[s] += source.peak_v * weights
-        abc, terminal = self._drive(voltage)
+        return self._response(ports, *self._drive(voltage))
+
+    def multiport(self, unit_sources: tuple[Voltage, ...]) -> Multiport:
+        """Solve all unit drives at once. Superpose before measuring fields and losses."""
+        if not unit_sources or any(source.peak_v != 1 for source in unit_sources):
+            raise ValueError("expected unit voltages for antenna admittance")
+        ports = self._ports(unit_sources)
+        unit = self.plan.voltage.new_zeros((len(ports), self.plan.n))
+        for row, (s, weights) in zip(unit, ports, strict=True):
+            row[s] = weights
+        columns, terminal, patches = self._drive(unit)
+
+        def combine(voltage):
+            abc = tuple(voltage @ component for component in columns)
+            current = voltage @ terminal if self.integrated else abc[0] + abc[2]
+            auxiliary = None if patches is None else patches @ voltage
+            return self._response(ports, abc, current, auxiliary)
+
+        return Multiport(self._measure(ports, terminal), combine)
+
+    def _response(self, ports, abc, terminal, patch_coefficients=None):
         currents, charge = _samples(self.geometry, abc, self.sampling, self.hz)
-        feeds = torch.stack([(terminal[s] * w).sum() for s, w in ports])
+        feeds = self._measure(ports, terminal)
         if not all(torch.isfinite(x).all() for x in abc):
             raise ArithmeticError("nonfinite wire solution")
         # An empty sum preserves a differentiable zero on unloaded structures.
@@ -222,6 +254,7 @@ class _WireSystem:
             abc,
             self.integrated,
             self.conditions.magnetic_via_curl,
+            patch_coefficients,
         )
 
 
@@ -233,9 +266,11 @@ class Collocation(_WireSystem):
         return self.plan.assemble(self.geometry, self.basis)
 
     def _drive(self, voltage):
-        coeff = self.factors.solve(self.plan.rhs(self.geometry, voltage))
-        abc = self.plan.currents(self.geometry, self.basis, coeff)
-        return abc, abc[0] + abc[2]
+        # The factors expect columns of drives. The wire projection expects rows.
+        rhs = self.plan.rhs(self.geometry, voltage)
+        coeff = self.factors.solve(rhs.transpose(0, -1))
+        abc = self.plan.currents(self.geometry, self.basis, coeff.transpose(0, -1))
+        return abc, abc[0] + abc[2], None
 
 
 class Integrated(_WireSystem):
@@ -253,6 +288,7 @@ class Integrated(_WireSystem):
         return matrix
 
     def _drive(self, voltage):
-        coeff = self.factors.solve(self.mean.mH @ voltage)
+        coeff = self.factors.solve(self.mean.mH @ voltage.transpose(0, -1))
         center, b, c = (self.trial @ coeff).unbind(1)
-        return (center - c, b, c), self.mean @ coeff
+        abc = tuple(x.transpose(0, -1) for x in (center - c, b, c))
+        return abc, (self.mean @ coeff).transpose(0, -1), None

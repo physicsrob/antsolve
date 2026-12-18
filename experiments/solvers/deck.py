@@ -14,8 +14,8 @@ from necneo.kernels.arrays import snapshot
 from necneo.results import Port, Solution
 from necneo.system import program_grids
 
-from . import loading
-from .problem import Conditions, Response, Sampling, Wires, excite, far_field
+from . import circuits, loading
+from .problem import Conditions, Response, Sampling, Wires, far_field
 
 
 def _preflight(solver, program, subdivisions):
@@ -34,8 +34,6 @@ def _preflight(solver, program, subdivisions):
                 "a GE 1 plane contact without electrical ground",
             ),
             (any(ld[0] != 0 for ld in m.loads), "wire loading other than LD 0"),
-            (event.networks, "NT/TL networks"),
-            (event.coupling, "CP coupling"),
             (event.source_kind != 0 or event.incident is not None, "excitation other than EX 0"),
             (any(g.kind == "RP" and g.mode for g in event.requests), "RP mode other than 0"),
         )
@@ -65,17 +63,16 @@ def _wires(model):
     return Wires(tuple(map(tensor, nodes)), ends, tuple(tensor(w.radius) for w in model.wires))
 
 
-def _report_geometry(model):
+def _report_geometry(g):
     """The input intervals in wavelengths, irrespective of internal resolution."""
-    g = Plan(replace(model, sources=())).geometry()
     return Geometry(*[snapshot(getattr(g, f.name)) for f in fields(g)])
 
 
-def _solution(response: Response, event, geometry, fill, factor):
+def _solution(response: Response, event, geometry, fill, factor, connections):
     ports = tuple(
         Port(tag, index, complex(voltage), complex(current))
         for (tag, index), (_, _, voltage), current in zip(
-            event.feeds, event.model.sources, response.port_currents_a, strict=True
+            event.feeds, event.model.sources, connections.source_current_a, strict=True
         )
     )
     accepted = sum(p.power for p in ports)
@@ -93,10 +90,12 @@ def _solution(response: Response, event, geometry, fill, factor):
         ports=ports,
         accepted=accepted,
         loss=float(response.loss_w.detach()),
-        network_loss=0.0,
-        networks=(),
-        terminals=(),
-        kcl_error=0.0,
+        network_loss=connections.network_loss,
+        networks=connections.networks,
+        terminals=connections.terminals,
+        kcl_error=connections.kcl_error,
+        asymmetry=connections.asymmetry,
+        network_pivots=connections.network_pivots,
         fill_seconds=fill,
         factor_seconds=factor,
         multiply_loaded=warning,
@@ -140,22 +139,22 @@ def _wire_setup(solver, jobs, grids, dialect, event, incoming, retain):
     system = solver.prepare(
         _wires(event.model), sampling, hz, conditions=_conditions(event, sampling, grids, dialect)
     )
-    geometry = _report_geometry(event.model)
+    original = Plan(replace(event.model, sources=())).geometry()
+    geometry = _report_geometry(original)
 
     def drive(action):
-        sources = tuple(
-            sampling.voltage_on_segment(number, complex(v))
-            for (_, number), (_, _, v) in zip(action.feeds, action.model.sources, strict=True)
-        )
-        response = excite(system, sources, sampling)
+        response, connections = circuits.drive(system, sampling, action, original)
         solution = _solution(
             response,
             action,
             geometry,
             system.fill_seconds if action.matrix_setup else 0.0,
             system.factor_seconds if action.matrix_setup else 0.0,
+            connections,
         )
-        return backend._Response(solution, partial(_project, response))
+        return backend._Response(
+            solution, partial(_project, response), connections.coupling_currents
+        )
 
     return backend._Prepared(drive)
 
