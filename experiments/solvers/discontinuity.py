@@ -108,6 +108,8 @@ def temporary(geometry, sampling: Sampling, conditions: Conditions, source: Char
     """Place the jump at the original boundary, using the actual child lengths."""
     if not eligible(sampling, conditions):
         raise ValueError("EX 5 requires one free-space wire with optional LD 5")
+    if conditions.jump_positions is not None and source.position not in conditions.jump_positions:
+        raise ValueError("discontinuity position outside this preparation's scheduled drives")
     i = _index(sampling, source.position)
     basis = _basis(geometry.length[i : i + 2])
     phase = (NEC2.two_pi / 2) * geometry.length[i]

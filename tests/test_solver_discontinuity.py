@@ -24,6 +24,7 @@ from necneo import Unsupported, parse_program
 from necneo.kernels import NEC2 as profile
 from necneo.kernels.extension import Dense
 from tests.test_discontinuity_kernel_trace import controls, synthetic
+from tests.test_green_jobs import DIPOLE, FEED
 
 GUIDE = Path(__file__).resolve().parents[1] / "compatibility/lineage/printed/guide01-04.nec"
 UNEQUAL = (1, 2, 1, 3, 1, 1, 1)
@@ -166,6 +167,60 @@ class DiscontinuityDeck(unittest.TestCase):
                 self.assertIsNone(maps[-1](), "dense test map kept for a later drive")
                 (second,) = stream
                 self.assertNotEqual(first.impedances, second.impedances)
+
+    def test_jump_map_lifetime_across_a_sweep_save_and_load_changes(self):
+        original = sinusoidal.galerkin_map
+        maps = []
+
+        def capture(*args, **kwargs):
+            tested, mean = original(*args, **kwargs)
+            maps.append(weakref.ref(tested))
+            return tested, mean
+
+        solver = Galerkin()
+        drives = [f"EX 5 1 {i} 0 1\nXQ\n" for i in range(2, 7)]
+        load = "LD 5 1 0 0 5.8e7\n"
+        deck = DIPOLE + "WG\n" + "".join(drives) + "WG\n"
+        deck += load + FEED + drives[0] + "LD -1\n" + FEED + "EN\n"
+        # A dense sweep, a sparse jump and no jumps on three distinct setups.
+        with patch.object(sinusoidal, "galerkin_map", side_effect=capture):
+            stream = solver.execute(parse_program(deck))
+            save = next(stream)
+            self.assertIsNotNone(maps[0]())
+            sweep = [next(stream) for _ in drives]
+            self.assertIs(next(stream).file, save.file)
+            self.assertIsNotNone(maps[0]())
+            loaded = next(stream)
+            self.assertIsNone(maps[0]())
+            self.assertIsNone(maps[1]())
+            jump = next(stream)
+            unloaded = next(stream)
+            self.assertIsNone(maps[2]())
+            self.assertIsNone(next(stream, None))
+            self.assertEqual(len(maps), 3)
+        for actual, drive in zip(
+            [*sweep, loaded, jump, unloaded],
+            [*drives, load + FEED, load + drives[0], FEED],
+            strict=True,
+        ):
+            (fresh,) = solver.simulate(DIPOLE + drive + "EN\n").results
+            np.testing.assert_allclose(actual.impedances, fresh.impedances)
+            np.testing.assert_allclose(actual.solution.currents, fresh.solution.currents)
+
+    def test_explicit_drive_schedule_rejects_unplanned_locations(self):
+        x = torch.tensor([0.5, 250.0, 1.0], dtype=torch.float64)
+        source = ChargeDiscontinuity(Fraction(2, 7), V)
+        for solver in (NEC2(), Galerkin()):
+            for positions in ((), (Fraction(1, 7),), tuple(Fraction(i, 7) for i in (1, 3, 4, 5))):
+                with self.subTest(method=solver.name, positions=positions):
+                    system = solver.prepare(
+                        _wire(x),
+                        Sampling.from_counts((7,), 1),
+                        250e6,
+                        conditions=Conditions(jump_positions=positions),
+                    )
+                    with self.assertRaisesRegex(ValueError, "scheduled drives"):
+                        system.discontinuity(source)
 
     def test_parser_scope_is_preserved(self):
         for extra in ("EK", "GN 1", "LD 0 1 3 3 10", "CP 1 2 1 3", "TL 1 2 1 4 50 .1"):
