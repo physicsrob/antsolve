@@ -11,6 +11,7 @@ import warnings
 import torch
 
 from necneo.design import Mesh, Soil, Solution, Voltage, Wire, mesh_for, solve
+from necneo.kernels.domain import MeshContactError
 
 Direction = tuple[float, float]
 
@@ -118,7 +119,7 @@ def _sample(wires, source, mesh, hz, ground, directions, factor, segments):
             strict=True,
         )
         return record(tuple(Sample(f, z, p, tuple(g)) for f, z, p, g in rows)), s
-    except (ArithmeticError, torch.linalg.LinAlgError) as error:
+    except (ArithmeticError, torch.linalg.LinAlgError, MeshContactError) as error:
         return record(error=str(error) or type(error).__name__), None
 
 
