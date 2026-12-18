@@ -26,9 +26,7 @@ def contacts(sampling, connections):
 def _electric(plan, g, p, trial, order):
     """Patch E tested in volts. Return the patch columns and wire-end correction."""
     s, w = sinusoidal._observation(g, order)
-    phase = plan.profile.two_pi * s
-    local = torch.stack((torch.ones_like(s), phase.sin(), -2 * (phase / 2).sin().square()), -1)
-    tests = (w[..., None] * local).to(trial.dtype)
+    tests = sinusoidal._weighted_tests(s, w, plan.profile.two_pi).to(trial.dtype)
     joined = plan.m.patch_connections
     n, m = len(g.center), len(p.center)
     blocks = []
