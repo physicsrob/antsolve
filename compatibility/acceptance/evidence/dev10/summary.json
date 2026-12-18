@@ -1,0 +1,53 @@
+{
+  "baseline": "compatibility-dev6",
+  "regressions": 0,
+  "suites": {
+    "first": {
+      "exceptions": [
+        "xnec2c-71f582bacaccfa0f/free reference capture: diagnostics on stderr"
+      ],
+      "improvements": [],
+      "models": 105,
+      "passed": 104,
+      "regressions": []
+    },
+    "inventory": {
+      "guarded": 12,
+      "models": 150,
+      "passed": 138,
+      "regressions": []
+    },
+    "second": {
+      "exceptions": [
+        "fresh-9d773292e6918f6e/fixed reference capture: unexpected capture member",
+        "fresh-9d773292e6918f6e/free reference capture: unexpected capture member",
+        "fresh-8b95a9302c2f85e5/free terminal_impedance_ohm"
+      ],
+      "improvements": [],
+      "models": 82,
+      "passed": 80,
+      "regressions": []
+    },
+    "smoke": {
+      "guarded": 0,
+      "models": 12,
+      "passed": 12,
+      "regressions": []
+    },
+    "spot": {
+      "exceptions": [],
+      "improvements": [],
+      "models": 5,
+      "passed": 5,
+      "regressions": []
+    },
+    "variants": {
+      "guarded": 0,
+      "models": 192,
+      "passed": 192,
+      "regressions": []
+    }
+  },
+  "wheel": "nec_neo-0.1.0.dev10-py3-none-any.whl",
+  "wheel_sha256": "3a8960917b460de103bec0b0730b3fbc44c363804e7f97413ee0e7fa61284e02"
+}
