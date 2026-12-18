@@ -94,7 +94,9 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
 
-The local `.build/physical-api.bundle` captures the [dev8 package](acceptance/evidence/dev8/README.md) and [mesh study](../experiments/meshing/README.md) on `main` with both existing tags. The wheel and source archive are in `dist/` in the original workspace. The bundle excludes build products and reference archives.
+The local `.build/design-review.bundle` contains the [dev9 review](../docs/wire-review.md), [package verification](acceptance/evidence/dev9/README.md) and both existing tags. The wheel and source archive are in `dist/` in the original workspace. The bundle excludes build products and reference archives.
+
+The local `.build/physical-api.bundle` captures the [dev8 package](acceptance/evidence/dev8/README.md) and [mesh study](../experiments/meshing/README.md) on `main` with both existing tags.
 
 The local `.build/native-design.bundle` captures the [design study](../experiments/design/results.md) and its predecessors on `main` with the two existing tags. See the [reproduction commands](../experiments/design/README.md#reproduce-the-study) for a clean checkout. The historical replay additionally needs the pinned builds.
 

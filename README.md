@@ -34,7 +34,7 @@ Use `solve(..., mesh=mesh)` to keep those cuts through a sweep or a geometry opt
 
 Run **`make check-compatibility`** with the local reference archive to build a fresh wheel and check for regressions against `compatibility-dev6`. The [procedure and exceptions](compatibility/acceptance/check.md) explain what counts as a regression. Without the archive, use `make test-backend`.
 
-The [dev8 replay](compatibility/acceptance/evidence/dev8/README.md) recorded zero regressions against that baseline. Use the [card index](docs/cards.md) to find a mnemonic, supported options, limitations and the number of completed comparisons that exercised it.
+The [dev9 replay](compatibility/acceptance/evidence/dev9/README.md) compares the wire API changes against that baseline. Use the [card index](docs/cards.md) to find a mnemonic, supported options, limitations and the number of completed comparisons that exercised it.
 
 [Phase 3](docs/phase3.md) runs **all ten NEC-2 manual examples** in both historical profiles. Saved systems, wire transforms and interior junctions are included, along with NEC2DX plot files. The [architecture review](docs/architecture-review.md#decisions-after-the-dev6-freeze) covers the [Python API](docs/backend.md#program-and-results), factor reuse, gradients and performance.
 

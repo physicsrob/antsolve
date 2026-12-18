@@ -102,7 +102,9 @@ balance = power_balance(free, orders=(24, 48))
 print(balance.residual_w, balance.quadrature_change_w)
 ```
 
-The first mesh has 49 segments. Doubling the ordinary counts gives 97, including the original single driven segment. Use `mesh.subdivide(drive_factor=2)` to split only the drive, or set both factors to double both. Each positive integer factor multiplies the current counts and defaults to one. Subdivision leaves the original mesh unchanged. The next solve checks the new cuts against the actual geometry. A `necneo.design.MeshContactError` means distinct nodes fall within the numerical contact tolerance on those cuts. Check the layout and try another mesh. Physical intersections raise a separate input error.
+The first mesh has 49 segments. Doubling the ordinary counts gives 97, including the original single driven segment. At 7.1 MHz that changes the shack impedance by about +49.37 − j21.31 Ω and the linear gain in this direction by −0.136. Use `mesh.subdivide(drive_factor=2)` to split only the drive, or set both factors to double both. Each positive integer factor multiplies the current counts and defaults to one.
+
+Subdivision leaves the original mesh unchanged. The next solve checks the new cuts against the actual geometry. A `necneo.design.MeshContactError` means distinct nodes fall within the numerical contact tolerance on those cuts. Check the layout and try another mesh. Physical intersections raise a separate input error.
 
 These checks are outside autograd. `mesh_change` compares the same physical layout, drive, medium and frequencies. Deltas are second minus first. The comparison retains both meshes, frequencies and broadcast directions. `delta_gain` is in linear units and is `None` if either solution has nonpositive accepted power anywhere in the sweep. The signed port and complex field differences remain available.
 
