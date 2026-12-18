@@ -11,7 +11,7 @@ import torch
 from compatibility.reports import read_report
 from experiments.galerkin import observe, sinusoidal
 from experiments.solvers import Galerkin, NEC2
-from experiments.solvers.problem import Sampling, Wires
+from experiments.solvers.problem import Sampling, Voltage, Wires
 from necneo import parse_program
 from necneo.kernels import Plan
 
@@ -73,6 +73,19 @@ def _reference(event, factor, integrated):
 
 
 class OriginalLocations(unittest.TestCase):
+    def test_arbitrary_physical_spans_on_a_middle_leg(self):
+        # In units of 1/18 of the middle leg. Check all pairs of endpoints,
+        # including supports beginning and ending within one original interval.
+        sampling = Sampling.from_counts((1, 3, 1), (3, 2, 1, 3, 2))
+        cuts = (0, 3, 6, 12, 14, 16, 18)
+        for i, a in enumerate(cuts):
+            for j in range(i + 1, len(cuts)):
+                b = cuts[j]
+                source = Voltage(1, 1, Fraction(a, 18), Fraction(b, 18))
+                ((support, weights),) = sampling.weights((source,))
+                self.assertEqual(support, slice(3 + i, 3 + j))
+                np.testing.assert_array_equal(weights, np.diff(cuts[i : j + 1]) / (b - a))
+
     def test_same_source_and_matrix_with_fewer_output_samples(self):
         body = Wires(
             tuple(torch.tensor([0, 0, z], dtype=torch.float64) for z in (-0.25, 0.25)),

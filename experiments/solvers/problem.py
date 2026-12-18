@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import accumulate
+from math import ceil
 from numbers import Integral
 from typing import Protocol
 
@@ -188,8 +189,7 @@ class Sampling:
             if not 0 <= leg < len(self.counts) or not 0 <= source.start < source.end <= 1:
                 raise ValueError("voltage outside the wire geometry")
 
-            def locate(position):
-                x = position * self.counts[leg]
+            def locate(x):
                 i = starts[leg] + int(x)
                 if x.denominator == 1:
                     return offsets[i]
@@ -198,13 +198,15 @@ class Sampling:
                     raise ValueError("the mesh must preserve both voltage endpoints")
                 return offsets[i] + int(within)
 
-            start, end = locate(source.start), locate(source.end)
-            length = (source.end - source.start) * self.counts[leg]
+            a, b = source.start * self.counts[leg], source.end * self.counts[leg]
+            start, end = locate(a), locate(b)
+            length = b - a
+            # A distributed load can yield one request per original interval.
+            # Visit just the covered intervals instead of rescanning the leg.
             weights = []
-            for i in range(starts[leg], starts[leg + 1]):
+            for i in range(starts[leg] + int(a), starts[leg] + ceil(b)):
                 overlap = min(end, offsets[i + 1]) - max(start, offsets[i])
-                if overlap > 0:
-                    weights.extend([float(1 / (length * self.parts[i]))] * overlap)
+                weights.extend([float(1 / (length * self.parts[i]))] * overlap)
             yield slice(start, end), weights
 
 
