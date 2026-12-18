@@ -1,4 +1,5 @@
-# Versions used here. See README for the two-interpreter offline setup.
+# Development and research tools. To run the backend use python -m pip install .
+# See research/reproduce.md for the original two-interpreter setup.
 numpy>=2.2,<3
 PyNEC==2.4.1
 scipy>=1.14,<2

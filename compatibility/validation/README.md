@@ -6,6 +6,10 @@
 
 Our main source is G. J. Burke, *NEC-5 Validation Manual*, LLNL-SM-791163, September 24, 2019, the supplied 60-page PDF. Printed page 1 is PDF page 3. SHA-256 of the local edition is `5b4b63925fbc17c1d4314e9f5775a6b42cc0a5452f378b114e6887ad676710a0`. The PDF remains outside this repository.
 
+## Installed solver comparison
+
+The [six Yagis](nbs.md) compare both installed methods against the existing NBS range data. Run `make test-measurements` for the measurement checks and the numerical replay. The results below describe the earlier historical study.
+
 ## What was tested
 
 We ran **235 public probes on each of two engines** plus **33 translation controls** on the Fortran engine. The probes cover four families of published examples and our controlled variations. They include intentionally difficult cases. The same test can support two distinct conclusions. Both engines can reproduce an anomaly, and a separate physical check can expose it.

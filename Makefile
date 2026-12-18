@@ -165,6 +165,10 @@ test-solvers:
 test-solver-coverage:
 	$(PY) -m experiments.solvers.coverage --check
 	$(PY) -m experiments.solvers.coverage --summary
+.PHONY: test-measurements
+test-measurements:
+	$(PY) -m unittest tests.test_nbs_solvers
+	$(PY) -m compatibility.validation.nbs --check
 .PHONY: test-solver-refinement
 test-solver-refinement:
 	$(PY) -m experiments.solvers.coverage --refined --check

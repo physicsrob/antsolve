@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 
 import torch
 
+from necneo import __version__
 from necneo.__main__ import main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +28,10 @@ def example(source):
 
 
 class Readme(unittest.TestCase):
+    def test_version(self):
+        self.assertIn(f"**{__version__}**", README)
+        self.assertIn(f"## {__version__}", (ROOT / "CHANGELOG.md").read_text("utf-8"))
+
     def test_deck(self):
         env, _ = example(DECK)
         run, result = env["run"], env["result"]

@@ -1,5 +1,7 @@
 # Backend architecture review
 
+This review records the decisions after the dev6 freeze. For the installed method selector, loaded designs, mesh studies and saved systems, continue to the [two-solver review](solver-architecture-review.md).
+
 **Keep a single PyTorch backend.** An ordered NEC program is the public unit of work for historical decks. A [physical layout and mesh](design.md) define an ordinary wire design in Python. Keep the in-memory API for analysis and the iterator for large schedules. Neither the reference executables nor the validation package participate in a production solve. The [architecture](../ARCHITECTURE.md) specifies current responsibilities. This review describes what we changed and why.
 
 ## Decisions after the dev6 freeze

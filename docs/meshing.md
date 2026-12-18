@@ -32,7 +32,7 @@ print(study.selected.impedance, study.selected.gain)
 
 The default `necneo.design.solve` runs NEC-2. You can supply a solver explicitly with `solve=method.solve`. The nine initial segments comprise four on each arm and one across the voltage source. The first passing mesh has **36 segments**. Its largest impedance change is 4.82% at 300 MHz and its largest gain change is 4.14% at 290 MHz.
 
-* Each direction is an (azimuth, elevation) pair in degrees. Omit `directions` to check impedance alone. Azimuth runs from +x toward +y. Elevation runs from −90° to 90° in free space and from 0° to 90° over ground.
+* Each direction is an (azimuth, elevation) pair in degrees. You can also pass a real CPU tensor of shape `(N, 2)`. The study records fixed values. Omit `directions` to check impedance alone. Azimuth runs from +x toward +y. Elevation runs from −90° to 90° in free space and from 0° to 90° over ground.
 * Each comparison uses `abs(b - a) / max(abs(a), abs(b))`, with zero for two zeros. A change in reactance counts even if impedance magnitude stays constant. Relative changes near a radiation null can be large.
 * The study changes the ordinary wire counts alone, the drive count alone, then both. Checking each separately catches changes that cancel when both are varied. The drive always spans the same terminals and divides the same total voltage equally among its parts.
 * A candidate passes when the largest change across every requested frequency, direction and comparison is at most `stability`. A pass measures sensitivity to those cuts only. It gives no bound on physical error.

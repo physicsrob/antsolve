@@ -14,6 +14,9 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `release/runtime`, `release/cli`, `release/selection` | Installed methods, CLI selection and explicit mesh studies |
+| `release/examples`, `release/audit-userflow`, `release/nbs` | [Antenna examples](../examples/README.md), PyTorch optimization and [NBS measurement replay](validation/nbs.md) |
+| `release/audit-operator`, `release/audit-combinations` | File output failures and finite-ground restarts |
 | `architecture/gradients` | [Reciprocal quadrature](../experiments/solvers/radii.md#equal-radii-and-gradient-tracking), wire tests and field derivatives in `review-gradients` |
 | `architecture/controls` | [Restart controls](../experiments/solvers/checkpoints.md), [extension checks](../tests/test_solver_extension.py) and mesh selection in `review-controls` |
 | `architecture/resources` | [Gradient memory study](../experiments/solvers/resources.py), design searches and [factor lifetimes](../tests/test_solver_schedule.py) in `review-resources` |
@@ -112,7 +115,7 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
 
-The local `.build/solver-review.bundle` contains the [two-solver architecture review](../docs/solver-architecture-review.md) and [dev12 verification](acceptance/evidence/dev12/README.md) on `main` with both baseline tags. The wheel and source archive are in `dist/`.
+The local `.build/nec-neo-0.1.0rc1.bundle` contains the [two-solver release candidate](../CHANGELOG.md), [architecture review](../docs/solver-architecture-review.md) and [dev12 verification](acceptance/evidence/dev12/README.md) on `main` with both baseline tags. The [release guide](../docs/release.md) explains how to check the wheel and source archive under `dist/`. The bundle is for local development and includes research material excluded from both packages.
 
 The earlier `.build/parity.bundle` contains [the extended checkout solvers](../experiments/solvers/README.md) and [dev11 verification](acceptance/evidence/dev11/README.md). It carries `main` and both baseline tags. The package in `dist/` retains the NEC-2 default. Use the checkout to run both methods.
 
@@ -137,6 +140,6 @@ A local Git bundle is available at `.build/nec-neo.bundle` in the original works
 The original workspace also holds local executables at `.build/printed/nec` and `.build/printed/somnec`, a two-report [dipole example](reproduce.md#inspect-a-historical-comparison) under `.build/half-1981/` and the integrated replay at `.build/recovered-run/`. Use `run=.build/recovered-run` in those instructions to inspect existing reports. Regenerate ignored files on another host.
 
 ```sh
-git -C .worktrees/main bundle verify ../../.build/solver-review.bundle
-git clone -b main .build/solver-review.bundle /path/to/new/nec-neo
+git -C .worktrees/main bundle verify ../../.build/nec-neo-0.1.0rc1.bundle
+git clone -b main .build/nec-neo-0.1.0rc1.bundle /path/to/new/nec-neo
 ```

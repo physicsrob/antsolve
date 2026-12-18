@@ -10,13 +10,13 @@ How much wire should you trim from a half-metre dipole to bring it to resonance 
 
 ## Install
 
-From a local checkout with Python 3.10 or newer, run
+To install the **0.1.0rc1** release candidate from source with Python 3.10 or newer, run
 
 ```sh
 python -m pip install .
 ```
 
-Both solvers use NumPy and PyTorch on the CPU in double precision. You can run the [examples](examples/README.md) without a separate NEC executable, a Fortran compiler or a GPU.
+Both solvers use NumPy and PyTorch on the CPU in double precision. You can run the [examples](examples/README.md) without a separate NEC executable, a Fortran compiler or a GPU. For the wheel and verification steps, see the [release guide](docs/release.md).
 
 ## Run a deck
 
@@ -138,8 +138,8 @@ Both [solvers](docs/solver-interface.md) offer `simulate` for text or bytes, `ex
 
 Both solvers complete [87 reference programs](docs/validation.md#can-both-solvers-do-the-job) covering all 35 supported card names. The historical path is checked separately against two Fortran implementations. All ten manual examples run in both input profiles.
 
-We still have [three known exceptions](docs/validation.md#what-still-differs) in the public development sets. The [99% target on unseen programs](docs/qualification.md) remains open. Agreement with NEC-2 tells you how faithfully a program was reproduced. Confidence in a physical prediction also takes mesh checks and [independent measurements](docs/validation.md#how-close-is-the-prediction-to-a-real-antenna).
+We still have [three known exceptions](docs/validation.md#what-still-differs) in the public development sets. The [99% target on unseen programs](docs/qualification.md) remains open. Agreement with NEC-2 tells you how faithfully a program was reproduced. For a physical prediction, check the mesh and compare against [independent measurements](docs/validation.md#how-close-is-the-prediction-to-a-real-antenna). On six measured Yagis, both methods came within 0.4 dB of the relative forward gain, yet overestimated one beamwidth by about 16°.
 
 [Card reference](docs/cards.md) · [Solver guide](docs/solver-interface.md) · [Architecture](ARCHITECTURE.md) · [Validation](docs/validation.md) · [Release notes](CHANGELOG.md)
 
-The source distribution includes the guides and runnable examples. Links to tests, experiments and reference archives in the guides assume the [full research checkout](docs/research-index.md).
+The source archive includes the guides and runnable examples. Links to tests, experiments and reference archives in the guides assume the [full research checkout](docs/research-index.md).
