@@ -10,14 +10,15 @@ import numpy as np
 from . import facets, fields, geometry, rwg, sectors, tables
 
 
-def mesh(level, sides, *, exchange=0.0, flip=False):
+def mesh(level, sides, *, exchange=0.0, flip=False, vertex_radius=geometry.A):
     """Use the same centerline samples and angular frame, with polygonal rings."""
     t = geometry.doublet(level, exchange=exchange)
     sheet = facets._Sheet(level, sides, flip, False)
     # Make each ring once, including the open one at the right tip.
     i = np.r_[np.arange(t.n), t.n - 1]
     position, _, e, f = t.frame(i, np.r_[np.zeros(t.n), 1.0])
-    rings = position[:, None, :] + t.a * (sheet.c * e[:, None, :] + sheet.s * f[:, None, :])
+    radial = sheet.c * e[:, None, :] + sheet.s * f[:, None, :]
+    rings = position[:, None, :] + vertex_radius * radial
     for j in range(t.n):
         sheet.sections.append((rings[j : j + 2], t.drive[j] * t.tangent[j]))
     return replace(sheet.finish(), hz=t.hz)
