@@ -12,8 +12,8 @@ import torch
 from ..kernels.domain import MeshContactError
 from ..solvers import _default_solve
 from .mesh import Mesh
-from .physical import PerfectGround, SeriesLoad, Soil, Voltage, Wire, _real
-from .solver import Solution
+from .physical import PerfectGround, Scalar, SeriesLoad, Soil, Voltage, Wire, _real
+from .solver import Solution, _real as _real_tensor
 
 Direction = tuple[float, float]
 
@@ -227,6 +227,15 @@ def _choose(runs, stability, directions, limit, *, separate=True):
     return MeshStudy(chosen, stability, directions, tuple(trials), tuple(checks), best, limit)
 
 
+def _angle(value: Scalar, name: str) -> float:
+    """Snapshot one direction component using the same tensor checks as gain."""
+    if isinstance(value, torch.Tensor):
+        if value.ndim:
+            raise ValueError(f"{name} must be a scalar")
+        return _real_tensor(value, name).item()
+    return _real(value, name)
+
+
 def optimize_mesh(
     wires: Mapping[str, Wire],
     source: Voltage,
@@ -237,7 +246,7 @@ def optimize_mesh(
     ground: Soil | PerfectGround | None = None,
     solve: Callable[..., Solution] = _default_solve,
     loads: Iterable[SeriesLoad] = (),
-    directions: Iterable[Direction] = (),
+    directions: Iterable[Iterable[Scalar]] = (),
     growth: Literal["double", "increment"] = "double",
     max_solves: int = 10,
     max_segments: int = 512,
@@ -245,7 +254,8 @@ def optimize_mesh(
     """Choose the smallest tested mesh meeting an observed change target.
 
     Test complex impedance at every frequency. Supply (azimuth, elevation)
-    pairs in degrees to also test linear gain. A target of 0.01 means 1%.
+    pairs in degrees to also test linear gain. A real CPU tensor of shape
+    (N, 2) works too. The study records fixed angles. A target of 0.01 means 1%.
     Challenge each candidate with finer ordinary cuts, a finer division of
     the drive, and both changes together.
     By default double counts at each step. Use growth="increment" to
@@ -270,6 +280,10 @@ def optimize_mesh(
             raise ValueError("budgets must be positive integers")
     if not isinstance(mesh, Mesh):
         raise ValueError("provide an initial mesh")
+    if isinstance(directions, torch.Tensor) and (
+        directions.ndim != 2 or directions.shape[1] != 2 or directions.layout != torch.strided
+    ):
+        raise ValueError("tensor directions must be a dense (N, 2) array of angle pairs")
     angles = []
     lower = -90 if ground is None else 0
     for pair in directions:
@@ -277,7 +291,7 @@ def optimize_mesh(
             az, el = pair
         except (TypeError, ValueError) as exc:
             raise ValueError("directions must contain (azimuth, elevation) pairs") from exc
-        az, el = _real(az, "azimuth"), _real(el, "elevation")
+        az, el = _angle(az, "azimuth"), _angle(el, "elevation")
         if not lower <= el <= 90:
             raise ValueError(f"expected elevations in [{lower}, 90] degrees")
         angles.append((az, el))
