@@ -2,16 +2,18 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Protocol
 
 import numpy as np
 from numpy.typing import ArrayLike
 import torch
 
-from ..kernels import NEC2, Geometry, Plan
+from ..kernels import NEC2, Geometry, Plan, Profile, fields
 from .mesh import Mesh, _compile, _initial_mesh, _layout_for_mesh
-from .physical import Scalar, Soil, Voltage, Wire, _layout
+from .physical import Scalar, Soil, Voltage, Wire, _Layout, _layout
 
 _RealInput = ArrayLike | torch.Tensor
+_Subdivisions = int | tuple[int, ...]
 
 
 def _real(value: _RealInput, name: str) -> torch.Tensor:
@@ -52,9 +54,45 @@ def _finite(value: torch.Tensor, name: str) -> torch.Tensor:
     return value
 
 
+class _Fields(Protocol):
+    """Project the *bound* response without revealing its numerical representation."""
+
+    @property
+    def batch_size(self) -> int:
+        """Maximum paired directions in one field request."""
+        ...
+
+    def far_field(
+        self, theta_rad: torch.Tensor, phi_rad: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Complex rE components in volts with frequency axes before directions."""
+        ...
+
+    def near_fields(self, points_m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Cartesian E in V/m and H in A/m at a single frequency."""
+        ...
+
+
+@dataclass(frozen=True, eq=False, slots=True)
+class _NEC2Fields:
+    plan: Plan
+    geometry: Geometry
+    abc: tuple[torch.Tensor, ...]
+
+    @property
+    def batch_size(self) -> int:
+        return max(1, min(512, 262144 // self.geometry.length.numel()))
+
+    def far_field(self, theta_rad, phi_rad):
+        return self.plan.field(self.geometry, self.abc, theta_rad, phi_rad)
+
+    def near_fields(self, points_m):
+        return fields(self.geometry, self.abc, points_m, plan=self.plan)
+
+
 @dataclass(frozen=True, eq=False, repr=False, slots=True)
 class Solution:
-    """A drive, mesh, geometry and current expansion from the same solve.
+    """Physical measurements bound to one geometry, excitation and solve.
 
     Each port value has the input frequency shape. Observations append the
     broadcast angle shape, even when the counts of frequencies and angles match.
@@ -65,9 +103,38 @@ class Solution:
     _source: Voltage
     _ground: Soil | None
     _hz: torch.Tensor
-    _plan: Plan
-    _geometry: Geometry
-    _abc: tuple[torch.Tensor, ...]
+    _feed: torch.Tensor
+    _currents: torch.Tensor
+    _fields: _Fields
+    _profile: Profile
+    _solver: str
+    _subdivisions: _Subdivisions
+    _has_loads: bool
+
+    @property
+    def solver(self) -> str:
+        """Numerical method that produced every measurement on this solution."""
+        return self._solver
+
+    @property
+    def subdivisions(self) -> _Subdivisions:
+        """Internal pieces per reporting interval, uniform or in mesh.segments order."""
+        return self._subdivisions
+
+    @property
+    def has_loads(self) -> bool:
+        """Whether the antenna contains wire loads."""
+        return self._has_loads
+
+    @property
+    def wave_impedance_ohm(self) -> float:
+        """Free-space wave impedance used for the field normalization."""
+        return self._profile.eta
+
+    @property
+    def radians_per_degree(self) -> float:
+        """Angle conversion used when sampling fields."""
+        return self._profile.radians_per_degree
 
     @property
     def mesh(self) -> Mesh:
@@ -105,25 +172,22 @@ class Solution:
 
         The last dimension follows mesh.segments, including the voltage span.
         """
-        a, _, c = self._abc
-        return _finite(a + c, "segment currents")
+        return self._currents.clone()
 
     @property
     def feed_current_a(self) -> torch.Tensor:
         """Peak terminal current in amperes, power conjugate to the applied voltage."""
-        currents = self.segment_currents_a[..., self._plan.feeds]
-        total = (currents * currents.new_tensor(self.mesh.drive_weights)).sum(-1)
-        return _finite(total, "feed current")
+        return self._feed.clone()
 
     @property
     def impedance_ohm(self) -> torch.Tensor:
         """Complex voltage divided by the effective feed current, in ohms."""
-        return _finite(self.voltage_v / self.feed_current_a, "impedance")
+        return _finite(self.voltage_v / self._feed, "impedance")
 
     @property
     def accepted_power_w(self) -> torch.Tensor:
         """Signed, time-averaged port power for the actual drive."""
-        watts = 0.5 * (self.voltage_v * self.feed_current_a.conj()).real
+        watts = 0.5 * (self.voltage_v * self._feed.conj()).real
         return _finite(watts, "accepted power")
 
     def far_field(
@@ -151,14 +215,21 @@ class Solution:
         return az, el
 
     def _project(self, az: torch.Tensor, el: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        deg = self._plan.profile.radians_per_degree
+        deg = self.radians_per_degree
         theta = (90 - el.reshape(-1)) * deg
         phi = az.reshape(-1) * deg
         # Flatten directions only. Keep frequency as a separate batch dimension.
-        block = max(1, min(512, 262144 // (self._hz.numel() * self._plan.n)))
+        block = self._fields.batch_size
         et, ep = [], []
         for t, p in zip(theta.split(block), phi.split(block), strict=True):
-            a, b = self._plan.field(self._geometry, self._abc, t, p)
+            a, b = self._fields.far_field(t, p)
+            for v in (a, b):
+                if (
+                    v.shape != self._hz.shape + t.shape
+                    or v.dtype != torch.complex128
+                    or v.device.type != "cpu"
+                ):
+                    raise ValueError("expected a complex128 field per frequency and direction")
             et.append(a)
             ep.append(b)
         shape = self._hz.shape + az.shape
@@ -166,6 +237,17 @@ class Solution:
             _finite(torch.cat(et, -1).reshape(shape), "theta field"),
             _finite(torch.cat(ep, -1).reshape(shape), "phi field"),
         )
+
+    def _near_fields(self, points_m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        if self._hz.ndim:
+            raise ValueError("near fields require one scalar frequency")
+        e, h = self._fields.near_fields(points_m)
+        for component in (e, h):
+            if component.shape != points_m.shape or component.dtype != np.complex128:
+                raise ValueError("expected a complex128 field vector per observation point")
+            if not np.isfinite(component).all():
+                raise ArithmeticError("nonfinite near field")
+        return e, h
 
     def gain(self, *, azimuth_deg: _RealInput, elevation_deg: _RealInput) -> torch.Tensor:
         """Linear total gain for far_field directions, relative to positive accepted power."""
@@ -178,10 +260,68 @@ class Solution:
     def _gain_from_fields(
         self, et: torch.Tensor, ep: torch.Tensor, pin: torch.Tensor
     ) -> torch.Tensor:
-        profile = self._plan.profile
-        watts = (et.abs().square() + ep.abs().square()) / (2 * profile.eta)
-        gain = 2 * profile.two_pi * watts / pin.reshape(pin.shape + (1,) * (watts.ndim - pin.ndim))
-        return _finite(gain, "gain")
+        watts = (et.abs().square() + ep.abs().square()) / (2 * self.wave_impedance_ohm)
+        pin = pin.reshape(pin.shape + (1,) * (watts.ndim - pin.ndim))
+        return _finite(2 * self._profile.two_pi * watts / pin, "gain")
+
+
+def _inputs(
+    wires: Mapping[str, Wire],
+    source: Voltage,
+    *,
+    frequency_hz: _RealInput,
+    mesh: Mesh | None,
+    max_length_m: Scalar | None,
+) -> tuple[_Layout, Mesh, torch.Tensor]:
+    """Bind each physical joint once and preserve the selected mesh on both methods."""
+    hz = _real(frequency_hz, "frequency_hz").clone()
+    if hz.ndim > 1 or (hz <= 0).any():
+        raise ValueError("frequency_hz needs a positive scalar or vector")
+    if mesh is None:
+        if max_length_m is None:
+            max_length_m = NEC2.speed_mhz * 1e6 / (40 * hz.detach().max().item())
+        layout = _layout(wires, source)
+        mesh = _initial_mesh(layout, max_length_m, counts=None, drive_parts=1)
+    else:
+        if max_length_m is not None:
+            raise ValueError("choose a fixed mesh or an initial maximum length")
+        layout = _layout_for_mesh(wires, source, mesh)
+    return layout, mesh, hz
+
+
+def _nec2(wires, source, *, ground, subdivisions: _Subdivisions, **options) -> Solution:
+    """Run the batched historical calculation only on the original cuts."""
+    layout, mesh, hz = _inputs(wires, source, **options)
+    if isinstance(subdivisions, tuple):
+        if len(subdivisions) != mesh.segment_count:
+            raise ValueError("subdivisions needs one count per input interval")
+        original = all(count == 1 for count in subdivisions)
+    else:
+        original = subdivisions == 1
+    if not original:
+        raise ValueError("the historical calculation requires the original cuts")
+    plan, g = _compile(layout, mesh, ground, hz)
+    snapshot, drive = layout.snapshot()
+    abc = tuple(plan.solve(g)[-1])
+    if not all(torch.isfinite(v).all() for v in abc):
+        raise ArithmeticError("nonfinite wire currents")
+    currents = _finite(abc[0] + abc[2], "segment currents")
+    pieces = currents[..., plan.feeds]
+    feed = _finite((pieces * pieces.new_tensor(mesh.drive_weights)).sum(-1), "feed current")
+    return Solution(
+        mesh,
+        snapshot,
+        drive,
+        ground,
+        hz,
+        feed,
+        currents,
+        _NEC2Fields(plan, g, abc),
+        _profile=plan.profile,
+        _solver="nec2",
+        _subdivisions=subdivisions,
+        _has_loads=bool(plan.m.loads),
+    )
 
 
 def solve(
@@ -201,21 +341,12 @@ def solve(
     An explicit mesh keeps the original cuts through changes of dimensions.
     Discrete cut choices are outside autograd. No refinement runs here.
     """
-    hz = _real(frequency_hz, "frequency_hz").clone()
-    if hz.ndim > 1 or (hz <= 0).any():
-        raise ValueError("frequency_hz needs a positive scalar or vector")
-    if mesh is None:
-        if max_length_m is None:
-            max_length_m = NEC2.speed_mhz * 1e6 / (40 * hz.detach().max().item())
-        layout = _layout(wires, source)
-        mesh = _initial_mesh(layout, max_length_m, counts=None, drive_parts=1)
-    else:
-        if max_length_m is not None:
-            raise ValueError("choose a fixed mesh or an initial maximum length")
-        layout = _layout_for_mesh(wires, source, mesh)
-    plan, g = _compile(layout, mesh, ground, hz)
-    snapshot, drive = layout.snapshot()
-    abc = tuple(plan.solve(g)[-1])
-    if not all(torch.isfinite(v).all() for v in abc):
-        raise ArithmeticError("nonfinite wire currents")
-    return Solution(mesh, snapshot, drive, ground, hz, plan, g, abc)
+    return _nec2(
+        wires,
+        source,
+        frequency_hz=frequency_hz,
+        ground=ground,
+        mesh=mesh,
+        max_length_m=max_length_m,
+        subdivisions=1,
+    )
