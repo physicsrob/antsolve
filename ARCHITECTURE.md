@@ -1,6 +1,24 @@
 # Architecture of the NEC-2 simulation backend
 
-**Two inputs share the same numerical core.** The [deck API](docs/backend.md) runs an ordered NEC program and can return all results, yield successive actions, or write the requested files. The [wire API](docs/design.md) binds a physical layout to a mesh and returns a differentiable solution. Both use the same wire matrix, drives and field operators. The [review](docs/architecture-review.md) explains the decisions.
+**Today both inputs use NEC-2.** The [deck API](docs/backend.md) runs an ordered NEC program and can return all results, yield successive actions, or write the requested files. The [wire API](docs/design.md) binds a physical layout to a mesh and returns a differentiable solution. Both use the same wire matrix, drives and field operators. The [review](docs/architecture-review.md) explains the current implementation.
+
+## Two interchangeable solvers
+
+**Design decision.** A caller should be able to change only the solver and rerun the same deck or Python design. NEC-2 preserves historical behavior. The second solver aims for more accurate results with less sensitivity to the mesh. Both have the same capability target, including mixed wire and surface geometry, ground, loads, networks, excitations, fields, reports and design derivatives. Existing calls keep their NEC-2 defaults. The [Galerkin studies](experiments/galerkin/README.md) are experiments. The package has no solver selector yet.
+
+* **Shared inputs and outputs.** Interpret the deck once, retaining its ordered actions, resolved connections, segment and patch identities, sources, loads and requested observations. Keep the live dimensions of a Python design available to autograd. Each entry point keeps its result types, units, ordering and measurement definitions across solvers.
+* **Solver responsibilities.** Choose the numerical representation, assemble and solve the equations, then evaluate the requested physical quantities. Keep basis coefficients and factors private to the formulation. Preserve explicit mesh choices during a solve. Mesh optimization remains a separate step. Internal subdivisions must preserve the metal, drive extent, attachment points and original reporting locations.
+* **Capability gaps.** Identify the selected solver in run provenance. Report unsupported operations explicitly and count them against parity. Never substitute another solver. For saved systems, distinguish the ability to save and resume a calculation from the ability to read historical NEC-2 factors. A factorization depends on its formulation. File interoperability needs a separate check.
+
+### First test of interchangeability
+
+The [dipole test](tests/test_galerkin_inputs.py) compares the [half-wave deck](benchmarks/models/half.nec) with its equivalent Python design on matching cuts. It repeats the comparison with the feed moved from segment 11 to segment 7. For each formulation it checks complex impedance, accepted power, all 21 oriented center currents and both complex field components in all 3,660 pattern rows. NEC-2 uses both public entry points. The experimental Galerkin calculation takes the two compiled inputs directly. Run it with `python -m unittest tests.test_galerkin_inputs`.
+
+The next test should subdivide the driven interval internally. The original deck must still address segment 11, apply a total of 1 V over the original 0.5/21 m span and report 21 currents. Repeat for segment 7 to catch a misplaced feed that symmetry could hide.
+
+**The feed current and the current at a segment center are distinct measurements.** For the uniform distributed drive the current that gives the source work is the mean over the driven span. NEC-2 approximates it with the center sample on this deck. In the [21-segment Galerkin calculation](experiments/galerkin/evidence/primary.csv) for `half`, the same solved current gives 84.873 + j48.908 Ω using the mean and 85.089 + j48.699 Ω using the center. Keep center samples for the current table. Use each solver's source current consistently for impedance, accepted power and gain. With a network, include the external circuit in the source current.
+
+Run the same applicable cases through both solvers. Check [historical numerical agreement](compatibility/acceptance/criteria.md) on NEC-2. Assess improvements against [independent references](experiments/galerkin/reference.md), mesh changes, [local conservation checks](experiments/bends/local.md) and cost at comparable accuracy. Agreement between the two input routes tests the interface. It cannot establish physical accuracy.
 
 ## What ships
 
