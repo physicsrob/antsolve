@@ -27,7 +27,6 @@ def _preflight(solver, program, subdivisions):
         m = event.model
         checks = (
             (m.patches, "surface patches"),
-            (event.source_kind == 5, "discontinuity sources"),
         )
         for present, feature in checks:
             if present:

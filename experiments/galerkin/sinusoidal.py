@@ -339,6 +339,12 @@ def _system(plan, g, trial, testing, order, source_order):
 
 def galerkin_matrix(plan, g, trial, order=12, source_order=8, *, cutoff=None):
     """Return the drive-independent operator and mean-current map for each interval."""
+    tested, mean = galerkin_map(plan, g, trial, order, source_order, cutoff=cutoff)
+    return tested @ trial.flatten(0, 1), mean
+
+
+def galerkin_map(plan, g, trial, order=12, source_order=8, *, cutoff=None):
+    """Test the field of every local current before restricting it to the trial space."""
     if plan.sommerfeld is not None:
         plan.sommerfeld.check_wavelength(g.wavelength)
     n = plan.n
@@ -355,7 +361,7 @@ def galerkin_matrix(plan, g, trial, order=12, source_order=8, *, cutoff=None):
         blocks.append(torch.bmm(test[i].transpose(1, 2), field.flatten(2)))
     h = torch.cat(blocks).reshape(3 * n, 3 * n)
     t = trial.reshape(3 * n, n)
-    return t.mH @ h @ t, means(g, trial)
+    return t.mH @ h, means(g, trial)
 
 
 def means(g, trial):
