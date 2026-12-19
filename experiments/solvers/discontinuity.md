@@ -1,5 +1,7 @@
 # EX 5 on a fixed wire boundary
 
+The tables record the earlier line model. Modern resolves free ends and corners without moving the discontinuity source. See the [current tests](../../tests/test_solver_discontinuity.py).
+
 Both methods accept the [historical EX 5 scope](../../docs/discontinuity.md). The source is on one straight wire in free space, at the **first endpoint** of an interior segment. Optional LD 5 conductivity supports the whole wire or a selected range. The [interpreter](../../necneo/program.py) retains the restrictions on multiple sources, other loading, EK, networks, CP, patches and saved systems.
 
 If original segment 5 begins at the center of an eight-segment dipole, bisecting each segment places the source at the beginning of internal piece 9. The listing still marks segment 5 with a star. For arbitrary cuts the internal index is one plus the sum of child counts before the entered segment. The usual current and charge tables still sample the original centers.

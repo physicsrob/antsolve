@@ -1,5 +1,7 @@
 # Wire and patch tests in the shared solver experiment
 
+This derivation records the earlier line and patch formulation. Modern also integrates radial current spreading on rectangular contact cells. See the [current comparison with the box measurements](modern/README.md#wire-on-a-box) and the power error that remains.
+
 The wire solver accepts the [resolved patches and connections](../../docs/surfaces.md) of a deck. A patch carries two tangential current densities in A/m. Both solvers keep the NEC-2 magnetic tests on those two directions, including their orientation, jump terms and image rules. With only patches the electric wire block has zero rows. The two solvers then solve the same magnetic system.
 
 ## The mixed matrix

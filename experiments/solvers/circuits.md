@@ -1,5 +1,7 @@
 # Two-ports, transmission lines and coupling
 
+The circuit measurements below use the earlier line model. Modern uses the same port and network equations on its own current basis. See the [current circuit tests](../../tests/test_solver_circuits.py).
+
 Both solvers can run voltage-driven decks with `NT` or `TL` networks. They also support a separate sequence of `CP` coupling measurements. The [straight line between two parallel dipoles](../../benchmarks/networks/free/direct.nec) is a small example.
 
 ```python

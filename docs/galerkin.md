@@ -43,6 +43,25 @@ Both solvers completed the same [87 programs](../experiments/solvers/coverage.md
 The [earlier failure analysis](../experiments/solvers/validation/README.md)
 describes the previous formulation.
 
+## What it costs
+
+On one CPU core, [five warmed measurements](../experiments/solvers/modern/README.md#cost)
+gave these median times for the same requested inputs. A solver may add
+wire intervals internally. The Yagi objective includes three frequencies.
+The last row includes both the objective and all 26 derivatives.
+
+| Calculation | Modern | NEC-2 |
+| --- | ---: | ---: |
+| [Dipole sweep](../examples/dipole_sweep.py), 21 segments | 50 ms | 16 ms |
+| [Routed doublet over soil](../examples/routed_doublet.py), 49 segments | 246 ms | 18 ms |
+| [Yagi objective](../examples/yagi_rejection.py), 266 segments | 810 ms | 216 ms |
+| Yagi objective and gradient | 2.27 s | 0.57 s |
+
+The Yagi gradient used a peak of 2.41 GiB for Modern and 0.93 GiB for
+NEC-2, including the interpreter and PyTorch. The [same Yagi on four
+meshes](yagi.md#changing-the-mesh) shows why a comparison at fixed segment
+count doesn’t tell you the cost of reaching a given accuracy.
+
 ## Where to check a result
 
 **Close parallel conductors.** A wire can carry current along its length.

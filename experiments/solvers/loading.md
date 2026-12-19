@@ -1,5 +1,7 @@
 # Wire loading on fixed physical intervals
 
+The numerical tables below use the earlier line model. Modern keeps the load laws and source support and adds local wire intervals. See the [current loading tests](../../tests/test_solver_loading.py).
+
 The existing [loaded dipole](../../benchmarks/models/loaded.nec) puts a 12 Ω resistor and a 5 nH inductor in series with the source at segment 11. At 299.792458 MHz the expected change in input impedance is 12 + j9.418258 Ω. This identity tests placement, sign, total impedance and port current independently of the wire equation.
 
 ```python

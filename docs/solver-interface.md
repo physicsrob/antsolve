@@ -154,4 +154,4 @@ On the [113-case replay](../experiments/solvers/README.md#replay-on-existing-inp
 
 Both methods implement the tested categories. [Native saved systems](ngf.md) require unrefined NEC-2. [Checkpoints](../experiments/solvers/checkpoints.md) encode method-specific factors. Read the [accuracy guide](galerkin.md) for situations where refinement alone can be misleading.
 
-The [architecture review](solver-architecture-review.md) explains the current module boundaries, validation and costs. The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.
+The [architecture review](solver-architecture-review.md) records the module boundaries at the time of the review. See the [current costs](galerkin.md#what-it-costs). The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.

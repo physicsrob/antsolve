@@ -1,5 +1,7 @@
 # Earlier feasibility study
 
+For the installed backend, start with the [current solver comparison](galerkin.md) and the [Modern validation record](../experiments/solvers/modern/README.md). The prototype measurements below predate the Modern solver.
+
 - The [eight-page research brief](../research/brief.pdf) summarizes the results and decisions. The [offline research kit](../research/nec-neo-study.zip) includes it with the study notes, decks, raw tables, small snapshots and three example reports. The only code in the kit is the standard-library report checker.
 - [How fast is PyTorch compared with PyNEC?](../research/speed.md) compares all 59 supported cases through currents and with patterns, plus seven 201-point sweeps.
 - [PyTorch results and runnable examples](../research/pytorch.md) show how to solve a deck, differentiate impedance matching and sweep 361 drive phases.

@@ -43,25 +43,25 @@ In the [card-order probes](../../compatibility/sequences/__init__.py), substitut
 
 * In `load_EK` and `load_KH`, the intervening switch ends the first load group. Only the 10 Ω load at segment 15 remains active. In `pending_loads`, the first two actions see only 5 Ω at segment 5. The `KH` restart activates both loads. Deleting the card can change the circuit even when no wire pair crosses its cutoff.
 * Validate the resolved state at each scheduled action. A switch restored to the defaults before execution or discarded at `EN` needs no special numerical support. Retain any scheduled rebuild. [Saved-system restarts](../../docs/ngf.md#restart-behavior) have separate rules.
-* An [experimental save](checkpoints.md) carries the selected kernel and cutoff. A later `GF` can override either independently. Native restarts retain the [historical conventions](../../docs/ngf.md#restart-behavior).
+* A [saved calculation](checkpoints.md) carries the selected kernel and cutoff. A later `GF` can override either independently. Native restarts retain the [historical conventions](../../docs/ngf.md#restart-behavior).
 
 ## Integrated wire calculation
 
-**Check reciprocity before relying on `EK` at a change of diameter.** The [single-step dipole](validation/README.md#one-step-away-from-the-source) radiates 3.96% too much power with a 2 to 1 mm radius step away from the feed. Swapping the two test ports gives a 17.31% transfer discrepancy. The high-step W4RNL example has a larger error, reproduced by separately integrating the historical point field.
+The [earlier extended kernel](validation/README.md#one-step-away-from-the-source) gave a 17.31% transfer discrepancy on a 2 to 1 mm radius step. Modern uses a reciprocal surface correction. The new [load and exchange study](modern/README.md#radius-steps-and-small-loops) repeats this control.
 
-For `Galerkin()`, omission of `KH` means full integration at every distance. An explicit `KH`, including a value of 1, selects the historical current element at and beyond the entered range. `EK` selects the extended source treatment. These choices apply to both the matrix and the electric field projector. The [listing](../../necneo/writer.py) identifies the method and reports an approximation range only when selected. The historical calculation keeps its default of one wavelength.
+Modern uses full wire integration when `KH` is omitted. An explicit `KH`, including a value of 1, selects the historical current element at and beyond the entered range. For the local wire potential, `EK` adds fourth-order transverse terms. The observation kernels retain the extended electric-field controls. Keep the solver fixed when comparing `EK` settings.
 
-The [receiving rule](../../necneo/solvers/integrals/windows.py) cuts a panel at each intersection with a cutoff sphere. On the distant pair above, a 1.204-wavelength sphere cuts through a receiving interval. Here are the Galerkin feed measurements for the unloaded pair at 299.8 MHz.
+The [receiving rule](../../necneo/solvers/integrals/windows.py) cuts a panel at each intersection with a cutoff sphere. On the distant pair above, a 1.204-wavelength sphere cuts through a receiving interval. Here are the Modern feed measurements for the unloaded pair at 299.8 MHz. These two straight wires are well outside the range of the transverse correction to each other. On either wire the ring interaction is coaxial. In this case `EK` leaves the feed impedance unchanged.
 
 | Setting | Input impedance, Ω |
 | --- | ---: |
-| Omitted `KH` or `KH = 5` | 80.870405 + j50.168287 |
-| `KH = 1` | 80.875328 + j50.171995 |
-| `KH = 1.204` | 80.877044 + j50.173681 |
-| `EK` | 80.815369 + j49.952165 |
-| `EK` and `KH = 1.204` | 80.821976 + j49.957590 |
+| Omitted `KH` or `KH = 5` | 81.437626 + j52.372551 |
+| `KH = 1` | 81.438739 + j52.373596 |
+| `KH = 1.204` | 81.440595 + j52.375351 |
+| `EK` | 81.437626 + j52.372551 |
+| `EK` and `KH = 1.204` | 81.440595 + j52.375351 |
 
-At the crossing, changing Gauss order from 12 to 32 changed the ordinary matrix by 4.71 × 10⁻¹⁸ in relative norm and the extended matrix by 2.47 × 10⁻¹⁵. The [combined controls](../../tests/test_solver_combinations.py) use a loaded elbow with different leg radii, a plane wave, an active `KH` and either a screen or Sommerfeld ground. A separate field integral places the `EK` radius boundary from the wire angle and samples the field at order 28. Matrix and current errors stay below 5 × 10⁻¹⁰ in relative norm.
+In the earlier line calculation at the crossing, changing Gauss order from 12 to 32 changed the ordinary matrix by 4.71 × 10⁻¹⁸ in relative norm and the extended matrix by 2.47 × 10⁻¹⁵. The [combined controls](../../tests/test_solver_combinations.py) use a loaded elbow with different leg radii, a plane wave, an active `KH` and either a screen or Sommerfeld ground. A separate field integral places the `EK` radius boundary from the wire angle and samples the field at order 28. Matrix and current errors stay below 5 × 10⁻¹⁰ in relative norm.
 
 ## Reproduce
 

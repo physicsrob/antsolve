@@ -1,5 +1,7 @@
 # Ground in the integrated wire experiment
 
+The numerical tables isolate the earlier integrated line calculation. Modern includes a local surface correction with its image and averages the two directions of the ground reaction for full integration. The [solver guide](../../docs/solver-interface.md) covers the current method and controls.
+
 The `Galerkin()` calculation supports a perfectly conducting plane (`GN 1`), reflection coefficients with or without a radial wire screen (`GN 0`) and Sommerfeld/Norton ground (`GN 2`). The plane is at `z = 0`. The installed NEC-2 calculation is unchanged.
 
 ## How the images enter

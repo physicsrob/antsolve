@@ -54,7 +54,7 @@ The [replay](replay.py) checks the same cases after each change. The [individual
 
 ## Checks that can catch a shared mistake
 
-The [physics tests](validation/README.md) compare the current calculation with cylindrical references, integrated outward power and measured admittance. They include a [single-step dipole](validation/step.nec) that violates reciprocity with `EK` and a [prediction on a different doublet](validation/README.md#a-prediction-on-an-asymmetric-doublet). The [readiness guide](../../docs/galerkin.md) explains the consequences for solver choice.
+The [physical checks](modern/README.md) compare the current calculation with cylindrical references, integrated outward power and measured admittance. They repeat the [single-step dipole](validation/step.nec) that violated reciprocity with the earlier extended kernel. Modern passes the exchange check on that example and 53 more. See [why Modern is the default](../../docs/galerkin.md).
 
 The [sampling tests](../../tests/test_solver_sampling.py) independently expand the dipole to 42 and 63 intervals with a complex voltage at segment 11 or 7. The reference locates each original center by physical distance. It integrates the current over the drive with 12-point quadrature for the work calculation. Both listing layouts retain the 21 original current rows and the selected charge rows. A second test changes the number of requested samples from 21 to seven with the internal cuts fixed. The original off-center port stays put.
 

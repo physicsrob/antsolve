@@ -199,6 +199,31 @@ than 0.009% for the bare monopoles. This warrants a warning for joined
 wires and patches. The surface calculation still uses a magnetic field
 equation on patches.
 
+## Cost
+
+The [timing program](cost.py) ran on Linux, on one performance core of an
+Intel Core Ultra 5 125H with Python 3.12.3, CPU PyTorch 2.13.0 and NumPy 2.5.5.
+Start one fresh process per solver and case, warm the calculation once,
+then time five evaluations. Peak RSS covers that whole process. The
+[observations](evidence/cost.csv) include each time in milliseconds, peak
+memory in KiB and a scalar control. The program requires the control to be
+finite and repeat exactly within each process.
+
+* The three-frequency dipole reads the entire deck and requests near and
+  far fields. The control is resistance at 300 MHz.
+* The 49-interval doublet uses the physical wires and soil of
+  [the routed example](../../../examples/routed_doublet.py). The control
+  is its linear gain at azimuth 90° and elevation 30°.
+* The Yagi uses the fixed 19-interval-per-element optimization mesh on
+  the original geometry. Each trial constructs the elements, solves for
+  currents and evaluates gain, SWR and the objective. With a backward
+  pass, the control is the norm of the gradient with respect to all 26
+  variables. Without it, the control is the value of the objective.
+
+These numbers compare identical inputs. The mesh, solver work and
+error can differ. See [the timing table](../../../docs/galerkin.md#what-it-costs)
+and [the complete search](../../../docs/yagi.md#what-gradients-bought-us).
+
 ## Reproduce
 
 Use one numerical thread per worker and a new directory for each capture.
@@ -216,7 +241,9 @@ python -m experiments.solvers.modern.feeder --jobs 4 > observations/feeder.csv
 python -m experiments.solvers.modern.box --jobs 3 > observations/box.csv
 python -m experiments.solvers.modern.box --jobs 2 --power > observations/box-power.csv
 python -m experiments.solvers.validation.manual observations/probes --modern --jobs 4
-python -m unittest tests.test_solver_modern tests.test_solver_radiation tests.test_solver_flux
+python -m unittest tests.test_solver_modern tests.test_solver_cylinder tests.test_solver_radiation tests.test_solver_flux
+# Run this separately on an idle machine. Select a suitable CPU on your host.
+taskset --cpu-list 3 python -m experiments.solvers.modern.cost > observations/cost.csv
 ```
 
 The band runs read the checked-in spectrum. Compare the fresh reference
