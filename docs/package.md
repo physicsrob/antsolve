@@ -84,6 +84,8 @@ At 15° elevation the gain increases from **0.2 dBi** to **6.3 dBi**. At 12 m it
 
 The Python design interface covers round wires, one voltage source, series components, free space, perfect ground and homogeneous soil. Reuse a `Point` wherever two conductors join. Differentiate with a fixed connection graph and mesh. To check the same design with NEC-2, import `NEC2` and replace `solver = Modern()` with `solver = NEC2()`.
 
+With `Soil`, the default is `ground_model="reflection"`, equivalent to the `GN 0` approximation. For low wires try `ground_model="sommerfeld"`. It supports geometry derivatives and sweeps over fixed frequencies. Use the reflection approximation if frequency is a trainable parameter.
+
 Use `mesh.subdivide(wire_factor=2, drive_factor=2)` to check a finer mesh. For a larger search, `necneo.design.optimize_mesh` accepts a starting mesh, frequencies, a stability target and `solve=solver.solve`. Inspect `study.met` and `study.unresolved` before using `study.mesh`. Check the final design on different cuts and verify the derivatives with small changes in geometry.
 
 The source distribution includes the CLI guide, the card reference and worked examples of two-wire feed lines, matching, array phasing and Yagi optimization.

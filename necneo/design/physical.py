@@ -113,7 +113,7 @@ class SeriesLoad:
 
 @dataclass(frozen=True, slots=True)
 class Soil:
-    """Relative permittivity and conductivity in S/m for the NEC-2 GN 0 ground model."""
+    """A homogeneous half-space with relative permittivity and conductivity in S/m."""
 
     epsilon_r: float
     conductivity_s_per_m: float

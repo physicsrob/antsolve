@@ -9,7 +9,7 @@ import torch
 from ..design.mesh import _check_clearance
 from ..design.physical import PerfectGround, SeriesLoad, Soil, Wire
 from ..design.solver import Solution, _inputs, _nec2
-from ..kernels import NEC2
+from ..kernels import NEC2, somnec
 from .problem import (
     Conditions,
     Response,
@@ -87,6 +87,7 @@ def solve(
     mesh,
     max_length_m,
     ground,
+    ground_model,
     loads,
     subdivisions: Subdivisions,
 ) -> Solution:
@@ -95,11 +96,30 @@ def solve(
     )
     if ground is not None and not isinstance(ground, (PerfectGround, Soil)):
         raise ValueError("ground must be PerfectGround, Soil or None")
+    if ground_model is not None:
+        if not isinstance(ground, Soil):
+            raise ValueError("ground_model requires Soil")
+        if not isinstance(ground_model, str) or ground_model not in ("reflection", "sommerfeld"):
+            raise ValueError("ground_model must be 'reflection' or 'sommerfeld'")
+    elif isinstance(ground, Soil):
+        ground_model = "reflection"
+    full_soil = ground_model == "sommerfeld"
+    if full_soil and (
+        hz.requires_grad or torch.autograd.forward_ad.unpack_dual(hz).tangent is not None
+    ):
+        raise ValueError(
+            "Sommerfeld ground requires fixed frequencies. Use ground_model='reflection' for frequency derivatives."
+        )
     legs = tuple(mesh._legs())
     sampling = Sampling.from_counts(tuple(n for _, _, n in legs), subdivisions)
     # Validate the exact same physical layout and cuts before choosing the
     # batched historical calculation or a per-frequency preparation.
-    if solver._use_installed(subdivisions) and not loads and not isinstance(ground, PerfectGround):
+    if (
+        solver._use_installed(subdivisions)
+        and not loads
+        and not full_soil
+        and not isinstance(ground, PerfectGround)
+    ):
         return _nec2(layout, mesh, hz, ground=ground, subdivisions=subdivisions)
     if ground is not None:
         _check_clearance(layout)
@@ -112,10 +132,18 @@ def solve(
     snapshot, active = layout.snapshot()
     fixed, components = _attachments(wires, source, snapshot, active, mesh, loads)
     conditions = Conditions(loads=components, ground=ground, jump_positions=())
-    responses = tuple(
-        excite(solver.prepare(body, sampling, f, conditions=conditions), (drive,), sampling)
-        for f in hz.flatten()
-    )
+
+    def at(f):
+        medium = conditions
+        if full_soil:
+            # A physical sweep has no shared deck state. Every frequency
+            # owns a table for its own complex relative permittivity.
+            table = somnec.generate(ground.epsilon_r, ground.conductivity_s_per_m, f.item() / 1e6)
+            medium = replace(conditions, sommerfeld_table=table)
+        system = solver.prepare(body, sampling, f, conditions=medium)
+        return excite(system, (drive,), sampling)
+
+    responses = tuple(at(f) for f in hz.flatten())
     feed = torch.stack([r.port_currents_a[0] for r in responses]).reshape(hz.shape)
     currents = torch.stack([r.segment_currents_a for r in responses]).reshape(*hz.shape, stop)
     loss = torch.stack([r.loss_w for r in responses]).reshape(hz.shape) if fixed else None
@@ -133,4 +161,5 @@ def solve(
         _subdivisions=subdivisions,
         _loads=fixed,
         _load_loss_w=loss,
+        _ground_model=ground_model,
     )

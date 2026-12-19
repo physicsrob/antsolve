@@ -9,7 +9,7 @@ import torch
 from ..api import Run, _simulate
 from ..design.mesh import Mesh
 from ..design.physical import PerfectGround, Scalar, SeriesLoad, Soil, Voltage, Wire
-from ..design.solver import Solution, _RealInput
+from ..design.solver import Solution, _GroundModel, _RealInput
 from ..kernels.somnec import GroundTable
 from ..ngf import SavedGreen
 from ..requests import Program
@@ -64,6 +64,7 @@ class Solver(ABC):
         *,
         frequency_hz: _RealInput,
         ground: Soil | PerfectGround | None = None,
+        ground_model: _GroundModel | None = None,
         loads: Iterable[SeriesLoad] = (),
         mesh: Mesh | None = None,
         max_length_m: Scalar | None = None,
@@ -78,6 +79,9 @@ class Solver(ABC):
 
         Attach series components to both endpoints of a leg or the drive.
         Choose free space (None), PerfectGround, or homogeneous Soil.
+        With Soil, ground_model="reflection" (default) uses the GN 0
+        approximation. Use "sommerfeld" for the GN 2 half-space calculation
+        at one or more fixed frequencies. Both accept live wire geometry.
         Subdivisions change internal resolution within each reported segment.
         """
         return design.solve(
@@ -86,6 +90,7 @@ class Solver(ABC):
             source,
             frequency_hz=frequency_hz,
             ground=ground,
+            ground_model=ground_model,
             mesh=mesh,
             max_length_m=max_length_m,
             subdivisions=checked_subdivisions(subdivisions),

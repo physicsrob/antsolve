@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -14,6 +14,7 @@ from .physical import PerfectGround, Scalar, SeriesLoad, Soil, Voltage, Wire, _L
 
 _RealInput = ArrayLike | torch.Tensor
 _Subdivisions = int | tuple[int, ...]
+_GroundModel = Literal["reflection", "sommerfeld"]
 
 
 def _real(value: _RealInput, name: str) -> torch.Tensor:
@@ -118,6 +119,7 @@ class Solution:
     _subdivisions: _Subdivisions
     _loads: tuple[SeriesLoad, ...] = ()
     _load_loss_w: torch.Tensor | None = None
+    _ground_model: _GroundModel | None = None
 
     @property
     def solver(self) -> str:
@@ -178,6 +180,11 @@ class Solution:
     def ground(self) -> Soil | PerfectGround | None:
         """Homogeneous soil, a perfect conductor or None for free space."""
         return self._ground
+
+    @property
+    def ground_model(self) -> _GroundModel | None:
+        """The selected soil calculation, or None in free space and over a perfect plane."""
+        return self._ground_model
 
     @property
     def voltage_v(self) -> complex:
@@ -351,5 +358,6 @@ def _nec2(
         _NEC2Fields(plan, g, abc),
         _profile=plan.profile,
         _solver="nec2",
+        _ground_model="reflection" if ground is not None else None,
         _subdivisions=subdivisions,
     )

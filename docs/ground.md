@@ -36,7 +36,13 @@ A low-level `Plan` for `GN 2` represents one frequency. It can reuse a matching 
 
 ## Modern wire reactions
 
-A `GN 2` card still describes a homogeneous half-space. Modern uses a
+For Python designs, pass `ground=Soil(13, 0.005)` and
+`ground_model="sommerfeld"` to `solve` or `optimize_mesh`.
+Each frequency has its own table. The [design guide](design.md#which-ground-calculation)
+covers the two options and derivatives. For decks the `GN` card and
+[table lifetime](ground-lifetime.md) still apply.
+
+A `GN 2` card describes a homogeneous half-space. Modern uses a
 [plane-wave expansion](../experiments/solvers/modern/spectrum.md) for
 elevated wire pairs. It integrates the actual current along both wires,
 including the evanescent waves that can transfer power into soil. Near

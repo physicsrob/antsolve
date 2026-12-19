@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+from functools import partial
 from itertools import islice
 from numbers import Integral
 from typing import Literal
@@ -13,7 +14,7 @@ from ..kernels.domain import MeshContactError
 from ..solvers import _default_solve
 from .mesh import Mesh
 from .physical import PerfectGround, Scalar, SeriesLoad, Soil, Voltage, Wire, _real
-from .solver import Solution, _real as _real_tensor
+from .solver import Solution, _GroundModel, _real as _real_tensor
 
 Direction = tuple[float, float]
 
@@ -244,6 +245,7 @@ def optimize_mesh(
     frequency_hz,
     stability: float,
     ground: Soil | PerfectGround | None = None,
+    ground_model: _GroundModel | None = None,
     solve: Callable[..., Solution] = _default_solve,
     loads: Iterable[SeriesLoad] = (),
     directions: Iterable[Iterable[Scalar]] = (),
@@ -266,6 +268,7 @@ def optimize_mesh(
     no complete comparison. Check study.met before using the result.
 
     The default uses Modern. Pass solve=NEC2().solve for compatibility.
+    With Soil, pass the same ground_model here and in the final solve.
     Supply loads separately so their endpoints follow the frozen layout.
     Trial solutions use inference mode. Reuse study.mesh in a fresh
     differentiable solve with the same method after the search.
@@ -305,6 +308,8 @@ def optimize_mesh(
     by_size = factor_limit.bit_length() - 1 if growth == "double" else factor_limit - 1
     limit = "max_solves" if by_calls <= by_size else "max_segments"
     probes = _probes(min(by_calls, by_size), double=growth == "double")
+    if ground_model is not None:
+        solve = partial(solve, ground_model=ground_model)
     runs = _sweep(
         wires, source, mesh, frequency_hz, ground, directions, probes, solve=solve, loads=loads
     )

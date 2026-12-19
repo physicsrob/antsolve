@@ -45,6 +45,27 @@ Expect about 409.83 − j1143.80 Ω, 78.13 − j306.87 Ω and 115.38 + j250.07 �
 * Omit `ground` for free space. With `Soil(...)` or `PerfectGround()`, all conductors must clear the plane at z = 0. Ground properties and the complex peak voltage are fixed inputs.
 * To add a component, import `SeriesLoad` from `necneo.design` and pass, for example, `loads=[SeriesLoad(a, b, resistance_ohm=2, inductance_h=63e-9)]`. Reuse the two points of one leg or of the drive. The component values are fixed and apply to the entire span however you cut it. The [loaded dipole](../examples/tune_loaded_dipole.py) shows how to compute winding loss.
 
+### Which ground calculation?
+
+`Soil` specifies the material. The `ground_model` keyword chooses how to
+calculate its effect on the wire currents. Both solvers accept both options.
+
+* `ground_model="reflection"` is the default and corresponds to `GN 0`.
+  It supports derivatives with respect to frequency as well as geometry.
+  The example above uses this faster approximation.
+* Use `ground_model="sommerfeld"` for the `GN 2` calculation, particularly
+  for low wires. You can sweep fixed frequencies and differentiate with
+  respect to geometry. The Python design API builds a matching ground
+  table at each frequency. A deck retains its own table lifetime rules.
+
+For example, run `solve(wires, source, ground=soil, ground_model="sommerfeld", frequency_hz=hz, mesh=mesh)`.
+Use the same keyword in `optimize_mesh`. The result records the calculation
+as `station.ground_model`. It is `None` for free space and perfect ground.
+
+In a [low horizontal dipole](galerkin.md#where-to-check-a-result) check,
+the simpler approximation missed impedance by 12% even on a stable mesh.
+A mesh comparison requires the same ground calculation on both cuts.
+
 ## Which way does it radiate?
 
 ```python

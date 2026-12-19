@@ -23,6 +23,8 @@ A bounded PyTorch L-BFGS trial with a strong Wolfe line search took 22 objective
 
 The small difference between the final two rows includes the printed gain's 0.01 dB precision. Both paths show a gain improvement of about 2.08 dB. This is one local, single-frequency design result. The [earlier bandwidth and mesh study](../research/gradients.md) illustrates why a final design also needs held-out frequencies, discretization and fabrication checks.
 
+For `necneo.design.solve`, pass `ground=Soil(...)` and `ground_model="sommerfeld"` to optimize the wire geometry at fixed frequencies. Use `ground_model="reflection"` (the default) for a frequency derivative. Keep the ground calculation fixed when checking slopes.
+
 The [Sommerfeld wire tests](../tests/test_ground_kernel.py) also compare resistance derivatives for a height change and a radius change against central differences. Those tests keep the frequency, connections, quadrature choices and interpolation branches fixed. The table generator does not carry soil derivatives. No optimizer or derivative interface for arbitrary mixed decks is part of the package.
 
 An optimizer must keep connected endpoints coincident and respect ground contacts. Changes to the segment count, feed ordinal or wire connections require a new discrete calculation. Even with fixed connections a historical approximation switch or adaptive integration decision can make a local derivative unreliable. Check finite differences near those boundaries. The optimizer here is only a developer check and is excluded from the wheel.

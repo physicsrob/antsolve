@@ -47,6 +47,12 @@ for solver in (NEC2(), Modern()):
 
 The derivative is in ohms per metre of common arm length on these cuts. NEC-2 gives 202.804 − j918.451 Ω and predicts about 162% as much radiation as accepted power. Modern gives 358.132 − j933.300 Ω and balances total power to within 0.000001%. It uses 72 internal intervals for the 25 requested segments. See the [local measurements](#shared-measurements-and-mesh-checks) below.
 
+Use `ground_model="sommerfeld"` with `Soil` for the full half-space
+calculation at fixed frequencies. The default `"reflection"` gives the
+faster approximation and permits frequency derivatives.
+[Ground choices](design.md#which-ground-calculation) are independent of
+the solver. A deck specifies them through `GN`.
+
 Both methods handle [series components](../experiments/solvers/loading.md) in free space, over a perfectly conducting plane or over [homogeneous soil](../experiments/solvers/ground.md). The arms and feeder can have [different trainable radii](../experiments/solvers/radii.md). When the radii at the two source terminals differ or have independent derivatives, specify the voltage span's own radius. Keep the same mesh during a geometry step.
 
 ## How Modern integrates the field

@@ -322,7 +322,8 @@ def mesh_change(
     """Compare two meshes at the same directions in degrees.
 
     Named, oriented wire legs, drive span, radii, peak voltage, ground and
-    frequencies must agree exactly. Both runs must use the same solver.
+    frequencies must agree exactly. Both runs must use the same solver
+    and ground model.
     Mapping order and cut counts may differ.
     Azimuth runs from +x toward +y. Elevation is measured from the xy plane.
     """
@@ -332,6 +333,7 @@ def mesh_change(
     if (
         before.voltage_v != after.voltage_v
         or before.ground != after.ground
+        or before.ground_model != after.ground_model
         or _load_keys(before) != _load_keys(after)
         or not torch.equal(hz, after.frequency_hz)
         or _spans(before) != _spans(after)
