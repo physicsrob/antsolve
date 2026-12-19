@@ -10,7 +10,7 @@ import torch
 from compatibility.validation.mesh.evaluate import sphere
 from experiments.galerkin import compare, meshes
 from experiments.solvers.validation.controls import collect, write
-from necneo import NEC2, Galerkin
+from necneo import Modern, NEC2
 from necneo.kernels import NEC2 as constants
 from necneo.solvers.problem import Sampling, Voltage, Wires
 
@@ -97,7 +97,7 @@ def measure(case):
     mhz, gap = int(ref["mhz"]), int(ref["gap_mm"])
     m = model(mhz * 1_000_000, gap, n, p)
     rows = []
-    for solver in (NEC2(), Galerkin()):
+    for solver in (NEC2(), Modern()):
         response = driven(solver, m)
         read = observables(response, bool(gap))
         rows.append(
