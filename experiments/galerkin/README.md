@@ -10,6 +10,8 @@ The figure shows two free-space problems with the original current representatio
 
 This is a **checkout-only research study**. The package, NEC-2 reader, calculations, reports and compatibility scores are unchanged. The fixtures are public examples or constructed controls. We used no personal deck. The [protocol](protocol.md) distinguishes the initial comparisons from follow-ups prompted by the results. These are repeated calculations on familiar antennas.
 
+The [wire integration study](../integration/README.md) tests a faster Galerkin rule on close parallel wires, bends and the 14-element Yagi. It includes [independent reference matrices and derivatives](../integration/reference.md).
+
 ## What changed in the dipole calculation?
 
 We kept the [0.5 m dipole](../../benchmarks/models/half.nec), 1 mm radius, centered 0.5/21 m driven interval and uniform 1 V peak drive. The wire is continuous through the drive. In **24/3**, each passive arm has 24 segments and the drive has three. Moving a cut halves the nearest segment and gives the length to its neighbor on each arm. The total count stays fixed.

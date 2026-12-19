@@ -55,9 +55,9 @@ def dimensions(u):
     return position_mm, length_mm
 
 
-def response(position_mm, length_mm, cuts, mhz, azimuth_deg):
+def response(position_mm, length_mm, cuts, mhz, azimuth_deg, *, solver=NEC2()):
     rods, feed = yagi(position_mm, length_mm)
-    antenna = NEC2().solve(rods, feed, mesh=cuts, frequency_hz=mhz * 1e6)
+    antenna = solver.solve(rods, feed, mesh=cuts, frequency_hz=mhz * 1e6)
     gain_dbi = 10 * antenna.gain(azimuth_deg=azimuth_deg, elevation_deg=0).log10()
     z = antenna.impedance_ohm
     rho = ((z - 50) / (z + 50)).abs()
@@ -67,8 +67,8 @@ def response(position_mm, length_mm, cuts, mhz, azimuth_deg):
     return rejection_db, realized_dbi, swr
 
 
-def objective(u, cuts):
-    rejection, forward, swr = response(*dimensions(u), cuts, TARGET_MHZ, TARGET_DEG)
+def objective(u, cuts, *, solver=NEC2()):
+    rejection, forward, swr = response(*dimensions(u), cuts, TARGET_MHZ, TARGET_DEG, solver=solver)
     # Smooth maximum of rear gain relative to forward gain over angles and frequencies.
     worst = 0.6 * torch.logsumexp(-rejection.flatten() / 0.6, dim=0)
     penalty = 30 * (16.45 - forward).clamp_min(0).square().sum()
@@ -76,13 +76,13 @@ def objective(u, cuts):
     return worst + penalty, rejection.min(), forward.min(), swr.max()
 
 
-def optimize(cuts, on_trial=None):
+def optimize(cuts, on_trial=None, *, solver=NEC2()):
     u = torch.nn.Parameter(torch.zeros(26, dtype=torch.float64))
     optimizer = torch.optim.LBFGS([u], max_iter=44, line_search_fn="strong_wolfe")
 
     def closure():
         optimizer.zero_grad()
-        loss, rejection, forward, swr = objective(u, cuts)
+        loss, rejection, forward, swr = objective(u, cuts, solver=solver)
         loss.backward()
         if on_trial is not None:
             on_trial(loss, rejection, forward, swr)

@@ -17,6 +17,8 @@ The input determines which measurements you get. The solver determines how to ca
 
 See the [architecture review](../../docs/solver-architecture-review.md) for the boundaries between the solver, scheduler, circuits and measurement code. It includes an [end-to-end example](study.py) and [gradient cost measurements](resources.py). Regenerate any Galerkin version 1 saves with `WG` before restarting them. Both NEC-2 formats are unchanged.
 
+The [wire integration study](../integration/README.md) tests a faster Galerkin rule on close parallel wires, bends and the 14-element Yagi. It includes [independent reference matrices and derivatives](../integration/reference.md).
+
 ## What runs today
 
 Use `NEC2()` on the original cuts for historical reproduction. It delegates to the [installed executor](../../necneo/backend.py). Refining a wire selects collocation on the new pieces and evaluates results at the original reporting locations. `Galerkin()` integrates along each wire against the same sinusoidal functions that represent its current. Both use CPU float64 and complex128. Both retain the installed deck interpreter's [input scope](../../docs/backend.md).
