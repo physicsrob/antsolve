@@ -5,6 +5,8 @@ the integrand at fixed fractions of each segment. The locations chosen by the
 quadrature algorithm have no role in these derivatives.
 """
 
+from fractions import Fraction
+
 import numpy as np
 
 from .score_wire import fixtures
@@ -54,6 +56,23 @@ def _shapes(x, dx, sign, length, derivatives):
     return current, charge, dc, dq
 
 
+def _exact_corner(d, s, u, t, v):
+    """Compute the separation of point charges before rounding any product.
+
+    A tiny displacement at a contact appears divided by a**3 in a kernel
+    derivative. Keep the binary inputs as exact rationals through both sums.
+    """
+
+    def exact(x):
+        return Fraction(*x.as_integer_ratio())
+
+    def coordinate(z, a, b):
+        y = exact(z) + exact(s) * exact(a) - exact(t) * exact(b)
+        return real(str(y.numerator)) / real(str(y.denominator))
+
+    return [coordinate(*row) for row in zip(d, u, v, strict=True)]
+
+
 def reference(delta, u, v, S, T, a, *, order=16, derivatives=True):
     """Ordered matrix followed by derivatives in NAMES order.
 
@@ -67,6 +86,9 @@ def reference(delta, u, v, S, T, a, *, order=16, derivatives=True):
     ft, qt, *right = _shapes(*source, T, derivatives)
     s, t = receiver[0], source[0]
     d = delta + s[:, None] * u - t[:, None] * v
+    if derivatives:
+        for k in np.flatnonzero(receiver[2] * source[2]):
+            d[k] = _exact_corner(delta, s[k], u, t[k], v)
     r = np.sqrt(a * a + (d * d).sum(-1))
     p = u @ v
     G = np.exp(-1j * r) / r

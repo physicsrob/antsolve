@@ -19,7 +19,7 @@ def _translate(x):
     return torch.stack(entries, -1).unflatten(-1, (3, 3)).to(torch.complex128)
 
 
-def _partitioned(delta, u, v, S, T, radius, endpoints, *, factor=1):
+def _partitioned(delta, u, v, S, T, radius, endpoints, *, factor=1, near=weak):
     count_s, count_t = (factor * torch.ceil(x.detach() / _MAX_HALF).long() for x in (S, T))
     count = count_s * count_t
     i = torch.arange(len(S), device=S.device).repeat_interleave(count)
@@ -28,12 +28,12 @@ def _partitioned(delta, u, v, S, T, radius, endpoints, *, factor=1):
     x = s * (2 * (index // count_t[i]) + 1 - count_s[i])
     y = t * (2 * (index % count_t[i]) + 1 - count_t[i])
     offset = delta[i] + x[:, None] * u[i] - y[:, None] * v[i]
-    blocks = _short(offset, u[i], v[i], s, t, radius[i], endpoints)
+    blocks = _short(offset, u[i], v[i], s, t, radius[i], endpoints, near=near)
     lifted = _translate(x) @ blocks @ _translate(y).mT
     return blocks.new_zeros((len(S), 3, 3)).index_add(0, i, lifted)
 
 
-def _short(delta, u, v, S, T, radius, endpoints):
+def _short(delta, u, v, S, T, radius, endpoints, *, near):
     args = delta, u, v, S, T, radius
     d, dr, ds, s, t, a = (q.detach() for q in args)
     distance = (d.square().sum(-1) + a.square()).sqrt()
@@ -58,16 +58,17 @@ def _short(delta, u, v, S, T, radius, endpoints):
     # very unequal spans. Explicitly weight the shorter interval in that case.
     endpoint = endpoints & same & (smaller >= 0.01) & (smaller >= larger / 8)
     evaluate(endpoint, parallel, 4096)
-    evaluate(~endpoint, weak, 128)
+    evaluate(~endpoint, near, 128)
     return torch.cat(values)[torch.cat(ids).argsort()]
 
 
-def integrate(delta, u, v, S, T, radius, *, endpoints=True):
+def integrate(delta, u, v, S, T, radius, *, endpoints=True, near=weak):
     """Ordered dimensionless reactions for a batch of physical wire pairs.
 
     Inputs have shapes (pairs, 3) for centers' differences and unit tangents,
     and (pairs,) for half lengths and receiver radius. All lengths in radians.
     Set endpoints=False to measure graded receiver quadrature on aligned pairs.
+    Supply near to change only the rule for nearby pairs needing quadrature.
     """
     if not len(S):
         return S.new_empty((0, 3, 3), dtype=torch.complex128)
@@ -76,11 +77,11 @@ def integrate(delta, u, v, S, T, radius, *, endpoints=True):
         raise ValueError("half lengths and radii must be positive and finite")
     long = torch.maximum(S.detach(), T.detach()) > _MAX_HALF
     if not long.any():
-        return _short(delta, u, v, S, T, radius, endpoints)
+        return _short(delta, u, v, S, T, radius, endpoints, near=near)
     args = delta, u, v, S, T, radius
     i, j = long.nonzero().flatten(), (~long).nonzero().flatten()
-    large = _partitioned(*(q[i] for q in args), endpoints=endpoints)
+    large = _partitioned(*(q[i] for q in args), endpoints=endpoints, near=near)
     if not len(j):
         return large
-    small = _short(*(q[j] for q in args), endpoints=endpoints)
+    small = _short(*(q[j] for q in args), endpoints=endpoints, near=near)
     return torch.cat((large, small))[torch.cat((i, j)).argsort()]

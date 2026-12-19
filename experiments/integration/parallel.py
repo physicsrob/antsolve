@@ -65,7 +65,7 @@ def _sum(x, y):
     return value, (x.detach() - (v - b)) + (y.detach() - b)
 
 
-def corner_green(delta, u, v, S, T, radius):
+def corner_separation(delta, u, v, S, T):
     """Point charges need the actual vector between endpoints.
 
     At a joint a displacement error e can change the slope by e / a**3.
@@ -79,7 +79,14 @@ def corner_green(delta, u, v, S, T, radius):
     j = side[None, :, None]
     legs, err = _sum(i * su[:, None, None], -j * tv[:, None, None])
     d, shift = _sum(delta[:, None, None], legs)
-    d = d + (i * ds[:, None, None] - j * dt[:, None, None] + err + shift)
+    return d + (i * ds[:, None, None] - j * dt[:, None, None] + err + shift)
+
+
+def corner_green(delta, u, v, S, T, radius):
+    return _green(corner_separation(delta, u, v, S, T), radius)
+
+
+def _green(d, radius):
     r = (d.square().sum(-1) + radius[:, None, None].square()).sqrt()
     return torch.exp(-1j * r) / r
 
@@ -144,12 +151,23 @@ def parallel(delta, u, v, S, T, radius, *, degree=30, defer=None):
     """
     sign = (u * v).sum(-1).sign()
     z = (u * delta).sum(-1, keepdim=True)
-    transverse = delta - z * u
-    b2 = (transverse.square().sum(-1) + radius.square())[:, None, None]
     side = z.new_tensor([-1.0, 1.0])
     s, t = S[:, None, None] * side[:, None], T[:, None, None] * side
     z = z[..., None]
-    x = z + s - t
+    # Project from the nearest corner. At contact z+s-t discards
+    # the small axial separation, amplified by the derivative of G.
+    forward = v * sign[:, None]
+    separation = corner_separation(delta, u, forward, S, T)
+    x = (separation * u[:, None, None, :]).sum(-1)
+    nearest = x.detach().abs().flatten(1).argmin(-1)
+    i = torch.arange(len(x), device=x.device)
+    anchor = separation.flatten(1, 2)[i, nearest]
+    # Remove motion due to relative tilt from the base frame. The
+    # independent q_tilt term below handles that derivative exactly once.
+    transverse = (
+        anchor - x.flatten(1)[i, nearest, None] * u + t[i, 0, nearest % 2, None] * (forward - u)
+    )
+    b2 = (transverse.square().sum(-1) + radius.square())[:, None, None]
     r = (x.square() + b2).sqrt()
     wave = torch.exp(-1j * r)
     green = wave / r
@@ -174,14 +192,14 @@ def parallel(delta, u, v, S, T, radius, *, degree=30, defer=None):
     result = torch.stack(rows, dim=-1)
     # At parallelism q_tilt = 0. Its derivative captures a relative rotation,
     # including when the receiving wire rather than the source rotates.
-    q_tilt = ((v * sign[:, None] - u) * transverse).sum(-1)[:, None, None]
+    q_tilt = ((forward - u) * transverse).sum(-1)[:, None, None]
     tilt = _tilt(x, b2, r, green, (p, c, d, h, wave), (a, ca), (t, b, cb))
     result = result - q_tilt[..., None] * tilt
     # The Cartesian endpoint distances already include the tilt derivative.
     left = torch.stack((torch.ones_like(a), a, cm), -1)
     right = torch.stack((torch.ones_like(b), b, cn), -1)
     trace = left[..., :, None] * right[..., None, :]
-    tips = corner_green(delta, u, v * sign[:, None], S, T, radius)
+    tips = _green(separation, radius)
     if defer is not None:
         tips = tips.masked_fill(defer, 0)
     result = _corners(result.unflatten(-1, (3, 3)) - trace * tips[..., None, None])

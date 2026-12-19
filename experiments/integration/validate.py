@@ -38,34 +38,49 @@ def evaluate(delta, u, v, S, T, a, w, *, rule=integrate):
     return tuple(q.numpy() for q in pair)
 
 
-def installed(delta, u, v, S, T, radius, *, order=12):
-    """The installed ordered integral before reciprocal averaging."""
+def _geometry(delta, u, v, S, T, radius):
+    """Map one dimensionless ordered pair into the solver's wavelength units."""
     assert len(S) == 1
     k = sinusoidal.K
-    g = Geometry(
+    return Geometry(
         torch.cat((delta, torch.zeros_like(delta))) / k,
         torch.cat((u, v)),
         torch.cat((S, T)) * (2 / k),
         radius.repeat(2) / k,
         delta.new_tensor(1.0),
     )
-    nodes, weights = sinusoidal._observation(g, order)
-    field = sinusoidal._response(g, slice(0, 1), nodes[:1], 8)[0, :, 1, :]
-    test = sinusoidal._weighted_tests(nodes[:1], weights[:1])[0].to(field.dtype)
+
+
+def _tested(g, nodes, weights):
+    field = sinusoidal._response(g, slice(0, 1), nodes, 8)[0, :, 1, :]
+    test = sinusoidal._weighted_tests(nodes, weights)[0].to(field.dtype)
     return ((test.mT @ field) * (4 * pi / (1j * sinusoidal.NEC2.eta)))[None]
+
+
+def installed(delta, u, v, S, T, radius, *, order=12):
+    """The installed ordered integral before reciprocal averaging."""
+    g = _geometry(delta, u, v, S, T, radius)
+    nodes, weights = sinusoidal._observation(g, order)
+    return _tested(g, nodes[:1], weights[:1])
+
+
+def moved(args, x):
+    """Displace, rotate through the centers to first order, and resize each pair."""
+    delta, u, v, S, T, a = args
+    du = torch.linalg.cross(x[3:6].expand_as(u), u)
+    dv = torch.linalg.cross(x[6:9].expand_as(v), v)
+    return delta + x[:3], u + du, v + dv, S + x[9], T + x[10], a + x[11]
 
 
 def jacobians(cases, rule=integrate):
     """All derivatives of a batch, in the same coordinates as the NumPy audit."""
-    delta, u, v, S, T, a = _batch(cases)
+    args = _batch(cases)
 
     def motion(x):
-        du = torch.linalg.cross(x[3:6].expand_as(u), u)
-        dv = torch.linalg.cross(x[6:9].expand_as(v), v)
-        m = rule(delta + x[:3], u + du, v + dv, S + x[9], T + x[10], a + x[11])
+        m = rule(*moved(args, x))
         return torch.view_as_real(m), m
 
-    jac, value = torch.func.jacfwd(motion, has_aux=True)(delta.new_zeros(len(NAMES)))
+    jac, value = torch.func.jacfwd(motion, has_aux=True)(args[0].new_zeros(len(NAMES)))
     return value.numpy(), torch.view_as_complex(jac.movedim(-1, 1).contiguous()).numpy()
 
 

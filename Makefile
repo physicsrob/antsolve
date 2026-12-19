@@ -176,7 +176,7 @@ test-solver-refinement:
 	$(PY) -m experiments.solvers.coverage --refined --summary
 test-galerkin:
 	$(PY) -m unittest discover -s tests -t . -p 'test_galerkin*.py'
-	$(SCI) -m unittest tests.test_galerkin_reference tests.test_galerkin_pair_reference
+	$(SCI) -m unittest tests.test_galerkin_reference tests.test_galerkin_pair_reference tests.test_galerkin_edge_reference
 .PHONY: test-bends
 test-bends:
 	$(PY) -m unittest experiments.bends.test_wire experiments.bends.test_fan_wire
