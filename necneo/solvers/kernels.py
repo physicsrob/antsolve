@@ -6,7 +6,7 @@ from time import process_time
 import torch
 
 from ..design.physical import PerfectGround
-from ..kernels import NEC2, Geometry, Plan, fields, ground_wave, mixed, terrain
+from ..kernels import NEC2, Geometry, Plan, exterior, fields, ground_wave, mixed, terrain
 from ..kernels.domain import MeshContactError
 from ..kernels.extension import Dense
 from ..kernels.incident import plane_rhs
@@ -209,6 +209,9 @@ class _Response:
             height_m,
             space_field=self.far_field if self._integrated else None,
         )
+
+    def exterior_fields(self, points_m):
+        return exterior.fields(self._geometry, self._abc, points_m)
 
     def near_field(self, points_m, kind):
         # The bound plan retains the selected cutoff, endpoint and image rules.

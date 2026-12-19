@@ -37,6 +37,12 @@ class _WireFields:
         shape = self.shape + theta_rad.shape
         return torch.stack(et).reshape(shape), torch.stack(ep).reshape(shape)
 
+    def exterior_fields(self, points_m):
+        (response,) = self.responses
+        if hasattr(response, "exterior_fields"):
+            return response.exterior_fields(points_m)
+        return self.near_fields(points_m)
+
     def near_fields(self, points_m):
         (response,) = self.responses
         return response.near_field(points_m, "E"), response.near_field(points_m, "H")

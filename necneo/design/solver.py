@@ -8,7 +8,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 import torch
 
-from ..kernels import NEC2, Geometry, Plan, Profile, fields
+from ..kernels import NEC2, Geometry, Plan, Profile, exterior, fields
 from .mesh import Mesh, _compile, _initial_mesh, _layout_for_mesh
 from .physical import PerfectGround, Scalar, SeriesLoad, Soil, Voltage, Wire, _Layout, _layout
 
@@ -68,6 +68,10 @@ class _Fields(Protocol):
         """Complex rE components in volts with frequency axes before directions."""
         ...
 
+    def exterior_fields(self, points_m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Free-space E and H for local flux measurements."""
+        ...
+
     def near_fields(self, points_m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Cartesian E in V/m and H in A/m at a single frequency."""
         ...
@@ -85,6 +89,9 @@ class _NEC2Fields:
 
     def far_field(self, theta_rad, phi_rad):
         return self.plan.field(self.geometry, self.abc, theta_rad, phi_rad)
+
+    def exterior_fields(self, points_m):
+        return exterior.fields(self.geometry, self.abc, points_m)
 
     def near_fields(self, points_m):
         return fields(self.geometry, self.abc, points_m, plan=self.plan)
@@ -254,10 +261,13 @@ class Solution:
             _finite(torch.cat(ep, -1).reshape(shape), "phi field"),
         )
 
-    def _near_fields(self, points_m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def _near_fields(
+        self, points_m: np.ndarray, *, exterior=False
+    ) -> tuple[np.ndarray, np.ndarray]:
         if self._hz.ndim:
             raise ValueError("near fields require one scalar frequency")
-        e, h = self._fields.near_fields(points_m)
+        project = self._fields.exterior_fields if exterior else self._fields.near_fields
+        e, h = project(points_m)
         for component in (e, h):
             if component.shape != points_m.shape or component.dtype != np.complex128:
                 raise ValueError("expected a complex128 field vector per observation point")

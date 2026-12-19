@@ -10,14 +10,17 @@ import numpy as np
 from numpy.typing import ArrayLike
 import torch
 
+from . import _flux
 from .mesh import Mesh
 from .physical import PerfectGround, Scalar, scalar
-from .solver import Solution, _Subdivisions, _finite
+from .solver import Solution, _Subdivisions, _finite, _real
 
 __all__ = [
+    "BoxFlux",
     "MeshChange",
     "PowerBalance",
     "SurfaceRing",
+    "box_flux",
     "mesh_change",
     "power_balance",
     "surface_ring",
@@ -51,6 +54,18 @@ def _integer(value: object) -> bool:
     return isinstance(value, Integral) and not isinstance(value, bool)
 
 
+def _orders(orders):
+    message = "provide two increasing positive integer orders"
+    try:
+        low, high = orders
+    except (TypeError, ValueError) as exc:
+        raise ValueError(message) from exc
+    if not (_integer(low) and _integer(high) and 0 < low < high):
+        raise ValueError(message)
+    # Convert before doubling an order supplied as a narrow NumPy integer.
+    return int(low), int(high)
+
+
 def _far_power(solution: Solution, n: int) -> torch.Tensor:
     # Integrate in cos(theta) and azimuth, retaining any leading frequency axis.
     u, weights = np.polynomial.legendre.leggauss(n)
@@ -78,15 +93,7 @@ def power_balance(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> 
     """
     if solution.ground is not None and not isinstance(solution.ground, PerfectGround):
         raise ValueError("power balance requires free space or perfect ground")
-    message = "provide two increasing positive integer orders"
-    try:
-        low, high = orders
-    except (TypeError, ValueError) as exc:
-        raise ValueError(message) from exc
-    if not (_integer(low) and _integer(high) and 0 < low < high):
-        raise ValueError(message)
-    # Convert before doubling an order supplied as a narrow NumPy integer.
-    low, high = int(low), int(high)
+    low, high = _orders(orders)
     return PowerBalance(
         (low, high),
         solution.accepted_power_w.detach(),
@@ -116,6 +123,60 @@ def _spans(solution: Solution):
     source = solution.source
     spans[None, 0] = span(source.minus, source.plus, source.radius)
     return spans
+
+
+@dataclass(frozen=True, slots=True)
+class BoxFlux:
+    """Signed real power through a closed exterior surface, in watts."""
+
+    orders: tuple[int, int]
+    expected_w: float
+    coarse_outward_w: float
+    outward_w: float
+
+    @property
+    def residual_w(self) -> float:
+        return self.outward_w - self.expected_w
+
+    @property
+    def quadrature_change_w(self) -> float:
+        return self.outward_w - self.coarse_outward_w
+
+
+@torch.no_grad()
+def box_flux(
+    solution: Solution,
+    *,
+    center_m: ArrayLike,
+    half_size_m: ArrayLike,
+    orders: tuple[int, int] = (12, 18),
+) -> BoxFlux:
+    """Integrate Re(E × H*)/2 out of an axis-aligned box in free space.
+
+    Give three center coordinates and one or three positive half-lengths.
+    Use one scalar frequency, no loads and a box containing either the
+    whole drive or none of it. Cut straight wire interiors at right angles,
+    clear of edges and joints. Circular conductor apertures are excluded.
+    Raise both orders to check quadrature before interpreting a residual.
+    """
+    if solution.ground is not None or solution.loads:
+        raise ValueError("box flux requires unloaded wires in free space")
+    if solution.frequency_hz.ndim:
+        raise ValueError("box flux requires one scalar frequency")
+    low, high = _orders(orders)
+    center = _real(center_m, "center_m").detach().numpy()
+    half = _real(half_size_m, "half_size_m").detach().numpy()
+    if center.shape != (3,) or half.shape not in ((), (3,)) or np.any(half <= 0):
+        raise ValueError("give three center coordinates and one or three positive half-lengths")
+    spans = _spans(solution)
+    tiles = tuple(_flux.faces(spans, center, half))
+    inside = np.all(np.abs(spans[None, 0].a - center) < half)
+    return BoxFlux(
+        (low, high),
+        solution.accepted_power_w.item() if inside else 0.0,
+        _flux.outward(solution, tiles, low),
+        _flux.outward(solution, tiles, high),
+    )
 
 
 def _load_keys(solution: Solution):
