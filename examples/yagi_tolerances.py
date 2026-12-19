@@ -7,6 +7,9 @@ import sys
 import numpy as np
 import torch
 
+# Reproduce the original cutting-error study and its saved Fortran controls.
+from necneo import NEC2
+
 if __package__:
     from . import yagi_rejection as yagi
 else:
@@ -44,7 +47,7 @@ def dimensions(mm):
 def swr_slopes(mm, cuts):
     """One backward pass per frequency gives SWR slopes per millimetre for all 26 dimensions."""
     x = mm.detach().requires_grad_()
-    _, _, swr = yagi.response(*dimensions(x), cuts, yagi.TARGET_MHZ, REAR)
+    _, _, swr = yagi.response(*dimensions(x), cuts, yagi.TARGET_MHZ, REAR, solver=NEC2())
     return torch.stack([torch.autograd.grad(value, x, retain_graph=True)[0] for value in swr])
 
 
@@ -67,7 +70,9 @@ def training_errors(robust):
 
 
 def objective(mm, cuts, gain_target=16.25):
-    rear, forward, swr = yagi.response(*dimensions(mm), cuts, yagi.TARGET_MHZ, yagi.TARGET_DEG)
+    rear, forward, swr = yagi.response(
+        *dimensions(mm), cuts, yagi.TARGET_MHZ, yagi.TARGET_DEG, solver=NEC2()
+    )
     worst = 0.8 * torch.logsumexp(-rear.flatten() / 0.8, dim=0)
     return (
         worst
@@ -103,7 +108,7 @@ def optimize(*, robust, gain_target=16.25):
 def at_435(mm, cuts):
     """Solve the changed antenna, including a fresh search for the strongest rear lobe."""
     mhz = mm.new_tensor([435])
-    rejection, forward, swr = yagi.response(*dimensions(mm), cuts, mhz, REAR)
+    rejection, forward, swr = yagi.response(*dimensions(mm), cuts, mhz, REAR, solver=NEC2())
     return swr.item(), rejection.min().item(), forward.item()
 
 

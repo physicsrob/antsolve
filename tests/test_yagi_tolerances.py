@@ -13,6 +13,8 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import torch
 
+from necneo import NEC2
+
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = (ROOT / "docs/tolerances.md").read_text("utf-8")
 RESULTS = ROOT / "benchmarks/results"
@@ -33,7 +35,7 @@ class Tolerances(unittest.TestCase):
         # These coordinates are millimetres, including a tip-to-tip driven length.
         def swr(mm):
             return demo.yagi.response(
-                *demo.dimensions(mm), self.cuts, demo.yagi.TARGET_MHZ, [0, 180]
+                *demo.dimensions(mm), self.cuts, demo.yagi.TARGET_MHZ, [0, 180], solver=NEC2()
             )[2]
 
         h = 0.001
@@ -54,14 +56,16 @@ class Tolerances(unittest.TestCase):
 
     def test_change_of_rear_lobe(self):
         x = demo.REDESIGN.clone().requires_grad_()
-        rear = demo.yagi.response(*demo.dimensions(x), self.cuts, x.new_tensor([435]), demo.REAR)[0]
+        rear = demo.yagi.response(
+            *demo.dimensions(x), self.cuts, x.new_tensor([435]), demo.REAR, solver=NEC2()
+        )[0]
         self.assertEqual(demo.REAR[1 + rear.argmin()], 164)
         slope = torch.autograd.grad(rear.min(), x)[0][6]
         self.assertAlmostEqual(slope.item(), 1.33, places=2)
         changed = demo.REDESIGN.clone()
         changed[6] += 1
         after = demo.yagi.response(
-            *demo.dimensions(changed), self.cuts, x.new_tensor([435]), demo.REAR
+            *demo.dimensions(changed), self.cuts, x.new_tensor([435]), demo.REAR, solver=NEC2()
         )[0]
         self.assertEqual(demo.REAR[1 + after.argmin()], 96)
         self.assertAlmostEqual(after.min().item() - rear.min().item(), -0.7856, places=4)
