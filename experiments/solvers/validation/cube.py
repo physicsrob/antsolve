@@ -69,11 +69,11 @@ def deck(position, mhz, top, segments, *, pattern=False):
     return "\n".join(cards) + "\n"
 
 
-def measure(case):
+def measure(case, methods=(NEC2(), LineControl())):
     (position, mhz, expected), top, segments = case
     text = deck(position, mhz, top, segments)
     rows = []
-    for solver in (NEC2(), LineControl()):
+    for solver in methods:
         results = solver.simulate(text).results
         for result, width in zip(results, (7.5, 3.75) if segments == 16 else (7.5,), strict=True):
             model = result.execution.model

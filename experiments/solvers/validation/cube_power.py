@@ -31,11 +31,11 @@ def hemisphere(observation, stride):
     return 2 * pi * angles[1] / 3 * (weights @ (density * np.sin(angles)))
 
 
-def measure(case):
+def measure(case, methods=(NEC2(), LineControl())):
     position, mhz, top, segments = case
     text = deck(position, mhz, top, segments, pattern=True)
     rows = []
-    for solver in (NEC2(), LineControl()):
+    for solver in methods:
         (result,) = solver.simulate(text).results
         solution = result.solution
         if solution.loss or solution.network_loss or solution.accepted <= 0:
