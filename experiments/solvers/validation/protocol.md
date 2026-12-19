@@ -130,3 +130,29 @@ flux. Set the transverse half-width to the geometric mean of the two cut
 distances. These locations are selected by the line calculation. They test
 the cancellation hypothesis on familiar solutions. They cannot certify an
 unsampled maximum.
+
+## Separate integration from reciprocity on the stepped dipoles
+
+The high-step PEC example with `EK` radiated 2.14 times its accepted power.
+On the original meshes, doubling the integration order left this and the
+low-step result unchanged. Evaluating the work of the transpose-symmetric
+part of each matrix on the **original currents** nearly reproduced the
+radiation. Check this exploratory diagnosis as follows.
+
+* Use the two original PEC tapers at 14.175 MHz. Compare the ordinary and
+  extended kernels and repeat `EK` with every radius set to the tip radius.
+  Include both the original 1× and 3× decks. At 3× the feed is narrower.
+  Also excite the full original interval at 3×.
+* Compare the analytic `EK` integral against a separate projection of the
+  historical point field on the two original coarse meshes. Keep every
+  source and endpoint flag, raise the field accuracy and integrate receivers
+  up to their ends. Check the projected matrix and port response.
+* On the original solved currents split real input work into contributions
+  from `(Z + Zᵀ)/2` and `(Z − Zᵀ)/2`. Use an independent spherical integral
+  for radiation. Measure reciprocity by swapping voltage and current ports.
+  Put the second port on the first original interval of the thinner section
+  immediately to the right of the central tube. Preserve that width at 3×.
+  Use the same mean current and voltage weights at each port.
+
+This diagnosis changes no solved matrix. Passing an energy check alone
+would give no evidence of correct input reactance on a stepped element.

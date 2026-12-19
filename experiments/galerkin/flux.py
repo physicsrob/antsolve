@@ -24,12 +24,13 @@ ETA = NEC2.eta
 
 
 def box(model, upper, half, order):
-    """Positions and oriented areas in metres, with holes cut on the original axes."""
+    """Cube or box with three half-lengths in metres, pierced on the wire axes."""
     center, _ = JUNCTION if upper else SOURCE["doublet"]
-    edges = tuple((v - half, v + half) for v in center)
+    widths = np.broadcast_to(half, (3,))
+    edges = tuple((v - h, v + h) for v, h in zip(center, widths, strict=True))
     locations, areas = [], []
     for axis, sign in product(range(3), (-1, 1)):
-        value = center[axis] + sign * half
+        value = center[axis] + sign * widths[axis]
         bounds = edges[:axis] + edges[axis + 1 :]
         cuts = []
         for wire in model.wires:
