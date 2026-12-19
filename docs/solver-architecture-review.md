@@ -74,10 +74,12 @@ The [resource comparison](../experiments/solvers/resources.py) evaluated the sam
 | Yagi, 63 segments | 627 / 0.279 | 467 / 0.743 | 424 / 0.476 |
 | Doublet over soil, 49 segments, three frequencies | 2,201 / 1.549 | 474 / 4.388 | 559 / 3.259 |
 
-The gradients agree within 8 × 10⁻¹¹ in these runs. Reverse mode was fastest. For a few live dimensions, `torch.func.jacfwd` can save memory. Recomputing tiles remains a separate experiment because checkpoint hooks can interfere with `torch.func`. Choose the differentiation strategy in the caller.
+The gradients agree within 8 × 10⁻¹¹ in these runs. Reverse mode was fastest. For a few live dimensions, `torch.func.jacfwd` can save memory. The field recomputation experiment above uses checkpoint hooks that can interfere with `torch.func`. The [analytical integration option](../experiments/integration/paths.md) takes a different approach for large Sommerfeld jobs. It recomputes a block of wire interactions when its derivative is needed, using PyTorch vector–Jacobian products. The caller can still use forward or reverse differentiation.
 
 ## What remains open
 
 The [offset parallel wires](../experiments/solvers/radii.md#equal-radii-and-gradient-tracking) expose a limitation that a small residual can hide. Two 14 m wires of radius 1 mm are 10 mm apart and shifted by 0.75 m, with seven intervals each at 7.1 MHz. Previously, merely enabling gradients changed the impedance by 0.978 Ω. Both paths now use the same reciprocal averaging for the reduced kernel. At the default integration order the two paths agree at 3.656 − j309.939 Ω. Increasing receiver quadrature order while keeping every cut fixed moves the reactance to −318.202 Ω. The two directional evaluations agreeing with each other is a weaker test than convergence of the integral.
+
+The [follow-up study](../experiments/integration/paths.md) tests `Galerkin(integration="edges")` against independent integrals. It recovers the slope of the close wire pair. Local power balance in the two-wire feeder remains open.
 
 For a future numerical change, freeze the metal and the feed, vary quadrature order first, then change the mesh independently. Compare both the values and their derivatives. Check energy globally and near the actual joint, and compare with measured observables such as [Yagi gain and beamwidth](validation.md#how-close-is-the-prediction-to-a-real-antenna). Keep the [historical comparison](qualification.md) separate throughout.

@@ -38,7 +38,7 @@ $$
 Q=xP-i(e^{-ir}-1),\qquad M(1,1)=-\Delta_s\Delta_t[Q+G].
 $$
 
-The added constant in $Q$ cancels exactly across corners. Computing $\cos r-1=-2\sin^2(r/2)$ before the subtraction preserves the tiny contribution from a short drive. With two harmonics the remaining integrand is a signed sine or cosine of $s-t$ times $G$. Linearity handles the constant in the third basis function. [parallel.py](parallel.py) evaluates these expressions at four corners.
+The added constant in $Q$ cancels exactly across corners. Computing $\cos r-1=-2\sin^2(r/2)$ before the subtraction preserves the tiny contribution from a short drive. With two harmonics the remaining integrand is a signed sine or cosine of $s-t$ times $G$. Linearity handles the constant in the third basis function. [parallel.py](../../necneo/solvers/integrals/parallel.py) evaluates these expressions at four corners.
 
 ### Three scalar primitives
 
@@ -140,7 +140,7 @@ Let $l=\max(S,T)$, $m=\min(S,T)$ and $d=\sqrt{|\boldsymbol\delta|^2+a^2}$. Apply
 | 9 | 0.30 | 0.35 |
 | 14 | 0.50 | 0.35 |
 
-[pairs.py](pairs.py) first partitions longer intervals for integration only. For a piece centered at $x_0$, the rows $(1,0,0)$, $(\sin x_0,\cos x_0,\sin x_0)$ and $(\cos x_0-1,-\sin x_0,\cos x_0)$ map its local shapes to the original shapes. Multiply each submatrix by the two translation matrices and sum. No unknowns or physical contacts are introduced.
+[pairs.py](../../necneo/solvers/integrals/pairs.py) first partitions longer intervals for integration only. For a piece centered at $x_0$, the rows $(1,0,0)$, $(\sin x_0,\cos x_0,\sin x_0)$ and $(\cos x_0-1,-\sin x_0,\cos x_0)$ map its local shapes to the original shapes. Multiply each submatrix by the two translation matrices and sum. No unknowns or physical contacts are introduced.
 
 After the table, use endpoint evaluation only for exact parallel or antiparallel tangents with $m\ge0.01$ and $m\ge l/8$. Otherwise use the weak rule. This protects small entries of the $\cos x-1$ basis. The cutoffs are empirical and the rules on either side are checked independently. Discrete method selection is outside autograd.
 

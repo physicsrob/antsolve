@@ -29,6 +29,8 @@ A [design solution](necneo/design/solver.py) provides tensor measurements and ca
 
 The [wire problem](necneo/solvers/problem.py) resolves loads and drives onto physical intervals before internal subdivision. [Component tests](tests/test_solver_components.py) compare deck and design measurements on the same loaded dipole in free space, above a perfect conductor and over homogeneous soil. The [independent termination test](tests/test_solver_termination.py) uses individual segment drives on a bare T junction to reconstruct its three loaded ports.
 
+The Galerkin preparation chooses its wire integral once. The [field rule](necneo/solvers/sinusoidal.py) and [analytical rule](necneo/solvers/integrals/assembly.py) return the same tested local-current map. The common assembly uses that map for ordinary drives, discontinuities, loads and wire-to-surface coupling. Each rule supplies its own line potential for junctions. The two ground integrators use the same field table and projection. The choice belongs to the numerical method and its saved factors. It adds no new state to a deck or a physical wire.
+
 ### Testing interchangeability
 
 The [solver studies](experiments/solvers/README.md) call the installed implementation. The tests also force the shared wire adapter for unrefined NEC-2 to check it independently of the historical fast path. Run `make test-solvers` for the interface tests and the [113 recorded runs](experiments/solvers/replay.csv). The [capability audit](experiments/solvers/coverage.md) checks 87 complete programs through three paths, including NEC-2 with the ordinary executor bypassed.

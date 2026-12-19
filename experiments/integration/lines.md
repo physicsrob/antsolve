@@ -1,8 +1,8 @@
 # Which wire integral should we use at a bend?
 
-**Use the weak form with four analytical edges and 12 Gauss nodes per receiver panel in the next Galerkin trial.** It passed all 25,389 complex component checks. On the 165 close nonparallel interactions from existing decks, the time for a scalar objective and gradient fell from 54.3 to 29.2 ms. The [source-first alternative](#a-source-first-reduction-using-only-the-constant-moment) also works well once we remove two sharp terms analytically. It needs just the constant source moment $J_0$ for values and provides a useful cross-check.
+**The weak form with four analytical edges and 12 Gauss nodes per receiver panel is now available as [`Galerkin(integration="edges")`](paths.md).** It passed all 25,389 complex component checks. On the 165 close nonparallel interactions from existing decks, the time for a scalar objective and gradient fell from 54.3 to 29.2 ms. The [source-first alternative](#a-source-first-reduction-using-only-the-constant-moment) also works well once we remove two sharp terms analytically. It needs just the constant source moment $J_0$ for values and provides a useful cross-check.
 
-The [original question](../../research/galerkin-wire-integrals.md) concerns **one ordered segment pair** before impedance scaling, symmetrization or junction assembly. The [supplied derivation and evaluator](../../research/wire_integrals/README.md) and its reference data are unchanged. The work here uses the [existing hybrid study](README.md) with five interchangeable rules for close pairs. It retains the reduced thin-wire kernel, basis, mesh, receiver radius and the installed solver's treatment of junctions. The installed solvers remain unchanged.
+The [original question](../../research/galerkin-wire-integrals.md) concerns **one ordered segment pair** before impedance scaling, symmetrization or junction assembly. The [supplied derivation and evaluator](../../research/wire_integrals/README.md) and its reference data are unchanged. The work here uses the [existing hybrid study](README.md) with five interchangeable rules for close pairs. It retains the reduced thin-wire kernel, basis, mesh, receiver radius and the installed solver's treatment of junctions. The default Galerkin and NEC-2 methods remain unchanged.
 
 ~~~python
 import torch
@@ -120,7 +120,7 @@ $$
 
 At exactly coincident centers the kernel is even under simultaneous inversion of $s,t$. Odd products vanish for values, radii, lengths and rotations. Displacement derivatives have the opposite parity. The NumPy check imposes these exact zeros.
 
-[The PyTorch calculation](line_moments.py) supplies the first variation of the moments and leaves the rest to automatic differentiation. Using $x$ as the integration coordinate and $t=x+p$, let $C=J_{\cos}$, $D=J_{\sin}$ and $I=\int e^{-iR}\,dt$. With $dx_\pm=\pm dT-dp$ and $d\ell=d(b^2)/(2b^2)$, the total variations are
+[The PyTorch calculation](../../necneo/solvers/integrals/moments.py) supplies the first variation of the moments and leaves the rest to automatic differentiation. Using $x$ as the integration coordinate and $t=x+p$, let $C=J_{\cos}$, $D=J_{\sin}$ and $I=\int e^{-iR}\,dt$. With $dx_\pm=\pm dT-dp$ and $d\ell=d(b^2)/(2b^2)$, the total variations are
 
 $$
 \begin{aligned}
@@ -136,9 +136,9 @@ The implementation evaluates the primal moments once and adds their linear varia
 
 ### Numerical details
 
-* [Pair selection](pairs.py) retains direct quadrature for well separated segments, the [parallel primitive](derivation.md) for well-conditioned aligned pairs and subdivision of long segments. The receiver can be the shorter integration interval. Transposition is ordinary, and the physical radius stays with the original receiver.
+* [Pair selection](../../necneo/solvers/integrals/pairs.py) retains direct quadrature for well separated segments, the [parallel primitive](derivation.md) for well-conditioned aligned pairs and subdivision of long segments. The receiver can be the shorter integration interval. Transposition is ordinary, and the physical radius stays with the original receiver.
 * In the near rule both half lengths are at most 0.35 radians. Failing the last smoothness test implies $R < 3\max(S,T)+2\min(S,T)\le 1.75$. The degree 24 real-moment series has absolute truncation error at most $H\,1.75^{25}/25!<7.7\times10^{-20}H$ for $J_0$. The same recurrence gives $I$ through degree 23. For the weak form, the entire parts of the harmonic primitives use degree 32 with a common logarithm. The series bound covers truncation alone.
-* At a shared endpoint, a Cartesian error $e$ can enter a derivative as $e/a^3$. Compute the four displacements with compensated products and sums. Locate nearby nodes relative to the closer receiver tip and use the nearer source end to form the transverse displacement. The [parallel shortcut](parallel.py) also projects from these displacements. Its base frame removes the relative rotation of the source so the explicit tilt correction counts it once.
+* At a shared endpoint, a Cartesian error $e$ can enter a derivative as $e/a^3$. Compute the four displacements with compensated products and sums. Locate nearby nodes relative to the closer receiver tip and use the nearer source end to form the transverse displacement. The [parallel shortcut](../../necneo/solvers/integrals/parallel.py) also projects from these displacements. Its base frame removes the relative rotation of the source so the explicit tilt correction counts it once.
 * For derivatives, the [independent reference](derivatives.py) forms the four point-to-point displacements as exact rationals from the input binary numbers before rounding to extended precision. This matters even in 80-bit arithmetic. Refining a quadrature rule leaves a systematic error at a corner unchanged.
 
 ## What passed

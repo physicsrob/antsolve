@@ -1,5 +1,10 @@
 # Release notes
 
+## Unreleased
+
+* Try `Galerkin(integration="edges")` for analytical wire interactions and more accurate derivatives on close conductors. Both Python interfaces accept this setting. [Integration tests and timings](experiments/integration/paths.md)
+* The new method records `galerkin_edges` on results and uses its own version 3 checkpoints. Existing `Galerkin()` and `NEC2()` calculations and saved factors keep their defaults.
+
 ## 0.1.0rc1
 
 This is the first release candidate to put **both solvers in one installable backend**. It runs on the CPU with NumPy and PyTorch. The [14-element Yagi](docs/yagi.md) shows how to optimize 26 dimensions in PyTorch and check the result against Fortran NEC-2. [Compare gradients with a derivative-free search](docs/yagi.md#what-gradients-bought-us) on the same design. The [worked examples](docs/worked-examples.md) cover the quarter-wave vertical and the dipole over soil.

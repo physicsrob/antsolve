@@ -40,11 +40,12 @@ In one program, follow `WG` with `NX` and a new job containing `GF`. The schedul
 | --- | --- | --- |
 | NEC-2, original wire cuts | [Native NEC-2 NGF](../../docs/ngf.md) | `NEC2().read_green` or installed `necneo.read_green` |
 | NEC-2, refined cuts | Collocation checkpoint, including subdivisions | `NEC2().read_green` with the saved cuts on continuation |
-| Galerkin, any cuts | Integrated equation checkpoint, including subdivisions | `Galerkin().read_green` with the saved cuts on continuation |
+| Galerkin with field integration | Integrated equation checkpoint, version 2 | `Galerkin().read_green` |
+| Galerkin with analytical edges | Integrated equation checkpoint, version 3 | `Galerkin(integration="edges").read_green` |
 
 Use the same solver to write and read a checkpoint. It rejects another solver's factors. The continuation checks the subdivisions of every retained interval before preparing an operator. A native file requires the original cuts. Keep separate files when comparing methods. A checkpoint retains the dialect's file name for the benefit of the job schedule, and its listing identifies it as a solver checkpoint. Only the native row is interchangeable with the historical programs.
 
-**Regenerate older Galerkin saves with `WG`.** The [checkpoint format](../../necneo/solvers/checkpoint.py) begins with `NECNEOLU` and an equation version specific to the method. Galerkin now uses **version 2**. Version 1 could use a different quadrature for equal wire radii, and its LU cannot safely supply a retained block of the current equation. The reader refuses it even with a valid checksum. Refined NEC-2 still reads and writes version 1. Native NGF is unchanged.
+**Regenerate version 1 Galerkin saves with `WG`.** The [checkpoint format](../../necneo/solvers/checkpoint.py) begins with `NECNEOLU` and an equation version specific to the method. The default Galerkin method uses **version 2**. The [analytical method](../integration/paths.md) uses **version 3** with the name `galerkin_edges`. A version 2 file remains valid with its original method. Recompute `WG` to change integration methods. Version 1 could use a different quadrature for equal wire radii, and its LU cannot safely supply a retained block of the current equation. The reader refuses it even with a valid checksum. Refined NEC-2 still reads and writes version 1. Native NGF is unchanged.
 
 The header precedes JSON metadata for the method, frequency, numerical controls, ground, connectivity, sampling, patches and load laws. Optional ground table bytes precede the little-endian integer pivots and complex128 LU factors. The reader checks lengths, integrity with SHA-256, metadata, matrix dimensions, pivots and finite entries. Treat inputs as trusted local data. The digest detects accidental damage. It does not identify an author. This experimental format may change.
 

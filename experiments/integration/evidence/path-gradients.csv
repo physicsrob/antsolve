@@ -1,0 +1,25 @@
+ground,measurement,variable,reverse_ad,control,method
+GN 0,R_ohm,radius_1_mm,-9.80966368244132,-9.809663892212939,central difference
+GN 0,R_ohm,radius_2_mm,35.84451872849484,35.84451892706397,central difference
+GN 0,R_ohm,offset_m,-96.2788637074409,-96.27886490903848,central difference
+GN 0,R_ohm,directional,12.39313351628184,12.39313351628784,forward AD
+GN 0,X_ohm,radius_1_mm,-45.62399336241722,-45.62399350987789,central difference
+GN 0,X_ohm,radius_2_mm,107.53026740515647,107.53026769037888,central difference
+GN 0,X_ohm,offset_m,156.68637166370172,156.68637036014843,central difference
+GN 0,X_ohm,directional,34.347784971103366,34.34778497110749,forward AD
+GN 0,loss_mW,radius_1_mm,0.04195751791932239,0.04195751829333405,central difference
+GN 0,loss_mW,radius_2_mm,-0.10049024924739636,-0.10049025020414382,central difference
+GN 0,loss_mW,offset_m,0.062226553326603096,0.06222655561660684,central difference
+GN 0,loss_mW,directional,-0.026518859954056968,-0.026518859954064607,forward AD
+GN 2,R_ohm,radius_1_mm,-15.330989286726071,-15.330989434403364,central difference
+GN 2,R_ohm,radius_2_mm,35.25145551557254,35.251455687159705,central difference
+GN 2,R_ohm,height_m,-169.83722181308258,-169.83723158858766,central difference
+GN 2,R_ohm,directional,4.249912919782227,4.249912919796637,forward AD
+GN 2,X_ohm,radius_1_mm,-33.96347133305713,-33.96347140220968,central difference
+GN 2,X_ohm,radius_2_mm,70.46998789994483,70.46998814164596,central difference
+GN 2,X_ohm,height_m,181.32509402313008,181.32509263679708,central difference
+GN 2,X_ohm,directional,20.805273017598154,20.805273017595148,forward AD
+GN 2,loss_mW,radius_1_mm,0.0371078688770859,0.037107869207686495,central difference
+GN 2,loss_mW,radius_2_mm,-0.0757867855066783,-0.07578678613201495,central difference
+GN 2,loss_mW,height_m,0.47456751587283463,0.4745675387246573,central difference
+GN 2,loss_mW,directional,-0.0017058555014038742,-0.0017058555014006624,forward AD

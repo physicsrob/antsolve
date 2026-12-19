@@ -1,31 +1,45 @@
 # Can an optimizer trust the slope?
 
-Slide a wire lengthwise beside a driven wire. The gap stays at 10 mm. At an offset of 700 mm the installed Galerkin solver predicts that another millimetre of travel **increases** reactance by 0.445 Ω. Independent integration predicts a **decrease** of 0.0245 Ω. The hybrid calculation recovers the decrease and removes a false turning point near 736 mm.
+Slide a wire lengthwise beside a driven wire. The gap stays at 10 mm. At an offset of 700 mm the default Galerkin solver predicts that another millimetre of travel **increases** reactance by 0.445 Ω. Independent integration predicts a **decrease** of 0.0245 Ω. The hybrid calculation recovers the decrease and removes a false turning point near 736 mm.
 
-![Reactance and its derivative as one wire slides. The installed rule gives a peak near 736 mm. The hybrid curve decreases steadily through all six independent checks.](offset.png)
+![Reactance and its derivative as one wire slides. The default rule gives a peak near 736 mm. The hybrid curve decreases steadily through all six independent checks.](offset.png)
 
 Both wires are 14 m long with 1 mm radius, seven equal segments and a 7.1 MHz excitation on the fourth segment of the first wire. A source endpoint projects into the interior of a receiving segment. The field there varies on the scale of the gap. A rule concentrated at the receiver ends can miss it. PyTorch can accurately differentiate that inaccurate answer. [Sweep](evidence/offset.csv) · [Independent samples](evidence/ports.csv) · [Figure source](figure.py)
 
 For bends and tilted wires, the [comparison of five near-field integrals](lines.md) checks the supplied independent references, derives a version that needs only one source moment, and measures the cost of the gradients.
 
-## Use the candidate
+## Try it on a wire
 
-This study runs from a checkout. It keeps the existing Galerkin current representation, junction treatment, sources, mesh and measurements. Neither installed solver selects the new integration rule.
+Use `Galerkin(integration="edges")` for [the rule in the package](paths.md). It works on Python models and NEC-2 programs, including finite ground, `EK`, `KH` and saved systems.
+
+This example runs directly against the installed package. To reproduce the numerical test, the voltage spans the middle 2 m segment of the driven wire. The other six segments form its two arms.
 
 ~~~python
 import torch
-from experiments.integration.models import offset_pair
-from experiments.integration.study import Study
+from necneo import Galerkin
+from necneo.design import Point, Voltage, mesh_for, wire
 
 offset_mm = torch.tensor(700.0, dtype=torch.float64, requires_grad=True)
-z = offset_pair(Study(), offset_mm)
-slope, = torch.autograd.grad(z.imag, offset_mm)
-print(z.item(), slope.item())  # 3.922354 - 316.990469j, -0.02449543
+z = offset_mm / 1000
+a, b = Point(0, 0, -1), Point(0, 0, 1)
+wires = {
+    "lower": wire(Point(0, 0, -7), a, radius=0.001),
+    "upper": wire(b, Point(0, 0, 7), radius=0.001),
+    "slider": wire(Point(0.01, 0, z - 7), Point(0.01, 0, z + 7), radius=0.001),
+}
+source = Voltage(minus=a, plus=b)
+mesh = mesh_for(wires, source, counts={"lower": (3,), "upper": (3,), "slider": (7,)})
+solver = Galerkin(integration="edges")
+result = solver.solve(wires, source, mesh=mesh, frequency_hz=7.1e6)
+(slope,) = torch.autograd.grad(result.impedance_ohm.imag, offset_mm)
+print(result.impedance_ohm.item(), slope.item())  # 3.922354 - 316.990469j, -0.02449543 Ω/mm
 ~~~
 
-Use `Study().solve(...)` on a Python design or `Study().simulate(...)` on a deck. The study covers the ordinary reduced wire kernel in free space and over perfect ground. It excludes finite ground, `EK`, explicit `KH` and saved systems. It targets first derivatives. An exact relative tilt derivative at parallelism does not imply a correct angular Hessian there.
+## How the original experiment worked
 
-[The derivation](derivation.md) gives the endpoint formulas and the rule selection criteria. [The dispatcher](pairs.py) works on each segment pair.
+The results below compare the default `Galerkin()` (labelled `installed`) with the original `Study()` hybrid. That experiment keeps the Galerkin current representation, junction treatment, sources, mesh and measurements. It covers first derivatives for the reduced wire kernel in free space and over perfect ground. The [follow-up](paths.md) adds the remaining wire paths and checks angular curvature.
+
+[The derivation](derivation.md) gives the endpoint formulas and the rule selection criteria. [The dispatcher](../../necneo/solvers/integrals/pairs.py) works on each segment pair.
 
 * **Nearby parallel wires** use four endpoint combinations for all nine entries, including the self term. A separate first variation accounts for relative tilt. In the example above, rotating the second wire about its center gives a slope of 5.18483 Ω per milliradian at exact alignment.
 * **Bends, near crossings and short feeds** use analytical source potentials with all endpoint charges. Only the shorter interval needs sampled integration. It gets extra resolution around projected ends and the closest approach of the lines.
@@ -39,7 +53,7 @@ The [reference kit](reference.md) runs in NumPy independently of the solver. It 
 * The [full Jacobian check](evidence/derivatives.csv) covers translation, both tangents, both half lengths and radius. It includes both sides of each distance threshold. The largest scaled derivative discrepancy was $9.53\times10^{-12}$. Each derivative is scaled by its largest reference magnitude, with a floor of one.
 * A [separate test](../../tests/test_galerkin_integration.py) rotates four joints in 3D before reintegrating them in extended precision. All scaled differences are below $10^{-9}$. Recovering the displacement between the endpoints accurately matters here because the slope near contact is sensitive to tiny changes in displacement.
 
-To compare another PyTorch rule under the same antenna solver, supply a function with the signature of [`integrate`](pairs.py). The inputs are three real arrays of shape `(pairs, 3)` for the displacement and tangents and three of shape `(pairs,)` for the half lengths and receiver radius. Return an ordered complex128 array of shape `(pairs, 3, 3)`. The rule must respect transpose symmetry at a common radius.
+To compare another PyTorch rule under the same antenna solver, supply a function with the signature of [`integrate`](../../necneo/solvers/integrals/pairs.py). The inputs are three real arrays of shape `(pairs, 3)` for the displacement and tangents and three of shape `(pairs,)` for the half lengths and receiver radius. Return an ordered complex128 array of shape `(pairs, 3, 3)`. The rule must respect transpose symmetry at a common radius.
 
 ~~~python
 from functools import partial
@@ -137,11 +151,11 @@ The installed and hybrid Galerkin calculations differ by at most $4.5\times10^{-
 
 **The passive bends still appear to produce power.** On the aligned 25-segment doublet, both Galerkin rules give 60.78 µW leaving a passive cube around the upper bends, out of 178.84 µW supplied at the feed. Both balance total radiated and accepted power within 1 pW. [Two flux orders](evidence/power.csv) reproduce the [earlier local discrepancy](../galerkin/flux.md). Resolving the integral separates this physical modeling problem from the false turning point above.
 
-Before changing the installed solver, test the remaining ground and kernel paths and review saved factor compatibility. The [arbitrary-angle comparison](lines.md) recommends the weak form with analytical edges and explicit first derivatives. The threshold tests here provide empirical checks. They do not guarantee a particular error for every mesh.
+The [arbitrary-angle comparison](lines.md) selected the weak form with analytical edges. The [full integration study](paths.md) tests its effects on soil, kernel controls, saved factors and the design optimizer. These checks provide empirical bounds for the cases measured here.
 
 ## Reproduce
 
-Run from the checkout root in the PyTorch environment. The tests include both automatic differentiation modes, independent radii, the perfect-ground image and rejection of saved systems. The full derivative and antenna references require at least 64 significand bits in NumPy long double.
+Run from the checkout root in the PyTorch environment. The tests include both automatic differentiation modes, independent radii, the perfect-ground image and rejection of saved systems by `Study()`. The full derivative and antenna references require at least 64 significand bits in NumPy long double.
 
 ~~~sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1

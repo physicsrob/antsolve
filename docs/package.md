@@ -9,6 +9,8 @@ Choose either of two independent interfaces.
 
 Both interfaces accept both solvers. **`NEC2()`** is the default. It reproduces the historical method of moments, testing the field equation at the centre of each wire segment. **`Galerkin()`** is experimental. It tests the equation by integration along the wire, which can reduce sensitivity to the mesh. The choice of solver leaves the model and measurement code unchanged.
 
+For close wires, try `Galerkin(integration="edges")` in Python. It evaluates wire boundary terms analytically and concentrates quadrature around nearby conductors. The same setting works with `simulate` and `solve`. Results carry the name `galerkin_edges`. When reusing saved factors, keep the integration setting and subdivisions of the saved geometry.
+
 ## Run a NEC-2 file
 
 A NEC-2 program is a sequence of instructions called cards. Here a vertical wire (`GW`) stands on perfect ground (`GN`). The program drives its base (`EX`) and requests a pattern (`RP`) at three frequencies (`FR`).

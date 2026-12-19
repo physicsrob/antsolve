@@ -17,7 +17,7 @@ The input determines which measurements you get. The solver determines how to ca
 
 See the [architecture review](../../docs/solver-architecture-review.md) for the boundaries between the solver, scheduler, circuits and measurement code. It includes an [end-to-end example](study.py) and [gradient cost measurements](resources.py). Regenerate any Galerkin version 1 saves with `WG` before restarting them. Both NEC-2 formats are unchanged.
 
-The [wire integration study](../integration/README.md) tests a faster Galerkin rule on close parallel wires, bends and the 14-element Yagi. It includes [independent reference matrices and derivatives](../integration/reference.md).
+Use `Galerkin(integration="edges")` to try the [analytical wire rule](../integration/paths.md). The [integration study](../integration/README.md) checks close parallel wires, bends, the Guide 10 monopole and a 14-element Yagi. It includes [independent reference matrices and derivatives](../integration/reference.md).
 
 ## What runs today
 

@@ -10,6 +10,8 @@ The [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs
 
 Both methods accepted 86 of the 87 programs when asked to split each wire interval in two. In the remaining program, two unconnected dipoles cross in the middle of their central intervals. Bisection would put endpoints at the crossing and create a joint. Both solvers rejected that mesh and completed the job with thirds. A change to the number of pieces can change what the numerical model treats as connected.
 
+The [analytical integration audit](../experiments/integration/paths.md) repeats the 87 programs and their refinements with `Galerkin(integration="edges")`. Separate controls check the ground term, junction charges and geometry derivatives against independent integrals. This setting changes the numerical integration of the Galerkin wire equations. Use the results below to assess historical reproduction.
+
 ## Does it reproduce NEC-2?
 
 Use the default `NEC2()` with the original cut locations for historical reproduction. The [reference builds](qualification.md) are the reconstructed January 1981 listing for fixed columns and NEC2DX for free fields. A program passes only when every applicable input profile passes. The checks cover behavior, physical quantities within prespecified limits, report structure and required external files. Both profiles run all ten manual examples.
