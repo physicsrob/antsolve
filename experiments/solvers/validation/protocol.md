@@ -200,3 +200,21 @@ integral. Keep all outcomes including any deterioration at the drive.
   for this narrow question only. Report the impedance changes separately.
   Local conservation at these six surfaces cannot certify impedance
   accuracy, or select a mesh for another geometry.
+
+## Reduce the taper to a single step
+
+The [earlier plan](../../../compatibility/validation/log.md#radius-steps-and-close-conductors)
+asks for one diameter change away from the drive and then near it. Test
+whether `EK` reciprocity fails without a very short thick section. Use a
+0.5 m straight PEC dipole in free space at 300 MHz with 21 equal intervals.
+Drive interval 11. Read the transfer to interval 16 and swap ports. Place
+a single step after interval 19, 14 or 11. Give the left side radius 1,
+1.25 or 2 mm and keep the right side at 1 mm. Even at 2 mm every original
+interval is over 11 radii long.
+
+Compare `EK` and the ordinary kernel. Split every interval into thirds while
+preserving both physical port widths. Measure the same work decomposition,
+sphere radiation and transfer discrepancy as for the W4RNL tapers. Check
+whether the discrepancy survives with an unequal radius away from the
+source. Retain the 1 mm uniform controls at every split position. No
+independent step impedance is assumed.

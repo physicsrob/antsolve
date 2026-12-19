@@ -13,6 +13,7 @@ import numpy as np
 from compatibility.validation import native, score
 from experiments.galerkin import compare, flux, meshes
 from experiments.solvers.validation import (
+    asymmetric,
     cube,
     cube_power,
     manual,
@@ -72,6 +73,42 @@ class WireControls(unittest.TestCase):
                         sum(np.linalg.norm(np.subtract(p.a, p.b)) for p in pieces),
                         np.linalg.norm(np.subtract(w.a, w.b)),
                     )
+
+    def test_asymmetric_prediction_on_all_preselected_boxes(self):
+        # Apply the published comparison to the frozen measurements. Keep signed
+        # values so a worse result at the feed cannot disappear into the total.
+        rows = data("asymmetric")
+        peaks = {}
+        for f, k, layout in asymmetric.cases():
+            m, sample = asymmetric.doublet(f, k, layout)
+            self.assertEqual((m.wires[0].b[0], m.wires[1].b[0]), (-11.5, 8.5))
+            self.assertEqual((sample.model.n, sample.model.f), (24 * k + 1, f))
+            self.assertEqual(m.wires[-1], sample.model.wires[-1])
+            results = {}
+            for r in rows:
+                if (float(r["frequency_mhz"]), int(r["segments"]), r["layout"]) != (f, m.n, layout):
+                    continue
+                supply = float(r["accepted_uW"])
+                power = float(r["exterior_uW"]) - (supply if r["end"] == "drive" else 0)
+                percent = 100 * power / supply
+                self.assertAlmostEqual(percent, float(r["residual_pct"]), delta=1e-8)
+                key = (r["end"], (float(r["x_m"]), float(r["z_m"])), int(r["surface_order"]))
+                self.assertNotIn(key, results)
+                results[key] = percent
+            self.assertEqual(
+                set(results), set(product(("drive", "upper"), asymmetric.SITES, (16, 24)))
+            )
+            peaks[f, k, layout] = max(abs(v) for (_, _, order), v in results.items() if order == 24)
+            for end, site in product(("drive", "upper"), asymmetric.SITES):
+                self.assertAlmostEqual(results[end, site, 16], results[end, site, 24], delta=1e-6)
+        for f, k, layout in peaks:
+            if layout != "uniform":
+                continue
+            graded = peaks[f, k, "both"]
+            reduction = peaks[f, k, "uniform"] - graded
+            self.assertLess(graded, reduction)
+            if k == 4:
+                self.assertLess(abs(graded - peaks[f, 8, "both"]), reduction / 4)
 
     def test_line_work_has_the_right_sign_and_units(self):
         g, abc, values = passive._solve((0.05, 1, "uniform"))
