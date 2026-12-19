@@ -172,3 +172,31 @@ measured voltage work at the 7.5 mm feed. Repeat with half the angular step.
 * Keep bare and attached monopoles as separate runs. A bare monopole tests
   the hemisphere, plane and drive conventions. It supplies no reference
   impedance for the attached wire.
+
+## Check the mesh observation on an asymmetric doublet
+
+The equal-count experiment used two balanced doublets at one frequency.
+To check whether the result depended on their symmetry, freeze the following
+test before calculating any currents for it. It uses only the exterior field
+integral. Keep all outcomes including any deterioration at the drive.
+
+* Move the feed off center along a 20 m span of wire. Make the left arm
+  11.5 m and the right arm 8.5 m. Use 75 mm feeder spacing and the same
+  bridge for the full 1 V drive. Retain the 14 m vertical run and 1 mm radii
+  in free space. Use 7.2 and 14.15 MHz, 97 and 193 segments. Compare the
+  original uniform layout with the previously defined both-end grading.
+* At **each end**, use cubes of half-side 0.17 and 0.47 m and a rectangular
+  box of half-lengths 0.15, √(0.15 × 0.08) and 0.08 m. Use the original
+  surface and field orders 16/12 and 24/18. Report signed outward power
+  minus enclosed source work in µW, and normalize by that solution's
+  accepted power. Compare the largest absolute fraction in each group.
+* Predict that the worst of all six fractions with both-end grading will
+  be less than half that with uniform cuts, for each count and frequency.
+  Compare ends separately and report any tradeoff. Check whether the
+  change under surface and field integration refinement is less than one
+  quarter of the measured improvement. Check the additional change between
+  97 and 193 graded segments against that fraction of the 97-segment
+  improvement. Use the [proposed screens](../../../compatibility/validation/log.md#how-to-evaluate-a-change-later)
+  for this narrow question only. Report the impedance changes separately.
+  Local conservation at these six surfaces cannot certify impedance
+  accuracy, or select a mesh for another geometry.
