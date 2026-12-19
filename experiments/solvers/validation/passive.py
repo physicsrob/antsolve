@@ -15,21 +15,25 @@ from necneo import Galerkin
 from .controls import solve, write
 
 HALVES = (0.08, 0.15, 0.30, 0.50, 0.70, 1.0, 1.5)
-LAYOUTS = ("uniform", "upper", "reverse")
+LAYOUTS = ("uniform", "upper", "reverse", "both")
 SPACINGS = (0.05, 0.10)
 FACTORS = (1, 2, 4, 8)
 
 
-def _grade(wire, upper):
+def _grade(wire, layout):
     """Arms start at the upper bends. Feeders end there."""
     if wire.tag == 5:
         yield wire
         return
-    near_start = (wire.tag in (1, 2)) == upper
+    arm = wire.tag in (1, 2)
+    near_start = arm == (layout != "reverse")
     previous = wire.a
     for i in range(1, wire.n + 1):
         t = i / wire.n
-        f = t**2 if near_start else 1 - (1 - t) ** 2
+        if layout == "both" and not arm:
+            f = 2 * t**2 if t <= 0.5 else 1 - 2 * (1 - t) ** 2
+        else:
+            f = t**2 if near_start else 1 - (1 - t) ** 2
         end = (
             wire.b
             if i == wire.n
@@ -45,7 +49,7 @@ def fixture(spacing, factor, layout):
     sample = meshes.feeder(factor, spacing=spacing)
     if layout == "uniform":
         return sample
-    wires = tuple(piece for wire in sample.model.wires for piece in _grade(wire, layout == "upper"))
+    wires = tuple(piece for wire in sample.model.wires for piece in _grade(wire, layout))
     return replace(sample, move=layout, model=replace(sample.model, wires=wires))
 
 
@@ -179,7 +183,7 @@ def boxes(case):
 
 def rows(exterior, jobs):
     if exterior:
-        cases = [(0.05, 1, "uniform"), *product(SPACINGS, (4,), ("uniform", "upper"))]
+        cases = [(0.05, 1, "uniform"), *product(SPACINGS, (4,), ("uniform", "upper", "both"))]
         fn = boxes
     else:
         cases = list(product(SPACINGS, reversed(FACTORS), LAYOUTS))

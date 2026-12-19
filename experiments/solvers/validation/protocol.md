@@ -68,3 +68,14 @@ toward the arm tips and the lower ends of the line. Keep the bridge intact.
 No physical correction, new stopping criterion or automatic refinement enters
 either solver. Evidence on these familiar geometries informs the next test.
 It cannot settle the accuracy of a physical connection, balun or drive fixture.
+
+## Follow-up on the two ends of the line
+
+The first three layouts in snapshot `ef5faeb` gave a consistent reduction
+in the largest sampled upper residual with upper grading. In four of the
+eight comparisons the maximum near the source grew. Add one layout, keeping
+the upper-graded arms. On each feeder use the fraction `2 t²` for `t ≤ 1/2`
+and `1 − 2 (1 − t)²` otherwise, where `t` is the uniform fraction of the
+length. Use the same budgets and all the same observations. This is an
+exploratory comparison on disclosed cases. Compare the larger residual from
+either end, and keep the end-by-end results.
