@@ -18,6 +18,10 @@ $$
 
 Both integrals use $ds\,dt$, including the signed point masses in the second one. The product of the endpoint charges contributes $-\Delta_s\Delta_t(fgG)$. The local functions do not vanish at both ends. Any cancellation between neighboring wires comes later.
 
+Evaluate the four endpoint products directly from $\mathbf d=\boldsymbol\delta+s\mathbf u-t\mathbf v$. At a joint, $\nabla_{\mathbf d}G=-(1+ir)e^{-ir}\mathbf d/r^3$. A displacement error of $10^{-17}$ with $a=0.0002$ can perturb a derivative by $1.25\times10^{-6}$ while leaving the matrix value essentially unchanged. This can happen when a perfectly ordinary bend is rotated in 3D.
+
+`corner_green` recovers the low bits of the two products and two sums with a float64 split and compensated summation. This extra work is confined to the four corners. Differentiate the original Cartesian expression since the residual only corrects rounding. The regression test reintegrates the actual rotated inputs in extended precision. Rounding each input after a rotation can move the tips by a tiny amount, so just rotating the old derivatives would test a slightly different geometry.
+
 ## Parallel and antiparallel wires
 
 First orient the source along the receiver. Reversing the source tangent also reverses the source coordinate. Transform the three resulting columns by $(-1,1,-1)$ when reversing it back.
@@ -99,7 +103,7 @@ F&=-\frac{x}{b^2r}+\sum_{j\ge2}\frac{(-i)^j(j-1)}{j!} A_{j-2},\\
 \end{aligned}
 $$
 
-These are the corner terms in `_tilt`. All formulas refer to the same receiver radius. They apply to the reduced free-space kernel.
+These are the corner terms in `_tilt`. The implementation applies the correction $-qB$ to the terms left after removing the corner product. The Cartesian endpoint product already contains its own tilt derivative, so adding that part of $-qN$ again would count it twice. All formulas refer to the same receiver radius. They apply to the reduced free-space kernel.
 
 ## Nearby wires at an angle and short intervals
 
@@ -141,3 +145,21 @@ Let $l=\max(S,T)$, $m=\min(S,T)$ and $d=\sqrt{|\boldsymbol\delta|^2+a^2}$. Apply
 After the table, use endpoint evaluation only for exact parallel or antiparallel tangents with $m\ge0.01$ and $m\ge l/8$. Otherwise use the weak rule. This protects small entries of the $\cos x-1$ basis. The cutoffs are empirical and the rules on either side are checked independently. Discrete method selection is outside autograd.
 
 For any pair left after the table, $d<m+2l$, so $r\le d+S+T<1.75$ and $r+|x|<3.5$. With degree 30 the absolute tail of $L$ is bounded by $3.5^{31}/(31\cdot31!\,(1-3.5/32))<3.3\times10^{-19}$. Analogous absolute tails of $P$ and $F$ are below $5\times10^{-26}$. The weak rule uses degree 32. These bounds concern the primitive series alone. They do not bound roundoff in endpoint differences, the quadrature error or the effect of an ill-conditioned system on the final impedance.
+
+## Summing charges at a joint
+
+Consider a single uniform wire with the segments ordered from one end to the other. Let $U_i$ map the global current coefficients to the three local functions of segment $i$. At each physical node $j$, form the row
+
+$$
+B_j=\sum_{i,\sigma:\,j=i+(1+\sigma)/2}\sigma\, f(\sigma S_i)^T U_i,\quad \sigma\in\{-1,+1\},
+$$
+
+where $f=(1,\sin x,\cos x-1)^T$. This chooses the opposite sign to $Df$ on both sides of the bilinear form. Every pair of coincident tips on this wire has the same scalar Green function $G(a)=e^{-ia}/a$. Their projected contribution, including the impedance prefactor, is
+
+$$
+-\frac{i\eta}{4\pi} G(a) B^H B .
+$$
+
+Thus we can defer the coincident charge products in each local matrix, then add this term to the projected matrix once. The factor $G(a)$ multiplies the signed current sums after cancellation. End nodes each have one incident tip and retain their full contribution. The equality also holds for discontinuous currents. [The test](../../tests/test_galerkin_integration.py) checks the complete matrix with arbitrary complex jumps as well as the continuous basis.
+
+[The experiment](contacts.py) identifies coincident ends by their segment indices. It changes only the diagonal and first off-diagonal of the direct interaction. The image term stays intact. A common radius is essential to factoring out $G(a)$ this way.

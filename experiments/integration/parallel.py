@@ -42,6 +42,48 @@ def harmonics(x, r, w, phase, degree):
     return phase.real * w + (positive + negative) / 2, phase.imag * w + (positive - negative) / (2j)
 
 
+def _product(x, y):
+    """Product and its rounding residual (Dekker split for float64)."""
+
+    def split(z):
+        big = 134217729.0 * z
+        high = big - (big - z)
+        return high, z - high
+
+    value = x * y
+    xh, xl = split(x.detach())
+    yh, yl = split(y.detach())
+    low = ((xh * yh - value.detach()) + xh * yl + xl * yh) + xl * yl
+    return value, low
+
+
+def _sum(x, y):
+    """Sum and its rounding residual (TwoSum)."""
+    value = x + y
+    v = value.detach()
+    b = v - x.detach()
+    return value, (x.detach() - (v - b)) + (y.detach() - b)
+
+
+def corner_green(delta, u, v, S, T, radius):
+    """Point charges need the actual vector between endpoints.
+
+    At a joint a displacement error e can change the slope by e / a**3.
+    Recover rounding residuals in the four sums only. The exact differential
+    is the ordinary product and sum rule, so the residuals carry no tangent.
+    """
+    su, ds = _product(S[:, None], u)
+    tv, dt = _product(T[:, None], v)
+    side = S.new_tensor([-1.0, 1.0])
+    i = side[:, None, None]
+    j = side[None, :, None]
+    legs, err = _sum(i * su[:, None, None], -j * tv[:, None, None])
+    d, shift = _sum(delta[:, None, None], legs)
+    d = d + (i * ds[:, None, None] - j * dt[:, None, None] + err + shift)
+    r = (d.square().sum(-1) + radius[:, None, None].square()).sqrt()
+    return torch.exp(-1j * r) / r
+
+
 def _corners(f):
     return (f[:, 1, 1] - f[:, 1, 0]) - (f[:, 0, 1] - f[:, 0, 0])
 
@@ -94,8 +136,12 @@ def _tilt(x, b2, r, green, primitives, receiver, source):
     return torch.stack(entries, dim=-1)
 
 
-def parallel(delta, u, v, S, T, radius, *, degree=30):
-    """3 x 3 ordered reaction for each pair of parallel or antiparallel wires."""
+def parallel(delta, u, v, S, T, radius, *, degree=30, defer=None):
+    """3 x 3 ordered reaction for each pair of parallel or antiparallel wires.
+
+    The straight-wire projection experiment can defer selected corner
+    products until after transforming to the connected basis.
+    """
     sign = (u * v).sum(-1).sign()
     z = (u * delta).sum(-1, keepdim=True)
     transverse = delta - z * u
@@ -131,13 +177,13 @@ def parallel(delta, u, v, S, T, radius, *, degree=30):
     q_tilt = ((v * sign[:, None] - u) * transverse).sum(-1)[:, None, None]
     tilt = _tilt(x, b2, r, green, (p, c, d, h, wave), (a, ca), (t, b, cb))
     result = result - q_tilt[..., None] * tilt
-    # Apply the same first variation to the shared corner charge product.
+    # The Cartesian endpoint distances already include the tilt derivative.
     left = torch.stack((torch.ones_like(a), a, cm), -1)
     right = torch.stack((torch.ones_like(b), b, cn), -1)
     trace = left[..., :, None] * right[..., None, :]
-    phi = -(1 + 1j * r) * green / r.square()
-    result = _corners(
-        result.unflatten(-1, (3, 3)) - trace * (green - t * q_tilt * phi)[..., None, None]
-    )
+    tips = corner_green(delta, u, v * sign[:, None], S, T, radius)
+    if defer is not None:
+        tips = tips.masked_fill(defer, 0)
+    result = _corners(result.unflatten(-1, (3, 3)) - trace * tips[..., None, None])
     parity = torch.stack((sign, torch.ones_like(sign), sign), -1)
     return result * parity[:, None, :]

@@ -4,7 +4,7 @@ import torch
 
 from necneo.solvers.sinusoidal import _rule
 
-from .parallel import harmonics, moments
+from .parallel import corner_green, harmonics, moments
 
 
 def basis(x):
@@ -52,7 +52,7 @@ def _panels(delta, u, v, S, T, radius):
     return tuple(torch.cat(x) for x in zip(*pieces))
 
 
-def _potential(start, v, T, radius, degree):
+def _potential(start, v, T, radius, degree, corners):
     """Potentials of current and derivative including both endpoint charges."""
     z = (start * v).sum(-1, keepdim=True)
     b2 = (start - z * v).square().sum(-1, keepdim=True) + radius[:, None].square()
@@ -64,7 +64,10 @@ def _potential(start, v, T, radius, degree):
     p, c, d = (x[:, 1] - x[:, 0] for x in (p, c, d))
     current = torch.stack((p, d, c - p), -1)
     charge = torch.stack((torch.zeros_like(p), c, -d), -1)
-    ends = basis(t) * (torch.exp(-1j * r) / r)[..., None]
+    # The last two rows per pair are receiver charges, evaluated in Cartesian coordinates.
+    interior = r[: -2 * len(corners)]
+    green = torch.cat((torch.exp(-1j * interior) / interior, corners.flatten(0, 1)))
+    ends = basis(t) * green[..., None]
     return current, charge + (ends[:, 0] - ends[:, 1])
 
 
@@ -89,7 +92,8 @@ def weak(delta, u, v, S, T, radius, *, order=14, degree=32):
     s = S[ids] * torch.cat((nodes.flatten(), ends))
     scale = S[ids] * torch.cat((weights.flatten(), torch.zeros_like(ends)))
     start = delta[ids] + s[:, None] * u[ids]
-    current, charge = _potential(start, v[ids], T[ids], radius[ids], degree)
+    corners = corner_green(*args)
+    current, charge = _potential(start, v[ids], T[ids], radius[ids], degree, corners)
     left = basis(s)
     derivative = torch.stack((torch.zeros_like(s), s.cos(), -s.sin()), -1)
     trace = torch.cat((torch.zeros_like(nodes.flatten()), ends))

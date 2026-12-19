@@ -35,6 +35,7 @@ The [reference kit](reference.md) runs in NumPy independently of the solver. It 
 
 * In the [12 tilt checks](evidence/tilt.csv), the largest absolute errors were $9.1\times10^{-13}$ in a dimensionless entry and $4.8\times10^{-11}$ in a derivative per radian.
 * The [full Jacobian check](evidence/derivatives.csv) covers translation, both tangents, both half lengths and radius. It includes both sides of each distance threshold. The largest scaled derivative discrepancy was $9.53\times10^{-12}$. Each derivative is scaled by its largest reference magnitude, with a floor of one.
+* A [separate test](../../tests/test_galerkin_integration.py) rotates four joints in 3D before reintegrating them in extended precision. All scaled differences are below $10^{-9}$. Recovering the displacement between the endpoints accurately matters here because the slope near contact is sensitive to tiny changes in displacement.
 
 To compare another PyTorch rule under the same antenna solver, supply a function with the signature of [`integrate`](pairs.py). The inputs are three real arrays of shape `(pairs, 3)` for the displacement and tangents and three of shape `(pairs,)` for the half lengths and receiver radius. Return an ordered complex128 array of shape `(pairs, 3, 3)`. The rule must respect transpose symmetry at a common radius.
 
@@ -60,8 +61,8 @@ solver = Study(partial(hybrid, rule=integrate))
 | 50 mm feeder, 7 + 7 cuts | 5.6 × 10⁻⁹ | 2.6 × 10⁻⁹ |
 | 50 mm feeder, 7 + 8 cuts | 0.00431 | 1.5 × 10⁻⁹ |
 | 10 mm feeder, 7 + 8 cuts | 0.0776 | 1.5 × 10⁻⁹ |
-| Routed 100 mm feeder, 9 + 9 vertical cuts | 1.28 × 10⁻⁶ | 1.4 × 10⁻⁹ |
-| Routed 100 mm feeder, 9 + 10 vertical cuts | 9.67 × 10⁻⁷ | 2.0 × 10⁻⁹ |
+| Routed 100 mm feeder, 9 + 9 vertical cuts | 1.28 × 10⁻⁶ | 1.3 × 10⁻⁹ |
+| Routed 100 mm feeder, 9 + 10 vertical cuts | 9.67 × 10⁻⁷ | 1.9 × 10⁻⁹ |
 
 [The full results](evidence/ports.csv) include seven offsets, five tilts and five doublets. The zero tilt repeats the 700 mm geometry with a different derivative. Changing the reference quadrature from order 12 to 20 moved impedance by at most $7.6\times10^{-11}$ Ω. Independent slopes use centered differences at three step sizes and fourth-order extrapolation. The file includes the change between extrapolations. Small differences near the numerical floor do not rank the methods reliably.
 
@@ -71,19 +72,49 @@ solver = Study(partial(hybrid, rule=integrate))
 
 On 61 programs the largest impedance change was below $3\times10^{-9}$ Ω. [TEST299](../../compatibility/models/free/test299.nec) moved by $1.39\times10^{-7}$ Ω. This single uniform wire above a perfect plane admits a separate check with only one integral per separation for the wire and its image. [Extended-precision projection](evidence/test299.csv) puts the hybrid answer within $7.1\times10^{-9}$ Ω and the refined answer within $1.33\times10^{-7}$ Ω. Rounding the same reference integrals before projecting onto the trial functions changes impedance by $7.6\times10^{-8}$ Ω. On this mesh, large adjacent charge terms cancel, so finer quadrature alone is a poor accuracy reference.
 
+### Can we avoid subtracting two large charges?
+
+At a shared endpoint, the charge on one piece of wire nearly cancels the charge on its neighbor. [A separate experiment](contacts.py) sums those charges before multiplying by the large field at the joint. It retains the charge left over at every node, including both open ends. [The algebra](derivation.md#summing-charges-at-a-joint) applies to a straight wire with a common radius.
+
+| TEST299, 299 segments | Difference from extended-precision impedance | Assembly and solve |
+|---|---:|---:|
+| Hybrid with quadrature on short spans | 7.0 × 10⁻⁹ Ω | 288 ms |
+| Force the analytical formula on self and adjacent pairs | 1.02 × 10⁻⁷ Ω | 172 ms |
+| Same formula with charges summed at each node | 5.7 × 10⁻⁹ Ω | 184 ms |
+
+[Five timed evaluations](evidence/contacts.csv) follow a warmup with geometry and trial functions already built. On an ordinary [21-segment dipole](../../benchmarks/models/half.nec), all three agree within $10^{-11}$ Ω and take about 3 ms. The hybrid still uses quadrature on very short spans. Extending the separate calculation to general junctions requires preserving every source and radius convention.
+
+### Where would an arbitrary-angle formula help?
+
+Try tilting the parasitic wire by 0.5 mrad. Of 105 segment pairs, 19 now need one-dimensional quadrature for nearby nonparallel wires. Those 19 pairs take 161 receiver panels. The routed doublet uses that rule for 16 pairs and the 14-element Yagi never needs it. The tilt and bend examples exercise an arbitrary-angle method directly.
+
+[Counting actual evaluations](evidence/usage.csv) across the 62 decks gives 678,279 pairs. There are 165 close nonparallel pairs in ten decks, including 60 on [KC2MK’s two triangular loops](../../compatibility/models/free/funet-delta.nec). The remaining one-dimensional quadratures are 597 short parallel pairs, all on TEST299. The counts include image interactions, different receiver radii and integration subdivisions where applicable. Each panel takes 14 evaluations of the source potentials, with two extra evaluations per pair for the endpoints. A small number of expensive interactions can still dominate runtime.
+
 ## What does the analytical part buy?
 
 The **graded** control uses the same treatment of distant pairs, symmetry and batching as the hybrid. It evaluates nearby parallel pairs with the same graded receiver quadrature used at bends. The hybrid replaces those integrals with the analytical endpoint formula where well conditioned.
 
 | Objective and all first derivatives | Installed | Graded | Hybrid | Installed / hybrid peak MiB |
 |---|---:|---:|---:|---:|
-| Offset pair, 1 variable | 32 ms | 51 ms | 13 ms | 328 / 279 |
-| Staggered 50 mm feeder, 3 variables | 94 ms | 70 ms | 25 ms | 422 / 287 |
-| Staggered 10 mm feeder, 3 variables | 105 ms | 73 ms | 24 ms | 420 / 287 |
-| Routed feeder, 3 variables | 238 ms | 104 ms | 35 ms | 597 / 301 |
-| 14-element Yagi, 26 variables, 3 frequencies | 6,377 ms | 1,247 ms | 868 ms | 9,050 / 874 |
+| Offset pair, 1 variable | 36 ms | 41 ms | 12 ms | 327 / 279 |
+| Tilted pair, 1 variable | 39 ms | 43 ms | 27 ms | 327 / 289 |
+| Staggered 50 mm feeder, 3 variables | 110 ms | 76 ms | 25 ms | 422 / 287 |
+| Staggered 10 mm feeder, 3 variables | 119 ms | 69 ms | 25 ms | 421 / 287 |
+| Routed feeder, 3 variables | 233 ms | 103 ms | 36 ms | 594 / 302 |
+| 14-element Yagi, 26 variables, 3 frequencies | 6,390 ms | 1,253 ms | 866 ms | 9,054 / 862 |
 
-On the offset pair at 700 mm the installed rule at receiver order 512 took **1,054 ms**. Both it and the hybrid met absolute tolerances of $10^{-7}$ Ω for impedance and $10^{-7}$ Ω/mm for slope. The default installed rule missed both. The three columns otherwise compare fixed settings. The graded control isolates the benefit of the parallel formula within the new algorithm.
+At 700 mm offset the **slope needs a separate accuracy check**. At receiver order 192 the installed rule gets reactance within a milliohm, yet the slope is still off by 8.6%. The table compares each result to the same [independent values](evidence/ports.csv).
+
+| Receiver rule | Absolute error in reactance (Ω) | Absolute error in slope (Ω/mm) | Time with gradient |
+|---|---:|---:|---:|
+| Installed, order 12 | 1.20 | 0.469 | 36 ms |
+| Order 128 | 0.0381 | 0.00735 | 366 ms |
+| Order 192 | 0.000602 | 0.00212 | 456 ms |
+| Order 256 | 0.000223 | 1.31 × 10⁻⁵ | 627 ms |
+| Order 512 | 9.42 × 10⁻⁹ | 8.36 × 10⁻⁹ | 1,019 ms |
+| Hybrid | 2.02 × 10⁻¹⁰ | 1.21 × 10⁻¹² | 12 ms |
+
+At absolute tolerances of $10^{-7}$ Ω for complex impedance and $10^{-7}$ Ω/mm for slope, both order 512 and the hybrid passed. The hybrid took about 1/82 of the time. These orders are samples, so the table does not establish the minimum acceptable order.
 
 [Raw runs](evidence/time.jsonl) include forward-only measurements. These are median CPU times over five evaluations after one warmup, one process per setting, on one performance core of an Intel Core Ultra 5 125H with PyTorch 2.13.0+cpu, float64 and complex128. Peak RSS includes imports and warmup. All three Yagi frequencies share a single reverse pass.
 
@@ -118,9 +149,11 @@ python -m experiments.integration.validate
 python -m experiments.integration.ports
 python -m experiments.integration.decks
 python -m experiments.integration.decks --test299
+python -m experiments.integration.contacts
+python -m experiments.integration.usage
 python -m experiments.integration.power
 python -m experiments.integration.yagi
-python -m experiments.integration.benchmark offset staggered tight routed yagi --repeat 5
+python -m experiments.integration.benchmark offset tilted staggered tight routed yagi --repeat 5
 ~~~
 
 These commands write measurements to standard output. The benchmark's installed Yagi gradient can consume more than 12 GiB. Omit `yagi` from that command on smaller hosts. The recorded benchmark used `taskset -c 4` on Linux. For the optional Fortran check run `python -m experiments.integration.fortran .build/reference` with the [local reference build](../../compatibility/fortran/README.md). To redraw the plot, run `python -m experiments.integration.figure --measure` using PyTorch, then `python -m experiments.integration.figure` with Matplotlib. The two steps regenerate the recorded sweep and PNG.

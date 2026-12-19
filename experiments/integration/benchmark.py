@@ -12,6 +12,8 @@ import subprocess
 import sys
 from time import perf_counter_ns, process_time_ns
 
+ORDERS = (128, 192, 256, 512)
+
 
 def measure(case, method, mode, repeat):
     import resource
@@ -22,7 +24,7 @@ def measure(case, method, mode, repeat):
     from examples import yagi_rejection as yagi
     from necneo import Galerkin
     from necneo.solvers import sinusoidal
-    from .models import DOUBLETS, offset_pair
+    from .models import DOUBLETS, offset_pair, tilted_pair
     from .pairs import integrate
     from .study import Study, hybrid
 
@@ -32,7 +34,7 @@ def measure(case, method, mode, repeat):
         "installed": Galerkin(),
         "hybrid": Study(),
         "graded": Study(partial(hybrid, rule=partial(integrate, endpoints=False))),
-        "order-512": Study(partial(sinusoidal.galerkin_map, order=512)),
+        **{f"order-{n}": Study(partial(sinusoidal.galerkin_map, order=n)) for n in ORDERS},
     }[method]
     if case == "yagi":
         start = torch.zeros(26, dtype=torch.float64)
@@ -42,12 +44,13 @@ def measure(case, method, mode, repeat):
         def objective(x):
             return yagi.objective(x, mesh, solver=solver)[0]
 
-    elif case == "offset":
-        start = torch.tensor(700.0, dtype=torch.float64)
+    elif case in ("offset", "tilted"):
+        impedance, start_value = (offset_pair, 700.0) if case == "offset" else (tilted_pair, 0.5)
+        start = torch.tensor(start_value, dtype=torch.float64)
         segments = 14
 
         def objective(x):
-            return offset_pair(solver, x).imag
+            return impedance(solver, x).imag
 
     else:
         model = DOUBLETS[case]
@@ -95,7 +98,16 @@ def main():
     parser.add_argument(
         "cases",
         nargs="+",
-        choices=["offset", "aligned", "staggered", "tight", "routed", "routed-staggered", "yagi"],
+        choices=[
+            "offset",
+            "tilted",
+            "aligned",
+            "staggered",
+            "tight",
+            "routed",
+            "routed-staggered",
+            "yagi",
+        ],
     )
     parser.add_argument("--repeat", type=int, default=5)
     parser.add_argument("--worker", nargs=2, help=SUPPRESS)
@@ -109,7 +121,7 @@ def main():
     for case in args.cases:
         methods = ["installed", "graded", "hybrid"]
         if case == "offset":
-            methods.append("order-512")
+            methods.extend(f"order-{n}" for n in ORDERS)
         for mode in ("forward", "gradient"):
             for method in methods:
                 cmd = [

@@ -32,16 +32,22 @@ def _errors(reference, candidate):
     return current, absolute, scaled
 
 
-def audit():
-    # Two instead of one interval per axis, with no parallel shortcut.
-    rule = partial(_partitioned, endpoints=False, factor=2)
-    refined = Study(partial(hybrid, rule=rule))
+def programs():
+    """The wire decks covered by the reduced-kernel study."""
     for case in coverage.cases():
         program = parse_program(case.data, dialect=case.dialect)
         actions = program.executions
         size = max(action.model.n for action in actions)
         if not size or set(coverage.features(program)) & {"GF", "WG", "EK", "KH", "GN0", "GN2"}:
             continue
+        yield case, size, len(actions)
+
+
+def audit():
+    # Two instead of one interval per axis, with no parallel shortcut.
+    rule = partial(_partitioned, endpoints=False, factor=2)
+    refined = Study(partial(hybrid, rule=rule))
+    for case, size, actions in programs():
 
         def run(solver):
             return solver.simulate(case.data, dialect=case.dialect)
@@ -49,7 +55,7 @@ def audit():
         check = run(refined)
         baseline = _errors(check, run(Galerkin()))
         candidate = _errors(check, run(Study()))
-        yield case.name, size, len(actions), *baseline, *candidate
+        yield case.name, size, actions, *baseline, *candidate
 
 
 def check299():

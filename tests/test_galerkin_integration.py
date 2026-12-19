@@ -10,7 +10,7 @@ import numpy as np
 import torch
 
 from examples import yagi_rejection as yagi
-from experiments.integration import validate
+from experiments.integration import contacts, validate
 from experiments.integration.derivatives import audit, reference, stress
 from experiments.integration.models import DOUBLETS, offset_pair
 from experiments.integration.pairs import integrate
@@ -69,6 +69,26 @@ class Interactions(unittest.TestCase):
             with self.subTest(label=label, axis=axis):
                 self.assertLess(err, 2e-10)
                 self.assertLess(scaled, 1e-9)
+
+    def test_joint_derivatives_in_rotated_frame(self):
+        if np.finfo(np.longdouble).nmant < 63:
+            self.skipTest("regenerating independent derivatives needs extended precision")
+        # Rotate before integrating. At a shared endpoint, comparing with
+        # rotated, precomputed gradients would ignore the small change in
+        # displacement caused by rounding the three inputs separately.
+        r = np.array([[0.8, 0, 0.6], [0.36, 0.8, -0.48], [-0.48, 0.6, 0.64]])
+        u, S, T = np.array([0, 0, 1.0]), 0.25, 0.19
+        cases = []
+        for v in np.array([[1, 0, 0], [0.6, 0, 0.8], [0, 0, 1], [0, 0, -1]]):
+            d = -S * u - (T if v[2] >= 0 else -T) * v
+            cases.append(dict(delta=r @ d, u=r @ u, v=r @ v, S=S, T=T, a=0.0002))
+        values, jac = validate.jacobians(cases)
+        for i, p in enumerate(cases):
+            with self.subTest(source=p["v"]):
+                value, slopes = reference(**p, order=16)
+                self.assertLess(abs(value - values[i]).max(), 2e-10)
+                scale = np.maximum(1, abs(slopes).max(axis=(1, 2)))
+                self.assertLess((abs(slopes - jac[i]).max(axis=(1, 2)) / scale).max(), 1e-9)
 
     def test_small_cosine_product(self):
         # On these feeds the dominant entry is huge relative to the
@@ -130,6 +150,18 @@ class Systems(unittest.TestCase):
         torch.testing.assert_close(
             torch.func.jacfwd(solve)(x), torch.func.jacrev(solve)(x), atol=1e-8, rtol=1e-8
         )
+
+    def test_grouped_contacts_keep_open_and_internal_charges(self):
+        plan, g, trial, _ = contacts.fixture(DATA.parents[2] / "benchmarks" / "models" / "half.nec")
+        generator = torch.Generator().manual_seed(724)
+        # Deliberately introduce current jumps. Dropping the shared charges
+        # altogether could pass a test using only continuous currents.
+        jumps = torch.randn((plan.n, 3, 4), dtype=trial.dtype, generator=generator)
+        for label, functions in (("connected", trial), ("discontinuous", jumps)):
+            with self.subTest(label=label):
+                plain = contacts.matrix(plan, g, functions, "endpoints")
+                grouped = contacts.matrix(plan, g, functions, "grouped")
+                torch.testing.assert_close(grouped, plain, atol=3e-10, rtol=2e-12)
 
     def test_image_and_joint_charges(self):
         ground, pair = _mirror("")
