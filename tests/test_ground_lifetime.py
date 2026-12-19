@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from necneo import Unsupported, parse_program, read_grid
+from necneo import Modern, Unsupported, parse_program, read_grid
 from necneo.compat import execute, simulate
 from necneo.__main__ import main
 from necneo.kernels import NEC2, Plan, somnec
@@ -112,15 +112,23 @@ class GroundLifetime(unittest.TestCase):
                     deck = Path(folder) / f"{case.profile}.nec"
                     deck.write_bytes(data)
                     out = deck.with_suffix(".out")
+                    dialect = "fixed-bz" if fixed else "free"
                     args = [
                         str(deck),
                         "--ground-table",
                         str(table),
-                        "-o",
-                        str(out),
                         "--dialect",
-                        "fixed-bz" if fixed else "free",
+                        dialect,
                     ]
-                    self.assertEqual(main(args), 0)
-                    report = compare(ref, out.read_text("ascii"))
-                    self.assertTrue(report.passed, report.note)
+                    with patch.object(somnec, "generate", side_effect=AssertionError):
+                        self.assertEqual(main(["--compat", *args, "-o", str(out)]), 0)
+                        report = compare(ref, out.read_text("ascii"))
+                        self.assertTrue(report.passed, report.note)
+
+                        modern = Modern().simulate(
+                            data, dialect=dialect, ground_table=read_grid(table)
+                        )
+                        out = deck.with_suffix(".modern.out")
+                        self.assertEqual(main([*args, "-o", str(out)]), 0)
+                        report = compare(modern.listing, out.read_text("ascii"))
+                        self.assertTrue(report.passed, report.note)
