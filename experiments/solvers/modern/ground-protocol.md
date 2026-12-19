@@ -32,3 +32,31 @@ interface for this last comparison. For PEC and Sommerfeld use the
 the changes at the fine cuts to be below half those budgets. Treat the
 reflection approximation as a comparison to characterize, including
 failures. Mesh convergence alone cannot validate that approximation.
+
+## Predictions after selecting the spectral integral
+
+The 500 mm case above now belongs to the development set. Freeze the
+[Weyl calculation](spectrum.md) from `f3d3440`, including its overlap
+weights and quadrature orders, before this additional check. Use the
+same 300 MHz tube and source. Change the height and the material.
+
+| Height | Relative permittivity | Conductivity (S/m) |
+| ---: | ---: | ---: |
+| 55 mm | 4 | 0.001 |
+| 55 mm | 81 | 5 |
+| 175 mm | 4 | 0.001 |
+| 175 mm | 13 | 0.005 |
+| 470 mm | 4 | 0.001 |
+| 470 mm | 81 | 5 |
+| 900 mm | 13 | 0.005 |
+| 900 mm | 81 | 5 |
+
+These synthetic parameters exercise the table, the overlap with the
+spectral integral, the old Norton boundary and an elevated antenna.
+Repeat the reference energy, mode and integration checks above, adding
+panels near grazing incidence to resolve high conductivity. The perfect
+image sign and normalization were tested above. Compare `GN 2` on both
+solvers, with all three meshes and the same 1%, 1%, 2% limits and
+half-budget refinement test. Report every miss. Include the discrepancy
+between residual and reference soil power in units of the accepted power
+as a diagnostic. Small absorbed powers can have large relative errors.
