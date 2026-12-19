@@ -17,6 +17,7 @@ from .requests import Execution, Grid, Program
 from .results import GreenResult, Observation, Port, Result, Solution
 from .solvers import NEC2, Galerkin, Modern, _default
 from .summaries import ImpedanceSweep, ReceivingPattern
+from .solvers.accuracy import AccuracyWarning
 from .system import wire_plan
 
 simulate = _default.simulate
@@ -24,6 +25,7 @@ execute = _default.execute
 read_green = _default.read_green
 
 __all__ = [
+    "AccuracyWarning",
     "Asymmetry",
     "Card",
     "Cliff",

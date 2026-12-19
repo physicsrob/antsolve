@@ -14,7 +14,7 @@ from ..kernels.somnec import GroundTable
 from ..ngf import SavedGreen
 from ..requests import Program
 from ..results import GreenResult, Result
-from . import checkpoint, deck, design, kernels
+from . import accuracy, checkpoint, deck, design, kernels
 from .problem import (
     Conditions,
     Prepared,
@@ -167,6 +167,7 @@ class Modern(Solver):
     def prepare(
         self, wires, sampling, frequency_hz, *, conditions=Conditions(), reuse=None, retain=False
     ):
+        accuracy.check(wires, conditions)
         return kernels.Integrated(
             wires, sampling, frequency_hz, conditions=conditions, reuse=reuse, retain=retain
         )

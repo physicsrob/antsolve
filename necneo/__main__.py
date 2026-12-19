@@ -3,6 +3,8 @@
 import argparse
 import os
 import sys
+import warnings
+from contextlib import contextmanager
 from pathlib import Path
 from time import process_time
 
@@ -13,9 +15,26 @@ from .kernels.somnec import read_grid
 from .program import parse_program
 from .results import _Calculation
 from .solvers import NEC2, Modern, _default
+from .solvers.accuracy import AccuracyWarning
 from .writer import LAYOUTS, report_layout
 
 _SOLVERS = {"modern": Modern, "nec2": NEC2, "galerkin": Modern}
+
+
+@contextmanager
+def _diagnostics():
+    # Keep warnings off stdout and out of the NEC report itself.
+    with warnings.catch_warnings():
+        original = warnings.showwarning
+
+        def show(message, category, *args, **kwargs):
+            if issubclass(category, AccuracyWarning):
+                print(f"nec-neo: accuracy warning: {message}", file=sys.stderr)
+            else:
+                original(message, category, *args, **kwargs)
+
+        warnings.showwarning = show
+        yield
 
 
 def _report_path(value):
@@ -79,16 +98,17 @@ def main(argv=None):
         start = process_time()
         program = parse_program(data, dialect=args.dialect, green=green)
         actions = solver.execute(program, ground_table=grid, subdivisions=args.subdivisions)
-        write_outputs(
-            program,
-            actions,
-            layout,
-            calculation=_Calculation(solver=solver.name, subdivisions=args.subdivisions),
-            output=args.output,
-            artifact_dir=args.artifact_dir,
-            stdout=sys.stdout.buffer if args.output is None else None,
-            elapsed=process_time() - start,
-        )
+        with _diagnostics():
+            write_outputs(
+                program,
+                actions,
+                layout,
+                calculation=_Calculation(solver=solver.name, subdivisions=args.subdivisions),
+                output=args.output,
+                artifact_dir=args.artifact_dir,
+                stdout=sys.stdout.buffer if args.output is None else None,
+                elapsed=process_time() - start,
+            )
     except Unsupported as exc:
         print(f"nec-neo: unsupported: {exc}", file=sys.stderr)
         return 3
