@@ -43,7 +43,8 @@ def guide():
     mast = example(sys.argv[4])
     if mast.mesh.segment_count != 41:
         raise ValueError("unexpected mesh in standalone guide")
-    for method in (necneo.NEC2(), necneo.Galerkin()):
+    edges = necneo.Galerkin(integration="edges")
+    for method in (necneo.NEC2(), necneo.Galerkin(), edges):
         mast.solver = method
         delta = mast.gain_dbi(12, 15) - mast.gain_dbi(6, 15)
         torch.testing.assert_close(delta.item(), 6.112, atol=0.001, rtol=0)
@@ -80,6 +81,11 @@ EN
 """)
     (result,) = run.results
     (other,) = necneo.Galerkin().execute(run.program)
+    edges = necneo.Galerkin(integration="edges")
+    (alternate,) = edges.execute(run.program)
+    if alternate.solver != "galerkin_edges":
+        raise ValueError("missing edge integration method")
+    torch.testing.assert_close(alternate.impedances, other.impedances, rtol=1e-9, atol=1e-9)
     impedance = result.impedances[0]
     if abs(impedance - (84.8163 + 48.0086j)) > 0.0001:
         raise ValueError("incorrect NEC-2 control dipole")
@@ -114,7 +120,10 @@ EN
     torch.testing.assert_close(
         integrated.impedance_ohm, torch.tensor(other.impedances[0], dtype=torch.complex128)
     )
-    for method in (necneo.NEC2(), necneo.Galerkin()):
+    trial = edges.solve(*dipole(length), mesh=mesh, frequency_hz=299_792_458)
+    (trial_slope,) = torch.autograd.grad(trial.impedance_ohm.real, length)
+    torch.testing.assert_close(trial_slope, other_slope, rtol=1e-8, atol=1e-8)
+    for method in (necneo.NEC2(), necneo.Galerkin(), edges):
         wires, source = dipole(0.50)
         load = SeriesLoad(source.minus, source.plus, resistance_ohm=7.5)
         study = optimize_mesh(

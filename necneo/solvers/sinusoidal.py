@@ -432,7 +432,7 @@ def _joint_traces(plan, g):
     return ends // 2, ends % 2, radius
 
 
-def _reciprocal(plan, g, h, order):
+def _reciprocal(plan, g, h, order, charge):
     """Make the reduced kernel reciprocal after canceling interior traces.
 
     Integration by parts of the receiver derivative gives one signed end
@@ -452,8 +452,8 @@ def _reciprocal(plan, g, h, order):
         q = g.center[i] + offset[i, end, None] * g.direction[i]
 
         def difference(point, rows):
-            own = _charge_potential(g, point, g.radius[i[rows]], trace, order)
-            shared = _charge_potential(g, point, common[rows], trace, order)
+            own = charge(g, point, g.radius[i[rows]], trace, order)
+            shared = charge(g, point, common[rows], trace, order)
             return own - shared
 
         contrast = []
@@ -481,10 +481,10 @@ def galerkin_map(plan, g, trial, order=12, source_order=8, *, cutoff=None):
     return _test_fields(plan, g, trial, h, extra, order)
 
 
-def _test_fields(plan, g, trial, h, extra, order):
+def _test_fields(plan, g, trial, h, extra, order, *, charge=_charge_potential):
     """Apply the common junction, reciprocity and testing conventions."""
     if not plan.ek:
-        h = _reciprocal(plan, g, h, order)
+        h = _reciprocal(plan, g, h, order, charge)
     if extra is not None:
         h = h + extra
     return trial.flatten(0, 1).mH @ h, means(g, trial)

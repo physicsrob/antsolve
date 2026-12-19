@@ -18,6 +18,7 @@ from necneo.solvers import sinusoidal
 
 ROOT = Path(__file__).resolve().parents[1]
 F0 = 299_792_458
+METHODS = (NEC2(), Galerkin(), Galerkin(integration="edges"))
 
 
 def _doublet():
@@ -70,7 +71,8 @@ class DesignMeasurements(unittest.TestCase):
     def test_doublet_energy_check_uses_only_public_measurements(self):
         args = _doublet()
         mesh = mesh_for(*args, counts={"left": (5,), "right": (5,), "line_a": (7,), "line_b": (7,)})
-        for solver, expected in ((NEC2(), 1.62066916), (Galerkin(), 1.000000005)):
+        for solver in METHODS:
+            expected = 1.62066916 if isinstance(solver, NEC2) else 1.000000005
             station = solver.solve(*args, mesh=mesh, frequency_hz=7.1e6)
             for order in (12, 24):
                 u, weights = np.polynomial.legendre.leggauss(order)
@@ -87,7 +89,7 @@ class DesignMeasurements(unittest.TestCase):
     def test_same_physical_problem_through_both_routes(self):
         for path, args, counts, order in _examples():
             mesh = mesh_for(*args, counts=counts)
-            for solver in (NEC2(), Galerkin()):
+            for solver in METHODS:
                 for k in (1, 2):
                     with self.subTest(case=path.name, solver=solver.name, parts=k):
                         (deck,) = solver.simulate(path.read_bytes(), subdivisions=k).results
@@ -143,7 +145,7 @@ class DesignMeasurements(unittest.TestCase):
         for i, w in enumerate(weights, 2):
             deck += f"EX 0 {i} 1 0 {-w:.17g} {2*w:.17g}\n"
         deck += "XQ\nEN\n"
-        for solver in (NEC2(), Galerkin()):
+        for solver in METHODS:
             s = solver.solve(wires, drive, frequency_hz=F0, mesh=mesh, subdivisions=parts)
             r = solver.simulate(deck).results[0]
             phasors = np.array([port.current for port in r.solution.ports])
@@ -172,7 +174,7 @@ EN
 """
         for k in (1, 2):
             options = dict(mesh=mesh, frequency_hz=F0, subdivisions=k)
-            for solver in (NEC2(), Galerkin()):
+            for solver in METHODS:
                 design = solver.solve(wires, source, **options)
                 (result,) = solver.simulate(deck, subdivisions=k).results
                 self.assertAlmostEqual(
@@ -187,7 +189,7 @@ EN
         wires, source = dipole()
         mesh = mesh_for(wires, source, counts={"lower": (6,), "upper": (6,)})
         r = torch.tensor(0.001, dtype=torch.float64, requires_grad=True)
-        for solver in (NEC2(), Galerkin()):
+        for solver in METHODS:
 
             def evaluate(radius, lower=None):
                 layout = {k: replace(w, radius=radius) for k, w in wires.items()}
@@ -224,9 +226,9 @@ EN
 
     def test_inference_mesh_search_then_autograd_and_forward_mode(self):
         # Start with a cold cache. Quadrature constants must survive a change of mode.
-        sinusoidal._legendre.cache_clear()
         mesh = mesh_for(*dipole(), max_length_m=0.05, drive_parts=2)
-        for solver in (Galerkin(), NEC2()):
+        for solver in METHODS:
+            sinusoidal._legendre.cache_clear()
             for k in (1, 2):
 
                 def measure(x):
@@ -257,7 +259,7 @@ EN
                     self.assertGreater(abs(slope.item()), 0.1)
 
     def test_bind_live_geometry_and_reuse_on_new_directions(self):
-        for solver in (NEC2(), Galerkin()):
+        for solver in METHODS:
             length = torch.tensor(0.50, dtype=torch.float64)
             s = solver.solve(*dipole(length), frequency_hz=[F0], max_length_m=0.025)
             old = s.segment_currents_a

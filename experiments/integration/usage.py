@@ -4,17 +4,18 @@ Use python -m experiments.integration.usage. The instrumentation is confined
 to this script and measures calls after subdivision and symmetry reduction.
 """
 
-from collections import Counter
-from contextlib import contextmanager
 import csv
 import sys
+from collections import Counter
+from contextlib import contextmanager
 from unittest.mock import patch
 
 import torch
 
 from examples import yagi_rejection as yagi
+from necneo.solvers.integrals import pairs
 
-from . import pairs, quadrature
+from . import quadrature
 from .decks import programs
 from .models import DOUBLETS, offset_pair, tilted_pair
 from .study import Study

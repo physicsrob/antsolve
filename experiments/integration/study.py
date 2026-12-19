@@ -1,42 +1,16 @@
 """Use candidate wire interactions in the existing Galerkin solve, opt-in only."""
 
-from math import pi
-
-import torch
-
 from necneo import Galerkin
 from necneo.solvers import kernels, sinusoidal
+from necneo.solvers.integrals import pairs
 from necneo.solvers.problem import Conditions
 
 from .pairs import integrate
 
 
 def reactions(g, rule=integrate, *, image=False):
-    """Return local reactions in ohms, before testing and junction correction."""
-    n = len(g.length)
-    k = sinusoidal.K
-    radius = k * g.radius
-    uniform = (
-        not radius.requires_grad
-        and torch.autograd.forward_ad.unpack_dual(radius).tangent is None
-        and torch.all(radius == radius[0])
-    )
-    i, j = torch.triu_indices(n, n, device=g.center.device)
-    center, direction = g.center, g.direction
-    if image:
-        flip = center.new_tensor([1.0, 1.0, -1.0])
-        center, direction = center * flip, direction * flip
-    h = k / 2 * g.length
-    pair = k * (g.center[i] - center[j]), g.direction[i], direction[j], h[i], h[j]
-    blocks = rule(*pair, radius[i])
-    # Reverse the integral by interchanging basis indices. Use the same
-    # integration order in both directions, including for a perfect image.
-    # A variable radius needs both evaluations even at equal primal values.
-    reverse = blocks if uniform else rule(*pair, radius[j])
-    square = blocks.new_empty((n, n, 3, 3))
-    square[i, j] = blocks
-    square[j, i] = reverse.mT
-    return (1j * sinusoidal.NEC2.eta / (4 * pi)) * square.transpose(1, 2).reshape(3 * n, 3 * n)
+    """Use the original weak study as the default for contact experiments."""
+    return pairs.reactions(g, rule, image=image)
 
 
 def hybrid(plan, g, trial, *, rule=integrate):
@@ -66,6 +40,7 @@ class Study(Galerkin):
     """Compare integration rules on the same geometry without global patches."""
 
     def __init__(self, test=hybrid):
+        super().__init__()
         self.test = test
 
     def prepare(

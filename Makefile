@@ -163,6 +163,7 @@ test-meshing:
 test-solvers:
 	$(PY) -m unittest discover -s tests -t . -p 'test_solver_*.py'
 	$(PY) -m experiments.solvers.replay --check
+	$(PY) -m experiments.solvers.replay --integration edges --check
 test-solver-coverage:
 	$(PY) -m experiments.solvers.coverage --check
 	$(PY) -m experiments.solvers.coverage --summary

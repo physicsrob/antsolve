@@ -156,7 +156,9 @@ class SteppedWire(unittest.TestCase):
         self.assertLess(abs(z[-1] - z[0]), 3)
 
         # A reciprocal matrix can hide the problem from both sphere integrals.
-        with patch.object(sinusoidal, "_reciprocal", lambda plan, g, h, order: (h + h.mT) / 2):
+        with patch.object(
+            sinusoidal, "_reciprocal", lambda plan, g, h, order, charge: (h + h.mT) / 2
+        ):
             bad_z, low, high = map(np.asarray, zip(*_fed_arms()))
         np.testing.assert_allclose(low, 1, rtol=1e-7)
         np.testing.assert_allclose(high, 1, rtol=1e-7)

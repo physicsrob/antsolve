@@ -30,8 +30,8 @@ EN
 """
 
 
-def _cubic(grid, x, y):
-    """Direct Lagrange interpolation of ERH and EPH in SOMNEC region 3."""
+def _cubic(grid, x, y, components=slice(2, 4)):
+    """Direct Lagrange interpolation of the selected SOMNEC components."""
 
     def stencil(t, n):
         start = (3 * np.floor(t / 3)).astype(int).clip(0, n - 4)
@@ -49,7 +49,7 @@ def _cubic(grid, x, y):
 
     i, a = stencil(x, grid.shape[0])
     j, b = stencil(y, grid.shape[1])
-    data = grid[i[..., :, None], j[..., None, :], 2:4]
+    data = grid[i[..., :, None], j[..., None, :], components]
     return np.einsum("...i,...j,...ijk->k...", a, b, data)
 
 

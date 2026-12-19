@@ -14,9 +14,9 @@ import torch
 from necneo import parse_program
 from necneo.kernels import Plan
 from necneo.solvers import sinusoidal
+from necneo.solvers.integrals.parallel import parallel
 
 from .pairs import integrate
-from .parallel import parallel
 from .quadrature import basis
 from .study import reactions
 

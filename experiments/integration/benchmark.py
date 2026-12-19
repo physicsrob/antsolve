@@ -13,6 +13,13 @@ import sys
 from time import perf_counter_ns, process_time_ns
 
 ORDERS = (128, 192, 256, 512)
+DECKS = (
+    "public/guide10",
+    "wire/horizontal_g2",
+    "network/above_soil",
+    "wire/kernel",
+    "public/funet-tonna",
+)
 
 
 def measure(case, method, mode, repeat, *, inputs=None):
@@ -32,6 +39,8 @@ def measure(case, method, mode, repeat, *, inputs=None):
     torch.set_num_interop_threads(1)
     defaults = {
         "installed": Galerkin(),
+        "galerkin_edges": Galerkin(integration="edges"),
+        "edges-retained": Galerkin(integration="edges"),
         "hybrid": Study(),
         "graded": Study(partial(hybrid, rule=partial(integrate, endpoints=False))),
         **{f"order-{n}": Study(partial(sinusoidal.galerkin_map, order=n)) for n in ORDERS},
@@ -62,6 +71,19 @@ def measure(case, method, mode, repeat, *, inputs=None):
             values = block(*moved(pairs, x))
             return values.real.sum() + 0.5 * values.imag.sum()
 
+    elif case in DECKS:
+        from experiments.solvers import coverage
+        from necneo import parse_program
+
+        deck = next(d for d in coverage.cases() if d.name == case)
+        events = parse_program(deck.data, dialect=deck.dialect).executions
+        segments = max(event.model.n for event in events)
+        start = torch.empty(0, dtype=torch.float64)
+
+        def objective(x):
+            run = solver.simulate(deck.data, dialect=deck.dialect)
+            return x.new_tensor(run.results[-1].impedances[0].imag)
+
     elif case in ("test299", "helix"):
         from .line_systems import scaled_wire
 
@@ -73,6 +95,58 @@ def measure(case, method, mode, repeat, *, inputs=None):
 
         def objective(x):
             return measured(x).imag
+
+    elif case in ("screen", "sommerfeld"):
+        from necneo.kernels import somnec
+        from .derivative_controls import SCREEN, SOMMERFELD, elbow
+
+        ground = SCREEN if case == "screen" else SOMMERFELD
+        table = None if ground == SCREEN else somnec.generate(13, 0.005, 299.8)
+        measured = elbow(ground, table, solver)
+        start = torch.tensor([3.0, 0.7, 0.002], dtype=torch.float64)
+        segments = 12
+
+        def objective(x):
+            return measured(x)[1]
+
+    elif case == "soil-dipole":
+        from contextlib import nullcontext
+        from dataclasses import replace
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from necneo import parse_program
+        from necneo.kernels import somnec
+        from necneo.solvers.deck import _conditions, _wires
+        from necneo.solvers.integrals import assembly
+        from necneo.solvers.problem import Sampling
+
+        # Same 41-segment dipole as wire/horizontal_g2. Vary its height
+        # and radius, precompute the soil table and request just the feed.
+        deck = Path(__file__).resolve().parents[2] / "benchmarks/models/horizontal_g2.nec"
+        event = parse_program(deck.read_bytes()).executions[0]
+        model = event.model
+        table = somnec.generate(*model.soil, model.f)
+        segments = model.n
+        mesh = Sampling.from_counts((segments,), 1)
+        conditions = _conditions(event, mesh, {event.job: table}, "free", jump_positions=())
+        wires = _wires(model)
+        feed = mesh.voltage_on_segment(21, 1.0)
+        start = torch.zeros(2, dtype=torch.float64)
+        up = start.new_tensor([0.0, 0.0, 1.0])
+
+        def objective(x):
+            body = replace(
+                wires,
+                points_m=tuple(p + up * x[0] for p in wires.points_m),
+                radii_m=tuple(r + 1e-3 * x[1] for r in wires.radii_m),
+            )
+            # The control retains every sampled tensor on the same tiles.
+            keep = method == "edges-retained"
+            retained = partial(assembly._soil_values, share=False, batch=128)
+            with patch.object(assembly, "_soil_tiles", retained) if keep else nullcontext():
+                system = solver.prepare(body, mesh, model.f * 1e6, conditions=conditions)
+            return (1 / system.excite((feed,)).port_currents_a[0]).imag
 
     elif case == "yagi":
         start = torch.zeros(26, dtype=torch.float64)
@@ -148,10 +222,20 @@ def main():
             "helix",
             "test299",
             "angled",
+            "screen",
+            "sommerfeld",
+            "soil-dipole",
+            *DECKS,
         ],
     )
     parser.add_argument("--repeat", type=int, default=5)
-    parser.add_argument(
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument(
+        "--paths",
+        action="store_true",
+        help="compare the two installed Galerkin integration methods",
+    )
+    options.add_argument(
         "--lines",
         action="store_true",
         help="compare nearby integral variants with the original hybrid",
@@ -165,6 +249,10 @@ def main():
         result = measure(args.cases[0], *args.worker, args.repeat, inputs=inputs)
         print(json.dumps(result, allow_nan=False))
         return
+    if args.paths and "angled" in args.cases:
+        parser.error("the angled microbenchmark requires --lines")
+    if not args.paths and {"screen", "sommerfeld", "soil-dipole", *DECKS}.intersection(args.cases):
+        parser.error("the ground and deck cases require --paths")
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
     for case in args.cases:
         inputs = None
@@ -189,11 +277,16 @@ def main():
                 "edges",
                 "edges-12",
             ]
+        elif args.paths:
+            methods = ["installed", "galerkin_edges"]
         elif args.lines:
             methods = ["hybrid", "weak", "regular", "edges", "edges-12"]
         elif case == "offset":
             methods.extend(f"order-{n}" for n in ORDERS)
-        for mode in ("forward", "gradient"):
+        modes = ("forward",) if case in DECKS else ("forward", "gradient")
+        for mode in modes:
+            if case == "soil-dipole" and mode == "gradient":
+                methods = [*methods, "edges-retained"]
             for method in methods:
                 cmd = [
                     sys.executable,

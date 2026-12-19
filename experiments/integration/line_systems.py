@@ -8,7 +8,7 @@ import sys
 
 import torch
 
-from necneo import parse_program
+from necneo import Galerkin, parse_program
 from necneo.design import PerfectGround
 from necneo.solvers.problem import Conditions, Sampling, Wires
 
@@ -46,16 +46,16 @@ def scaled_wire(case, solver):
     return model.n, impedance, deck
 
 
-def ports():
+def ports(*, installed=False):
     with (EVIDENCE / "ports.csv").open() as f:
         reference = [r for r in csv.DictReader(f) if r["method"] == "hybrid"]
     for name, fn, x, _, _ in cases():
         records = [r for r in reference if r["case"] == name]
         first = records[0]
         target = complex(float(first["reference_r_ohm"]), float(first["reference_x_ohm"]))
-        for method in ("hybrid", *FORMS, "edges-12"):
+        for method in (("galerkin_edges",) if installed else ("hybrid", *FORMS, "edges-12")):
             point = x.clone().requires_grad_()
-            z = fn(solver(method), point)
+            z = fn(Galerkin(integration="edges") if installed else solver(method), point)
             dx = torch.autograd.grad(z.imag, point)[0].reshape(-1).tolist()
             for record, value in zip(records, dx, strict=True):
                 err = abs(value - float(record["reference_dx_ohm_per_unit"]))
@@ -152,6 +152,11 @@ if __name__ == "__main__":
         action="store_true",
         help="export nonparallel near pairs for the independent evaluator",
     )
+    mode.add_argument(
+        "--installed",
+        action="store_true",
+        help="check installed analytical edges on the port controls",
+    )
     args = parser.parse_args()
     if args.pair_inputs:
         print(json.dumps(pair_inputs()))
@@ -193,7 +198,7 @@ if __name__ == "__main__":
         out.writerow(
             ["case", "form", "abs_z_error_ohm", "parameter", "unit", "slope", "abs_slope_error"]
         )
-        rows = ports()
+        rows = ports(installed=args.installed)
     for row in rows:
         out.writerow(row)
         sys.stdout.flush()

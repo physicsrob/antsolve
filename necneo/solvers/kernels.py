@@ -504,3 +504,18 @@ class Integrated(_WireSystem):
         center, b, c = (self.trial @ coeff).unbind(1)
         abc = tuple(x.transpose(0, -1) for x in (center - c, b, c))
         return abc, (self.mean @ coeff).transpose(0, -1), patches
+
+
+class IntegratedEdges(Integrated):
+    """Change only wire reactions. Loads, drives, surfaces and reports stay common."""
+
+    def _retested(self, old, parts):
+        # Old wire pairs keep their own panels, even if a new source
+        # crosses a cutoff. Wire-patch testing still uses a common grid.
+        # The extension separately tracks rewiring, EK and moved endpoints.
+        return super()._retested(old, parts) if old.patches else set()
+
+    def _wire_map(self):
+        from .integrals.assembly import wire_map
+
+        return wire_map(self.plan, self.geometry, self.trial)

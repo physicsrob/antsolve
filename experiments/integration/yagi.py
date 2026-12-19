@@ -3,6 +3,7 @@
 Run python -m experiments.integration.yagi > yagi.json with one CPU thread.
 """
 
+from argparse import ArgumentParser
 import json
 
 import torch
@@ -13,12 +14,12 @@ from necneo import Galerkin
 from .study import Study
 
 
-def derivatives(mesh):
+def derivatives(mesh, solver):
     """Central differences at three scales for each normalized design variable."""
     x = torch.zeros(26, dtype=torch.float64)
 
     def loss(at):
-        return yagi.objective(at, mesh, solver=Study())[0]
+        return yagi.objective(at, mesh, solver=solver)[0]
 
     active = x.clone().requires_grad_()
     gradient = torch.autograd.grad(loss(active), active)[0]
@@ -39,13 +40,13 @@ def derivatives(mesh):
     )
 
 
-def compare(dims, mesh, mhz, angles):
+def compare(solver, dims, mesh, mhz, angles):
     """Match the full pattern ratios, forward gains and SWR on identical meshes."""
 
     def response(method):
         return yagi.response(*dims, mesh, mhz, angles, solver=method)
 
-    candidate, installed = response(Study()), response(Galerkin())
+    candidate, installed = response(solver), response(Galerkin())
     difference = []
     for left, right in zip(candidate, installed, strict=True):
         torch.testing.assert_close(left, right, rtol=0, atol=1e-5)
@@ -63,14 +64,20 @@ def compare(dims, mesh, mhz, angles):
 
 
 def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--edges", action="store_true", help="use installed analytical edge integration"
+    )
+    args = parser.parse_args()
+    solver = Galerkin(integration="edges") if args.edges else Study()
     mesh = yagi.mesh(19)
-    gradient = derivatives(mesh)
+    gradient = derivatives(mesh, solver)
     trials = []
 
     def trial(*metrics):
         trials.append([v.item() for v in metrics])
 
-    design = yagi.optimize(mesh, on_trial=trial, solver=Study())
+    design = yagi.optimize(mesh, on_trial=trial, solver=solver)
     rounded = tuple(d.round() for d in design)
     settings = mesh, yagi.TARGET_MHZ, yagi.TARGET_DEG
     sweep = torch.linspace(430, 440, 41, dtype=torch.float64)
@@ -82,10 +89,10 @@ def main():
         last=trials[-1],
         position_mm=design[0].tolist(),
         length_mm=design[1].tolist(),
-        original=compare((yagi.POSITION_MM, yagi.LENGTH_MM), *settings),
-        optimized=compare(design, *settings),
-        rounded=compare(rounded, *settings),
-        sweep=compare(rounded, yagi.mesh(23), sweep, [0, *range(90, 271)]),
+        original=compare(solver, (yagi.POSITION_MM, yagi.LENGTH_MM), *settings),
+        optimized=compare(solver, design, *settings),
+        rounded=compare(solver, rounded, *settings),
+        sweep=compare(solver, rounded, yagi.mesh(23), sweep, [0, *range(90, 271)]),
     )
     print(json.dumps(data, indent=2, allow_nan=False))
 

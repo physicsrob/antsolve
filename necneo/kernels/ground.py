@@ -226,16 +226,23 @@ class Sommerfeld:
         ):
             raise ValueError("GN 2 needs a separate plan for each fixed frequency")
 
-    def correction(self, d, v, radius, length, constant):
+    def correction(self, d, v, radius, length, constant=None, *, source_integral=None):
         """Return Cartesian corrections for constant, sine and cosine currents.
 
         d and v are the image-to-observer vector and image direction.
-        constant is the direct minus FRATI-scaled image field before testing.
+        ROM2 uses the direct minus FRATI-scaled image field before testing
+        as its error scale. A supplied integration rule receives individual
+        shifted rays, directions, lengths and the same table sampler.
         """
         if self.table is None:
             self.table = self._checked(generate(*self.soil, self.frequency))
         k = self.profile.two_pi
-        shape = constant.shape[:-1]
+        if source_integral is None:
+            if constant is None:
+                raise ValueError("ROM2 needs the constant-current field for its error scale")
+            shape = constant.shape[:-1]
+        else:
+            shape = d.shape[:-1]
         sn, xsn, ysn = _source_axes(v)
         shifted = _shift(d, v, radius, xsn, ysn).expand(*shape, 3).reshape(-1, 3)
         axis = torch.stack((sn, xsn, ysn, -v[..., 2]), dim=-1).expand(*shape, 4).reshape(-1, 4)
@@ -244,7 +251,12 @@ class Sommerfeld:
         v = v.expand(*shape, 3).reshape(-1, 3)
         length = length.expand(shape).reshape(-1)
         radius = radius.expand(shape).reshape(-1)
-        result = constant.new_empty((r2.numel(), 3, 3))
+        size = (r2.numel(), 3, 3)
+        result = (
+            constant.new_empty(size)
+            if source_integral is None
+            else d.new_empty(size, dtype=torch.complex128)
+        )
 
         # EFLD tests squared distance before moving the observation point.
         within_table = r2 <= 0.95
@@ -265,8 +277,11 @@ class Sommerfeld:
                     (vec, torch.sin(kt)[:, None] * vec, torch.cos(kt)[:, None] * vec), dim=1
                 )
 
-            dmin = 0.01 * torch.linalg.vector_norm(constant.reshape(-1, 3)[near], dim=-1)
-            integrated = _romberg(length[near], dmin, sample, self.profile)
+            if source_integral is None:
+                dmin = 0.01 * torch.linalg.vector_norm(constant.reshape(-1, 3)[near], dim=-1)
+                integrated = _romberg(length[near], dmin, sample, self.profile)
+            else:
+                integrated = source_integral(shifted[near], v[near], length[near], sample)
             # Near the image axis EFLD reduces the transverse field.
             rh = r2[near] - zp[near] ** 2
             off = rh > 1e-10

@@ -1,0 +1,156 @@
+"""Evaluate analytical wire edges across the Galerkin solver's wire paths."""
+
+from functools import partial
+
+import torch
+
+from .. import sinusoidal
+from ..sinusoidal import K
+from . import extended, soil
+from .differentiation import reaction, replay
+from .edges import edges
+from .pairs import _translate, integrate, reactions
+from .source import EK_RATIO, SCALE, charge_potential, element
+from .windows import Pair, clipped, pairs
+
+
+def _near(plan, g, p, base, order):
+    if plan.ek:
+        return EK_RATIO * base + extended.correction(plan, g, p, order)
+    return base
+
+
+def _blocks(plan, g, p, base, rule, order):
+    if plan.kh is None:
+        return _near(plan, g, p, base, order)
+    lo, hi = clipped(p, plan.kh)
+    inside = (lo == -p.S) & (hi == p.S)
+    outside = hi == lo
+    crossing = ~inside & ~outside
+    result = torch.empty_like(base)
+    if inside.any():
+        result[inside] = _near(plan, g, p.select(inside), base[inside], order)
+    if outside.any():
+        result[outside] = element(p.select(outside), order)
+    if crossing.any():
+        # Only the receiver is cut. A KH switch must never create a new
+        # radiating center, change the source moment, or alter an EK flag.
+        q = p.select(crossing)
+        low, high = lo[crossing], hi[crossing]
+
+        def section(r, start, stop):
+            m, h = (start + stop) / 2, (stop - start) / 2
+            return _translate(K * m), r._replace(delta=r.delta + m[:, None] * r.u, S=h)
+
+        tr, sub = section(q, low, high)
+        local = SCALE * rule(K * sub.delta, sub.u, sub.v, K * sub.S, K * sub.T, K * sub.a)
+        combined = tr @ _near(plan, g, sub, local, order)
+        for start, stop in ((-q.S, low), (high, q.S)):
+            i = (stop > start).nonzero().flatten()
+            if len(i):
+                tr, sub = section(q.select(i), start[i], stop[i])
+                combined = combined.index_add(0, i, tr @ element(sub, order))
+        result[crossing] = combined
+    return result
+
+
+def _matrix(n, chunks):
+    return torch.cat(chunks).view(n, n, 3, 3).transpose(1, 2).reshape(3 * n, 3 * n)
+
+
+def _local(plan, g, rule, order, *, image=False):
+    n = plan.n
+    base = reactions(g, rule, image=image)
+    if not plan.ek and plan.kh is None:
+        return base, base
+    square = base.view(n, 3, n, 3).transpose(1, 2).reshape(n * n, 3, 3)
+    blocks = []
+    for ids in torch.arange(n * n, device=g.center.device).split(1024):
+        pair = pairs(g, ids, image=image)
+        blocks.append(_blocks(plan, g, pair, square[ids], rule, order))
+    return base, _matrix(n, blocks)
+
+
+def _soil_values(plan, image, order, *, share, batch=512):
+    ids = torch.arange(len(image.j), device=image.j.device)
+    if share:
+        # Identical translated pairs see the same soil.
+        keys = torch.column_stack(image[:-1])
+        unique, restore = torch.unique(keys, dim=0, return_inverse=True)
+        ids = ids.new_full((len(unique),), len(ids)).scatter_reduce_(0, restore, ids, "amin")
+    blocks = torch.cat(
+        [soil.sommerfeld(plan, image.select(chunk), order) for chunk in ids.split(batch)]
+    )
+    return blocks[restore] if share else blocks
+
+
+def _soil_tiles(plan, image, order):
+    """Share values only. Translated pairs can still move independently."""
+    frozen = Pair(*(x.detach() for x in image))
+    values = _soil_values(plan, frozen, order, share=True)
+
+    def tile(rows):
+        j = image.j[rows]
+
+        def evaluate(*coordinates):
+            return soil.sommerfeld(plan, Pair(*coordinates, j), order)
+
+        return replay(evaluate, values[rows], *image.select(rows)[:-1])
+
+    return torch.cat([tile(slice(i, i + 128)) for i in range(0, len(values), 128)])
+
+
+def _ground(plan, g, order):
+    n = plan.n
+    ids = torch.arange(n * n, device=g.center.device)
+    if plan.sommerfeld is None:
+        return _matrix(
+            n,
+            [
+                soil.reflection(plan, g, pairs(g, chunk, image=True), order)
+                for chunk in ids.split(512)
+            ],
+        )
+    image = pairs(g, ids, image=True)
+    active = any(x.requires_grad for x in image[:-1])
+    forward = any(torch.autograd.forward_ad.unpack_dual(x).tangent is not None for x in image[:-1])
+    # The nested quadratures can retain gigabytes of field samples. For
+    # large reverse-mode jobs, recompute one block at a time in backward.
+    table = plan.sommerfeld.table
+    fixed = table is None or not any(q.requires_grad for q in table.regions)
+    if len(ids) > 512 and active and torch.is_grad_enabled() and fixed and not forward:
+        blocks = _soil_tiles(plan, image, order)
+    else:
+        blocks = _soil_values(plan, image, order, share=n >= 8 and not active and not forward)
+    return _matrix(n, [blocks])
+
+
+def fields(plan, g, order=12):
+    if plan.sommerfeld is not None:
+        plan.sommerfeld.check_wavelength(g.wavelength)
+    fast = partial(integrate, near=partial(edges, order=order))
+    # Curvature through parallelism needs the full angular dependence.
+    graded = partial(edges, analytic=False, order=max(order, 16))
+    complete = partial(integrate, near=graded, endpoints=False)
+    rule = partial(reaction, fast, complete)
+    base, actual = _local(plan, g, rule, order)
+    extra = None
+    if plan.ground == 1:
+        mirror, reflected = _local(plan, g, rule, order, image=True)
+        base, actual = base - mirror, actual - reflected
+    elif plan.ground in (0, 2):
+        extra = _ground(plan, g, order)
+        if plan.sommerfeld is not None:
+            _, reflected = _local(plan, g, rule, order, image=True)
+            extra = extra - plan.sommerfeld.frati * reflected
+    if plan.ek:
+        return actual, extra
+    if plan.kh is not None:
+        delta = actual - base
+        extra = delta if extra is None else extra + delta
+    return base, extra
+
+
+def wire_map(plan, g, trial, order=12):
+    h, extra = fields(plan, g, order)
+    return sinusoidal._test_fields(plan, g, trial, h, extra, order, charge=charge_potential)

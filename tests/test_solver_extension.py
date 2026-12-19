@@ -26,10 +26,10 @@ GW 1 7 -.245 0 .4 .245 0 .4 .000035
 GW 2 7 -.21875 .00035 .4 .27125 .00035 .4 .000035
 """
 
-    def compare(self, saved, addition, controls, *, parts=1):
+    def compare(self, saved, addition, controls, *, parts=1, integration="field"):
         drive = "EX 0 1 4 0 1\nXQ\nEN\n"
         write = saved + "GE\n" + controls + "WG\nNX\nCE\nGF\n"
-        solver = Galerkin()
+        solver = Galerkin(integration=integration)
         with patch("torch.linalg.lu_factor", wraps=torch.linalg.lu_factor) as lu:
             via = solver.simulate(write + addition + "GE\n" + drive, subdivisions=parts)
         direct = solver.simulate(saved + addition + "GE\n" + controls + drive, subdivisions=parts)
@@ -42,10 +42,14 @@ GW 2 7 -.21875 .00035 .4 .27125 .00035 .4 .000035
         controls = "FR 0 1 0 0 299.8\n"
         for radius, size in ((".001", 3), (".000001", 17)):
             addition = f"GW 3 3 .5 0 .4 .64 0 .4 {radius}\n"
-            with self.subTest(radius=radius):
-                _, _, calls = self.compare(self.pair, addition, controls)
-                # Reuse a 14-interval factor unless all old tests changed.
-                self.assertEqual(calls, [14, size])
+            for integration in ("field", "edges"):
+                with self.subTest(radius=radius, integration=integration):
+                    _, _, calls = self.compare(
+                        self.pair, addition, controls, integration=integration
+                    )
+                    # Pairwise quadrature keeps the old wire factors even
+                    # when the common field grid would change everywhere.
+                    self.assertEqual(calls, [14, size if integration == "field" else 3])
 
     def test_new_branch_crossings_on_saved_receivers(self):
         for controls, addition in (
@@ -54,30 +58,41 @@ GW 2 7 -.21875 .00035 .4 .27125 .00035 .4 .000035
             ("GN 0 32 0 0 13 .005 .25 .0005", "GW 3 3 -.42 -.03 .4 -.42 .03 .4 .0001"),
             ("GN 2 0 0 0 13 .005", "GW 3 3 -.522 -.03 .4 -.522 .03 .4 .0001"),
         ):
-            with self.subTest(controls=controls):
-                _, _, calls = self.compare(
-                    self.pair, addition + "\n", f"FR 0 1 0 0 299.8\n{controls}\n"
-                )
-                # The KH crossing affects just one receiver on each wire.
-                # Each such receiver supports three tests and three sources.
-                if controls.startswith("KH"):
-                    self.assertEqual(calls, [14, 3 + 2 * 6])
+            for integration in ("field", "edges"):
+                with self.subTest(controls=controls, integration=integration):
+                    _, _, calls = self.compare(
+                        self.pair,
+                        addition + "\n",
+                        f"FR 0 1 0 0 299.8\n{controls}\n",
+                        integration=integration,
+                    )
+                    if integration == "edges":
+                        self.assertEqual(calls, [14, 3])
+                    elif controls.startswith("KH"):
+                        # The KH crossing affects one receiver on each wire.
+                        # Each supports three tests and three sources.
+                        self.assertEqual(calls, [14, 3 + 2 * 6])
 
     def test_common_panel_change_with_saved_patches_and_new_contact(self):
         saved = "CE\nGW 1 7 3 0 2 3 0 9 .02\n" + "\n".join(patch_join.cube()) + "\n"
         added = "GW 2 7 0 0 1 0 0 8 .0007\n"
-        a, b, calls = self.compare(saved, added, patch_join.FR + "\n", parts=2)
-        # The suppressed parent face contributes no current or unknowns.
-        self.assertEqual(calls, [14 + 2 * 6, 28 + 2 * 9])
-        np.testing.assert_array_equal(a.solution.patch_currents[1], 0)
-        previous = {
-            face.center: value
-            for face, value in zip(
-                a.execution.model.patches, a.solution.patch_currents, strict=True
+        for integration in ("field", "edges"):
+            a, b, calls = self.compare(
+                saved, added, patch_join.FR + "\n", parts=2, integration=integration
             )
-        }
-        for face, value in zip(b.execution.model.patches, b.solution.patch_currents, strict=True):
-            np.testing.assert_allclose(previous[face.center], value, atol=2e-11)
+            # The suppressed parent face contributes no current or unknowns.
+            self.assertEqual(calls, [14 + 2 * 6, 28 + 2 * 9])
+            np.testing.assert_array_equal(a.solution.patch_currents[1], 0)
+            previous = {
+                face.center: value
+                for face, value in zip(
+                    a.execution.model.patches, a.solution.patch_currents, strict=True
+                )
+            }
+            for face, value in zip(
+                b.execution.model.patches, b.solution.patch_currents, strict=True
+            ):
+                np.testing.assert_allclose(previous[face.center], value, atol=2e-11)
 
 
 def _prepare(method, model, parts):
@@ -113,7 +128,7 @@ def _mixed_matrix(model):
 
 class Extension(unittest.TestCase):
     def check_wire(self, old, new, parts, expected_border=None):
-        for method in (NEC2(), Galerkin()):
+        for method in (NEC2(), Galerkin(), Galerkin(integration="edges")):
             with self.subTest(method=method.name):
                 previous = _prepare(method, old, parts[: old.n])
                 full = _prepare(method, new, parts)

@@ -189,7 +189,11 @@ def _output(run):
         products.append(name)
         if name == filename(run.program.dialect):
             _require(data == run.saves[-1].file.to_bytes(), "wrong WG side file")
-            method = Galerkin() if run.solver == "galerkin" else _SharedNEC2()
+            method = {
+                "galerkin": Galerkin(),
+                "galerkin_edges": Galerkin(integration="edges"),
+                "nec2": _SharedNEC2(),
+            }[run.solver]
             saved = method.read_green(data, dialect=run.program.dialect)
             _require(np.isfinite(np.asarray(saved.matrix())).all(), "nonfinite saved matrix")
             products.append((saved.model.n, len(saved.model.patches)))

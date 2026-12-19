@@ -1,6 +1,6 @@
 """Endpoint integrals for parallel wires and the first variation of relative tilt.
 
-All coordinates are in radians. See derivation.md for the mixed primitives.
+All coordinates are in radians. See experiments/integration/derivation.md.
 """
 
 from math import factorial

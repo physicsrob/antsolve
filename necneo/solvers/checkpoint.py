@@ -32,7 +32,8 @@ _HEADER = struct.Struct("<8sIIII")  # magic, version, metadata bytes, grid bytes
 _DIGEST = sha256().digest_size
 # The binary layout is common. Each method versions the equation behind its LU.
 # Galerkin v1 could use different quadratures for the same saved wire block.
-_VERSIONS = {"nec2": 1, "galerkin": 2}
+# Edge integration changes finite-ground quadrature and has its own identity.
+_VERSIONS = {"nec2": 1, "galerkin": 2, "galerkin_edges": 3}
 
 
 @runtime_checkable
