@@ -86,7 +86,7 @@ The [Galerkin readiness guide](galerkin.md) describes what prevents a broader re
 
 * **Feed lines.** Concentrating the same 97 segments at both ends of a 75 mm line reduced the largest sampled local power error from 12.86% to 0.46% at 7.2 MHz. Impedance moved by less than 0.1%.
 * **Stepped diameters.** With `EK`, a single change of radius away from the feed gave a 17.31% discrepancy when we exchanged the two test ports. Both the ordinary kernel and the uniform-radius controls passed the reciprocity check.
-* **Wire and surface junctions.** At the center of a conducting cube, changing just the top mesh moved impedance by up to 51%. Changing just the wire count moved it by at most 1.6% at fixed drive width.
+* **Wire and surface junctions.** At the center of a conducting cube, changing just the top mesh moved impedance by up to 51%. Changing just the number of segments on the monopole moved it by at most 1.6% at fixed drive width.
 
 The [research log](../compatibility/validation/log.md) draws on the [NEC-4 theory and NEC-5 validation manuals](../compatibility/validation/history.md). NEC-Neo keeps the original NEC-2 calculation available. It implements neither later code. The raw studies live in the research checkout.
 

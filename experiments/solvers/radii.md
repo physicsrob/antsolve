@@ -23,6 +23,8 @@ The [weak integral](../integration/derivation.md) uses the three local functions
 
 This rule applies to the ordinary direct wire interaction and to its perfect-plane image. The explicit `KH` approximation and the finite-ground correction remain separate. The historical `EK` source is a different kernel. The NEC-2 solver retains its own treatment of wire radii. These are choices within a reduced thin-wire model. They do not resolve the metal surface of a radius transition.
 
+The [single-step power and transfer test](validation/README.md#the-potential-at-the-step) isolates the same junction term on the currents from the `EK` model. This quantifies the difference between the two potential conventions separately from the extended source terms.
+
 ## Equal radii and gradient tracking
 
 Use the same reciprocal average for every ordinary pair, including two wires of identical radius. The joint correction is zero at equal radii. Its derivative can still be nonzero when those radii vary independently. Skipping that zero correction in a fixed calculation must leave the average in place.

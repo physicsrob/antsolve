@@ -235,6 +235,19 @@ class ReferenceControls(unittest.TestCase):
                 np.trapezoid(gain * np.sin(angle), angle) / 2, row["radiation"], delta=1e-8
             )
 
+    def test_step_contributions_close_both_port_and_work_differences(self):
+        for parts in (1, 3):
+            result = step.measure(14, 2, True, parts)
+            terms = list(step.terms(14, 2, parts))
+
+            def transfer(name):
+                return complex(result[name + "_real_mS"], result[name + "_imag_mS"])
+
+            measured = transfer("y21") - transfer("y12")
+            projected = sum(complex(r["real_mS"], r["imag_mS"]) for r in terms)
+            self.assertLess(abs(projected - measured), 1e-10)
+            self.assertAlmostEqual(sum(r["skew_work"] for r in terms), result["skew"], delta=1e-10)
+
     def test_stepped_wire_work_decomposition_and_independent_projection(self):
         rows = data("taper")
         self.assertEqual(len(rows), 28)

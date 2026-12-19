@@ -28,7 +28,7 @@ Keep the arms at 10 m each, the line at 14 m, the radii at 1 mm and the 1 V brid
 
 Arrows show the change from uniform to both-end grading in absolute values. Coarser results include regressions. At 50 mm and 49 segments the drive residual grew from 1.090 to 1.892 µW. All impedance changes here and below use |Z₂ − Z₁| / max(|Z₁|, |Z₂|).
 
-For 97 segments we also integrated the exterior flux at half-sides of 0.17 and 0.47 m, between the original cuts. The largest absolute discrepancy across both ends fell from 30.454 to 0.452 µW at 50 mm and from 10.991 to 0.187 µW at 100 mm.
+For 97 segments we also integrated the exterior flux at half-sides of 0.17 and 0.47 m, between the original box sizes. The largest absolute discrepancy across both ends fell from 30.454 to 0.452 µW at 50 mm and from 10.991 to 0.187 µW at 100 mm.
 
 **Can a cubic box hide cancellation?** Yes. Select the largest absolute sum from all 49 combinations of the seven arm and feeder distances, separately for each 97-segment solution. The line calculation selected 0.15 m along the arms and 0.08 m along the feeder in all four cases. The [independent exterior calculation](evidence/rectangles.csv) gave **34.011 → 0.931 µW** at 50 mm and **11.154 → 0.589 µW** at 100 mm. Raising both integration orders changed the readings by less than 0.000010 µW. This selection challenges a particular cancellation. The maximum over all possible boundaries is unknown.
 
@@ -101,9 +101,31 @@ Doubling the analytical integration order and separately projecting the historic
 
 With 63 pieces and the step after 14, the ratio is 1.040258 and the transfer discrepancy is 18.01%. Even a 1.25 to 1 mm step there gives a 5.22% transfer discrepancy on the original mesh. In the [36 calculations](evidence/step.csv) every ordinary-kernel and uniform-radius control has a transfer discrepancy below 10⁻¹⁰% and a power imbalance below 0.004%. This failure can occur on ordinary cuts with a single change in diameter.
 
+### The potential at the step
+
+The [work and transfer decomposition](evidence/step-terms.csv) holds both `EK` solutions fixed. Let Z x₁ = b₁ and Z x₂ = b₂ for the two unit drives. Each real drive vector b also measures its port current by bᵀ x. A matrix contribution M therefore supplies
+
+```text
+ΔY(M) = x₁ᵀ M x₂ − x₂ᵀ M x₁
+Σ ΔY(M) = Y₂₁ − Y₁₂ .
+```
+
+Separate the unaveraged reduced interaction from the extra extended-kernel terms, retaining the `EK` field normalization. At the interior junction, the signed end currents multiply charge potentials evaluated at **different** receiver radii. To isolate that contribution, take the difference from evaluating both at the [common radius](../radii.md#one-scalar-potential-at-a-joint). Retain each computed end current in this subtraction, including small continuity residuals. The remaining unaveraged reduced interaction yields the ordinary solver's matrix on reciprocal averaging and restoring its field normalization.
+
+For the 2 to 1 mm step after interval 14 on 21 segments, the signed contributions are
+
+| Contribution | Y₂₁ − Y₁₂, mS | Skew work / input |
+| --- | ---: | ---: |
+| Two potentials at the junction | +1.130289 − j0.711839 | −0.0399670 |
+| Remaining reduced term | +0.000045 + j0.000024 | +0.0000073 |
+| Extended source and radius terms | +0.003172 − j0.002458 | +0.0004416 |
+| Total | +1.133506 − j0.714273 | −0.0395182 |
+
+The sum of the last two contributions has magnitude **0.30%** of the transfer discrepancy here and **1.21%** at 63 segments. With the step beside the drive it reaches **5.90%** at 63 segments. Contributions partly cancel near the tip. This identifies a first target for a reciprocal junction formulation. The numbers describe the original currents and cannot predict a corrected impedance.
+
 ## Monopole on a conducting box
 
-The [16 approximate measured admittances](../../../compatibility/validation/evidence/box.csv) come from figures 3.1.3 and 3.1.4 in section 3.1 of the [supplied 2019 NEC-5 Validation Manual](../../../compatibility/validation/README.md). The [fixture](cube.py) puts a 60 mm vertical monopole of radius 0.8 mm on a 100 mm cube. The 1 V drive spans the lowest 7.5 mm. Use the top center or displace the wire 51.5 mm along the diagonal. The simulation assumes infinite perfect ground. The reported measurement used a 780 mm square plane. The feed hardware and transcription uncertainty remain unresolved. The comparison cannot establish a quantitative acceptance tolerance.
+The [16 approximate measured admittances](../../../compatibility/validation/evidence/box.csv) come from figures 3.1.3 and 3.1.4 in section 3.1 of the [supplied 2019 NEC-5 Validation Manual](../../../compatibility/validation/README.md). The [fixture](cube.py) puts a 60 mm vertical monopole of radius 0.8 mm on a 100 mm cube. The 1 V drive spans the lowest 7.5 mm for the main comparison. Use the top center or displace the wire 51.5 mm along the diagonal. The simulation assumes infinite perfect ground. The reported measurement used a 780 mm square plane. The feed hardware and transcription uncertainty remain unresolved. The comparison cannot establish a quantitative acceptance tolerance.
 
 At the center at 1140 MHz the approximate measurement is 44.5 + j0 mS. Here are three [Galerkin predictions](evidence/cube.csv). All four sides have 11 × 11 cells. The square under the wire splits into four children in every case.
 
@@ -122,7 +144,7 @@ The last two columns interpolate between samples. The measured crossings are nea
 | Bare wire on the plane, six cases | 0.998802–0.999822 | 1.000075–1.000083 |
 | Wire on the box, twelve cases | 0.96586–1.01828 | 1.01527–1.05254 |
 
-The [power checks](evidence/cube-power.csv) include both wire counts at 1140 MHz at the center and at 1180 and 1200 MHz near the corner. The last angular refinement changed each ratio by less than 0.000002. Even with uncertainty about the physical fixture, the simulated passive PEC structure must balance power. The two methods share the magnetic surface equations. See the [contact integral](../surfaces.md) for the different electric tests.
+The [power checks](evidence/cube-power.csv) include both wire segment counts at 1140 MHz at the center and at 1180 and 1200 MHz near the corner. The last angular refinement changed each ratio by less than 0.000002. Even with uncertainty about the physical fixture, the simulated passive PEC structure must balance power. The two methods share the magnetic surface equations. See the [contact integral](../surfaces.md) for the different electric tests.
 
 ## The manual probes
 
@@ -156,6 +178,7 @@ python -m experiments.solvers.validation.rectangles "$out/passive.csv" --jobs 4 
 python -m experiments.solvers.validation.asymmetric --jobs 4 > "$out/asymmetric.csv"
 python -m experiments.solvers.validation.taper --jobs 4 > "$out/taper.csv"
 python -m experiments.solvers.validation.step > "$out/step.csv"
+python -m experiments.solvers.validation.step --terms > "$out/step-terms.csv"
 python -m experiments.solvers.validation.cube --jobs 3 > "$out/cube.csv"
 python -m experiments.solvers.validation.cube_power --jobs 3 > "$out/cube-power.csv"
 python -m experiments.solvers.validation.manual "$out/probes" --jobs 5
