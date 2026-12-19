@@ -117,3 +117,16 @@ spacing and secondary transcription preclude a precision resonance claim.
 * Compare the two methods through their deck interface, with their normal
   source and port conventions. No parameter fitting or adjustment of the
   measurement anchors. The methods share the magnetic tests on the box.
+
+## Check for cancellation between arms and line
+
+The first boxes used the same half-width across the arms and along the line.
+That can hide equal, opposite contributions. On the same seven lengths,
+take the largest absolute value of the sum over **all 49** combinations of
+arm and feeder cuts at the upper end. Keep the two arms symmetric. Compute
+the extreme separately for each layout. Compare the uniform and both-end
+layouts at 97 segments and both spacings against the independent exterior
+flux. Set the transverse half-width to the geometric mean of the two cut
+distances. These locations are selected by the line calculation. They test
+the cancellation hypothesis on familiar solutions. They cannot certify an
+unsampled maximum.
