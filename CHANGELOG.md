@@ -5,6 +5,7 @@
 * `Galerkin()` and `--solver galerkin` now use analytical wire boundary terms and pairwise quadrature. This corrects the direction of the reactance gradient for [two closely spaced wires](experiments/integration/README.md). [Numerical checks and timings](experiments/integration/paths.md)
 * Remove the preview `integration` argument. Results use `galerkin`. Version 3 saves from the analytical preview remain readable. Regenerate Galerkin versions 1 and 2 with `WG`. [Saved calculations](experiments/solvers/checkpoints.md)
 * NEC-2 remains the default. Its two saved formats and historical calculations are unchanged.
+* [Galerkin validation](docs/galerkin.md) covers local power, closely spaced wires, stepped tubing, small loops and wire attachments. The solver remains experimental. Be particularly careful with `EK` across a change in wire radius.
 
 ## 0.1.0rc1
 

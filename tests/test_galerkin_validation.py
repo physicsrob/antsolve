@@ -19,6 +19,7 @@ from experiments.solvers.validation import (
     manual,
     passive,
     rectangles,
+    step,
     straight,
     taper,
 )
@@ -219,6 +220,20 @@ class ReferenceControls(unittest.TestCase):
                 expected = complex(row[key + "_real_mS"], row[key + "_imag_mS"])
                 np.testing.assert_allclose(measured[i, j], expected, rtol=1e-9, atol=1e-11)
             self.assertAlmostEqual(row["symmetric"] + row["skew"], 1, delta=1e-10)
+
+    def test_single_step_through_the_deck_and_direct_work_integral(self):
+        deck = (EVIDENCE.parent / "step.nec").read_bytes()
+        for parts in (1, 3):
+            (result,) = Galerkin().simulate(deck, subdivisions=parts).results
+            row = step.measure(14, 2, True, parts)
+            expected = complex(row["r_ohm"], row["x_ohm"])
+            np.testing.assert_allclose(result.impedances[0], expected, rtol=1e-10)
+            (response,) = result.observations
+            angle = np.deg2rad(response.points[:, 1])
+            gain = 10 ** (response.pattern.total_db.flatten() / 10)
+            self.assertAlmostEqual(
+                np.trapezoid(gain * np.sin(angle), angle) / 2, row["radiation"], delta=1e-8
+            )
 
     def test_stepped_wire_work_decomposition_and_independent_projection(self):
         rows = data("taper")

@@ -38,7 +38,7 @@ The [solver interface](docs/solver-interface.md) separates the antenna and reque
 
 The [two-solver review](docs/solver-architecture-review.md) settled where to bind a method, solve terminal circuits, reuse a saved system and run a geometry search. Keep both methods available through the same public interface. The [six Yagi tests](compatibility/validation/nbs.md) cannot rank them on gain. The [close-pair test](experiments/solvers/radii.md#equal-radii-and-gradient-tracking) shows why to check integration order at fixed cuts before changing the mesh.
 
-A good [global power balance](experiments/solvers/radii.md#check-a-physical-feed) can conceal sensitivity to the placement of cuts. A useful next comparison would hold the drive and metal fixed, refine wires and surfaces separately and compare with independent measurements. Cover wire-radius transitions, [discontinuity drives](experiments/solvers/discontinuity.md#sensitivity-to-wire-orientation) and [patch attachments](experiments/solvers/surfaces.md).
+The [Galerkin validation study](experiments/solvers/validation/README.md) tested wire cuts, patch density and drive width independently. Its [readiness criteria](docs/galerkin.md) separate stable use from a future recommendation for new designs. Start with the [single-step dipole](experiments/solvers/validation/step.nec) that fails reciprocity with `EK`. Check local power near both ends of a feed line and follow up with independent impedance data. Preserve the historical solver throughout.
 
 ## What the earlier research resolved
 

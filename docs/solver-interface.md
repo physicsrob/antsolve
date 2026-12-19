@@ -17,7 +17,7 @@ for solver in (NEC2(), Galerkin()):
     print(run.solver, result.impedances[0])
 ```
 
-The 21-segment dipole gives 84.816 + j48.009 Ω with NEC-2 and 84.873 + j48.908 Ω with the experimental Galerkin calculation. Both return the source at segment 11 and the same 3,660 observation directions. The [wire experiment](../experiments/galerkin/README.md) uses the reduced wire kernel and sinusoidal currents on this example. The method remains experimental. This example compares outputs on one given mesh.
+The 21-segment dipole gives 84.816 + j48.009 Ω with NEC-2 and 84.873 + j48.908 Ω with Galerkin. Both return the source at segment 11 and the same 3,660 observation directions. See the [wire experiment](../experiments/galerkin/README.md) for how the reduced wire kernel and sinusoidal currents enter this calculation. [Why Galerkin is experimental](galerkin.md) covers feed lines, radius changes, patch attachments and small loops.
 
 For a design, describe the physical conductors directly. This example uses the [doublet with a two-wire feeder](../compatibility/validation/evidence/doublet.nec). The two runs of wire reach the arms at separate points. The voltage rise spans the 50 mm between the shack terminals. Both solvers can find current on either conductor without an imposed differential-current constraint.
 

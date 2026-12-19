@@ -8,6 +8,8 @@ Our main source is G. J. Burke, *NEC-5 Validation Manual*, LLNL-SM-791163, Septe
 
 ## Installed solver comparison
 
+The [Galerkin study](../../experiments/solvers/validation/README.md) uses the same 235 input programs and 33 translated loops as the Fortran capture. It also evaluates the [monopole on a conducting box](../../experiments/solvers/validation/README.md#monopole-on-a-conducting-box) at all 16 digitized measurement points. The original scorecards below remain unchanged.
+
 The [six Yagis](nbs.md) compare both installed methods against the existing NBS range data. Run `make test-measurements` for the measurement checks and the numerical replay. The results below describe the earlier historical study.
 
 ## What was tested

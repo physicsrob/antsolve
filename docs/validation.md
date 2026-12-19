@@ -82,13 +82,13 @@ On [all six arrays](../compatibility/validation/nbs.md), the methods both predic
 
 The Galerkin option changes how NEC-Neo tests the field equation on wires. The [routed doublet](../examples/README.md#routed-doublet) shows why this matters when a feed line bends close to another conductor. Halving the segment lengths changes the predicted input impedance by 41.26 Ω with NEC-2 and 1.18 Ω with Galerkin. The smaller change measures sensitivity to these cuts. Establishing accuracy takes a reference for the physical antenna.
 
-The [research log](../compatibility/validation/log.md) draws on the [NEC-4 theory and NEC-5 validation manuals](../compatibility/validation/history.md). Our goal is to improve on NEC-2 in the cases that motivated later work, while keeping the original method available. NEC-Neo implements neither of those later codes.
+The [Galerkin readiness guide](galerkin.md) describes what prevents a broader recommendation. The [physics study](../experiments/solvers/validation/README.md) repeats 235 historical probes, checks the single and paired open-cylinder references, and tests power at wire bends and patch contacts.
 
-* **Parallel wires and feeds.** Test close pairs with aligned and offset segments. Separate errors in mutual coupling from errors at bends and sources. Hold terminal positions and the feed span fixed.
-* **Stepped diameters.** Compare a tube of uniform radius with a single step, first away from the feed and then close to it. Use measured impedance or a resolved surface model as the reference.
-* **Wire and surface junctions.** Change the resolution on the wire and the adjoining patches separately. Compare input impedance, local fields and integrated power.
+* **Feed lines.** Concentrating the same 97 segments at both ends of a 75 mm line reduced the largest sampled local power error from 12.86% to 0.46% at 7.2 MHz. Impedance moved by less than 0.1%.
+* **Stepped diameters.** With `EK`, a single change of radius away from the feed gave a 17.31% discrepancy when we exchanged the two test ports. Both the ordinary kernel and the uniform-radius controls passed the reciprocity check.
+* **Wire and surface junctions.** At the center of a conducting cube, changing just the top mesh moved impedance by up to 51%. Changing just the wire count moved it by at most 1.6% at fixed drive width.
 
-The [validation cases](../compatibility/validation/README.md) describe how to set up those comparisons. Checks that need the historical programs or the full research materials run in the research checkout.
+The [research log](../compatibility/validation/log.md) draws on the [NEC-4 theory and NEC-5 validation manuals](../compatibility/validation/history.md). NEC-Neo keeps the original NEC-2 calculation available. It implements neither later code. The raw studies live in the research checkout.
 
 ## Can I trust an optimized design?
 

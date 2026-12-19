@@ -142,6 +142,8 @@ Recomputing the fields in blocks reduced peak memory by 59% and increased CPU ti
 
 ## Limits
 
+The [follow-up study](../solvers/validation/README.md) checks how much error remains when the integral is resolved. It includes direct comparisons against wire work, reciprocity and measurements.
+
 * **Local power remains unresolved.** On the aligned doublet the [passive box](evidence/path-power.csv) around the upper bends still has 60.78 µW flowing out of it, with 178.84 µW supplied to the antenna. Both methods balance total radiated and accepted power to within 1 pW. Resolving the wire integrals preserves the [local discrepancy](../galerkin/flux.md).
 * **Fix the mesh for differentiation.** The first variation suffices for one backward pass. [Curvature](../../tests/test_galerkin_paths.py) needs the full angular dependence, even at exactly parallel wires. PyTorch recomputes it when a derivative graph is requested. Forward differentiation also uses the full expression. These paths can use more memory. A changed contact, tangency to a discontinuous branch or a change of segmentation can invalidate a gradient.
 * **This is still experimental Galerkin.** Only the wire-to-wire integration and associated junction potentials change. The same basis, radii conventions, ground data, patch coupling, incident fields, load laws, drives and observations apply. The integration rule does not refine the physical mesh. Check mesh convergence separately.

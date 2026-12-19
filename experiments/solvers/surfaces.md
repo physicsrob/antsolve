@@ -49,6 +49,8 @@ Using the historical 10 × 10 midpoint field throughout the touching interval in
 
 ## Checks and scope
 
+The [measured monopole comparison](validation/README.md#monopole-on-a-conducting-box) varies the top mesh and wire cuts separately on a 100 mm box. Its PEC power test finds 1.5–5.3% excess radiation with Galerkin. Small changes with wire refinement leave the sensitivity to patch size unresolved.
+
 The [direct integral checks](../../tests/test_solver_surface_contact.py) use a separate Cartesian tensor grid and the electric point-source dyad. At seven receiver distances from 0.03 to 200 radii, the largest relative differences were 1.42 × 10⁻⁹ for the eight regular components and 4.05 × 10⁻⁸ for the radial term. For a separate oblique wire above a square at 120 MHz, independent spatial quadrature agreed with the electric and magnetic cross blocks to relative norms of 1.21 × 10⁻¹⁰ and 3.86 × 10⁻⁶. A fixed-cut derivative of input impedance with respect to the attached wire radius agrees with centered differences.
 
 The [program tests](../../tests/test_solver_surfaces.py) cover the ten [Delaware decks](../../compatibility/models/free/), Guides 6 and 9 and the four direct cube fixtures. The shared NEC-2 path reproduced all ten Delaware and four cube listings with timing removed. The checks include physical scaling, wire reversal, explicit subdivision, patch-only scattering, both source types on a single factorization, simultaneous drives through `NT` and `TL`, and the perfect-plane identity against explicit mirrored wires and opposite face normals.
