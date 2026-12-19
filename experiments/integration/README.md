@@ -6,6 +6,8 @@ Slide a wire lengthwise beside a driven wire. The gap stays at 10 mm. At an offs
 
 Both wires are 14 m long with 1 mm radius, seven equal segments and a 7.1 MHz excitation on the fourth segment of the first wire. A source endpoint projects into the interior of a receiving segment. The field there varies on the scale of the gap. A rule concentrated at the receiver ends can miss it. PyTorch can accurately differentiate that inaccurate answer. [Sweep](evidence/offset.csv) · [Independent samples](evidence/ports.csv) · [Figure source](figure.py)
 
+For bends and tilted wires, the [comparison of five near-field integrals](lines.md) checks the supplied independent references, derives a version that needs only one source moment, and measures the cost of the gradients.
+
 ## Use the candidate
 
 This study runs from a checkout. It keeps the existing Galerkin current representation, junction treatment, sources, mesh and measurements. Neither installed solver selects the new integration rule.
@@ -135,7 +137,7 @@ The installed and hybrid Galerkin calculations differ by at most $4.5\times10^{-
 
 **The passive bends still appear to produce power.** On the aligned 25-segment doublet, both Galerkin rules give 60.78 µW leaving a passive cube around the upper bends, out of 178.84 µW supplied at the feed. Both balance total radiated and accepted power within 1 pW. [Two flux orders](evidence/power.csv) reproduce the [earlier local discrepancy](../galerkin/flux.md). Resolving the integral separates this physical modeling problem from the false turning point above.
 
-Before changing the installed solver, test the remaining ground and kernel paths, review saved factor compatibility and compare competing arbitrary-angle integrals on the same inputs. The threshold tests here provide empirical checks. They do not guarantee a particular error for every mesh.
+Before changing the installed solver, test the remaining ground and kernel paths and review saved factor compatibility. The [arbitrary-angle comparison](lines.md) recommends the weak form with analytical edges and explicit first derivatives. The threshold tests here provide empirical checks. They do not guarantee a particular error for every mesh.
 
 ## Reproduce
 
