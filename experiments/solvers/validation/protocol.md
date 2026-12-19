@@ -79,3 +79,41 @@ and `1 − 2 (1 − t)²` otherwise, where `t` is the uniform fraction of the
 length. Use the same budgets and all the same observations. This is an
 exploratory comparison on disclosed cases. Compare the larger residual from
 either end, and keep the end-by-end results.
+
+## Comparison with the existing manual probes
+
+Use the [existing controls](../../../compatibility/validation/README.md) and
+their original scorer. Run the identical 235 decks and the 33 translated
+loops. Keep the original printed Fortran table separate. The tests concern
+the feed, an open parallel line, small loops and a stepped element. They
+supply physical limits and counterexamples. They do not supply a count of
+models with accurate impedances.
+
+## An independent observable on a mixed structure
+
+Use all [16 previously digitized values](../../../compatibility/validation/evidence/box.csv)
+from figures 3.1.3–4 of the supplied 2019 NEC-5 Validation Manual. These
+approximate conductances and susceptances are known before running either
+solver. Compare both components in mS and look for the observed downward zero
+crossing of susceptance near 1140 MHz at the center and between 1180 and
+1200 MHz at the corner. Report all mesh combinations without selecting a
+best fit. Use linear interpolation for a bracketed crossing. The sample
+spacing and secondary transcription preclude a precision resonance claim.
+
+* As in the [junction plan](../../../compatibility/validation/log.md#wire-and-surface-junctions),
+  use a 100 mm PEC cube, 60 mm vertical wire of radius 0.8 mm, infinite
+  perfect ground. Leave the bottom open to the image. The experiment used
+  a 780 mm square ground plane. The drive fixture and first transcription
+  uncertainty are unknown.
+* Use the top center or offset the wire by 51.5 mm along the diagonal.
+  Keep all four sides at 11 by 11 and try 11 and 21 cells per top edge.
+  Preserve an exactly centered, square contact patch on each grid. At
+  the corner split the rest of the top into rectangular grids, with one
+  and two cells respectively between the contact patch and each near edge.
+* Use eight and sixteen wire segments. Supply one volt on the lowest
+  7.5 mm. At sixteen segments apply half to each of the first two. Take
+  the voltage-weighted current for the combined admittance. Also report
+  one volt on only the lowest 3.75 mm as a **changed drive**.
+* Compare the two methods through their deck interface, with their normal
+  source and port conventions. No parameter fitting or adjustment of the
+  measurement anchors. The methods share the magnetic tests on the box.
