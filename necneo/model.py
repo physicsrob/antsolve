@@ -22,6 +22,9 @@ class Patch:
     t2: Point
     area: float
     sign: float = 1.0
+    # Width along t1 divided by width along t2 for rectangular cells.
+    # A centre, tangents and area alone do not specify the shape.
+    aspect: float | None = None
 
     @property
     def normal(self) -> Point:

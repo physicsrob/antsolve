@@ -287,7 +287,15 @@ class Reuse:
             system.integrated
             and old.n
             and old.patches
-            and system.patch_grid_changed(old, self.saved.parts)
+            and (
+                system.patch_grid_changed(old, self.saved.parts)
+                or (
+                    # A new rectangle in a contact plane changes the wire
+                    # reaction even when the touching wire itself is unchanged.
+                    bool(old.patch_connections or full.patch_connections)
+                    and old.patches != full.patches
+                )
+            )
         ):
             if not full.suppressed_patches:
                 return Dense.factor(matrix)

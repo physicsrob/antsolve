@@ -20,6 +20,7 @@ class PatchGeometry:
     tangent: torch.Tensor  # (m,2,3)
     area: torch.Tensor  # (m,)
     tests: torch.Tensor  # (m,2,3)
+    aspect: tuple[float | None, ...] = ()
 
     @classmethod
     def from_model(cls, patches, wavelength, algebra):
@@ -31,6 +32,7 @@ class PatchGeometry:
             t,
             arr([p.area for p in patches]) / wavelength**2,
             -sign[:, None, None] * t.flip(1),
+            tuple(p.aspect for p in patches),
         )
 
     def currents(self, coefficients):

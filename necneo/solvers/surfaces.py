@@ -26,6 +26,7 @@ def _electric(plan, g, p, trial, order):
     s, w = sinusoidal._observation(g, order)
     tests = sinusoidal._weighted_tests(s, w, plan.profile.two_pi).to(trial.dtype)
     joined = plan.m.patch_connections
+    regions = tuple(contact.regions(p, joined))
     n, m = len(g.center), len(p.center)
     blocks = []
     tile = max(1, 32768 // (m * s.shape[1]))
@@ -51,6 +52,8 @@ def _electric(plan, g, p, trial, order):
                     regular, singular = zip(*projections, strict=True)
                     projected[:, :, j : j + 4] = torch.stack(regular)
                     radial.append(torch.stack(singular))
+                if regions:
+                    contact.extend(g, p, regions, rows, points, projected, radial, order)
             field = field + sign * projected
         columns = field.flatten(2)
         if joined:

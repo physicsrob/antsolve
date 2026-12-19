@@ -141,8 +141,9 @@ def _expand(card, face):
         yield Patch(center, t1, t2, (area + weight) / 2)
     else:
         center = tuple(x + 0.5 * (y + z) for x, y, z in zip(a, u, v, strict=True))
+        aspect = length * length / area if abs(_dot(u, v)) <= 1e-10 * area else None
         if not face.grid:
-            yield Patch(center, t1, t2, area)
+            yield Patch(center, t1, t2, area, aspect=aspect)
             return
         # The first SM count varies fastest. Preserve the listing's row stepping.
         start = _minus(_minus(center, u), v)
@@ -150,7 +151,7 @@ def _expand(card, face):
             start = tuple(x + y for x, y in zip(start, v, strict=True))
             for col in range(1, columns + 1):
                 p = tuple(x + col * y for x, y in zip(start, u, strict=True))
-                yield Patch(p, t1, t2, area)
+                yield Patch(p, t1, t2, area, aspect=aspect)
 
 
 def _transform(card, patches, symmetry):
@@ -166,7 +167,13 @@ def _transform(card, patches, symmetry):
                 if abs(p.center[axis]) <= 1e-10:
                     raise DeckError(card, "patch centre lies in the plane of symmetry")
                 patches.append(
-                    Patch(reflect(p.center), reflect(p.t1), reflect(p.t2), p.area, -p.sign)
+                    replace(
+                        p,
+                        center=reflect(p.center),
+                        t1=reflect(p.t1),
+                        t2=reflect(p.t2),
+                        sign=-p.sign,
+                    )
                 )
         return 2 if count % 10 else int(bool(count))
 
@@ -180,7 +187,7 @@ def _transform(card, patches, symmetry):
     size = len(patches)
     for _ in range(copies):
         generation = [
-            Patch(position(p.center), rotate(p.t1), rotate(p.t2), p.area, p.sign)
+            replace(p, center=position(p.center), t1=rotate(p.t1), t2=rotate(p.t2))
             for p in patches[-size:]
         ]
         if count:
@@ -197,7 +204,7 @@ def _children(patch):
         center = tuple(
             x + dx * y + dy * z for x, y, z in zip(patch.center, patch.t1, patch.t2, strict=True)
         )
-        yield replace(patch, center=center, area=area)
+        yield replace(patch, center=center, area=area, aspect=1.0)
 
 
 def _nodes(wires):

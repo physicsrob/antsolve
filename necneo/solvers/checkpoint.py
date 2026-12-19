@@ -70,6 +70,10 @@ class Checkpoint(SavedGreen):
 
     def _matches(self, model, solver, subdivisions):
         parts = subdivisions if isinstance(subdivisions, tuple) else (subdivisions,) * model.n
+        if solver == "nec2" and model.patches:
+            # The v1 subdivision format predates rectangular-cell metadata.
+            # NEC-2's point moments use just the centre, frame and area.
+            model = replace(model, patches=tuple(replace(p, aspect=None) for p in model.patches))
         return self.solver == solver and self.parts == parts and self.model == model
 
     def controls(self, event):
@@ -96,10 +100,12 @@ def _wire(tag, radius, coords):
     return Wire(tag, len(points) - 1, points[0], points[-1], radius)._with_vertices(points)
 
 
-def _patch(center, t1, t2, area, sign):
+def _patch(center, t1, t2, area, sign, aspect=None):
+    if aspect is not None and not 0 < aspect < math.inf:
+        raise ValueError("invalid checkpoint patch aspect")
     if sign not in (-1, 1) or not 0 < area < math.inf:
         raise ValueError("invalid checkpoint patch")
-    return Patch(_point(center), _point(t1), _point(t2), area, sign)
+    return Patch(_point(center), _point(t1), _point(t2), area, sign, aspect)
 
 
 def _model(record):
@@ -165,7 +171,10 @@ def save(solver, action, dialect, sampling, factors: Dense, conditions):
         connections=m.patch_connections,
         screen=(screen.count, screen.length, screen.radius) if screen is not None else None,
         wires=[(w.tag, w.radius, tuple(vertices(w))) for w in m.wires],
-        patches=[(p.center, p.t1, p.t2, p.area, p.sign) for p in m.patches],
+        patches=[
+            (p.center, p.t1, p.t2, p.area, p.sign) + ((p.aspect,) if solver == "modern" else ())
+            for p in m.patches
+        ],
     )
     info = json.dumps(metadata, allow_nan=False, separators=(",", ":")).encode("ascii")
     grid = _frame(_grid(table, _format(dialect))) if table is not None else b""
