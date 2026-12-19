@@ -9,7 +9,7 @@ import torch
 from ...kernels import NEC2
 from .. import sinusoidal
 from ..sinusoidal import K
-from . import cylinder, extended, soil
+from . import cylinder, extended, soil, spectrum
 from .differentiation import reaction, replay
 from .edges import edges
 from .pairs import _translate, integrate, reactions
@@ -103,9 +103,9 @@ def _soil_tiles(plan, image, order):
     return torch.cat([tile(slice(i, i + 128)) for i in range(0, len(values), 128)])
 
 
-def _ground(plan, g, order):
+def _ground(plan, g, order, subset=None):
     n = plan.n
-    ids = torch.arange(n * n, device=g.center.device)
+    ids = torch.arange(n * n, device=g.center.device) if subset is None else subset
     if plan.sommerfeld is None:
         return _matrix(
             n,
@@ -125,10 +125,31 @@ def _ground(plan, g, order):
         blocks = _soil_tiles(plan, image, order)
     else:
         blocks = _soil_values(plan, image, order, share=n >= 8 and not active and not forward)
+    if subset is not None:
+        blocks = blocks.new_zeros((n * n, 3, 3)).index_copy(0, ids, blocks)
     return _matrix(n, [blocks])
 
 
-def fields(plan, g, order=12):
+def _earth(plan, g, rule, order, spectral):
+    if plan.sommerfeld is None:
+        return _ground(plan, g, order)
+    weight = spectrum.fraction(g) if spectral and plan.kh is None else None
+    subset = None
+    if weight is not None and (weight > 0).any():
+        integral = spectrum.matrix(g, plan.sommerfeld.epsc, weight)
+        subset = torch.where(weight.flatten() < 1)[0]
+        if not len(subset):
+            return integral
+    _, reflected = _local(plan, g, rule, order, image=True)
+    table = _ground(plan, g, order, subset) - plan.sommerfeld.frati * reflected
+    if subset is None:
+        return table
+    w = weight.repeat_interleave(3, dim=0).repeat_interleave(3, dim=1)
+    return table + w * (integral - table)
+
+
+def fields(plan, g, order=12, *, spectral=True):
+    """Raw line fields. Set spectral=False only to isolate the older soil quadrature."""
     if plan.sommerfeld is not None:
         plan.sommerfeld.check_wavelength(g.wavelength)
     fast = partial(integrate, near=partial(edges, order=order))
@@ -142,10 +163,7 @@ def fields(plan, g, order=12):
         mirror, reflected = _local(plan, g, rule, order, image=True)
         base, actual = base - mirror, actual - reflected
     elif plan.ground in (0, 2):
-        extra = _ground(plan, g, order)
-        if plan.sommerfeld is not None:
-            _, reflected = _local(plan, g, rule, order, image=True)
-            extra = extra - plan.sommerfeld.frati * reflected
+        extra = _earth(plan, g, rule, order, spectral)
     if plan.ek:
         return actual, extra
     if plan.kh is not None:

@@ -32,7 +32,7 @@ Across [17 port controls and 27 slopes](evidence/path-ports.csv) the largest dis
 
 The direct field of a radial on itself is large. In the field method, its magnitude helps set the stopping tolerance of the historical ROM2 integral of the soil correction. A small correction can pass that test even when the correction itself needs more samples. Increasing receiver order alone leaves the source tolerance in place.
 
-Galerkin integrates the same SOMNEC interpolant. It splits the source wherever the interpolation stencil changes, resolves the rapid rotation of the radial and azimuthal components near the image axis, and integrates each piece with Gauss quadrature. The receiver gets extra cuts near the [crossings of the stencil boundaries](corrections.md#images-and-quadrature-boundaries) with the source ends. It retains the existing Norton field beyond the table switch.
+For the table branch, Galerkin integrates the same SOMNEC interpolant. It splits the source wherever the interpolation stencil changes, resolves the rapid rotation of the radial and azimuthal components near the image axis, and integrates each piece with Gauss quadrature. The receiver gets extra cuts near the [crossings of the stencil boundaries](corrections.md#images-and-quadrature-boundaries) with the source ends. These controls isolate the existing Norton field beyond the table switch. [Modern](../solvers/modern/spectrum.md) now replaces this approximation for elevated wire pairs.
 
 ### Check one radial, then all 78 segments
 

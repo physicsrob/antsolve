@@ -55,6 +55,40 @@ error and the 10 mm pair 0.0341%. All three errors stayed below 0.04% on
 the four finest meshes. This includes a slight increase in the single
 cylinder error after 40/4. These two controls informed the equations.
 
+## Horizontal dipole over ground
+
+The [ground protocol](ground-protocol.md) adds the same horizontal half-meter
+tube at 300 MHz over a perfect conductor and over soil. The [second spectral
+solution](../../galerkin/earth_reference.md) integrates power into the soil
+separately from radiation into the sky. These are the worst percentage
+errors on the middle mesh over the three heights.
+
+| Ground and method | Complex impedance | Complex field | Air power |
+| --- | ---: | ---: | ---: |
+| Perfect, Modern | 0.0042% | 0.0031% | 0.0045% |
+| Perfect, NEC-2 | 4.06% | 4.25% | 8.68% |
+| Sommerfeld, Modern | 0.056% | 0.055% | 0.095% |
+| Sommerfeld, NEC-2 | 5.06% | 5.34% | 10.84% |
+| Reflection approximation, Modern | 11.98% | 11.74% | 2.94% |
+| Reflection approximation, NEC-2 | 12.76% | 13.29% | 11.71% |
+
+The [first run](evidence/earth-before.csv) missed the Sommerfeld budgets.
+At 500 mm the impedance error was 1.18% and air power error was 2.02%.
+The image lay beyond the range of the ground table. Refining the wire
+converged to the Norton approximation. We replaced that term for elevated
+pairs with a [Weyl integral](spectrum.md). At the same height, impedance
+moved from 79.976 + j39.340 Ω to 81.029 + j39.202 Ω. The reference is
+81.032 + j39.203 Ω.
+
+In the [second run](evidence/earth.csv), all perfect-plane and Sommerfeld
+cases passed. The largest changes on refinement in those six cases were
+below 0.008% in impedance and 0.011% in air power. The reflection
+approximation still misses the impedance of the lowest wire by 12%.
+The test that drove the fix is now a regression case. It is no longer
+an unseen prediction. To repeat the checks, run
+`python -m experiments.galerkin.earth_reference` in the SciPy environment
+and `python -m experiments.solvers.modern.earth` in the PyTorch environment.
+
 ## Wire equations
 
 The solver uses three local currents, `1`, `sin(ks)` and `cos(ks) − 1`.

@@ -8,6 +8,7 @@
 * Import the historical voltage-driven tensor plan from `necneo.compat.wire_plan`. The original `necneo.wire_plan` entry point is deprecated.
 * Regenerate Galerkin preview saves with `WG`. Modern writes version 4 checkpoints. Use `--compat` or `necneo.compat.read_green` for native NEC-2 and refined NEC-2 version 1 saves.
 * Modern resolves open ends and sharp turns automatically. Its wire solver retains the analytical boundary terms, corrects the local potential for round conductors and preserves the radiating part of tiny wire interactions. [Validation and limits](docs/galerkin.md)
+* Modern integrates [elevated wire interactions over soil](docs/ground.md#modern-wire-reactions) with a plane-wave expansion for `GN 2`. The historical ground model remains available in compatibility mode.
 * [Large wire grids](experiments/solvers/modern/README.md#large-wire-grids) can use block assembly to reduce peak memory. The final solve remains dense.
 * `necneo.AccuracyWarning` identifies close parallel wires, surfaces that fail a closure check and wires attached to surface patches. `necneo.design.diagnostics.box_flux` measures local power in free space.
 * The [14-element Yagi](docs/yagi.md) now optimizes 26 dimensions with Modern. The original [cutting-tolerance study](docs/tolerances.md) selects NEC-2 explicitly.

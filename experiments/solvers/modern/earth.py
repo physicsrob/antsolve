@@ -72,6 +72,22 @@ def measure(case):
     return rows
 
 
+def errors(row, ref):
+    """Relative errors in impedance, the complex field vector and integrated air power."""
+
+    def impedance(data):
+        return complex(float(data["r_ohm"]), float(data["x_ohm"]))
+
+    names = ("phi_real_v", "phi_imag_v", "theta_real_v", "theta_imag_v")
+    field = sum((float(row[k]) - float(ref[k])) ** 2 for k in names)
+    scale = sum(float(ref[k]) ** 2 for k in names)
+    return (
+        abs(impedance(row) / impedance(ref) - 1),
+        (field / scale) ** 0.5,
+        abs(float(row["air_w"]) / float(ref["air_w"]) - 1),
+    )
+
+
 def cases():
     return product((100, 250, 500), (1, 2, 0), CUTS)
 

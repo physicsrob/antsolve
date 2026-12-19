@@ -19,6 +19,11 @@ Both report `"modern"`.
   impedance, 0.0066% in the two complex field samples and 0.010% in radiated
   power**. The corresponding maxima for NEC-2 were 1.51%, 1.47% and 2.89%.
   These are comparisons with a precisely defined wire model.
+* **A dipole over ground.** For three heights over a perfect plane and
+  the same three heights over soil with `GN 2`, the worst errors were
+  0.056% in impedance, 0.055% in the complex field samples and 0.095% in
+  air power. The [reference](../experiments/galerkin/earth_reference.md)
+  independently accounts for energy entering the soil.
 * **A doublet with two physical feed wires.** On the same 25 requested cuts,
   NEC-2 predicted 162% as much radiation as input power. Modern balanced
   total power and reduced the magnitude of the local imbalance around the
@@ -98,6 +103,13 @@ with warnings.catch_warnings():
     warnings.simplefilter("error", necneo.AccuracyWarning)
     run = necneo.simulate(deck)
 ```
+
+**Low wires over soil.** Choose [Sommerfeld ground](ground.md#modern-wire-reactions)
+when the earth strongly affects the input. At 0.1 wavelength the simpler
+`GN 0` reflection approximation missed the model impedance by 12% even
+though doubling the cuts changed it by less than 0.01%. Modern honors
+the ground model in the deck. Ground reflection on patches and point
+observations retains the historical approximations.
 
 **Feeds and junctions.** Keep the physical span of a source fixed. Change
 the cuts near the antenna and the drive separately. A good impedance or

@@ -157,7 +157,7 @@ def measure(height, ground, table):
     plan = Plan(event.model, ground_table=table, kh=None)
     g = plan.geometry()
     trial = sinusoidal._trial(plan, g)
-    image = assembly.fields(plan, g)[1]
+    image = assembly.fields(plan, g, spectral=False)[1]
     t = trial.flatten(0, 1)
     ref = _Horizontal(plan, g, trial, 20)
     first = _Horizontal(plan, g, trial, 12).image_matrix()

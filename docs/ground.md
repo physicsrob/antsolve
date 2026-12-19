@@ -34,6 +34,23 @@ ROM2 adapts the interval width independently per segment pair. The three- and fi
 
 A low-level `Plan` for `GN 2` represents one frequency. It can reuse a matching grid through `Plan(model, ground_table=table)` or generate one on demand. Geometry batches and derivatives are available at fixed frequency and topology. Derivatives follow the chosen interpolation stencils, quadrature steps and distance branches. They do not differentiate through the discrete selections. The [offline controls](../tests/test_ground_kernel.py) compare resistance derivatives with central differences for a height shift and for scaling both radii of an oblique EK pair. Use a new plan to change frequency. The [deck interpreter](ground-lifetime.md) also checks table compatibility across frequency changes and jobs.
 
+## Modern wire reactions
+
+A `GN 2` card still describes a homogeneous half-space. Modern uses a
+[plane-wave expansion](../experiments/solvers/modern/spectrum.md) for
+elevated wire pairs. It integrates the actual current along both wires,
+including the evanescent waves that can transfer power into soil. Near
+the surface, at grazing incidence, at large horizontal separations or
+with an explicit `KH`, Modern retains the integrated table and Norton
+calculation. This choice concerns the wire matrix only. The supplied
+table must always match the soil and frequency.
+
+A [horizontal dipole at three heights](../experiments/solvers/modern/README.md#horizontal-dipole-over-ground)
+checks impedance, the complex field and air power against a separate
+calculation. Use `GN 0` to request the simpler reflection approximation.
+Both the approximate soil and the wire mesh can affect the answer.
+Compatibility mode retains NEC-2's original treatment for all heights.
+
 ## Near fields
 
 `fields(g, abc, points, plan=plan)` accepts physical current coefficients in amperes and Cartesian points in metres. It returns NumPy complex128 arrays in V/m and A/m. The plan supplies `KH`, ordinary or extended wire ends, and the ground mode. The off-wire NEFLD observation radius is zero. For EK observations beyond a wire end, GXX interchanges the two radii when the point lies closer to the wire axis than the source radius.

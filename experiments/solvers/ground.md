@@ -2,7 +2,7 @@
 
 The numerical tables isolate the earlier integrated line calculation. Modern includes a local surface correction with its image and averages the two directions of the ground reaction for full integration. The [solver guide](../../docs/solver-interface.md) covers the current method and controls.
 
-The `Galerkin()` calculation supports a perfectly conducting plane (`GN 1`), reflection coefficients with or without a radial wire screen (`GN 0`) and Sommerfeld/Norton ground (`GN 2`). The plane is at `z = 0`. The installed NEC-2 calculation is unchanged.
+The `Modern()` calculation supports a perfectly conducting plane (`GN 1`), reflection coefficients with or without a radial wire screen (`GN 0`) and Sommerfeld/Norton ground (`GN 2`). The plane is at `z = 0`. The installed NEC-2 calculation is unchanged.
 
 ## How the images enter
 
@@ -64,7 +64,13 @@ The [tilted dipole check](../../tests/test_solver_ground_screen.py) uses the exi
 
 ## Sommerfeld/Norton ground
 
-The integrated wire equation uses `E_direct − FRATI E_image + E_correction`, with `FRATI = (ε − 1) / (ε + 1)`. Galerkin evaluates the direct and constant image terms with the same weak integral as in free space. The [source correction](../../necneo/solvers/integrals/table.py) splits the source at changes of SOMNEC interpolation stencil. Receiver panels follow stencil crossings and the switch at squared image distance 0.95 in wavelengths, before the observation-radius shift. Beyond the switch the Norton approximation uses the source moment at the image center. NEC-2 and the point-field calculation keep their [historical integration](../../necneo/kernels/ground.py).
+Modern uses the [spectral reaction](modern/spectrum.md) between elevated
+wires over `GN 2` soil. A [separate half-space reference](../galerkin/earth_reference.md)
+tests the change. The controls below isolate the table and Norton terms
+retained near the surface, at shallow angles, at large horizontal
+separations and with explicit `KH`.
+
+In this branch the integrated wire equation uses `E_direct − FRATI E_image + E_correction`, with `FRATI = (ε − 1) / (ε + 1)`. Galerkin evaluates the direct and constant image terms with the same weak integral as in free space. The [source correction](../../necneo/solvers/integrals/table.py) splits the source at changes of SOMNEC interpolation stencil. Receiver panels follow stencil crossings and the switch at squared image distance 0.95 in wavelengths, before the observation-radius shift. Beyond the switch the Norton approximation uses the source moment at the image center. NEC-2 and the point-field calculation keep their [historical integration](../../necneo/kernels/ground.py).
 
 The [independent integral](../integration/overlap.py) uses the overlap of two horizontal segments to reduce the dimension of the soil integral. The [comparison](../integration/ground_controls.py) isolates the image matrix for a seven-interval wire at 299.8 MHz with εᵣ = 13 and conductivity 0.005 S/m. Errors are relative Frobenius norms against the order-36 reference.
 

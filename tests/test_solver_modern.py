@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 
 from compatibility.validation import native, score
-from experiments.solvers.modern import band, feeder, steps, straight
+from experiments.solvers.modern import band, earth, feeder, steps, straight
 from experiments.solvers.validation import taper
 import necneo
 
@@ -67,6 +67,42 @@ class ModernEvidence(unittest.TestCase):
                     if historical[name] > budget:
                         self.assertLess(error[name], historical[name] / 2)
                         self.assertLess(movement[name], (historical[name] - error[name]) / 4)
+
+    def test_horizontal_dipole_over_a_half_space(self):
+        reference = indexed("earth-reference", "height_mm", "ground", "refined", "modes")
+        result = indexed("earth", "height_mm", "gn", "arm", "solver")
+        before = indexed("earth-before", "height_mm", "gn", "arm", "solver")
+        self.assertEqual(len(reference), 24)
+        self.assertEqual(len(result), 54)
+        self.assertEqual(result.keys(), before.keys())
+        for key, row in result.items():
+            if key[1] != "2" or key[3] != "modern":
+                self.assertEqual(row, before[key])
+        for h in ("100", "250", "500"):
+            for medium, gn in (("pec", "1"), ("soil", "2")):
+                target = reference[h, medium, "1", "1024"]
+                for refined in ("0", "1"):
+                    for count in ("512", "1024"):
+                        row = reference[h, medium, refined, count]
+                        if medium == "pec":
+                            self.assertLess(float(row["image_error"]), 1e-4)
+                        self.assertLess(abs(float(row["imbalance"])), 1e-4)
+                        self.assertLess(max(earth.errors(row, target)), 5e-4)
+                mid = result[h, gn, "24", "modern"]
+                high = result[h, gn, "48", "modern"]
+                for error, change, budget in zip(
+                    earth.errors(mid, target),
+                    earth.errors(mid, high),
+                    (0.01, 0.01, 0.02),
+                    strict=True,
+                ):
+                    self.assertLess(error, budget)
+                    self.assertLess(change, budget / 2)
+        # This height exposed the Norton discrepancy. Keep a live solve in the suite.
+        for row in earth.measure((500, 2, (24, 6))):
+            compare_row(self, row, result["500", "2", "24", row["solver"]])
+        target = reference["500", "soil", "1", "1024"]
+        self.assertGreater(earth.errors(before["500", "2", "24", "modern"], target)[0], 0.01)
 
     def test_recompute_one_single_and_one_pair(self):
         saved = indexed("band", "mhz", "gap_mm", "solver", "arm")

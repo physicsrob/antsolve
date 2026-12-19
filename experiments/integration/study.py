@@ -23,7 +23,7 @@ def hybrid(plan, g, trial, *, rule=integrate):
 
 def line_map(plan, g, trial, order=12):
     """Control with the original reduced wire equation and analytical edges."""
-    field, extra = assembly.fields(plan, g, order)
+    field, extra = assembly.fields(plan, g, order, spectral=False)
     return assembly.project(plan, g, trial, field, extra, order)
 
 

@@ -57,7 +57,7 @@ def matrix_errors(text, table=None, *, oblique=False):
     def err(matrix):
         return np.linalg.norm(matrix - ref) / np.linalg.norm(ref)
 
-    image = assembly.fields(plan, g)[1]
+    image = assembly.fields(plan, g, spectral=False)[1]
     return err(independent(24)), err((t.mH @ image @ t).numpy())
 
 
