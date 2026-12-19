@@ -15,8 +15,8 @@ _RULES = ((4, 0.04, 0.11), (6, 0.14, 0.30), (9, 0.30, 0.35), (14, 0.50, 0.35))
 _MAX_HALF = 0.35
 
 
-def direct(delta, u, v, S, T, radius, *, order):
-    """Tensor product Gauss rule for well separated pairs."""
+def _grid(delta, u, v, S, T, radius, order):
+    """Basis weights, direction cosine, squared range and axial projections."""
     nodes, weights = _rule(order, delta.device)
     s, t = S[:, None] * nodes, T[:, None] * nodes
     left = basis(s) * (S[:, None] * weights)[..., None]
@@ -27,7 +27,13 @@ def direct(delta, u, v, S, T, radius, *, order):
     p = (u * v).sum(-1)[:, None, None]
     d2 = (delta.square().sum(-1) + radius.square())[:, None, None]
     r2 = d2 + s * (s + 2 * ud) + t * (t - 2 * vd) - (2 * p * s) * t
-    proj = (ud + s - p * t) * (vd - t + p * s) / r2
+    return left, right, p, r2, (ud + s - p * t) * (vd - t + p * s)
+
+
+def direct(delta, u, v, S, T, radius, *, order):
+    """Tensor product Gauss rule for well separated pairs."""
+    left, right, p, r2, axial = _grid(delta, u, v, S, T, radius, order)
+    proj = axial / r2
     r = r2.sqrt()
     kernel = (torch.exp(-1j * r) / (r2 * r)) * torch.complex(
         p * (r2 - 1) + proj * (3 - r2), (3 * proj - p) * r
@@ -111,6 +117,32 @@ def integrate(delta, u, v, S, T, radius, *, endpoints=True, near=edges):
     return torch.cat((large, small))[torch.cat((i, j)).argsort()]
 
 
+def _radiation(delta, u, v, S, T, radius):
+    """Smooth radiation kernel through order (kR)^8, for kR <= 0.1.
+
+    The imaginary part of the electric dyadic involves subtracting two
+    terms proportional to 1/R². Its negative is exactly the projection
+    of (I + grad grad) sinc(R), with R and all coordinates in radians.
+    Differentiate the series before integration to retain tiny loop losses.
+    """
+    left, right, p, x, axial = _grid(delta, u, v, S, T, radius, 4)
+    alpha = 2 / 3 + x * (-2 / 15 + x * (1 / 140 + x * (-1 / 5670 + x / 399168)))
+    beta = 1 / 15 + x * (-1 / 210 + x * (1 / 7560 - x / 498960))
+    kernel = p * alpha + axial * beta
+    return left.mT @ kernel @ right
+
+
+def _stable(rule, pair, radius):
+    blocks = rule(*pair, radius)
+    delta, _, _, S, T = pair
+    room = 0.1 - S - T - radius
+    use = torch.where((room > 0) & (delta.square().sum(-1) < room.square()))[0]
+    if not len(use):
+        return blocks
+    radiation = torch.cat([_radiation(*(x[i] for x in pair), radius[i]) for i in use.split(2048)])
+    return torch.complex(blocks.real, blocks.imag.index_copy(0, use, -radiation))
+
+
 def reactions(g, rule=integrate, *, image=False):
     """Return local reactions in ohms, before testing and junction correction."""
     n = len(g.length)
@@ -128,11 +160,11 @@ def reactions(g, rule=integrate, *, image=False):
         center, direction = center * flip, direction * flip
     h = k / 2 * g.length
     pair = k * (g.center[i] - center[j]), g.direction[i], direction[j], h[i], h[j]
-    blocks = rule(*pair, radius[i])
+    blocks = _stable(rule, pair, radius[i])
     # Reverse the integral by interchanging basis indices. Use the same
     # integration order in both directions, including for a perfect image.
     # A variable radius needs both evaluations even at equal primal values.
-    reverse = blocks if uniform else rule(*pair, radius[j])
+    reverse = blocks if uniform else _stable(rule, pair, radius[j])
     square = blocks.new_empty((n, n, 3, 3))
     square[i, j] = blocks
     square[j, i] = reverse.mT

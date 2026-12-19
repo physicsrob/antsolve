@@ -1,4 +1,4 @@
-"""Run Galerkin on the same 235 free-field probes and 33 translated loops as Fortran."""
+"""Run the present solver or a historical control on the same 235 free-field probes and 33 translated loops as Fortran."""
 
 from argparse import ArgumentParser
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -57,10 +57,10 @@ def measure(t, decks, solver=LineControl()):
     return row
 
 
-def _measurements(cases, jobs):
+def _measurements(cases, jobs, solver):
     if jobs == 1:
         for t, decks in cases.items():
-            yield measure(t, decks)
+            yield measure(t, decks, solver)
         return
 
     # Start the long extended-kernel sweeps first. Preserve the protocol order on disk.
@@ -68,7 +68,9 @@ def _measurements(cases, jobs):
         return (8 if t.variant == "ek" else 1) * t.segments**2
 
     with ProcessPoolExecutor(jobs, mp_context=get_context("spawn")) as pool:
-        todo = [pool.submit(measure, t, cases[t]) for t in sorted(cases, key=cost, reverse=True)]
+        todo = [
+            pool.submit(measure, t, cases[t], solver) for t in sorted(cases, key=cost, reverse=True)
+        ]
         for task in as_completed(todo):
             yield task.result()
 
@@ -81,14 +83,14 @@ def _identity():
     return [digest.hexdigest(), sys.version, np.__version__, torch.__version__]
 
 
-def run(folder, jobs=1, *, resume=False):
+def run(folder, jobs=1, *, resume=False, solver=LineControl()):
     """Retain each expensive solve until both tables have passed the scorer."""
     if jobs < 1:
         raise ValueError("jobs must be positive")
     cases = inputs()
     folder.parent.mkdir(parents=True, exist_ok=True)
     pending = folder.with_name(folder.name + ".partial.jsonl")
-    identity = _identity()
+    identity = [solver.name, *_identity()]
     done = {}
     if resume:
         with pending.open() as f:
@@ -105,7 +107,7 @@ def run(folder, jobs=1, *, resume=False):
     with pending.open("a" if resume else "x") as f:
         if not resume:
             print(json.dumps(identity), file=f, flush=True)
-        for row in _measurements(remaining, jobs):
+        for row in _measurements(remaining, jobs, solver):
             print(json.dumps(row, allow_nan=False), file=f, flush=True)
             done[row["case"]] = row
             if len(done) % 10 == 0:
@@ -135,7 +137,11 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path, help="a new output directory")
     parser.add_argument("--jobs", type=int, default=1, help="use one BLAS thread per worker")
     parser.add_argument("--resume", action="store_true", help="continue a matching partial run")
+    parser.add_argument(
+        "--modern", action="store_true", help="use the shipping solver instead of the line control"
+    )
     args = parser.parse_args()
     if args.directory.exists():
         parser.error("choose a new output directory")
-    run(args.directory, args.jobs, resume=args.resume)
+    solver = necneo.Modern() if args.modern else LineControl()
+    run(args.directory, args.jobs, resume=args.resume, solver=solver)

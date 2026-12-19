@@ -184,7 +184,9 @@ class ReferenceControls(unittest.TestCase):
                 patch.object(manual, "save") as save,
             ):
                 manual.run(path, resume=True)
-            remaining.assert_called_once_with({trials[1]: None}, 1)
+            self.assertEqual(remaining.call_args.args[:2], ({trials[1]: None}, 1))
+            self.assertIsInstance(remaining.call_args.args[2], manual.LineControl)
+            remaining.assert_called_once()
             save.assert_called_once_with([{"case": trials[0].name}, second], path)
             self.assertEqual(list(path.parent.iterdir()), [])
 
