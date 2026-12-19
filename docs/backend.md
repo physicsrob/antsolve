@@ -4,7 +4,7 @@ NEC-Neo runs a subset of NEC-2 wire, surface and mixed antenna programs on the C
 
 For an antenna built from physical dimensions, see the [installed wire API](design.md). It supports differentiable geometry, separate feed conductors and a fixed mesh. This guide covers the historical program interface.
 
-`Run` and each streamed action carry the solver name and subdivision counts. Calling `run = simulate(deck)` gives `run.solver == "nec2"` and `run.subdivisions == 1`. The [two solvers](solver-interface.md) share the scheduler and writer. `NEC2().simulate(deck)` is equivalent to `simulate(deck)`. Select `Galerkin().simulate(deck)` or `nec-neo --solver galerkin` for analytical wire integration. Both identify the result as `galerkin`. The report heading identifies Galerkin or internally refined calculations.
+`Run` and each streamed action carry the solver name and subdivision counts. `simulate(deck)` gives `run.solver == "modern"` and `run.subdivisions == 1`. `Modern().simulate(deck)` runs the same calculation. Use `necneo.compat.simulate(deck)`, `NEC2().simulate(deck)` or `nec-neo --compat` to reproduce a historical deck. The [two solvers](solver-interface.md) share the scheduler, result types and writer.
 
 ## Install and solve a dipole
 
@@ -28,7 +28,7 @@ print(result.frequency_mhz, port.impedance, scan.pattern.total_db.max())
 print(run.listing)
 ```
 
-Expect approximately **84.8163 + j48.0086 Ω** at segment 11 and **2.18 dBi** peak power gain. The frequency printed in the listing has fewer digits than the frequency used for the solve. Use `simulate(path.read_bytes(), dialect="fixed-bz")` to preserve fixed columns. A string argument is deck text, never a file name.
+Expect approximately **85.0002 + j49.3462 Ω** at segment 11 and **2.18 dBi** peak power gain. The frequency printed in the listing has fewer digits than the frequency used for the solve. Use `simulate(path.read_bytes(), dialect="fixed-bz")` to preserve fixed columns. A string argument is deck text, never a file name.
 
 The file adapter also accepts a deck on standard input with `-` and writes to standard output by default. In a checkout, try
 
@@ -66,11 +66,12 @@ for action in execute(program):
 
 ### Use a wire calculation in PyTorch
 
-Use `wire_plan` to carry the active voltage drives, geometry, loads, `EK`, `KH` and ground settings into a fixed-topology tensor calculation. For a sweep or multiple actions, select an explicit zero-based `index` in `program.executions`.
+The low-level `necneo.compat.wire_plan` returns a historical tensor plan. It preserves the active voltage drives, geometry, loads, `EK`, `KH` and ground settings. The original `necneo.wire_plan` name remains available and emits a `DeprecationWarning`. For a sweep or multiple actions, select an explicit zero-based `index` in `program.executions`. For modern geometry derivatives use [`necneo.design.solve`](design.md).
 
 ```python
 from pathlib import Path
-from necneo import parse_program, wire_plan
+from necneo import parse_program
+from necneo.compat import wire_plan
 
 dipole = parse_program(Path("benchmarks/models/half.nec").read_bytes())
 plan = wire_plan(dipole)
@@ -120,7 +121,7 @@ From the checkout the following examples run a horizontal dipole above lossy soi
 
 ```python
 from pathlib import Path
-from necneo import simulate
+from necneo.compat import simulate
 
 ground, = simulate(Path("benchmarks/models/horizontal_g2.nec").read_bytes()).results
 print(ground.impedances[0])  # about 49.7710 - j15.5037 ohms
@@ -138,7 +139,7 @@ In Python, `run.artifacts` maps output names to bytes. It includes requested emp
 
 ```python
 from pathlib import Path
-from necneo import read_green, simulate
+from necneo.compat import read_green, simulate
 
 deck = Path("compatibility/models/free/guide10.nec").read_bytes()
 first, second = deck.split(b"NX\n")

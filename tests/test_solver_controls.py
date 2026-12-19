@@ -10,7 +10,8 @@ import torch
 from compatibility.sequences import probes
 from experiments.solvers.controls import CASES, KH, MODELS, deck, effect
 from experiments.solvers.replay import _independent, _SharedNEC2
-from necneo import NEC2, Galerkin, parse_program, wire_plan
+from necneo import NEC2, Galerkin, parse_program
+from necneo.compat import wire_plan
 from necneo.kernels import fields
 from necneo.solvers import sinusoidal
 from necneo.solvers.integrals import source, windows

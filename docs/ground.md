@@ -3,7 +3,7 @@
 A low horizontal dipole exercises the Sommerfeld table at short separation. This 20 m wire has a 1 mm radius, 21 segments and a 1 V center feed. The calculated impedance is about **77.5447 + j9.79095 Ω**. The [height sweep](../tests/test_ground_kernel.py) uses the heights serialized by the fixed-column examples.
 
 ```python
-from necneo import simulate
+from necneo.compat import simulate
 
 deck = """CM 20 m horizontal dipole over finite ground
 CE

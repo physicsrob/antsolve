@@ -98,7 +98,7 @@ def check(path):
         result = completed.stdout.decode("ascii")
         for expected in (
             f"nec-neo {path.name.split('-')[1]}",
-            "146 MHz   37.4 +5.3j ohm",
+            "146 MHz   37.4 +5.2j ohm",
             "6 m   0.2 dBi",
             "12 m   6.3 dBi",
             "+0.58 dB per metre",

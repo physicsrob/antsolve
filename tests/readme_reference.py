@@ -15,7 +15,7 @@ import numpy as np
 
 from compatibility.fortran.driver import DX, execute
 from compatibility.reports import read_report
-from necneo import NEC2, Galerkin
+from necneo import NEC2, Modern
 from necneo.design import mesh_for
 
 from .test_readme import DESIGN, ROOT, example
@@ -120,12 +120,12 @@ def vertical(build, folder):
 def yagi(build, folder, name):
     data = (ROOT / f"examples/yagi-{name}.nec").read_bytes()
     text = native(build, folder / name, data)
-    summary = compare(data, text, record_rounding=name in ("robust", "margin"))
+    summary = compare(data, text, record_rounding=name in ("robust", "margin", "modern"))
     if name == "trimmed" and summary["signed_zero_differences"]:
         raise ValueError("trimmed Yagi listing differs from NEC2DX")
 
     # Derive all metrics directly from the independent Fortran feed and pattern tables.
-    long_boom = name in ("dk7zb", "redesign", "robust", "margin")
+    long_boom = name in ("dk7zb", "redesign", "robust", "margin", "modern")
     frequencies = np.linspace(430, 440, 41).tolist() if long_boom else range(420, 451)
     angles = [(90, phi) for phi in range(0, 361, 1 if long_boom else 5)]
     tables = read_report(text).tables
@@ -159,7 +159,7 @@ def yagi(build, folder, name):
             sweep[-1].update(peak_rear_dbi=peak, front_to_rear_db=round(rejection, 2))
             if name == "redesign" and not (rejection >= 29 and realized >= 16 and swr <= 1.5):
                 raise ValueError(f"redesign missed the target at {mhz} MHz")
-            if name in ("robust", "margin") and not (
+            if name in ("robust", "margin", "modern") and not (
                 rejection >= 25 and realized >= 16 and swr <= 1.5
             ):
                 raise ValueError(f"{name} design missed the target at {mhz} MHz")
@@ -206,7 +206,7 @@ def dipole(build, folder, env, height, step, count):
         fortran_dbi=native_gain.tolist(),
         deck_sha256=sha256(data).hexdigest(),
     )
-    for method in (NEC2(), Galerkin()):
+    for method in (NEC2(), Modern()):
         antenna = method.solve(*layout(height), mesh=mesh, frequency_hz=14.2e6, ground=env["soil"])
         z = antenna.impedance_ohm.item()
         gain = 10 * antenna.gain(azimuth_deg=90, elevation_deg=[15, 60]).log10().numpy()
@@ -240,7 +240,7 @@ def main():
             yagi={name: yagi(build, folder, name) for name in ("original", "trimmed")},
             yagi_14={
                 name: yagi(build, folder, name)
-                for name in ("dk7zb", "redesign", "robust", "margin")
+                for name in ("dk7zb", "redesign", "robust", "margin", "modern")
             },
             elevation_deg=[15, 60],
             rows=[

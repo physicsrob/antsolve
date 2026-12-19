@@ -90,9 +90,9 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--measure", action="store_true")
     if parser.parse_args().measure:
-        from necneo import Galerkin
+        from .study import LineControl
 
-        data = sweep(Galerkin()).T
+        data = sweep(LineControl()).T
         np.savetxt(
             folder / "evidence" / "offset-current.csv",
             data,

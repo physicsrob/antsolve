@@ -8,9 +8,8 @@ import json
 import torch
 
 from examples import yagi_rejection as yagi
-from necneo import Galerkin
 
-from .study import Study
+from .study import LineControl, Study
 
 
 def derivatives(mesh, solver):
@@ -63,7 +62,7 @@ def compare(solver, dims, mesh, mhz, angles):
 
 
 def main():
-    solver = Galerkin()
+    solver = LineControl()
     mesh = yagi.mesh(19)
     gradient = derivatives(mesh, solver)
     trials = []

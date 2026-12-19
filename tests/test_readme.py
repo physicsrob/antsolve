@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import torch
 
-from necneo import NEC2, Galerkin, __version__
+from necneo import NEC2, Modern, __version__
 from necneo.__main__ import main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,7 +79,7 @@ class Readme(unittest.TestCase):
     def test_trim_gradient(self):
         # Check the printed objective against separate solves along each length.
         demo = runpy.run_path(str(ROOT / "examples/trim_yagi.py"))
-        solver, cuts = Galerkin(), demo["mesh"](7)
+        solver, cuts = Modern(), demo["mesh"](7)
         start = demo["ORIGINAL_MM"]
 
         def readings(lengths):
@@ -105,12 +105,13 @@ class Readme(unittest.TestCase):
 
     def test_yagi_listing(self):
         (command,) = re.findall(r"^nec-neo .+$", TRIM, re.MULTILINE)
-        _, deck, flag, filename = shlex.split(command)
+        _, mode, deck, flag, filename = shlex.split(command)
+        self.assertEqual(mode, "--compat")
         self.assertIn(f"cd examples\n{command}", TRIM)
         self.assertEqual((deck, flag), ("yagi-trimmed.nec", "-o"))
         with TemporaryDirectory() as folder:
             output = Path(folder, filename)
-            self.assertEqual(main([str(ROOT / "examples" / deck), flag, str(output)]), 0)
+            self.assertEqual(main([mode, str(ROOT / "examples" / deck), flag, str(output)]), 0)
             listing = output.read_text("ascii")
         self.assertEqual(listing.count("ANTENNA INPUT PARAMETERS"), 31)
         self.assertEqual(len(listing.splitlines()), 6615)
@@ -142,7 +143,7 @@ class Readme(unittest.TestCase):
             os.chdir(previous)
         self.assertEqual(lines, IMPEDANCES.splitlines())
         run = env["run"]
-        self.assertEqual(run.solver, "nec2")
+        self.assertEqual(run.solver, "modern")
         self.assertEqual([r.frequency_mhz for r in run.results], [144, 146, 148])
         self.assertEqual(sum(r.observations[0].pattern.total_db.size for r in run.results), 273)
         self.assertIn("ANTENNA INPUT PARAMETERS", run.listing)
@@ -206,7 +207,7 @@ class Readme(unittest.TestCase):
                     self.assertEqual(main([*flags, str(ROOT / deck), flag, str(output)]), 0)
                     report = output.read_text("ascii")
                     self.assertEqual(report.count("ANTENNA INPUT PARAMETERS"), 3)
-                    self.assertEqual("GALERKIN" in report.upper(), "galerkin" in flags)
+                    self.assertEqual("NEC-Neo, modern" in report, "--compat" not in flags)
 
     def test_dipole_figure(self):
         path = ROOT / "docs/figures/dipole.svg"

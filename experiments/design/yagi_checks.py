@@ -11,10 +11,10 @@ import numpy as np
 
 from compatibility.fortran.driver import DX, execute
 from compatibility.reports import read_report
-from necneo import Galerkin
+from necneo import Modern
 
 ROOT = Path(__file__).resolve().parents[2]
-NAMES = ("dk7zb", "redesign")
+NAMES = ("dk7zb", "modern")
 
 
 def deck(name, segments, error_mm, *, points=11):
@@ -49,7 +49,7 @@ def sweep(build, name, segments, error_mm, *, points=11):
     """Return rejection, realized gain, SWR and strongest rear angle at each frequency."""
     data = deck(name, segments, error_mm, points=points)
     if build is None:
-        listing = Galerkin().simulate(data).listing
+        listing = Modern().simulate(data).listing
     else:
         with TemporaryDirectory() as tmp:
             folder = Path(tmp) / name
@@ -89,7 +89,8 @@ def measure(inputs):
 def cases(build):
     for n in (15, 19, 23, 27):
         yield "NEC2DX", n, 0, 0, build, np.zeros(26)
-    yield "Galerkin", 23, 0, 0, None, np.zeros(26)
+    for n in (15, 19, 23, 27):
+        yield "Modern", n, 0, 0, None, np.zeros(26)
     draws = np.random.default_rng(20261218).uniform(-1, 1, size=(32, 26))
     for bound in (0.5, 1.0):
         for i, draw in enumerate(draws, 1):

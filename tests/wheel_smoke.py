@@ -25,16 +25,16 @@ def guide():
     import torch
 
     vertical = example(sys.argv[3])
-    if vertical.run.solver != "nec2" or vertical.run.subdivisions != 1:
+    if vertical.run.solver != "modern" or vertical.run.subdivisions != 1:
         raise ValueError("unexpected method on the default deck path")
     for row, mhz, expected in zip(
         vertical.run.results,
         (144, 146, 148),
-        (35.8064 - 0.4840j, 37.3513 + 5.2507j, 38.9602 + 10.9700j),
+        (35.8254 - 0.4962j, 37.3580 + 5.2453j, 38.9532 + 10.9695j),
         strict=True,
     ):
         if (
-            row.solver != "nec2"
+            row.solver != "modern"
             or row.frequency_mhz != mhz
             or abs(row.impedances[0] - expected) > 0.0001
             or row.observations[0].pattern.total_db.size != 91
@@ -43,7 +43,7 @@ def guide():
     mast = example(sys.argv[4])
     if mast.mesh.segment_count != 41:
         raise ValueError("unexpected mesh in standalone guide")
-    for method in (necneo.NEC2(), necneo.Galerkin()):
+    for method in (necneo.NEC2(), necneo.Modern()):
         mast.solver = method
         delta = mast.gain_dbi(12, 15) - mast.gain_dbi(6, 15)
         torch.testing.assert_close(delta.item(), 6.112, atol=0.001, rtol=0)
@@ -79,12 +79,12 @@ RP 0 181 1 1000 0 0 1 0
 EN
 """)
     (result,) = run.results
-    (other,) = necneo.Galerkin().execute(run.program)
+    (other,) = necneo.compat.execute(run.program)
     impedance = result.impedances[0]
-    if abs(impedance - (84.8163 + 48.0086j)) > 0.0001:
+    if result.solver != "modern" or abs(impedance - (85.0002 + 49.3462j)) > 0.0001:
+        raise ValueError("incorrect Modern control dipole")
+    if other.solver != "nec2" or abs(other.impedances[0] - (84.8163 + 48.0086j)) > 0.0001:
         raise ValueError("incorrect NEC-2 control dipole")
-    if other.solver != "galerkin" or abs(other.impedances[0] - (84.8731 + 48.9078j)) > 0.0001:
-        raise ValueError("incorrect Galerkin control dipole")
 
     def dipole(length):
         a, b = Point(0, 0, -0.25 / 21), Point(0, 0, 0.25 / 21)
@@ -96,13 +96,13 @@ EN
     length = torch.tensor(0.50, dtype=torch.float64, requires_grad=True)
     mesh = mesh_for(*dipole(0.50), counts={"lower": (10,), "upper": (10,)})
     solution = solve(*dipole(length), mesh=mesh, frequency_hz=[299_792_458, 310e6])
-    integrated = necneo.Galerkin().solve(*dipole(length), mesh=mesh, frequency_hz=299_792_458)
+    historical = necneo.compat.solve(*dipole(length), mesh=mesh, frequency_hz=299_792_458)
     rE_theta, rE_phi = solution.far_field(azimuth_deg=0, elevation_deg=[0, 30])
     (slope,) = torch.autograd.grad(solution.impedance_ohm[0].real, length)
-    (other_slope,) = torch.autograd.grad(integrated.impedance_ohm.real, length)
-    if abs(slope.item() - 535.38) > 0.005 or abs(other_slope.item() - 543.65) > 0.005:
+    (other_slope,) = torch.autograd.grad(historical.impedance_ohm.real, length)
+    if abs(slope.item() - 545.1334) > 0.005 or abs(other_slope.item() - 535.38) > 0.005:
         raise ValueError("unexpected resistance derivative")
-    if solution.solver != "nec2" or solution.subdivisions != 1:
+    if solution.solver != "modern" or solution.subdivisions != 1:
         raise ValueError("unexpected method on the default design path")
     if solution.loads or solution.load_loss_w.count_nonzero().item():
         raise ValueError("unexpected wire load on the control antenna")
@@ -112,9 +112,9 @@ EN
         solution.impedance_ohm[0], torch.tensor(impedance, dtype=torch.complex128)
     )
     torch.testing.assert_close(
-        integrated.impedance_ohm, torch.tensor(other.impedances[0], dtype=torch.complex128)
+        historical.impedance_ohm, torch.tensor(other.impedances[0], dtype=torch.complex128)
     )
-    for method in (necneo.NEC2(), necneo.Galerkin()):
+    for method in (necneo.NEC2(), necneo.Modern()):
         wires, source = dipole(0.50)
         load = SeriesLoad(source.minus, source.plus, resistance_ohm=7.5)
         study = optimize_mesh(
@@ -129,7 +129,7 @@ EN
         )
         if not study.met or study.solution.solver != method.name:
             raise ValueError("failed to select a mesh for the loaded antenna")
-        expected = impedance if method.name == "nec2" else other.impedances[0]
+        expected = impedance if method.name == "modern" else other.impedances[0]
         torch.testing.assert_close(study.solution.impedance_ohm.item(), expected + 7.5)
     fields = torch.stack((rE_theta, rE_phi), dim=-1)
     (scan,) = result.observations
@@ -148,11 +148,13 @@ EN
     torch.testing.assert_close(slope, difference, rtol=1e-6, atol=1e-6)
     torch.testing.assert_close(slope, torch.func.grad(resistance)(length.detach()))
 
-    def galerkin_resistance(length):
-        s = necneo.Galerkin().solve(*dipole(length), mesh=mesh, frequency_hz=299_792_458)
+    def historical_resistance(length):
+        s = necneo.compat.solve(*dipole(length), mesh=mesh, frequency_hz=299_792_458)
         return s.impedance_ohm.real
 
-    difference = (galerkin_resistance(length_m + h) - galerkin_resistance(length_m - h)) / (2 * h)
+    difference = (historical_resistance(length_m + h) - historical_resistance(length_m - h)) / (
+        2 * h
+    )
     torch.testing.assert_close(other_slope, difference, rtol=1e-6, atol=1e-6)
     finer = spot.mesh.subdivide(wire_factor=2, drive_factor=2)
     if (
@@ -190,8 +192,8 @@ XQ
 EN
 """
     z = solver.simulate(deck).results[0].impedances[0]
-    if abs(z - (3.922354085293 - 316.990468901269j)) > 1e-7:
-        raise ValueError("incorrect Galerkin impedance for close wires")
+    if abs(z - (3.918285724897 - 315.421432974935j)) > 1e-7:
+        raise ValueError("incorrect Modern impedance for close wires")
     offset = torch.tensor(700.0, dtype=torch.float64, requires_grad=True)
     shift = offset * 0.001
     a, b = Point(0, 0, -1), Point(0, 0, 1)
@@ -205,7 +207,7 @@ EN
     result = solver.solve(wires, source, mesh=mesh, frequency_hz=7.1e6)
     (slope,) = torch.autograd.grad(result.impedance_ohm.imag, offset)
     torch.testing.assert_close(result.impedance_ohm.item(), z, atol=1e-7, rtol=0)
-    torch.testing.assert_close(slope.item(), -0.024495432515, atol=1e-7, rtol=0)
+    torch.testing.assert_close(slope.item(), -0.032499109625, atol=1e-7, rtol=0)
 
 
 def cli():
@@ -221,14 +223,14 @@ def cli():
         raise ValueError("the version flag failed to exit")
     public = Path(sys.argv[2])
     program = necneo.parse_program((public.parents[2] / "benchmarks/models/half.nec").read_bytes())
-    plan = necneo.wire_plan(program)
+    plan = necneo.compat.wire_plan(program)
     *_, (a, b, c) = plan.solve()
     if abs(1 / (a + c)[plan.feeds[0]].item() - (84.8163 + 48.0086j)) > 0.0001:
         raise ValueError("incorrect tensor-plan feed")
     screen = (public / "guide10.nec").read_bytes()
-    run = necneo.simulate(screen)
-    saved = necneo.read_green(run.artifacts["NGF2D.NEC"], dialect="free")
-    resume = necneo.simulate(screen.split(b"NX\n")[1], green=saved)
+    run = necneo.compat.simulate(screen)
+    saved = necneo.compat.read_green(run.artifacts["NGF2D.NEC"], dialect="free")
+    resume = necneo.compat.simulate(screen.split(b"NX\n")[1], green=saved)
     for solved in (run, resume):
         (result,) = solved.results
         if (
@@ -239,7 +241,7 @@ def cli():
     plot = necneo.simulate((public / "funet-ra10.nec").read_bytes())
     if len(plot.artifacts["PLTDAT.NEC"].splitlines()) != 362:
         raise ValueError("missing plot rows")
-    boom = necneo.simulate((public / "funet-tonna.nec").read_bytes())
+    boom = necneo.compat.simulate((public / "funet-tonna.nec").read_bytes())
     if (
         len(boom.results[0].solution.currents) != 361
         or abs(boom.results[0].impedances[0] - (11.7143 - 16.3378j)) > 0.0001
@@ -248,7 +250,7 @@ def cli():
     for name, module in tuple(sys.modules.items()):
         if name.startswith("necneo.") and not Path(module.__file__).is_relative_to(sys.argv[1]):
             raise ImportError(module.__file__)
-    raise SystemExit(main(["-"]))
+    raise SystemExit(main(["--compat", "-"]))
 
 
 def run():

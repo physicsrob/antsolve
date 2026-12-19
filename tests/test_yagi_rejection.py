@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import torch
 
-from necneo import NEC2
+from necneo import Modern
 from necneo.__main__ import main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,12 +36,17 @@ class RearRejection(unittest.TestCase):
         (code,) = re.findall(r"```python\n(.*?)\n```", README, re.DOTALL)
         # In the archive check, only the wheel is on sys.path. The README runs at the source root.
         namespace = {}
-        with patch.object(sys, "path", [*sys.path, str(ROOT)]):
+        with patch.object(sys, "path", [*sys.path, str(ROOT)]), redirect_stdout(StringIO()):
             exec(compile(code, "README.md", "exec"), namespace)
+        slopes = namespace["lengths"].grad
+        self.assertEqual(slopes.shape, (14,))
+        self.assertTrue(torch.isfinite(slopes).all())
+        self.assertLess(slopes.min(), 0)
+        self.assertGreater(slopes.max(), 0)
         antenna = namespace["antenna"]
         cuts = DEMO["mesh"](19)
         self.assertEqual(cuts.segment_count, 266)
-        expected = NEC2().solve(
+        expected = Modern().solve(
             *DEMO["yagi"](DEMO["POSITION_MM"], DEMO["LENGTH_MM"]),
             mesh=cuts,
             frequency_hz=DEMO["TARGET_MHZ"] * 1e6,
@@ -81,7 +86,7 @@ class RearRejection(unittest.TestCase):
         guide = (ROOT / "docs/yagi.md").read_text("utf-8")
         rows = re.findall(r"^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", guide, re.M)
         np.testing.assert_array_equal(np.array(rows, dtype=int), np.c_[published, cut_list])
-        for i, (name, dimensions) in enumerate((("dk7zb", published), ("redesign", cut_list))):
+        for i, (name, dimensions) in enumerate((("dk7zb", published), ("modern", cut_list))):
             deck = (EXAMPLES / f"yagi-{name}.nec").read_text("ascii")
             wires = [row.split() for row in deck.splitlines() if row.startswith("GW ")]
             self.assertEqual(len(wires), 16)
@@ -99,21 +104,21 @@ class RearRejection(unittest.TestCase):
                         list(map(float, values)),
                         [count, x / 1000, 0, start, x / 1000, 0, end, 0.002],
                     )
-            self.assertIn(("18.93 dB", "29.12 dB")[i], lines[i - 2])
-            self.assertIn(("15.95 dBi", "16.22 dBi")[i], lines[i - 2])
-            self.assertIn(("1.88:1", "1.29:1")[i], lines[i - 2])
+            self.assertIn(("19.73 dB", "28.96 dB")[i], lines[i - 2])
+            self.assertIn(("16.11 dBi", "16.28 dBi")[i], lines[i - 2])
+            self.assertIn(("1.72:1", "1.39:1")[i], lines[i - 2])
 
     def test_report(self):
         (command,) = re.findall(r"^nec-neo .+$", README, re.MULTILINE)
         _, deck, flag, filename = shlex.split(command)
         self.assertIn(f"cd examples\n{command}", README)
-        self.assertEqual((deck, flag), ("yagi-redesign.nec", "-o"))
+        self.assertEqual((deck, flag), ("yagi-modern.nec", "-o"))
         with TemporaryDirectory() as tmp:
             output = Path(tmp, filename)
             self.assertEqual(main([str(EXAMPLES / deck), flag, str(output)]), 0)
             listing = output.read_text("ascii")
         self.assertEqual(listing.count("ANTENNA INPUT PARAMETERS"), 41)
-        self.assertEqual(len(listing.splitlines()), 31150)
+        self.assertEqual(len(listing.splitlines()), 30945)
         gains = np.array(
             [
                 float(row.split()[4])
@@ -125,7 +130,7 @@ class RearRejection(unittest.TestCase):
         self.assertIn(f"{2 * len(gains):,}", README)
         gain_db = gains.reshape(41, 361)
         rejection = gain_db[:, 0] - gain_db[:, 90:271].max(axis=1)
-        self.assertAlmostEqual(rejection.min(), 29.12, places=7)
+        self.assertAlmostEqual(rejection.min(), 28.96, places=7)
 
     def test_figure(self):
         folder = ROOT / "docs/figures"
@@ -134,13 +139,14 @@ class RearRejection(unittest.TestCase):
         for name, svg in figures.items():
             with self.subTest(name=name):
                 self.assertIn("440 MHz", ET.fromstring(svg).findtext("{*}desc"))
-                for value in ("18.9 dB", "29.1 dB", "+10.2 dB"):
+                for value in ("19.7 dB", "29.1 dB", "+9.4 dB"):
                     self.assertIn(value, svg)
                 self.assertIn(f"docs/figures/{name}", README)
                 self.assertEqual(svg, (folder / name).read_text("utf-8"))
 
     def test_recorded_benchmark(self):
-        record = json.loads((ROOT / "benchmarks/results/yagi_search.json").read_bytes())
+        record = json.loads((ROOT / "benchmarks/results/yagi_modern.json").read_bytes())
+        self.assertEqual(record["solver"], Modern.name)
         self.assertEqual(record["target_mhz"], DEMO["TARGET_MHZ"].tolist())
         self.assertEqual(record["segments"], DEMO["mesh"](19).segment_count)
         for method in ("L-BFGS", "COBYQA"):

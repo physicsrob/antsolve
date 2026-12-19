@@ -27,16 +27,15 @@ def measure(case, method, mode, repeat, *, inputs=None):
     import torch
 
     from examples import yagi_rejection as yagi
-    from necneo import Galerkin
     from .models import DOUBLETS, offset_pair, tilted_pair
     from .pairs import integrate
-    from .study import Study, hybrid
+    from .study import LineControl, Study, hybrid
 
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
     defaults = {
-        "galerkin": Galerkin(),
-        "retained": Galerkin(),
+        "galerkin": LineControl(),
+        "retained": LineControl(),
         "hybrid": Study(),
         "graded": Study(partial(hybrid, rule=partial(integrate, endpoints=False))),
     }

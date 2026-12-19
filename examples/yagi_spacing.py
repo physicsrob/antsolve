@@ -2,7 +2,7 @@
 
 import torch
 
-from necneo import NEC2
+from necneo import Modern
 from necneo.design import Point, Voltage, mesh_for, wire
 
 COUNTS = {"reflector": (21,), "lower": (10,), "upper": (10,), "director": (21,)}
@@ -21,7 +21,7 @@ def yagi(spacing):
 
 
 def main():
-    solver = NEC2()
+    solver = Modern()
     spacing = torch.tensor(0.20, dtype=torch.float64, requires_grad=True)
     mesh = mesh_for(*yagi(spacing), counts=COUNTS)
 

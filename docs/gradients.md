@@ -63,7 +63,8 @@ Here is a small design check without an optimization library. The three candidat
 
 ```python
 import torch
-from necneo import parse_program, wire_plan
+from necneo import parse_program
+from necneo.compat import wire_plan
 
 deck = """CE Horizontal dipole over lossy ground
 GW 1 11 -.25 0 .30 .25 0 .30 .001

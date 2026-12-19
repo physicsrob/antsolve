@@ -1,6 +1,6 @@
 """What impedance does the tuner see through a bent two-wire line at 7.1 MHz?"""
 
-from necneo import Galerkin, NEC2
+from necneo import Modern, NEC2
 from necneo.design import Point, Soil, Voltage, mesh_for, wire
 from necneo.design.diagnostics import mesh_change
 
@@ -28,7 +28,7 @@ def main():
 
     print("Solver     Segments      R (ohm)      X (ohm)    Gain (dBi)")
     direction = dict(azimuth_deg=90, elevation_deg=30)
-    for solver in (NEC2(), Galerkin()):
+    for solver in (NEC2(), Modern()):
         solutions = []
         for mesh in (coarse, fine):
             station = solver.solve(wires, feed, mesh=mesh, ground=soil, frequency_hz=7.1e6)

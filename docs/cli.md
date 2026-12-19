@@ -4,11 +4,11 @@ The installed command `nec-neo` and `python -m necneo` accept the same arguments
 
 ## Use a model from an antenna editor
 
-Export a complete, plain NEC-2 deck. Have the editor resolve variables, formulas and any instructions specific to that editor. Keep the original segments if you want to compare with a previous calculation. The [published geometry](../examples/yagi-dk7zb.nec) and the [redesign](../examples/yagi-redesign.nec) from the [14-element Yagi example](yagi.md) use free-field input.
+Export a complete, plain NEC-2 deck. Have the editor resolve variables, formulas and any instructions specific to that editor. Keep the original segments if you want to compare with a previous calculation. The [published geometry](../examples/yagi-dk7zb.nec) and the [redesign](../examples/yagi-modern.nec) from the [14-element Yagi example](yagi.md) use free-field input.
 
 ```sh
 nec-neo examples/yagi-dk7zb.nec -o original.out
-nec-neo examples/yagi-redesign.nec -o redesign.out
+nec-neo examples/yagi-modern.nec -o redesign.out
 ```
 
 You can read the output as text or use [Python to access the results](worked-examples.md#read-a-nec-2-report-and-its-numerical-results). A GUI that can import NEC-2 listings may also be able to display the report. The [compatibility tests](qualification.md#first-independent-assessment) cover the numerical programs behind files such as the xnec2c examples. They do not test a specific GUI’s import or solver-launch conventions. NEC-Neo has no GUI plug-in.
@@ -18,12 +18,14 @@ You can read the output as text or use [Python to access the results](worked-exa
 From a checkout, run the same dipole with both methods. The third command doubles the internal resolution of each wire segment.
 
 ```sh
-nec-neo benchmarks/models/half.nec -o historical.out
-nec-neo --solver galerkin benchmarks/models/half.nec -o integrated.out
-nec-neo --solver galerkin --subdivisions 2 benchmarks/models/half.nec -o finer.out
+nec-neo --compat benchmarks/models/half.nec -o historical.out
+nec-neo benchmarks/models/half.nec -o modern.out
+nec-neo --subdivisions 2 benchmarks/models/half.nec -o finer.out
 ```
 
-The defaults are `--solver nec2 --subdivisions 1`. These preserve the historical calculation and native numerical Green's function files. `--solver galerkin` selects the experimental Galerkin calculation with analytical wire boundary terms. `--subdivisions N` takes a positive integer and applies to all jobs in the deck. Input segment numbers, feed locations and reported intervals stay fixed. More internal pieces increase memory use and solve time. See the [solver guide](solver-interface.md) for the numerical differences.
+The defaults are `--solver modern --subdivisions 1`. The solver integrates the wire field equation and places additional knots near ends and corners. `--solver galerkin` remains an alias for `--solver modern`. `--compat` and `--solver nec2` select the same historical method. For NEC-2 reproduction, keep the original cuts and omit `--subdivisions`. The default modern report identifies the solver in its heading.
+
+A known model limitation can trigger an [accuracy warning](galerkin.md#where-to-check-a-result) on standard error while the calculation completes. The warning stays out of the report.
 
 ## Read and write files
 
@@ -44,7 +46,7 @@ Save a dipole at 299.8 MHz and drive it in a second process. Start with a fresh 
 
 ```sh
 mkdir dipole-run
-nec-neo --solver galerkin --subdivisions 2 - -o dipole-run/save.out <<'DECK'
+nec-neo --subdivisions 2 - -o dipole-run/save.out <<'DECK'
 CE Save a dipole
 GW 1 7 0 0 -.25 0 0 .25 .001
 GE
@@ -52,7 +54,7 @@ FR 0 1 0 0 299.8
 WG
 EN
 DECK
-nec-neo --solver galerkin --subdivisions 2 --green-file dipole-run/NGF2D.NEC - <<'DECK'
+nec-neo --subdivisions 2 --green-file dipole-run/NGF2D.NEC - <<'DECK'
 CE Drive the saved dipole
 GF
 GE
@@ -62,7 +64,7 @@ EN
 DECK
 ```
 
-Within one deck, a later job after `NX` can read the preceding save with `GF` directly. Only the default NEC-2 calculation writes [native NEC-2 factors](ngf.md). Galerkin and refined NEC-2 use method-specific checkpoints under the same file names. A mismatch stops the run. The [Galerkin reader](solver-interface.md#saved-calculations) accepts version 3 saves, including the analytical preview. For earlier Galerkin files or a change of solver or cuts, repeat `WG` with the desired settings.
+Within one deck, a job after `NX` can read the preceding save with `GF`. Only `--compat` on the original cuts writes [native NEC-2 factors](ngf.md). Modern and refined NEC-2 use method-specific [checkpoints](../experiments/solvers/checkpoints.md). Keep the solver, subdivisions and input dialect the same at restart. For a Galerkin preview save, rerun `WG` with Modern.
 
 ## Exit status
 

@@ -170,6 +170,15 @@ class Boundaries(unittest.TestCase):
             self.assertIn("RADIATION PATTERNS", batch.render(layout="nec1981"))
             self.assertEqual(dict(batch.artifacts), {})
 
+    def test_legacy_wire_plan_points_to_explicit_compatibility_mode(self):
+        program = necneo.parse_program(WIRE + "EX 0 1 6 0 1\nXQ\nEN\n")
+        with self.assertWarnsRegex(DeprecationWarning, "necneo.compat.wire_plan"):
+            original = necneo.wire_plan(program)
+        self.assertIsInstance(original, Plan)
+        current = necneo.compat.wire_plan(program)
+        self.assertIsInstance(current, Plan)
+        np.testing.assert_array_equal(original.solve()[0], current.solve()[0])
+
     def test_static_wires_and_geometry_storage_follow_lifetime(self):
         # Geometry templates live through the sweep. The normalized geometry
         # snapshot is shared by drives at one frequency, never across frequencies.

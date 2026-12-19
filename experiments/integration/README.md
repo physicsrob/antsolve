@@ -1,5 +1,7 @@
 # Can an optimizer trust the slope?
 
+This study fixes the earlier reduced wire model to isolate the integration rules. The model is available as a [research control](study.py). The [current solver](../solvers/modern/README.md) also resolves open ends and includes a local surface correction. Its slope for the same 700 mm offset is −0.0325 Ω/mm.
+
 Slide a wire lengthwise beside a driven wire. The gap stays at 10 mm. At an offset of 700 mm, Galerkin predicts that another millimetre of travel **decreases** reactance by 0.0245 Ω. Independent integration agrees. The earlier field rule predicted an increase of 0.445 Ω and a false turning point near 736 mm.
 
 ![Reactance and its derivative as one wire slides. The earlier field rule gives a peak near 736 mm. Galerkin decreases steadily through all six independent checks.](offset.png)

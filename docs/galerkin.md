@@ -1,28 +1,92 @@
-# When can we recommend Galerkin?
+# Why Modern is the default
 
-**Keep Galerkin experimental.** Use it to explore a design on a fixed mesh. Check the final geometry on a fresh mesh and compare with independent data before relying on a prediction. Use `NEC2()` on the original cuts to reproduce a historical calculation.
+Use **Modern** for a new design or a new calculation on an existing deck. Use
+[compatibility mode](solver-interface.md#change-one-choice) to reproduce a
+historical NEC-2 calculation. The input language, names of wires, feed
+locations and requested measurements can stay the same.
 
-Galerkin now resolves a [close-wire interaction](../experiments/integration/README.md) where the earlier quadrature gave an optimizer the wrong direction. Its reactance slope agrees with a separate integral at −0.0245 Ω/mm. Both solvers complete the [same 87 programs](validation.md#can-both-solvers-do-the-job). The remaining question is how accurately the equations describe the metal, feed and surroundings.
+Galerkin describes how we test the field equation. The behavior of the solver
+also depends on the current near an open end, the potential at a step in
+radius, the local mesh at a bend, and how we measure the work of the source.
+We call that combination `Modern`. `Galerkin()` is an alias for `Modern()`.
+Both report `"modern"`.
 
-## What still fails
+## What changed the decision
 
-| Case | What the test found | What to do today |
-| --- | --- | --- |
-| [Two-wire feeder](../experiments/solvers/validation/README.md#power-at-both-ends-of-a-feed-line) | On a 25-segment doublet total power balanced within 1 pW. The calculated outward flux around its passive bends was 60.78 µW out of 178.84 µW accepted. | Keep the drive span fixed. Change cuts at **both** ends of the line. Check local fields as well as input impedance and total power. |
-| [Stepped tubing with `EK`](../experiments/solvers/validation/README.md#stepped-tubing-and-reciprocity) | The extended kernel produced 2.14 times the accepted power on one lossless dipole. Exchanging the two test ports gave an 85% discrepancy. A [single change in radius from 2 mm to 1 mm](../experiments/solvers/validation/README.md#one-step-away-from-the-source) away from the drive still gave a 17% discrepancy. | Avoid relying on `EK` across diameter changes. The ordinary kernel passed these power and reciprocity checks. Its impedance still needs independent validation. |
-| [Close parallel wires](../experiments/solvers/validation/README.md#straight-wires) | As the cuts got finer, impedance error against an idealized pair of open tubes grew from 0.58% to 15.59%. | Check spacing, radius and drive width. Small changes between meshes can coexist with a biased answer. |
-| [Wire on a box](../experiments/solvers/validation/README.md#monopole-on-a-conducting-box) | Doubling the segment count on the monopole moved impedance by up to 1.6% at the center. Refining the top face moved it by up to 51%. The attached monopole radiated 1.5–5.3% too much. | Refine patches and wires separately. Treat the impedance of an attachment as unverified. |
-| [Electrically small loops](../experiments/solvers/validation/README.md#the-manual-probes) | At a perimeter of 0.0001 wavelength, translating one free-space loop by 1 m reversed the sign of the reactance. | Check invariance under translation. Avoid using this extreme regime for optimization. |
+* **Straight wires.** We specified [eight cylinder cases](../experiments/solvers/modern/protocol.md)
+  before computing their answers. On the middle of three meshes, the largest
+  errors against an independent spectral solution were **0.033% in complex
+  impedance, 0.0066% in the two complex field samples and 0.010% in radiated
+  power**. The corresponding maxima for NEC-2 were 1.51%, 1.47% and 2.89%.
+  These are comparisons with a precisely defined wire model.
+* **A doublet with two physical feed wires.** On the same 25 requested cuts,
+  NEC-2 predicted 162% as much radiation as input power. Modern balanced
+  total power and reduced the magnitude of the local imbalance around the
+  passive bends from 64% to **0.38% of input power**. Modern used 72 internal
+  wire intervals. We also moved the measuring surfaces and changed the
+  wire spacing, frequency, arm lengths and cuts.
+* **Stepped tubing.** With the earlier extended kernel, swapping two voltage
+  sources could change the measured transfer admittance by 85%. In all 54
+  [new tests](../experiments/solvers/modern/evidence/steps.csv), the transfers
+  agree to numerical precision. Radiation and source work agree within
+  0.0033% on these lossless wires.
+* **Small loops.** All 33 polygons had positive resistance and inductive
+  reactance, including after translation. The smallest had a perimeter
+  of 0.00001 wavelength. Use absolute errors when a resistance is this small.
+* **Measurements.** On six [NBS Yagis](validation.md#how-close-is-the-prediction-to-a-real-antenna)
+  the mean absolute gain errors were 0.293 dB for Modern and 0.266 dB for
+  NEC-2. This set gives neither method a convincing advantage.
 
-The [asymmetric doublet](../experiments/solvers/validation/README.md#a-prediction-on-an-asymmetric-doublet) shows why local checks matter. At 7.2 MHz we moved the same 97 segments closer to the bends and terminals. The worst sampled local power imbalance fell from 12.86% to 0.46% of accepted power. Impedance changed by just 0.096%. The same placement improved both ends at 14.15 MHz. This is a useful mesh experiment. The impedance still needs its own reference.
+The [decision record](../experiments/solvers/modern/README.md) gives the
+controls, costs, remaining errors and commands to repeat the comparisons.
+Both solvers completed the same [87 programs](../experiments/solvers/coverage.md).
+The [earlier failure analysis](../experiments/solvers/validation/README.md)
+describes the previous formulation.
 
-## What would change the decision
+## Where to check a result
 
-1. **Resolve or clearly flag the known failures.** Start with the two-port stepped dipole. The [single-step analysis](../experiments/solvers/validation/README.md#the-potential-at-the-step) traces most of the transfer discrepancy to two different charge potentials at one junction. Test a common potential with the extended source terms included. Retain the ordinary and uniform-radius controls. Require reciprocal transfer admittances and agreement between integrated radiation plus losses and input work within an independently measured numerical error budget. As a [first screen for lossless wires](../compatibility/validation/log.md#segment-length-feed-width-and-resonance), look for power balance within 0.1% after angular refinement changes the ratio by less than 0.01%. Test drive position, feed width and the size of the step separately. A matrix forced to be symmetric could still give the wrong reactance.
-2. **Establish useful limits for ordinary wires.** Hold the geometry, materials and drive fixed. Vary the integration order, wire cuts, tip treatment and surface mesh one at a time. Use closed surfaces around passive regions and feeds. Resolve the largest signed power discrepancies on displaced boundaries as well as the total. For finite soil account for absorption before judging power balance. Keep mesh selection separate from solving and differentiating.
-3. **Predict observables on fresh cases.** Declare geometries, tolerances and independent references before tuning. Match feed and reference plane, conductor dimensions and ground. Cover impedance across a band, complex fields and gain. Require convergence to measurements or a separately converged model of that geometry within the declared uncertainty. If a case remains unreliable, document the range and make it possible for a caller to recognize when they leave it.
-4. **Keep the software checks green.** Preserve the [shared interface and restarts](solver-interface.md), [gradient and integral checks](../experiments/integration/paths.md), [historical replay](validation.md#does-it-reproduce-nec-2) and [release checks](release.md). Remeasure solve time and memory for the 26-variable Yagi and for soil gradients. Check tuned and rounded geometries at additional frequencies and on independent cuts.
+**Close parallel conductors.** A wire can carry current along its length.
+The model assumes it is uniform around the circumference. At an axis spacing
+of two diameters, an open two-wire line gave an impedance about 6% above the
+ideal TEM value. At 1.1 diameters it was about 91% high. Increasing the number
+of segments did little to reveal the discrepancy. Check the line impedance
+independently or use a model that resolves circumferential current.
 
-**Recommending Galerkin first for new designs is a second decision.** Require repeatable gains over NEC-2 on the intended families at useful computational cost. The [six measured Yagis](validation.md#how-close-is-the-prediction-to-a-real-antenna) give mean absolute gain errors of 0.266 dB for NEC-2 and 0.270 dB for Galerkin. They cannot rank the methods. The [research log](../compatibility/validation/log.md#how-to-evaluate-a-change-later) proposes halving a material error on withheld cases while keeping the remaining refinement change below a quarter of that improvement. Apply that comparison alongside absolute accuracy and uncertainty requirements. It supplies no percentage score for historical compatibility.
+**A wire terminating on a conducting surface.** Modern integrates the current
+spreading out from the contact. The [measured box](../experiments/solvers/modern/README.md#wire-on-a-box)
+gave better input admittances than the previous formulation. The radiated
+power still exceeded the input by 1.5–4.8% in the attachment controls.
+Refine the surface and wire separately. Check impedance against a measurement
+when attachment details matter.
 
-[Experiments, data and reproduction commands](../experiments/solvers/validation/README.md) · [Physical checks in Python](design.md#check-the-numerical-result-separately) · [Choosing a solver](solver-interface.md)
+Both regimes issue `necneo.AccuracyWarning` in Python and a warning on
+standard error in the CLI. The parallel-wire check looks for overlapping
+straight runs separated by less than four times the sum of their radii.
+The warnings identify known risks. Other layouts, including sharply bent
+wires and finite soil, can also need independent checks.
+
+```python
+import warnings
+import necneo
+
+with warnings.catch_warnings():
+    warnings.simplefilter("error", necneo.AccuracyWarning)
+    run = necneo.simulate(deck)
+```
+
+**Feeds and junctions.** Keep the physical span of a source fixed. Change
+the cuts near the antenna and the drive separately. A good impedance or
+overall power balance can hide an error in a small part of the antenna.
+[Measure the local flux](solver-interface.md#shared-measurements-and-mesh-checks)
+at both ends of a line. For a system over soil, a far-field integral alone
+omits the power absorbed by the earth.
+
+**Optimization.** Choose the mesh before differentiating. Check slopes on
+that mesh, then re-evaluate the rounded geometry on fresh cuts and frequencies.
+The [Yagi study](yagi.md) also checks the result in Fortran NEC-2. The two
+solvers share approximations, so agreement alone cannot predict a particular
+built antenna.
+
+NEC-Neo implements its own wire equations. It makes no claim of equivalence
+to NEC-4 or NEC-5. Ground, surface and feed models have their own
+[scope and conventions](backend.md#current-scope).

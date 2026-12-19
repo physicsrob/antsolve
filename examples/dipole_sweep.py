@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from necneo import Galerkin, NEC2, parse_program
+from necneo import Modern, NEC2, parse_program
 
 DECK = """CE Half-metre vertical dipole in free space, one volt peak
 GW 1 21 0 0 -0.25 0 0 0.25 0.001
@@ -19,7 +19,7 @@ def main():
     # Parse once. Each solver gets the same three frequencies and observation points.
     program = parse_program(DECK)
     print("Solver     MHz    R (ohm)    X (ohm)   50-ohm SWR    |E| (V/m)   Gain (dBi)")
-    for solver in (NEC2(), Galerkin()):
+    for solver in (NEC2(), Modern()):
         for result in solver.execute(program):
             z = result.impedances[0]
             reflection = abs((z - 50) / (z + 50))

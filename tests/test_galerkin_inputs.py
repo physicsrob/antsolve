@@ -7,8 +7,7 @@ import numpy as np
 import torch
 
 from experiments.galerkin import observe, sinusoidal
-from necneo import wire_plan
-from necneo.compat import simulate
+from necneo.compat import simulate, wire_plan
 from necneo.design import Point, Voltage, mesh_for, wire
 from necneo.compat import solve
 from necneo.design.mesh import _compile, _layout_for_mesh

@@ -2,7 +2,7 @@
 
 import torch
 
-from necneo import NEC2, Galerkin
+from necneo import NEC2, Modern
 from necneo.design import Point, Voltage, mesh_for, wire
 
 ORIGINAL_MM = torch.tensor([360, 340, 310], dtype=torch.float64)
@@ -45,7 +45,7 @@ def response(solver, lengths_mm, cuts, mhz):
 
 
 def trim():
-    solver, cuts = Galerkin(), mesh(7)
+    solver, cuts = Modern(), mesh(7)
     raw = torch.nn.Parameter(torch.full_like(ORIGINAL_MM, -2.0))
     optimizer = torch.optim.LBFGS([raw], max_iter=30, line_search_fn="strong_wolfe")
 

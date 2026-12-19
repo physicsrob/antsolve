@@ -14,6 +14,18 @@ The [0.1.0rc1 verification](evidence/rc1/README.md) covers the wheel with both s
 
 The [dev12 verification](evidence/dev12/README.md) covers the two-solver architecture review, including circuit reuse, file handling and the physical design API. The [dev11 verification](evidence/dev11/README.md) covers the expanded checkout interface and its shared backend changes. The [dev10 verification](evidence/dev10/README.md) checks the common scheduler, writer, result types and physical measurements. The [dev9 verification](evidence/dev9/README.md) covers explicit subdivision, mesh comparisons and differentiation. The [dev8 verification](evidence/dev8/README.md) records the first installed wire API and [completed comparison](evidence/dev8/summary.json). The [dev7 verification](evidence/dev7/README.md) also covers deliberate failures used to test the comparison logic.
 
+## Selecting compatibility mode
+
+Starting with rc2, the historical check calls `necneo.compat.simulate` and
+passes `--compat` to the candidate CLI. The [adapter](mode.py) supplies
+the option after the wheel path in the frozen launcher. Its Python test
+runner binds only the archived replay module’s local `simulate` name. The
+[check](check.py) also selects the historical method for scorecard
+evaluation. The reference executables, input decks, captured evidence,
+comparison rules and tolerances are unchanged. Separate [default-route
+tests](../../tests/test_solver_modes.py) verify that an ordinary call runs
+Modern and that neither solver silently accepts the other method’s factors.
+
 ## What runs
 
 | Workload | dev6 result | Comparison |

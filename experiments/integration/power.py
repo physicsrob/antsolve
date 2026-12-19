@@ -7,11 +7,10 @@ import torch
 
 from experiments.galerkin import flux, observe
 from experiments.galerkin.meshes import feeder
-from necneo import Galerkin
 from necneo.kernels import Plan
 from necneo.solvers.problem import Sampling, Wires
 
-from .study import Study
+from .study import LineControl, Study
 
 
 @torch.no_grad()
@@ -22,7 +21,7 @@ def compare():
     sampling = Sampling.from_counts(tuple(w.n for w in model.wires), 1)
     voltage = sampling.voltage_on_segment(plan.n, 1.0)
     currents, powers = [], []
-    for solver in (Galerkin(), Study()):
+    for solver in (LineControl(), Study()):
         system = solver.prepare(Wires.from_model(model), sampling, model.f * 1e6)
         abc = system.excite((voltage,))._abc
         currents.append(abc)

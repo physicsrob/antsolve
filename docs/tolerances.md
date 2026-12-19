@@ -2,7 +2,9 @@
 
 Suppose you can cut the rods and drill the boom to within a millimetre. You have time to check two dimensions twice and get them within half a millimetre. **Which two?**
 
-For the [14-element redesign](yagi.md#cut-list), start with the **lengths of directors 1 and 2**. They account for 67% of the local SWR sensitivity by the measure [below](#how-to-choose-two-dimensions). If you have yet to drill the boom, the second cut list gives you another option. We optimized it with construction errors present throughout the search.
+This study used `NEC2()` in compatibility mode and its own [14-element redesign](../examples/yagi-redesign.nec). The [Modern example](yagi.md) starts with the same antenna and produces a different cut list.
+
+For the compatibility design, start with the **lengths of directors 1 and 2**. They account for 67% of the local SWR sensitivity by the measure [below](#how-to-choose-two-dimensions). If you have yet to drill the boom, the second cut list gives you another option. We optimized it with construction errors present throughout the search.
 
 ## Two cut lists
 
@@ -135,7 +137,7 @@ python examples/yagi_tolerances.py --optimize robust
 python examples/yagi_tolerances.py --optimize nominal
 ```
 
-Both use the default NEC-2 solver and PyTorch L-BFGS with 26 iterations and a strong Wolfe line search. Each trial uses the [same three design frequencies and directions](yagi.md#how-the-optimizer-works) and 21 segments per element. Lengths can change by 6 mm and positions by 16 mm in either direction. The objective uses a smooth maximum of rear gain relative to forward gain with a scale of 0.8 dB. It adds 40 times the sum of squared realized gain shortfalls below 16.25 dBi and 30 times the sum of squared SWR excesses above 1.16.
+Both use the NEC-2 compatibility solver and PyTorch L-BFGS with 26 iterations and a strong Wolfe line search. Each trial uses the [same three design frequencies and directions](yagi.md#how-the-optimizer-works) and 21 segments per element. Lengths can change by 6 mm and positions by 16 mm in either direction. The objective uses a smooth maximum of rear gain relative to forward gain with a scale of 0.8 dB. It adds 40 times the sum of squared realized gain shortfalls below 16.25 dBi and 30 times the sum of squared SWR excesses above 1.16.
 
 The robust search uses five rows of 26 uniform errors from `numpy.random.default_rng(306)`, their negatives and a zero row. Holding them fixed keeps the line search repeatable. We chose the search settings on a separate pilot sample. The final check used `default_rng(20261220)` with 256 rows, lengths first. The [Fortran comparison](validation.md#a-complete-report-comparison) uses 23 segments per element. We classify each build from the printed gains and impedances before rounding derived SWR or realized gain for display.
 

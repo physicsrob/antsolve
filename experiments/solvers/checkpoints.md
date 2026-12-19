@@ -7,7 +7,7 @@ Both solvers accept `WG` to save a single-frequency system and `GF` to start a n
 The following example prepares an unloaded dipole at 299.8 MHz. It reads the actual file bytes in a second call and checks that the result matches a direct solve. Run it in the repository root.
 
 ```python
-from necneo import NEC2, Galerkin
+from necneo import Modern, NEC2
 
 body = """CE Dipole
 GW 1 7 0 0 -.25 0 0 .25 .001
@@ -18,7 +18,7 @@ drive = """EX 0 1 4 0 1
 XQ
 EN
 """
-for solver, parts in ((NEC2(), 1), (NEC2(), 2), (Galerkin(), 1)):
+for solver, parts in ((NEC2(), 1), (NEC2(), 2), (Modern(), 1)):
     save = solver.simulate(body + "WG\nEN\n", subdivisions=parts)
     data = save.artifacts["NGF2D.NEC"]
     saved = solver.read_green(data, dialect="free")
@@ -38,22 +38,22 @@ In one program, follow `WG` with `NX` and a new job containing `GF`. The schedul
 
 | Calculation | File contents | Reader |
 | --- | --- | --- |
-| NEC-2, original wire cuts | [Native NEC-2 NGF](../../docs/ngf.md) | `NEC2().read_green` or installed `necneo.read_green` |
+| NEC-2, original wire cuts | [Native NEC-2 NGF](../../docs/ngf.md) | `necneo.compat.read_green` or `NEC2().read_green` |
 | NEC-2, refined cuts | Collocation checkpoint, including subdivisions | `NEC2().read_green` with the saved cuts on continuation |
-| Galerkin | Integrated equation checkpoint, version 3 | `Galerkin().read_green` |
+| Modern | Integrated equation checkpoint, version 4 | `necneo.read_green` or `Modern().read_green` |
 
 Use the same solver to write and read a checkpoint. It rejects another solver's factors. The continuation checks the subdivisions of every retained interval before preparing an operator. A native file requires the original cuts. Keep separate files when comparing methods. A checkpoint retains the dialect's file name for the benefit of the job schedule, and its listing identifies it as a solver checkpoint. Only the native row is interchangeable with the historical programs.
 
-**Regenerate version 1 and 2 Galerkin saves with `WG`.** Their field quadrature can give a different operator. Substituting a saved block from one of them into an analytical calculation would mix two equations. The [reader](../../necneo/solvers/checkpoint.py) rejects either revision even with a valid checksum. The version 3 preview name `galerkin_edges` still decodes as `galerkin`, preserving the original bytes. New files store `galerkin` and version 3. Refined NEC-2 still reads and writes version 1. Native NGF is unchanged. [Identity and migration tests](../../tests/test_solver_checkpoint_identity.py)
+**Regenerate every Galerkin preview save with `WG`.** Versions 1–3, including `galerkin_edges`, describe an earlier operator. The [reader](../../necneo/solvers/checkpoint.py) rejects those files even with a valid checksum. The Modern checkpoint records the requested subdivisions. The loader reconstructs the additional knots, validates the dimensions and restores the factors. Native NEC-2 and refined NEC-2 version 1 files retain their original formats.
 
-The header precedes JSON metadata for the method, frequency, numerical controls, ground, connectivity, sampling, patches and load laws. Optional ground table bytes precede the little-endian integer pivots and complex128 LU factors. The reader checks lengths, integrity with SHA-256, metadata, matrix dimensions, pivots and finite entries. Treat inputs as trusted local data. The digest detects accidental damage. It does not identify an author. This experimental format may change.
+The header precedes JSON metadata for the method, frequency, numerical controls, ground, connectivity, sampling, patches and load laws. Optional ground table bytes precede the little-endian integer pivots and complex128 LU factors. The reader checks lengths, integrity with SHA-256, metadata, matrix dimensions, pivots and finite entries. Treat inputs as trusted local data. The digest detects accidental damage. It does not identify an author. A change in the numerical operator requires a new format version.
 
 ## What gets reused?
 
 * A matching system and a new drive need only the saved factors. Repeated saves on a single preparation share one file. Checkout saves can share the live LU. Reading bytes always produces independently owned factors. Native saves require the assembled operator, so the scheduler retains it only for a preparation that will write one.
 * A stream retains a discarded file across jobs only if another `GF` will consume it. An active preparation or a caller can still own the file. A collected `Run` keeps every save, and its final file map reuses the last save's immutable bytes.
 * A changed wire connection, new patch or added conductor can change old equations as well as add new ones. The [extension calculation](extension.md) assembles the changed system and factors a Schur complement when reuse is valid. Changing the common wire-to-patch grid can require a full factorization. A suppressed face keeps its original identifier and reports zero current.
-* An experimental checkpoint inherits `EK` and `KH` independently. An explicit card overrides just that setting. Changing the kernel on saved wires requires a fresh factorization. A patch-only operator survives a change to the kernel for new wires. Use `EK -1` when a new contact requires the ordinary wire kernel. Native NGF keeps the [original restart rules](../../docs/ngf.md#restart-behavior).
+* A method-specific checkpoint inherits `EK` and `KH` independently. An explicit card overrides just that setting. Changing the kernel on saved wires requires a fresh factorization. A patch-only operator survives a change to the kernel for new wires. Use `EK -1` when a new contact requires the ordinary wire kernel. Native NGF keeps the [original restart rules](../../docs/ngf.md#restart-behavior).
 * Repeat the intended `GE` setting in the new job. The interpreter preserves the historical limitations on changes to frequency and ground, subsequent saves within the same `GF` job and discontinuity sources after a restart.
 
 The [file tests](../../tests/test_solver_checkpoints.py) check separate calls and consecutive jobs, streaming, incompatible methods and meshes, independent control overrides, warning counts, loaded networks and corrupted files. The [matrix tests](../../tests/test_solver_extension.py) compare changed systems to fresh calculations, including multiple complex drives, moving a joint and joining a wire to a surface.

@@ -1,13 +1,19 @@
 # Release notes
 
-## Unreleased
+## 0.1.0rc2
 
-* `Galerkin()` and `--solver galerkin` now use analytical wire boundary terms and pairwise quadrature. This corrects the direction of the reactance gradient for [two closely spaced wires](experiments/integration/README.md). [Numerical checks and timings](experiments/integration/paths.md)
-* Remove the preview `integration` argument. Results use `galerkin`. Version 3 saves from the analytical preview remain readable. Regenerate Galerkin versions 1 and 2 with `WG`. [Saved calculations](experiments/solvers/checkpoints.md)
-* NEC-2 remains the default. Its two saved formats and historical calculations are unchanged.
-* [Galerkin validation](docs/galerkin.md) covers local power, closely spaced wires, stepped tubing, small loops and wire attachments. The solver remains experimental. Be particularly careful with `EK` across a change in wire radius.
+**Modern is now the default.** The same deck or geometry can give a different impedance, current distribution and pattern after this upgrade. Use `--compat`, `necneo.compat.simulate` or `necneo.compat.solve` with the original cuts to reproduce a historical NEC-2 run. The input dialect and report layout are still separate choices.
+
+* `Modern()` and `NEC2()` share the [same interface](docs/solver-interface.md). `Galerkin()` and `--solver galerkin` remain aliases for Modern. The reported solver name is `modern`. The integration preview argument is gone.
+* Import the historical voltage-driven tensor plan from `necneo.compat.wire_plan`. The original `necneo.wire_plan` entry point is deprecated.
+* Regenerate Galerkin preview saves with `WG`. Modern writes version 4 checkpoints. Use `--compat` or `necneo.compat.read_green` for native NEC-2 and refined NEC-2 version 1 saves.
+* Modern resolves open ends and sharp turns automatically. Its wire solver retains the analytical boundary terms, corrects the local potential for round conductors and preserves the radiating part of tiny wire interactions. [Validation and limits](docs/galerkin.md)
+* `necneo.AccuracyWarning` identifies close parallel wires and wires attached to surface patches. `necneo.design.diagnostics.box_flux` measures local power in free space.
+* The [14-element Yagi](docs/yagi.md) now optimizes 26 dimensions with Modern. The original [cutting-tolerance study](docs/tolerances.md) selects NEC-2 explicitly.
 
 ## 0.1.0rc1
+
+These earlier notes describe the defaults and solver status in rc1.
 
 This is the first release candidate to put **both solvers in one installable backend**. It runs on the CPU with NumPy and PyTorch. The [14-element Yagi](docs/yagi.md) shows how to optimize 26 dimensions in PyTorch and check the result against Fortran NEC-2. [Compare gradients with a derivative-free search](docs/yagi.md#what-gradients-bought-us) on the same design. The [worked examples](docs/worked-examples.md) cover the quarter-wave vertical and the dipole over soil.
 

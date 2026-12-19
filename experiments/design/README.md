@@ -6,19 +6,19 @@ The [installed wire API](../../docs/design.md) takes named physical wires and on
 
 ## Rear rejection on a 14-element Yagi
 
-The [70 cm design](../../docs/yagi.md) has 14 independent lengths and 12 adjustable positions. The [search timings](../../benchmarks/results/yagi_search.json) compare L-BFGS and COBYQA at the same three frequencies. Run [the benchmark](../../benchmarks/yagi_search.py) with SciPy installed.
+The [70 cm design](../../docs/yagi.md) has 14 independent lengths and 12 adjustable positions. The [search timings](../../benchmarks/results/yagi_modern.json) compare L-BFGS and COBYQA at the same three frequencies. Run [the benchmark](../../benchmarks/yagi_search.py) with SciPy installed.
 
-The [additional checks](yagi_checks.py) use the rounded free-field decks and the [local NEC2DX build](../../compatibility/fortran/README.md). They reproduce the [cutting and drilling study](../../docs/yagi.md#cutting-and-drilling-errors). To compare against the [recorded pairs](evidence/yagi_checks.csv), run from the repository root.
+The [additional checks](yagi_checks.py) use the rounded free-field decks and the [local NEC2DX build](../../compatibility/fortran/README.md). They reproduce the [cutting and drilling study](../../docs/yagi.md#cutting-and-drilling-errors). To compare against the [recorded pairs](evidence/yagi-modern.csv), run from the repository root.
 
 ```sh
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-  python -m experiments.design.yagi_checks --build .build/reference --workers 3 > yagi_checks.csv
-diff -u experiments/design/evidence/yagi_checks.csv yagi_checks.csv
+  python -m experiments.design.yagi_checks --build .build/reference --workers 3 > yagi-modern.csv
+diff -u experiments/design/evidence/yagi-modern.csv yagi-modern.csv
 ```
 
-The first five rows vary mesh or solver, holding dimensions fixed. Subsequent rows keep 23 segments per element and give both antennas the same errors in length and position. Subtract `dk7zb_min_rejection_db` from `redesign_min_rejection_db` within each row. The median of those differences gives the reported advantage for each error range. The [41-frequency check](../../tests/readme_reference.py) separately compares both complete reports.
+The first eight rows vary mesh or solver, holding dimensions fixed. Subsequent rows keep 23 segments per element and give both antennas the same errors in length and position. Subtract `dk7zb_min_rejection_db` from `modern_min_rejection_db` within each row. The median of those differences gives the reported advantage for each error range. The [41-frequency check](../../tests/readme_reference.py) separately compares both complete reports.
 
-The [construction study](yagi-builds.md) goes from the 26 physical SWR gradients to two tighter cuts and a second optimization with errors. It checks fresh builds in Fortran, including paired repeats on two other meshes.
+The [original mesh and error study](evidence/yagi_checks.csv) used the NEC-2 optimized cut list and an earlier integrated solver. The [construction study](yagi-builds.md) goes from the 26 physical SWR gradients to two tighter cuts and a second optimization with errors. It checks fresh builds in Fortran, including paired repeats on two other meshes.
 
 ## What will the tuner see?
 

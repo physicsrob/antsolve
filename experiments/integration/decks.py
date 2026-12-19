@@ -9,14 +9,14 @@ import numpy as np
 import torch
 
 from experiments.solvers import coverage
-from necneo import Galerkin, parse_program
+from necneo import parse_program
 from necneo.kernels import Plan
 from necneo.solvers import sinusoidal
 
 from .derivatives import reference
 
 from .pairs import _partitioned
-from .study import Study, hybrid
+from .study import LineControl, Study, hybrid
 
 
 def _errors(reference, candidate):
@@ -53,7 +53,7 @@ def audit():
             return solver.simulate(case.data, dialect=case.dialect)
 
         check = run(refined)
-        baseline = _errors(check, run(Galerkin()))
+        baseline = _errors(check, run(LineControl()))
         candidate = _errors(check, run(Study()))
         yield case.name, size, actions, *baseline, *candidate
 
@@ -98,7 +98,7 @@ def check299():
         yield f"rounded-{order}", 1 / (mean @ v).item()
     rule = partial(_partitioned, endpoints=False, factor=2)
     for name, solver in (
-        ("galerkin", Galerkin()),
+        ("galerkin", LineControl()),
         ("hybrid", Study()),
         ("refined", Study(partial(hybrid, rule=rule))),
     ):

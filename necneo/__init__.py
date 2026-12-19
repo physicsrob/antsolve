@@ -1,5 +1,7 @@
 """Antenna simulation and design with double-precision PyTorch on the CPU."""
 
+import warnings as _warnings
+
 from . import design as design
 from ._version import __version__ as __version__
 from .api import Run
@@ -18,11 +20,25 @@ from .results import GreenResult, Observation, Port, Result, Solution
 from .solvers import NEC2, Galerkin, Modern, _default
 from .summaries import ImpedanceSweep, ReceivingPattern
 from .solvers.accuracy import AccuracyWarning
-from .system import wire_plan
+from .kernels import Plan as _Plan
 
 simulate = _default.simulate
 execute = _default.execute
 read_green = _default.read_green
+
+
+def wire_plan(
+    program: Program, *, index: int | None = None, ground_table: GroundTable | None = None
+) -> _Plan:
+    """Deprecated compatibility entry point for a low-level NEC-2 wire plan."""
+    _warnings.warn(
+        "wire_plan constructs a NEC-2 kernel plan. Use necneo.compat.wire_plan for this "
+        "historical API or necneo.execute for the default solver.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return compat.wire_plan(program, index=index, ground_table=ground_table)
+
 
 __all__ = [
     "AccuracyWarning",

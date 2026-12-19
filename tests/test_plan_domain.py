@@ -7,7 +7,8 @@ import unittest
 
 import torch
 
-from necneo import Unsupported, parse_program, wire_plan
+from necneo import Unsupported, parse_program
+from necneo.compat import wire_plan
 from necneo.kernels import Plan
 
 PAIRS = """GW 1 4 0 0 -.24 0 0 0 .001

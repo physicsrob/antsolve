@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from necneo import Galerkin, NEC2
+from necneo import Modern, NEC2
 
 # Two vertical dipoles, a quarter wavelength apart along x.
 ARRAY = """CE Phased pair at 299.8 MHz
@@ -33,7 +33,7 @@ EN
 def main():
     print("Solver     Phase (deg)    +x (dBi)    -x (dBi)")
     with TemporaryDirectory() as directory:
-        for solver in (NEC2(), Galerkin()):
+        for solver in (NEC2(), Modern()):
             # WG prepares the antenna without a drive. Each method has its own file.
             run = solver.simulate(ARRAY + "WG\nEN\n")
             path = Path(directory) / f"{solver.name}.bin"

@@ -6,15 +6,15 @@ A historical calculation, a second numerical method and a real antenna give us t
 
 Yes on the [87 reference programs](../experiments/solvers/coverage.md) in the capability audit. Each method completed all 171 scheduled actions on the original wire intervals. The programs cover the [35 supported card names](cards.md), including all 33 from the fixed-column grammar plus `GH` and `PL` for free fields. Passing requires all the requested results, including fields, output files and restarts. A test of one card option does not establish every combination of options.
 
-The [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs) checks execution order and reuse. Each of the 274 Galerkin actions agrees with a fresh calculation. Running NEC-2 through the same wire adapter, with the historical executor bypassed, reproduces its untimed listings and files. Some programs occur in both sets.
+The [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs) checks execution order and reuse. Each of the 274 Modern actions agrees with a fresh calculation. Running NEC-2 through the same wire adapter, with the historical executor bypassed, reproduces its untimed listings and files. Some programs occur in both sets.
 
 Both methods accepted 86 of the 87 programs when asked to split each wire interval in two. In the remaining program, two unconnected dipoles cross in the middle of their central intervals. Bisection would put endpoints at the crossing and create a joint. Both solvers rejected that mesh and completed the job with thirds. A change to the number of pieces can change what the numerical model treats as connected.
 
-The [wire integration audit](../experiments/integration/paths.md) checks the Galerkin calculation against independent integrals. It covers 17 feed impedances, 27 geometry derivatives, junction charges and ground corrections. In the 1981 Guide 10 monopole case, the calculated feed impedance agrees with an independent integration of all 6,084 ordered soil interactions to within 2 × 10⁻⁸ Ω on the same mesh.
+The [wire integration audit](../experiments/integration/paths.md) first isolates the reduced line potential. It compares 17 feed impedances and 27 geometry derivatives with independent integrals and checks junction charges and ground corrections. For the full Modern calculation the [physical checks](../experiments/solvers/modern/README.md) also test the effects of a circular cross section, open ends and local refinement.
 
 ## Does it reproduce NEC-2?
 
-Use the default `NEC2()` with the original cut locations for historical reproduction. The [reference builds](qualification.md) are the reconstructed January 1981 listing for fixed columns and NEC2DX for free fields. A program passes only when every applicable input profile passes. The checks cover behavior, physical quantities within prespecified limits, report structure and required external files. Both profiles run all ten manual examples.
+Use `--compat` or `NEC2()` with the original cut locations for historical reproduction. The [reference builds](qualification.md) are the reconstructed January 1981 listing for fixed columns and NEC2DX for free fields. A program passes only when every applicable input profile passes. The checks cover behavior, physical quantities within prespecified limits, report structure and required external files. Both profiles run all ten manual examples.
 
 | Development set | Programs passing | What it exercises |
 | --- | ---: | --- |
@@ -29,11 +29,11 @@ These are the [frozen development expectations](../compatibility/acceptance/chec
 
 ## A complete report comparison
 
-For the [14-element Yagi](yagi.md), we ran the same [DK7ZB reconstruction](../examples/yagi-dk7zb.nec) and [rounded redesign](../examples/yagi-redesign.nec) through NEC-Neo and native Fortran NEC2DX. Each requested 41 frequencies in 250 kHz steps from 430 to 440 MHz, with a horizontal cut from 0° through 360° at 1° intervals. The last row repeats the forward direction.
+For the [14-element Yagi](yagi.md), we ran the same [DK7ZB reconstruction](../examples/yagi-dk7zb.nec) and [rounded redesign](../examples/yagi-modern.nec) through NEC-Neo in compatibility mode and native Fortran NEC2DX. Each requested 41 frequencies in 250 kHz steps from 430 to 440 MHz, with a horizontal cut from 0° through 360° at 1° intervals. The last row repeats the forward direction.
 
-**All 29,602 radiation pattern rows and all 82 feedpoint rows matched byte for byte.** Each listing had 31,150 lines. Outside the banner and timings, the only differences were the signs of zero-valued segment coordinates in the current table. There were 369 such rows on the original geometry and 246 on the redesign.
+**All 29,602 radiation pattern rows and all 82 feedpoint rows matched byte for byte in compatibility mode.** Each listing had 31,150 lines. Outside the banner and timings, the only differences were the signs of zero-valued segment coordinates in the current table. There were 369 such rows on the original geometry and 123 on the redesign.
 
-The lowest ratio of forward gain to the largest gain from 90° to 270° improved from 18.93 to 29.12 dB in NEC2DX. Both minima occurred at 440 MHz. The [design notes](yagi.md#what-changed-across-the-band) include realized gain, SWR and the cost at the lower end of the band. The research checkout has the [individual mesh and construction error checks](../experiments/design/README.md#rear-rejection-on-a-14-element-yagi). The two programs implement the same numerical method. Their agreement checks reproducibility. A [measurement comparison](#how-close-is-the-prediction-to-a-real-antenna) asks a different question.
+NEC2DX put the improvement in minimum front-to-rear ratio at 18.93 to 25.79 dB. Both minima occurred at 440 MHz. Modern predicted 19.73 to 28.96 dB, with the new minimum at 430 MHz. The [design notes](yagi.md#what-changed-across-the-band) give the result across the band. The [earlier design](../examples/yagi-redesign.nec) optimized with NEC-2 gave a minimum of 29.12 dB in that solver and 246 signed-zero differences in its current table.
 
 On the [design optimized with construction errors](tolerances.md), all 14,801 pattern rows and 41 feed rows also matched. The current table had 328 signed-zero differences and two phase differences of 0.001° at 431 MHz. The [paired builds](../benchmarks/results/yagi_builds.csv) use the Fortran listing directly.
 
@@ -50,7 +50,7 @@ We used NEC2DX’s printed impedance and forward power gain to [calculate SWR an
 
 ### A quarter-wave vertical
 
-The [vertical](../examples/vertical.nec) in the [worked examples](worked-examples.md) is a smaller direct check. We ran the free-field file through the native NEC2DX executable and through `nec-neo`, both from new directories. Both wrote 603 lines. The program banner, three matrix timing records and the final run time are the only differences. The other 598 lines agree exactly on this build, including the feedpoint data and all 273 pattern rows. This example is separate from the public scores. Other models can pass with small differences in printed values.
+The [vertical](../examples/vertical.nec) in the [worked examples](worked-examples.md) is a smaller direct check. We ran the free-field file through the native NEC2DX executable and through `nec-neo --compat`, both from new directories. Both wrote 603 lines. The program banner, three matrix timing records and the final run time are the only differences. The other 598 lines agree exactly on this build, including the feedpoint data and all 273 pattern rows. This example is separate from the public scores. Other models can pass with small differences in printed values.
 
 The [release verification](../compatibility/acceptance/evidence/rc1/README.md) records the build, the comparison and the commands to repeat it in the research checkout.
 
@@ -68,33 +68,33 @@ The [backend scope](backend.md#current-scope) describes other input and executio
 
 We ran each method on six existing Yagi reconstructions from [NBS Technical Note 688](https://doi.org/10.6028/NBS.TN.688). The measured and simulated gains are relative to a matched folded dipole at 400 MHz. Each simulation uses the same method for the array and its reference. The nominal decks assume free space and omit the boom, supporting structures and matching hardware. Some driver dimensions are reconstruction choices.
 
-| Measurement | Range | NEC-2 | Galerkin |
+| Measurement | Range | NEC-2 | Modern |
 | --- | ---: | ---: | ---: |
-| Three elements, forward gain relative to the reference | 7.10 dB | 6.77 dB | 6.79 dB |
-| Three elements, H-plane half-power beamwidth | 72° | 88.07° | 87.75° |
-| Three elements, front to back | 8 dB | 14.47 dB | 14.31 dB |
-| Five elements, forward gain relative to the reference | 9.20 dB | 8.97 dB | 8.97 dB |
-| Five elements, H-plane half-power beamwidth | 56° | 57.21° | 56.89° |
+| Three elements, forward gain relative to the reference | 7.10 dB | 6.77 dB | 6.70 dB |
+| Three elements, H-plane half-power beamwidth | 72° | 88.07° | 89.09° |
+| Three elements, front to back | 8 dB | 14.47 dB | 14.94 dB |
+| Five elements, forward gain relative to the reference | 9.20 dB | 8.97 dB | 8.93 dB |
+| Five elements, H-plane half-power beamwidth | 56° | 57.21° | 58.24° |
 
-On [all six arrays](../compatibility/validation/nbs.md), the methods both predict too little forward gain. The mean absolute differences are **0.266 dB for NEC-2** and **0.270 dB for Galerkin**. Their predictions differ by at most 0.019 dB, well below the 0.2 dB repeatability estimated for gain on the range. This experiment gives no basis for ranking the solvers. The larger beamwidth and front-to-back discrepancies are good reasons to check the actual quantity you plan to use.
+On [all six arrays](../compatibility/validation/nbs.md), the methods both predict too little forward gain. The mean absolute differences are **0.266 dB for NEC-2** and **0.293 dB for Modern**. Their predictions differ by less than 0.072 dB, well below the 0.2 dB repeatability estimated for gain on the range. This experiment gives no basis for ranking the solvers. The larger beamwidth and front-to-back discrepancies are good reasons to check the actual quantity you plan to use.
 
 ## Beyond NEC-2
 
-The Galerkin option changes how NEC-Neo tests the field equation on wires. The [routed doublet](../examples/README.md#routed-doublet) shows why this matters when a feed line bends close to another conductor. Halving the segment lengths changes the predicted input impedance by 41.26 Ω with NEC-2 and 1.18 Ω with Galerkin. The smaller change measures sensitivity to these cuts. Establishing accuracy takes a reference for the physical antenna.
+On the [routed doublet](../examples/README.md#routed-doublet), splitting each of 49 intervals in half changes impedance by 41.26 Ω with NEC-2 and 0.09 Ω with Modern. To tell whether a stable answer is also a good one, compare it with an independent calculation or a measurement.
 
-The [Galerkin readiness guide](galerkin.md) describes what prevents a broader recommendation. The [physics study](../experiments/solvers/validation/README.md) repeats 235 historical probes, checks the single and paired open-cylinder references, and tests power at wire bends and patch contacts.
+The [default solver guide](galerkin.md) explains the choice of Modern. The [physics study](../experiments/solvers/modern/README.md) repeats 235 historical probes, compares eight single and paired cylinders with a spectral solution, and checks local power at both ends of physical feed wires.
 
-* **Feed lines.** Concentrating the same 97 segments at both ends of a 75 mm line reduced the largest sampled local power error from 12.86% to 0.46% at 7.2 MHz. Impedance moved by less than 0.1%.
-* **Stepped diameters.** With `EK`, a single change of radius away from the feed gave a 17.31% discrepancy when we exchanged the two test ports. Both the ordinary kernel and the uniform-radius controls passed the reciprocity check.
-* **Wire and surface junctions.** At the center of a conducting cube, changing just the top mesh moved impedance by up to 51%. Changing just the number of segments on the monopole moved it by at most 1.6% at fixed drive width.
+* **Feed lines.** The local error around passive bends was below 0.5% of accepted power across the tested boxes and frequencies. Closely spaced parallel wires can still have a large impedance bias. A spacing of 1.1 diameters gave about 91% error relative to an ideal line.
+* **Stepped diameters.** Transfer admittance agreed to numerical precision with the ports exchanged in all 54 tests, including the extended kernel. Lossless source work agreed with radiated power within 0.0033%.
+* **Wire and surface junctions.** On the center-fed cube, the mean complex admittance error fell from 31.46 mS for NEC-2 to 6.62 mS for Modern. The controls with a wire attached to the box radiate 1.5–4.8% too much power.
 
 The [research log](../compatibility/validation/log.md) draws on the [NEC-4 theory and NEC-5 validation manuals](../compatibility/validation/history.md). NEC-Neo keeps the original NEC-2 calculation available. It implements neither later code. The raw studies live in the research checkout.
 
 ## Can I trust an optimized design?
 
 1. **Check the gradient** on a fixed mesh. The [Yagi example](../examples/optimize_yagi.py) varies five dimensions. The tests compare the derivative in each direction with centered changes of 10 μm.
-2. **Check different cuts** on the initial and final designs. Keep the feed width and other physical dimensions fixed. The [mesh guide](meshing.md) shows a result that met a 1% study target and changed by 1.20% on a fresh mesh.
+2. **Check different cuts** on the initial and final designs. Keep the feed width and other physical dimensions fixed. The [mesh guide](meshing.md) checks a 1% target and measures the change again on an unused 43-segment mesh.
 3. **Check power conservation** separately. For free space or perfect ground, [integrate the field](design.md#check-the-numerical-result-separately), add component losses and compare with accepted power. Converge the angular quadrature. A small residual is necessary but does not establish stability of impedance or local fields.
 4. **Test the objective at additional frequencies and directions.** In the [five-parameter optimization](../examples/README.md#yagi-optimization), mean gain improves even as performance at the low end of the band drops.
 
-The [wire integration study](../experiments/integration/README.md) shows how an earlier rule predicted the wrong sign for the reactance slope on close parallel wires. Galerkin now agrees with the independently integrated slope on those cuts. The [release guide](release.md) lists the commands used to reproduce the checks. The research checkout keeps the [verification records](../compatibility/acceptance/evidence/) for each tested build.
+The [wire integration study](../experiments/integration/README.md) shows how an earlier rule predicted the wrong sign for the reactance slope on close parallel wires. The reduced line calculation now agrees with the independently integrated slope on those cuts. Modern also includes a local surface correction. The [release guide](release.md) lists the commands used to reproduce the checks. The research checkout keeps the [verification records](../compatibility/acceptance/evidence/) for each tested build.

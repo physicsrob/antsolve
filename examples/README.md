@@ -1,6 +1,6 @@
 # Antenna examples
 
-For the [14-element Yagi on the front page](../docs/yagi.md), run `python yagi_rejection.py` from this directory. The script prints dimensions in millimetres, then checks the rounded design across 430–440 MHz. You can also open the [DK7ZB geometry](yagi-dk7zb.nec) and [redesign](yagi-redesign.nec) in a NEC-2 editor.
+For the [14-element Yagi on the front page](../docs/yagi.md), run `python yagi_rejection.py` from this directory. The script prints dimensions in millimetres, then checks the rounded design across 430–440 MHz. You can also open the [DK7ZB geometry](yagi-dk7zb.nec) and [redesign](yagi-modern.nec) in a NEC-2 editor.
 
 The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `nec-neo vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../docs/worked-examples.md#read-a-nec-2-report-and-its-numerical-results) for access to the numerical results.
 
@@ -27,7 +27,7 @@ Suppose the holes in the boom are already drilled. Can you trim three elements f
 ```sh
 python examples/trim_yagi.py
 cd examples
-nec-neo yagi-trimmed.nec -o trimmed.out
+nec-neo --compat yagi-trimmed.nec -o trimmed.out
 ```
 
 <p>
@@ -45,7 +45,7 @@ This Yagi has three vertical elements in free space. The forward direction is +x
 | Driven, including the feed | 340 mm | 320 mm | 10 mm |
 | Director | 310 mm | 282 mm | 14 mm |
 
-The [Python model](trim_yagi.py) lets PyTorch shorten each element by up to 40 mm in total. The optimizer sees only **420, 435 and 450 MHz**. Each step uses the Galerkin solver on the same 45 segments. L-BFGS maximizes mean forward realized gain in dBi with a quadratic penalty for SWR above 1.8. The penalty leaves room for rounding before the final 2:1 test. A backward pass differentiates the whole calculation, including the mismatch, with respect to all three optimization variables.
+The [Python model](trim_yagi.py) lets PyTorch shorten each element by up to 40 mm in total. The optimizer sees only **420, 435 and 450 MHz**. Each step uses the Modern solver on the same 45 segments. L-BFGS maximizes mean forward realized gain in dBi with a quadratic penalty for SWR above 1.8. The penalty leaves room for rounding before the final 2:1 test. A backward pass differentiates the whole calculation, including the mismatch, with respect to all three optimization variables.
 
 ```python
 excess = (swr - 1.8).clamp_min(0)
@@ -80,19 +80,19 @@ At 300 MHz both methods give **2.18 dBi** broadside, while the standing wave rat
 
 The 40 cm horizontal dipole sits 25 cm above a perfectly conducting plane. Its capacitive input suggests about **63 nH** of series inductance at 300 MHz. The coil model includes 2 ohms of resistance.
 
-Hold that component fixed while `optimize_mesh` varies the cuts along the arms and across the feed. The initial 21-segment calculation predicts resonance. On the selected 42-segment mesh about **+0.74 ohm** of reactance remains. The 1% target applies to changes in complex impedance and linear gain in the chosen direction.
+Hold the coil fixed while `optimize_mesh` varies the cuts along the arms and across the feed. The 21-segment solution is within the requested tolerance. The largest change in impedance or linear gain across its checks is 0.03%.
 
-The antenna accepts 9.0437 mW at the feed. The upper-hemisphere field integral accounts for 8.7165 mW of radiation and the winding resistance dissipates 0.3272 mW.
+The antenna accepts 9.0600 mW at the feed. The upper-hemisphere field integral accounts for 8.7317 mW of radiation and the winding resistance dissipates 0.3283 mW.
 
 ## Routed doublet
 
 Two bare wires run 100 mm apart from the shack to separate antenna terminals. Both bend at 11 m above soil. The drive is at the shack, so the reported impedance includes the feed line. The two currents can differ in magnitude, allowing the model to capture common-mode radiation.
 
-At 7.1 MHz, splitting each of the 49 segments in two changes the input impedance by about **41 ohms with NEC-2** and **1.2 ohms with Galerkin**. A small change on this layout alone cannot establish accuracy. Move the bend by editing the first argument of `pair(3, 11)` and repeat the comparison.
+At 7.1 MHz, splitting each of the 49 requested segments in two changes the input impedance by **41.26 Ω with NEC-2** and **0.09 Ω with Modern**. Keep the drive width and wire endpoints fixed. For an additional check on a lossless feeder, [measure power at each end](../docs/solver-interface.md#shared-measurements-and-mesh-checks).
 
 ## Yagi spacing
 
-PyTorch differentiates forward gain with respect to the spacing on both sides of the driven element. Increasing each gap from 20 to 21 cm adds 2 cm to the boom. The local slope predicts a 0.044 dB improvement. Solving again gives only **0.021 dB**, and the front-to-back ratio falls from 10.15 to 9.34 dB.
+Both gaps on either side of the driven element increase from 20 to 21 cm. The local slope predicts a 0.039 dB increase in forward gain. Solving again gives 0.016 dB. The front-to-back ratio falls from 9.93 to 9.14 dB. The gradient predicts the effect of a small step and the new solve checks the step you took.
 
 ## Yagi optimization
 
@@ -100,7 +100,7 @@ Start with the same three vertical elements in free space. Vary all three tip-to
 
 PyTorch's L-BFGS optimizer maximizes mean forward realized gain in dBi at 290, 300 and 310 MHz. At each frequency, multiply the linear gain toward the director by the fraction of incident power accepted from a lossless 50-ohm line, then convert to dBi.
 
-Galerkin uses 45 fixed segments throughout the search. Check the initial and tuned designs again with 69 segments. On those new cuts the mean rises from **5.86 to 7.78 dBi** with Galerkin and from **5.95 to 7.78 dBi** with NEC-2. The tradeoff shows up at 290 MHz, where the antenna loses about 0.7 dB. The three samples give no guarantee between frequencies.
+Modern uses 45 fixed segments throughout the search. Check the initial and tuned designs again with 69 segments. On those new cuts the mean rises from **5.84 to 7.78 dBi** with Modern and from **5.95 to 7.78 dBi** with NEC-2. The tradeoff shows up at 290 MHz, where the antenna loses about 0.7 dB. The three samples give no guarantee between frequencies.
 
 ## Array restart
 

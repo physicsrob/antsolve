@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import torch
 
-from necneo import Galerkin
+from .study import LineControl
 from necneo.kernels import somnec
 from tests.test_solver_combinations import _elbow
 from tests.test_solver_ground_integrals import SCREEN, SOMMERFELD
@@ -33,7 +33,7 @@ def elbow(ground, table, solver):
 
 
 def check(ground, table):
-    measure = elbow(ground, table, Galerkin())
+    measure = elbow(ground, table, LineControl())
     x = torch.tensor([3.0, 0.7, 0.002], dtype=torch.float64, requires_grad=True)
     jac = torch.autograd.functional.jacobian(measure, x)
     with torch.no_grad():

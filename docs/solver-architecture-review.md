@@ -1,5 +1,7 @@
 # Two solvers, one measurement contract
 
+This review records an earlier development build. See the [current solver interface](solver-interface.md) and [decision on the default](galerkin.md) for current behavior.
+
 **Keep the antenna, the excitation and the requested measurements independent of the numerical method.** Put both methods in the installable backend. Choose the method when asking for a calculation. Keep mesh selection, parameter fitting and physical validation separate from each solve.
 
 This review took place in two steps. [Development build 12](../compatibility/acceptance/evidence/dev12/README.md) settled state ownership and corrected two Galerkin inconsistencies. [The release candidate](../CHANGELOG.md) moved the numerical code into `necneo.solvers`, made mesh selection explicit in `necneo.design` and exposed both methods to installed callers. NEC-2 remains the default.

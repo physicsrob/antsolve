@@ -6,7 +6,7 @@ import unittest
 
 import torch
 
-from necneo import Galerkin, NEC2
+from necneo import Modern, NEC2
 from necneo.design.diagnostics import power_balance
 
 EXAMPLE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / "optimize_yagi.py"))
@@ -14,7 +14,7 @@ EXAMPLE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples" / 
 
 class YagiOptimizer(unittest.TestCase):
     def test_physical_gradient_against_centered_differences(self):
-        method, mesh = Galerkin(), EXAMPLE["cuts"](7)
+        method, mesh = Modern(), EXAMPLE["cuts"](7)
 
         def mean_db(dimensions):
             return EXAMPLE["realized_gain_db"](method, dimensions, mesh).mean()
@@ -36,7 +36,7 @@ class YagiOptimizer(unittest.TestCase):
     def test_optimized_gain_survives_new_cuts_and_both_solvers(self):
         start = EXAMPLE["START"]
         gain_db = EXAMPLE["realized_gain_db"]
-        method = Galerkin()
+        method = Modern()
         training = EXAMPLE["cuts"](7)
         check = EXAMPLE["cuts"](11)
         self.assertEqual((training.segment_count, check.segment_count), (45, 69))

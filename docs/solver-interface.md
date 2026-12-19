@@ -1,29 +1,29 @@
 # One interface for two antenna solvers
 
-**Choose the solver once. Keep the antenna, excitation and measurement code the same.** Both solvers handle the [same 87 reference programs](../experiments/solvers/coverage.md) and the same physical wire designs in the tests. NEC-2 remains available for historical reproduction. The second solver has to demonstrate better accuracy and stability on independent tests.
+**Use Modern by default. Choose compatibility mode to reproduce NEC-2.** A circuit, a measurement or an optimizer can use either solver. Both handle the [same 87 reference programs](../experiments/solvers/coverage.md) and the same physical designs in the tests.
 
-Import the methods from `necneo`. The default [deck](backend.md) and [wire](design.md) entry points use NEC-2. Both methods share their result types, scheduler, writer and design diagnostics. The dipole example uses one of the decks in the source archive. Run it from that directory. The Python design is self-contained.
+`necneo.simulate`, `necneo.execute`, `necneo.read_green` and `necneo.design.solve` are bound to `Modern()`. So is the default solve used by `design.optimize_mesh`. The corresponding historical functions are available from `necneo.compat`. On the command line, add `--compat`. Existing calls to `Galerkin()` and `--solver galerkin` select Modern, including its current wire model. The result identifies the method as `"modern"` or `"nec2"`.
 
 ## Change one choice
 
 ```python
 from pathlib import Path
-from necneo import NEC2, Galerkin
+from necneo import Modern, NEC2
 
 deck = Path("benchmarks/models/half.nec").read_bytes()
-for solver in (NEC2(), Galerkin()):
+for solver in (NEC2(), Modern()):
     run = solver.simulate(deck)
     result, = run.results
     print(run.solver, result.impedances[0])
 ```
 
-The 21-segment dipole gives 84.816 + j48.009 Ω with NEC-2 and 84.873 + j48.908 Ω with Galerkin. Both return the source at segment 11 and the same 3,660 observation directions. See the [wire experiment](../experiments/galerkin/README.md) for how the reduced wire kernel and sinusoidal currents enter this calculation. [Why Galerkin is experimental](galerkin.md) covers feed lines, radius changes, patch attachments and small loops.
+The 21-segment dipole gives 84.816 + j48.009 Ω with NEC-2 and 85.000 + j49.346 Ω with Modern. Both report the source at segment 11 and the same 3,660 observation directions. The [independent cylinder solution](../experiments/galerkin/reference.md) gives 85.013 + j49.358 Ω for the same distributed drive.
 
 For a design, describe the physical conductors directly. This example uses the [doublet with a two-wire feeder](../compatibility/validation/evidence/doublet.nec). The two runs of wire reach the arms at separate points. The voltage rise spans the 50 mm between the shack terminals. Both solvers can find current on either conductor without an imposed differential-current constraint.
 
 ```python
 import torch
-from necneo import NEC2, Galerkin
+from necneo import Modern, NEC2
 from necneo.design import Point, Voltage, mesh_for, wire
 
 def doublet(arm):
@@ -38,28 +38,28 @@ def doublet(arm):
     return wires, Voltage(minus=a, plus=b)
 
 mesh = mesh_for(*doublet(10.0), max_length_m=2.0)
-for solver in (NEC2(), Galerkin()):
+for solver in (NEC2(), Modern()):
     length = torch.tensor(10.0, dtype=torch.float64, requires_grad=True)
     station = solver.solve(*doublet(length), mesh=mesh, frequency_hz=7.1e6)
     slope, = torch.autograd.grad(station.impedance_ohm.imag, length)
     print(station.solver, station.impedance_ohm.item(), slope.item())
 ```
 
-The derivative is in ohms per metre of common arm length on these cuts. This deliberately coarse example tests the interface. At this resolution NEC-2 predicts approximately 162% as much radiated power as accepted power. The Galerkin result is close to 100%, yet [local flux tests](../experiments/galerkin/flux.md) still show a large discrepancy. Neither result establishes the physical impedance of a built antenna.
+The derivative is in ohms per metre of common arm length on these cuts. NEC-2 gives 202.804 − j918.451 Ω and predicts about 162% as much radiation as accepted power. Modern gives 358.132 − j933.300 Ω and balances total power to within 0.000001%. It uses 72 internal intervals for the 25 requested segments. See the [local measurements](#shared-measurements-and-mesh-checks) below.
 
 Both methods handle [series components](../experiments/solvers/loading.md) in free space, over a perfectly conducting plane or over [homogeneous soil](../experiments/solvers/ground.md). The arms and feeder can have [different trainable radii](../experiments/solvers/radii.md). When the radii at the two source terminals differ or have independent derivatives, specify the voltage span's own radius. Keep the same mesh during a geometry step.
 
-## How Galerkin integrates the field
+## How Modern integrates the field
 
-When two wires run close together, the electric field from a wire tip can peak between samples on the other conductor. An optimizer then follows the wrong slope. In the [sliding-wire example](../experiments/integration/README.md), Galerkin and an independent integral both predict **−0.0245 Ω/mm** at 700 mm of offset. The earlier field rule predicted +0.445 Ω/mm.
+The [sliding-wire experiment](../experiments/integration/README.md) showed why the integral matters. A narrow field peak moved between sampling points and reversed an optimization gradient. Analytical boundary terms resolved that problem for the original line model. Modern uses those integrals inside a [finite-radius wire calculation](../experiments/solvers/modern/README.md#wire-equations).
 
-`Galerkin()` and `--solver galerkin` run the same calculation and report `galerkin`. The solver uses endpoint formulas for parallel segments where practical. At bends it integrates four boundary terms analytically and samples the interior near the closest approach. Each pair gets its own integration points. [Tests on complete antennas](../experiments/integration/paths.md) check feed impedance, derivatives and ground corrections.
+For each pair of wire intervals, use analytical endpoint formulas for parallel wires where they are well conditioned. For close skew pairs retain the boundary and corner terms and resolve the remaining integrals near closest approach. Well separated pairs use low-order tensor quadrature. Add a reciprocal local approximation to the potential on the wire surfaces. Galerkin testing integrates the equation against each current basis function. The default has no distance cutoff.
 
 Keep the topology and segments fixed while differentiating. A first derivative uses the local variation of each integral. Curvature requires the full angular dependence and can need more memory. Changes in connectivity and tangencies to a discontinuous branch can invalidate a derivative. Check mesh convergence separately.
 
 ## Saved calculations
 
-Use the same solver and subdivisions to read a saved system. Galerkin writes version 3. The reader accepts version 3 files from the analytical preview and reports their solver as `galerkin`. For a version 1 or 2 Galerkin file, rerun the original `WG` job before continuing with `GF`. Its matrix used a different integral. Native NEC-2 files and refined NEC-2 version 1 checkpoints keep their formats. [Checkpoint details](../experiments/solvers/checkpoints.md)
+Read a saved system with the same method, dialect and subdivisions. Modern writes version 4 of the [NEC-Neo checkpoint](../experiments/solvers/checkpoints.md). Rerun the original `WG` job for versions 1–3 of the Galerkin preview. The factors encode an older equation. Choose `necneo.compat.read_green` or `--compat` for native NEC-2 files and refined NEC-2 version 1 checkpoints. Both NEC-2 formats are unchanged.
 
 ## Caller contract
 
@@ -100,7 +100,7 @@ Keep this boundary independent of the size and ordering of the matrix. A [test w
 | Where is a quantity requested? | Keep the original centers for current and charge rows. Resolve an ordinary voltage on segment 11 of 21 into the oriented interval from 10/21 to 11/21 along the wire. The interval moves with the wire. |
 | Where does the calculation need resolution? | The internal mesh can place several pieces inside an input interval. Reconstruct samples at their original coordinates. An even split places a center on a boundary. For the two continuous sinusoidal calculations, evaluate both traces there and take their mean. |
 
-An explicit Python mesh remains fixed. Mesh selection operates separately from the solve. A geometry optimization uses fresh live dimensions and the same fractional cuts. The `subdivisions` option increases the number of internal pieces per reported segment, independent of [mesh selection](meshing.md). It never searches for a mesh. The [crossed-dipole example](../experiments/solvers/coverage.md#changing-the-numerical-cuts) shows why both methods can reject a particular split.
+An explicit Python mesh fixes the requested cuts. Modern also places knots near open ends, turns of at least 45 degrees and branches. A Python mesh retains that initial set of corners during optimization. Internal cuts use fixed fractions, so the lengths vary with live dimensions. `subdivisions` splits each report interval before this local refinement. It performs no search. [Mesh selection](meshing.md) is a separate operation. The [crossed dipoles](../experiments/solvers/coverage.md#changing-the-numerical-cuts) show why both methods can reject a split that would introduce a new electrical contact.
 
 ### Ports and power
 
@@ -115,7 +115,8 @@ A [series load](../experiments/solvers/loading.md#one-load-per-selected-interval
 Both solvers bind their fields and normalization constants to the same [design solution](../necneo/design/solver.py). The [diagnostics](../necneo/design/diagnostics.py) ask that solution for physical measurements, without accessing a basis or LU factors.
 
 * `power_balance(station)` integrates the far field at two quadrature orders. Its residual is integrated radiation plus load loss minus accepted power. Integrate over the whole sphere in free space and over the upper hemisphere for a perfectly conducting plane. With finite soil this calculation refuses a balance because the power entering the ground is unknown.
-* `surface_ring` samples the local fields on a passive section of a wire. Choose an unloaded leg and a physical distance from its first endpoint. A local discrepancy can persist after total radiated power agrees.
+* `box_flux(station, center_m=(0, 0, 15), half_size_m=0.5)` measures the real power leaving a one-metre cube around the two bends above. With the same example, `center_m=(0, 0, 1)` encloses the source. Modern gives residuals of −0.685 and −0.032 µW, respectively, for 179.19 µW of input. Compare `quadrature_change_w` with `residual_w` before interpreting the result. Use one scalar frequency in free space, no loads, and faces perpendicular to the wire crossings. The whole drive must be inside or outside. Run this check again with other box sizes.
+* `surface_ring` samples local fields on a passive wire at a fixed distance from its first endpoint. The ring measures local field components and real normal flux density in W/m².
 * `mesh_change` compares two solutions from the same method, physical layout, loads, excitation, frequencies and ground. It reports signed changes including impedance, gain and load loss. To compare methods directly, inspect their measurements separately.
 
 The [tuning test](../tests/test_solver_optimization.py) adjusts a dipole's length at 299.792458 MHz with the feed width fixed. Both methods reached |X| below 10⁻⁷ Ω in three Newton steps using PyTorch derivatives on 21 segments. Each geometry was then solved unchanged with 42 segments.
@@ -123,7 +124,7 @@ The [tuning test](../tests/test_solver_optimization.py) adjusts a dipole's lengt
 | Method | Tuned length, m | Reactance on 42 segments, Ω |
 | --- | ---: | ---: |
 | NEC-2 | 0.4744365 | +1.1571 |
-| Galerkin | 0.4740052 | +0.7334 |
+| Modern | 0.4738122 | +0.0084 |
 
 Convergence of the optimizer says how well it solved the problem on the chosen mesh. Keep mesh selection and the final check outside the geometry update.
 
@@ -143,14 +144,14 @@ The [capability audit](../experiments/solvers/coverage.md) compares the actual d
 
 **Reuse stays local to a run.** The interpreter controls when an execution needs new factors, new currents or only another observation. The solver can rebuild when reuse would be invalid. Carry changes in geometry, mesh, medium, frequency, loading and numerical options into the preparation's lifetime. A new job can inherit an explicitly saved file. An unrelated run cannot inherit the factors. A save must work without a fictitious source.
 
-**Keep numerical controls explicit.** Both methods honor [`EK` and an explicit `KH`](../experiments/solvers/controls.md). Omission of `KH` selects a one-wavelength cutoff for NEC-2 and full integration for Galerkin. Input dialect, solver choice and report layout are independent.
+**Numerical controls.** Omitting `KH` selects a one-wavelength cutoff for NEC-2 and full integration for Modern. An explicit `KH` applies the specified far approximation. Modern interprets `EK` as a higher-order transverse correction in the local potential. Compatibility mode uses the historical extended kernel. Input dialect, solver choice and report layout are independent.
 
 ## Package boundary and evidence
 
-The installed [scheduler](../necneo/backend.py) controls preparation, excitation and observation reuse. The [historical adapter](../necneo/system.py) and [shared wire adapter](../necneo/solvers/deck.py) supply the method-specific operations. Both produce `necneo.Run` and its normal result records. The [writer](../necneo/writer.py) labels Galerkin and refined calculations. Unmodified NEC-2 calls keep their historical headings. The [interpreter](../necneo/program.py), [file adapter](../necneo/files.py) and low-level NEC-2 `wire_plan` remain in place.
+The installed [scheduler](../necneo/backend.py) controls preparation, excitation and observation reuse. The [historical adapter](../necneo/system.py) and [shared wire adapter](../necneo/solvers/deck.py) supply the method-specific operations. Both produce `necneo.Run` and its normal result records. The [writer](../necneo/writer.py) labels Modern and refined calculations. Unmodified NEC-2 calls keep their historical headings. The [interpreter](../necneo/program.py), [file adapter](../necneo/files.py) and low-level NEC-2 `wire_plan` remain in place.
 
-On the [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs) the shared collocation adapter reproduces all untimed NEC-2 listings and output files with the historical executor bypassed. Galerkin completes all 113 programs. Each of its 274 scheduled actions agrees with a fresh solve of the same method. The [87-case capability audit](../experiments/solvers/coverage.md) overlaps with this replay and checks a wider range of output products. [Historical regression](../compatibility/acceptance/check.md) and [independent qualification](qualification.md) answer different questions.
+On the [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs) the shared collocation adapter reproduces all untimed NEC-2 listings and output files with the historical executor bypassed. Modern completes all 113 programs. Each of its 274 scheduled actions agrees with a fresh solve of the same method. The [87-case capability audit](../experiments/solvers/coverage.md) overlaps with this replay and checks a wider range of output products. [Historical regression](../compatibility/acceptance/check.md) and [independent qualification](qualification.md) answer different questions.
 
-Both methods implement the tested categories. A [native saved system](ngf.md) still requires unrefined NEC-2. Experimental [checkpoints](../experiments/solvers/checkpoints.md) contain method-specific factors. The installed package keeps its NEC-2 default. The [drive reversal](../experiments/solvers/discontinuity.md), [wire-to-surface junction](../experiments/solvers/surfaces.md) and [passive bend](../experiments/galerkin/flux.md) checks show why supporting the same inputs cannot establish which method gives a better physical prediction.
+Both methods implement the tested categories. [Native saved systems](ngf.md) require unrefined NEC-2. [Checkpoints](../experiments/solvers/checkpoints.md) encode method-specific factors. Read the [accuracy guide](galerkin.md) for situations where refinement alone can be misleading.
 
 The [architecture review](solver-architecture-review.md) explains the current module boundaries, validation and costs. The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.

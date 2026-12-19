@@ -5,8 +5,8 @@ import numpy as np
 import torch
 
 from compatibility.gradient_check import INITIAL, TUNED, check_gradients, from_deck
-from necneo import Unsupported, parse_program, wire_plan
-from necneo.compat import execute
+from necneo import Unsupported, parse_program
+from necneo.compat import execute, wire_plan
 from necneo.kernels import somnec
 from necneo.kernels.near import charge
 from tests.test_ground_lifetime import WIRE as SOIL

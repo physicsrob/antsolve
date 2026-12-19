@@ -1,0 +1,225 @@
+# Choosing the default wire solver
+
+**Use Modern for new calculations.** On fresh wire geometries it predicted
+impedance and fields more accurately than the historical solver at the same
+requested segmentation. It also fixed large errors in passive power and
+two-port reciprocity that survived the [first integrated formulation](../validation/README.md).
+Keep `NEC2()` for an earlier calculation, an exact historical convention or a
+second opinion. See [cost and accuracy limits](../../../docs/galerkin.md).
+
+The [predictions and criteria](protocol.md) distinguish the two cylinders
+used during development from the eight cases below. All results here use
+CPU double precision. These are physical checks, independent of the
+[historical report comparisons](../../../docs/validation.md).
+
+## Eight predictions
+
+Use a single 0.5 m tube at 250, 320, 450 and 560 MHz. At 270 and 315 MHz,
+place a second passive tube 8 or 16 mm away. The radius is 1 mm and the
+total impressed voltage is 1 V over the central 0.5/21 m. Vary the cuts
+without changing the drive support. The [spectral reference](../../galerkin/reference.md)
+solves for axial sheet currents uniform around each circumference using
+global modes and a spectral integral. It has no dependency on NEC-Neo.
+Doubling the basis from 512 to 1,024 modes changed impedance by at most
+0.00160% and the field and power readings by less than 0.000001%.
+
+Each entry is the **largest error in percent** over the eight cases.
+Use the modulus of complex impedance, the Euclidean norm of two complex
+far-field samples together, and the separately integrated sphere power.
+Movement compares each middle result with its own refined result.
+
+| Solver and passive cuts per arm / across drive | Impedance | Field | Power |
+| --- | ---: | ---: | ---: |
+| NEC-2 24 / 3 | 2.318 | 1.493 | 2.918 |
+| NEC-2 48 / 6 | 1.501 | 1.466 | 2.881 |
+| NEC-2 96 / 12 | 1.867 | 1.591 | 2.798 |
+| Modern 24 / 3 | 0.0745 | 0.0091 | 0.0162 |
+| Modern 48 / 6 | 0.0326 | 0.0066 | 0.0099 |
+| Modern 96 / 12 | 0.0309 | 0.0091 | 0.0102 |
+| Modern movement | 0.0189 | 0.0026 | 0.0032 |
+
+All eight middle meshes pass the 1%, 1% and 2% targets and the
+refinement limits. On every observation where the historical error exceeded
+its budget, the new error more than halved and the movement was less than
+a quarter of the improvement. Fields and power need not improve monotonically.
+Both methods had the same physical inputs. Modern adds four cuts at each
+free end, so these are not equal-cost solves.
+
+[Independent values](evidence/spectrum.csv) · [All 48 predictions](evidence/band.csv)
+· [Development controls](evidence/straight.csv)
+
+At the original development frequency of 299.792458 MHz the [single and
+paired cylinders](evidence/straight.csv) were evaluated at six resolutions
+from 10/1 to 128/12. At 40/4 the single cylinder gave 0.0024% impedance
+error and the 10 mm pair 0.0341%. All three errors stayed below 0.04% on
+the four finest meshes. This includes a slight increase in the single
+cylinder error after 40/4. These two controls informed the equations.
+
+## Wire equations
+
+The solver uses three local currents, `1`, `sin(ks)` and `cos(ks) − 1`.
+A compact [sinusoidal basis](../../../necneo/solvers/sinusoidal.py) ties the
+pieces together at junctions. Its free ends have zero current at the rim.
+Current continuity and a radius-dependent slope relation determine the
+adjoining pieces. The port current is the length-weighted mean over the
+impressed field. Use identical weights to drive and measure an interval.
+
+1. [Resolve the ends](../../../necneo/solvers/ends.py) with cuts at 1/256,
+   1/64, 1/16 and 1/4 of the adjacent child length. At a branch or a turn
+   of at least 45 degrees the distances are 1/32 through 1/2 in powers of
+   two. Keep these fractions and the original source extent fixed.
+2. Use [analytical boundary terms](../../integration/README.md) and
+   pair-specific quadrature for the reduced wire Green function. At
+   a change in radius subtract the artificial jump in receiver-end potential
+   before reciprocal averaging. Interior end terms then cancel by current
+   continuity. The independently integrated tests exercise all three local
+   currents and both ends.
+3. Add a [short-range surface correction](../../../necneo/solvers/integrals/cylinder.py)
+   to the static part of the potential acting on currents and charges. For
+   coaxial rings the angular mean is the reciprocal arithmetic-geometric
+   mean of the two extreme distances. The axial overlap is analytic.
+   Off axis, retain transverse terms through second order, or fourth order
+   with `EK`. Fade the correction smoothly between 8 and 24 times the sum
+   of the radii. The radiation model still uses line currents.
+4. For electrically tiny pairs, evaluate the radiating part of the dyadic
+   from the series for `(I + grad grad) sinc(R)` in radian coordinates
+   through order eight. This avoids subtracting nearly equal endpoint
+   terms. The [small-loop tests](../../../tests/test_solver_radiation.py)
+   include resistances around 2 × 10⁻¹⁸ Ω. No estimated radiation power
+   is fed back into the impedance.
+
+An [independent check](../../../tests/test_solver_cylinder.py) integrates ring angle
+and both axial coordinates on self and joined intervals. It exercises all
+nine terms, reversal, unequal radii and a shape derivative. A separate
+double angular sum checks the second and fourth moments for skew rings.
+The [hypersensitive line-kernel cases](../validation/README.md#straight-wires)
+motivated these choices. Independent checks matter because a symmetric
+matrix alone guarantees neither a good impedance nor convergence to the
+correct physical model.
+
+## Feeder and bends
+
+Place two 1 mm-radius wires 50 mm apart over a 14 m run to a 20 m doublet.
+At 7.1 MHz, the 25 requested segments become 72 internal intervals. The
+input power is 179.190 µW. In one-metre cubes the errors are −0.68524 µW
+around the passive bends and −0.03246 µW around the drive. The previous
+line calculation gave +60.78 µW at the bends.
+
+For a similar number of unknowns, compare the upper boxes with half-sides
+of 0.17 and 0.47 m. The previous calculation at 97 uniform intervals gave
++17.01% and −5.79%. Grading that same budget at both ends gave +0.25%
+and +0.06%. Modern at 96 internal intervals gave +0.21% and −0.18%.
+This isolates the important contribution of cut placement.
+
+The [expanded check](evidence/feeder.csv) also tests 100 mm spacing and a
+75 mm line with 11.5 and 8.5 m arms at 7.2 and 14.15 MHz. Use rectangular
+and cubic boxes, always removing the metal disks. Subtract the input work
+only where the drive is enclosed. Raising the surface/field integration
+orders from 16/12 to 24/18 moved a residual by at most 0.000006 percentage
+point. The entries below are the largest absolute residuals across the
+chosen boxes, as percentages of accepted power.
+
+| Requested | Internal | Bends | Drive |
+| ---: | ---: | ---: | ---: |
+| 25 | 72 | 0.3824% | 0.3793% |
+| 49 | 96 | 0.3618% | 0.0693% |
+| 97 | 144 | 0.4324% | 0.0241% |
+| 193 | 240 | 0.2271% | 0.0234% |
+
+These sampled regions do not bound every possible local error. The
+[public diagnostic](../../../necneo/design/diagnostics.py) uses a separate
+charge and vector potential calculation with endpoint terms. Its
+[tests](../../../tests/test_solver_flux.py) compare the fields with the direct
+dyadic integral and check signed flux at both ends of this feeder.
+
+## Radius steps and small loops
+
+The [54 work and reciprocity checks](evidence/steps.csv) cover two public
+W4RNL taper designs, matched uniform controls and one change of radius at
+three locations. Vary the width of the drive, subdivisions and `EK`.
+The largest relative transfer difference was below 2 × 10⁻¹³ percent.
+The largest relative power imbalance was 0.00330%. Doubling the angular
+order changed the ratios by less than 10⁻¹². The tests also recover both
+transfer terms through separate in-phase and opposing `EX` drives.
+
+The [235 probes](evidence/manual.csv) use the same hashed decks as the
+[Fortran study](../../../compatibility/validation/README.md). All 42 feed
+models and eight lossless tapers pass the 0.1% power check. Each of the 33
+polygonal loops remains inductive with positive resistance after
+[translation](evidence/manual-controls.csv). Where the original reporting
+floor permits comparison, the largest error relative to the leading magnetic
+dipole term is 0.365%. This is an asymptotic check on lossless polygons.
+It does not resolve losses in a physical winding.
+
+## Closely spaced line
+
+The same 235 probes include 144 open-line calculations. Use the slope of
+differential admittance over ±250 ppm at 299.8 MHz on two parallel 10 m wires
+of diameter 2 mm. Here are the 401-interval results in ohms.
+
+| Axis spacing / diameter | Ideal TEM | Modern | Modern with EK |
+| ---: | ---: | ---: | ---: |
+| 1.1 | 53.23 | 101.90 | 99.75 |
+| 2 | 158.03 | 167.73 | 167.07 |
+| 5 | 275.09 | 276.86 | 276.83 |
+| 10 | 359.19 | 359.77 | 359.77 |
+
+Increasing resolution from 201 to 401 intervals changes these estimates by
+less than 0.81%. The smallest gap still gives an error of **91%**. The model
+cannot redistribute current around a circumference. Finite length and drive
+width also differ from the ideal line. Modern warns for overlapping parallel
+runs separated by less than four times the sum of the radii. That warning
+threshold is a screening choice, not an accuracy boundary.
+
+## Wire on a box
+
+Use [16 approximate admittances](../../../compatibility/validation/evidence/box.csv)
+from plots in G. J. Burke, *NEC-5 Validation Manual*, LLNL-SM-791163 (2019),
+figures 3.1.3–4. These were transcribed twice. The [source notes](../../../compatibility/validation/README.md)
+explain why their absolute uncertainty is unknown. Preserve the 7.5 mm
+drive as the monopole goes from 8 to 16 intervals. The separate 3.75 mm
+drive changes the physical problem.
+
+[Mean absolute complex admittance errors](evidence/box.csv), in mS, over
+eight frequencies per location, with 16 wire intervals and a 21 × 21 top.
+
+| Placement | NEC-2 | Earlier integrated solver | Modern |
+| --- | ---: | ---: | ---: |
+| Center | 31.46 | 33.33 | 6.62 |
+| Corner | 18.75 | 15.55 | 2.24 |
+
+Modern integrates radial spreading around a contact on aligned, adjacent
+rectangular cells. [Tests](../../../tests/test_solver_spreading.py) compare
+these integrals with direct field quadrature. At 1140 MHz the center case
+with eight wire intervals gave 45.34 + j11.37 mS with an 11 × 11 top and
+44.90 + j11.31 mS on 21 × 21. The reference is about 44.5 + j0 mS.
+The reactive bias is real. The coupled system radiates 1.5–4.8% too much
+in [three lossless controls](evidence/box-power.csv), compared with less
+than 0.009% for the bare monopoles. This warrants a warning for joined
+wires and patches. The surface calculation still uses a magnetic field
+equation on patches.
+
+## Reproduce
+
+Use one numerical thread per worker and a new directory for each capture.
+The spectral calculation needs SciPy and NumPy. The remaining commands
+use the research checkout and the normal runtime dependencies.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+mkdir observations
+python -m experiments.galerkin.band_reference --jobs 3 > observations/spectrum.csv
+python -m experiments.solvers.modern.band --jobs 4 > observations/band.csv
+python -m experiments.solvers.modern.straight --jobs 3 > observations/straight.csv
+python -m experiments.solvers.modern.steps --jobs 2 > observations/steps.csv
+python -m experiments.solvers.modern.feeder --jobs 4 > observations/feeder.csv
+python -m experiments.solvers.modern.box --jobs 3 > observations/box.csv
+python -m experiments.solvers.modern.box --jobs 2 --power > observations/box-power.csv
+python -m experiments.solvers.validation.manual observations/probes --modern --jobs 4
+python -m unittest tests.test_solver_modern tests.test_solver_radiation tests.test_solver_flux
+```
+
+The band runs read the checked-in spectrum. Compare the fresh reference
+with [that table](evidence/spectrum.csv) first. The tests recompute selected
+predictions and score the complete tables. The [Yagi search](../../../docs/yagi.md)
+checks gradients, whole-millimetre dimensions and the cost of one optimization.

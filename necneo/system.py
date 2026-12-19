@@ -42,7 +42,7 @@ class System:
 def wire_plan(
     program: Program, *, index: int | None = None, ground_table: somnec.GroundTable | None = None
 ) -> Plan:
-    """Select a voltage-driven wire calculation for low-level tensor work.
+    """Select a voltage-driven NEC-2 wire calculation for low-level tensor work.
 
     Use a zero-based execution index for a multi-action program. The returned
     plan covers matrix assembly, the ordinary voltage RHS and wire currents.

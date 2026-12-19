@@ -11,7 +11,8 @@ import torch
 from compatibility.reports import read_report
 from experiments.design.antennas import dipole
 from experiments.galerkin import rooftop
-from necneo import Unsupported, parse_program, wire_plan
+from necneo import Unsupported, parse_program
+from necneo.compat import wire_plan
 from necneo.design import mesh_for
 from necneo.solvers import checkpoint, fields
 from necneo.solvers.api import Solver

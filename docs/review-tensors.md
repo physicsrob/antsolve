@@ -16,7 +16,8 @@ Keep the solve and projection together in one objective today. If optimization b
 
 ```python
 from compatibility.gradient_check import INITIAL, TUNED, deck
-from necneo import parse_program, wire_plan
+from necneo import parse_program
+from necneo.compat import wire_plan
 
 plan = wire_plan(parse_program(deck(INITIAL)))
 tuned = wire_plan(parse_program(deck(TUNED)))
@@ -88,7 +89,8 @@ for trial in 1 2 3; do
 from pathlib import Path
 from resource import getrusage, RUSAGE_SELF
 import sys
-from necneo import parse_program, wire_plan
+from necneo import parse_program
+from necneo.compat import wire_plan
 from compatibility.review_tensors import _step
 
 deck = Path("benchmarks/nbs/free") / f"yagi_{sys.argv[1]}.nec"

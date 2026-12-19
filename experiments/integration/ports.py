@@ -10,12 +10,11 @@ import sys
 import numpy as np
 import torch
 
-from necneo import Galerkin
 from necneo.solvers import sinusoidal
 
 from .derivatives import reference
 from .models import DOUBLETS, offset_pair, tilted_pair
-from .study import Study
+from .study import LineControl, Study
 from .wire_reference import complex_t, real, vec
 
 
@@ -94,7 +93,7 @@ def _compare(name, impedance, x, port, steps):
     coarse = check(x, order=12)
     fine = check(x, order=20)
     slope, refined = _centered(partial(check, order=16), x, steps)
-    methods = {"galerkin": Galerkin(), "hybrid": Study()}
+    methods = {"galerkin": LineControl(), "hybrid": Study()}
     for method, solver in methods.items():
         point = x.clone().requires_grad_()
         z = impedance(solver, point)

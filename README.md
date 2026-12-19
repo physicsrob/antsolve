@@ -2,81 +2,71 @@
 
 We’re building a free, open-source successor to NEC-2 that can **work backwards from a design goal to a cut list**.
 
-Run your existing decks and get the familiar NEC-2 report. Or design an antenna in Python. Our **differentiable field solver** gives PyTorch the gradient for every length and spacing in one backward pass.
+Run a NEC-2 deck from your antenna editor, or describe the antenna in Python. Both use **Modern**, our differentiable wire solver. PyTorch can ask how a change to *every* length and spacing affects your design goal in one backward pass. Use **compatibility mode** when you want the historical NEC-2 calculation and report.
 
 ## Suppress the rear lobes of a 14-element Yagi
 
-[DK7ZB’s 70 cm Yagi](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm) already has a **1.09:1 SWR at 435 MHz** in our free-space model. Can we improve rear rejection across 430–440 MHz on the same 3 m boom?
+[DK7ZB’s 70 cm Yagi](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm) already has a **1.07:1 SWR at 435 MHz** in our free-space model. Can we improve rear rejection across 430–440 MHz on the same 3 m boom?
 
-PyTorch adjusted 14 lengths and 12 positions to suppress the strongest lobe in the rear half of the horizontal pattern. It used NEC-Neo’s **default NEC-2 solver** at just 430, 435 and 440 MHz.
+PyTorch adjusted 14 lengths and 12 positions to suppress the strongest lobe anywhere in the rear half of the horizontal pattern. The optimizer saw just three frequencies, 430, 435 and 440 MHz.
 
 <p>
 <picture>
   <source media="(max-width: 720px)" srcset="docs/figures/rejection-narrow.svg">
-  <img src="docs/figures/rejection.svg" alt="Across 430–440 MHz the lowest front-to-rear ratio rises from 18.9 to 29.1 dB. At 440 MHz the forward lobes nearly coincide and the redesigned Yagi’s rear lobes are smaller.">
+  <img src="docs/figures/rejection.svg" alt="Modern predicts that the lowest front-to-rear ratio across 430–440 MHz rises from 19.7 to 29.0 dB. At 440 MHz the forward lobes nearly coincide and the redesigned Yagi’s rear lobes are smaller.">
 </picture>
 </p>
 
-We rounded the [cut list](docs/yagi.md#cut-list) to whole millimetres and ran both decks through **Fortran NEC-2** (NEC2DX) at 41 frequencies. The worst front-to-rear ratio rose from **18.9 to 29.1 dB**. Forward realized gain fell 0.3 dB at 430 MHz and rose 0.6 dB at 440 MHz.
+We rounded the [cut list](docs/yagi.md#cut-list) to whole millimetres, changed the mesh and checked 41 frequencies. Modern predicts a minimum front-to-rear ratio of **29.0 dB**, up from **19.7 dB**. Independent runs in **Fortran NEC-2** put the improvement at **18.9 to 25.8 dB**. Both predict at least 16.2 dBi of forward realized gain and less than 1.45:1 SWR for the redesign.
 
-NEC-Neo matched [all 29,602 pattern rows and 82 feed impedances](docs/validation.md#a-complete-report-comparison) exactly.
+**How much did gradients help?** We timed two searches to 25 dB with the same gain and SWR limits. PyTorch’s L-BFGS took **12 trials in 28.1 seconds**. Derivative-free COBYQA took **202 trials in 143.2 seconds**. [Compare five runs on one CPU core](docs/yagi.md#what-gradients-bought-us).
 
-**How much did gradients help?** We timed two searches to 25 dB at the three design frequencies, with the same gain and SWR limits. PyTorch’s L-BFGS took **14 trials in 8.1 seconds**. Derivative-free COBYQA took **142 trials in 24.4 seconds**. [Compare five runs on one CPU core](docs/yagi.md#what-gradients-bought-us).
-
-**Which two cuts matter most for SWR?** Gradients pointed to the first two directors. Tightening those lengths from ±1 to ±0.5 mm gave a predicted **50%** reduction in total SWR variance across the three frequencies. Fortran simulations of 256 builds gave **49%**. [See both cut lists, including one optimized for ±1 mm throughout](docs/tolerances.md).
+**Which two cuts matter most for SWR?** In a [separate design study](docs/tolerances.md) using compatibility mode, gradients pointed to the first two directors. Tightening those lengths from ±1 to ±0.5 mm gave a predicted **50%** reduction in total SWR variance. Fortran simulations of 256 builds gave **49%**.
 
 ## Install and run the optimizer
 
-Run these commands from the source directory with Python 3.10 or newer.
+From the source directory with Python 3.10 or newer, run
 
 ```sh
 python -m pip install .
 python examples/yagi_rejection.py
 ```
 
-The [script](examples/yagi_rejection.py) starts with the published 4 mm rods. It lengthens each arm of the driven element from 156 to 163 mm and keeps the 12 mm gap.
+The [Python example](examples/yagi_rejection.py) builds the rods from the published dimensions and places a voltage source across the 12 mm gap. Here’s how to solve the starting design and get the gradient of forward gain with respect to all 14 rod lengths.
 
 ```python
-from necneo import NEC2
-from necneo.design import Point, Voltage, wire
-from examples.yagi_rejection import POSITION_MM, LENGTH_MM, mesh
+from necneo.design import solve
+from examples.yagi_rejection import POSITION_MM, LENGTH_MM, TARGET_MHZ, mesh, yagi
 
-x, half = POSITION_MM / 1000, LENGTH_MM / 2000
-rods = {}
-for i, (p, h) in enumerate(zip(x, half)):
-    if i != 1:  # The second element is split at the feed.
-        rods[str(i)] = wire(Point(p, 0, -h), Point(p, 0, h), radius=0.002)
-
-a, b = Point(x[1], 0, -0.006), Point(x[1], 0, 0.006)
-rods["lower"] = wire(Point(x[1], 0, -half[1]), a, radius=0.002)
-rods["upper"] = wire(b, Point(x[1], 0, half[1]), radius=0.002)
-feed = Voltage(minus=a, plus=b)
-antenna = NEC2().solve(rods, feed, mesh=mesh(19), frequency_hz=[430e6, 435e6, 440e6])
+lengths = LENGTH_MM.clone().requires_grad_()
+rods, feed = yagi(POSITION_MM, lengths)
+antenna = solve(rods, feed, mesh=mesh(19), frequency_hz=TARGET_MHZ * 1e6)
+gain = antenna.gain(azimuth_deg=0, elevation_deg=0)
+(10 * gain.log10()).mean().backward()
+print(lengths.grad)  # Mean forward gain in dBi, differentiated per millimetre.
 ```
 
 ## Run an existing model
 
-Export a [plain NEC-2 file](docs/cli.md#use-a-model-from-an-antenna-editor) from your GUI, or try the [published geometry](examples/yagi-dk7zb.nec) and the [redesign](examples/yagi-redesign.nec).
+Export a [plain NEC-2 file](docs/cli.md#use-a-model-from-an-antenna-editor) from your GUI, or try the [redesign](examples/yagi-modern.nec).
 
 ```sh
 cd examples
-nec-neo yagi-redesign.nec -o yagi.out
+nec-neo yagi-modern.nec -o yagi.out
 ```
 
-NEC-Neo passed [104 of 105 and 80 of 82 models](docs/validation.md#does-it-reproduce-nec-2) in two public development sets.
+Add `--compat` to reproduce NEC-2. On the two Yagi decks, compatibility mode matched [all 29,602 pattern rows and 82 feed rows](docs/validation.md#a-complete-report-comparison) from Fortran NEC2DX. It passed [104 of 105 and 80 of 82 models](docs/validation.md#does-it-reproduce-nec-2) in two public development sets.
 
-## When segmentation changes the answer
+## Why change the solver?
 
-On a [doublet fed with ladder line](examples/README.md#routed-doublet), doubling the segment count changed the predicted input impedance by **41 Ω with NEC-2** and **1.2 Ω with Galerkin**.
+On a [doublet fed with ladder line](examples/README.md#routed-doublet), doubling the segment count changed input impedance by **41 Ω with NEC-2** and **0.09 Ω with Modern**.
 
-NEC-2 tests the field equation at segment centres. Galerkin integrates it along the wire, evaluating boundary terms analytically to resolve the sharp peaks between close conductors. Try `--solver galerkin` on the same deck or [switch solvers in Python](docs/solver-interface.md).
+Modern integrates the field equation along the wire using Galerkin testing. It resolves current near open ends and bends and accounts for the wire’s circular cross section in nearby interactions. We checked the answers against [independent cylinder solutions, measurements and local power conservation](docs/galerkin.md).
 
 ## Status and limits
 
-**0.1.0rc1** runs locally on the CPU. We consulted the NEC-2 Fortran listing and the NEC2++ source. Before public release we need to [review their notices and choose a license](docs/release.md#before-publication).
+**0.1.0rc2** runs locally on the CPU. Modern warns about closely spaced parallel wires and wire-to-surface contacts. See [accuracy limits](docs/galerkin.md#where-to-check-a-result), [supported cards](docs/cards.md) and [compatibility differences](docs/validation.md#what-still-differs).
 
-Galerkin is experimental. On a two-wire feeder, total power balances while a passive bend still appears to emit power. See [validation and open questions](docs/validation.md#beyond-nec-2), [supported cards](docs/cards.md) and [known differences](docs/validation.md#what-still-differs).
-
-NEC-Neo is not affiliated with Lawrence Livermore National Laboratory (LLNL).
+We consulted the NEC-2 Fortran listing and the NEC2++ source. Before public release we need to [review their notices and choose a license](docs/release.md#before-publication). NEC-Neo is not affiliated with Lawrence Livermore National Laboratory (LLNL).
 
 [Python guide](docs/design.md) · [Command line](docs/cli.md) · [Examples](examples/README.md) · [Validation](docs/validation.md) · [Release notes](CHANGELOG.md)

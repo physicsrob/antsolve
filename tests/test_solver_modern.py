@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 
 from compatibility.validation import native, score
-from experiments.solvers.modern import band, feeder, steps
+from experiments.solvers.modern import band, feeder, steps, straight
 from experiments.solvers.validation import taper
 import necneo
 
@@ -76,6 +76,22 @@ class ModernEvidence(unittest.TestCase):
             if n == 48 and key in (("560", "0"), ("315", "8")):
                 for row in band.measure(case):
                     compare_row(self, row, saved[key + (row["solver"], "48")])
+
+    def test_original_cylinders(self):
+        data = indexed("straight", "gap_mm", "arm", "solver")
+        self.assertEqual(len(data), 24)
+        for case in straight.cases():
+            gap, n, p, ref = case
+            for method in ("modern", "nec2"):
+                r = data[str(gap), str(n), method]
+                self.assertEqual(int(r["drive"]), p)
+                for key, error in band.errors(r, ref).items():
+                    self.assertAlmostEqual(error, float(r[key]), delta=1e-8)
+                    if method == "modern":
+                        self.assertLess(error, 0.2 if n < 40 else 0.04)
+            if n == 40:
+                for run in straight.measure(case):
+                    compare_row(self, run, data[str(gap), str(n), run["solver"]])
 
     def test_stepped_wires_reciprocity_and_work(self):
         values = indexed("steps", "case", "radii", "kernel", "segments", "drive_m")

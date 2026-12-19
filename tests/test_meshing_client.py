@@ -1,4 +1,4 @@
-"""Use the experimental selector as a caller, entirely through public functions."""
+"""Use the mesh selector as a caller, entirely through public functions."""
 
 import unittest
 import warnings
@@ -7,8 +7,8 @@ import torch
 
 from experiments.design.antennas import dipole, yagi
 from experiments.meshing import StabilityWarning, optimize_mesh
-from necneo.design import MeshContactError, Point, Voltage, mesh_for, wire
-from necneo.compat import solve
+from necneo import compat
+from necneo.design import MeshContactError, Point, Voltage, mesh_for, solve, wire
 from necneo.design.diagnostics import mesh_change
 
 HZ = (282e6, 305e6)
@@ -20,6 +20,30 @@ class MeshClientTests(unittest.TestCase):
         self.layout = dipole(0.489)
         self.seed = mesh_for(*self.layout, max_length_m=0.04)
 
+    def test_modern_stability_on_the_initial_cuts(self):
+        # The historical cases below use the same three inputs. The
+        # default can finish the first complete comparison in each case.
+        for layout, step, frequencies, looks, expected in [
+            (dipole(), 0.030, 299_792_458, [(0, 0)], 0.00016128),
+            (yagi(spacing=0.212), 0.06, HZ, LOOKS, 0.00213385),
+            (self.layout, 0.04, HZ, LOOKS, 0.00021571),
+        ]:
+            seed = mesh_for(*layout, max_length_m=step)
+            with self.subTest(segments=seed.segment_count):
+                study = optimize_mesh(
+                    *layout,
+                    mesh=seed,
+                    frequency_hz=frequencies,
+                    directions=looks,
+                    stability=0.005,
+                    max_solves=4,
+                )
+                self.assertTrue(study.met)
+                self.assertEqual(study.solution.solver, "modern")
+                self.assertEqual(len(study.trials), 4)
+                self.assertIs(study.mesh, seed)
+                self.assertAlmostEqual(study.selected.worst, expected, places=7)
+
     def test_dipole_pass_is_local_to_the_tested_counts(self):
         layout = dipole()
         seed = mesh_for(*layout, max_length_m=0.030)
@@ -27,6 +51,7 @@ class MeshClientTests(unittest.TestCase):
             *layout,
             mesh=seed,
             frequency_hz=299_792_458,
+            solve=compat.solve,
             directions=[(0, 0)],
             stability=0.02,
             growth="increment",
@@ -39,7 +64,7 @@ class MeshClientTests(unittest.TestCase):
         def impedance_change(n):
             counts = {"lower": (n,), "upper": (n,)}
             cuts = mesh_for(*layout, counts=counts, drive_parts=study.mesh.drive_parts)
-            other = solve(*layout, mesh=cuts, frequency_hz=first.frequency_hz)
+            other = compat.solve(*layout, mesh=cuts, frequency_hz=first.frequency_hz)
             change = mesh_change(first, other, azimuth_deg=0, elevation_deg=0)
             scale = max(first.impedance_ohm.abs(), other.impedance_ohm.abs())
             return (change.delta_impedance_ohm.abs() / scale).item()
@@ -55,7 +80,13 @@ class MeshClientTests(unittest.TestCase):
         seed = mesh_for(*layout, max_length_m=0.06)
         with self.assertWarns(StabilityWarning):
             study = optimize_mesh(
-                *layout, mesh=seed, frequency_hz=HZ, directions=LOOKS, stability=0.15, max_solves=4
+                *layout,
+                mesh=seed,
+                frequency_hz=HZ,
+                directions=LOOKS,
+                stability=0.15,
+                max_solves=4,
+                solve=compat.solve,
             )
         self.assertEqual(study.unresolved, ("gain",))
         self.assertLess(study.selected.impedance.fraction, study.stability)
@@ -72,7 +103,12 @@ class MeshClientTests(unittest.TestCase):
 
     def test_retry_stops_after_first_complete_passing_comparison(self):
         args = dict(
-            mesh=self.seed, frequency_hz=HZ, stability=0.05, directions=LOOKS, growth="increment"
+            mesh=self.seed,
+            frequency_hz=HZ,
+            stability=0.05,
+            directions=LOOKS,
+            growth="increment",
+            solve=compat.solve,
         )
         with self.assertWarns(StabilityWarning):
             short = optimize_mesh(*self.layout, max_solves=4, **args)

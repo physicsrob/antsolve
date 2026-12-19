@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nec-neo"
 dynamic = ["version"]
-description = "NEC-2 and Galerkin antenna simulation with differentiable wire designs in PyTorch"
+description = "Differentiable antenna simulation in PyTorch with a NEC-2 compatibility mode"
 readme = "docs/package.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=2.2,<3", "torch>=2.6,<3"]

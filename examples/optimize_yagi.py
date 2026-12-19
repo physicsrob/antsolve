@@ -2,7 +2,7 @@
 
 import torch
 
-from necneo import Galerkin, NEC2
+from necneo import Modern, NEC2
 from necneo.design import Point, Voltage, mesh_for, wire
 
 FREQUENCY_HZ = torch.tensor([290, 300, 310], dtype=torch.float64) * 1e6
@@ -61,7 +61,7 @@ def optimize(method, mesh):
 
 
 def main():
-    method = Galerkin()
+    method = Modern()
     training = cuts(7)
     tuned = optimize(method, training)
     print("Dimension   Initial mm   Tuned mm")

@@ -14,10 +14,10 @@ INK = "#0c2032"
 
 
 def simulate(name):
-    from necneo import NEC2
+    from necneo import simulate as run_deck
 
     deck = (EXAMPLES / f"yagi-{name}.nec").read_bytes()
-    runs = NEC2().simulate(deck).results
+    runs = run_deck(deck).results
     np.testing.assert_array_equal([r.frequency_mhz for r in runs], np.linspace(430, 440, 41))
     gain = np.array([r.observations[0].pattern.total_db for r in runs])
     if gain.shape != (41, 361):
@@ -142,7 +142,7 @@ def figure(before, after, *, narrow=False):
 
 
 def figures():
-    before, after = (simulate(name) for name in ("dk7zb", "redesign"))
+    before, after = (simulate(name) for name in ("dk7zb", "modern"))
     before = before - before[:, :1]
     after = after - after[:, :1]
     return {

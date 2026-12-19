@@ -3,7 +3,7 @@
 `CP` measures maximum power transfer between wire segments by combining multiple single-source solutions. In this free-field example each of two parallel dipoles receives a different complex drive. The second `XQ` completes the table.
 
 ```python
-from necneo import simulate
+from necneo.compat import simulate
 
 run = simulate("""CM Two parallel dipoles
 CE

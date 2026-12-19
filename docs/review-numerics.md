@@ -1,5 +1,7 @@
 # Numerical architecture review
 
+This review records an earlier development build. See the [current solver interface](solver-interface.md) and [decision on the default](galerkin.md) for current behavior.
+
 **Keep factor and solution reuse local to one execution stream.** The existing [scheduler](../necneo/program.py), [system preparation](../necneo/system.py) and [executor](../necneo/backend.py) have separate responsibilities. This review found no reason to replace them before testing a second method.
 
 ## What the reuse checks establish

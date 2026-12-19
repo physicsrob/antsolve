@@ -2,14 +2,14 @@
 
 from math import pi
 
-from necneo import Galerkin
+from necneo import Modern
 from necneo.design import PerfectGround, Point, SeriesLoad, Voltage, mesh_for, optimize_mesh, wire
 from necneo.design.diagnostics import power_balance
 
 
 def main():
     frequency = 300e6
-    solver = Galerkin()
+    solver = Modern()
     ground = PerfectGround()
     a, b = Point(-0.01, 0, 0.25), Point(0.01, 0, 0.25)
     wires = {

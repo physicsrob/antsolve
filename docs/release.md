@@ -13,10 +13,10 @@ python -m pip install .
 nec-neo --version
 python examples/yagi_rejection.py
 python examples/yagi_tolerances.py
-nec-neo examples/yagi-redesign.nec -o yagi.out
+nec-neo examples/yagi-modern.nec -o yagi.out
 ```
 
-To install a wheel directly, substitute `python -m pip install dist/nec_neo-0.1.0rc1-py3-none-any.whl` for the installation command. The examples come with the source archive. The wheel includes the backend, console entry point and [standalone guide](package.md) in the metadata.
+To install a wheel directly, substitute `python -m pip install dist/nec_neo-0.1.0rc2-py3-none-any.whl` for the installation command. The examples come with the source archive. The wheel includes the backend, console entry point and [standalone guide](package.md) in the metadata.
 
 ## Verify a build
 
@@ -24,7 +24,7 @@ Use the full repository for developer checks. The build below needs Make, uv, Py
 
 ```sh
 make check-release PY="$(command -v python)"
-(cd dist && sha256sum -c nec_neo-0.1.0rc1.sha256)
+(cd dist && sha256sum -c nec_neo-0.1.0rc2.sha256)
 ```
 
 The [wheel check](../tests/check_wheel.py) verifies package files, the distribution record and entry point, then imports the wheel in an isolated interpreter. It blocks research packages, SciPy and PyNEC. The [isolated checks](../tests/wheel_smoke.py) run both standalone examples, verify derivatives of gain and impedance for each method and exercise ten additional deck inputs.
@@ -53,4 +53,4 @@ On the development machine, [research studies](research-index.md) use additional
 
 1. Record the agreed license, credit and notices. Add the approved files and metadata to both builds, check their bytes in the package tests, then rebuild and verify the exact artifacts for distribution.
 2. Keep the research checkout separate. The [model provenance notes](../compatibility/models/README.md) track third-party collections. The package omits the native programs, external archives, research corpora and personal designs. The source distribution includes two generated versions of the elementary dipole, the [quarter-wave vertical](../examples/vertical.nec) and six Yagi decks. Two show [trimming three elements](../examples/README.md#trim-a-70-cm-yagi). The others model [DK7ZB’s 14-element array, the rounded redesign](yagi.md#cut-list) and two [refits for construction errors](tolerances.md). The optional [search comparison](yagi.md#what-gradients-bought-us) uses SciPy.
-3. Review the known compatibility limits and experimental solver status in the [release notes](../CHANGELOG.md). Run the historical comparison on the intended wheel sources. Save the version, hashes, build environment and test results. Publishing or changing tags is a separate owner action.
+3. Review the known compatibility limits, accuracy warnings and default change in the [release notes](../CHANGELOG.md). Run the historical comparison on the intended wheel sources. Save the version, hashes, build environment and test results. Publishing or changing tags is a separate owner action.

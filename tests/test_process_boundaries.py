@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from necneo import Card, DeckError, Unsupported, parse_program, wire_plan
-from necneo.compat import execute, simulate
+from necneo import Card, DeckError, Unsupported, parse_program
+from necneo.compat import execute, simulate, wire_plan
 
 WIRE = "CE Dipole\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE 0 1\n"
 PLOT = WIRE + "EX 0 1 4 0 1\nXQ\nPL 3 1 1\nRP 0 3 1 1500 0 0 45 0\nEN\n"

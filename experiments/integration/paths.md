@@ -1,18 +1,18 @@
-# Analytical wire integration in the Galerkin solver
+# Analytical integration of the wire equation
 
-**Galerkin uses analytical wire integration.** On the [sliding pair](README.md), it recovers the sign of the reactance slope. On the [14-element Yagi](#optimizing-a-yagi), computing the objective and all 26 derivatives took 1.31 s on one CPU core, down from 11.33 s with the earlier field rule.
+**This study isolates the line integral.** [Modern](../../docs/galerkin.md) uses this analytical reduction and adds open-end and junction refinement, a wire-surface correction and a separate series for electrically small pairs. The numbers here compare two integration rules on the earlier reduced line problem. The [line control](study.py) holds the equations and cuts fixed. See the [current predictions and timings](../solvers/modern/README.md) for the full solver.
 
 ~~~python
-from necneo import Galerkin
+from necneo import Modern
 
-solver = Galerkin()
+solver = Modern()
 ~~~
 
-Use `Galerkin()` with either [`simulate` or `solve`](../../docs/solver-interface.md). The result identifies the method as `galerkin`. `NEC2()` retains the historical equations and integration. See [saved calculations](../solvers/checkpoints.md) before reusing a file from an earlier build.
+Use `Modern()` with either [`simulate` or `solve`](../../docs/solver-interface.md). The default result reports `modern`. `NEC2()` in compatibility mode retains the historical equations and integration. See [saved calculations](../solvers/checkpoints.md) before reusing a file from an earlier build.
 
 ## What changes at the feed?
 
-The tables record the comparison before the earlier implementation was removed. **Edges** denotes the current Galerkin calculation, recorded as `galerkin_edges` in some files. **Field** denotes the earlier receiver quadrature. The geometry, wire cuts, basis and drive stay fixed throughout each comparison. The independent [wire references](ports.py) integrate in extended precision and solve the projected system in complex double precision. They estimate slopes by moving each dimension at three step sizes.
+The tables record the comparison before the earlier implementation was removed. **Edges** denotes the analytical line calculation, recorded as `galerkin_edges` in some files. **Field** denotes the earlier receiver quadrature. The geometry, wire cuts, basis and drive stay fixed throughout each comparison. The independent [wire references](ports.py) integrate in extended precision and solve the projected system in complex double precision. They estimate slopes by moving each dimension at three step sizes.
 
 | At 7.1 MHz, 10 mm separation | Earlier field rule | Analytical edges | Independent |
 |---|---:|---:|---:|
@@ -146,7 +146,7 @@ The [follow-up study](../solvers/validation/README.md) checks how much error rem
 
 * **Local power remains unresolved.** On the aligned doublet the [passive box](evidence/path-power.csv) around the upper bends still has 60.78 µW flowing out of it, with 178.84 µW supplied to the antenna. Both methods balance total radiated and accepted power to within 1 pW. Resolving the wire integrals preserves the [local discrepancy](../galerkin/flux.md).
 * **Fix the mesh for differentiation.** The first variation suffices for one backward pass. [Curvature](../../tests/test_galerkin_paths.py) needs the full angular dependence, even at exactly parallel wires. PyTorch recomputes it when a derivative graph is requested. Forward differentiation also uses the full expression. These paths can use more memory. A changed contact, tangency to a discontinuous branch or a change of segmentation can invalidate a gradient.
-* **This is still experimental Galerkin.** Only the wire-to-wire integration and associated junction potentials change. The same basis, radii conventions, ground data, patch coupling, incident fields, load laws, drives and observations apply. The integration rule does not refine the physical mesh. Check mesh convergence separately.
+* **The scope here is the line potential.** Subsequent [physical validation](../solvers/modern/README.md) tests the complete solver on the passive bend, tapers, small loops and mixed geometry.
 
 [Mathematical notes on the corrections](corrections.md) · [Reduced-kernel derivation](derivation.md) · [Analytical edges at bends](lines.md)
 
@@ -164,7 +164,7 @@ python -m unittest \
     tests.test_galerkin_corrections.GroundTerms.test_soil_recomputed_in_small_blocks_keeps_the_gradient
 ~~~
 
-### Recheck the current solver
+### Recheck the line calculation and shared interface
 
 All input data are local. These commands measure the current implementation. The [original results](evidence/) include comparisons with the retired field rule. For the two-implementation scripts and original column names use the comparison snapshot `7090314`. The port and dipole references need NumPy with extended precision. The independent monopole slopes and optimizer each take several minutes.
 

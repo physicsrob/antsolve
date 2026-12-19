@@ -1,11 +1,13 @@
 # Numerical Green files
 
+This page covers the **native NEC-2 files** produced by `--compat` on the original cuts. For the default solver use [Modern checkpoints](../experiments/solvers/checkpoints.md) and `necneo.read_green`.
+
 A `WG` job saves the factored structure at one frequency. A `GF` job uses it as
 the original block of a larger system. The same program can pass the file
 across `NX`, or a separate call can load a file produced by a historical run.
 
 ```python
-from necneo import read_green, simulate
+from necneo.compat import read_green, simulate
 
 writer = simulate(writer_deck, dialect="fixed-bz")
 payload = writer.artifacts["fort.20"]
