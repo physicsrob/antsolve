@@ -162,11 +162,11 @@ def _joint_traces(plan, g):
     """
     # At a uniform radius the joint correction vanishes, but its derivative
     # can be nonzero if the radii can vary independently.
-    if len(plan.m.wires) == 1 or (
+    fixed = (
         not g.radius.requires_grad
         and torch.autograd.forward_ad.unpack_dual(g.radius).tangent is None
-        and torch.all(g.radius == g.radius[0])
-    ):
+    )
+    if len(plan.m.wires) == 1 or (fixed and torch.all(g.radius == g.radius[0])):
         return plan.idx[:0], plan.idx[:0], g.radius[:0]
     own = g.radius.repeat_interleave(2)
     change, count = torch.zeros_like(own), torch.zeros_like(own)
@@ -176,7 +176,9 @@ def _joint_traces(plan, g):
         diff = g.radius[j[connected]] - own[end]
         change = change.index_add(0, end, diff)
         count = count.index_add(0, end, torch.ones_like(diff))
-    ends = torch.where(count > 0)[0]
+    # If both potentials use exactly the same fixed radius, their
+    # difference vanishes for every column and every displacement.
+    ends = torch.where(change != 0 if fixed else count > 0)[0]
     radius = own[ends] + change[ends] / (count[ends] + 1)
     return ends // 2, ends % 2, radius
 

@@ -143,17 +143,10 @@ def _stable(rule, pair, radius):
     return torch.complex(blocks.real, blocks.imag.index_copy(0, use, -radiation))
 
 
-def reactions(g, rule=integrate, *, image=False):
-    """Return local reactions in ohms, before testing and junction correction."""
-    n = len(g.length)
+def ordered(g, i, j, rule=integrate, *, image=False):
+    """Forward and reverse local interactions in the same basis order."""
     k = NEC2.two_pi
     radius = k * g.radius
-    uniform = (
-        not radius.requires_grad
-        and torch.autograd.forward_ad.unpack_dual(radius).tangent is None
-        and torch.all(radius == radius[0])
-    )
-    i, j = torch.triu_indices(n, n, device=g.center.device)
     center, direction = g.center, g.direction
     if image:
         flip = center.new_tensor([1.0, 1.0, -1.0])
@@ -164,7 +157,26 @@ def reactions(g, rule=integrate, *, image=False):
     # Reverse the integral by interchanging basis indices. Use the same
     # integration order in both directions, including for a perfect image.
     # A variable radius needs both evaluations even at equal primal values.
-    reverse = blocks if uniform else _stable(rule, pair, radius[j])
+    if radius.requires_grad or torch.autograd.forward_ad.unpack_dual(radius).tangent is not None:
+        reverse = _stable(rule, pair, radius[j])
+    elif torch.all(radius == radius[0]):
+        reverse = blocks
+    else:
+        # Different conductors can have different radii without requiring
+        # two integrals for every pair on each individual conductor.
+        other = torch.where(radius[i] != radius[j])[0]
+        reverse = blocks
+        if len(other):
+            correction = _stable(rule, tuple(q[other] for q in pair), radius[j[other]])
+            reverse = blocks.index_copy(0, other, correction)
+    return blocks, reverse
+
+
+def reactions(g, rule=integrate, *, image=False):
+    """Return local reactions in ohms, before testing and junction correction."""
+    n = len(g.length)
+    i, j = torch.triu_indices(n, n, device=g.center.device)
+    blocks, reverse = ordered(g, i, j, rule, image=image)
     square = blocks.new_empty((n, n, 3, 3))
     square[i, j] = blocks
     square[j, i] = reverse.mT

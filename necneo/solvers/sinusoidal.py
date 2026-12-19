@@ -94,7 +94,7 @@ def restrict(plan, trial, fields):
     return torch.bmm(weights.conj(), panels).squeeze(1)
 
 
-def open_trial(plan, g):
+def pieces(plan, g):
     """Compact sinusoidal splines with zero current at each free rim.
 
     On the center piece set I(0)=1. On every adjoining piece the continuation
@@ -127,12 +127,21 @@ def open_trial(plan, g):
     b, d = (vr * left - vl * right) / determinant, (ur * left + ul * right) / determinant
     # Scatter one central piece and one continuation per incident branch.
     rows = torch.stack((torch.ones_like(h), b, d), -1)
-    out = torch.diag_embed(rows.mT).movedim(0, -1)
+    yield plan.idx, rows
     for j, side, other in plan.conn:
         slope = b * c - side * d * s
         factor = torch.where(
             (side != 0) & (j != plan.idx), other * slope * inv / (2 * inv[j] * s[j] * c[j]), 0.0
         )
         value = torch.stack((cm[j], other * s[j], -c[j]), -1) * factor[:, None]
+        yield j, value
+
+
+def open_trial(plan, g):
+    """Dense (interval, local function, basis) map from the compact splines."""
+    support = pieces(plan, g)
+    _, rows = next(support)
+    out = torch.diag_embed(rows.mT).movedim(0, -1)
+    for j, value in support:
         out = out.index_put((j, plan.idx), value, accumulate=True)
     return out.transpose(1, 2).to(torch.complex128)

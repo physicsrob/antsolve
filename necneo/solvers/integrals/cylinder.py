@@ -231,10 +231,57 @@ def _pairs(delta, u, v, x, y, a, b, order, extended):
     return matrix * parity[:, None, :]
 
 
-def correct(matrix, g, *, image=False, soil=None, order=12, extended=False):
-    """Add the reactive correction to the symmetric wire block."""
-    n = len(g.length)
-    i, j = torch.triu_indices(n, n, device=g.center.device)
+def _smooth(delta, u, v, x, y, a, b, order, extended):
+    """Integrate the static correction on a well separated rectangle."""
+    nodes, w = _rule(order, delta.device)
+    s, t = x[:, None] * nodes / 2, y[:, None] * nodes / 2
+    r = (
+        delta[:, None, None, :]
+        + s[:, :, None, None] * u[:, None, None, :]
+        - t[:, None, :, None] * v[:, None, None, :]
+    )
+    potential = _off_axis(
+        r, u[:, None, None, :], v[:, None, None, :], a[:, None, None], b[:, None, None], extended
+    )
+
+    def terms(q):
+        derivative = torch.stack((torch.zeros_like(q), q.cos(), -q.sin()), -1)
+        return basis(q), derivative
+
+    f, df = terms(s)
+    g, dg = terms(t)
+    weights = potential * (w[:, None] * w)
+    dot = (u * v).sum(-1)[:, None, None]
+    return (x * y / 4)[:, None, None] * (dot * (f.mT @ weights @ g) - df.mT @ weights @ dg)
+
+
+def _rules(distance, x, y, radius, order):
+    """Guard both separation and phase. Leave singular and long pairs graded.
+
+    The two boundaries of the radial taper are only C5. Near either one,
+    use a short rectangle and the highest order, or keep the graded rule.
+    The window width is sixteen times the sum of the two radii.
+    """
+    hi, lo = torch.maximum(x, y) / 2, torch.minimum(x, y) / 2
+    span = hi + lo
+    boundary = ((distance - 8 * radius).abs() <= span) | ((distance - 24 * radius).abs() <= span)
+    remaining = torch.ones_like(hi, dtype=torch.bool)
+    if order == 12:
+        for n, ratio, phase in (
+            (4, 0.025, 0.05),
+            (6, 0.09, 0.22),
+            (9, 0.19, 0.33),
+            (12, 0.33, 0.48),
+        ):
+            mask = (hi <= (distance - lo) * ratio) & (hi <= phase)
+            mask &= ~boundary | ((n == 12) & (span < 0.5 * radius))
+            yield _smooth, n, torch.where(remaining & mask)[0]
+            remaining &= ~mask
+    yield _pairs, order, torch.where(remaining)[0]
+
+
+def correction(g, i, j, *, image=False, soil=None, order=12, extended=False):
+    """Upper-triangular pairs inside the static window, with their corrections."""
     center, tangent = g.center, g.direction
     if image:
         flip = center.new_tensor([1.0, 1.0, -1.0])
@@ -245,23 +292,36 @@ def correct(matrix, g, *, image=False, soil=None, order=12, extended=False):
     keep = d.detach().square().sum(-1) <= limit.detach().square()
     i, j = i[keep], j[keep]
     if not len(i):
-        return matrix
-    blocks = []
-    for left, right in zip(i.split(512), j.split(512), strict=True):
-        blocks.append(
-            _pairs(
-                K * (g.center[left] - center[right]),
-                g.direction[left],
-                tangent[right],
-                K * g.length[left],
-                K * g.length[right],
-                K * radius[left],
-                K * radius[right],
-                order,
-                extended,
+        return i, j, None
+    blocks, indices = [], []
+    sizes = K * g.length.detach()
+    radii = K * radius.detach()
+    rules = _rules(
+        K * d.detach()[keep].norm(dim=-1), sizes[i], sizes[j], radii[i] + radii[j], order
+    )
+    for integrate, n, rows in rules:
+        if not len(rows):
+            continue
+        indices.append(rows)
+        batch = 512 if integrate is _pairs else 65536 // (n * n)
+        for group in rows.split(batch):
+            left, right = i[group], j[group]
+            blocks.append(
+                integrate(
+                    K * (g.center[left] - center[right]),
+                    g.direction[left],
+                    tangent[right],
+                    K * g.length[left],
+                    K * g.length[right],
+                    K * radius[left],
+                    K * radius[right],
+                    n,
+                    extended,
+                )
             )
-        )
     delta = (-SCALE if image else SCALE) * torch.cat(blocks)
+    order_idx = torch.cat(indices)
+    i, j = i[order_idx], j[order_idx]
     if soil is not None:
         # The local correction is electrostatic. Use the TM image at the
         # center ray in GN 0, or the static image coefficient in GN 2.
@@ -274,6 +334,16 @@ def correct(matrix, g, *, image=False, soil=None, order=12, extended=False):
             ).sqrt()
             _, tm, _ = soil.image_factors(g, displacement[None], distance[None], sources=j)
             delta = delta * tm[0, :, None, None]
+    return i, j, delta
+
+
+def correct(matrix, g, *, image=False, soil=None, order=12, extended=False):
+    """Add the reactive correction to the symmetric wire block."""
+    n = len(g.length)
+    i, j = torch.triu_indices(n, n, device=g.center.device)
+    i, j, delta = correction(g, i, j, image=image, soil=soil, order=order, extended=extended)
+    if delta is None:
+        return matrix
     out = matrix.view(n, 3, n, 3).transpose(1, 2).clone()
     out[i, j] += delta
     other = i != j

@@ -13,7 +13,7 @@ from ..kernels.incident import plane_rhs
 from ..model import Model, Wire
 from . import discontinuity, ends as rims, loading, sinusoidal, surfaces
 from .fields import field as integrated_field
-from .integrals import assembly
+from .integrals import assembly, blocked
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
 
 NEC2_CUTOFF = 1.0  # wavelengths
@@ -462,14 +462,31 @@ class Integrated(_WireSystem):
         _, g = _wire_plan(Wires.from_model(old), sampling, old.f * 1e6, conditions, integrated=True)
         return sinusoidal._grading(g)[1] != sinusoidal._grading(self.geometry)[1]
 
+    def _compact(self):
+        return (
+            self.surface is None
+            and self.loads is None
+            and (
+                self.conditions.jump_positions == ()
+                or not discontinuity.eligible(self.cells, self.conditions)
+            )
+            and blocked.eligible(self.plan, self.geometry)
+        )
+
     def _restore(self):
-        self.trial = self._basis()
-        self.mean = sinusoidal.means(self.geometry, self.trial)
+        if self._compact():
+            self.trial, self.mean = blocked.basis(self.plan, self.geometry)
+        else:
+            self.trial = self._basis()
+            self.mean = sinusoidal.means(self.geometry, self.trial)
 
     def _wire_map(self):
         return assembly.wire_map(self.plan, self.geometry, self.trial)
 
     def _assemble(self):
+        if self._compact():
+            self.trial, self.mean = blocked.basis(self.plan, self.geometry)
+            return blocked.assemble(self.plan, self.geometry, self.trial)
         self.trial = self._basis()
         if self.plan.n:
             tested, self.mean = self._wire_map()
@@ -505,10 +522,14 @@ class Integrated(_WireSystem):
         negative = plane_rhs(wave, samples, None, self.plan.ground, self.plan.soil).view_as(s)
         # plane_rhs is minus E in V/m. Testing uses lengths in wavelengths.
         moments = sinusoidal._weighted_tests(s, weights * negative).sum(1)
-        return -g.wavelength * (self.trial.flatten(0, 1).mH @ moments.flatten())
+        trial = self.trial if self.trial.is_sparse else self.trial.flatten(0, 1)
+        return -g.wavelength * (trial.mH @ moments.flatten())
 
     def _recover(self, rhs):
         coeff, patches = self._coefficients(rhs)
-        center, b, c = (self.trial @ coeff).unbind(1)
+        terms = self.trial @ coeff
+        if self.trial.is_sparse:
+            terms = terms.unflatten(0, (self.plan.n, 3))
+        center, b, c = terms.unbind(1)
         abc = tuple(x.transpose(0, -1) for x in (center - c, b, c))
         return abc, (self.mean @ coeff).transpose(0, -1), patches

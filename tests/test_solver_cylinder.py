@@ -103,6 +103,39 @@ class CylinderSurface(unittest.TestCase):
         )
         np.testing.assert_allclose(computed, slope, rtol=2e-6, atol=1e-11)
 
+    def test_smooth_rectangles_and_taper_boundaries(self):
+        # Four smooth orders, both ends of the taper, and a pair too close
+        # for a tensor rule. All dimensions are electrical lengths.
+        d = torch.tensor([0.22, 0.30, 0.36, 0.47, 0.24, 0.72, 0.02], dtype=torch.float64)
+        x = d.new_tensor([0.008, 0.045, 0.12, 0.215, 0.012, 0.012, 0.05])
+        y = 0.55 * x
+        a, b = torch.full_like(d, 0.012), torch.full_like(d, 0.018)
+        self.assertEqual(
+            [ids.tolist() for _, _, ids in cylinder._rules(d, x, y, a + b, 12)],
+            [[0], [1], [2], [3, 4, 5], [6]],
+        )
+        u = d.new_tensor([0.6, 0.8, 0]).expand(len(d), 3)
+        v = d.new_tensor([0, -0.8, 0.6]).expand(len(d), 3)
+        z = torch.zeros_like(d)
+
+        def integrate(data, order, ek):
+            distance, width, radius = data
+            blocks = []
+            for method, n, i in cylinder._rules(d, x, y, a + b, 12):
+                if method is cylinder._smooth:
+                    delta = torch.stack((distance, z, z), -1)
+                    args = (delta, u, v, width, y, radius, b)
+                    blocks.append(method(*(q[i] for q in args), order or n, ek))
+            return torch.cat(blocks)
+
+        for ek in (False, True):
+            inputs = tuple(q.clone().requires_grad_() for q in (d, x, a))
+            actual, ref = (integrate(inputs, n, ek) for n in (None, 32))
+            torch.testing.assert_close(actual, ref, rtol=1e-10, atol=5e-15)
+            left = torch.autograd.grad(actual.sum(), inputs)
+            right = torch.autograd.grad(ref.sum(), inputs)
+            torch.testing.assert_close(left, right, rtol=1e-8, atol=1e-11)
+
     def test_skew_angular_moments(self):
         """Obtain the transverse Taylor coefficients by averaging actual rings."""
         # One skew pair of rings. The axial and reduced contributions
