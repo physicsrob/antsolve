@@ -9,6 +9,7 @@ from numbers import Integral
 import torch
 
 from ..kernels import Geometry, Plan
+from ..kernels.domain import corner_joints
 from ..model import Model, Wire as ModelWire
 
 from .physical import Scalar, Soil, Voltage, Wire, _Layout, _layout, scalar
@@ -42,6 +43,9 @@ class Mesh:
     """
 
     routes: tuple[Route, ...]
+    # Chosen only when building a mesh. Moving an antenna across an
+    # angular threshold must never change its fixed numerical layout.
+    corner_joints: tuple[int, ...] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.routes, tuple) or len(self.routes) < 2:
@@ -70,6 +74,12 @@ class Mesh:
             # Keep fixed-width integer scalars out of sums in the numerical model.
             counts = tuple(_count(n) for n in route.counts)
             routes.append(Route(route.wire, route.joints, counts))
+        if self.corner_joints is not None and (
+            not isinstance(self.corner_joints, tuple)
+            or any(type(j) is not int or j not in joints for j in self.corner_joints)
+            or len(set(self.corner_joints)) != len(self.corner_joints)
+        ):
+            raise ValueError("invalid corner joints")
         object.__setattr__(self, "routes", tuple(routes))
 
     @property
@@ -105,7 +115,7 @@ class Mesh:
             factor = drive if route.wire is None else wires
             counts = tuple(n * factor for n in route.counts)
             routes.append(Route(route.wire, route.joints, counts))
-        return Mesh(tuple(routes))
+        return Mesh(tuple(routes), self.corner_joints)
 
     @property
     def drive_weights(self) -> tuple[float, ...]:
@@ -191,7 +201,8 @@ def _initial_mesh(
             raise ValueError(f"{name} needs a tuple with one count per leg")
         routes.append(Route(name, joints[name], parts))
     routes.append(Route(None, joints[None], (drive_parts,)))
-    return Mesh(tuple(routes))
+    ends = (edge for route in routes for edge in pairwise(route.joints))
+    return Mesh(tuple(routes), corner_joints(layout.coords, ends))
 
 
 def _frequencies(value: Scalar) -> torch.Tensor:

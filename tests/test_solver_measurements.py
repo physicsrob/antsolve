@@ -10,11 +10,13 @@ import torch
 
 from experiments.design.antennas import dipole, yagi
 from experiments.galerkin import flux, meshes
+from experiments.integration.study import LineControl
 from necneo import NEC2, Galerkin
 from necneo.design import Solution, mesh_for, solve
 from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
 from necneo.design.physical import SeriesLoad
 from necneo.kernels import Plan
+from necneo.solvers.problem import Sampling, Wires
 from tests.test_solver_design import F0, _doublet
 
 LOOK = dict(azimuth_deg=[0, 60], elevation_deg=[[10], [30]])
@@ -46,17 +48,18 @@ class SharedMeasurements(unittest.TestCase):
         # The independent fixture has the same cuts as the two physical paths.
         plan = Plan(meshes.feeder(1, spacing=0.05).model)
         g = plan.geometry()
-        from necneo.solvers.problem import Wires, Sampling
 
         sampling = Sampling.from_counts(tuple(w.n for w in plan.m.wires), 1)
-        modern = Galerkin().prepare(Wires.from_model(plan.m), sampling, 7.1e6)
-        response = modern.excite((sampling.voltage_on_segment(plan.n, 1),))
-        currents = [(g, plan.solve(g)[-1]), (response._geometry, response._abc)]
+        currents = [(g, plan.solve(g)[-1])]
+        for method in (LineControl(), Galerkin()):
+            system = method.prepare(Wires.from_model(plan.m), sampling, 7.1e6)
+            response = system.excite((sampling.voltage_on_segment(plan.n, 1),))
+            currents.append((response._geometry, response._abc))
         stations = [
             solver.solve(*_doublet(), frequency_hz=7.1e6, max_length_m=2.0)
-            for solver in (NEC2(), Galerkin())
+            for solver in (NEC2(), LineControl(), Galerkin())
         ]
-        for station, ratio in zip(stations, [1.62066916, 1.000000005], strict=True):
+        for station, ratio in zip(stations, [1.62066916, 1.000000005, 1.0], strict=True):
             p = power_balance(station)
             for far in (p.coarse_far_w, p.far_w):
                 self.assertAlmostEqual((far / p.accepted_w).item(), ratio, delta=1e-7)
@@ -76,11 +79,13 @@ class SharedMeasurements(unittest.TestCase):
                     r.circumferential_rms_v_per_m,
                     r.mean_outward_w_per_m2,
                 )
-                # The production projector uses legacy quadrature and constants.
+                # The exterior integral uses its own quadrature and fields.
                 np.testing.assert_allclose(observed, reference, rtol=1e-4, atol=1e-12)
-                if station.solver == "galerkin":
+                if station is stations[1]:
                     sign = -1 if wire == "line_b" else 1
                     self.assertGreater(sign * r.mean_outward_w_per_m2, 0.001)
+                if station is stations[2]:
+                    self.assertLess(abs(r.mean_outward_w_per_m2), 0.001)
 
     def test_normalization_belongs_to_the_bound_solution(self):
         # This analytical field has no NEC plan or expansion. Give its

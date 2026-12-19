@@ -1,6 +1,5 @@
 """Mix NEC magnetic patch tests with integrated electric tests on the wires."""
 
-from dataclasses import replace
 from itertools import accumulate
 
 import torch
@@ -83,13 +82,12 @@ def assemble(plan, g, p, trial, wires, *, order=12, tile=64):
     # The local third coefficient multiplies cos - 1. Convert the wire
     # currents in A to the normalization of the magnetic kernel.
     source = trial.flatten(0, 1) / g.wavelength
-    profile = replace(plan.profile, romberg_tolerance=1e-9)
     magnetic = []
     for start in range(0, len(p.center), tile):
         rows = slice(start, start + tile)
         wire = sum(
             torch.stack((a, b, c - a), -1).flatten(1) @ source
-            for a, b, c in mixed._patch_wire_fields(plan, g, p, rows, profile=profile)
+            for a, b, c in mixed._patch_wire_fields(plan, g, p, rows)
         )
         patch = mixed._patch_patch(plan, g, p, rows)
         magnetic.append(torch.cat((wire, patch), dim=1))

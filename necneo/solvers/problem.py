@@ -157,6 +157,7 @@ class Sampling:
     # Only intervals containing unequal pieces have an entry. Fractions
     # avoid guessing whether a boundary lies on a requested point.
     widths: dict[int, tuple[Fraction, ...]] = field(default_factory=dict, hash=False)
+    corner_joints: tuple[int, ...] | None = None
 
     def spans(self, first, count):
         """Yield runs of equal length as (number, end fraction of the leg)."""

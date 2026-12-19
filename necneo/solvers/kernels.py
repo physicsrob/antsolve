@@ -106,7 +106,11 @@ def _wire_plan(
         raise ValueError("KH must be finite and positive")
     if cutoff is None and not integrated:
         cutoff = NEC2_CUTOFF
-    plan = Plan(model, kh=cutoff, ground_table=conditions.sommerfeld_table)
+    # Tiny terminal cells amplify errors in the constant-current near
+    # field when recombining (1, sin, cos). Resolve both E and H to the
+    # tolerance used for the patch-wire coupling.
+    profile = replace(NEC2, romberg_tolerance=1e-9) if integrated else NEC2
+    plan = Plan(model, kh=cutoff, profile=profile, ground_table=conditions.sommerfeld_table)
     if not plan.n:
         if not conditions.patches:
             raise ValueError("empty structure")

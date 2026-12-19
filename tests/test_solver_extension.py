@@ -136,7 +136,7 @@ class Extension(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     factors.solve(rhs[:-1])
 
-    def test_join_adds_one_changed_child_and_integrated_test(self):
+    def test_join_replaces_an_open_rim_with_two_corner_intervals(self):
         old = Model((Wire(1, 9, (0, 0, -0.25), (0, 0, 0.25), 0.001),), (), 299.8)
         bend = Wire(2, 3, (0, 0, 0.25), (0.15, 0, 0.25), 0.001)
         new = replace(old, wires=old.wires + (bend,))
@@ -146,9 +146,10 @@ class Extension(unittest.TestCase):
         # Four new children. A new free tip has four extra knots. At the
         # join the old five-piece rim and its neighbour are retired, and
         # the corresponding two tests are built on the new continuous wire.
-        self.check_wire(old, new, parts, (5, 16))
+        # Each side of the right angle gains another five local knots.
+        self.check_wire(old, new, parts, (5, 26))
         # Under EK the penultimate basis also radiates from the bend.
-        self.check_wire(replace(old, ek=True), replace(new, ek=True), parts, (6, 18))
+        self.check_wire(replace(old, ek=True), replace(new, ek=True), parts, (6, 28))
 
     def test_branch_at_a_moved_old_vertex(self):
         deck = """CE dipole

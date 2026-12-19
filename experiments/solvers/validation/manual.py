@@ -28,12 +28,12 @@ def inputs():
     return {t: (d, moved.get(t)) for t, d in decks.items()}
 
 
-def measure(t, decks):
+def measure(t, decks, solver=LineControl()):
     deck, moved = decks
-    (result,) = LineControl().simulate(deck).results
+    (result,) = solver.simulate(deck).results
     solution = result.solution
     if (
-        result.solver != "galerkin"
+        result.solver != solver.name
         or len(solution.currents) != t.segments
         or not np.isclose(result.frequency_mhz, t.mhz, rtol=1e-9, atol=0)
     ):
@@ -47,7 +47,7 @@ def measure(t, decks):
         np.testing.assert_array_equal(observation.points, np.column_stack(cut))
     row = capture.observation(t, result.impedances, solution.currents, gain)
     if moved is not None:
-        (other,) = LineControl().simulate(moved).results
+        (other,) = solver.simulate(moved).results
         (z,) = other.impedances
         row.update(moved_R_ohm=z.real, moved_X_ohm=z.imag)
     if t.needs_gain:

@@ -1,5 +1,8 @@
 """Domain of continuous tensor overrides for a fixed wire topology."""
 
+from collections import defaultdict
+import math
+
 import torch
 
 
@@ -10,6 +13,33 @@ class MeshContactError(ValueError):
 def grounded(model):
     ge = getattr(model, "ge", None)
     return model.ground == 1 if ge is None else ge == 1
+
+
+def corner_joints(points, ends, *, plane=False):
+    """Mark branches and turns of at least 45 degrees in the initial layout.
+
+    Each tangent points away from the vertex. A smooth continuation has
+    cosine −1. Include the reflected conductor at a ground contact.
+    """
+    rays = defaultdict(list)
+    for a, b in ends:
+        d = math.dist(points[a], points[b])
+        if d == 0:
+            continue  # The geometry validator reports degenerate legs.
+        u = tuple((x - y) / d for x, y in zip(points[a], points[b], strict=True))
+        rays[b].append(u)
+        rays[a].append(tuple(-x for x in u))
+    marked = []
+    for j, tangents in rays.items():
+        if plane and points[j][2] == 0:
+            x, y, z = tangents[0]
+            tangents = [tangents[0], (x, y, -z)]
+        if len(tangents) > 2 or (
+            len(tangents) == 2
+            and sum(x * y for x, y in zip(*tangents, strict=True)) >= -math.sqrt(0.5)
+        ):
+            marked.append(j)
+    return tuple(sorted(marked))
 
 
 def check_segment_axis(name, value, n):

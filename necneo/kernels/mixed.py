@@ -158,7 +158,7 @@ def _wire_patch(plan, g, p, rows, basis, correction):
     return result.flatten(1)
 
 
-def _patch_wire_fields(plan, g, p, rows, *, profile=None):
+def _patch_wire_fields(plan, g, p, rows):
     """Magnetic patch tests of unit constant, sine and cosine wire currents."""
     for sign, flip in _direct_and_image(plan):
         direction = g.direction * flip
@@ -182,9 +182,7 @@ def _patch_wire_fields(plan, g, p, rows, *, profile=None):
         tests = dot(p.tests[rows, :, None], unit[:, None]) * (sign * off[:, None])
         a, b, c = (
             (tests * h[:, None]).flatten(0, 1)
-            for h in _magnetic(
-                z, radius, g.length / 2, plan.profile if profile is None else profile
-            )
+            for h in _magnetic(z, radius, g.length / 2, plan.profile)
         )
         yield a, b, c
 

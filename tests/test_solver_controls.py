@@ -217,7 +217,7 @@ class WireControls(unittest.TestCase):
         g, abc = system.geometry, response._abc
         e, h = Galerkin().simulate(text).results
         points = e.observations[0].points.copy()
-        direct, magnetic = fields(g, abc, points, kh=None)
+        direct, magnetic = fields(g, abc, points, kh=None, profile=system.plan.profile)
         truncated, _ = fields(g, abc, points, kh=p.kh)
         self.assertGreater(np.max(abs(direct - truncated)), 1e-4)
         np.testing.assert_allclose(e.observations[0].values, direct, rtol=1e-8, atol=1e-11)

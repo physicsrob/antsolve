@@ -100,6 +100,7 @@ def solve(
     body = Wires(
         layout.xyz, tuple(e for _, e, _ in legs), tuple(layout.radii[name] for name, _, _ in legs)
     )
+    sampling = replace(sampling, corner_joints=mesh.corner_joints)
     stop = mesh.segment_count
     drive = Voltage(len(legs) - 1, layout.peak_v)
     snapshot, active = layout.snapshot()

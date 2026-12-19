@@ -19,13 +19,13 @@ MUTUAL_CUTOFF = 2048
 ANGULAR_ORDER = 32
 
 
-def mutual_green(q):
+def mutual_green(q, k=KAPPA, spacing=SEPARATION):
     """Axial transform of G averaged over the source and observation rings."""
-    transverse = np.sqrt(abs(KAPPA**2 - q**2))
+    transverse = np.sqrt(abs(k**2 - q**2))
     s = tube.RHO * transverse
-    h = SEPARATION * transverse
+    h = spacing * transverse
     green = np.empty(len(q), complex)
-    wave = q < KAPPA
+    wave = q < k
     green[wave] = -0.25j * special.j0(s[wave]) ** 2 * special.hankel2(0, h[wave])
     # The product is small at large q even when its factors are large.
     u, v = s[~wave], h[~wave]
@@ -33,22 +33,30 @@ def mutual_green(q):
     return green
 
 
-def mutual(modes, cutoff=MUTUAL_CUTOFF, panel=tube.PANEL_ORDER, branch=tube.BRANCH_ORDER):
+def mutual(
+    modes,
+    cutoff=MUTUAL_CUTOFF,
+    panel=tube.PANEL_ORDER,
+    branch=tube.BRANCH_ORDER,
+    *,
+    k=KAPPA,
+    spacing=SEPARATION,
+):
     """Mutual Galerkin block. The disjoint-ring spectrum decays exponentially."""
     node, weight = special.roots_legendre(branch)
     u = (1 + node) / 2
     w = 2 * weight * u**3
-    low = KAPPA * (1 - u**4)
-    high = KAPPA + (8 - KAPPA) * u**4
+    low = k * (1 - u**4)
+    high = k + (8 - k) * u**4
     node, weight = special.roots_legendre(panel)
     mid = np.arange(12, cutoff, 8)
     q = np.concatenate((low[::-1], high, (mid[:, None] + 4 * node).ravel()))
-    w = np.concatenate((KAPPA * w[::-1], (8 - KAPPA) * w, np.tile(4 * weight, len(mid))))
+    w = np.concatenate((k * w[::-1], (8 - k) * w, np.tile(4 * weight, len(mid))))
     bessel = tube.odd_bessels(modes, q)
     n = tube.orders(modes)
-    factor = (KAPPA**2 / q**2 - 1) * mutual_green(q)
+    factor = (k**2 / q**2 - 1) * mutual_green(q, k, spacing)
     integral = (bessel * (w * factor)) @ bessel.T
-    return 1j * tube.ETA * np.pi / KAPPA * n[:, None] * n * integral
+    return 1j * tube.ETA * np.pi / k * n[:, None] * n * integral
 
 
 def modes_at_port(own, cross):
@@ -58,28 +66,28 @@ def modes_at_port(own, cross):
     return (common, differential), (common_rim, differential_rim)
 
 
-def field_amplitudes(u, coeff):
+def field_amplitudes(u, coeff, k=KAPPA):
     """Field amplitude of each x-directed tube about its own center.
 
     u is the observation direction's x component. The polarization points
     opposite to the transverse projection of +x.
     """
     sine = np.sqrt(1 - u**2)
-    q = KAPPA * u
+    q = k * u
     n = tube.orders(len(coeff))[:, None]
     # J_(n-1) + J_(n+1) = 2 n J_n / q includes the limit at q = 0.
     transform = (np.pi / 2) * (special.jv(n - 1, q) + special.jv(n + 1, q))
     axial = transform.T @ coeff
-    ring = special.j0(KAPPA * tube.RHO * sine)
-    return 1j * tube.ETA * KAPPA / (4 * np.pi) * (sine * ring)[:, None] * axial
+    ring = special.j0(k * tube.RHO * sine)
+    return 1j * tube.ETA * k / (4 * np.pi) * (sine * ring)[:, None] * axial
 
 
-def radiation(lower, upper, order=ANGULAR_ORDER):
+def radiation(lower, upper, order=ANGULAR_ORDER, *, k=KAPPA, spacing=SEPARATION):
     """Sum complex fields before squaring and also retain interference power."""
     cosines, w = special.roots_legendre(order)
     u = np.concatenate(([0, np.sqrt(0.5)], cosines))
-    a, b = field_amplitudes(u, np.column_stack((lower, upper))).T
-    kd = KAPPA * SEPARATION
+    a, b = field_amplitudes(u, np.column_stack((lower, upper)), k).T
+    kd = k * spacing
     e90_phi = a[0] + b[0]
     e45_theta = -(a[1] + b[1] * np.exp(1j * kd / np.sqrt(2)))
 
@@ -119,6 +127,9 @@ def row(
     panel=tube.PANEL_ORDER,
     branch=tube.BRANCH_ORDER,
     angular=ANGULAR_ORDER,
+    *,
+    hz=FREQUENCY_HZ,
+    spacing=SEPARATION,
 ):
     plus, minus = modes
     lower, upper = (plus + minus) / 2, (plus - minus) / 2
@@ -127,11 +138,11 @@ def row(
     y = b @ lower
     z = 1 / y
     accepted = y.real / 2
-    fields = radiation(lower, upper, angular)
+    fields = radiation(lower, upper, angular, k=tube.electrical_length(hz), spacing=spacing)
     e90 = complex(fields["e90_phi_real_v"], fields["e90_phi_imag_v"])
     gain = 2 * np.pi * abs(e90) ** 2 / (tube.ETA * accepted)
     return dict(
-        frequency_hz=FREQUENCY_HZ,
+        frequency_hz=hz,
         study=study,
         modes=len(lower),
         unknowns=2 * (len(lower) - int(study == "rim")),

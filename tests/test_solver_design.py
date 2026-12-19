@@ -48,6 +48,34 @@ def _examples():
 
 
 class DesignMeasurements(unittest.TestCase):
+    def test_moving_a_corner_preserves_the_fixed_numerical_layout(self):
+        def antenna(y):
+            a, b = Point(0, 0, -0.005), Point(0, 0, 0.005)
+            elbow = Point(0, 0, 0.10)
+            wires = {
+                "left": wire(a, Point(0, 0, -0.21), radius=0.001),
+                "right": wire(b, elbow, Point(0, y, 0.20), radius=0.001),
+            }
+            return wires, Voltage(a, b)
+
+        def make(y):
+            return mesh_for(*antenna(y), max_length_m=0.04)
+
+        mesh = make(0.11)
+        self.assertNotEqual(mesh.corner_joints, make(0.09).corner_joints)
+        self.assertEqual(mesh.corner_joints, mesh.subdivide(wire_factor=2).corner_joints)
+
+        def evaluate(y):
+            z = Galerkin().solve(*antenna(y), frequency_hz=300e6, mesh=mesh).impedance_ohm
+            return torch.stack((z.real, z.imag))
+
+        # The moving joint crosses the initial selection threshold at y=.10 m.
+        y = torch.tensor(0.10, dtype=torch.float64, requires_grad=True)
+        slope = torch.autograd.functional.jacobian(evaluate, y)
+        h = 1e-5
+        fd = (evaluate(y + h) - evaluate(y - h)) / (2 * h)
+        torch.testing.assert_close(slope, fd, rtol=1e-5, atol=1e-6)
+
     def test_shared_interface_guide(self):
         guide = ROOT / "docs/solver-interface.md"
         blocks = re.findall(r"```python\n(.*?)\n```", guide.read_text(), re.DOTALL)
@@ -61,7 +89,7 @@ class DesignMeasurements(unittest.TestCase):
         self.assertEqual(scope["mesh"].segment_count, 25)
         for row, z in zip(
             values,
-            [84.816 + 48.009j, 85.000 + 49.346j, 202.804 - 918.451j, 358.445 - 932.892j],
+            [84.816 + 48.009j, 85.000 + 49.346j, 202.804 - 918.451j, 358.132 - 933.300j],
             strict=True,
         ):
             self.assertAlmostEqual(row[1], z, delta=0.001)
