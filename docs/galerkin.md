@@ -111,6 +111,12 @@ though doubling the cuts changed it by less than 0.01%. Modern honors
 the ground model in the deck. Ground reflection on patches and point
 observations retains the historical approximations.
 
+**Frequency order.** Place `FR` before an action that should use it.
+Modern warns when an `FR` card follows the final action of a job. A
+trailing sweep can leave the antenna running at the
+[default frequency](frequency-cards.md), with wires much longer in
+wavelengths than intended.
+
 **Feeds and junctions.** Keep the physical span of a source fixed. Change
 the cuts near the antenna and the drive separately. A good impedance or
 overall power balance can hide an error in a small part of the antenna.

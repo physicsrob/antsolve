@@ -9,6 +9,14 @@ Both historical programs echo all four integer and six real fields on an `FR` ca
 | `FR 0 3 0 0 220 0 360` | 220, 220, 220 |
 | `FR 1 3 0 0 200 1.1 355` | 200, 220, 242 |
 
+Put `FR` before the first action that should use the new frequency. Modern
+warns when `FR` follows the last action in a job and names the frequency
+actually used. Without an earlier `FR`, an ordinary deck starts at
+[299.8 MHz](https://www.nec2.org/part_3/cards/fr.html). On imported decks
+check both card order and the electrical size of the segments. The
+[NEC-2 modeling guide](https://www.nec2.org/part_3/secii.html) recommends
+ordinary segment lengths below about a tenth of a wavelength.
+
 An FR card sets a pending request. A later FR replaces it. EN or NX ends the job without running an unused sweep. An I2 of zero selects one frequency. For multiple frequencies, NE or NH waits for a trigger such as RP. After a completed sweep the last frequency remains active. The backend validates every frequency used by a calculation before doing any matrix work. A blank FR can be discarded or replaced without an attempted zero-frequency solve.
 
 For additive spacing, the [1981 reconstruction](../compatibility/printed/README.md) adds F2 to the preceding frequency at each step (`nec.f`, lines 140–184 and 464–474). [NEC2DX](../compatibility/fortran/README.md) uses F1 plus the zero-based index times F2 (`dx/nec2dx.f`, lines 214–261 and 574–588). Both multiply the preceding frequency by F2 for I1 = 1.

@@ -47,6 +47,24 @@ class Accuracy(unittest.TestCase):
             ):
                 necneo.simulate(text)
 
+    def test_trailing_frequency_is_detected_per_job(self):
+        base = deck()
+        misplaced = base.replace("FR 0 1 0 0 300\n", "").replace(
+            "EN\n", "FR 0 21 0 0 .98 .002\nEN\n"
+        )
+        text = misplaced.replace("EN\n", "NX\n") + base
+        with self.assertWarnsRegex(
+            necneo.AccuracyWarning, r"Unused FR on line 6.*job 1 used 299.8 MHz"
+        ):
+            first, second = necneo.simulate(text).results
+        self.assertEqual((first.frequency_mhz, second.frequency_mhz), (299.8, 300.0))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", necneo.AccuracyWarning)
+            self.assertEqual(len(necneo.compat.simulate(text).results), 2)
+            self.assertEqual(
+                len(necneo.simulate(base.replace("EN\n", "FR 0 1 0 0 302\nXQ\nEN\n")).results), 2
+            )
+
     def test_contact_warning(self):
         with self.assertWarnsRegex(necneo.AccuracyWarning, "Refine the surface"):
             necneo.simulate(patch_join.deck("up", True))

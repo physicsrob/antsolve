@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, fields, replace
 from functools import partial
+import warnings
 
 import numpy as np
 import torch
@@ -17,13 +18,34 @@ from ..requests import Program
 from ..results import GreenResult, Port, Solution
 from ..system import _save, execution_plan, program_grids
 from . import checkpoint, circuits, loading
+from .accuracy import AccuracyWarning
 from .extension import Reuse
 from .kernels import NEC2_CUTOFF
 from .problem import Conditions, Response, Sampling, Wires, checked_response, far_field
 
 
+def _check_frequency_order(program):
+    """A trailing FR in one job cannot affect any earlier calculation or a later job."""
+    last = {event.job: event for event in program.executions}
+    job = 1
+    for card in program.cards:
+        if card.code == "NX":
+            job += 1
+        elif card.code == "FR" and job in last:
+            event = last[job]
+            if card.line > event.trigger.line:
+                warnings.warn(
+                    f"Unused FR on line {card.line}. The last calculation in job {job} "
+                    f"used {event.model.f:.9g} MHz. Place FR before the request it should affect.",
+                    AccuracyWarning,
+                    stacklevel=4,
+                )
+
+
 def _preflight(solver, program, subdivisions):
     """Check all scheduled requests before preparing the first operator."""
+    if solver.name == "modern":
+        _check_frequency_order(program)
     jobs = {}
     saved = None
     for event in program.executions:

@@ -25,7 +25,7 @@ nec-neo --subdivisions 2 benchmarks/models/half.nec -o finer.out
 
 The defaults are `--solver modern --subdivisions 1`. The solver integrates the wire field equation and places additional knots near ends and corners. `--solver galerkin` remains an alias for `--solver modern`. `--compat` and `--solver nec2` select the same historical method. For NEC-2 reproduction, keep the original cuts and omit `--subdivisions`. The default modern report identifies the solver in its heading.
 
-A known model limitation can trigger an [accuracy warning](galerkin.md#where-to-check-a-result) on standard error while the calculation completes. The warning stays out of the report.
+A known model limitation can trigger an [accuracy warning](galerkin.md#where-to-check-a-result) on standard error while the calculation completes. The warning stays out of the report. An [unused frequency card](frequency-cards.md) after the last calculation also triggers a warning. The runner preserves card order.
 
 ## Read and write files
 
