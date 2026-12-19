@@ -46,7 +46,7 @@ class ResultIdentity(unittest.TestCase):
                             "APPROXIMATE INTEGRATION EMPLOYED" in rendered, solver.name == "nec2"
                         )
                         self.assertEqual(
-                            " experiment" in rendered,
+                            "NEC-Neo, " in rendered,
                             solver.name != "nec2" or parts not in (1, (1,) * 7),
                         )
                     data = pickle.dumps(run, protocol=4)
@@ -75,8 +75,8 @@ class ResultIdentity(unittest.TestCase):
         run = Galerkin().simulate(GEOMETRY + "EN\n", subdivisions=2)
         self.assertEqual(run.actions, ())
         copy = pickle.loads(pickle.dumps(run))
-        self.assertEqual((copy.solver, copy.subdivisions), ("galerkin", 2))
-        self.assertIn("galerkin experiment", copy.render(layout="nec1981"))
+        self.assertEqual((copy.solver, copy.subdivisions), ("modern", 2))
+        self.assertIn("NEC-Neo, modern", copy.render(layout="nec1981"))
         self.assertIn("fort.8", copy.artifacts)
 
     def test_saved_structure_has_method_metadata_even_without_a_drive(self):

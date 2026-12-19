@@ -118,7 +118,7 @@ class SharedMeasurements(unittest.TestCase):
         parts = (1,) * (mesh.segment_count - 3) + (1, 3, 2)
         options = dict(mesh=mesh, frequency_hz=[F0, 302e6])
         baseline = solve(*args, **options)
-        self.assertEqual(baseline.solver, "nec2")
+        self.assertEqual(baseline.solver, "modern")
         self.assertEqual(baseline.subdivisions, 1)
         for solver in (NEC2(), Galerkin()):
             first = solver.solve(*args, **options)

@@ -11,7 +11,8 @@ import numpy as np
 from compatibility.acceptance import compare
 from compatibility.fortran import driver
 from compatibility.fortran.build import digest, sha
-from necneo import Unsupported, simulate
+from necneo import Unsupported
+from necneo.compat import simulate
 
 NATIVE = os.environ.get("NECNEO_NATIVE")
 WIRE = "GW  1    9        0.        0.      -.25        0.        0.       .25      .001"

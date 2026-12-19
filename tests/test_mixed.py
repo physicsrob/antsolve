@@ -14,7 +14,8 @@ from compatibility import patch_join
 from compatibility.acceptance import compare
 from compatibility.fortran.pilot import listing_hash
 from compatibility.surface_reports import read_report
-from necneo import Unsupported, parse_program, simulate
+from necneo import Unsupported, parse_program
+from necneo.compat import simulate
 from necneo.kernels import Plan, mixed
 
 

@@ -8,7 +8,8 @@ from compatibility.contracts.probes import record
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
-from necneo import DeckError, Unsupported, parse_program, simulate
+from necneo import DeckError, Unsupported, parse_program
+from necneo.compat import simulate
 from tests.native import readers
 from tests.test_acceptance_coverage import drop_row
 

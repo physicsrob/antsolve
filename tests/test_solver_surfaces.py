@@ -75,7 +75,7 @@ class SurfacePrograms(unittest.TestCase):
 
     def test_sommerfeld_curl_uses_both_field_contributions(self):
         body = TOP + "GE 1\nGN 2 0 0 0 13 .005\n" + DRIVE + OBSERVE
-        _fields(necneo.simulate(body), _SharedNEC2().simulate(body))
+        _fields(necneo.compat.simulate(body), _SharedNEC2().simulate(body))
         system, response = _prepare(body)
         sites = np.array([[-0.16, 0.1, 0.23], [-0.12, 0.1, 0.23], [-0.08, 0.1, 0.23]])
         samples = []
@@ -95,7 +95,7 @@ class SurfacePrograms(unittest.TestCase):
             data[name] = (PUBLIC / f"{name}.nec").read_bytes()
         for name, body in data.items():
             with self.subTest(case=name):
-                original = necneo.simulate(body)
+                original = necneo.compat.simulate(body)
                 shared = _SharedNEC2().simulate(body)
                 _fields(original, shared)
                 if name.isnumeric():
@@ -118,7 +118,7 @@ class SurfacePrograms(unittest.TestCase):
                     ],
                 )
                 for actual, ref in zip(study.results, original.results, strict=True):
-                    self.assertEqual(actual.solver, "galerkin")
+                    self.assertEqual(actual.solver, "modern")
                     xyz = actual.solution.patch_currents
                     self.assertEqual(xyz.shape, ref.solution.patch_currents.shape)
                     self.assertFalse(xyz.flags.writeable)
@@ -158,7 +158,7 @@ class SurfacePrograms(unittest.TestCase):
     def test_attachments_orientation_internal_cuts_and_visibility(self):
         for name in patch_join.CASES:
             data = patch_join.deck(name, True)
-            original = necneo.simulate(data, dialect="fixed-bz")
+            original = necneo.compat.simulate(data, dialect="fixed-bz")
             shared = _SharedNEC2().simulate(data, dialect="fixed-bz")
             self.assertEqual(_untimed(shared.listing), _untimed(original.listing))
         for solver in (NEC2(), Galerkin()):
@@ -216,7 +216,7 @@ class SurfacePrograms(unittest.TestCase):
         body = MIXED.replace("GE 0", "SP 0 1 -.1 .4 -.1 .1 .4 -.1\nSC 0 1 .1 .4 .1\nGE 0").replace(
             "1 6 10", "1 6 0"
         )
-        _fields(necneo.simulate(body), _SharedNEC2().simulate(body))
+        _fields(necneo.compat.simulate(body), _SharedNEC2().simulate(body))
         for solver in (NEC2(), Galerkin()):
             actual = solver.simulate(body, subdivisions=PARTS)
             solution = actual.results[0].solution

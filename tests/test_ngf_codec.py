@@ -9,7 +9,8 @@ import numpy as np
 import torch
 
 from compatibility.printed.replay import records
-from necneo import GroundTable, Model, Patch, Wire, read_green
+from necneo import GroundTable, Model, Patch, Wire
+from necneo.compat import read_green
 from necneo.geometry import endpoints
 from necneo.kernels import Plan
 from necneo.model import RadialScreen

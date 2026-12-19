@@ -185,7 +185,8 @@ test-bends:
 		experiments.bends.test_scan experiments.bends.test_transition experiments.bends.test_boundary \
 		experiments.bends.test_facets experiments.bends.test_rwg experiments.bends.test_results
 measure-backend:
-	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest tests.test_backend_replay \
+	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m compatibility.acceptance.mode
+	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest \
 		tests.test_somnec tests.test_ground_lifetime tests.test_mixed \
 		tests.test_surface_adapter_symmetry tests.test_incident_reports tests.test_ground_wave_reports \
 		tests.test_asymmetry tests.test_normalized_reports tests.test_impedance_reports tests.test_screen_ground \

@@ -50,7 +50,7 @@ class PlaneWave(unittest.TestCase):
 
     def test_handbook_receiving_examples_over_ground(self):
         data = (PUBLIC / "guide07-08.nec").read_bytes()
-        installed = necneo.simulate(data)
+        installed = necneo.compat.simulate(data)
         with patch("necneo.backend.execute", side_effect=AssertionError):
             historical = _SharedNEC2().simulate(data)
             other = Galerkin().simulate(data)

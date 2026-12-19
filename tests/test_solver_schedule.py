@@ -87,7 +87,7 @@ class Schedule(unittest.TestCase):
 
     def test_shared_collocation_checks_actual_fields_listing_and_plot_without_delegation(self):
         data = WIRE + "EX 0 1 4 0 1\nPL 1 1 0 0\n" + PATTERN + "EN\n"
-        expected = necneo.simulate(data)
+        expected = necneo.compat.simulate(data)
         solver = _SharedNEC2()
         with (
             patch.object(backend, "prepare", side_effect=AssertionError("historical bypass")),
@@ -129,25 +129,25 @@ class Schedule(unittest.TestCase):
             patch.object(backend, "project_nec2", return_value=malformed),
             self.assertRaisesRegex(necneo.Unsupported, "field vector per observation") as error,
         ):
-            necneo.simulate(data)
+            necneo.compat.simulate(data)
         self.assertEqual(error.exception.code, "NE")
 
     def test_source_free_save_and_continuation(self):
         data = WIRE + "WG\nNX\nCE Restart\nGF\nGE\n" + FEED + "EN\n"
-        stream = necneo.execute(necneo.parse_program(data))
+        stream = necneo.compat.execute(necneo.parse_program(data))
         with patch.object(backend, "_solve", side_effect=AssertionError("unrequested drive")):
             save = next(stream)
         self.assertIsInstance(save, necneo.GreenResult)
         self.assertEqual(save.execution.model.sources, ())
         (continuation,) = stream
         self.assertEqual(continuation.added_unknowns, 0)
-        (regular,) = necneo.simulate(WIRE + FEED + "EN\n").results
+        (regular,) = necneo.compat.simulate(WIRE + FEED + "EN\n").results
         np.testing.assert_allclose(continuation.impedances, regular.impedances)
 
     def test_intervening_save_preserves_the_bound_response(self):
-        control = necneo.simulate(WIRE + FEED + NEAR + "EN\n")
+        control = necneo.compat.simulate(WIRE + FEED + NEAR + "EN\n")
         with patch.object(backend, "prepare", wraps=backend.prepare) as builds:
-            run = necneo.simulate(WIRE + FEED + "WG\n" + NEAR + "EN\n")
+            run = necneo.compat.simulate(WIRE + FEED + "WG\n" + NEAR + "EN\n")
             builds.assert_called_once()
         drive, save, near = run.actions
         self.assertIsInstance(save, necneo.GreenResult)

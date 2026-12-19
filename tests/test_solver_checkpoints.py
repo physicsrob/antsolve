@@ -152,7 +152,7 @@ class Checkpoints(unittest.TestCase):
         for dialect in ("free", "fixed-bz"):
             for name in ("bare", "nt_loaded", "tl_loaded"):
                 source = splice(frozen.writer(frozen.CASES[name][0]), frozen.deck(name))
-                base = necneo.simulate(source, dialect=dialect)
+                base = necneo.compat.simulate(source, dialect=dialect)
                 actual = _SharedNEC2().simulate(source, dialect=dialect)
                 self.assertTrue(actual.saves[0].file.native)
                 self.assertEqual(_untimed(actual.listing), _untimed(base.listing))
@@ -201,7 +201,7 @@ class Checkpoints(unittest.TestCase):
     def test_shared_nec2_external_unextended_near_e_uses_the_last_fill(self):
         data = RESTART + b"GE\n" + NEAR
         for dialect in ("free", "fixed-bz"):
-            saved = necneo.simulate(STRAIGHT + b"WG\nEN\n", dialect=dialect).saves[0].file
+            saved = necneo.compat.simulate(STRAIGHT + b"WG\nEN\n", dialect=dialect).saves[0].file
             for earlier in (None, b"EK\n", SHORT_KH):
                 source = (
                     data
@@ -210,7 +210,7 @@ class Checkpoints(unittest.TestCase):
                 )
                 with self.subTest(dialect=dialect, earlier=earlier):
                     args = dict(dialect=dialect, green=saved)
-                    ref = necneo.simulate(source, **args)
+                    ref = necneo.compat.simulate(source, **args)
                     trial = _SharedNEC2().simulate(source, **args)
                     _assert_same(ref.results[-1], trial.results[-1])
                     self.assertEqual(_untimed(trial.listing), _untimed(ref.listing))
@@ -237,7 +237,7 @@ class Checkpoints(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dialect"):
             method.read_green(data, dialect="fixed-bz")
         with self.assertRaises(ValueError):
-            necneo.read_green(data)
+            necneo.compat.read_green(data)
         for malformed in (data[:-1], data + b"x", data[:100], data[:80] + b"x" + data[81:]):
             with self.assertRaises(ValueError):
                 method.read_green(malformed)

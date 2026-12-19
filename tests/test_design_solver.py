@@ -8,7 +8,10 @@ import numpy as np
 import torch
 
 from compatibility.validation.mesh import route
-from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
+from necneo.design import Point, Soil, Voltage, mesh_for, wire
+
+# Reproduce the archived NEC-2 measurements, including signed power failures.
+from necneo.compat import solve
 from experiments.design.antennas import dipole, doublet, yagi
 from necneo.design.diagnostics import mesh_change
 from necneo.kernels import Plan

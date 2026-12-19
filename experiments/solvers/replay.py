@@ -110,7 +110,7 @@ def _shared_nec2(original):
 
 
 def replay(data, dialect):
-    original = necneo.simulate(data, dialect=dialect)
+    original = necneo.compat.simulate(data, dialect=dialect)
     legacy = NEC2().simulate(data, dialect=dialect)
     if (
         _untimed(original.listing) != _untimed(legacy.listing)
@@ -161,7 +161,7 @@ def main():
             "drives",
             "nec2",
             "shared_nec2",
-            "galerkin",
+            "modern",
         )
     )
     for suite, dialect, name, data in decks():

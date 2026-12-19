@@ -8,6 +8,7 @@ import torch
 
 from necneo import NEC2, Galerkin
 from necneo.design import Point, Soil, Voltage, mesh_for, wire
+from experiments.integration.study import LineControl
 from necneo.solvers.integrals import assembly
 from tests.test_green_jobs import DIPOLE, FEED, READ, SAVE
 from tests.test_solver_projection import _dipole
@@ -18,7 +19,7 @@ class IntegrationMode(unittest.TestCase):
         self.solver = Galerkin()
 
     def test_selection_and_factor_identity(self):
-        self.assertEqual(self.solver.name, "galerkin")
+        self.assertEqual(self.solver.name, "modern")
         self.assertEqual(NEC2().name, "nec2")
         run = self.solver.simulate(SAVE)
         self.assertEqual(run.solver, self.solver.name)
@@ -69,7 +70,7 @@ class IntegrationMode(unittest.TestCase):
         self.assertEqual(len(rows), 27)
         for case, method, z_error, variable, unit, _, slope_error in rows:
             with self.subTest(case=case, variable=variable, unit=unit):
-                self.assertEqual(method, self.solver.name)
+                self.assertEqual(method, LineControl.name)
                 self.assertLess(z_error, 1e-7)
                 self.assertLess(slope_error, 1e-6)
 
@@ -87,7 +88,7 @@ class IntegrationMode(unittest.TestCase):
             response = self.solver.solve(
                 body, Voltage(a, b), frequency_hz=mhz * 1e6, ground=Soil(13, 0.005), mesh=mesh
             )
-            self.assertEqual(response.solver, "galerkin")
+            self.assertEqual(response.solver, "modern")
             return response.impedance_ohm
 
         x = torch.tensor([0.5, 0.16, 299.8], dtype=torch.float64, requires_grad=True)

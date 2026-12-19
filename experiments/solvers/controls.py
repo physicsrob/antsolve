@@ -7,7 +7,8 @@ import numpy as np
 
 from compatibility.contracts.probes import record
 from compatibility.sequences import probes
-from necneo import simulate, wire_plan
+from necneo import wire_plan
+from necneo.compat import simulate
 from necneo.kernels import fields
 
 MODELS = Path(__file__).resolve().parents[2] / "benchmarks/models"

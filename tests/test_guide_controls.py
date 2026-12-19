@@ -7,7 +7,8 @@ import numpy as np
 
 from compatibility.acceptance import compare
 from compatibility.surface_reports import read_report
-from necneo import Unsupported, parse_program, simulate
+from necneo import Unsupported, parse_program
+from necneo.compat import simulate
 from tests.test_incident import PUBLIC
 
 DIPOLE = "CE Uniform dipole\nGW 1 7 0 0 -.2 0 0 .2 .001\nGE\n"

@@ -3,7 +3,7 @@
 import unittest
 
 from compatibility import plot_reports
-from necneo import simulate
+from necneo.compat import simulate
 from tests.test_plot_reference import checked_inputs
 
 

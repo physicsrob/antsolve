@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-from necneo import simulate
+from necneo.compat import simulate
 from compatibility.acceptance import compare
 from compatibility.acceptance.reserve import build_hashes
 from compatibility.fortran import driver

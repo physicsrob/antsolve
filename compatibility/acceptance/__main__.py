@@ -31,7 +31,8 @@ def main(argv=None):
         cases = fixtures(args.suite, args.profile, args.case)
     except ValueError as exc:
         parser.error(str(exc))
-    from necneo import Unsupported, simulate
+    from necneo import Unsupported
+    from necneo.compat import simulate
 
     results = [evaluate(f, args.study, simulate, unsupported=Unsupported) for f in cases]
     failures = []

@@ -10,7 +10,8 @@ from compatibility.acceptance import compare
 from compatibility.contracts.probes import record
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
-from necneo import Grid, Port, simulate
+from necneo import Grid, Port
+from necneo.compat import simulate
 from necneo.pattern import _db, pattern
 from tests.native import readers
 

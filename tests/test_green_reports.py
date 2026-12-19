@@ -12,7 +12,7 @@ import numpy as np
 from compatibility import frozen, green_reports, ngf, patch_join
 from compatibility.acceptance.inventory import fixtures
 from compatibility.printed.replay import records
-from necneo import simulate
+from necneo.compat import simulate
 
 
 def _frame(parts):

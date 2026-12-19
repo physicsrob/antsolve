@@ -8,7 +8,8 @@ import math
 import unittest
 
 from experiments.design import native, rebuild
-from necneo import parse_program, simulate
+from necneo import parse_program
+from necneo.compat import simulate
 
 
 def half_digit(x, places=5):

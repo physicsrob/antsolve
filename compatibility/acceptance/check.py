@@ -12,9 +12,10 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory, mkdtemp
-import unittest
+from unittest.mock import patch
 
 from . import capture, inventory, regression, reserve, scorecard
+from .mode import controls, launcher
 from .outcomes import COASTAL, DEV6, changes, coastal_reference, read
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -115,7 +116,7 @@ def development(cache, output, wheel):
     for suite in ("smoke", "inventory", "variants"):
         source = cache / "variants" if suite == "variants" else study
         results = [
-            scorecard.evaluate(f, source, necneo.simulate, unsupported=necneo.Unsupported)
+            scorecard.evaluate(f, source, necneo.compat.simulate, unsupported=necneo.Unsupported)
             for f in inventory.fixtures(suite)
         ]
         counts = scorecard.write(output / suite, results)
@@ -132,10 +133,7 @@ def development(cache, output, wheel):
     # Keep the 12 guarded cases outside the historical pass count, while still
     # testing their candidate-only behavior alongside the 81 order probes.
     os.environ["NECNEO_STUDY"] = str(study)
-    tests = unittest.defaultTestLoader.loadTestsFromName("tests.test_backend_replay")
-    controls = unittest.TextTestRunner().run(tests)
-    if not controls.wasSuccessful() or controls.skipped or controls.testsRun != 2:
-        raise ValueError("sequence or guarded-input control failed or was skipped")
+    controls()
     return status
 
 
@@ -146,7 +144,11 @@ def public(label, cache, output, wheel, jobs, wheel_sha256):
     print(f"{label}: replaying {baseline['summary']['models']} public programs", flush=True)
     with TemporaryDirectory(dir=folder) as temp:
         replay = Path(temp) / "replay"
-        with (folder / "progress.log").open("w") as stream, redirect_stderr(stream):
+        with (
+            (folder / "progress.log").open("w") as stream,
+            redirect_stderr(stream),
+            patch.object(capture, "_RUN", launcher(capture._RUN)),
+        ):
             decision = regression.replay(*inputs(cache, label), wheel, replay, jobs)
         if decision["run"]["builds"]["candidate"] != wheel_sha256:
             raise ValueError(f"candidate changed before the {label} replay")
@@ -194,6 +196,7 @@ def main(argv=None):
         count = sum(len(row["regressions"]) for row in suites.values())
         summary = dict(
             baseline="compatibility-dev6",
+            solver="nec2",
             wheel=wheel.name,
             wheel_sha256=wheel_sha256,
             suites=suites,

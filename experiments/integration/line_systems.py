@@ -8,7 +8,7 @@ import sys
 
 import torch
 
-from necneo import Galerkin, parse_program
+from necneo import parse_program
 from necneo.design import PerfectGround
 from necneo.solvers.problem import Conditions, Sampling, Wires
 
@@ -53,7 +53,7 @@ def ports(*, installed=False):
         records = [r for r in reference if r["case"] == name]
         first = records[0]
         target = complex(float(first["reference_r_ohm"]), float(first["reference_x_ohm"]))
-        for method in ((Galerkin.name,) if installed else ("hybrid", *FORMS, "edges-12")):
+        for method in ((LineControl.name,) if installed else ("hybrid", *FORMS, "edges-12")):
             point = x.clone().requires_grad_()
             z = fn(LineControl() if installed else solver(method), point)
             dx = torch.autograd.grad(z.imag, point)[0].reshape(-1).tolist()

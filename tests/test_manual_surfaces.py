@@ -9,7 +9,8 @@ import torch
 
 from compatibility.acceptance import compare
 from compatibility.surface_reports import read_report
-from necneo import DeckError, Unsupported, parse_program, simulate
+from necneo import DeckError, Unsupported, parse_program
+from necneo.compat import simulate
 from tests.test_incident import PUBLIC
 
 DIPOLES = """CE Parallel dipoles

@@ -1,4 +1,4 @@
-suite,dialect,case,actions,setups,drives,nec2,shared_nec2,galerkin
+suite,dialect,case,actions,setups,drives,nec2,shared_nec2,modern
 smoke,fixed-bz,folded,1,1,1,unchanged,checked,checked
 smoke,fixed-bz,fr_rp,3,3,3,unchanged,checked,checked
 smoke,fixed-bz,fr_xq_fr_rp,6,6,6,unchanged,checked,checked

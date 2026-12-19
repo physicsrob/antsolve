@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 
 from compatibility.acceptance import compare
 from compatibility.fortran.build import sha
-from necneo import read_green, simulate
+from necneo.compat import read_green, simulate
 from tests import test_green_jobs as jobs
 from tests.test_kernels_variants import builds
 from tests.test_ngf_interop import _run

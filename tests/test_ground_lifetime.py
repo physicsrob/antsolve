@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from necneo import Unsupported, execute, parse_program, read_grid, simulate
+from necneo import Unsupported, parse_program, read_grid
+from necneo.compat import execute, simulate
 from necneo.__main__ import main
 from necneo.kernels import NEC2, Plan, somnec
 

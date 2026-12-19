@@ -4,7 +4,7 @@ import argparse
 import cmath
 from pathlib import Path
 
-from necneo.design import solve
+from necneo.compat import solve
 from necneo.design.diagnostics import power_balance
 from .search import cases, write_rows
 from .steps import layouts

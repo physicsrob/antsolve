@@ -24,7 +24,8 @@ from compatibility.fortran.build import digest
 from compatibility.fortran.pilot import listing_hash
 from compatibility.historical.replay import body
 from compatibility.surface_reports import read_report
-from necneo import DeckError, Unsupported, parse_program, simulate
+from necneo import DeckError, Unsupported, parse_program
+from necneo.compat import simulate
 
 WIRE = "CE\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\n"
 PATCH = "CE\nSP 0 1 0 0 0 .1 0 0\nSC 0 0 .1 .1 0\nGE\n"

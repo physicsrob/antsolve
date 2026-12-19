@@ -81,12 +81,14 @@ class ProgramContract(unittest.TestCase):
             self.assertEqual(run.saves[0].solver, "nec2")
             self.assertTrue(run.artifacts)
             other = Galerkin().simulate(deck, dialect=dialect)
-            self.assertEqual(other.saves[0].solver, "galerkin")
+            self.assertEqual(other.saves[0].solver, "modern")
             self.assertNotEqual(other.artifacts, run.artifacts)
             with self.assertRaisesRegex(ValueError, "cannot import"):
                 NEC2().simulate(frozen.deck("bare"), dialect=dialect, green=other.saves[0].file)
-            with self.assertRaisesRegex(necneo.Unsupported, "native saved"):
-                necneo.simulate(frozen.deck("bare"), dialect=dialect, green=other.saves[0].file)
+            with self.assertRaisesRegex(ValueError, "cannot import modern"):
+                necneo.compat.simulate(
+                    frozen.deck("bare"), dialect=dialect, green=other.saves[0].file
+                )
             with self.assertRaisesRegex(ValueError, "cannot import"):
                 Galerkin().simulate(frozen.deck("bare"), dialect=dialect, green=run.saves[0].file)
             with self.assertRaisesRegex(necneo.Unsupported, "cannot import"):
@@ -105,11 +107,11 @@ class ProgramContract(unittest.TestCase):
             self.assertIn("PLTDAT.NEC", run.artifacts)
             self.assertEqual(len(run.artifacts["PLTDAT.NEC"].splitlines()), 21)
             if solver.name == "nec2":
-                original = necneo.simulate(deck)
+                original = necneo.compat.simulate(deck)
                 self.assertEqual(_untimed(run.listing), _untimed(original.listing))
                 self.assertEqual(run.artifacts, original.artifacts)
             else:
-                self.assertIn("galerkin experiment", run.listing)
+                self.assertIn("NEC-Neo, modern", run.listing)
                 self.assertNotIn("APPROXIMATE INTEGRATION EMPLOYED", run.listing)
             with patch.object(type(solver), "prepare", side_effect=AssertionError):
                 copy = pickle.loads(pickle.dumps(run, protocol=4))
@@ -153,7 +155,7 @@ class ProgramContract(unittest.TestCase):
     def test_no_fallback_or_electrical_changes_on_rejection(self):
         # Even an all-ones tuple means an unmodified historical calculation.
         data = (MODELS / "loaded.nec").read_bytes()
-        base = necneo.simulate(data)
+        base = necneo.compat.simulate(data)
         run = NEC2().simulate(data, subdivisions=(1,) * 21)
         self.assertEqual(_untimed(run.listing), _untimed(base.listing))
         with patch("necneo.backend.execute", side_effect=AssertionError):

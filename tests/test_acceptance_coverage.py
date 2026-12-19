@@ -7,7 +7,7 @@ import unittest
 from compatibility.acceptance import compare
 from compatibility.acceptance.inventory import fixtures
 from compatibility.surface_reports import read_report
-from necneo import simulate
+from necneo.compat import simulate
 
 WIRE = b"""CE Dipole
 GW 1 11 0 0 .25 0 0 .75 .001

@@ -29,8 +29,8 @@ class DesignAPITests(unittest.TestCase):
         station = namespace["station"]
         self.assertEqual(namespace["gain"].shape, (3, 2, 91))
         self.assertEqual(namespace["i"][0, 1].item(), 39)
-        self.assertAlmostEqual(station.impedance_ohm[0].item(), 316.80 - 1125.44j, delta=0.01)
-        self.assertAlmostEqual(namespace["gradient"][0].item(), 0.187, delta=0.001)
+        self.assertAlmostEqual(station.impedance_ohm[0].item(), 409.83 - 1143.80j, delta=0.01)
+        self.assertAlmostEqual(namespace["gradient"][0].item(), 0.173, delta=0.001)
         change = namespace["change"]
         self.assertEqual(
             (change.before_mesh.segment_count, change.after_mesh.segment_count), (49, 97)
@@ -38,7 +38,8 @@ class DesignAPITests(unittest.TestCase):
         self.assertEqual(change.drive_parts, (1, 1))
         self.assertEqual(change.frequency_hz.item(), 7.1e6)
         self.assertTrue(torch.isfinite(change.delta_gain))
-        self.assertTrue((namespace["balance"].residual_w > 0).all())
+        balance = namespace["balance"]
+        self.assertTrue((balance.residual_w.abs() / balance.accepted_w < 1e-6).all())
         self.assertEqual(namespace["ring"].center_m, (1.5, -0.05, 13.0))
 
     def test_one_coordinate_read_per_joint_in_both_mesh_paths(self):

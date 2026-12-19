@@ -5,7 +5,8 @@ import unittest
 
 import torch
 
-from necneo import parse_program, simulate, wire_plan
+from necneo import parse_program, wire_plan
+from necneo.compat import simulate
 
 
 def _plan(ground):

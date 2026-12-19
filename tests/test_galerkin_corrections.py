@@ -9,6 +9,7 @@ import torch
 
 from experiments.integration import derivative_controls, ground_controls, guide_reference
 from experiments.integration.overlap import radial_reference
+from experiments.integration.study import line_map
 from necneo import parse_program
 from necneo.kernels import NEC2, Plan, somnec
 from necneo.solvers.integrals import assembly, extended, soil, source
@@ -93,7 +94,7 @@ class LocalIntegrals(unittest.TestCase):
     def test_charge_at_an_unequal_three_way_joint(self):
         system = _junction((0.0025, 0.004, 0.0018))
         weak = _weak(system, 24)[0]
-        tested, _ = assembly.wire_map(system.plan, system.geometry, system.trial)
+        tested, _ = line_map(system.plan, system.geometry, system.trial)
         actual = (tested @ system.trial.flatten(0, 1)).numpy()
         self.assertLess(np.linalg.norm(actual - weak) / np.linalg.norm(weak), 2e-9)
 

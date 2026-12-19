@@ -5,7 +5,8 @@ from typing import Callable
 
 from necneo.design.physical import PerfectGround
 
-from . import Soil, Solution, mesh_for, solve as default_solve
+from necneo.compat import solve as default_solve  # frozen NEC-2 experiments
+from . import Soil, Solution, mesh_for
 from .antennas import dipole, doublet, yagi
 
 

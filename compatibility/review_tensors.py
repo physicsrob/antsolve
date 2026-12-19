@@ -11,7 +11,8 @@ import weakref
 import torch
 from torch.utils.checkpoint import checkpoint
 
-from necneo import parse_program, simulate, wire_plan
+from necneo import parse_program, wire_plan
+from necneo.compat import simulate
 
 # Move nonzero coordinates outwards along one axis. This preserves each
 # contact on the folded driver of the six-element NBS antenna.

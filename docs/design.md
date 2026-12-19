@@ -4,7 +4,7 @@ Use `necneo.design` to describe the physical conductors and differentiate a meas
 
 Use round wires, one voltage source and optional series components. Choose free space, a perfect conductor or homogeneous soil with the NEC-2 reflection-coefficient model (`GN 0`). Use [decks](backend.md) for other programs, including surfaces, networks, incident waves or Sommerfeld ground.
 
-The [two solvers](solver-interface.md) return the same kind of solution. `solve` is shorthand for `NEC2().solve`. Use `Galerkin().solve` for experimental [Galerkin testing with analytical wire integration](solver-interface.md#how-galerkin-integrates-the-field). Read `solution.solver` and `solution.subdivisions` to identify the calculation. All the examples here use the default.
+`solve` runs [Modern](solver-interface.md) by default. To reproduce a historical calculation with the same geometry, call `necneo.compat.solve`. Both return a `Solution` with the solver name, requested mesh and internal subdivision setting.
 
 ## What impedance will the tuner see?
 
@@ -37,7 +37,7 @@ station = solve(wires, source, ground=soil, frequency_hz=hz, mesh=mesh)
 print(station.impedance_ohm)
 ```
 
-For this initial mesh, expect about 316.80 − j1125.44 Ω, 94.63 − j297.78 Ω and 140.69 + j241.41 Ω at the shack. These are sensitive to subdivision. On the same 7.1 MHz layout with an initial 0.25 m limit, the first impedance is 408.52 − j1177.84 Ω. A tuner feasibility check requires its operating limits.
+Expect about 409.83 − j1143.80 Ω, 78.13 − j306.87 Ω and 115.38 + j250.07 Ω at the shack. On the same 7.1 MHz layout with a 0.25 m limit the first impedance is 409.78 − j1143.66 Ω. Whether a tuner can match these loads depends on its operating limits.
 
 * Coordinates, radii and lengths are in metres. Use real numbers or scalar CPU tensors. Use float64 trainable parameters to retain input precision. Every wire follows its points in order, with a uniform radius.
 * Share a `Point` to make a joint. A bend or tap needs a point. Sharing only `guide_x` moves both conductors without connecting them. The solver allows common mode on this pair. Independent points in contact, unintended crossings and ground contact are errors.
@@ -57,7 +57,7 @@ peak, i = gain.max(dim=-1)
 print(10 * peak.log10(), elevation[i])
 ```
 
-The gain array has shape `(3, 2, 91)`. At 7.1 MHz the 90° cut peaks at about 6.92 dBi and 39° elevation on this grid. Azimuth runs from +x toward +y. Elevation above the xy plane ranges from −90° to 90° in free space and from 0° to 90° over ground. Equal-shaped angle inputs give paired directions. Use a singleton axis as above for a grid.
+The gain array has shape `(3, 2, 91)`. At 7.1 MHz the 90° cut peaks at about 6.10 dBi and 39° elevation on this grid. Azimuth runs from +x toward +y. Elevation above the xy plane ranges from −90° to 90° in free space and from 0° to 90° over ground. Equal-shaped angle inputs give paired directions. Use a singleton axis as above for a grid.
 
 A `Solution` binds the drive, geometry, frequencies and currents together. New angles reuse the same solution. Results are CPU float64 or complex128 tensors. A scalar frequency has shape `()` and a vector has shape `(F,)`, even for one element.
 
@@ -81,9 +81,9 @@ gradient, = torch.autograd.grad(score, x)
 print(gradient)
 ```
 
-The initial slopes are about +0.187 per metre of arm length and −0.0312 per metre of guide displacement. Rebuild the points on each step. Each derivative is local to the cuts and the active branches of the historical kernel. [One branch change](../experiments/design/switch.md) occurred with about 0.12 mm of guide displacement on a different mesh.
+The initial slopes are about +0.173 per metre of arm length and −0.0388 per metre of guide displacement. Rebuild the points on each step. Each derivative is local to the cuts and the active branches of the historical kernel. [One branch change](../experiments/design/switch.md) occurred with about 0.12 mm of guide displacement on a different mesh.
 
-* `mesh_for(..., max_length_m=...)` cuts each ordinary straight leg uniformly at the initial geometry. For exact counts use `counts={"line_a": (9, 5), "line_b": (9, 5), "left": (10,), "right": (10,)}` instead. Use a positive integer for each leg. The voltage span defaults to one part. With `drive_parts=k` it gets k equal pieces, each with V/k. Use `feed_current_a` and `impedance_ohm` for the port. NEC-2 samples the centre of each driven piece. Galerkin uses the mean current over each piece. [Internal subdivision](solver-interface.md) can also change the sampled currents.
+* `mesh_for(..., max_length_m=...)` cuts each ordinary straight leg uniformly at the initial geometry. For exact counts use `counts={"line_a": (9, 5), "line_b": (9, 5), "left": (10,), "right": (10,)}` instead. Use a positive integer for each leg. The voltage span defaults to one part. With `drive_parts=k` it gets k equal pieces, each with V/k. Use `feed_current_a` and `impedance_ohm` for the port. NEC-2 samples the centre of each driven piece. Modern uses the mean current over each piece. The mesh records sharp bends and branches so the local integration intervals stay fixed as you move the points. Rebuild the mesh if you add joints or want to reconsider the cuts. [Internal subdivision](solver-interface.md) can also change the sampled currents.
 * `mesh.routes` records named paths, joint indices and counts. `mesh.segments` gives the wire, zero-based leg and fractional start and end of each oriented segment. The drive uses `wire=None`. Public endpoints remain relative to route order. Keep names, orientations, shared joints and terminal order consistent.
 * Supplying `mesh=` fixes cuts and stretches the pieces as the geometry changes. Rebuild the mesh for a change in connectivity. If you omit the mesh, `solve` uses `max_length_m` or 1/40 of the shortest wavelength in the call as an initial limit. Adding frequencies can change that default. Initial cuts give no stability guarantee.
 * `station.wires` and `station.source` give a detached physical snapshot, including resolved drive radius and shared joints. To repeat a calculation, use the same solver with those inputs, `station.mesh`, `station.ground`, `station.loads`, `station.frequency_hz` and `subdivisions=station.subdivisions`. Keep the original parameterized function for differentiation.
@@ -108,7 +108,7 @@ balance = power_balance(free, orders=(24, 48))
 print(balance.residual_w, balance.quadrature_change_w)
 ```
 
-The first mesh has 49 segments. Doubling the ordinary counts gives 97, including the original single driven segment. At 7.1 MHz that changes the shack impedance by about +49.37 − j21.31 Ω and the linear gain in this direction by −0.136. Use `mesh.subdivide(drive_factor=2)` to split only the drive, or set both factors to double both. Each positive integer factor multiplies the current counts and defaults to one.
+The first mesh has 49 segments. Doubling the ordinary counts gives 97, including the original single driven segment. At 7.1 MHz that changes the shack impedance by about −0.035 + j0.085 Ω and the linear gain in this direction by −0.0000009. Use `mesh.subdivide(drive_factor=2)` to split only the drive, or set both factors to double both. Each positive integer factor multiplies the current counts and defaults to one.
 
 Subdivision leaves the original mesh unchanged. The next solve checks the new cuts against the actual geometry. A `necneo.design.MeshContactError` means distinct nodes fall within the numerical contact tolerance on those cuts. Check the layout and try another mesh. Physical intersections raise a separate input error.
 
@@ -116,6 +116,6 @@ These checks are outside autograd. `mesh_change` compares the same physical layo
 
 `surface_ring` samples fields around a passive leg at a distance from its start in metres. It takes one scalar frequency and requires clearance from the joints and neighbouring wires. See [diagnostic definitions](../experiments/design/diagnostics.md).
 
-`power_balance` integrates the far field over a sphere in free space or the upper hemisphere above perfect ground. The residual is integrated far power plus component loss minus accepted power. Power entering soil would need a separate measurement. The quadrature change is the higher-order integral minus the lower-order one. The free-space copy has a different power budget from the antenna over soil. Keep changes in impedance and gain separate from violations of conservation. A [doublet check](../experiments/design/diagnostics.md#what-a-mesh-study-can-establish) found a 6.52% deficit despite a 0.28% impedance change.
+`power_balance` integrates the far field over a sphere in free space or the upper hemisphere above perfect ground. The residual is integrated far power plus component loss minus accepted power. Power entering soil would need a separate measurement. The quadrature change is the higher-order integral minus the lower-order one. The free-space copy has a different power budget from the antenna over soil. Keep changes in impedance and gain separate from violations of conservation. A historical NEC-2 [doublet check](../experiments/design/diagnostics.md#what-a-mesh-study-can-establish) found a 6.52% deficit despite a 0.28% impedance change.
 
 Use [`optimize_mesh`](meshing.md) to choose a mesh against an observed change target before tuning dimensions. Solving on that mesh keeps it fixed. After tuning, check again with other cuts. The [geometry searches](../experiments/design/results.md) and [mesh research](../experiments/meshing/README.md) use the same public interface.

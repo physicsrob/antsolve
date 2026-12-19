@@ -30,7 +30,7 @@ print(study.met, study.stop, study.mesh.segment_count)
 print(study.selected.impedance, study.selected.gain)
 ```
 
-The default `necneo.design.solve` runs NEC-2. You can supply a solver explicitly with `solve=method.solve`. The nine initial segments comprise four on each arm and one across the voltage source. The first passing mesh has **36 segments**. Its largest impedance change is 4.82% at 300 MHz and its largest gain change is 4.14% at 290 MHz.
+`necneo.design.solve` and `optimize_mesh` both use Modern. Pass `solve=method.solve` to choose another solver. The initial mesh has four segments on each arm and one across the voltage source. All **nine segments** suffice for this target. The largest change is 0.0495% for impedance and 0.00088% for gain, both at 310 MHz. These are changes on the cuts tested. They cannot establish absolute accuracy.
 
 * Each direction is an (azimuth, elevation) pair in degrees. You can also pass a real CPU tensor of shape `(N, 2)`. The study records fixed values. Omit `directions` to check impedance alone. Azimuth runs from +x toward +y. Elevation runs from −90° to 90° in free space and from 0° to 90° over ground.
 * Each comparison uses `abs(b - a) / max(abs(a), abs(b))`, with zero for two zeros. A change in reactance counts even if impedance magnitude stays constant. Relative changes near a radiation null can be large.
@@ -42,7 +42,7 @@ The default `necneo.design.solve` runs NEC-2. You can supply a solver explicitly
 Now put a perfect conductor at z = 0 and add a 7.5 Ω resistor in series with the source. Pass `loads` separately from the solver. Each component uses the same two `Point` objects as its wire leg or voltage span. Both methods also accept `Soil`. Keep the conductors, including the voltage span, clear of the plane.
 
 ```python
-from necneo import NEC2, Galerkin
+from necneo import NEC2, Modern
 from necneo.design import PerfectGround, SeriesLoad
 
 ground = PerfectGround()
@@ -57,13 +57,13 @@ def select(method):
         stability=0.01, max_solves=7, max_segments=36,
     )
 
-methods = (NEC2(), Galerkin())
+methods = (NEC2(), Modern())
 studies = {method.name: select(method) for method in methods}
 for name, result in studies.items():
     print(name, result.met, result.unresolved, result.selected.worst)
 ```
 
-Expect a `StabilityWarning` for NEC-2. With seven solves available, both methods return 18 segments. NEC-2 leaves impedance and gain unresolved. Galerkin meets the 1% request on the sampled meshes.
+Expect a `StabilityWarning` for NEC-2. With seven solves available, NEC-2 returns 18 segments and leaves impedance and gain unresolved. Modern meets the 1% request in the first four solves and returns nine segments.
 
 ## Challenge the result on unused cuts
 
@@ -95,9 +95,9 @@ for name, (change, residual) in checks.items():
 | Solver | Largest impedance change in study | Largest gain change in study | Impedance change on 43 segments | Power residual on 43 segments |
 | --- | ---: | ---: | ---: | ---: |
 | NEC-2 | 6.67% | 5.45% | 6.19% | 2.205% |
-| Galerkin | 0.95% | 0.052% | 1.20% | 0.00095% |
+| Modern | 0.0403% | 0.00515% | 0.0598% | 0.00095% |
 
-**Even the mesh that passed moved by more than 1%** on the extra check. If that difference matters, try a new starting mesh or a larger budget and reserve another comparison for the final design. A small power residual alone cannot establish convergence. The [power check](design.md#check-the-numerical-result-separately) covers free space and perfect ground. Soil would require measuring power entering the earth.
+The independent 43-segment mesh changes the Modern impedance a little more than the original trials predicted, still well within 1%. Keep a fresh comparison for the final design. A small power residual alone cannot establish convergence. The [power check](design.md#check-the-numerical-result-separately) covers free space and perfect ground. Soil would require measuring power entering the earth.
 
 ## Use the result deliberately
 

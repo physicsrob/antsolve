@@ -50,7 +50,7 @@ class SharedSommerfeld(unittest.TestCase):
             ):
                 for k in (1, 2):
                     with self.subTest(profile=options["dialect"], parts=k):
-                        reference = necneo.simulate(_deck(fixed, split=k), **options)
+                        reference = necneo.compat.simulate(_deck(fixed, split=k), **options)
                         solve = _SharedNEC2() if k == 1 else NEC2()
                         run = solve.simulate(_deck(fixed), subdivisions=k, **options)
                         self.assertEqual(len(run.results), 3)

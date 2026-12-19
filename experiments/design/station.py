@@ -5,7 +5,8 @@ import sys
 
 import torch
 
-from . import Soil, solve
+from necneo.compat import solve  # original station sweep
+from . import Soil
 from .antennas import doublet
 
 # Nominal band in metres, lower and upper frequencies in MHz, sample count.

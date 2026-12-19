@@ -61,11 +61,14 @@ class SolverCLI(unittest.TestCase):
                     self.assertFalse(list(Path(folder).iterdir()))
 
     def test_stdin_sweep_and_plot_files_match_python(self):
-        historical = simulate(SWEEP)
+        historical = NEC2().simulate(SWEEP)
         for options, expected in (
-            ((), historical),
+            ((), simulate(SWEEP)),
+            (("--solver", "modern"), Galerkin().simulate(SWEEP)),
+            (("--compat",), historical),
             (("--solver", "nec2", "--subdivisions", 1), historical),
-            (("--subdivisions", 2), NEC2().simulate(SWEEP, subdivisions=2)),
+            (("--subdivisions", 2), Galerkin().simulate(SWEEP, subdivisions=2)),
+            (("--compat", "--subdivisions", 2), NEC2().simulate(SWEEP, subdivisions=2)),
             (("--solver", "galerkin"), Galerkin().simulate(SWEEP)),
             (
                 ("--solver", "galerkin", "--subdivisions", 2),
@@ -84,7 +87,7 @@ class SolverCLI(unittest.TestCase):
         data = WIRE + b"EN\n"
         code, report, error = _invoke("--solver", "galerkin", "-", data=data)
         self.assertEqual((code, error), (0, ""))
-        self.assertIn(b"galerkin", report.lower())
+        self.assertIn(b"modern", report.lower())
         self.assertEqual(
             _untimed(report), _untimed(Galerkin().simulate(data).listing.encode("ascii"))
         )
@@ -126,18 +129,18 @@ class SolverCLI(unittest.TestCase):
 
     def test_wrong_method_cuts_or_dialect_publish_nothing(self):
         files = {
-            "native": simulate(SAVE).artifacts["NGF2D.NEC"],
+            "native": NEC2().simulate(SAVE).artifacts["NGF2D.NEC"],
             "refined": NEC2().simulate(SAVE, subdivisions=2).artifacts["NGF2D.NEC"],
             "integrated": Galerkin().simulate(SAVE, subdivisions=2).artifacts["NGF2D.NEC"],
         }
         for name, options, status, reason in (
             ("native", ("--solver", "galerkin"), 1, "cannot import"),
-            ("integrated", ("--subdivisions", 2), 1, "cannot import"),
+            ("integrated", ("--compat", "--subdivisions", 2), 1, "cannot import"),
             ("integrated", ("--solver", "galerkin"), 3, "saved mesh"),
-            ("refined", (), 3, "native saved factors"),
-            ("refined", ("--subdivisions", 3), 3, "saved mesh"),
-            ("native", ("--subdivisions", 2), 3, "saved mesh"),
-            ("native", ("--dialect", "fixed-bz"), 1, "dialect"),
+            ("refined", ("--compat",), 3, "native saved factors"),
+            ("refined", ("--compat", "--subdivisions", 3), 3, "saved mesh"),
+            ("native", ("--compat", "--subdivisions", 2), 3, "saved mesh"),
+            ("native", ("--compat", "--dialect", "fixed-bz"), 1, "dialect"),
         ):
             with self.subTest(file=name, args=options), TemporaryDirectory() as folder:
                 saved = Path(folder) / "source.ngf"

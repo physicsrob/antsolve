@@ -12,7 +12,7 @@ from compatibility.fortran.build import sha
 from compatibility.fortran.pilot import listing_hash
 from compatibility.frozen.replay import observe
 from compatibility.ngf.replay import solution
-from necneo import read_green, simulate
+from necneo.compat import read_green, simulate
 from necneo.ngf import filename
 from tests.test_ngf_interop import preflight
 

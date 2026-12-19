@@ -11,16 +11,8 @@ import torch
 from compatibility import frozen, ngf, patch_join
 from compatibility.acceptance.compare import compare
 from compatibility.surface_reports import read_report
-from necneo import (
-    DeckError,
-    GreenResult,
-    Unsupported,
-    backend,
-    execute,
-    parse_program,
-    read_green,
-    simulate,
-)
+from necneo import DeckError, GreenResult, Unsupported, backend, parse_program
+from necneo.compat import execute, read_green, simulate
 from necneo.kernels import Plan, somnec
 from tests.test_ground_lifetime import WIRE as SOIL
 

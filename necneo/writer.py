@@ -88,7 +88,8 @@ def _title(method):
     refined = (max(parts) if isinstance(parts, tuple) else parts) > 1
     if method.solver == "nec2" and not refined:
         return "NEC-Neo"
-    return f"NEC-Neo, {method.solver} experiment"
+    suffix = ", subdivided" if refined else ""
+    return f"NEC-Neo, {method.solver}{suffix}"
 
 
 def records(program, results, layout, elapsed=0.0, *, calculation=None):

@@ -12,10 +12,10 @@ from .files import write_outputs
 from .kernels.somnec import read_grid
 from .program import parse_program
 from .results import _Calculation
-from .solvers import NEC2, Galerkin
+from .solvers import NEC2, Modern, _default
 from .writer import LAYOUTS, report_layout
 
-_SOLVERS = {"nec2": NEC2, "galerkin": Galerkin}
+_SOLVERS = {"modern": Modern, "nec2": NEC2, "galerkin": Modern}
 
 
 def _report_path(value):
@@ -33,8 +33,19 @@ def main(argv=None):
     parser.add_argument(
         "-o", "--output", type=_report_path, help="new report file (default stdout)"
     )
-    parser.add_argument(
-        "--solver", choices=_SOLVERS, default="nec2", help="numerical method (default nec2)"
+    method = parser.add_mutually_exclusive_group()
+    method.add_argument(
+        "--solver",
+        choices=_SOLVERS,
+        default=_default.name,
+        help="modern (default) or nec2 for compatibility. galerkin is an alias for modern",
+    )
+    method.add_argument(
+        "--compat",
+        action="store_const",
+        const="nec2",
+        dest="solver",
+        help="use NEC-2 compatibility mode (same as --solver nec2)",
     )
     parser.add_argument(
         "--subdivisions",

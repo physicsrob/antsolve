@@ -265,7 +265,7 @@ def optimize_mesh(
     with the smallest worst change, or the first usable trial if there is
     no complete comparison. Check study.met before using the result.
 
-    The default uses NEC-2. Pass solve=method.solve to choose a solver.
+    The default uses Modern. Pass solve=NEC2().solve for compatibility.
     Supply loads separately so their endpoints follow the frozen layout.
     Trial solutions use inference mode. Reuse study.mesh in a fresh
     differentiable solve with the same method after the search.

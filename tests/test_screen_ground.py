@@ -13,7 +13,7 @@ import numpy as np
 
 from compatibility import reports
 from compatibility.acceptance.inventory import fixtures
-from necneo import simulate
+from necneo.compat import simulate
 
 
 def explicit_radials():

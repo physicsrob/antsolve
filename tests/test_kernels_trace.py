@@ -9,7 +9,7 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import simulate
+from necneo.compat import simulate
 from necneo.kernels import Plan
 
 

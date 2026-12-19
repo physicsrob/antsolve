@@ -18,7 +18,7 @@ from tests.test_terrain import DRIVE, SCREEN, SOIL, STEP, deck, rp
 class Terrain(unittest.TestCase):
     def test_all_seven_rp_modes_on_the_same_solution(self):
         data = deck(SCREEN, STEP, DRIVE, rp(0), SCAN.strip(), *(rp(k) for k in range(2, 7)))
-        reference = necneo.simulate(data)
+        reference = necneo.compat.simulate(data)
         self.assertEqual(
             _untimed(_SharedNEC2().simulate(data).listing), _untimed(reference.listing)
         )

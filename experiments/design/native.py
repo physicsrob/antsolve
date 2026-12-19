@@ -13,7 +13,7 @@ from compatibility.fortran.pilot import listing_hash
 from compatibility.reports import read_report
 from compatibility.validation.mesh.replay import reference
 from experiments.reference.deck import fixed, real_token
-from necneo import simulate
+from necneo.compat import simulate
 
 from .rebuild import EVIDENCE, MESHES, frequencies, rebuild, training
 

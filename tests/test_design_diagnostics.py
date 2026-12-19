@@ -10,7 +10,10 @@ import torch
 from torch.autograd import forward_ad
 
 from experiments.design.antennas import dipole, doublet
-from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
+from necneo.design import Point, Soil, Voltage, mesh_for, wire
+
+# Reproduce the archived NEC-2 measurements, including signed power failures.
+from necneo.compat import solve
 from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
 from necneo.kernels import Plan
 

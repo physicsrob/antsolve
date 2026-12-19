@@ -90,9 +90,12 @@ class Boundaries(unittest.TestCase):
                 )
             elif name != "necneo" and not name.startswith("necneo.solvers"):
                 self.assertFalse({d for d in internal if d.startswith("necneo.design")}, name)
-            if name not in {"necneo", "necneo.__main__", *design_callers} and not name.startswith(
-                "necneo.solvers"
-            ):
+            if name not in {
+                "necneo",
+                "necneo.compat",
+                "necneo.__main__",
+                *design_callers,
+            } and not name.startswith("necneo.solvers"):
                 self.assertFalse({d for d in internal if d.startswith("necneo.solvers")}, name)
             if name in ("necneo.model", "necneo.cards"):
                 self.assertEqual(internal, set(), name)
@@ -120,6 +123,8 @@ class Boundaries(unittest.TestCase):
             "GroundTable",
             "ImpedanceSweep",
             "Model",
+            "Modern",
+            "compat",
             "NEC2",
             "Network",
             "Observation",

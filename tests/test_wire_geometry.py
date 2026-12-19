@@ -9,7 +9,8 @@ import numpy as np
 
 from compatibility import joins
 from compatibility.acceptance import compare
-from necneo import DeckError, Unsupported, Wire, parse_program, simulate
+from necneo import DeckError, Unsupported, Wire, parse_program
+from necneo.compat import simulate
 from necneo.geometry import endpoints, segment_rows
 from necneo.kernels import Plan
 from necneo.listing.geometry import geometry_records

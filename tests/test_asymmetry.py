@@ -16,7 +16,7 @@ from compatibility.fortran.build import sha
 from compatibility.fortran.pilot import listing_hash
 from compatibility.lifetimes import EVIDENCE, deck
 from compatibility.network_reports import read_report
-from necneo import simulate
+from necneo.compat import simulate
 from necneo.listing.solution import asymmetry_records
 from necneo.networks import Asymmetry, _asymmetry, solve_network
 from tests.test_network_adapter import fixture, prepare

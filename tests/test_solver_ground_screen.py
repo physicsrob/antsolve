@@ -47,7 +47,7 @@ class ScreenTests(unittest.TestCase):
             "NH 0 2 1 2 -.05 .1 .15 .45 0 .27",
             rp(0),
         )
-        reference = necneo.simulate(data)
+        reference = necneo.compat.simulate(data)
         actual = _SharedNEC2().simulate(data)
         self.assertEqual(_untimed(reference.listing), _untimed(actual.listing))
         self.assertEqual(

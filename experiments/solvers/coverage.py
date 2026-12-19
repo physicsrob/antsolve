@@ -190,7 +190,7 @@ def _output(run):
         if name == filename(run.program.dialect):
             _require(data == run.saves[-1].file.to_bytes(), "wrong WG side file")
             method = {
-                "galerkin": Galerkin(),
+                "modern": Galerkin(),
                 "nec2": _SharedNEC2(),
             }[run.solver]
             saved = method.read_green(data, dialect=run.program.dialect)
@@ -269,7 +269,7 @@ def audit(case, *, subdivisions=1):
     events = program.executions
     size = max(e.model.unknowns for e in events)
     row = [case.name, case.dialect, size, len(events), " ".join(features(program))]
-    expected = necneo.simulate(case.data, dialect=case.dialect)
+    expected = necneo.compat.simulate(case.data, dialect=case.dialect)
     compare(expected, expected, historical=True)
     _output(expected)
     files = " ".join(sorted(expected.artifacts))
@@ -300,7 +300,7 @@ HEADER = (
     "files",
     "installed",
     "shared_nec2",
-    "galerkin",
+    "modern",
 )
 CSV = Path(__file__).with_suffix(".csv")
 REFINEMENT = CSV.with_name("refinement.csv")

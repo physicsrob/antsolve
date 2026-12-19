@@ -19,7 +19,7 @@ from compatibility import plot_reports
 from compatibility.fortran import driver
 from compatibility.fortran.build import digest, sha
 from compatibility.fortran.pilot import listing_hash
-from necneo import simulate
+from necneo.compat import simulate
 from tests.test_mixed_combinations_reference import deck as cube_deck
 
 ROOT = Path(__file__).resolve().parents[1]

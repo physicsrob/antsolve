@@ -33,7 +33,7 @@ _HEADER = struct.Struct("<8sIIII")  # magic, version, metadata bytes, grid bytes
 _DIGEST = sha256().digest_size
 # The binary layout is common. Each method versions the equation behind its LU.
 # V4 includes open-end knots and a different current space and wire equation.
-_VERSIONS = {"nec2": 1, "galerkin": 4}
+_VERSIONS = {"nec2": 1, "modern": 4}
 
 
 def _dimension(solver, m, parts):
@@ -192,7 +192,7 @@ def _decode(data, dialect, *, prepared=None):
     if dialect is not None and dialect != actual:
         raise ValueError("saved solver dialect mismatch")
     solver = record["solver"]
-    if solver == "galerkin_edges":
+    if solver in ("galerkin", "galerkin_edges"):
         raise ValueError(f"incompatible {solver} checkpoint version {version}, rerun WG")
     if solver not in _VERSIONS:
         raise ValueError("unknown checkpoint solver")

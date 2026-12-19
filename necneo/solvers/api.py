@@ -112,7 +112,13 @@ class Solver(ABC):
         green: SavedGreen | None = None,
         subdivisions: Subdivisions = 1,
     ) -> Run:
-        """Interpret an ordered deck and collect its results and lazy output products."""
+        """Run a NEC-2 deck and collect results, listings and files.
+
+        Free-field input uses the NEC2DX report layout. The fixed-bz
+        dialect uses the 1981 layout. A GN 2 calculation generates a
+        ground table unless one is supplied or carried in a restart.
+        Read a saved WG file with this same method's read_green().
+        """
         subdivisions = checked_subdivisions(subdivisions)
         if green is not None:
             checkpoint.check_method(self.name, green)
@@ -146,15 +152,17 @@ class NEC2(Solver):
         )
 
 
-class Galerkin(Solver):
-    """Experimental Galerkin testing with sinusoidal wire currents.
+class Modern(Solver):
+    """NECNeo's default wire solver.
 
-    Evaluate analytical boundary terms and integrate the remaining
-    wire interactions in pairs. Hold the mesh fixed for derivatives.
+    Test sinusoidal currents using the Galerkin method. Resolve rims and
+    corners locally, integrate analytical boundary terms and include a
+    reciprocal correction for the finite wire radius. Reuse a fixed mesh
+    for derivatives.
     """
 
     __slots__ = ()
-    name = "galerkin"
+    name = "modern"
 
     def prepare(
         self, wires, sampling, frequency_hz, *, conditions=Conditions(), reuse=None, retain=False
@@ -162,3 +170,8 @@ class Galerkin(Solver):
         return kernels.Integrated(
             wires, sampling, frequency_hz, conditions=conditions, reuse=reuse, retain=retain
         )
+
+
+# Preserve the original constructor and isinstance checks. This is one
+# solver, with one checkpoint identity, through either spelling.
+Galerkin = Modern

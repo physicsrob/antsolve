@@ -7,8 +7,10 @@ import numpy as np
 import torch
 
 from experiments.galerkin import observe, sinusoidal
-from necneo import simulate, wire_plan
-from necneo.design import Point, Voltage, mesh_for, solve, wire
+from necneo import wire_plan
+from necneo.compat import simulate
+from necneo.design import Point, Voltage, mesh_for, wire
+from necneo.compat import solve
 from necneo.design.mesh import _compile, _layout_for_mesh
 
 HALF = Path(__file__).resolve().parents[1] / "benchmarks" / "models" / "half.nec"

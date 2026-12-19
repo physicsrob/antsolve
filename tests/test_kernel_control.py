@@ -7,7 +7,8 @@ from compatibility.acceptance import compare
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
-from necneo import DeckError, parse_program, simulate
+from necneo import DeckError, parse_program
+from necneo.compat import simulate
 from tests.native import readers
 
 WIRE = "CE Dipole\nGW  1   11        0.        0.      -.25        0.        0.       .25      .003\nGE\n"

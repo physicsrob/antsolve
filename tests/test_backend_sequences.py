@@ -8,7 +8,8 @@ from compatibility import lifetimes
 from compatibility.grammar import printed
 from compatibility.sequences.reference import evidence
 from compatibility.sequences.trace import trace
-from necneo import DeckError, parse_program, simulate
+from necneo import DeckError, parse_program
+from necneo.compat import simulate
 
 
 class BackendSequences(unittest.TestCase):

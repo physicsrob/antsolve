@@ -60,8 +60,8 @@ class SavedIdentity(unittest.TestCase):
         data = solver.simulate(SAVE).saves[0].file.to_bytes()
         magic, version, size, grid, n = _HEADER.unpack_from(data)
         info = data[_HEADER.size : _HEADER.size + size]
-        self.assertIn(b'"solver":"galerkin"', info)
-        prior = info.replace(b'"galerkin"', b'"galerkin_edges"')
+        self.assertIn(b'"solver":"modern"', info)
+        prior = info.replace(b'"modern"', b'"galerkin_edges"')
         body = _HEADER.pack(magic, 3, len(prior), grid, n) + prior
         body += data[_HEADER.size + size : -32]
         previous = body + sha256(body).digest()

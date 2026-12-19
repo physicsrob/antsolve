@@ -1,4 +1,4 @@
-case,dialect,subdivisions,shared_nec2,galerkin
+case,dialect,subdivisions,shared_nec2,modern
 public/funet-auerbach,free,2,ok,ok
 public/funet-delta,free,2,ok,ok
 public/funet-lpda,free,2,ok,ok

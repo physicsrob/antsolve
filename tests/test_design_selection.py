@@ -35,29 +35,32 @@ class DesignSelectionTests(unittest.TestCase):
         free = scope["study"]
         self.assertIsInstance(free, MeshStudy)
         self.assertTrue(free.met)
-        self.assertEqual((free.solution.solver, free.mesh.segment_count), ("nec2", 36))
-        self.assertEqual(len(free.trials), 10)
-        self.assertAlmostEqual(free.selected.impedance.fraction, 0.04823, places=5)
-        self.assertAlmostEqual(free.selected.gain.fraction, 0.04137, places=5)
+        self.assertEqual((free.solution.solver, free.mesh.segment_count), ("modern", 9))
+        self.assertEqual(len(free.trials), 4)
+        self.assertAlmostEqual(free.selected.impedance.fraction, 0.000495, places=7)
+        self.assertAlmostEqual(free.selected.gain.fraction, 0.00000876, places=8)
 
         for name, dz, dg, extra, residual in (
             ("nec2", 0.06673, 0.05452, 0.06188, 0.022046),
-            ("galerkin", 0.00949, 0.00052, 0.01204, 0.00000955),
+            ("modern", 0.000403, 0.0000515, 0.000598, 0.00000955),
         ):
             with self.subTest(method=name):
                 result = scope["studies"][name]
                 self.assertEqual(result.solution.solver, name)
                 self.assertEqual(result.solution.ground, PerfectGround())
                 self.assertEqual(result.solution.loads[0].resistance_ohm, 7.5)
-                self.assertEqual((result.mesh.segment_count, len(result.trials)), (18, 7))
-                self.assertEqual(result.stop, "target" if name == "galerkin" else "max_solves")
-                self.assertEqual(result.met, name == "galerkin")
+                self.assertEqual(
+                    (result.mesh.segment_count, len(result.trials)),
+                    (18, 7) if name == "nec2" else (9, 4),
+                )
+                self.assertEqual(result.stop, "target" if name == "modern" else "max_solves")
+                self.assertEqual(result.met, name == "modern")
                 self.assertAlmostEqual(result.selected.impedance.fraction, dz, places=5)
                 self.assertAlmostEqual(result.selected.gain.fraction, dg, places=5)
                 self.assertEqual(scope["other"].segment_count, 43)
                 self.assertTrue(all(t.segments < 43 for t in result.trials))
                 change, imbalance = scope["checks"][name]
-                self.assertGreater(change, result.stability)
+                self.assertEqual(change < result.stability, result.met)
                 self.assertAlmostEqual(change, extra, places=5)
                 self.assertAlmostEqual(imbalance, residual, places=6)
 
@@ -95,7 +98,7 @@ class SelectionInputTests(unittest.TestCase):
         self.assertEqual(len(study.trials), 4)
         for trial in study.trials:
             mesh = self.mesh.subdivide(wire_factor=trial.factor, drive_factor=trial.parts)
-            result = NEC2().solve(
+            result = Galerkin().solve(
                 self.wires, self.drive, mesh=mesh, ground=ground, frequency_hz=300e6
             )
             self.assertAlmostEqual(result.impedance_ohm.item(), trial.samples[0].impedance_ohm)

@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from compatibility.network_reports import read_report
-from necneo import simulate
+from necneo.compat import simulate
 
 BASE = Path(__file__).resolve().parents[1] / "benchmarks/networks"
 

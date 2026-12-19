@@ -11,7 +11,7 @@ from compatibility.acceptance import compare
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
-from necneo import simulate
+from necneo.compat import simulate
 from necneo.kernels.factr import factr
 from necneo.networks import _network_pivots
 from tests.native import readers

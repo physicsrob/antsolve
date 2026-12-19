@@ -85,7 +85,7 @@ class DesignMeasurements(unittest.TestCase):
             for code in blocks:
                 exec(compile(code, str(guide), "exec"), scope)
         values = [call.args for call in printed.call_args_list]
-        self.assertEqual([row[0] for row in values], ["nec2", "galerkin"] * 2)
+        self.assertEqual([row[0] for row in values], ["nec2", "modern"] * 2)
         self.assertEqual(scope["mesh"].segment_count, 25)
         for row, z in zip(
             values,

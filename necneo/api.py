@@ -6,9 +6,6 @@ from time import process_time
 from types import MappingProxyType
 from typing import Mapping
 
-from .backend import execute
-from .kernels.somnec import GroundTable
-from .ngf import SavedGreen
 from .products import collect
 from .program import parse_program
 from .requests import Program
@@ -94,29 +91,7 @@ class Run(_Calculation):
         return run
 
 
-def simulate(
-    data: bytes | str,
-    *,
-    dialect: str = "free",
-    layout: str | None = None,
-    ground_table: GroundTable | None = None,
-    green: SavedGreen | None = None,
-) -> Run:
-    """Parse and solve an entire deck in CPU float64/complex128.
-
-    The free-field input defaults to NEC2DX output (nec2d). For the reconstructed
-    1981 reader, choose fixed-bz. Its default report layout is nec1981.
-    GN 2 generates a table unless supplied via read_grid(). A saved
-    GF structure can replace it with an embedded table for later jobs.
-    Pass green=read_green(data) to start a GF job from an existing file.
-    A WG in the same program supplies its own file to later jobs.
-    """
-    return _simulate(data, execute, dialect, layout, ground_table, green)
-
-
-def _simulate(
-    data, calculate, dialect, layout, ground_table, green, *, solver="nec2", subdivisions=1
-):
+def _simulate(data, calculate, dialect, layout, ground_table, green, *, solver, subdivisions):
     """Parse once and bind all the scheduled calculations to one report."""
     layout = report_layout(dialect, layout)
     started = process_time()

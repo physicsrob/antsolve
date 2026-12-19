@@ -18,7 +18,7 @@ class CapabilityAudit(unittest.TestCase):
 
     def run_case(self, name):
         case = self.inputs[name]
-        return necneo.simulate(case.data, dialect=case.dialect)
+        return necneo.compat.simulate(case.data, dialect=case.dialect)
 
     def test_inventory_and_active_features(self):
         with coverage.CSV.open() as stream:

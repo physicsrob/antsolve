@@ -7,7 +7,8 @@ import torch
 
 from experiments.design.antennas import dipole, yagi
 from experiments.meshing import StabilityWarning, optimize_mesh
-from necneo.design import MeshContactError, Point, Voltage, mesh_for, solve, wire
+from necneo.design import MeshContactError, Point, Voltage, mesh_for, wire
+from necneo.compat import solve
 from necneo.design.diagnostics import mesh_change
 
 HZ = (282e6, 305e6)

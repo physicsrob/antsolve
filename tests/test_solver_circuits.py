@@ -95,7 +95,7 @@ class Circuits(unittest.TestCase):
             cases.update({f"cp-{name}": data for name, data, *_ in probes(style == "fixed")})
             for name, data in cases.items():
                 with self.subTest(dialect=dialect, name=name):
-                    expected = necneo.simulate(data, dialect=dialect)
+                    expected = necneo.compat.simulate(data, dialect=dialect)
                     with (
                         patch("necneo.backend.execute", side_effect=AssertionError),
                         patch("necneo.backend.solve_network", side_effect=AssertionError),

@@ -18,7 +18,7 @@ from compatibility.fortran.driver import invoke
 from compatibility.fortran.pilot import listing_hash
 from compatibility.intermediates.stages import relative, residual
 from compatibility.trace_1981.capture import compile_trace
-from necneo import simulate
+from necneo.compat import simulate
 from necneo.kernels import Plan, mixed
 
 # CMSET stores the transpose. Emit only active columns of each block and

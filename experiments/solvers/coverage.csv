@@ -1,4 +1,4 @@
-case,dialect,unknowns,actions,features,points,terminals,pairs,files,installed,shared_nec2,galerkin
+case,dialect,unknowns,actions,features,points,terminals,pairs,files,installed,shared_nec2,modern
 public/funet-auerbach,free,19,1,EX0 LD5 PL RP0 free,722,0,0,PLTDAT.NEC,ok,ok,ok
 public/funet-delta,free,120,3,EX0 GN1 RP0 sweep,111,0,0,,ok,ok,ok
 public/funet-lpda,free,81,2,EX0 RP0 TL free sweep,2738,18,0,,ok,ok,ok

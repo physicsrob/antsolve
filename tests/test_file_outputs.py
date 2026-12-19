@@ -10,7 +10,9 @@ from unittest.mock import patch
 
 from compatibility.acceptance.compare import compare
 from compatibility.fortran.pilot import listing_hash
-from necneo import execute, parse_program, simulate
+from necneo import parse_program
+from necneo.compat import simulate
+from necneo.backend import execute
 from necneo.__main__ import main
 from necneo.products import collect
 from necneo.writer import records
@@ -51,7 +53,7 @@ class Effects(unittest.TestCase):
         self.assert_invalid_actions(run, (*run.actions, third), "extra result")
         other = simulate(data.replace("-0.25", "-0.21"))
         self.assert_invalid_actions(run, other.actions, "mismatched Result")
-        with patch("necneo.api.execute", return_value=iter(())):
+        with patch("necneo.backend.execute", return_value=iter(())):
             with self.assertRaisesRegex(ValueError, "missing Result"):
                 simulate(data)
 
@@ -118,7 +120,7 @@ class FileAdapter(unittest.TestCase):
         self.directory = Path(root.name)
         self.deck = self.directory / "antenna.nec"
         self.report = self.directory / "antenna.out"
-        self.args = [str(self.deck), "-o", str(self.report)]
+        self.args = ["--compat", str(self.deck), "-o", str(self.report)]
 
     def test_consume_each_result_before_requesting_the_next(self):
         program = parse_program(GEOMETRY + "FR 0 4 0 0 270 5\n" + CURRENT + "EN\n")
@@ -175,7 +177,10 @@ class FileAdapter(unittest.TestCase):
         def short(program, **kwargs):
             return islice(execute(program, **kwargs), 1)
 
-        for args in (self.args, [str(self.deck), "--artifact-dir", str(self.directory)]):
+        for args in (
+            self.args,
+            ["--compat", str(self.deck), "--artifact-dir", str(self.directory)],
+        ):
             with (
                 self.subTest(args=args),
                 patch("necneo.backend.execute", short),
@@ -220,7 +225,7 @@ class FileAdapter(unittest.TestCase):
     def test_stdout_after_artifacts_only(self):
         self.deck.write_text(BOTH, "ascii")
         products = self.directory / "data"
-        args = [str(self.deck), "--artifact-dir", str(products)]
+        args = ["--compat", str(self.deck), "--artifact-dir", str(products)]
         with patch("sys.stdout") as stdout, patch("sys.stderr", new_callable=StringIO):
             stdout.buffer = BytesIO()
             self.assertEqual(main(args), 1)
