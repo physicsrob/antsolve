@@ -183,7 +183,7 @@ def _cross_check(name, fixed, free):
 
 def _candidate(folder, data, solver, native):
     from compatibility.acceptance import compare
-    from necneo import simulate
+    from necneo.compat import simulate
 
     try:
         dialect = "fixed-bz" if solver == "nec" else "free"

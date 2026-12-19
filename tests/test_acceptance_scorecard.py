@@ -161,9 +161,10 @@ class Scorecard(unittest.TestCase):
     def test_command_can_require_every_case(self):
         output = self.root / "scores"
         args = ["--study", str(self.root), "--output", str(output), "--profile", "free"]
-        fake = SimpleNamespace(Unsupported=Unsupported, simulate=self.simulate)
+        fake = SimpleNamespace(Unsupported=Unsupported)
+        compat = SimpleNamespace(simulate=self.simulate)
         with (
-            patch.dict("sys.modules", {"necneo": fake}),
+            patch.dict("sys.modules", {"necneo": fake, "necneo.compat": compat}),
             redirect_stdout(io.StringIO()),
             patch("compatibility.acceptance.__main__.fixtures", return_value=[self.case]),
         ):

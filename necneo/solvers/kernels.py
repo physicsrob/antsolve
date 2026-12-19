@@ -289,7 +289,9 @@ class _WireSystem:
         filled = process_time()
         self.factors = Dense.factor(matrix) if reuse is None else reuse.factor(self, matrix)
         if retain:
-            self.matrix = matrix
+            # The right restriction can leave a lazy conjugate view.
+            # Materialize it only when exporting the retained operator.
+            self.matrix = matrix.resolve_conj()
         self.fill_seconds = filled - start
         self.factor_seconds = process_time() - filled
 

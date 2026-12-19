@@ -14,14 +14,14 @@ def _close_parallel(wires):
     n = len(wires.ends)
     if n < 2:
         return None
-    start, stop = torch.tensor(wires.ends, dtype=torch.long).T
     points = torch.stack(wires.points_m).detach()
+    start, stop = points.new_tensor(wires.ends, dtype=torch.long).T
     radii = torch.stack(wires.radii_m).detach()
     a, b = points[start], points[stop]
     center = (a + b) / 2
     length = (b - a).norm(dim=1)
     unit = (b - a) / length[:, None]
-    ids = torch.arange(n)
+    ids = torch.arange(n, device=points.device)
     # Tile long polygonal curves. Use the actual physical legs, before
     # inserting additional knots or resolving voltage intervals.
     for left in ids.split(max(1, 65536 // n)):
