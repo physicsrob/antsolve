@@ -218,3 +218,19 @@ sphere radiation and transfer discrepancy as for the W4RNL tapers. Check
 whether the discrepancy survives with an unequal radius away from the
 source. Retain the 1 mm uniform controls at every split position. No
 independent step impedance is assumed.
+
+### Which terms contribute to the transfer error?
+
+The single step shows a transfer discrepancy even away from the drive. Decompose
+it on the **unchanged pair of `EK` current solutions**, with the two 1 V
+excitations. For each contribution M to the tested matrix, record the signed
+complex value x₁ᵀ M x₂ − x₂ᵀ M x₁ and the signed fraction of real input work
+from its transpose-skew part. Verify the sum against Y₂₁ − Y₁₂.
+
+Separate the ordinary reduced-kernel term evaluated with different receiver
+radii on the two sides of the junction from the other `EK` terms. At the
+junction isolate the signed end current times the difference between the two
+charge potentials. Check the remaining reduced term against the ordinary
+reciprocal projection after averaging. Report all three step positions, both
+resolutions and the uniform control. A term that happens to cancel at one
+drive need not be negligible under another excitation.
