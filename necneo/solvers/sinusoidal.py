@@ -478,8 +478,11 @@ def galerkin_matrix(plan, g, trial, order=12, source_order=8, *, cutoff=None):
 def galerkin_map(plan, g, trial, order=12, source_order=8, *, cutoff=None):
     """Test the field of every local current before restricting it to the trial space."""
     h, extra = _local_fields(plan, g, trial, order, source_order, cutoff=cutoff)
-    # Every ordinary reduced pair gets the same two-way quadrature, even
-    # in a single-wire system or when all radii happen to be identical.
+    return _test_fields(plan, g, trial, h, extra, order)
+
+
+def _test_fields(plan, g, trial, h, extra, order):
+    """Apply the common junction, reciprocity and testing conventions."""
     if not plan.ek:
         h = _reciprocal(plan, g, h, order)
     if extra is not None:

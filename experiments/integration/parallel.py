@@ -1,0 +1,143 @@
+"""Endpoint integrals for parallel wires and the first variation of relative tilt.
+
+All coordinates are in radians. See derivation.md for the mixed primitives.
+"""
+
+from math import factorial
+
+import torch
+
+
+def moments(x, b2, r, degree, *, tilt=False):
+    """Primitives of G and of Phi = G'(r)/r, using moments of powers of r."""
+    w = torch.asinh(x / b2.sqrt())
+    p = torch.complex(w, -x)
+    phi = -x / (b2 * r) if tilt else None
+    m0, m1 = w, x
+    power = r
+    for j in range(2, degree + 1):
+        m = (x * power + (j - 1) * b2 * m0) / j
+        c = (-1j) ** j / factorial(j)
+        p = p + c * m
+        if tilt:
+            phi = phi + (j - 1) * c * m0
+        m0, m1 = m1, m
+        power = power * r
+    return p, phi, w
+
+
+def ein(z, degree):
+    """Entire part of Ei(-iz), omitting the logarithm and integration constant."""
+    y = 0
+    for j in range(degree, 0, -1):
+        y = (y + (-1j) ** j / (j * factorial(j))) * z
+    return y
+
+
+def harmonics(x, r, w, phase, degree):
+    """Primitives of cos(x-z) G and sin(x-z) G where phase = exp(-iz)."""
+    # Combine the logarithms before adding the small regular terms.
+    positive = -phase * ein(r - x, degree)
+    negative = phase.conj() * ein(r + x, degree)
+    return phase.real * w + (positive + negative) / 2, phase.imag * w + (positive - negative) / (2j)
+
+
+def _corners(f):
+    return (f[:, 1, 1] - f[:, 1, 0]) - (f[:, 0, 1] - f[:, 0, 0])
+
+
+def _sine_cosine(t):
+    return t.sin(), t.cos(), -2 * (t / 2).sin().square()
+
+
+def _tilt(x, b2, r, green, primitives, receiver, source):
+    """Corner primitives for t Phi apart from the shared charge product.
+
+    h, C and D integrate Phi times 1, cos(s-t) and sin(s-t).
+    XC and XD integrate the two oscillatory functions times x Phi.
+    """
+    p, c, d, h, wave = primitives
+    a, ca = receiver
+    t, b, cb = source
+    cosine, sine = ca * cb + a * b, a * cb - ca * b
+    C = -wave * ((x / r) * cosine + 1j * sine) / b2
+    D = wave * (1j * cosine - (x / r) * sine) / b2
+    XC, XD = green * cosine + d, green * sine - c
+    # Primitives of g(t) Phi with s fixed (up to a minus sign)
+    # and of f(s) Phi with t fixed, for sin and cos respectively.
+    gs, gc = a * C - ca * D, ca * C + a * D
+    fs, fc = b * C + cb * D, cb * C - b * D
+    tx = (x + t) * h - green
+    tc, td = (x + 2 * t) * C - XC, (x + 2 * t) * D - XD
+    q = x * h - green
+    constant = -t * q - (x * q - p) / 2
+    sin0 = ca * tx - a * h + fs
+    cos0 = -a * tx - ca * h + fc
+    zero_sin = (b - t * cb) * h - gs
+    zero_cos = (cb + t * b) * h - gc
+    ss = (fs * b - a * gs - td) / 2
+    sc = (fs * cb - a * gc + tc) / 2
+    cs = (fc * b - ca * gs - tc) / 2
+    cc = (fc * cb - ca * gc - td) / 2
+    # Change from cos to cos - 1 on both axes.
+    entries = (
+        constant,
+        zero_sin,
+        zero_cos - constant,
+        sin0,
+        ss,
+        sc - sin0,
+        cos0 - constant,
+        cs - zero_sin,
+        cc - cos0 - zero_cos + constant,
+    )
+    return torch.stack(entries, dim=-1)
+
+
+def parallel(delta, u, v, S, T, radius, *, degree=30):
+    """3 x 3 ordered reaction for each pair of parallel or antiparallel wires."""
+    sign = (u * v).sum(-1).sign()
+    z = (u * delta).sum(-1, keepdim=True)
+    transverse = delta - z * u
+    b2 = (transverse.square().sum(-1) + radius.square())[:, None, None]
+    side = z.new_tensor([-1.0, 1.0])
+    s, t = S[:, None, None] * side[:, None], T[:, None, None] * side
+    z = z[..., None]
+    x = z + s - t
+    r = (x.square() + b2).sqrt()
+    wave = torch.exp(-1j * r)
+    green = wave / r
+    p, h, w = moments(x, b2, r, degree, tilt=True)
+    # Subtract the irrelevant constant before corner differences. This is
+    # x P - i (exp(-ir) - 1), including a stable evaluation of cos(r)-1.
+    q = x * p + torch.complex(wave.imag, 2 * (r / 2).sin().square())
+    c, d = harmonics(x, r, w, torch.exp(-1j * z), degree)
+    a, ca, cm = _sine_cosine(s)
+    b, cb, cn = _sine_cosine(t)
+    rows = (
+        -q,
+        -cb * p,
+        b * p + q,
+        ca * p,
+        -d,
+        c - ca * p,
+        -a * p + q,
+        -c + cb * p,
+        -d + (a - b) * p - q,
+    )
+    result = torch.stack(rows, dim=-1)
+    # At parallelism q_tilt = 0. Its derivative captures a relative rotation,
+    # including when the receiving wire rather than the source rotates.
+    q_tilt = ((v * sign[:, None] - u) * transverse).sum(-1)[:, None, None]
+    tilt = _tilt(x, b2, r, green, (p, c, d, h, wave), (a, ca), (t, b, cb))
+    result = result - q_tilt[..., None] * tilt
+    # Apply the same first variation to the shared corner charge product.
+    left = torch.stack((torch.ones_like(a), a, cm), -1)
+    right = torch.stack((torch.ones_like(b), b, cn), -1)
+    trace = left[..., :, None] * right[..., None, :]
+    phi = -(1 + 1j * r) * green / r.square()
+    result = _corners(
+        result.unflatten(-1, (3, 3)) - trace * (green - t * q_tilt * phi)[..., None, None]
+    )
+    parity = torch.stack((sign, torch.ones_like(sign), sign), -1)
+    return result * parity[:, None, :]

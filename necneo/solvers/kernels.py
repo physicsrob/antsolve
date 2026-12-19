@@ -458,12 +458,13 @@ class Integrated(_WireSystem):
         self.trial = sinusoidal._trial(self.plan, self.geometry)
         self.mean = sinusoidal.means(self.geometry, self.trial)
 
+    def _wire_map(self):
+        return sinusoidal.galerkin_map(self.plan, self.geometry, self.trial, cutoff=self.plan.kh)
+
     def _assemble(self):
         self.trial = sinusoidal._trial(self.plan, self.geometry)
         if self.plan.n:
-            tested, self.mean = sinusoidal.galerkin_map(
-                self.plan, self.geometry, self.trial, cutoff=self.plan.kh
-            )
+            tested, self.mean = self._wire_map()
             if discontinuity.eligible(self.sampling, self.conditions):
                 self._jump_columns = discontinuity.jump_columns(
                     tested, self.sampling, self.conditions.jump_positions
