@@ -34,6 +34,19 @@ class Accuracy(unittest.TestCase):
             with self.assertRaisesRegex(necneo.AccuracyWarning, "current crowding"):
                 necneo.simulate(deck(CLOSE), subdivisions=2)
 
+    def test_coincident_spans_report_both_ids_and_endpoints(self):
+        for a, b in ((-0.25, 0.25), (0.25, -0.25)):
+            text = (
+                deck(f"GW 2 1 0 0 {a} 0 0 {b} .001\n")
+                .replace("GW 1 9", "GW 1 1")
+                .replace("1 5 0 1", "1 1 0 1")
+            )
+            with (
+                self.assertWarns(necneo.AccuracyWarning),
+                self.assertRaisesRegex(necneo.Unsupported, r"spans 1 and 2 duplicate .*0.25\) m"),
+            ):
+                necneo.simulate(text)
+
     def test_contact_warning(self):
         with self.assertWarnsRegex(necneo.AccuracyWarning, "Refine the surface"):
             necneo.simulate(patch_join.deck("up", True))

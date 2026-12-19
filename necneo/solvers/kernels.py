@@ -23,6 +23,10 @@ def _xyz(point):
     return tuple(v.item() for v in point.detach().unbind())
 
 
+def _position(coords):
+    return "(" + ", ".join(format(x, ".9g") for x in coords) + ") m"
+
+
 def _wire_plan(
     wires: Wires,
     sampling: Sampling,
@@ -35,12 +39,13 @@ def _wire_plan(
     """Keep one kernel span until the child length changes. Never rerun GE."""
     points = list(wires.points_m)
     coordinates = list(map(_xyz, points))
-    seen = set(coordinates)
+    seen = dict.fromkeys(coordinates, 0)
     if len(seen) != len(points):
         raise MeshContactError("unconnected wire joints coincide")
     spans, starts, ends, radii = [], [], [], []
     index = 0
-    for (start, end), radius, count in zip(wires.ends, wires.radii_m, sampling.counts, strict=True):
+    legs = zip(wires.ends, wires.radii_m, sampling.counts, strict=True)
+    for leg, ((start, end), radius, count) in enumerate(legs, 1):
         a = start
         for length, stop in sampling.spans(index, count):
             b = end
@@ -49,9 +54,19 @@ def _wire_plan(
                 # Equal coordinates must never turn it into another leg's joint.
                 point = torch.lerp(points[start], points[end], float(stop))
                 coords = _xyz(point)
-                if coords in seen:
-                    raise MeshContactError("new contact at an internal wire boundary")
-                seen.add(coords)
+                previous = seen.get(coords)
+                if previous is not None:
+                    if previous and set(wires.ends[previous - 1]) == {start, end}:
+                        raise MeshContactError(
+                            f"Resolved wire spans {previous} and {leg} duplicate the same "
+                            f"conductor between {_position(coordinates[start])} and {_position(coordinates[end])}. "
+                            "Check for repeated or reversed wires."
+                        )
+                    raise MeshContactError(
+                        f"new contact at an internal wire boundary on resolved span {leg} "
+                        f"at {_position(coords)}"
+                    )
+                seen[coords] = leg
                 b = len(points)
                 points.append(point)
                 coordinates.append(coords)
