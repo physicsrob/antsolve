@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Galerkin
+from experiments.integration.study import LineControl
 from necneo.kernels import NEC2
 from necneo.solvers.problem import Sampling, Wires
 
@@ -21,7 +21,7 @@ def _junction(radii):
         ((0, 1), (1, 2), (3, 1)),
         tuple(torch.tensor(radii, dtype=torch.float64)),
     )
-    return Galerkin().prepare(wires, Sampling.from_counts((2, 2, 2), 1), 299.8e6, retain=True)
+    return LineControl().prepare(wires, Sampling.from_counts((2, 2, 2), 1), 299.8e6, retain=True)
 
 
 def _samples(system, order):

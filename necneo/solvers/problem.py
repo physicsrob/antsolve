@@ -5,9 +5,9 @@ scaling, basis coefficients or matrix indexing are needed to describe them.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
-from itertools import accumulate
+from itertools import accumulate, groupby
 from math import ceil
 from numbers import Integral
 from typing import Protocol
@@ -154,6 +154,49 @@ class Sampling:
 
     counts: tuple[int, ...]
     parts: tuple[int, ...]
+    # Only intervals containing unequal pieces have an entry. Fractions
+    # avoid guessing whether a boundary lies on a requested point.
+    widths: dict[int, tuple[Fraction, ...]] = field(default_factory=dict, hash=False)
+
+    def spans(self, first, count):
+        """Yield runs of equal length as (number, end fraction of the leg)."""
+
+        def lengths():
+            for i in range(first, first + count):
+                if i in self.widths:
+                    yield from self.widths[i]
+                else:
+                    n = self.parts[i]
+                    yield from (Fraction(1, n),) * n
+
+        stop = Fraction(0)
+        for step, group in groupby(lengths()):
+            n = sum(1 for _ in group)
+            stop += n * step
+            yield n, stop / count
+
+    def stations(self):
+        """Return both traces at a midpoint, or the same interior value twice.
+
+        The local coordinate runs from -1 to +1 on the containing piece.
+        """
+        base = 0
+        for i, n in enumerate(self.parts):
+            if i not in self.widths:
+                yield base + (n - 1) // 2, base + n // 2, 1 - n % 2, n % 2 - 1
+            else:
+                left = Fraction(0)
+                for j, step in enumerate(self.widths[i]):
+                    right = left + step
+                    if 2 * right == 1:
+                        yield base + j, base + j + 1, 1, -1
+                        break
+                    if 2 * right > 1:
+                        s = float((1 - 2 * left) / step - 1)
+                        yield base + j, base + j, s, s
+                        break
+                    left = right
+            base += n
 
     @classmethod
     def from_counts(cls, counts: tuple[int, ...], subdivisions: Subdivisions):
@@ -193,6 +236,11 @@ class Sampling:
                 i = starts[leg] + int(x)
                 if x.denominator == 1:
                     return offsets[i]
+                if i in self.widths:
+                    for j, u in enumerate(accumulate(self.widths[i]), 1):
+                        if u == x - int(x):
+                            return offsets[i] + j
+                    raise ValueError("the mesh must preserve both voltage endpoints")
                 within = (x - int(x)) * self.parts[i]
                 if within.denominator != 1:
                     raise ValueError("the mesh must preserve both voltage endpoints")
@@ -205,8 +253,12 @@ class Sampling:
             # Visit just the covered intervals instead of rescanning the leg.
             weights = []
             for i in range(starts[leg] + int(a), starts[leg] + ceil(b)):
-                overlap = min(end, offsets[i + 1]) - max(start, offsets[i])
-                weights.extend([float(1 / (length * self.parts[i]))] * overlap)
+                lo, hi = max(start, offsets[i]), min(end, offsets[i + 1])
+                if i in self.widths:
+                    pieces = self.widths[i][lo - offsets[i] : hi - offsets[i]]
+                    weights.extend(float(u / length) for u in pieces)
+                else:
+                    weights.extend([float(1 / (length * self.parts[i]))] * (hi - lo))
             yield slice(start, end), weights
 
 

@@ -8,6 +8,7 @@ from math import hypot, sqrt
 import numpy as np
 import torch
 
+from experiments.integration.study import LineControl
 from necneo import Galerkin, parse_program
 from necneo.kernels import Plan, somnec
 from necneo.solvers.deck import _conditions, _wires
@@ -127,7 +128,8 @@ class ExtendedKernelCrossings(unittest.TestCase):
         for ground, parts in ((SCREEN, 1), (SCREEN, 2), (SOMMERFELD, 1)):
             with self.subTest(ground=ground, parts=parts):
                 wires, sampling, conditions, wave = _elbow(ground, parts, table)
-                system = Galerkin().prepare(
+                # Check the original EK and cutoff reactions in isolation.
+                system = LineControl().prepare(
                     wires, sampling, 299.8e6, conditions=conditions, retain=True
                 )
                 trial = system.trial
@@ -180,4 +182,6 @@ EN
             return 1 / response.port_currents_a[0], 1e3 * response.loss_w
 
         radii = torch.tensor([3.0, 0.7], dtype=torch.float64, requires_grad=True)
-        self.assertTrue(torch.autograd.gradcheck(measurements, radii, eps=1e-5, rtol=1e-5))
+        # Radius is in mm. A micrometre resolves the small resistive
+        # derivative above roundoff in the short terminal intervals.
+        self.assertTrue(torch.autograd.gradcheck(measurements, radii, eps=1e-3, rtol=1e-5))

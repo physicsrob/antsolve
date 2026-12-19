@@ -60,8 +60,12 @@ class ScreenTests(unittest.TestCase):
         ref = _Screen(system)
         plan = Plan(replace(system.plan.m, ground=-1, ge=0, screen=None))
         free, _ = wire_matrix(plan, system.geometry, system.trial)
-        coeff = np.linalg.solve(free.numpy() + ref.image_matrix(), ref.mean[3].conj())
-        np.testing.assert_allclose(response.port_currents_a[0], ref.mean[3] @ coeff, rtol=1e-8)
+        drive = system.cells.voltage_on_segment(4, 1)
+        section, weights = next(system.cells.weights((drive,)))
+        mean = weights @ ref.mean[section]
+        image = ref.image_matrix()
+        coeff = np.linalg.solve(free.numpy() + (image + image.T) / 2, mean.conj())
+        np.testing.assert_allclose(response.port_currents_a[0], mean @ coeff, rtol=1e-8)
         sites = np.array(
             [[-0.05, 0.1, 0.15], [0.4, 0.1, 0.15], [-0.05, 0.1, 0.42], [0.4, 0.1, 0.42]]
         )

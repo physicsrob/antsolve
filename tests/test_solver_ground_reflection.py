@@ -6,11 +6,11 @@ from dataclasses import replace
 import numpy as np
 import torch
 
-from experiments.galerkin import sinusoidal as reference_wire
+from experiments.integration.study import LineControl
 from necneo import NEC2 as Collocation
 from necneo import Galerkin, parse_program
 from necneo.kernels import NEC2, Plan
-from necneo.solvers import sinusoidal
+from necneo.solvers.integrals import assembly
 from necneo.solvers.deck import _conditions, _wires
 from necneo.solvers.problem import Sampling
 from tests.test_solver_ground import MONOPOLE, _decks, _prepare, wire_matrix
@@ -142,7 +142,7 @@ class Reflection(unittest.TestCase):
         soil = "GN 0 0 0 0 13 .005"
         for ground in ("GN -1", "GN 1", soil):
             text = prefix.replace(soil, ground) + drives + "EN\n"
-            for solver in (Collocation(), Galerkin()):
+            for solver in (Collocation(), LineControl(), Galerkin()):
                 errors = []
                 for parts in (1, 2, 4):
                     first, second = solver.simulate(text, subdivisions=parts).results
@@ -153,13 +153,15 @@ class Reflection(unittest.TestCase):
                     z = np.linalg.solve(current.T, voltage.T).T
                     errors.append(abs(z[0, 1] - z[1, 0]) / abs((z[0, 1] + z[1, 0]) / 2))
                 with self.subTest(solver=solver.name, ground=ground):
-                    if isinstance(solver, Galerkin) and ground != soil:
+                    if type(solver) is Galerkin or (
+                        isinstance(solver, LineControl) and ground != soil
+                    ):
                         self.assertLess(max(errors), 1e-10)
                         continue
                     # Record the finite approximation error at the ports.
                     # Both collocation and the GN 0 center-ray rule contribute.
                     if ground == soil:
-                        expected = 1.46178e-4 if isinstance(solver, Galerkin) else 2.28051e-2
+                        expected = 1.46178e-4 if isinstance(solver, LineControl) else 2.28051e-2
                         self.assertAlmostEqual(errors[0] / expected, 1.0, delta=1e-4)
                     self.assertGreater(errors[0], 0)
                     self.assertLess(errors[1], 0.3 * errors[0])
@@ -186,22 +188,29 @@ class Reflection(unittest.TestCase):
             model = parse_program(data).executions[0].model
             system, response = _prepare(data)
             plan, g = system.plan, system.geometry
-            free = Plan(replace(model, ground=-1, ge=0))
-            trial = sinusoidal._trial(free, g)
-            direct = reference_wire.solve(free, g)
+            free = Plan(replace(plan.m, ground=-1, ge=0), kh=None)
+            trial = system.trial
+            direct = wire_matrix(free, g, trial)[0].numpy()
             matrix, mean = wire_matrix(plan, g, trial)
             first = _Quadrature(g, model.soil, trial, 12)
             ref = _Quadrature(g, model.soil, trial, 20)
             delta = ref.image_matrix()
             np.testing.assert_allclose(first.image_matrix(), delta, rtol=1e-10, atol=1e-12)
-            np.testing.assert_allclose(
-                matrix.numpy() - direct.matrix.numpy(), delta, rtol=1e-8, atol=1e-10
-            )
+            # Check both directional evaluations before their reciprocal average.
+            U = trial.flatten(0, 1)
+            raw = U.mH @ assembly._ground(plan, g, 12) @ U
+            np.testing.assert_allclose(raw, delta, rtol=1e-8, atol=1e-10)
+            delta = (delta + delta.T) / 2
+            np.testing.assert_allclose(matrix.numpy() - direct, delta, rtol=1e-8, atol=1e-10)
             np.testing.assert_allclose(mean.numpy(), ref.mean, rtol=1e-10, atol=1e-12)
-            coeff = np.linalg.solve(direct.matrix.numpy() + delta, ref.mean[2].conj())
+            section, weights = next(system.cells.weights((system.cells.voltage_on_segment(3, 1),)))
+            drive = weights @ ref.mean[section]
+            coeff = np.linalg.solve(direct + delta, drive.conj())
             currents = trial[:, 0].numpy() @ coeff
-            np.testing.assert_allclose(response.segment_currents_a, currents, rtol=1e-8, atol=1e-13)
-            np.testing.assert_allclose(response.port_currents_a[0], ref.mean[2] @ coeff, rtol=1e-9)
+            np.testing.assert_allclose(
+                response._abc[0] + response._abc[2], currents, rtol=1e-8, atol=1e-13
+            )
+            np.testing.assert_allclose(response.port_currents_a[0], drive @ coeff, rtol=1e-9)
             actual = np.column_stack(response.far_field(*torch.from_numpy(ANGLES)))
             np.testing.assert_allclose(actual, ref.far(coeff), rtol=1e-9, atol=1e-12)
             # The last point is beyond the ordinary NEC-2 cutoff. Integrated

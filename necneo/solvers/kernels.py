@@ -1,7 +1,6 @@
 """Private adapters for two existing formulations with sinusoidal wire currents."""
 
 from dataclasses import dataclass, replace
-from itertools import accumulate, groupby
 from time import process_time
 
 import torch
@@ -12,7 +11,7 @@ from ..kernels.domain import MeshContactError
 from ..kernels.extension import Dense
 from ..kernels.incident import plane_rhs
 from ..model import Model, Wire
-from . import discontinuity, loading, sinusoidal, surfaces
+from . import discontinuity, ends as rims, loading, sinusoidal, surfaces
 from .fields import field as integrated_field
 from .integrals import assembly
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
@@ -43,15 +42,12 @@ def _wire_plan(
     index = 0
     for (start, end), radius, count in zip(wires.ends, wires.radii_m, sampling.counts, strict=True):
         a = start
-        stop = 0
-        for parts, group in groupby(sampling.parts[index : index + count]):
-            length = sum(1 for _ in group)
-            stop += length
+        for length, stop in sampling.spans(index, count):
             b = end
-            if stop < count:
+            if stop < 1:
                 # A new span boundary is an internal point of this leg.
                 # Equal coordinates must never turn it into another leg's joint.
-                point = torch.lerp(points[start], points[end], stop / count)
+                point = torch.lerp(points[start], points[end], float(stop))
                 coords = _xyz(point)
                 if coords in seen:
                     raise MeshContactError("new contact at an internal wire boundary")
@@ -62,7 +58,7 @@ def _wire_plan(
             spans.append(
                 Wire(
                     len(spans) + 1,
-                    length * parts,
+                    length,
                     coordinates[a],
                     coordinates[b],
                     radius.detach().item(),
@@ -134,11 +130,9 @@ def _samples(geometry, abc, sampling, hz):
     j = 1j / (hz * geometry.wavelength)
     if not sampling.parts or max(sampling.parts) == 1:
         return a + c, j * b
-    offsets = tuple(accumulate(sampling.parts, initial=0))
-    left = [i + (k - 1) // 2 for i, k in zip(offsets[:-1], sampling.parts, strict=True)]
-    right = [i + k // 2 for i, k in zip(offsets[:-1], sampling.parts, strict=True)]
+    left, right, x, y = zip(*sampling.stations())
     indices = torch.tensor([left, right], device="cpu")
-    side = (indices[0] != indices[1]) * geometry.length.new_tensor([[1.0], [-1.0]])
+    side = geometry.length.new_tensor([x, y])
     phase = side * (NEC2.two_pi / 2) * geometry.length[indices]
     sn, cs = phase.sin(), phase.cos()
     current = a[indices] + b[indices] * sn + c[indices] * cs
@@ -257,6 +251,10 @@ class _WireSystem:
     ):
         start = process_time()
         self.conditions = conditions
+        self.sampling = sampling
+        if self.integrated:
+            sampling = self._layout(wires, sampling, conditions)
+        self.cells = sampling
         # Later drives must use the same frequency for charge as for assembly.
         self.hz = frequency_hz.clone() if torch.is_tensor(frequency_hz) else frequency_hz
         self.plan, self.geometry = _wire_plan(
@@ -267,7 +265,6 @@ class _WireSystem:
             integrated=self.integrated,
             saved=None if reuse is None else reuse.saved.model,
         )
-        self.sampling = sampling
         self.surface = None
         if conditions.patches:
             self.surface = mixed.PatchGeometry.from_model(
@@ -300,9 +297,7 @@ class _WireSystem:
         return self.factors
 
     def _ports(self, sources):
-        return tuple(
-            (s, self.plan.voltage.new_tensor(w)) for s, w in self.sampling.weights(sources)
-        )
+        return tuple((s, self.plan.voltage.new_tensor(w)) for s, w in self.cells.weights(sources))
 
     @staticmethod
     def _measure(ports, terminal):
@@ -341,7 +336,7 @@ class _WireSystem:
 
     def discontinuity(self, source):
         """Prescribe the charge jump and restore its current after the ordinary solve."""
-        q = discontinuity.temporary(self.geometry, self.sampling, self.conditions, source)
+        q = discontinuity.temporary(self.geometry, self.cells, self.conditions, source)
         regular, terminal, _ = self._recover(self._jump_rhs(q))
         abc = tuple(x + y for x, y in zip(regular, q.abc, strict=True))
         terminal = terminal + q.mean if self.integrated else abc[0] + abc[2]
@@ -366,7 +361,7 @@ class _WireSystem:
         return Multiport(self._measure(ports, terminal), combine)
 
     def _response(self, ports, abc, terminal, patch_coefficients=None, *, endpoint=None):
-        currents, charge = _samples(self.geometry, abc, self.sampling, self.hz)
+        currents, charge = _samples(self.geometry, abc, self.cells, self.hz)
         feeds = self._measure(ports, terminal) if endpoint is None else endpoint[None]
         if not all(torch.isfinite(x).all() for x in abc):
             raise ArithmeticError("nonfinite wire solution")
@@ -432,13 +427,21 @@ class Collocation(_WireSystem):
 class Integrated(_WireSystem):
     integrated = True
 
+    def _layout(self, wires, sampling, conditions):
+        return rims.graded(
+            wires, sampling, conditions.plane_connections, conditions.patch_connections
+        )
+
+    def _basis(self):
+        return sinusoidal.open_trial(self.plan, self.geometry)
+
     def patch_grid_changed(self, old, parts):
         """Only testing a patch against a wire uses a shared receiver grid.
 
         Added conductors cannot change the panels of an existing wire pair.
         A change in the common panel count does affect every old patch column.
         """
-        sampling = Sampling.from_counts(tuple(w.n for w in old.wires), parts)
+        sampling = rims.for_model(old, parts)
         # The saved geometry describes report intervals. Reconstruct the
         # actual receiving intervals with the original cuts and connections.
         conditions = replace(
@@ -451,19 +454,19 @@ class Integrated(_WireSystem):
         return sinusoidal._grading(g)[1] != sinusoidal._grading(self.geometry)[1]
 
     def _restore(self):
-        self.trial = sinusoidal._trial(self.plan, self.geometry)
+        self.trial = self._basis()
         self.mean = sinusoidal.means(self.geometry, self.trial)
 
     def _wire_map(self):
         return assembly.wire_map(self.plan, self.geometry, self.trial)
 
     def _assemble(self):
-        self.trial = sinusoidal._trial(self.plan, self.geometry)
+        self.trial = self._basis()
         if self.plan.n:
             tested, self.mean = self._wire_map()
-            if discontinuity.eligible(self.sampling, self.conditions):
+            if discontinuity.eligible(self.cells, self.conditions):
                 self._jump_columns = discontinuity.jump_columns(
-                    tested, self.sampling, self.conditions.jump_positions
+                    tested, self.cells, self.conditions.jump_positions
                 )
             matrix = tested @ self.trial.flatten(0, 1)
         else:

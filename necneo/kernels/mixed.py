@@ -158,9 +158,8 @@ def _wire_patch(plan, g, p, rows, basis, correction):
     return result.flatten(1)
 
 
-def _patch_wire(plan, g, p, rows, basis):
-    """CMWS. Apply the same wire basis used in the electric equations."""
-    result = 0
+def _patch_wire_fields(plan, g, p, rows, *, profile=None):
+    """Magnetic patch tests of unit constant, sine and cosine wire currents."""
     for sign, flip in _direct_and_image(plan):
         direction = g.direction * flip
         delta = p.center[rows, None] - g.center * flip
@@ -183,8 +182,17 @@ def _patch_wire(plan, g, p, rows, basis):
         tests = dot(p.tests[rows, :, None], unit[:, None]) * (sign * off[:, None])
         a, b, c = (
             (tests * h[:, None]).flatten(0, 1)
-            for h in _magnetic(z, radius, g.length / 2, plan.profile)
+            for h in _magnetic(
+                z, radius, g.length / 2, plan.profile if profile is None else profile
+            )
         )
+        yield a, b, c
+
+
+def _patch_wire(plan, g, p, rows, basis):
+    """CMWS. Apply the same wire basis used in the electric equations."""
+    result = 0
+    for a, b, c in _patch_wire_fields(plan, g, p, rows):
         for j, aa, bb, cc in basis:
             result = result + a[:, j] * aa + b[:, j] * bb + c[:, j] * cc
     return result

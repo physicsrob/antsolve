@@ -1,7 +1,7 @@
 """Use candidate wire interactions in the existing Galerkin solve, opt-in only."""
 
 from necneo import Galerkin
-from necneo.solvers import kernels
+from necneo.solvers import kernels, sinusoidal
 from necneo.solvers.integrals import assembly, pairs
 from necneo.solvers.problem import Conditions
 
@@ -21,13 +21,27 @@ def hybrid(plan, g, trial, *, rule=integrate):
     return assembly.project(plan, g, trial, h, None, 12)
 
 
+def line_map(plan, g, trial, order=12):
+    """Control with the original reduced wire equation and analytical edges."""
+    field, extra = assembly.fields(plan, g, order)
+    return assembly.project(plan, g, trial, field, extra, order)
+
+
 class _System(kernels.Integrated):
+    def _layout(self, wires, sampling, conditions):
+        return sampling
+
+    def _basis(self):
+        return sinusoidal._trial(self.plan, self.geometry)
+
     def __init__(self, *args, test, **kwargs):
         self.test = test
         super().__init__(*args, **kwargs)
 
     def _wire_map(self):
         plan = self.plan
+        if self.test is line_map:
+            return self.test(plan, self.geometry, self.trial)
         if plan.ek or plan.kh is not None or plan.ground not in (-1, 1):
             raise ValueError("study requires reduced wires in free space or over perfect ground")
         return self.test(plan, self.geometry, self.trial)
@@ -51,3 +65,12 @@ class Study(Galerkin):
         return _System(
             wires, sampling, frequency_hz, conditions=conditions, retain=retain, test=self.test
         )
+
+
+class LineControl(Study):
+    """Reproduce the pre-surface-correction evidence without shipping a third solver."""
+
+    name = "galerkin"
+
+    def __init__(self):
+        super().__init__(line_map)

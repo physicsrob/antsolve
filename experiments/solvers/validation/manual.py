@@ -14,7 +14,7 @@ import torch
 
 from compatibility.validation import capture, native, protocol, score
 import necneo
-from necneo import Galerkin
+from experiments.integration.study import LineControl
 
 
 def inputs():
@@ -30,7 +30,7 @@ def inputs():
 
 def measure(t, decks):
     deck, moved = decks
-    (result,) = Galerkin().simulate(deck).results
+    (result,) = LineControl().simulate(deck).results
     solution = result.solution
     if (
         result.solver != "galerkin"
@@ -47,7 +47,7 @@ def measure(t, decks):
         np.testing.assert_array_equal(observation.points, np.column_stack(cut))
     row = capture.observation(t, result.impedances, solution.currents, gain)
     if moved is not None:
-        (other,) = Galerkin().simulate(moved).results
+        (other,) = LineControl().simulate(moved).results
         (z,) = other.impedances
         row.update(moved_R_ohm=z.real, moved_X_ohm=z.imag)
     if t.needs_gain:

@@ -1,7 +1,8 @@
 """Evaluate the installed methods against the single and paired cylinder references."""
 
 from experiments.galerkin import compare, meshes
-from necneo import NEC2, Galerkin
+from experiments.integration.study import LineControl
+from necneo import NEC2
 
 from .controls import solve, write
 
@@ -22,7 +23,7 @@ def rows():
     for sample in samples():
         family = "pair" if sample.case == "pair" else "single"
         reference = refs[family, sample.frequency_hz]
-        for solver in (NEC2(), Galerkin()):
+        for solver in (NEC2(), LineControl()):
             key = compare.Key(*sample.key, solver.name)
             g, _, read = solve(solver, sample)
             errors = compare.deviations(key, read, reference)

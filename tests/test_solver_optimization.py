@@ -53,7 +53,7 @@ class GeometryTuning(unittest.TestCase):
         finer = mesh.subdivide(wire_factor=2, drive_factor=2)
         for solver, target, shift in (
             (NEC2(), 0.4744365, 1.1571),
-            (Galerkin(), 0.4740052, 0.7334),
+            (Galerkin(), 0.4738122, 0.0084),
         ):
             with self.subTest(solver=solver.name):
                 length, tuned, steps = tune(solver, mesh)

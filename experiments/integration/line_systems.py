@@ -18,7 +18,7 @@ from .line_data import EVIDENCE, independent
 from .pairs import integrate
 from .quadrature import weak
 from .ports import cases
-from .study import Study, hybrid
+from .study import LineControl, Study, hybrid
 
 
 def solver(method):
@@ -55,7 +55,7 @@ def ports(*, installed=False):
         target = complex(float(first["reference_r_ohm"]), float(first["reference_x_ohm"]))
         for method in ((Galerkin.name,) if installed else ("hybrid", *FORMS, "edges-12")):
             point = x.clone().requires_grad_()
-            z = fn(Galerkin() if installed else solver(method), point)
+            z = fn(LineControl() if installed else solver(method), point)
             dx = torch.autograd.grad(z.imag, point)[0].reshape(-1).tolist()
             for record, value in zip(records, dx, strict=True):
                 err = abs(value - float(record["reference_dx_ohm_per_unit"]))

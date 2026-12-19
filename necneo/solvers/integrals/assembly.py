@@ -1,5 +1,6 @@
 """Evaluate analytical wire edges across the Galerkin solver's wire paths."""
 
+from copy import copy
 from functools import partial
 from math import pi
 
@@ -8,7 +9,7 @@ import torch
 from ...kernels import NEC2
 from .. import sinusoidal
 from ..sinusoidal import K
-from . import extended, soil
+from . import cylinder, extended, soil
 from .differentiation import reaction, replay
 from .edges import edges
 from .pairs import _translate, integrate, reactions
@@ -230,5 +231,18 @@ def project(plan, g, trial, h, extra, order):
 
 def wire_map(plan, g, trial, order=12):
     """Return the tested wire reactions and the mean-current map."""
-    h, extra = fields(plan, g, order)
-    return project(plan, g, trial, h, extra, order)
+    direct = plan
+    if plan.ek:
+        direct = copy(plan)
+        direct.ek = False
+    h, extra = fields(direct, g, order)
+    h = cylinder.correct(h, g, order=order, extended=plan.ek)
+    if plan.ground != -1:
+        soil_image = plan if plan.ground in (0, 2) else None
+        h = cylinder.correct(h, g, image=True, soil=soil_image, order=order, extended=plan.ek)
+    if extra is not None and direct.kh is None:
+        # Both ray directions approximate the same reciprocal ground
+        # reaction. Use their mean, as in the direct wire block. Preserve
+        # the one-sided current-element approximation on explicit KH.
+        extra = (extra + extra.mT) / 2
+    return project(direct, g, trial, h, extra, order)

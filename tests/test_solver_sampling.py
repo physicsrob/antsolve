@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from compatibility.reports import read_report
-from experiments.galerkin import observe, sinusoidal
+from experiments.galerkin import observe
 from necneo import NEC2, Galerkin, parse_program
 from necneo.kernels import Plan
 from necneo.solvers.problem import Sampling, Voltage, Wires
@@ -31,7 +31,11 @@ def _reference(event, factor, integrated):
     p = Plan(expanded)
     g = p.geometry()
     if integrated:
-        abc = sinusoidal.solve(p, g).abc
+        explicit = Sampling.from_counts((expanded.n,), 1)
+        system = Galerkin().prepare(Wires.from_model(expanded), explicit, expanded.f * 1e6)
+        drives = tuple(explicit.voltage_on_segment(i, v) for _, i, v in expanded.sources)
+        abc = system.excite(drives)._abc
+        g = system.geometry
     else:
         abc = p.solve(g)[-1]
     a, b, c = (x.numpy() for x in abc)
@@ -55,11 +59,14 @@ def _reference(event, factor, integrated):
     # Calculate the actual work with an independent 12-node integration rule.
     if integrated:
         x, w = np.polynomial.legendre.leggauss(12)
-        phase = k * lengths[p.feeds, None] * x / 2
-        samples = (
-            a[p.feeds, None] + b[p.feeds, None] * np.sin(phase) + c[p.feeds, None] * np.cos(phase)
-        )
-        feed = np.mean(samples @ w / 2)
+        # Locate the physical feed on the explicit model. Its weights
+        # depend on actual child lengths, including when it touches a rim.
+        interval = 0.5 / 21 / g.wavelength.item()
+        start = -0.25 / g.wavelength.item() + (segment - 1) * interval
+        mask = (center_z > start) & (center_z < start + interval)
+        phase = k * lengths[mask, None] * x / 2
+        samples = a[mask, None] + b[mask, None] * np.sin(phase) + c[mask, None] * np.cos(phase)
+        feed = lengths[mask] @ (samples @ w / 2) / interval
     else:
         feed = np.mean((a + c)[p.feeds])
     angles = torch.tensor(list(event.requests[0].samples()), dtype=torch.float64)
@@ -108,7 +115,7 @@ class OriginalLocations(unittest.TestCase):
 
     def test_center_and_offset_with_odd_and_even_counts(self):
         for solver in (NEC2(), Galerkin()):
-            for segment in (7, 11):
+            for segment in (1, 7, 11, 21):
                 for factor in (2, 3):
                     with self.subTest(solver=solver.name, segment=segment, factor=factor):
                         deck = HALF.read_text().split("EX ")[0] + f"""EX 0 1 {segment} 0 -1.25 0.75

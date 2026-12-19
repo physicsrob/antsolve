@@ -8,14 +8,13 @@ import numpy as np
 import torch
 
 from compatibility.sequences import probes
-from experiments.galerkin import sinusoidal as reference_wire
 from experiments.solvers.controls import CASES, KH, MODELS, deck, effect
 from experiments.solvers.replay import _independent, _SharedNEC2
 from necneo import NEC2, Galerkin, parse_program, wire_plan
 from necneo.kernels import fields
 from necneo.solvers import sinusoidal
 from necneo.solvers.integrals import source, windows
-from tests.test_solver_ground import wire_matrix
+from tests.test_solver_ground import _prepare, wire_matrix
 
 
 def _plan(text):
@@ -214,12 +213,12 @@ class WireControls(unittest.TestCase):
     def test_galerkin_default_integrates_all_pairs(self):
         text = deck("single")
         p = _plan(text)
-        g = p.geometry()
-        abc = reference_wire.solve(p, g).abc
+        system, response = _prepare(text)
+        g, abc = system.geometry, response._abc
         e, h = Galerkin().simulate(text).results
         points = e.observations[0].points.copy()
         direct, magnetic = fields(g, abc, points, kh=None)
-        truncated, _ = fields(g, abc, points, plan=p)
+        truncated, _ = fields(g, abc, points, kh=p.kh)
         self.assertGreater(np.max(abs(direct - truncated)), 1e-4)
         np.testing.assert_allclose(e.observations[0].values, direct, rtol=1e-8, atol=1e-11)
         np.testing.assert_allclose(h.observations[0].values, magnetic, rtol=1e-8, atol=1e-11)

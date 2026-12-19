@@ -9,7 +9,8 @@ import numpy as np
 
 from compatibility.patch_join import CORNERS
 from compatibility.validation import score
-from necneo import NEC2, Galerkin
+from experiments.integration.study import LineControl
+from necneo import NEC2
 
 from .controls import collect, write
 
@@ -72,7 +73,7 @@ def measure(case):
     (position, mhz, expected), top, segments = case
     text = deck(position, mhz, top, segments)
     rows = []
-    for solver in (NEC2(), Galerkin()):
+    for solver in (NEC2(), LineControl()):
         results = solver.simulate(text).results
         for result, width in zip(results, (7.5, 3.75) if segments == 16 else (7.5,), strict=True):
             model = result.execution.model

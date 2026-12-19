@@ -11,7 +11,7 @@ from experiments.galerkin import observe
 from necneo import parse_program
 from necneo.kernels import Plan
 from necneo.solvers import sinusoidal
-from necneo.solvers.integrals import assembly
+from experiments.integration.study import line_map
 
 from .controls import collect, write
 from .passive import _nodes
@@ -112,7 +112,7 @@ def measure(case):
         if rule == "field":
             matrix = point_field(plan, g, trial, order)
         else:
-            projected, _ = assembly.wire_map(plan, g, trial, order)
+            projected, _ = line_map(plan, g, trial, order)
             matrix = projected @ trial.flatten(0, 1)
         if reference is None:
             reference = matrix

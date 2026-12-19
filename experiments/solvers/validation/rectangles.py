@@ -6,7 +6,7 @@ from math import sqrt
 from pathlib import Path
 
 from experiments.galerkin import flux, meshes
-from necneo import Galerkin
+from experiments.integration.study import LineControl
 
 from .controls import collect, solve, write
 from .passive import HALVES, SPACINGS, fixture
@@ -36,7 +36,7 @@ def select(rows, spacing, segments, layout):
 
 def measure(selection):
     spacing, layout, x, z, work = selection
-    g, abc, read = solve(Galerkin(), fixture(spacing, 4, layout))
+    g, abc, read = solve(LineControl(), fixture(spacing, 4, layout))
     metal = meshes.feeder(1, spacing=spacing).model
     half = (x, sqrt(x * z), z)
     rows = []

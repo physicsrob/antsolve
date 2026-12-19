@@ -58,6 +58,58 @@ def _weighted_tests(s, weights, k=K):
     return weights[..., None] * functions
 
 
+def sinc_minus_one(phase):
+    """Compute sin(x)/x − 1 with accurate values and derivatives near zero."""
+    x = phase.square()
+    series = x * (-1 / 6 + x * (1 / 120 + x * (-1 / 5040 + x * (1 / 362880 - x / 39916800))))
+    small = phase.abs() < 0.1
+    return torch.where(small, series, torch.sinc(torch.where(small, 1.0, phase) / pi) - 1)
+
+
 def means(g, trial):
     """Integrate the constant impressed field analytically on each segment."""
-    return trial[:, 0] + trial[:, 2] * (torch.sinc(K * g.length[:, None] / (2 * pi)) - 1)
+    return trial[:, 0] + trial[:, 2] * sinc_minus_one(K * g.length[:, None] / 2)
+
+
+def open_trial(plan, g):
+    """Compact sinusoidal splines with zero current at each free rim.
+
+    On the center piece set I(0)=1. On every adjoining piece the continuation
+    has zero value and slope at the far end. Its near-end current is therefore
+    its signed slope (in radians) times tan(h), h the electrical half-length.
+    Kirchhoff's law then gives I + L dI/dn = 0 at each end of the center
+    piece. The ratio of the wire factors carries the radius change through
+    a junction. A reflected end instead has zero outward slope.
+    """
+    h = (K / 2) * g.length
+    s, c = h.sin(), h.cos()
+    cm = 2 * (h / 2).sin().square()
+    inv = -torch.log((K / 2) * g.radius) - 0.577215664
+    links = []
+    for side in (-1, 1):
+        adj = torch.zeros_like(h)
+        reflected = torch.zeros_like(h, dtype=torch.bool)
+        for j, end, _ in plan.conn:
+            adj = adj + (end == side) * (s[j] / c[j]) * (inv / inv[j])
+            reflected = reflected | ((end == side) & (j == plan.idx))
+        links.append(
+            (
+                torch.where(reflected, c, s + adj * c),
+                torch.where(reflected, s, cm + adj * s),
+                (~reflected).to(h.dtype),
+            )
+        )
+    (ul, vl, left), (ur, vr, right) = links
+    determinant = ul * vr + ur * vl
+    b, d = (vr * left - vl * right) / determinant, (ur * left + ul * right) / determinant
+    # Scatter one central piece and one continuation per incident branch.
+    rows = torch.stack((torch.ones_like(h), b, d), -1)
+    out = torch.diag_embed(rows.mT).movedim(0, -1)
+    for j, side, other in plan.conn:
+        slope = b * c - side * d * s
+        factor = torch.where(
+            (side != 0) & (j != plan.idx), other * slope * inv / (2 * inv[j] * s[j] * c[j]), 0.0
+        )
+        value = torch.stack((cm[j], other * s[j], -c[j]), -1) * factor[:, None]
+        out = out.index_put((j, plan.idx), value, accumulate=True)
+    return out.transpose(1, 2).to(torch.complex128)

@@ -43,7 +43,7 @@ GW 2 7 -.21875 .00035 .4 .27125 .00035 .4 .000035
             with self.subTest(radius=radius):
                 addition = f"GW 3 3 .5 0 .4 .64 0 .4 {radius}\n"
                 _, _, calls = self.compare(self.pair, addition, controls)
-                self.assertEqual(calls, [14, 3])
+                self.assertEqual(calls, [30, 11])
 
     def test_new_branch_crossings_on_saved_receivers(self):
         for controls, addition in (
@@ -56,14 +56,14 @@ GW 2 7 -.21875 .00035 .4 .27125 .00035 .4 .000035
                 _, _, calls = self.compare(
                     self.pair, addition + "\n", f"FR 0 1 0 0 299.8\n{controls}\n"
                 )
-                self.assertEqual(calls, [14, 3])
+                self.assertEqual(calls, [30, 11])
 
     def test_common_panel_change_with_saved_patches_and_new_contact(self):
         saved = "CE\nGW 1 7 3 0 2 3 0 9 .02\n" + "\n".join(patch_join.cube()) + "\n"
         added = "GW 2 7 0 0 1 0 0 8 .0007\n"
         a, b, calls = self.compare(saved, added, patch_join.FR + "\n", parts=2)
         # The suppressed parent face contributes no current or unknowns.
-        self.assertEqual(calls, [14 + 2 * 6, 28 + 2 * 9])
+        self.assertEqual(calls, [14 + 8 + 2 * 6, 28 + 12 + 2 * 9])
         np.testing.assert_array_equal(a.solution.patch_currents[1], 0)
         previous = {
             face.center: value
@@ -142,11 +142,13 @@ class Extension(unittest.TestCase):
         new = replace(old, wires=old.wires + (bend,))
         parts = (1, 2, 1, 2, 3, 1, 1, 2, 3, 1, 2, 1)
         disconnected = replace(bend, a=(0.02, 0, 0.25))
-        self.check_wire(old, replace(old, wires=old.wires + (disconnected,)), parts, (4, 4))
-        # Four new children. Only the last child of interval 9 is rewired.
-        self.check_wire(old, new, parts, (5, 6))
+        self.check_wire(old, replace(old, wires=old.wires + (disconnected,)), parts, (4, 12))
+        # Four new children. A new free tip has four extra knots. At the
+        # join the old five-piece rim and its neighbour are retired, and
+        # the corresponding two tests are built on the new continuous wire.
+        self.check_wire(old, new, parts, (5, 16))
         # Under EK the penultimate basis also radiates from the bend.
-        self.check_wire(replace(old, ek=True), replace(new, ek=True), parts, (6, 8))
+        self.check_wire(replace(old, ek=True), replace(new, ek=True), parts, (6, 18))
 
     def test_branch_at_a_moved_old_vertex(self):
         deck = """CE dipole
@@ -170,7 +172,7 @@ EN
         open_end = Model((Wire(1, 9, (0, 0, 0), (0, 0, 0.25), 0.001),), (), 299.8, ground=1, ge=0)
         grounded = replace(open_end, ge=1)
         for a, b in [(open_end, grounded), (grounded, open_end)]:
-            self.check_wire(a, b, (2,) * a.n, (1, 2))
+            self.check_wire(a, b, (2,) * a.n, (1, 8))
 
     def test_changed_drives_only_reuse_and_incompatible_cuts_fail(self):
         old = Model((Wire(1, 7, (0, 0, 0), (0, 0, 0.25), 0.001),), (), 299.8)

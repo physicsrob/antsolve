@@ -61,7 +61,7 @@ class DesignMeasurements(unittest.TestCase):
         self.assertEqual(scope["mesh"].segment_count, 25)
         for row, z in zip(
             values,
-            [84.816 + 48.009j, 84.873 + 48.908j, 202.804 - 918.451j, 360.406 - 936.868j],
+            [84.816 + 48.009j, 85.000 + 49.346j, 202.804 - 918.451j, 358.445 - 932.892j],
             strict=True,
         ):
             self.assertAlmostEqual(row[1], z, delta=0.001)

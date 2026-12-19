@@ -9,6 +9,7 @@ import torch
 from necneo import Model, Wire
 from necneo.kernels import Plan
 from necneo.solvers import sinusoidal
+from experiments.integration.study import line_map
 from necneo.solvers.integrals import assembly
 from necneo.solvers.integrals.edges import basis
 from necneo.solvers.integrals.source import EK_RATIO, SCALE, charge_potential
@@ -35,7 +36,7 @@ def system(step, left_mm, ek, parts):
 
 def measure(step, left_mm, ek, parts):
     plan, g, trial, voltages = system(step, left_mm, ek, parts)
-    tested, _ = assembly.wire_map(plan, g, trial)
+    tested, _ = line_map(plan, g, trial)
     return dict(
         step=step,
         left_mm=left_mm,
@@ -66,7 +67,7 @@ def junction(g, trial, right):
 def terms(step, left_mm, parts):
     plan, g, trial, voltages = system(step, left_mm, True, parts)
     t = trial.flatten(0, 1)
-    tested, means = assembly.wire_map(plan, g, trial)
+    tested, means = line_map(plan, g, trial)
     z = tested @ t
     drive = means.mH @ voltages
     torch.testing.assert_close(drive.imag, torch.zeros_like(drive.imag))

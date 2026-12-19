@@ -9,6 +9,7 @@ import numpy as np
 import torch
 
 from experiments.galerkin import sinusoidal as reference_wire
+from experiments.integration.study import line_map
 from necneo import Galerkin, parse_program
 from necneo.design import mesh_for
 from necneo.design.diagnostics import power_balance
@@ -70,7 +71,11 @@ GW 2 7 .01 0 -6.25 .01 0 7.75 .001
         self.assertGreater((direct - direct.mT).norm() / direct.norm(), 0.01)
         raw = assembly.fields(plan, g)[0]
         self.assertLess((raw - raw.mT).norm() / raw.norm(), 1e-10)
-        paired, mean = wire_matrix(plan, g, sinusoidal._trial(plan, g))
+        trial = sinusoidal._trial(plan, g)
+        paired, _ = wire_matrix(plan, g, trial)
+        self.assertLess((paired - paired.mT).norm() / paired.norm(), 1e-12)
+        tested, mean = line_map(plan, g, trial)
+        paired = tested @ trial.flatten(0, 1)
         self.assertLess((paired - paired.mT).norm() / paired.norm(), 1e-12)
         # The offset-750 control in experiments/integration/evidence/ports.csv
         # comes from independent extended-precision integration.

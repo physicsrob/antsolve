@@ -3,6 +3,7 @@
 import unittest
 import warnings
 from fractions import Fraction
+from itertools import accumulate, pairwise
 
 import numpy as np
 import torch
@@ -179,11 +180,11 @@ def _bare_measurements(solver, sampling):
     points = torch.tensor([[0, 0, -0.25], [0, 0, 0.25]], dtype=torch.float64)
     wires = Wires(tuple(points), ((0, 1),), (points.new_tensor(0.001),))
     system = solver.prepare(wires, sampling, 149.9e6)
-    spans = [
-        (Fraction(i * k + j, 11 * k), Fraction(i * k + j + 1, 11 * k))
-        for i, k in enumerate(sampling.parts)
-        for j in range(k)
-    ]
+    spans = []
+    for i, k in enumerate(system.cells.parts):
+        widths = system.cells.widths.get(i, (Fraction(1, k),) * k)
+        for a, b in pairwise(accumulate(widths, initial=Fraction(0))):
+            spans.append(((i + a) / 11, (i + b) / 11))
     drives = [
         system.excite(tuple(Voltage(0, float(j == i), a, b) for j, (a, b) in enumerate(spans)))
         for i in range(len(spans))
@@ -199,6 +200,7 @@ def _bare_measurements(solver, sampling):
     nodes, weights = np.polynomial.legendre.leggauss(order)
     samples = np.stack([_at_nodes(r, nodes) for r in drives], axis=-1)
     return (
+        spans,
         admittance,
         samples,
         weights / 2,
@@ -212,14 +214,14 @@ class DistributedWork(unittest.TestCase):
         local, lumped = _impedances()
         for cuts in (1, 2, UNEVEN):
             sampling = Sampling.from_counts((11,), cuts)
-            parent = np.repeat(np.arange(11), sampling.parts)
-            fractions = 1 / np.asarray(sampling.parts)[parent]
-            ports = np.eye(11)[parent] * fractions[:, None]
-            piece_z = local[parent] * fractions
-            v = (0.7 - 0.3j) * ports[:, 5]
             for solver in (_SharedNEC2(), Galerkin()):
                 with self.subTest(solver=solver.name, cuts=cuts):
-                    y, sampled, weights, wire, charge = _bare_measurements(solver, sampling)
+                    spans, y, sampled, weights, wire, charge = _bare_measurements(solver, sampling)
+                    parent = np.array([int(11 * a) for a, b in spans])
+                    fractions = np.array([float(11 * (b - a)) for a, b in spans])
+                    ports = np.eye(11)[parent] * fractions[:, None]
+                    piece_z = local[parent] * fractions
+                    v = (0.7 - 0.3j) * ports[:, 5]
                     # Express local waveforms in terms of the measured work currents.
                     shape = sampled @ np.linalg.inv(y)
                     drop = (ports * lumped) @ ports.T
@@ -262,7 +264,7 @@ class DistributedWork(unittest.TestCase):
                     mesh = Sampling.from_counts((21,), cuts)
                     system = solver.prepare(wires, mesh, 299.8e6, conditions=conditions)
                     result = system.excite((mesh.voltage_on_segment(11, 1),))
-                    metres = (0.5 / 21) / np.repeat(mesh.parts, mesh.parts)
+                    metres = (system.geometry.length * system.geometry.wavelength).numpy()
                     full = (weights / 2 @ abs(_at_nodes(result, nodes)) ** 2) @ metres
                     center = abs(_at_nodes(result, [0])[0]) ** 2 @ metres
                     convention = full if isinstance(solver, Galerkin) else center

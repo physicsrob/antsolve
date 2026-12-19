@@ -6,7 +6,8 @@ from math import pi
 
 import numpy as np
 
-from necneo import NEC2, Galerkin
+from experiments.integration.study import LineControl
+from necneo import NEC2
 from necneo.kernels import NEC2 as constants
 
 from .controls import collect, write
@@ -34,7 +35,7 @@ def measure(case):
     position, mhz, top, segments = case
     text = deck(position, mhz, top, segments, pattern=True)
     rows = []
-    for solver in (NEC2(), Galerkin()):
+    for solver in (NEC2(), LineControl()):
         (result,) = solver.simulate(text).results
         solution = result.solution
         if solution.loss or solution.network_loss or solution.accepted <= 0:

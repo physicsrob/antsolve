@@ -6,7 +6,7 @@ from itertools import product
 from math import sqrt
 
 from experiments.galerkin import flux, meshes
-from necneo import Galerkin
+from experiments.integration.study import LineControl
 
 from .controls import collect, solve, write
 from .passive import _grade
@@ -32,7 +32,7 @@ def doublet(mhz, factor, layout):
 def measure(case):
     mhz, factor, layout = case
     metal, sample = doublet(*case)
-    g, abc, read = solve(Galerkin(), sample)
+    g, abc, read = solve(LineControl(), sample)
     accepted = 1e6 * read["accepted_w"]
     rows = []
     for upper, (x, z), (surface, field) in product((True, False), SITES, ((16, 12), (24, 18))):

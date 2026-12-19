@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from experiments.design.antennas import dipole, yagi
-from experiments.galerkin import flux, meshes, sinusoidal
+from experiments.galerkin import flux, meshes
 from necneo import NEC2, Galerkin
 from necneo.design import Solution, mesh_for, solve
 from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
@@ -46,7 +46,12 @@ class SharedMeasurements(unittest.TestCase):
         # The independent fixture has the same cuts as the two physical paths.
         plan = Plan(meshes.feeder(1, spacing=0.05).model)
         g = plan.geometry()
-        currents = [plan.solve(g)[-1], sinusoidal.solve(plan, g).abc]
+        from necneo.solvers.problem import Wires, Sampling
+
+        sampling = Sampling.from_counts(tuple(w.n for w in plan.m.wires), 1)
+        modern = Galerkin().prepare(Wires.from_model(plan.m), sampling, 7.1e6)
+        response = modern.excite((sampling.voltage_on_segment(plan.n, 1),))
+        currents = [(g, plan.solve(g)[-1]), (response._geometry, response._abc)]
         stations = [
             solver.solve(*_doublet(), frequency_hz=7.1e6, max_length_m=2.0)
             for solver in (NEC2(), Galerkin())
@@ -61,7 +66,7 @@ class SharedMeasurements(unittest.TestCase):
             ("line_b", 13.59, [0, 0.025, 14.59], [0, 0, 1]),
             ("right", 0.412, [0.412, 0.025, 15], [1, 0, 0]),
         ):
-            expected = _ring_reference(g, currents, center, axis)
+            expected = [next(_ring_reference(geo, [abc], center, axis)) for geo, abc in currents]
             for station, reference in zip(stations, expected, strict=True):
                 r = surface_ring(station, wire=wire, leg=0, position_m=position, samples=16)
                 np.testing.assert_allclose(r.center_m, center, rtol=0, atol=1e-14)

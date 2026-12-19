@@ -38,7 +38,9 @@ class ProjectionDerivatives(unittest.TestCase):
             forward_over_reverse = torch.func.hessian(gain)(x)
         torch.testing.assert_close(reverse, forward_over_reverse, rtol=1e-7, atol=1e-10)
         # Check length, angle and frequency independently with forward values only.
-        h = x.new_tensor([1e-4, 1e-2, 1e-2])
+        # At 10 kHz the second difference in gain is only about 6e-10.
+        # Use a 200 kHz offset to resolve the curvature above roundoff.
+        h = x.new_tensor([1e-4, 1e-2, 0.2])
         center = gain(x)
         shifts = torch.stack([gain(x + d) + gain(x - d) - 2 * center for d in torch.diag(h)])
         torch.testing.assert_close(reverse.diagonal(), shifts / h.square(), rtol=1e-4, atol=1e-10)

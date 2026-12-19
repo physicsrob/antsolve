@@ -110,7 +110,9 @@ class SharedSommerfeld(unittest.TestCase):
         # The 1981 rule directly reflects H even for GN 2. Reconstruct the
         # complete current from physical center samples for spatial integration.
         ref = _Quadrature(system.geometry, system.plan.soil, system.trial, 20)
-        coeff = np.linalg.solve(system.trial[:, 0].numpy(), response.segment_currents_a.numpy())
+        coeff = np.linalg.solve(
+            system.trial[:, 0].numpy(), (response._abc[0] + response._abc[2]).numpy()
+        )
         expected = ref.near(coeff, sites)[1]
         np.testing.assert_allclose(fixed[1].values, expected, rtol=1e-5, atol=1e-10)
         far = np.column_stack(response.far_field(*torch.from_numpy(ANGLES)))

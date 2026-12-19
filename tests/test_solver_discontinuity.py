@@ -14,7 +14,7 @@ from experiments.solvers.replay import _shared_nec2
 from necneo import NEC2, Galerkin, Unsupported, parse_program
 from necneo.kernels import NEC2 as profile
 from necneo.kernels.extension import Dense
-from necneo.solvers.integrals import assembly
+from necneo.solvers.integrals import assembly, cylinder
 from necneo.solvers.problem import (
     ChargeDiscontinuity,
     Conditions,
@@ -178,9 +178,10 @@ class DiscontinuityDeck(unittest.TestCase):
             maps.append(weakref.ref(tested))
             return tested, mean
 
-        drives = [f"EX 5 1 {i} 0 1\nXQ\n" for i in range(2, 7)]
+        dipole = DIPOLE.replace("GW 1 7 ", "GW 1 21 ")
+        drives = [f"EX 5 1 {i} 0 1\nXQ\n" for i in range(2, 21)]
         load = "LD 5 1 0 0 5.8e7\n"
-        deck = DIPOLE + "WG\n" + "".join(drives) + "WG\n"
+        deck = dipole + "WG\n" + "".join(drives) + "WG\n"
         deck += load + FEED + drives[0] + "LD -1\n" + FEED + "EN\n"
         # A dense sweep, a sparse jump and no jumps on three distinct setups.
         with patch.object(assembly, "wire_map", side_effect=capture):
@@ -203,7 +204,7 @@ class DiscontinuityDeck(unittest.TestCase):
             [*drives, load + FEED, load + drives[0], FEED],
             strict=True,
         ):
-            (fresh,) = solver.simulate(DIPOLE + drive + "EN\n").results
+            (fresh,) = solver.simulate(dipole + drive + "EN\n").results
             np.testing.assert_allclose(actual.impedances, fresh.impedances)
             np.testing.assert_allclose(actual.solution.currents, fresh.solution.currents)
 
@@ -280,7 +281,12 @@ def _integrate(system, response):
     resistance = np.sqrt(30 / (5e5 * wave)) / radius
     drop += (1 + 1j) * resistance * current
     loss = 0.5 * resistance * (w @ abs(current) ** 2)
-    return test.conj().T @ (w * drop), loss
+    # Apply the surface correction at twice the solve order to the
+    # actual (discontinuous-slope) current, including its impressed part.
+    raw = torch.tensor(np.stack([a + c, b, c], axis=1), dtype=torch.complex128).flatten()
+    correction = cylinder.correct(raw.new_zeros((len(raw), len(raw))), g, order=24)
+    surface = system.trial.flatten(0, 1).mH @ (correction @ raw)
+    return test.conj().T @ (w * drop) + surface.numpy(), loss
 
 
 class DiscontinuityWork(unittest.TestCase):
@@ -291,7 +297,7 @@ class DiscontinuityWork(unittest.TestCase):
                 with self.subTest(method=method.name, cuts=cuts):
                     system, result = _loaded(method, cuts, x, 1e6)
                     g = system.geometry
-                    i = sum(system.sampling.parts[:2])
+                    i = sum(system.cells.parts[:2])
                     a, b, c = result._abc
                     phase = profile.pi * g.length
                     s, t = phase.sin(), phase.cos()
@@ -319,7 +325,7 @@ class DiscontinuityWork(unittest.TestCase):
             with self.subTest(cuts=cuts):
                 system, response = _loaded(Galerkin(), cuts, x, 5e5)
                 drop, loss = _integrate(system, response)
-                i = sum(system.sampling.parts[:2])
+                i = sum(system.cells.parts[:2])
                 d = profile.pi * system.geometry.length[i].item()
                 trace = np.array([1, -np.sin(d), np.cos(d) - 1]) @ system.trial[i].numpy()
                 target = trace.conj() * V

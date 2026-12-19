@@ -178,7 +178,7 @@ class SurfacePrograms(unittest.TestCase):
         np.testing.assert_allclose(up.patch_currents, -down.patch_currents, rtol=1e-9, atol=1e-13)
         np.testing.assert_allclose(up.currents, down.currents[::-1], rtol=1e-9, atol=1e-13)
         system, _ = _prepare(_cube("down"), (3, 1, 1, 2, 1, 1, 3))
-        self.assertEqual(system.plan.m.patch_connections, ((12, 1, 2),))
+        self.assertEqual(system.plan.m.patch_connections, ((16, 1, 2),))
 
     def test_contact_remains_fixed_across_repeated_subdivision(self):
         joined = patch_join.deck("up", True)
@@ -186,7 +186,7 @@ class SurfacePrograms(unittest.TestCase):
             Galerkin().simulate(joined, subdivisions=k).results[0].impedances[0]
             for k in (1, 2, 4, 8)
         ]
-        self.assertAlmostEqual(z[0], 298.49174 + 479.33905j, delta=1e-4)
+        self.assertAlmostEqual(z[0], 298.81458 + 480.44042j, delta=1e-4)
         changes = np.abs(np.diff(z))
         self.assertTrue((np.diff(changes) < 0).all())
         self.assertLess(changes[-1], 2)

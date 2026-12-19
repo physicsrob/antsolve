@@ -64,7 +64,7 @@ class Checkpoints(unittest.TestCase):
                 self.assertEqual(item.cutoff, 0.15)
                 self.assertEqual(item.to_bytes(), data)
                 self.assertFalse(item.geometry.center.flags.writeable)
-                dim = sum(item.parts)
+                dim = sum(item.parts) + (8 if implementation is Integrated else 0)
                 self.assertEqual(item.matrix().shape, (dim, dim))
                 rhs = torch.eye(dim, dtype=torch.complex128)[:, :3]
                 torch.testing.assert_close(

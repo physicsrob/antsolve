@@ -25,15 +25,21 @@ from ..ngf import SavedGreen
 from ..ngf import read_green as read_native
 from ..ngf.codec import _format, _frame, _grid
 from ..topology import vertices
+from . import ends
 from .problem import checked_subdivisions
 
 _MAGIC = b"NECNEOLU"
 _HEADER = struct.Struct("<8sIIII")  # magic, version, metadata bytes, grid bytes, LU dimension
 _DIGEST = sha256().digest_size
 # The binary layout is common. Each method versions the equation behind its LU.
-# Galerkin v1 and v2 integrated the field on a different receiver grid.
-# A factor from either version cannot supply the retained block in a v3 solve.
-_VERSIONS = {"nec2": 1, "galerkin": 3}
+# V4 includes open-end knots and a different current space and wire equation.
+_VERSIONS = {"nec2": 1, "galerkin": 4}
+
+
+def _dimension(solver, m, parts):
+    if solver != "nec2":
+        parts = ends.for_model(m, parts).parts
+    return sum(parts) + 2 * len(m.patches)
 
 
 @runtime_checkable
@@ -132,7 +138,7 @@ def _model(record):
 def save(solver, action, dialect, sampling, factors: Dense, conditions):
     """Capture the very LU used for the solve, without an extra factorization."""
     m = action.model
-    size = sum(sampling.parts) + 2 * len(m.patches)
+    size = _dimension(solver, m, sampling.parts)
     if (
         not isinstance(factors, Dense)
         or factors.lu.shape != (size, size)
@@ -186,10 +192,8 @@ def _decode(data, dialect, *, prepared=None):
     if dialect is not None and dialect != actual:
         raise ValueError("saved solver dialect mismatch")
     solver = record["solver"]
-    # The preview wrote this name for the same v3 equation. Preserve the
-    # original bytes while reporting the canonical solver to callers.
-    if solver == "galerkin_edges" and version == 3:
-        solver = "galerkin"
+    if solver == "galerkin_edges":
+        raise ValueError(f"incompatible {solver} checkpoint version {version}, rerun WG")
     if solver not in _VERSIONS:
         raise ValueError("unknown checkpoint solver")
     if version != _VERSIONS[solver]:
@@ -198,7 +202,7 @@ def _decode(data, dialect, *, prepared=None):
     parts = tuple(record["parts"])
     if parts:
         checked_subdivisions(parts)
-    if len(parts) != m.n or sum(parts) + 2 * len(m.patches) != n:
+    if len(parts) != m.n or _dimension(solver, m, parts) != n:
         raise ValueError("saved solver mesh mismatch")
     cutoff = record["cutoff"]
     if cutoff is not None and not 0 < cutoff < math.inf:

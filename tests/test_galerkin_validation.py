@@ -23,11 +23,12 @@ from experiments.solvers.validation import (
     straight,
     taper,
 )
-from necneo import Galerkin, parse_program
+from experiments.integration.study import LineControl
+from necneo import parse_program
 from necneo.kernels import NEC2 as constants
 from necneo.kernels import Plan
 from necneo.solvers import sinusoidal
-from necneo.solvers.integrals import assembly
+from experiments.integration.study import line_map
 
 EVIDENCE = Path(straight.__file__).with_name("evidence")
 
@@ -199,7 +200,7 @@ class ReferenceControls(unittest.TestCase):
         drives = "".join(f"EX 0 5 1 0 1\nEX 0 6 1 0 {v}\nXQ\n" for v in (1, -1))
         for parts in (1, 3):
             first, second = (
-                Galerkin().simulate(prefix + drives + "EN\n", subdivisions=parts).results
+                LineControl().simulate(prefix + drives + "EN\n", subdivisions=parts).results
             )
             currents = np.column_stack(
                 [[p.current for p in r.solution.ports] for r in (first, second)]
@@ -211,7 +212,7 @@ class ReferenceControls(unittest.TestCase):
             p = Plan(parse_program(native.deck(test)).executions[0].model, kh=None)
             g = p.geometry()
             trial = sinusoidal._trial(p, g)
-            tested, _ = assembly.wire_map(p, g, trial)
+            tested, _ = line_map(p, g, trial)
             row = taper.evaluate(
                 p, g, trial, tested @ trial.flatten(0, 1), taper.ports(p, parts, parts)
             )
@@ -224,7 +225,7 @@ class ReferenceControls(unittest.TestCase):
     def test_single_step_through_the_deck_and_direct_work_integral(self):
         deck = (EVIDENCE.parent / "step.nec").read_bytes()
         for parts in (1, 3):
-            (result,) = Galerkin().simulate(deck, subdivisions=parts).results
+            (result,) = LineControl().simulate(deck, subdivisions=parts).results
             row = step.measure(14, 2, True, parts)
             expected = complex(row["r_ohm"], row["x_ohm"])
             np.testing.assert_allclose(result.impedances[0], expected, rtol=1e-10)

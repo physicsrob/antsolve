@@ -8,7 +8,7 @@ from math import ceil
 import torch
 
 from experiments.galerkin import flux, meshes, sinusoidal
-from necneo import Galerkin
+from experiments.integration.study import LineControl
 
 from .controls import collect, solve, write
 
@@ -109,7 +109,7 @@ def line_work(g, abc, upper, half, order):
 
 def _solve(case):
     spacing, factor, layout = case
-    g, abc, read = solve(Galerkin(), fixture(*case))
+    g, abc, read = solve(LineControl(), fixture(*case))
     accepted = 1e6 * read["accepted_w"]
     data = dict(
         spacing_m=spacing,

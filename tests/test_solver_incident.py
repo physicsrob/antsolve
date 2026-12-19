@@ -39,7 +39,7 @@ class PlaneWave(unittest.TestCase):
                 a, _, c = rx._abc
                 g = system.geometry
                 center_mean = a + c * torch.sinc(NEC2.two_pi * g.length / (2 * np.pi))
-                section, weights = next(sampling.weights((feed,)))
+                section, weights = next(system.cells.weights((feed,)))
                 current = center_mean[section] @ center_mean.new_tensor(weights)
                 transmit = first + mix * second
                 reference = 1j * 4 * np.pi * g.wavelength * transmit / (NEC2.eta * NEC2.two_pi)

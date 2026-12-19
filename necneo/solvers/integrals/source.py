@@ -7,7 +7,8 @@ import torch
 
 from ...kernels import NEC2
 from ...kernels.electric import electric
-from ..sinusoidal import K, _rule
+from ..sinusoidal import K, _rule, sinc_minus_one
+from .edges import basis
 from .differentiation import reaction
 from .moments import source_moments
 
@@ -96,6 +97,25 @@ def charge_potential(g, q, radius, trace, order):
     return smooth - (green[..., None] * trace).sum(-2)
 
 
+def _short(z, rho, half, parallel, transverse, order):
+    """Project the dyad on a short, well-separated interval.
+
+    Differencing the unit and cosine source fields amplifies roundoff
+    by 1/(kT)² at an open rim. Integrate cos(ks) − 1 directly there.
+    """
+    nodes, weights = _rule(order, z.device)
+    s = half[:, None] * nodes
+    dz = z[:, None] - s
+    r2 = rho[:, None].square() + dz.square()
+    r = r2.sqrt()
+    q = K * r
+    along = parallel[:, None]
+    dot = dz * along + (transverse * rho)[:, None]
+    dyad = (q.square() - 1 - 1j * q) * along + (3 + 3j * q - q.square()) * dz * dot / r2
+    integrand = (SCALE / K) * torch.exp(-1j * q) * dyad / (r * r2)
+    return half[:, None] * ((weights * integrand)[..., None] * basis(K * s)).sum(1)
+
+
 def field(plan, g, pair, delta, w, *, cutoff=None, order=12):
     """Minus E projected along w for each of the three local currents.
 
@@ -125,7 +145,14 @@ def field(plan, g, pair, delta, w, *, cutoff=None, order=12):
     p = (w * v).sum(-1)
     beta = (perp * w).sum(-1) / rho
     one, sine, cosine = (-scale * (p * ez + beta * er) for ez, er in fields)
-    return torch.stack((one, sine, cosine - one), -1)
+    out = torch.stack((one, sine, cosine - one), -1)
+    if not ext:
+        short = (K * T < 0.05) & (16 * T.square() < z.square() + rho.square())
+        if cutoff is not None:
+            short &= ~far
+        if short.any():
+            out[short] = _short(z[short], rho[short], T[short], p[short], beta[short], order)
+    return out
 
 
 def element(pair, order=12):
@@ -133,6 +160,6 @@ def element(pair, order=12):
     d, u, v, S, T, a, j = pair
     reverse = type(pair)(-d, v, u, T, S, a, j)
     value = field(None, None, reverse, -d, v, order=order)
-    moment = torch.stack((2 * T, torch.zeros_like(T), torch.sin(K * T) / NEC2.pi - 2 * T), -1)
+    moment = torch.stack((2 * T, torch.zeros_like(T), 2 * T * sinc_minus_one(K * T)), -1)
     # current_element uses eta/(2*k**2) in place of eta/(4*pi*k).
     return (2 * pi / K) * value[:, :, None] * moment[:, None, :]

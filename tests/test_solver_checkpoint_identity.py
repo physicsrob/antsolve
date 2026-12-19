@@ -11,7 +11,7 @@ import torch
 from necneo import NEC2, Galerkin
 from necneo.kernels.extension import Dense
 from necneo.solvers.checkpoint import _HEADER
-from tests.test_green_jobs import DIPOLE, FEED, READ, SAVE
+from tests.test_green_jobs import DIPOLE, FEED, SAVE
 
 
 class SavedIdentity(unittest.TestCase):
@@ -41,8 +41,9 @@ class SavedIdentity(unittest.TestCase):
     def test_stale_equation_revision_rejected_even_with_valid_checksum(self):
         for solver, parts, current, incompatible in (
             (NEC2(), 2, 1, 2),
-            (Galerkin(), 1, 3, 1),
-            (Galerkin(), 1, 3, 2),
+            (Galerkin(), 1, 4, 1),
+            (Galerkin(), 1, 4, 2),
+            (Galerkin(), 1, 4, 3),
         ):
             with self.subTest(solver=solver.name):
                 data = solver.simulate(SAVE, subdivisions=parts).saves[0].file.to_bytes()
@@ -54,23 +55,18 @@ class SavedIdentity(unittest.TestCase):
                 ):
                     solver.read_green(changed + sha256(changed).digest())
 
-    def test_analytical_preview_keeps_original_bytes_and_restarts_as_galerkin(self):
+    def test_retired_analytical_preview_requires_new_wire_equation(self):
         solver = Galerkin()
         data = solver.simulate(SAVE).saves[0].file.to_bytes()
         magic, version, size, grid, n = _HEADER.unpack_from(data)
         info = data[_HEADER.size : _HEADER.size + size]
         self.assertIn(b'"solver":"galerkin"', info)
         prior = info.replace(b'"galerkin"', b'"galerkin_edges"')
-        body = _HEADER.pack(magic, version, len(prior), grid, n) + prior
+        body = _HEADER.pack(magic, 3, len(prior), grid, n) + prior
         body += data[_HEADER.size + size : -32]
         previous = body + sha256(body).digest()
-        saved = solver.read_green(previous)
-        self.assertEqual(saved.solver, solver.name)
-        self.assertEqual(saved.to_bytes(), previous)
-        result = solver.simulate(READ, green=saved).results[0]
-        reference = solver.simulate(DIPOLE + FEED + "EN\n").results[0]
-        self.assertEqual(result.solver, "galerkin")
-        torch.testing.assert_close(result.impedances, reference.impedances)
+        with self.assertRaisesRegex(ValueError, "galerkin_edges checkpoint version 3, rerun WG"):
+            solver.read_green(previous)
 
     def test_labels_cannot_move_without_the_operator(self):
         saved = Galerkin().simulate(SAVE).saves[0].file
@@ -107,5 +103,5 @@ class SavedIdentity(unittest.TestCase):
                 for other in (solver.read_green(data), copy.saves[0].file):
                     self.assertNotEqual(other._factors.lu.data_ptr(), built[0].lu.data_ptr())
                     torch.testing.assert_close(other.matrix(), first.file.matrix())
-                    rhs = torch.eye(sum(other.parts), dtype=torch.complex128)
+                    rhs = torch.eye(len(other.matrix()), dtype=torch.complex128)
                     torch.testing.assert_close(other.solve(rhs), first.file.solve(rhs))

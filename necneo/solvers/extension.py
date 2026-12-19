@@ -1,6 +1,7 @@
 """Extend a saved wire factor after GF joins or changes the structure."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from fractions import Fraction
 from functools import cached_property
 from itertools import accumulate, pairwise
 from typing import Protocol
@@ -11,6 +12,7 @@ from ..kernels import links
 from ..kernels.extension import Blocks, Dense, Factor, Partition
 from ..model import Model
 from ..topology import vertices
+from . import ends, surfaces
 
 
 class _Saved(Factor, Protocol):
@@ -46,20 +48,24 @@ def _support(model, elements):
 
 @dataclass(frozen=True)
 class _Lift:
-    """Copy changed tests to the border and recover their new unknowns."""
+    """Give retired tests zero drive and discard their placeholder rows."""
 
     factor: Factor
-    copies: tuple[int, ...]
+    retired: int
     size: int
+    copies: tuple[int, ...] = ()
 
     def solve(self, rhs):
         if rhs.ndim not in (1, 2) or rhs.shape[0] != self.size:
             raise ValueError("wrong drive dimensions for extended operator")
-        indices = list(self.copies)
-        solution = self.factor.solve(torch.cat((rhs, rhs[indices])))
-        result = solution[: self.size].clone()
-        result[indices] = solution[self.size :]
-        return result
+        if self.copies:
+            indices = list(self.copies)
+            solution = self.factor.solve(torch.cat((rhs, rhs[indices])))
+            result = solution[: self.size].clone()
+            result[indices] = solution[self.size :]
+            return result
+        zeros = rhs.new_zeros((self.retired, *rhs.shape[1:]))
+        return self.factor.solve(torch.cat((rhs, zeros)))[: self.size]
 
 
 @dataclass(frozen=True)
@@ -72,6 +78,94 @@ class _Active:
     def solve(self, rhs):
         active = self.factor.solve(rhs[self.rows])
         return torch.zeros_like(rhs).index_copy(0, self.rows, active)
+
+
+def _pieces(model, cells):
+    """Identify a physical subinterval even if another tip has gained or lost knots."""
+    for i, (span, n) in enumerate(zip(_segments(model), cells.parts, strict=True)):
+        widths = cells.widths[i] if i in cells.widths else (Fraction(1, n),) * n
+        for a, b in pairwise(accumulate(widths, initial=0)):
+            yield i, span, a, b
+
+
+def _refined(model, cells):
+    """For connectivity only. All interior knots have exactly two neighbours."""
+    offsets = tuple(accumulate(cells.counts, initial=0))
+    wires = tuple(
+        replace(w, n=sum(cells.parts[i:j]))
+        for w, (i, j) in zip(model.wires, pairwise(offsets), strict=True)
+    )
+    return replace(
+        model, wires=wires, patch_connections=surfaces.contacts(cells, model.patch_connections)
+    )
+
+
+def _retained(old, full, original, cells):
+    """Match each saved trial *and* test to the same physical support."""
+    prior = ends.for_model(old, original)
+    index = {p: j for j, p in enumerate(_pieces(full, cells))}
+    mapping = [index.get(p) for p in _pieces(old, prior)]
+    left, right = _refined(old, prior), _refined(full, cells)
+    before, after = _ends(left), _ends(right)
+
+    def agrees(i, j):
+        if j is None:
+            return False
+        for side in (-1, 1):
+            previous = {(mapping[k], end) for k, end in before.get((i, side), ())}
+            if previous != set(after.get((j, side), ())):
+                return False
+        return True
+
+    kept = [j if agrees(i, j) else None for i, j in enumerate(mapping)]
+    # An EK source or an attached patch also depends on the neighbour's
+    # endpoint classification. Include each test that touches a changed piece.
+    changed = {i for i, j in enumerate(kept) if j is None}
+    if full.ek:
+        changed = _support(left, changed)
+    contacts = set()
+    faces = set()
+    offsets = tuple(accumulate(prior.parts, initial=0))
+    for i, side, first in set(old.patch_connections) ^ set(full.patch_connections):
+        if i <= old.n:
+            contacts.add(offsets[i - 1] if side < 0 else offsets[i] - 1)
+        faces.update(range(first, first + 4))
+    for i in changed | _support(left, contacts):
+        kept[i] = None
+    for k, patch in enumerate(old.patches):
+        j = right.n + 2 * k
+        retire = (
+            patch != full.patches[k] or k + 1 in faces
+        ) and k + 1 not in full.suppressed_patches
+        kept.extend((None, None) if retire else (j, j + 1))
+    return kept
+
+
+def _border(saved, full, cells, matrix):
+    """Use the old factor for the unchanged block, even if a tip became a join."""
+    size = len(matrix)
+    kept = _retained(saved.model, full, saved.parts, cells)
+    retired = kept.count(None)
+    # A suppressed patch keeps its original report ID and zero coefficients.
+    n = sum(cells.parts)
+    deleted = tuple(n + 2 * (p - 1) + i for p in full.suppressed_patches for i in (0, 1))
+    placeholders = tuple(range(size, size + retired))
+    free = iter(placeholders)
+    old = tuple(next(free) if j is None else j for j in kept)
+    added = tuple(sorted(set(range(size)) - set(old)))
+    indices = Partition(old, added, (), placeholders + deleted)
+    if not indices.size:
+        return saved
+    # Retired rows have no couplings. The suppression multipliers remove
+    # their equations without modifying the saved factor.
+    lookup = [0 if j is None else j for j in kept]
+    b = matrix[:, list(added)][lookup]
+    b[[i for i, j in enumerate(kept) if j is None]] = 0
+    rows = matrix[list(added)]
+    if retired:
+        rows = torch.cat((rows, rows.new_zeros((len(added), retired))), 1)
+    factor = Blocks.from_columns(indices, b, rows).factor(saved)
+    return _Lift(factor, retired, size) if retired else factor
 
 
 @dataclass(frozen=True)
@@ -127,7 +221,7 @@ class Reuse:
             and not any(self._changes)
         )
 
-    def _partition(self, wire, parts, integrated):
+    def _partition(self, wire, parts):
         old, full = self.saved.model, self.model
         n, count = wire.n, sum(self.saved.parts)
         size = n + 2 * len(full.patches)
@@ -161,9 +255,6 @@ class Reuse:
             for p in range(first, min(first + 4, len(old.patches) + 1)):
                 rows.update(tangents(p))
         rows.update(i for i in contacts if i < count)
-        if integrated:
-            changed.update(_support(wire, contacts))
-            rows.update(i for i in changed if i < count)
         rows.difference_update(deleted)
 
         # Collocation can usually replace a source column alone. For a
@@ -185,7 +276,8 @@ class Reuse:
         wire = system.plan.m
         n = wire.n
         size = n + 2 * len(full.patches)
-        if parts[: old.n] != self.saved.parts or len(parts) != full.n or sum(parts) != n:
+        internal = system.cells.parts if system.integrated else parts
+        if parts[: old.n] != self.saved.parts or len(parts) != full.n or sum(internal) != n:
             raise ValueError("continuation must retain the saved wire subdivisions")
         if matrix.shape != (size, size):
             raise ValueError("wrong dimensions for extended operator")
@@ -206,8 +298,10 @@ class Reuse:
             rows = keep.nonzero().flatten()
             return _Active(rows, Dense.factor(matrix[rows][:, rows]))
 
-        indices, copies, border = self._partition(wire, parts, system.integrated)
+        if system.integrated:
+            return _border(self.saved, full, system.cells, matrix)
+        indices, copies, border = self._partition(wire, parts)
         b = matrix[:, list(border + indices.replaced)][list(indices.old)]
         new_rows = matrix[list(border)][:, list(range(size)) + list(copies)]
         factor = Blocks.from_columns(indices, b, new_rows).factor(self.saved)
-        return _Lift(factor, copies, size) if copies else factor
+        return _Lift(factor, 0, size, copies) if copies else factor
