@@ -3,6 +3,7 @@
 import unittest
 from dataclasses import replace
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -53,6 +54,35 @@ class LocalIntegrals(unittest.TestCase):
         actual = source.EK_RATIO * reduced + 1j * NEC2.field_scale * (d - slope)
         expected = source.field(plan, g, p, delta, p.u)
         torch.testing.assert_close(actual, expected, rtol=2e-11, atol=1e-8)
+
+    def test_mixed_length_projection_differentiates_each_interval_once(self):
+        # Short, ordinary, at KH, then another short source with a different radius.
+        along = real([[0.0, 0.0, 1.0]]).expand(4, 3)
+        x = real([[0.01, 0.04, 0.03], [0.11, 0.22, 0.15], [0.4, 0.0, 0.0], [0.04, -0.05, 0.22]])
+        unit = real([[0.6, 0.8, 0.0]]).expand(4, 3)
+        half = real([1e-4, 0.025, 0.003, 0.001])
+        p = Pair(x, unit, along, half, half, real([0.0002, 0.0004, 0.0, 0.0003]), torch.arange(4))
+
+        def field(d, i=slice(None)):
+            q = p.select(i)
+            return source.field(None, None, q, d[i], (0.2 + 0.4j) * q.u, cutoff=0.4)
+
+        def separate(d):
+            return torch.cat([field(d, slice(i, i + 1)) for i in range(4)])
+
+        with patch.object(source, "electric", wraps=source.electric) as evaluate:
+            result = field(x)
+            self.assertEqual(evaluate.call_count, 1)
+            self.assertEqual(len(evaluate.call_args.args[0]), 2)
+        torch.testing.assert_close(result, separate(x), rtol=1e-12, atol=1e-13)
+        self.assertEqual(result[2, 1].item(), 0)
+        for f in (field, separate):
+            d = x.clone().requires_grad_()
+            (slope,) = torch.autograd.grad(f(d).real.sum(), d)
+            _, tangent = torch.func.jvp(f, (x,), (unit,))
+            torch.testing.assert_close(
+                (unit * slope).sum(-1), tangent.real.sum(-1), rtol=2e-10, atol=2e-12
+            )
 
     def test_current_element_against_direct_dyadic(self):
         p = Pair(

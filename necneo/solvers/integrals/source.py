@@ -116,16 +116,8 @@ def _short(z, rho, half, parallel, transverse, order):
     return half[:, None] * ((weights * integrand)[..., None] * basis(K * s)).sum(1)
 
 
-def field(plan, g, pair, delta, w, *, cutoff=None, order=12):
-    """Minus E projected along w for each of the three local currents.
-
-    w may include a point-dependent complex reflection tensor. Coordinate
-    projection uses the physical source tangent in both cases.
-    """
-    _, _, v, _, T, a, j = pair
-    z = (delta * v).sum(-1)
-    perp = delta - z[:, None] * v
-    rho = (perp.square().sum(-1) + a.square()).sqrt()
+def _project(plan, g, z, rho, T, j, p, beta, cutoff, order):
+    """Line fields including optional endpoint and cutoff controls."""
     ext = plan is not None and plan.ek
     fields = electric(
         z,
@@ -142,16 +134,40 @@ def field(plan, g, pair, delta, w, *, cutoff=None, order=12):
     if not ext and cutoff is not None:
         far = z.square() + rho.square() >= cutoff * cutoff
         scale = torch.where(far, torch.ones_like(rho), scale)
+    one, sine, cosine = (-scale * (p * ez + beta * er) for ez, er in fields)
+    return torch.stack((one, sine, cosine - one), -1)
+
+
+def field(plan, g, pair, delta, w, *, cutoff=None, order=12):
+    """Minus E projected along w for each of the three local currents.
+
+    w may include a point-dependent complex reflection tensor. Coordinate
+    projection uses the physical source tangent in both cases.
+    """
+    _, _, v, _, T, a, j = pair
+    z = (delta * v).sum(-1)
+    perp = delta - z[:, None] * v
+    rho = (perp.square().sum(-1) + a.square()).sqrt()
     p = (w * v).sum(-1)
     beta = (perp * w).sum(-1) / rho
-    one, sine, cosine = (-scale * (p * ez + beta * er) for ez, er in fields)
-    out = torch.stack((one, sine, cosine - one), -1)
-    if not ext:
-        short = (K * T < 0.05) & (16 * T.square() < z.square() + rho.square())
-        if cutoff is not None:
-            short &= ~far
-        if short.any():
-            out[short] = _short(z[short], rho[short], T[short], p[short], beta[short], order)
+    if plan is not None and plan.ek:
+        return _project(plan, g, z, rho, T, j, p, beta, cutoff, order)
+    distance2 = z.square() + rho.square()
+    short = (K * T < 0.05) & (16 * T.square() < distance2)
+    if cutoff is not None:
+        short &= distance2 < cutoff * cutoff
+    if not short.any():
+        return _project(plan, g, z, rho, T, j, p, beta, cutoff, order)
+    if short.all():
+        return _short(z, rho, T, p, beta, order)
+    # The two rules apply on disjoint intervals. Do not build an entire
+    # line-field graph just to discard it for well-separated short wires.
+    rest = ~short
+    out = z.new_empty((len(z), 3), dtype=torch.complex128)
+    out[short] = _short(z[short], rho[short], T[short], p[short], beta[short], order)
+    out[rest] = _project(
+        plan, g, z[rest], rho[rest], T[rest], j[rest], p[rest], beta[rest], cutoff, order
+    )
     return out
 
 
