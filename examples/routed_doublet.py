@@ -10,7 +10,7 @@ def pair(x, height):
     return Point(x, -0.05, height), Point(x, 0.05, height)
 
 
-def main():
+def layout():
     a, b = pair(3, 2)
     bend_a, bend_b = pair(3, 11)
     left, right = pair(0, 15)
@@ -23,6 +23,11 @@ def main():
     # The voltage spans the two shack terminals, 2 m above the soil.
     feed = Voltage(minus=a, plus=b)
     soil = Soil(epsilon_r=13, conductivity_s_per_m=0.005)
+    return wires, feed, soil
+
+
+def main():
+    wires, feed, soil = layout()
     coarse = mesh_for(wires, feed, max_length_m=1.0)
     fine = coarse.subdivide(wire_factor=2, drive_factor=2)
 
