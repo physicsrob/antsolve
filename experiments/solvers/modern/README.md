@@ -77,7 +77,13 @@ impressed field. Use identical weights to drive and measure an interval.
 3. Add a [short-range surface correction](../../../necneo/solvers/integrals/cylinder.py)
    to the static part of the potential acting on currents and charges. For
    coaxial rings the angular mean is the reciprocal arithmetic-geometric
-   mean of the two extreme distances. The axial overlap is analytic.
+   mean of the two extreme distances. Near a singularity, integrate the
+   axial overlap analytically for coaxial intervals. For smooth, separated
+   rectangles use tensor Gauss quadrature. Guard both separation and
+   electrical length. If the rectangle crosses an edge of the radial taper,
+   keep the graded rule unless the combined half lengths are less than
+   1/32 of the taper width. In that short case use at least 12 points
+   per axis. Compare values and derivatives against 32 points per axis.
    Off axis, retain transverse terms through second order, or fourth order
    with `EK`. Fade the correction smoothly between 8 and 24 times the sum
    of the radii. The radiation model still uses line currents.
@@ -96,6 +102,33 @@ The [hypersensitive line-kernel cases](../validation/README.md#straight-wires)
 motivated these choices. Independent checks matter because a symmetric
 matrix alone guarantees neither a good impedance nor convergence to the
 correct physical model.
+
+## Large wire grids
+
+Let `T` map the wire coefficients to three local basis weights on each
+interval, and let `H` contain the nine interactions for each pair. For
+blocks of intervals `I` and `J`, accumulate `T_Iᵀ H_IJ T_J` into the
+global matrix. Each local basis has real coefficients. The transpose
+uses reciprocity without complex conjugation of the field. Include every
+spline meeting a block, including those centered just outside it.
+The [implementation](../../../necneo/solvers/integrals/blocked.py) stores
+the spline support and the mean-current map sparsely. It computes only
+the upper triangle and reflects the off-diagonal blocks.
+
+The current implementation uses 256-interval blocks from 2,048 internal
+wire intervals upward on unloaded wires in free space or over a perfect
+conductor. It requires fixed geometry without active derivatives, equal
+radii at each junction and no explicit `KH` switch, surface patches or
+charge-discontinuity columns. Disconnected wires can have different
+radii. Other problems retain the full assembly. The [comparison test](../../../tests/test_solver_blocked.py)
+forces much smaller blocks on a four-way junction. It checks ordinary and
+extended kernels, a perfect image, a two-port drive, plane-wave incidence,
+a saved factorization and the unblocked path for radius steps and gradients.
+
+The final complex matrix still uses 16 bytes per coefficient pair.
+Allow space for the factors, field work and any derivative history as
+well. Count intervals after end and corner refinement. The interpreter’s
+4,096 input unknowns do not bound the memory of a solve.
 
 ## Feeder and bends
 

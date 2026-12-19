@@ -55,6 +55,8 @@ The [sliding-wire experiment](../experiments/integration/README.md) showed why t
 
 For each pair of wire intervals, use analytical endpoint formulas for parallel wires where they are well conditioned. For close skew pairs retain the boundary and corner terms and resolve the remaining integrals near closest approach. Well separated pairs use low-order tensor quadrature. Add a reciprocal local approximation to the potential on the wire surfaces. Galerkin testing integrates the equation against each current basis function. The default has no distance cutoff.
 
+A requested segment can contain several integration intervals, especially at junctions and bends. The dense solve uses one coefficient per internal wire interval and two per surface patch. Doubling their total roughly quadruples matrix storage and multiplies factorization work by eight. For large wire grids in free space or over a perfect conductor, Modern can [assemble the matrix in blocks](../experiments/solvers/modern/README.md#large-wire-grids). This reduces temporary storage while preserving the requested cuts and the wire equation.
+
 Keep the topology and segments fixed while differentiating. A first derivative uses the local variation of each integral. Curvature requires the full angular dependence and can need more memory. Changes in connectivity and tangencies to a discontinuous branch can invalidate a derivative. Check mesh convergence separately.
 
 ## Saved calculations
