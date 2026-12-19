@@ -472,7 +472,7 @@ class Integrated(_WireSystem):
                 self._jump_columns = discontinuity.jump_columns(
                     tested, self.cells, self.conditions.jump_positions
                 )
-            matrix = tested @ self.trial.flatten(0, 1)
+            matrix = sinusoidal.restrict(self.plan, self.trial, tested.mH).mH
         else:
             matrix = self.mean = self.plan.voltage.new_empty((0, 0))
         if self.loads is not None:

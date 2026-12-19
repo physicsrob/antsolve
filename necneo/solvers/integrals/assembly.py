@@ -226,7 +226,7 @@ def project(plan, g, trial, h, extra, order):
         h = _reciprocal(plan, g, h, order)
     if extra is not None:
         h = h + extra
-    return trial.flatten(0, 1).mH @ h, sinusoidal.means(g, trial)
+    return sinusoidal.restrict(plan, trial, h), sinusoidal.means(g, trial)
 
 
 def wire_map(plan, g, trial, order=12):

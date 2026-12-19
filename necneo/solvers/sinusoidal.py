@@ -71,6 +71,29 @@ def means(g, trial):
     return trial[:, 0] + trial[:, 2] * sinc_minus_one(K * g.length[:, None] / 2)
 
 
+def restrict(plan, trial, fields):
+    """Apply the adjoint of the three-piece current map to many columns.
+
+    Each basis has support on its central interval and each immediate
+    neighbor. Read support from the fixed topology, including coefficients
+    that vanish at one geometry but have a nonzero derivative there.
+    For small arrays and large branch points a dense product is cheaper.
+    """
+    n = plan.n
+    if n < 192 or len(plan.conn) > 3 or plan._repeated:
+        return trial.flatten(0, 1).mH @ fields
+    central = plan.idx
+    rows = torch.stack([central, *(j for j, _, _ in plan.conn)], -1)
+    weights = trial[rows, :, central[:, None]]
+    # Padded entries and reflected end conditions refer to the central
+    # interval itself. The first column already includes all its terms.
+    mask = rows != central[:, None]
+    mask[:, 0] = True
+    weights = (weights * mask[..., None]).flatten(1).unsqueeze(1)
+    panels = fields.reshape(n, 3, -1)[rows].flatten(1, 2)
+    return torch.bmm(weights.conj(), panels).squeeze(1)
+
+
 def open_trial(plan, g):
     """Compact sinusoidal splines with zero current at each free rim.
 
