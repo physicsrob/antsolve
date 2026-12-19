@@ -156,3 +156,19 @@ radiation. Check this exploratory diagnosis as follows.
 
 This diagnosis changes no solved matrix. Passing an energy check alone
 would give no evidence of correct input reactance on a stepped element.
+
+## Global power at a wire attachment
+
+The cube impedances were much more sensitive to the top mesh than to the
+wire mesh. The measurement geometry differs from the simulation. Check an
+identity for the simulated object alone. A PEC cube with a PEC wire on an
+infinite PEC plane has no material absorption. Integrate both complex
+polarizations over the upper hemisphere. Compare the radiation with the
+measured voltage work at the 7.5 mm feed. Repeat with half the angular step.
+
+* Use 1140 MHz at the center and 1180 and 1200 MHz at the corner. Keep both
+  top and wire resolutions and both solvers. Include a 60 mm grounded wire
+  of the same radius without a box at each frequency.
+* Keep bare and attached monopoles as separate runs. A bare monopole tests
+  the hemisphere, plane and drive conventions. It supplies no reference
+  impedance for the attached wire.
