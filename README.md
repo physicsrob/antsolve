@@ -65,7 +65,7 @@ Modern integrates the field equation along the wire using Galerkin testing. It r
 
 ## Status and limits
 
-**0.1.0rc2** runs locally on the CPU. Modern warns about closely spaced parallel wires and wire-to-surface contacts. See [accuracy limits](docs/galerkin.md#where-to-check-a-result), [supported cards](docs/cards.md) and [compatibility differences](docs/validation.md#what-still-differs).
+**0.1.0rc2** runs locally on the CPU. Modern warns about close parallel wires, open patch surfaces and wire-to-surface contacts. See [accuracy limits](docs/galerkin.md#where-to-check-a-result), [supported cards](docs/cards.md) and [compatibility differences](docs/validation.md#what-still-differs).
 
 We consulted the NEC-2 Fortran listing and the NEC2++ source. Before public release we need to [review their notices and choose a license](docs/release.md#before-publication). NEC-Neo is not affiliated with Lawrence Livermore National Laboratory (LLNL).
 

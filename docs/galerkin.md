@@ -78,9 +78,15 @@ power still exceeded the input by 1.5–4.8% in the attachment controls.
 Refine the surface and wire separately. Check impedance against a measurement
 when attachment details matter.
 
-Both regimes issue `necneo.AccuracyWarning` in Python and a warning on
+**Open surfaces.** Patches need a closed conducting body with outward normals
+and nonzero volume. On a [thin reflector](surfaces.md#which-surfaces-work),
+the missing power stayed near 43% even as the patch count increased ninefold.
+Use a wire grid to model a thin sheet.
+
+All three regimes issue `necneo.AccuracyWarning` in Python and a warning on
 standard error in the CLI. The parallel-wire check looks for overlapping
 straight runs separated by less than four times the sum of their radii.
+The patch check can detect some open surfaces but cannot prove closure.
 The warnings identify known risks. Other layouts, including sharply bent
 wires and finite soil, can also need independent checks.
 

@@ -2,6 +2,25 @@
 
 The [geometry adapter](../necneo/surfaces.py) implements the direct construction rules of DATAGN, PATCH, CONECT and SUBPH in the [January 1981 listing](../compatibility/printed/README.md). Its output is the ordered list of patches and wire contacts used by the [mixed solver](mixed.md). See [backend scope](backend.md) for supported excitations, environments and outputs.
 
+## Which surfaces work
+
+The patch equation needs an outward-facing closed boundary around a
+nonzero volume. A perfect ground plane can complete the boundary by
+reflection. For a thin sheet or reflector use a wire grid, as described
+in [NEC-2 Part III, section II](https://www.nec2.org/part_3/secii.html).
+
+Modern checks two consequences of the divergence theorem before solving.
+The area-weighted normals must sum to zero. The sum of the outer products
+of patch centers and area-weighted normals must be a positive multiple of
+the identity, with enclosed volume as the multiplier. The tests allow for
+coordinate rounding. They can detect a missing face or a sheet without
+reconstructing edges. Passing both tests cannot prove the surface is closed.
+A failed check emits `necneo.AccuracyWarning` and preserves the requested
+geometry. Compatibility mode preserves the historical behavior.
+
+In the [reflector experiment](../experiments/solvers/modern/README.md#open-reflector)
+neither solver recovered the missing power by refining the sheet.
+
 ## From geometry cards to patches
 
 | Cards | NEC-2 convention |

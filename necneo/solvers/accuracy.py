@@ -1,8 +1,11 @@
-"""Recognizable limits of the modern thin-wire approximation."""
+"""Recognizable limits of the wire and patch models used by Modern."""
 
 import warnings
 
+import numpy as np
 import torch
+
+from ..design.physical import PerfectGround
 
 
 class AccuracyWarning(UserWarning):
@@ -41,8 +44,42 @@ def _close_parallel(wires):
     return None
 
 
+def _closed_surface(patches, ground):
+    """Necessary area and first-moment identities for an outward closed boundary.
+
+    Apply the divergence theorem to constant and linear fields. The patch
+    centroid integrates these exactly on planar faces. Allow for rounded
+    deck coordinates and angles. Passing the test cannot establish closure.
+    """
+    centers = np.array([p.center for p in patches], dtype=np.float64)
+    normals = np.array([p.normal for p in patches], dtype=np.float64)
+    area = np.array([p.area for p in patches], dtype=np.float64)
+    vectors = normals * area[:, None]
+    if isinstance(ground, PerfectGround):
+        # The image completes a box resting on the plane.
+        flip = np.array([1.0, 1.0, -1.0])
+        centers = np.concatenate((centers, centers * flip))
+        vectors = np.concatenate((vectors, vectors * flip))
+    tolerance = 1e-6 * np.linalg.norm(vectors, axis=1).sum()
+    if np.linalg.norm(vectors.sum(axis=0)) > tolerance:
+        return False
+    offsets = centers - centers.mean(axis=0)
+    moments = offsets.T @ vectors
+    volume = np.trace(moments) / 3
+    scale = np.linalg.norm(offsets, axis=1).max()
+    return volume > 0 and np.linalg.norm(moments - np.eye(3) * volume) <= tolerance * scale
+
+
 def check(wires, conditions):
     """Issue each diagnostic before the caller commits to a factorization."""
+    if conditions.patches and not _closed_surface(conditions.patches, conditions.ground):
+        warnings.warn(
+            "The surface patches fail a closure check. The patch equation requires a closed "
+            "body with outward normals and nonzero volume. A single sheet can violate power "
+            "conservation. Check the geometry or use a wire grid for a thin reflector.",
+            AccuracyWarning,
+            stacklevel=3,
+        )
     if conditions.patch_connections:
         warnings.warn(
             "A wire terminates on a surface patch. Contact currents can bias impedance and "

@@ -232,6 +232,27 @@ than 0.009% for the bare monopoles. This warrants a warning for joined
 wires and patches. The surface calculation still uses a magnetic field
 equation on patches.
 
+## Open reflector
+
+The power check on `xnec2c-3c6dfb928ae9b3f1` found a 43% deficit. Its
+reflector is one open sheet made of 16 × 16 patches. At 300 MHz we kept
+the driven wires, original field directions and excitation, varying only
+the patch count. The [integrated fields](evidence/reflector.csv) changed
+the power ratio by less than 10⁻¹¹ when doubling angular resolution.
+
+| Patches | Modern, radiated / accepted | NEC-2 |
+| --- | ---: | ---: |
+| No reflector | 100.003% | 105.77% |
+| 8 × 8 | 56.47% | 59.81% |
+| 16 × 16 | 56.58% | 59.93% |
+| 24 × 24 | 56.59% | 59.93% |
+
+The missing power remains with refinement. Both methods use the magnetic
+field equation on patches. It needs a [closed conducting body](../../../docs/surfaces.md#which-surfaces-work).
+Modern now flags surfaces that fail necessary area and volume tests.
+The [driver](reflector.py) takes `--cache` pointing at the compatibility
+archive and verifies the hash of the source deck before changing it.
+
 ## Cost
 
 The [timing program](cost.py) ran on Linux, on one performance core of an
