@@ -1,11 +1,9 @@
 """Monopole on a PEC cube, compared with the existing secondary measurement data."""
 
 from argparse import ArgumentParser
-from concurrent.futures import ProcessPoolExecutor
 import csv
 from itertools import product
 from math import sqrt
-from multiprocessing import get_context
 
 import numpy as np
 
@@ -13,7 +11,7 @@ from compatibility.patch_join import CORNERS
 from compatibility.validation import score
 from necneo import NEC2, Galerkin
 
-from .controls import write
+from .controls import collect, write
 
 
 def measurements():
@@ -42,7 +40,9 @@ def _grid(nx, ny, a, b, c):
     return [f"SM {nx} {ny} " + numbers((*a, *b)), "SC 0 0 " + numbers(c)]
 
 
-def deck(position, mhz, top, segments):
+def _geometry(position, top, segments):
+    if not top:
+        return ["CE", f"GW 1 {segments} 0 0 0 0 0 .06 .0008"]
     offset = {"center": 0, "corner": 0.0515 / sqrt(2)}[position]
     x = f"{offset:.9g}"
     cards = ["CE", f"GW 1 {segments} {x} {x} .1 {x} {x} .16 .0008"]
@@ -51,11 +51,20 @@ def deck(position, mhz, top, segments):
     for face in CORNERS[2:]:
         corners = [(a * 0.05, b * 0.05, (1 + c) * 0.05) for a, b, c in face]
         cards.extend(_grid(11, 11, *corners))
+    return cards
+
+
+def deck(position, mhz, top, segments, *, pattern=False):
+    cards = _geometry(position, top, segments)
     cards.extend(["GE 1", "GN 1", f"FR 0 1 0 0 {mhz}"])
     if segments == 16:
         # 7.5 mm support, then repeat at half that width on the same matrix.
-        cards.extend(["EX 0 1 1 0 .5", "EX 0 1 2 0 .5", "XQ"])
-    cards.extend(["EX 0 1 1 0 1", "XQ", "EN"])
+        cards.extend(["EX 0 1 1 0 .5", "EX 0 1 2 0 .5"])
+        if not pattern:
+            cards.extend(["XQ", "EX 0 1 1 0 1"])
+    else:
+        cards.append("EX 0 1 1 0 1")
+    cards.extend(["RP 0 73 144 0 0 0 1.25 2.5" if pattern else "XQ", "EN"])
     return "\n".join(cards) + "\n"
 
 
@@ -98,13 +107,7 @@ def measure(case):
 
 def rows(jobs):
     cases = list(product(measurements(), (11, 21), (8, 16)))
-    if jobs == 1:
-        for case in cases:
-            yield from measure(case)
-    else:
-        with ProcessPoolExecutor(jobs, mp_context=get_context("spawn")) as pool:
-            for result in pool.map(measure, cases):
-                yield from result
+    yield from collect(measure, cases, jobs)
 
 
 if __name__ == "__main__":

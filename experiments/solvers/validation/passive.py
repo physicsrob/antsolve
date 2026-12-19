@@ -1,18 +1,16 @@
 """Where does the power imbalance on the passive wires enter the doublet solve?"""
 
 from argparse import ArgumentParser
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from itertools import product
 from math import ceil
-from multiprocessing import get_context
 
 import torch
 
 from experiments.galerkin import flux, meshes, sinusoidal
 from necneo import Galerkin
 
-from .controls import solve, write
+from .controls import collect, solve, write
 
 HALVES = (0.08, 0.15, 0.30, 0.50, 0.70, 1.0, 1.5)
 LAYOUTS = ("uniform", "upper", "reverse", "both")
@@ -188,13 +186,7 @@ def rows(exterior, jobs):
     else:
         cases = list(product(SPACINGS, reversed(FACTORS), LAYOUTS))
         fn = scan
-    if jobs == 1:
-        for case in cases:
-            yield from fn(case)
-    else:
-        with ProcessPoolExecutor(min(jobs, len(cases)), mp_context=get_context("spawn")) as pool:
-            for result in pool.map(fn, cases):
-                yield from result
+    yield from collect(fn, cases, jobs)
 
 
 if __name__ == "__main__":

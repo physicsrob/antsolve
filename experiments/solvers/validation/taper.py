@@ -1,10 +1,8 @@
 """Check energy, reciprocity and the EK point-field integral on two stepped dipoles."""
 
 from argparse import ArgumentParser
-from concurrent.futures import ProcessPoolExecutor
 from copy import copy
 from dataclasses import replace
-from multiprocessing import get_context
 
 import torch
 
@@ -15,7 +13,7 @@ from necneo.kernels import Plan
 from necneo.solvers import sinusoidal
 from necneo.solvers.integrals import assembly
 
-from .controls import write
+from .controls import collect, write
 from .passive import _nodes
 
 
@@ -141,13 +139,7 @@ def cases():
 
 
 def rows(jobs):
-    if jobs == 1:
-        for case in cases():
-            yield from measure(case)
-    else:
-        with ProcessPoolExecutor(jobs, mp_context=get_context("spawn")) as pool:
-            for result in pool.map(measure, cases()):
-                yield from result
+    yield from collect(measure, cases(), jobs)
 
 
 if __name__ == "__main__":

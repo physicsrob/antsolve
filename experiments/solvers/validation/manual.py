@@ -10,8 +10,10 @@ from pathlib import Path
 import sys
 
 import numpy as np
+import torch
 
 from compatibility.validation import capture, native, protocol, score
+import necneo
 from necneo import Galerkin
 
 
@@ -55,23 +57,61 @@ def measure(t, decks):
     return row
 
 
-def run(jobs):
-    cases = inputs()
+def _measurements(cases, jobs):
     if jobs == 1:
-        return [measure(t, decks) for t, decks in cases.items()]
+        for t, decks in cases.items():
+            yield measure(t, decks)
+        return
 
     # Start the long extended-kernel sweeps first. Preserve the protocol order on disk.
     def cost(t):
         return (8 if t.variant == "ek" else 1) * t.segments**2
 
-    results = {}
     with ProcessPoolExecutor(jobs, mp_context=get_context("spawn")) as pool:
-        todo = {pool.submit(measure, t, cases[t]): t for t in sorted(cases, key=cost, reverse=True)}
-        for i, task in enumerate(as_completed(todo), 1):
-            results[todo[task]] = task.result()
-            if i % 10 == 0:
-                print(f"{i}/{len(todo)} probes", file=sys.stderr, flush=True)
-    return [results[t] for t in cases]
+        todo = [pool.submit(measure, t, cases[t]) for t in sorted(cases, key=cost, reverse=True)]
+        for task in as_completed(todo):
+            yield task.result()
+
+
+def _identity():
+    # The deck hashes are verified separately by inputs() on every run.
+    sources = [Path(__file__), *(Path(m.__file__) for m in (capture, native, protocol, score))]
+    sources.extend(sorted(Path(necneo.__file__).parent.rglob("*.py")))
+    digest = hashlib.sha256(b"".join(p.read_bytes() for p in sources))
+    return [digest.hexdigest(), sys.version, np.__version__, torch.__version__]
+
+
+def run(folder, jobs=1, *, resume=False):
+    """Retain each expensive solve until both tables have passed the scorer."""
+    if jobs < 1:
+        raise ValueError("jobs must be positive")
+    cases = inputs()
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    pending = folder.with_name(folder.name + ".partial.jsonl")
+    identity = _identity()
+    done = {}
+    if resume:
+        with pending.open() as f:
+            if json.loads(next(f)) != identity:
+                raise ValueError("solver, checks or interpreter changed since interruption")
+            for line in f:
+                row = json.loads(line)
+                if row["case"] in done:
+                    raise ValueError("duplicate result")
+                done[row["case"]] = row
+        if done.keys() - {t.name for t in cases}:
+            raise ValueError("unexpected result")
+    remaining = {t: d for t, d in cases.items() if t.name not in done}
+    with pending.open("a" if resume else "x") as f:
+        if not resume:
+            print(json.dumps(identity), file=f, flush=True)
+        for row in _measurements(remaining, jobs):
+            print(json.dumps(row, allow_nan=False), file=f, flush=True)
+            done[row["case"]] = row
+            if len(done) % 10 == 0:
+                print(f"{len(done)}/{len(cases)} probes", file=sys.stderr, flush=True)
+    save([done[t.name] for t in cases], folder)
+    pending.unlink()
 
 
 def save(rows, folder):
@@ -94,7 +134,8 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="a new output directory")
     parser.add_argument("--jobs", type=int, default=1, help="use one BLAS thread per worker")
+    parser.add_argument("--resume", action="store_true", help="continue a matching partial run")
     args = parser.parse_args()
     if args.directory.exists():
         parser.error("choose a new output directory")
-    save(run(args.jobs), args.directory)
+    run(args.directory, args.jobs, resume=args.resume)

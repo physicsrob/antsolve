@@ -1,16 +1,14 @@
 """Test an independent selection of arm and feeder cut locations by direct flux."""
 
-from concurrent.futures import ProcessPoolExecutor
 import csv
 from itertools import product
 from math import sqrt
-from multiprocessing import get_context
 from pathlib import Path
 
 from experiments.galerkin import flux, meshes
 from necneo import Galerkin
 
-from .controls import solve, write
+from .controls import collect, solve, write
 from .passive import HALVES, SPACINGS, fixture
 
 
@@ -67,13 +65,7 @@ def rows(path, jobs):
     with path.open() as stream:
         data = list(csv.DictReader(stream))
     cases = [(s, k, *select(data, s, 97, k)) for s, k in product(SPACINGS, ("uniform", "both"))]
-    if jobs == 1:
-        for case in cases:
-            yield from measure(case)
-    else:
-        with ProcessPoolExecutor(min(jobs, len(cases)), mp_context=get_context("spawn")) as pool:
-            for result in pool.map(measure, cases):
-                yield from result
+    yield from collect(measure, cases, jobs)
 
 
 if __name__ == "__main__":

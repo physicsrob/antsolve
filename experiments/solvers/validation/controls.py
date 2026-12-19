@@ -1,7 +1,9 @@
 """Compare solved currents at the same physical drive in each checkout control."""
 
+from concurrent.futures import ProcessPoolExecutor
 import csv
 from math import isfinite, pi
+from multiprocessing import get_context
 import sys
 
 import torch
@@ -35,6 +37,20 @@ def solve(solver, sample):
     return g, abc, read
 
 
+def collect(measure, cases, jobs):
+    """Keep the same output order for local and concurrent evaluations."""
+    if jobs == 1:
+        for case in cases:
+            yield from measure(case)
+        return
+    if jobs < 1:
+        raise ValueError("jobs must be positive")
+    cases = tuple(cases)
+    with ProcessPoolExecutor(min(jobs, len(cases)), mp_context=get_context("spawn")) as pool:
+        for group in pool.map(measure, cases):
+            yield from group
+
+
 def write(rows):
     writer = None
     for row in rows:
@@ -46,3 +62,4 @@ def write(rows):
         writer.writerow(
             {k: format(v, ".12g") if isinstance(v, float) else v for k, v in row.items()}
         )
+        sys.stdout.flush()
