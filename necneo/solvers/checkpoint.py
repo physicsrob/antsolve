@@ -31,9 +31,9 @@ _MAGIC = b"NECNEOLU"
 _HEADER = struct.Struct("<8sIIII")  # magic, version, metadata bytes, grid bytes, LU dimension
 _DIGEST = sha256().digest_size
 # The binary layout is common. Each method versions the equation behind its LU.
-# Galerkin v1 could use different quadratures for the same saved wire block.
-# Edge integration changes finite-ground quadrature and has its own identity.
-_VERSIONS = {"nec2": 1, "galerkin": 2, "galerkin_edges": 3}
+# Galerkin v1 and v2 integrated the field on a different receiver grid.
+# A factor from either version cannot supply the retained block in a v3 solve.
+_VERSIONS = {"nec2": 1, "galerkin": 3}
 
 
 @runtime_checkable
@@ -176,12 +176,8 @@ def _decode(data, dialect, *, prepared=None):
     _, version, info_size, grid_size, n = _HEADER.unpack_from(data)
     end = _HEADER.size + info_size
     offset = end + grid_size
-    if (
-        version not in _VERSIONS.values()
-        or not n
-        or len(data) != offset + 4 * n + 16 * n * n + _DIGEST
-    ):
-        raise ValueError("invalid checkpoint version or dimensions")
+    if not n or len(data) != offset + 4 * n + 16 * n * n + _DIGEST:
+        raise ValueError("invalid checkpoint dimensions")
     if sha256(memoryview(data)[:-_DIGEST]).digest() != data[-_DIGEST:]:
         raise ValueError("checkpoint checksum mismatch")
     record = json.loads(data[_HEADER.size : end].decode("ascii"))
@@ -190,6 +186,10 @@ def _decode(data, dialect, *, prepared=None):
     if dialect is not None and dialect != actual:
         raise ValueError("saved solver dialect mismatch")
     solver = record["solver"]
+    # The preview wrote this name for the same v3 equation. Preserve the
+    # original bytes while reporting the canonical solver to callers.
+    if solver == "galerkin_edges" and version == 3:
+        solver = "galerkin"
     if solver not in _VERSIONS:
         raise ValueError("unknown checkpoint solver")
     if version != _VERSIONS[solver]:

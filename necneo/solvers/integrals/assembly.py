@@ -1,9 +1,11 @@
 """Evaluate analytical wire edges across the Galerkin solver's wire paths."""
 
 from functools import partial
+from math import pi
 
 import torch
 
+from ...kernels import NEC2
 from .. import sinusoidal
 from ..sinusoidal import K
 from . import extended, soil
@@ -151,6 +153,82 @@ def fields(plan, g, order=12):
     return base, extra
 
 
+def _joint_traces(plan, g):
+    """Return incident ends and common radii when a joint correction may be needed.
+
+    Use the current basis connections. A reflected or patch endpoint has a
+    self-link, and crossing wires need not be electrically connected.
+    """
+    # At a uniform radius the joint correction vanishes, but its derivative
+    # can be nonzero if the radii can vary independently.
+    if len(plan.m.wires) == 1 or (
+        not g.radius.requires_grad
+        and torch.autograd.forward_ad.unpack_dual(g.radius).tangent is None
+        and torch.all(g.radius == g.radius[0])
+    ):
+        return plan.idx[:0], plan.idx[:0], g.radius[:0]
+    own = g.radius.repeat_interleave(2)
+    change, count = torch.zeros_like(own), torch.zeros_like(own)
+    for j, side, _ in plan.conn:
+        connected = (j != plan.idx) & (plan.wid[j] != plan.wid)
+        end = (2 * plan.idx + (side == 1))[connected]
+        diff = g.radius[j[connected]] - own[end]
+        change = change.index_add(0, end, diff)
+        count = count.index_add(0, end, torch.ones_like(diff))
+    ends = torch.where(count > 0)[0]
+    radius = own[ends] + change[ends] / (count[ends] + 1)
+    return ends // 2, ends % 2, radius
+
+
+def _reciprocal(plan, g, h, order):
+    """Make the reduced kernel reciprocal after canceling interior traces.
+
+    Integration by parts of the receiver derivative gives one signed end
+    current times the source charge potential. With different radii that
+    potential depends on the side from which the joint is approached. Use
+    a common value so Kirchhoff's sum cancels before averaging the two
+    radius kernels. Retain the physical open-end charges.
+    """
+    i, end, common = _joint_traces(plan, g)
+    if len(i):
+        side = g.center.new_tensor([-1.0, 1.0])
+        offset = g.length[:, None] * side / 2
+        phase = K * offset
+        trace = side[:, None] * torch.stack(
+            (torch.ones_like(phase), phase.sin(), -2 * (phase / 2).sin().square()), -1
+        )
+        q = g.center[i] + offset[i, end, None] * g.direction[i]
+
+        def difference(point, rows):
+            own = charge_potential(g, point, g.radius[i[rows]], trace, order)
+            shared = charge_potential(g, point, common[rows], trace, order)
+            return own - shared
+
+        contrast = []
+        tile = max(1, 32768 // (plan.n * order))
+        for start in range(0, len(i), tile):
+            rows = slice(start, start + tile)
+            value = difference(q[rows], rows)
+            if plan.ground == 1:
+                value = value - difference(q[rows] * q.new_tensor([1.0, 1.0, -1.0]), rows)
+            contrast.append(value.flatten(1))
+        scale = 1j * NEC2.eta / (4 * pi * K)
+        correction = -scale * trace[i, end, :, None] * torch.cat(contrast)[:, None, :]
+        h = h.view(plan.n, 3, -1).index_add(0, i, correction).reshape_as(h)
+    # Reciprocity is complex symmetric, without conjugation.
+    return (h + h.mT) / 2
+
+
+def project(plan, g, trial, h, extra, order):
+    """Test the three local source currents before restricting the trial space."""
+    if not plan.ek:
+        h = _reciprocal(plan, g, h, order)
+    if extra is not None:
+        h = h + extra
+    return trial.flatten(0, 1).mH @ h, sinusoidal.means(g, trial)
+
+
 def wire_map(plan, g, trial, order=12):
+    """Return the tested wire reactions and the mean-current map."""
     h, extra = fields(plan, g, order)
-    return sinusoidal._test_fields(plan, g, trial, h, extra, order, charge=charge_potential)
+    return project(plan, g, trial, h, extra, order)

@@ -5,14 +5,14 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers import sinusoidal as ss
-
+from experiments.galerkin.sinusoidal import _response
 from experiments.integration.line_checks import CANDIDATES, compare, rule
 from experiments.integration.line_data import LIMIT, extended, rotated, supplied
 from experiments.integration.line_systems import scaled_wire, solver
 from experiments.integration.lines import _fields, line
 from experiments.integration.models import DOUBLETS, tilted_pair
 from experiments.integration.validate import _batch, _geometry, jacobians
+from necneo.solvers import sinusoidal as ss
 
 
 class LineRules(unittest.TestCase):
@@ -36,7 +36,7 @@ class LineRules(unittest.TestCase):
                     with self.subTest(label=row.pair, method=method):
                         self.assertLess(row.scaled, LIMIT)
 
-    def test_source_first_matches_installed_line_field_before_testing(self):
+    def test_source_first_matches_direct_line_field_before_testing(self):
         cases, _ = supplied()
         for name in ("given", "close_skew", "near_anti"):
             args = _batch([cases[name]])
@@ -46,11 +46,11 @@ class LineRules(unittest.TestCase):
             d = delta + s[:, None, None] * u - t[None, :, None] * v
             ids = torch.zeros(len(s), dtype=torch.long)
             field, trace = _fields(ids, d, u, v, T, a, "source", False)
-            installed = ss._response(_geometry(*args), slice(0, 1), s[None] / ss.K, 8)[0, :, 1]
+            direct = _response(_geometry(*args), slice(0, 1), s[None] / ss.K, 8)[0, :, 1]
             scale = 1j * ss.NEC2.eta * ss.K / (4 * torch.pi)
             with self.subTest(name=name):
                 self.assertIsNone(trace)
-                torch.testing.assert_close(installed / scale, field, atol=2e-10, rtol=2e-10)
+                torch.testing.assert_close(direct / scale, field, atol=2e-10, rtol=2e-10)
 
     def test_source_first_and_corner_form_on_skew_wires(self):
         cases, ref = supplied()

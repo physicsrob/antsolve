@@ -4,7 +4,7 @@ Use `necneo.design` to describe the physical conductors and differentiate a meas
 
 Use round wires, one voltage source and optional series components. Choose free space, a perfect conductor or homogeneous soil with the NEC-2 reflection-coefficient model (`GN 0`). Use [decks](backend.md) for other programs, including surfaces, networks, incident waves or Sommerfeld ground.
 
-The [two solvers](solver-interface.md) return the same kind of solution. `solve` is shorthand for `NEC2().solve`. Use `Galerkin().solve` for experimental integrated wire testing. Read `solution.solver` and `solution.subdivisions` to identify the calculation. All the examples here use the default.
+The [two solvers](solver-interface.md) return the same kind of solution. `solve` is shorthand for `NEC2().solve`. Use `Galerkin().solve` for experimental [Galerkin testing with analytical wire integration](solver-interface.md#how-galerkin-integrates-the-field). Read `solution.solver` and `solution.subdivisions` to identify the calculation. All the examples here use the default.
 
 ## What impedance will the tuner see?
 

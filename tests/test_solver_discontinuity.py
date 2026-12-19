@@ -14,7 +14,7 @@ from experiments.solvers.replay import _shared_nec2
 from necneo import NEC2, Galerkin, Unsupported, parse_program
 from necneo.kernels import NEC2 as profile
 from necneo.kernels.extension import Dense
-from necneo.solvers import sinusoidal
+from necneo.solvers.integrals import assembly
 from necneo.solvers.problem import (
     ChargeDiscontinuity,
     Conditions,
@@ -127,11 +127,11 @@ class DiscontinuityDeck(unittest.TestCase):
         body = _deck(1, True).split("EX 5")[0]
         text = body + "EX 0 1 3 0 .7 -.25\nXQ\nEX 5 1 3 0 .7 -.25\nXQ\nNE 0 1 1 1 .1 .2 .3\n"
         text += "EX 5 1 4 0 .7 -.25\nXQ\nEX 5 1 3 0 .25 .7\nXQ\nEN\n"
-        for method in (NEC2(), Galerkin(), Galerkin(integration="edges")):
+        for method in (NEC2(), Galerkin()):
             with (
                 self.subTest(method=method.name),
                 patch.object(Dense, "factor", wraps=Dense.factor) as factor,
-                patch.object(sinusoidal, "_test_fields", wraps=sinusoidal._test_fields) as tested,
+                patch.object(assembly, "wire_map", wraps=assembly.wire_map) as tested,
                 patch("necneo.backend.execute", side_effect=AssertionError),
             ):
                 ordinary, first, same, moved, rotated = method.simulate(
@@ -146,12 +146,8 @@ class DiscontinuityDeck(unittest.TestCase):
                 np.testing.assert_allclose(1j * first.solution.currents, rotated.solution.currents)
 
     def test_ordinary_and_sparse_drives_release_the_dense_test_map(self):
-        for solver in (Galerkin(), Galerkin(integration="edges")):
-            with self.subTest(solver=solver.name):
-                self._sparse_maps(solver)
-
-    def _sparse_maps(self, solver):
-        original = sinusoidal._test_fields
+        solver = Galerkin()
+        original = assembly.wire_map
         maps = []
 
         def capture(*args, **kwargs):
@@ -163,7 +159,7 @@ class DiscontinuityDeck(unittest.TestCase):
         for next_drive in ("EX 0 1 4 0 1", "EX 5 1 4 0 1"):
             with (
                 self.subTest(drive=next_drive),
-                patch.object(sinusoidal, "_test_fields", side_effect=capture),
+                patch.object(assembly, "wire_map", side_effect=capture),
             ):
                 program = parse_program(body + next_drive + "\nXQ\nEN\n")
                 stream = solver.execute(program, subdivisions=UNEQUAL)
@@ -173,12 +169,8 @@ class DiscontinuityDeck(unittest.TestCase):
                 self.assertNotEqual(first.impedances, second.impedances)
 
     def test_jump_map_lifetime_across_a_sweep_save_and_load_changes(self):
-        for solver in (Galerkin(), Galerkin(integration="edges")):
-            with self.subTest(solver=solver.name):
-                self._sweep_maps(solver)
-
-    def _sweep_maps(self, solver):
-        original = sinusoidal._test_fields
+        solver = Galerkin()
+        original = assembly.wire_map
         maps = []
 
         def capture(*args, **kwargs):
@@ -191,7 +183,7 @@ class DiscontinuityDeck(unittest.TestCase):
         deck = DIPOLE + "WG\n" + "".join(drives) + "WG\n"
         deck += load + FEED + drives[0] + "LD -1\n" + FEED + "EN\n"
         # A dense sweep, a sparse jump and no jumps on three distinct setups.
-        with patch.object(sinusoidal, "_test_fields", side_effect=capture):
+        with patch.object(assembly, "wire_map", side_effect=capture):
             stream = solver.execute(parse_program(deck))
             save = next(stream)
             self.assertIsNotNone(maps[0]())

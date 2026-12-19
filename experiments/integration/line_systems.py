@@ -53,9 +53,9 @@ def ports(*, installed=False):
         records = [r for r in reference if r["case"] == name]
         first = records[0]
         target = complex(float(first["reference_r_ohm"]), float(first["reference_x_ohm"]))
-        for method in (("galerkin_edges",) if installed else ("hybrid", *FORMS, "edges-12")):
+        for method in ((Galerkin.name,) if installed else ("hybrid", *FORMS, "edges-12")):
             point = x.clone().requires_grad_()
-            z = fn(Galerkin(integration="edges") if installed else solver(method), point)
+            z = fn(Galerkin() if installed else solver(method), point)
             dx = torch.autograd.grad(z.imag, point)[0].reshape(-1).tolist()
             for record, value in zip(records, dx, strict=True):
                 err = abs(value - float(record["reference_dx_ohm_per_unit"]))

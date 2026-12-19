@@ -9,6 +9,7 @@ from experiments.solvers.replay import _SharedNEC2
 from necneo import Galerkin, parse_program
 from necneo.kernels import NEC2 as constants
 from necneo.solvers.deck import _conditions, _wires
+from necneo.solvers.integrals import assembly
 from necneo.solvers.problem import Sampling
 from necneo.system import program_grids
 
@@ -53,6 +54,12 @@ def _prepare(data, parts=1, *, table=None, dialect="free"):
         for (_, number), (_, _, v) in zip(event.feeds, m.sources, strict=True)
     )
     return system, system.excite(drives)
+
+
+def wire_matrix(plan, g, trial, order=12):
+    """Isolate the installed wire operator from loads, drives and patches."""
+    tested, mean = assembly.wire_map(plan, g, trial, order)
+    return tested @ trial.flatten(0, 1), mean
 
 
 def _power(response, order, hemisphere):

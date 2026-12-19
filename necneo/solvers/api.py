@@ -3,7 +3,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator, Mapping
 from functools import partial
-from typing import Literal
 
 import torch
 
@@ -150,31 +149,16 @@ class NEC2(Solver):
 class Galerkin(Solver):
     """Experimental Galerkin testing with sinusoidal wire currents.
 
-    The default integrates the electric field along the receiving wire.
-    With integration="edges", use analytical boundary terms and pairwise
-    quadrature. Hold the mesh fixed for geometry derivatives.
-    Saved factors belong to the chosen integration method.
+    Evaluate analytical boundary terms and integrate the remaining
+    wire interactions in pairs. Hold the mesh fixed for derivatives.
     """
 
-    __slots__ = ("_integration",)
-
-    def __init__(self, *, integration: Literal["field", "edges"] = "field"):
-        if integration not in ("field", "edges"):
-            raise ValueError("integration must be 'field' or 'edges'")
-        self._integration = integration
-
-    @property
-    def integration(self):
-        return self._integration
-
-    @property
-    def name(self):
-        return "galerkin_edges" if self.integration == "edges" else "galerkin"
+    __slots__ = ()
+    name = "galerkin"
 
     def prepare(
         self, wires, sampling, frequency_hz, *, conditions=Conditions(), reuse=None, retain=False
     ):
-        system = kernels.IntegratedEdges if self.integration == "edges" else kernels.Integrated
-        return system(
+        return kernels.Integrated(
             wires, sampling, frequency_hz, conditions=conditions, reuse=reuse, retain=retain
         )

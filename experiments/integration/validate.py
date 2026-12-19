@@ -9,6 +9,7 @@ import sys
 import numpy as np
 import torch
 
+from experiments.galerkin.sinusoidal import _response
 from necneo.kernels import Geometry
 from necneo.solvers import sinusoidal
 
@@ -52,13 +53,13 @@ def _geometry(delta, u, v, S, T, radius):
 
 
 def _tested(g, nodes, weights):
-    field = sinusoidal._response(g, slice(0, 1), nodes, 8)[0, :, 1, :]
+    field = _response(g, slice(0, 1), nodes, 8)[0, :, 1, :]
     test = sinusoidal._weighted_tests(nodes, weights)[0].to(field.dtype)
     return ((test.mT @ field) * (4 * pi / (1j * sinusoidal.NEC2.eta)))[None]
 
 
-def installed(delta, u, v, S, T, radius, *, order=12):
-    """The installed ordered integral before reciprocal averaging."""
+def direct_field(delta, u, v, S, T, radius, *, order=12):
+    """Direct field control before reciprocal averaging."""
     g = _geometry(delta, u, v, S, T, radius)
     nodes, weights = sinusoidal._observation(g, order)
     return _tested(g, nodes[:1], weights[:1])
@@ -101,7 +102,7 @@ def main():
                 "scaled_tilt_error",
             ]
         )
-        for method, rule in [("installed", installed), ("hybrid", integrate)]:
+        for method, rule in [("field", direct_field), ("hybrid", integrate)]:
             for label, error, scaled in score(partial(evaluate, rule=rule)):
                 rows.writerow([label, method, *error, *scaled])
         return

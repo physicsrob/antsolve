@@ -43,8 +43,7 @@ def guide():
     mast = example(sys.argv[4])
     if mast.mesh.segment_count != 41:
         raise ValueError("unexpected mesh in standalone guide")
-    edges = necneo.Galerkin(integration="edges")
-    for method in (necneo.NEC2(), necneo.Galerkin(), edges):
+    for method in (necneo.NEC2(), necneo.Galerkin()):
         mast.solver = method
         delta = mast.gain_dbi(12, 15) - mast.gain_dbi(6, 15)
         torch.testing.assert_close(delta.item(), 6.112, atol=0.001, rtol=0)
@@ -81,11 +80,6 @@ EN
 """)
     (result,) = run.results
     (other,) = necneo.Galerkin().execute(run.program)
-    edges = necneo.Galerkin(integration="edges")
-    (alternate,) = edges.execute(run.program)
-    if alternate.solver != "galerkin_edges":
-        raise ValueError("missing edge integration method")
-    torch.testing.assert_close(alternate.impedances, other.impedances, rtol=1e-9, atol=1e-9)
     impedance = result.impedances[0]
     if abs(impedance - (84.8163 + 48.0086j)) > 0.0001:
         raise ValueError("incorrect NEC-2 control dipole")
@@ -120,10 +114,7 @@ EN
     torch.testing.assert_close(
         integrated.impedance_ohm, torch.tensor(other.impedances[0], dtype=torch.complex128)
     )
-    trial = edges.solve(*dipole(length), mesh=mesh, frequency_hz=299_792_458)
-    (trial_slope,) = torch.autograd.grad(trial.impedance_ohm.real, length)
-    torch.testing.assert_close(trial_slope, other_slope, rtol=1e-8, atol=1e-8)
-    for method in (necneo.NEC2(), necneo.Galerkin(), edges):
+    for method in (necneo.NEC2(), necneo.Galerkin()):
         wires, source = dipole(0.50)
         load = SeriesLoad(source.minus, source.plus, resistance_ohm=7.5)
         study = optimize_mesh(
@@ -182,6 +173,41 @@ EN
     torch.testing.assert_close(balance.far_w, balance.accepted_w, rtol=1e-3, atol=0)
 
 
+def close_wires():
+    """Require the resolved field peak and its slope in both entry points."""
+    import torch
+    from necneo import Galerkin
+    from necneo.design import Point, Voltage, mesh_for, wire
+
+    solver = Galerkin()
+    deck = """CE Sliding pair
+GW 1 7 0 0 -7 0 0 7 .001
+GW 2 7 .01 0 -6.3 .01 0 7.7 .001
+GE
+FR 0 1 0 0 7.1
+EX 0 1 4 0 1
+XQ
+EN
+"""
+    z = solver.simulate(deck).results[0].impedances[0]
+    if abs(z - (3.922354085293 - 316.990468901269j)) > 1e-7:
+        raise ValueError("incorrect Galerkin impedance for close wires")
+    offset = torch.tensor(700.0, dtype=torch.float64, requires_grad=True)
+    shift = offset * 0.001
+    a, b = Point(0, 0, -1), Point(0, 0, 1)
+    source = Voltage(a, b)
+    wires = {
+        "lower": wire(Point(0, 0, -7), a, radius=0.001),
+        "upper": wire(b, Point(0, 0, 7), radius=0.001),
+        "slider": wire(Point(0.01, 0, shift - 7), Point(0.01, 0, shift + 7), radius=0.001),
+    }
+    mesh = mesh_for(wires, source, counts={"lower": (3,), "upper": (3,), "slider": (7,)})
+    result = solver.solve(wires, source, mesh=mesh, frequency_hz=7.1e6)
+    (slope,) = torch.autograd.grad(result.impedance_ohm.imag, offset)
+    torch.testing.assert_close(result.impedance_ohm.item(), z, atol=1e-7, rtol=0)
+    torch.testing.assert_close(slope.item(), -0.024495432515, atol=1e-7, rtol=0)
+
+
 def cli():
     import necneo
     from necneo.__main__ import main
@@ -238,6 +264,7 @@ def run():
         raise ValueError("installed version differs from the distribution")
     guide()
     numeric_control()
+    close_wires()
     cli()
 
 

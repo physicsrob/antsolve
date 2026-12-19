@@ -23,7 +23,7 @@ nec-neo --solver galerkin benchmarks/models/half.nec -o integrated.out
 nec-neo --solver galerkin --subdivisions 2 benchmarks/models/half.nec -o finer.out
 ```
 
-The defaults are `--solver nec2 --subdivisions 1`. These preserve the historical calculation and native numerical Green's function files. `--solver galerkin` selects the experimental integrated wire calculation. `--subdivisions N` takes a positive integer and applies to all jobs in the deck. Input segment numbers, feed locations and reported intervals stay fixed. More internal pieces increase memory use and solve time. See the [solver guide](solver-interface.md) for the numerical differences.
+The defaults are `--solver nec2 --subdivisions 1`. These preserve the historical calculation and native numerical Green's function files. `--solver galerkin` selects the experimental Galerkin calculation with analytical wire boundary terms. `--subdivisions N` takes a positive integer and applies to all jobs in the deck. Input segment numbers, feed locations and reported intervals stay fixed. More internal pieces increase memory use and solve time. See the [solver guide](solver-interface.md) for the numerical differences.
 
 ## Read and write files
 
@@ -62,7 +62,7 @@ EN
 DECK
 ```
 
-Within one deck, a later job after `NX` can read the preceding save with `GF` directly. Only the default NEC-2 calculation writes [native NEC-2 factors](ngf.md). Galerkin and refined NEC-2 use method-specific checkpoints under the same file names. A mismatch stops the run. To change solver or cuts, repeat the original `WG` calculation with the desired settings.
+Within one deck, a later job after `NX` can read the preceding save with `GF` directly. Only the default NEC-2 calculation writes [native NEC-2 factors](ngf.md). Galerkin and refined NEC-2 use method-specific checkpoints under the same file names. A mismatch stops the run. The [Galerkin reader](solver-interface.md#saved-calculations) accepts version 3 saves, including the analytical preview. For earlier Galerkin files or a change of solver or cuts, repeat `WG` with the desired settings.
 
 ## Exit status
 

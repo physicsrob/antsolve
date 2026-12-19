@@ -33,7 +33,7 @@ def elbow(ground, table, solver):
 
 
 def check(ground, table):
-    measure = elbow(ground, table, Galerkin(integration="edges"))
+    measure = elbow(ground, table, Galerkin())
     x = torch.tensor([3.0, 0.7, 0.002], dtype=torch.float64, requires_grad=True)
     jac = torch.autograd.functional.jacobian(measure, x)
     with torch.no_grad():

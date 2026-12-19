@@ -1,1 +1,1 @@
-"""Pairwise quadrature for the optional analytical-edge Galerkin method."""
+"""Analytical boundary terms and pairwise quadrature for Galerkin wires."""

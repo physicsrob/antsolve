@@ -9,10 +9,10 @@ import torch
 from compatibility import patch_join
 from necneo import Galerkin, parse_program
 from necneo.kernels import mixed
-from necneo.solvers import contact, sinusoidal, surfaces
+from necneo.solvers import contact, surfaces
 from necneo.solvers.deck import _conditions, _wires
 from necneo.solvers.problem import Sampling
-from tests.test_solver_ground import _prepare
+from tests.test_solver_ground import _prepare, wire_matrix
 from tests.test_solver_ground_reflection import _Quadrature, _ray
 
 
@@ -141,7 +141,7 @@ class BlockTests(unittest.TestCase):
     def test_cross_blocks_use_independent_measurements_and_units(self):
         system, _ = _prepare(SEPARATED)
         g, p = system.geometry, system.surface
-        wire, _ = sinusoidal.galerkin_matrix(system.plan, g, system.trial)
+        wire, _ = wire_matrix(system.plan, g, system.trial)
         full = surfaces.assemble(system.plan, g, p, system.trial, wire)
         n = system.plan.n
         electric, magnetic = _blocks(system, 20)

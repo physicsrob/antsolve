@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-* Try `Galerkin(integration="edges")` for analytical wire interactions and more accurate derivatives on close conductors. Both Python interfaces accept this setting. [Integration tests and timings](experiments/integration/paths.md)
-* The new method records `galerkin_edges` on results and uses its own version 3 checkpoints. Existing `Galerkin()` and `NEC2()` calculations and saved factors keep their defaults.
+* `Galerkin()` and `--solver galerkin` now use analytical wire boundary terms and pairwise quadrature. This corrects the direction of the reactance gradient for [two closely spaced wires](experiments/integration/README.md). [Numerical checks and timings](experiments/integration/paths.md)
+* Remove the preview `integration` argument. Results use `galerkin`. Version 3 saves from the analytical preview remain readable. Regenerate Galerkin versions 1 and 2 with `WG`. [Saved calculations](experiments/solvers/checkpoints.md)
+* NEC-2 remains the default. Its two saved formats and historical calculations are unchanged.
 
 ## 0.1.0rc1
 

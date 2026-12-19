@@ -94,9 +94,7 @@ def _compare(name, impedance, x, port, steps):
     coarse = check(x, order=12)
     fine = check(x, order=20)
     slope, refined = _centered(partial(check, order=16), x, steps)
-    methods = {"installed": Galerkin(), "hybrid": Study()}
-    if name in ("offset-700", "offset-1000"):
-        methods["order-512"] = Study(partial(sinusoidal.galerkin_map, order=512))
+    methods = {"galerkin": Galerkin(), "hybrid": Study()}
     for method, solver in methods.items():
         point = x.clone().requires_grad_()
         z = impedance(solver, point)

@@ -13,7 +13,7 @@ from necneo.kernels import NEC2, Plan
 from necneo.solvers import sinusoidal
 from necneo.solvers.deck import _conditions, _wires
 from necneo.solvers.problem import Sampling
-from tests.test_solver_ground import MONOPOLE, _decks, _prepare
+from tests.test_solver_ground import MONOPOLE, _decks, _prepare, wire_matrix
 
 K, ETA = NEC2.two_pi, NEC2.eta
 OBLIQUE = """CE
@@ -174,7 +174,7 @@ class Reflection(unittest.TestCase):
         free = Plan(replace(pec.plan.m, ground=-1, ge=0))
 
         def matrix(plan):
-            return sinusoidal.galerkin_matrix(plan, pec.geometry, pec.trial)[0].numpy()
+            return wire_matrix(plan, pec.geometry, pec.trial)[0].numpy()
 
         direct = matrix(free)
         index = np.sqrt(13 - 1j * NEC2.soil_loss * pec.geometry.wavelength.item() * 0.005)
@@ -189,7 +189,7 @@ class Reflection(unittest.TestCase):
             free = Plan(replace(model, ground=-1, ge=0))
             trial = sinusoidal._trial(free, g)
             direct = reference_wire.solve(free, g)
-            matrix, mean = sinusoidal.galerkin_matrix(plan, g, trial)
+            matrix, mean = wire_matrix(plan, g, trial)
             first = _Quadrature(g, model.soil, trial, 12)
             ref = _Quadrature(g, model.soil, trial, 20)
             delta = ref.image_matrix()

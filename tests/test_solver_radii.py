@@ -15,8 +15,10 @@ from necneo.design.diagnostics import power_balance
 from necneo.design.physical import PerfectGround
 from necneo.kernels import Plan
 from necneo.solvers import sinusoidal
+from necneo.solvers.integrals import assembly
 from necneo.solvers.problem import Conditions, Sampling, Wires
 from tests.test_solver_design import _doublet
+from tests.test_solver_ground import wire_matrix
 
 
 def _fed_arms():
@@ -58,7 +60,7 @@ GW 1 7 0 0 -7 0 0 7 .001
 GW 2 7 .01 0 -6.25 .01 0 7.75 .001
 """
 
-    def test_both_quadratures_of_a_reciprocal_pair_are_used(self):
+    def test_offset_pair_reciprocity_before_and_after_projection(self):
         deck = self.pair + "GE\nFR 0 1 0 0 7.1\nEX 0 1 4 0 1\nXQ\nEN\n"
         plan = Plan(parse_program(deck).executions[0].model)
         g = plan.geometry()
@@ -66,9 +68,14 @@ GW 2 7 .01 0 -6.25 .01 0 7.75 .001
         # deliberately coarse rule here makes the two estimates disagree.
         direct = reference_wire.solve(plan, g).matrix
         self.assertGreater((direct - direct.mT).norm() / direct.norm(), 0.01)
-        paired, _ = sinusoidal.galerkin_matrix(plan, g, sinusoidal._trial(plan, g))
-        expected = (direct + direct.mT) / 2
-        self.assertLess((paired - expected).norm() / expected.norm(), 1e-12)
+        raw = assembly.fields(plan, g)[0]
+        self.assertLess((raw - raw.mT).norm() / raw.norm(), 1e-10)
+        paired, mean = wire_matrix(plan, g, sinusoidal._trial(plan, g))
+        self.assertLess((paired - paired.mT).norm() / paired.norm(), 1e-12)
+        # The offset-750 control in experiments/integration/evidence/ports.csv
+        # comes from independent extended-precision integration.
+        z = 1 / (mean[3] @ torch.linalg.solve(paired, mean[3].conj()))
+        self.assertLess(abs(z.item() - (4.036812038373744 - 318.2020677060558j)), 1e-7)
 
     def test_frequency_optimization_does_not_change_the_primal(self):
         sampling = Sampling.from_counts((7, 7), 1)
@@ -156,9 +163,7 @@ class SteppedWire(unittest.TestCase):
         self.assertLess(abs(z[-1] - z[0]), 3)
 
         # A reciprocal matrix can hide the problem from both sphere integrals.
-        with patch.object(
-            sinusoidal, "_reciprocal", lambda plan, g, h, order, charge: (h + h.mT) / 2
-        ):
+        with patch.object(assembly, "_reciprocal", lambda plan, g, h, order: (h + h.mT) / 2):
             bad_z, low, high = map(np.asarray, zip(*_fed_arms()))
         np.testing.assert_allclose(low, 1, rtol=1e-7)
         np.testing.assert_allclose(high, 1, rtol=1e-7)

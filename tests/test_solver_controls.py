@@ -14,6 +14,8 @@ from experiments.solvers.replay import _independent, _SharedNEC2
 from necneo import NEC2, Galerkin, parse_program, wire_plan
 from necneo.kernels import fields
 from necneo.solvers import sinusoidal
+from necneo.solvers.integrals import source, windows
+from tests.test_solver_ground import wire_matrix
 
 
 def _plan(text):
@@ -70,11 +72,10 @@ class WireControls(unittest.TestCase):
             # against the historical adaptive source integral. Integrated
             # testing evaluates the same kernel at many off-center points.
             a, b, c = plan.interactions(g, slice(None))
-            fields = sinusoidal._response(
-                g, slice(None), torch.zeros_like(g.length[:, None]), 8, kernel=plan, cutoff=plan.kh
-            )
+            pair = windows.pairs(g, torch.arange(plan.n**2))
+            probes = source.field(plan, g, pair, pair.delta, pair.u, cutoff=plan.kh)
             ref = torch.stack((-a, -b, a - c), -1)
-            torch.testing.assert_close(fields[:, 0], ref, rtol=1e-7, atol=1e-7)
+            torch.testing.assert_close(probes.view_as(ref), ref, rtol=1e-7, atol=1e-7)
 
     def test_cutoff_divides_test_intervals_without_moving_ports(self):
         for control in ("", "EK"):
@@ -82,26 +83,30 @@ class WireControls(unittest.TestCase):
             g = plan.geometry()
             trial = sinusoidal._trial(plan, g)
             cutoff = 1.204
-            cuts = sinusoidal._cutoff_cuts(plan, g, cutoff)
+            pair = windows.pairs(g, 3 * plan.n + torch.arange(plan.n))
+            lo, hi = windows.clipped(pair, cutoff)
             # Two vertical wires, wavelength = 1 m. The axial offset
             # solves 1.2² + .001² + dz² = KH², including observation radius.
             dz = (cutoff**2 - 1.2**2 - 0.001**2) ** 0.5
             z = g.center[:, 2]
-            local = cuts[3, cuts[3].abs() < g.length[3] / 2]
+            local = torch.cat((lo[lo.abs() < pair.S], hi[hi.abs() < pair.S]))
             np.testing.assert_allclose(
                 local.sort().values, np.sort([z[11] - dz, z[9] + dz]), atol=1e-13
             )
-            s, w = sinusoidal._observation(g, 12, cuts=cuts)
+            owner, s, w = windows.points(pair, 12, cuts=(lo, hi))
             for k in range(5):
-                exact = 0 if k % 2 else g.length ** (k + 1) / ((k + 1) * 2**k)
+                exact = 0 if k % 2 else 2 * pair.S ** (k + 1) / (k + 1)
+                actual = torch.zeros_like(pair.S).index_add(0, owner, s**k * w)
                 torch.testing.assert_close(
-                    (s**k * w).sum(1), torch.zeros_like(g.length) + exact, rtol=1e-10, atol=1e-15
+                    actual, torch.zeros_like(pair.S) + exact, rtol=1e-10, atol=1e-15
                 )
-            a, mean = sinusoidal.galerkin_matrix(plan, g, trial, cutoff=cutoff)
-            b, other = sinusoidal.galerkin_matrix(plan, g, trial, order=32, cutoff=cutoff)
+            plan.kh = cutoff
+            a, mean = wire_matrix(plan, g, trial)
+            b, other = wire_matrix(plan, g, trial, order=32)
             torch.testing.assert_close(mean, other)
             self.assertLess((a - b).norm().item() / b.norm().item(), 1e-9)
-            full, _ = sinusoidal.galerkin_matrix(plan, g, trial)
+            plan.kh = None
+            full, _ = wire_matrix(plan, g, trial)
             self.assertGreater((full - a).norm().item(), 1e-5)
 
     def test_nec2_controls_and_series_load(self):

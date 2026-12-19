@@ -10,8 +10,7 @@ import necneo
 from experiments.solvers.replay import _SharedNEC2, _untimed
 from necneo import Galerkin
 from necneo.kernels import NEC2, Plan
-from necneo.solvers import sinusoidal
-from tests.test_solver_ground import MONOPOLE, _decks, _prepare
+from tests.test_solver_ground import MONOPOLE, _decks, _prepare, wire_matrix
 from tests.test_solver_ground_reflection import ANGLES, _Quadrature
 from tests.test_terrain import DRIVE, SCREEN, SOIL, deck, rp
 
@@ -60,7 +59,7 @@ class ScreenTests(unittest.TestCase):
         system, response = _prepare(body)
         ref = _Screen(system)
         plan = Plan(replace(system.plan.m, ground=-1, ge=0, screen=None))
-        free, _ = sinusoidal.galerkin_matrix(plan, system.geometry, system.trial)
+        free, _ = wire_matrix(plan, system.geometry, system.trial)
         coeff = np.linalg.solve(free.numpy() + ref.image_matrix(), ref.mean[3].conj())
         np.testing.assert_allclose(response.port_currents_a[0], ref.mean[3] @ coeff, rtol=1e-8)
         sites = np.array(

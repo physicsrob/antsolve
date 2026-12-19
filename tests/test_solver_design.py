@@ -18,7 +18,7 @@ from necneo.solvers import sinusoidal
 
 ROOT = Path(__file__).resolve().parents[1]
 F0 = 299_792_458
-METHODS = (NEC2(), Galerkin(), Galerkin(integration="edges"))
+METHODS = (NEC2(), Galerkin())
 
 
 def _doublet():

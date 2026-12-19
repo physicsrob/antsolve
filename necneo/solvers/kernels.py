@@ -14,6 +14,7 @@ from ..kernels.incident import plane_rhs
 from ..model import Model, Wire
 from . import discontinuity, loading, sinusoidal, surfaces
 from .fields import field as integrated_field
+from .integrals import assembly
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
 
 NEC2_CUTOFF = 1.0  # wavelengths
@@ -431,9 +432,12 @@ class Collocation(_WireSystem):
 class Integrated(_WireSystem):
     integrated = True
 
-    def _retested(self, old, parts):
-        """Identify previous tests whose quadrature changed after extension."""
-        count = sum(parts)
+    def patch_grid_changed(self, old, parts):
+        """Only testing a patch against a wire uses a shared receiver grid.
+
+        Added conductors cannot change the panels of an existing wire pair.
+        A change in the common panel count does affect every old patch column.
+        """
         sampling = Sampling.from_counts(tuple(w.n for w in old.wires), parts)
         # The saved geometry describes report intervals. Reconstruct the
         # actual receiving intervals with the original cuts and connections.
@@ -443,23 +447,15 @@ class Integrated(_WireSystem):
             patch_connections=old.patch_connections,
             plane_connections=old.ge == 1,
         )
-        plan, g = _wire_plan(
-            Wires.from_model(old), sampling, old.f * 1e6, conditions, integrated=True
-        )
-        if sinusoidal._grading(g)[1] != sinusoidal._grading(self.geometry)[1]:
-            return set(range(count))
-        # A new source can split a panel of an existing receiver. It then
-        # changes the test of every source on that interval.
-        before = sinusoidal._active_cuts(plan, g, count)
-        after = sinusoidal._active_cuts(self.plan, self.geometry, count)
-        return {i for i in before.keys() | after.keys() if before.get(i) != after.get(i)}
+        _, g = _wire_plan(Wires.from_model(old), sampling, old.f * 1e6, conditions, integrated=True)
+        return sinusoidal._grading(g)[1] != sinusoidal._grading(self.geometry)[1]
 
     def _restore(self):
         self.trial = sinusoidal._trial(self.plan, self.geometry)
         self.mean = sinusoidal.means(self.geometry, self.trial)
 
     def _wire_map(self):
-        return sinusoidal.galerkin_map(self.plan, self.geometry, self.trial, cutoff=self.plan.kh)
+        return assembly.wire_map(self.plan, self.geometry, self.trial)
 
     def _assemble(self):
         self.trial = sinusoidal._trial(self.plan, self.geometry)
@@ -504,18 +500,3 @@ class Integrated(_WireSystem):
         center, b, c = (self.trial @ coeff).unbind(1)
         abc = tuple(x.transpose(0, -1) for x in (center - c, b, c))
         return abc, (self.mean @ coeff).transpose(0, -1), patches
-
-
-class IntegratedEdges(Integrated):
-    """Change only wire reactions. Loads, drives, surfaces and reports stay common."""
-
-    def _retested(self, old, parts):
-        # Old wire pairs keep their own panels, even if a new source
-        # crosses a cutoff. Wire-patch testing still uses a common grid.
-        # The extension separately tracks rewiring, EK and moved endpoints.
-        return super()._retested(old, parts) if old.patches else set()
-
-    def _wire_map(self):
-        from .integrals.assembly import wire_map
-
-        return wire_map(self.plan, self.geometry, self.trial)

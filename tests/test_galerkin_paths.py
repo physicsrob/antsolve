@@ -1,7 +1,6 @@
 """The analytical-edge method through both public APIs and saved systems."""
 
 import unittest
-from dataclasses import replace
 from unittest.mock import patch
 
 import numpy as np
@@ -16,30 +15,22 @@ from tests.test_solver_projection import _dipole
 
 class IntegrationMode(unittest.TestCase):
     def setUp(self):
-        self.solver = Galerkin(integration="edges")
+        self.solver = Galerkin()
 
     def test_selection_and_factor_identity(self):
-        self.assertEqual(Galerkin().name, "galerkin")
-        self.assertEqual(Galerkin().integration, "field")
-        self.assertEqual(self.solver.name, "galerkin_edges")
+        self.assertEqual(self.solver.name, "galerkin")
         self.assertEqual(NEC2().name, "nec2")
-        with self.assertRaisesRegex(ValueError, "integration"):
-            Galerkin(integration="edge")
         run = self.solver.simulate(SAVE)
         self.assertEqual(run.solver, self.solver.name)
         data = run.artifacts["NGF2D.NEC"]
         saved = self.solver.read_green(data)
         self.assertEqual(saved.solver, self.solver.name)
-        for other in (NEC2(), Galerkin()):
-            with self.subTest(other=other.name):
-                with self.assertRaisesRegex(ValueError, "cannot import"):
-                    other.read_green(data)
-                with self.assertRaisesRegex(ValueError, "cannot import"):
-                    other.simulate(READ, green=saved)
-                with self.assertRaisesRegex(ValueError, "cannot import"):
-                    self.solver.read_green(other.simulate(SAVE).saves[0].file.to_bytes())
-        with self.assertRaisesRegex(ValueError, "decoded_factors"):
-            replace(saved, solver="galerkin")
+        with self.assertRaisesRegex(ValueError, "cannot import"):
+            NEC2().read_green(data)
+        with self.assertRaisesRegex(ValueError, "cannot import"):
+            NEC2().simulate(READ, green=saved)
+        with self.assertRaisesRegex(ValueError, "cannot import"):
+            self.solver.read_green(NEC2().simulate(SAVE).saves[0].file.to_bytes())
         direct = self.solver.simulate(DIPOLE + FEED + "EN\n")
         with patch.object(assembly, "wire_map", side_effect=AssertionError("unexpected assembly")):
             replay = self.solver.simulate(READ, green=saved)
@@ -85,7 +76,7 @@ class IntegrationMode(unittest.TestCase):
     def test_physical_design_over_soil(self):
         mesh = mesh_for(*_dipole(0.5), counts={"left": (5,), "right": (5,)})
 
-        def impedance(x, solver=self.solver):
+        def impedance(x):
             length, height, mhz = x
             # Move the physical antenna and its drive together.
             a, b = Point(0, -0.01, height), Point(0, 0.01, height)
@@ -93,15 +84,13 @@ class IntegrationMode(unittest.TestCase):
                 "left": wire(Point(0, -length / 2, height), a, radius=0.001),
                 "right": wire(b, Point(0, length / 2, height), radius=0.001),
             }
-            response = solver.solve(
+            response = self.solver.solve(
                 body, Voltage(a, b), frequency_hz=mhz * 1e6, ground=Soil(13, 0.005), mesh=mesh
             )
-            self.assertEqual(response.solver, solver.name)
+            self.assertEqual(response.solver, "galerkin")
             return response.impedance_ohm
 
         x = torch.tensor([0.5, 0.16, 299.8], dtype=torch.float64, requires_grad=True)
-        first, old = impedance(x), impedance(x, Galerkin())
-        torch.testing.assert_close(first, old, rtol=1e-9, atol=1e-9)
         self.assertTrue(torch.autograd.gradcheck(impedance, x, eps=1e-5, atol=3e-6, rtol=1e-5))
 
 
@@ -109,7 +98,7 @@ class Curvature(unittest.TestCase):
     def test_tilt_at_and_near_exact_parallelism(self):
         from experiments.integration.models import tilted_pair
 
-        solver = Galerkin(integration="edges")
+        solver = Galerkin()
 
         def reactance(x):
             return tilted_pair(solver, x).imag
@@ -136,7 +125,7 @@ class Curvature(unittest.TestCase):
         from experiments.integration.models import DOUBLETS
 
         model = DOUBLETS["routed"]
-        solver = Galerkin(integration="edges")
+        solver = Galerkin()
 
         def reactance(x):
             return model.impedance(solver, x).imag

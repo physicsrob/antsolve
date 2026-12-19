@@ -6,10 +6,8 @@ from the design study. Peak RSS includes imports, one warmup and two measured
 steps. CPU seconds are the mean of those two steps. Each worker runs with one
 numerical thread and checks that its results repeat exactly.
 
-Reverse mode retains intermediate tensors. jacfwd obtains all derivatives
-and the value in one forward-mode call. The checkpoint worker temporarily
-recomputes Galerkin field tiles in ordinary reverse mode. This stays inside
-the experiment because checkpoint hooks can conflict with torch.func.
+Reverse mode differentiates the scalar objective in one backward pass.
+jacfwd obtains all derivatives and the value in one forward-mode call.
 """
 
 import json
@@ -17,28 +15,22 @@ import os
 import subprocess
 import sys
 from argparse import SUPPRESS, ArgumentParser
-from contextlib import nullcontext
 from dataclasses import replace
-from functools import partial
 from time import process_time
-from unittest.mock import patch
 
 import numpy as np
 import torch
 
 from experiments.design import problems
-from necneo.solvers import sinusoidal
 
 from . import Galerkin
 
-MODES = ("reverse", "jacfwd", "checkpoint")
+MODES = ("reverse", "jacfwd")
 CASES = {p.name: p for p in problems.PROBLEMS}
 
 
 def _measure(case, mode):
     import resource
-
-    from torch.utils.checkpoint import checkpoint
 
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
@@ -62,19 +54,12 @@ def _measure(case, mode):
             (gradient,) = torch.autograd.grad(value, x)
         return value.item(), gradient.tolist()
 
-    tiles = nullcontext()
-    if mode == "checkpoint":
-        replay = partial(
-            checkpoint, sinusoidal._tile, use_reentrant=False, preserve_rng_state=False
-        )
-        tiles = patch.object(sinusoidal, "_tile", replay)
-    with tiles:
-        reference = step()
-        begin = process_time()
-        for _ in range(2):
-            if step() != reference:
-                raise ArithmeticError("objective or gradient changed on a repeated step")
-        seconds = (process_time() - begin) / 2
+    reference = step()
+    begin = process_time()
+    for _ in range(2):
+        if step() != reference:
+            raise ArithmeticError("objective or gradient changed on a repeated step")
+    seconds = (process_time() - begin) / 2
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return dict(
         problem=case.name,

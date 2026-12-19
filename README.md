@@ -69,13 +69,13 @@ NEC-Neo passed [104 of 105 and 80 of 82 models](docs/validation.md#does-it-repro
 
 On a [doublet fed with ladder line](examples/README.md#routed-doublet), doubling the segment count changed the predicted input impedance by **41 Ω with NEC-2** and **1.2 Ω with Galerkin**.
 
-NEC-2 tests the field equation at segment centres. Our second solver, Galerkin, integrates it along the wire. Try `--solver galerkin` on the same deck, or [switch solvers in Python](docs/solver-interface.md).
+NEC-2 tests the field equation at segment centres. Galerkin integrates it along the wire, evaluating boundary terms analytically to resolve the sharp peaks between close conductors. Try `--solver galerkin` on the same deck or [switch solvers in Python](docs/solver-interface.md).
 
 ## Status and limits
 
 **0.1.0rc1** runs locally on the CPU. We consulted the NEC-2 Fortran listing and the NEC2++ source. Before public release we need to [review their notices and choose a license](docs/release.md#before-publication).
 
-Galerkin is experimental. We’re using [NEC-4 and NEC-5 validation cases](docs/validation.md#beyond-nec-2) to study close wires, stepped diameters and feeds. Comparable accuracy is a research goal. See [supported cards](docs/cards.md) and [known differences](docs/validation.md#what-still-differs).
+Galerkin is experimental. On a two-wire feeder, total power balances while a passive bend still appears to emit power. See [validation and open questions](docs/validation.md#beyond-nec-2), [supported cards](docs/cards.md) and [known differences](docs/validation.md#what-still-differs).
 
 NEC-Neo is not affiliated with Lawrence Livermore National Laboratory (LLNL).
 

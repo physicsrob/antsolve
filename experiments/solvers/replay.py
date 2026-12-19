@@ -109,7 +109,7 @@ def _shared_nec2(original):
     return "checked"
 
 
-def replay(data, dialect, *, integration="field"):
+def replay(data, dialect):
     original = necneo.simulate(data, dialect=dialect)
     legacy = NEC2().simulate(data, dialect=dialect)
     if (
@@ -118,7 +118,7 @@ def replay(data, dialect, *, integration="field"):
     ):
         raise AssertionError("historical output changed")
     status = "checked"
-    solver = Galerkin(integration=integration)
+    solver = Galerkin()
     try:
         trial = solver.simulate(data, dialect=dialect)
     except necneo.Unsupported as exc:
@@ -148,7 +148,6 @@ def replay(data, dialect, *, integration="field"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="check all recorded outcomes")
-    parser.add_argument("--integration", choices=("field", "edges"), default="field")
     args = parser.parse_args()
     output = StringIO() if args.check else sys.stdout
     writer = csv.writer(output, lineterminator="\n")
@@ -166,9 +165,7 @@ def main():
         )
     )
     for suite, dialect, name, data in decks():
-        writer.writerow(
-            (suite, dialect, name, *replay(data, dialect, integration=args.integration))
-        )
+        writer.writerow((suite, dialect, name, *replay(data, dialect)))
         output.flush()
     if args.check:
         expected = Path(__file__).with_suffix(".csv").read_text()

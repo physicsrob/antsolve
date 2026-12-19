@@ -127,7 +127,7 @@ class Reuse:
             and not any(self._changes)
         )
 
-    def _partition(self, wire, parts, integrated, retested):
+    def _partition(self, wire, parts, integrated):
         old, full = self.saved.model, self.model
         n, count = wire.n, sum(self.saved.parts)
         size = n + 2 * len(full.patches)
@@ -162,7 +162,7 @@ class Reuse:
                 rows.update(tangents(p))
         rows.update(i for i in contacts if i < count)
         if integrated:
-            changed.update(_support(wire, contacts | retested))
+            changed.update(_support(wire, contacts))
             rows.update(i for i in changed if i < count)
         rows.difference_update(deleted)
 
@@ -191,10 +191,12 @@ class Reuse:
             raise ValueError("wrong dimensions for extended operator")
         if self.unchanged:
             return self.saved
-        retested = set()
-        if system.integrated and old.n and not self.rebuild:
-            retested = system._retested(old, self.saved.parts)
-        if self.rebuild or (retested and len(retested) == sum(self.saved.parts)):
+        if self.rebuild or (
+            system.integrated
+            and old.n
+            and old.patches
+            and system.patch_grid_changed(old, self.saved.parts)
+        ):
             if not full.suppressed_patches:
                 return Dense.factor(matrix)
             keep = torch.ones(size, device=matrix.device, dtype=torch.bool)
@@ -204,7 +206,7 @@ class Reuse:
             rows = keep.nonzero().flatten()
             return _Active(rows, Dense.factor(matrix[rows][:, rows]))
 
-        indices, copies, border = self._partition(wire, parts, system.integrated, retested)
+        indices, copies, border = self._partition(wire, parts, system.integrated)
         b = matrix[:, list(border + indices.replaced)][list(indices.old)]
         new_rows = matrix[list(border)][:, list(range(size)) + list(copies)]
         factor = Blocks.from_columns(indices, b, new_rows).factor(self.saved)

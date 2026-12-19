@@ -1,6 +1,5 @@
 """Measure CPU time and peak RSS with a fresh process per setting.
 
-The installed three-frequency Yagi gradient may need over 12 GiB of RAM.
 Include 'yagi' explicitly to measure it.
 """
 
@@ -12,7 +11,6 @@ import subprocess
 import sys
 from time import perf_counter_ns, process_time_ns
 
-ORDERS = (128, 192, 256, 512)
 DECKS = (
     "public/guide10",
     "wire/horizontal_g2",
@@ -30,7 +28,6 @@ def measure(case, method, mode, repeat, *, inputs=None):
 
     from examples import yagi_rejection as yagi
     from necneo import Galerkin
-    from necneo.solvers import sinusoidal
     from .models import DOUBLETS, offset_pair, tilted_pair
     from .pairs import integrate
     from .study import Study, hybrid
@@ -38,12 +35,10 @@ def measure(case, method, mode, repeat, *, inputs=None):
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
     defaults = {
-        "installed": Galerkin(),
-        "galerkin_edges": Galerkin(integration="edges"),
-        "edges-retained": Galerkin(integration="edges"),
+        "galerkin": Galerkin(),
+        "retained": Galerkin(),
         "hybrid": Study(),
         "graded": Study(partial(hybrid, rule=partial(integrate, endpoints=False))),
-        **{f"order-{n}": Study(partial(sinusoidal.galerkin_map, order=n)) for n in ORDERS},
     }
     if case != "angled":
         if method in defaults:
@@ -142,7 +137,7 @@ def measure(case, method, mode, repeat, *, inputs=None):
                 radii_m=tuple(r + 1e-3 * x[1] for r in wires.radii_m),
             )
             # The control retains every sampled tensor on the same tiles.
-            keep = method == "edges-retained"
+            keep = method == "retained"
             retained = partial(assembly._soil_values, share=False, batch=128)
             with patch.object(assembly, "_soil_tiles", retained) if keep else nullcontext():
                 system = solver.prepare(body, mesh, model.f * 1e6, conditions=conditions)
@@ -231,9 +226,9 @@ def main():
     parser.add_argument("--repeat", type=int, default=5)
     options = parser.add_mutually_exclusive_group()
     options.add_argument(
-        "--paths",
+        "--hybrid",
         action="store_true",
-        help="compare the two installed Galerkin integration methods",
+        help="also time the two reduced-wire study controls",
     )
     options.add_argument(
         "--lines",
@@ -249,14 +244,16 @@ def main():
         result = measure(args.cases[0], *args.worker, args.repeat, inputs=inputs)
         print(json.dumps(result, allow_nan=False))
         return
-    if args.paths and "angled" in args.cases:
+    if not args.lines and "angled" in args.cases:
         parser.error("the angled microbenchmark requires --lines")
-    if not args.paths and {"screen", "sommerfeld", "soil-dipole", *DECKS}.intersection(args.cases):
-        parser.error("the ground and deck cases require --paths")
+    if (args.lines or args.hybrid) and {"screen", "sommerfeld", "soil-dipole", *DECKS}.intersection(
+        args.cases
+    ):
+        parser.error("the ground and deck cases require the installed solver")
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
     for case in args.cases:
         inputs = None
-        methods = ["installed", "graded", "hybrid"]
+        methods = ["galerkin"]
         if case == "angled":
             # Extract these once in a separate process. Loading the corpus
             # in each worker would include entire deck solves in peak RSS.
@@ -277,16 +274,14 @@ def main():
                 "edges",
                 "edges-12",
             ]
-        elif args.paths:
-            methods = ["installed", "galerkin_edges"]
+        elif args.hybrid:
+            methods.extend(("graded", "hybrid"))
         elif args.lines:
             methods = ["hybrid", "weak", "regular", "edges", "edges-12"]
-        elif case == "offset":
-            methods.extend(f"order-{n}" for n in ORDERS)
         modes = ("forward",) if case in DECKS else ("forward", "gradient")
         for mode in modes:
             if case == "soil-dipole" and mode == "gradient":
-                methods = [*methods, "edges-retained"]
+                methods = [*methods, "retained"]
             for method in methods:
                 cmd = [
                     sys.executable,

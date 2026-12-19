@@ -98,7 +98,7 @@ def check299():
         yield f"rounded-{order}", 1 / (mean @ v).item()
     rule = partial(_partitioned, endpoints=False, factor=2)
     for name, solver in (
-        ("installed", Galerkin()),
+        ("galerkin", Galerkin()),
         ("hybrid", Study()),
         ("refined", Study(partial(hybrid, rule=rule))),
     ):
@@ -120,9 +120,9 @@ if __name__ == "__main__":
             "case",
             "max_wire_segments",
             "actions",
-            "installed_current_ratio",
-            "installed_z_ohm",
-            "installed_scaled_z",
+            "galerkin_current_ratio",
+            "galerkin_z_ohm",
+            "galerkin_scaled_z",
             "hybrid_current_ratio",
             "hybrid_z_ohm",
             "hybrid_scaled_z",

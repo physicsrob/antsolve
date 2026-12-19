@@ -1,16 +1,17 @@
 """Joint EK, KH and ground transitions in loaded Galerkin wire equations."""
 
 import unittest
+from copy import copy
 from dataclasses import replace
 from math import hypot, sqrt
-from unittest.mock import patch
 
+import numpy as np
 import torch
 
 from necneo import Galerkin, parse_program
 from necneo.kernels import Plan, somnec
-from necneo.solvers import sinusoidal
 from necneo.solvers.deck import _conditions, _wires
+from necneo.solvers.integrals import windows
 from necneo.solvers.problem import Sampling
 from tests.test_solver_ground_integrals import SCREEN, SOMMERFELD
 
@@ -38,6 +39,88 @@ EN
     return _wires(event.model), sampling, conditions, event.incident
 
 
+def _stations(plan, g, i):
+    """Find transitions independently on this elbow by fitting three samples.
+
+    KH tests a sphere. The screen tests the specular point on a circle,
+    which is also quadratic after clearing its height denominator.
+    """
+    h = float(g.length[i]) / 2
+    points = g.center[i].numpy() + np.array([-h, 0, h])[:, None] * g.direction[i].numpy()
+    centers = g.center.numpy()
+    images = centers * [1, 1, -1]
+    # Resolve end fields with a geometric series of distances from either tip.
+    ends = h * (1 - 0.25 ** np.arange(5))
+    cuts = [-h, h, *ends, *-ends]
+
+    def split(values):
+        for left, mid, right in values.T:
+            for root in np.roots([(right + left) / 2 - mid, (right - left) / 2, mid]):
+                if np.isreal(root) and abs(root) < 1:
+                    cuts.append(h * root.real)
+
+    def distance(centers):
+        return ((points[:, None] - centers) ** 2).sum(-1)
+
+    for group in (centers, images):
+        split(distance(group) + float(g.radius[i]) ** 2 - plan.kh**2)
+    if plan.screen:
+        screen = plan.screen
+        r2 = (screen.length**2 - (screen.radius * screen.count) ** 2) / float(g.wavelength) ** 2
+        q = centers[:, 2:] * points[:, None, :2] + points[:, None, 2:] * centers[:, :2]
+        split((q**2).sum(-1) - r2 * (centers[:, 2] + points[:, None, 2]) ** 2)
+    else:
+        split(distance(images) - 0.95)
+    # This fixture has a single EK interchange, on the thin leg at its join.
+    if plan.wid[i] == 1 and plan.wid[i - 1] == 0:
+        sine = hypot(0.10, 0.06) / hypot(0.17, 0.10, 0.06)
+        cuts.append(sqrt(0.003**2 - 0.0007**2) / sine - h)
+    return np.unique(cuts)
+
+
+def _elbow_reference(system):
+    """Directly sample the NEC extended field with off-center receivers.
+
+    Keep all the original sources and their EK flags. Appended probes have
+    distinct IDs so INTX never applies its center-only diagonal formula.
+    """
+    plan, g = copy(system.plan), system.geometry
+    plan.profile = replace(plan.profile, romberg_tolerance=1e-8)
+    if plan.sommerfeld:
+        plan.sommerfeld = copy(plan.sommerfeld)
+        plan.sommerfeld.profile = plan.profile
+    x, w = np.polynomial.legendre.leggauss(28)
+    stations, weights, owners = [], [], []
+    for i in range(plan.n):
+        cuts = _stations(plan, g, i)
+        widths = np.diff(cuts)[:, None] / 2
+        stations.append((cuts[:-1, None] + widths * (1 + x)).flatten())
+        weights.append((widths * w).flatten())
+        owners.extend([i] * len(stations[-1]))
+    s = torch.from_numpy(np.concatenate(stations))
+    weight = torch.from_numpy(np.concatenate(weights))
+    axis = g.direction[owners]
+    probes = replace(
+        g,
+        center=torch.cat((g.center, g.center[owners] + axis * s[:, None])),
+        direction=torch.cat((g.direction, axis)),
+        radius=torch.cat((g.radius, g.radius[owners])),
+    )
+    n = plan.n
+    plan.idx = torch.arange(n + len(s))
+    rows = slice(n, None)
+    direct, field = plan._interactions(probes, rows, "legacy", False, sources=slice(n))
+    image, _ = plan._interactions(probes, rows, "legacy", True, field, sources=slice(n))
+    a, b, c = (d + i for d, i in zip(direct, image, strict=True))
+    projected = torch.stack((-a, -b, a - c), -1).flatten(1)
+    phase = s * plan.profile.two_pi
+    tests = torch.stack((torch.ones_like(s), phase.sin(), phase.cos() - 1), 1)
+    receiver = (weight[:, None] * tests).to(projected.dtype)
+    trial = system.trial
+    tested = torch.einsum("ia,iaj->ij", receiver, trial[owners])
+    return tested.mH @ projected @ trial.flatten(0, 1)
+
+
 class ExtendedKernelCrossings(unittest.TestCase):
     def test_loaded_elbow_at_the_screen_and_sommerfeld_transitions(self):
         table = somnec.generate(13, 0.005, 299.8)
@@ -47,27 +130,14 @@ class ExtendedKernelCrossings(unittest.TestCase):
                 system = Galerkin().prepare(
                     wires, sampling, 299.8e6, conditions=conditions, retain=True
                 )
-                plan, g, trial = system.plan, system.geometry, system.trial
-                self.assertIsNotNone(sinusoidal._ground_cuts(plan, g))
-                kh = sinusoidal._cutoff_cuts(plan, g, plan.kh)
-                self.assertTrue((kh.abs() < g.length[:, None] / 2).any())
-
-                # At lambda = 1 m the thin leg exits the thick leg's EK cylinder
-                # at distance sqrt(a1² - a2²) / sin(angle) from the joint.
-                i = 7 * parts
-                sine = hypot(0.10, 0.06) / hypot(0.17, 0.10, 0.06)
-                cut = g.length[:, None].clone()
-                cut[i] = sqrt(0.003**2 - 0.0007**2) / sine - g.length[i] / 2
-                with patch.object(sinusoidal, "_ek_cuts", return_value=cut):
-                    matrix, mean = sinusoidal.galerkin_matrix(
-                        plan, g, trial, order=28, cutoff=plan.kh
-                    )
-                expected = system.loads.galerkin(matrix, mean, trial)
-                self.assertLess((system.matrix - expected).norm() / expected.norm(), 1e-8)
+                trial = system.trial
+                matrix = _elbow_reference(system)
+                expected = system.loads.galerkin(matrix, system.mean, trial)
+                self.assertLess((system.matrix - expected).norm() / expected.norm(), 5e-10)
                 coeff = torch.linalg.solve(expected, system._incident(wave))
                 reference = trial[:, 0] @ coeff
                 a, _, c = system.illuminate(wave)._abc
-                self.assertLess((a + c - reference).norm() / reference.norm(), 1e-8)
+                self.assertLess((a + c - reference).norm() / reference.norm(), 5e-10)
 
     def test_two_crossings_of_the_image_axis_only(self):
         text = """CE
@@ -84,17 +154,20 @@ EN
         model = parse_program(text).executions[0].model
         plan = Plan(model)
         g = plan.geometry()
-        cuts = sinusoidal._ek_cuts(plan, g)
         # The reflected axis x = z crosses at the receiver's midpoint.
         half = sqrt(2 * (0.003**2 - 0.0007**2))
-        local = cuts[4, cuts[4].abs() < g.length[4] / 2]
-        torch.testing.assert_close(
-            local.sort().values, g.length.new_tensor([-half, half]), rtol=0, atol=1e-13
-        )
-        equal = plan.geometry(radii=g.radius.new_tensor([0.003, 0.003]))
-        self.assertIsNone(sinusoidal._ek_cuts(plan, equal))
-        for variant in (replace(model, ground=-1), replace(model, ek=False)):
-            self.assertIsNone(sinusoidal._ek_cuts(Plan(variant), g))
+        index = torch.tensor([4 * plan.n])
+        for image, equal in ((True, False), (False, False), (True, True)):
+            pair = windows.pairs(g, index, image=image)
+            radius = pair.a if equal else g.radius[pair.j]
+            cuts = torch.cat(windows.radial(pair, radius))
+            local = cuts[cuts.abs() < pair.S]
+            if image and not equal:
+                torch.testing.assert_close(
+                    local.sort().values, g.length.new_tensor([-half, half]), rtol=0, atol=1e-13
+                )
+            else:
+                self.assertEqual(len(local), 0)
 
     def test_radii_derivatives_include_the_motion_of_the_ek_boundary(self):
         wires, sampling, conditions, _ = _elbow(SCREEN)

@@ -1,9 +1,9 @@
 """Compare all nine entries and twelve first derivatives, before assembly."""
 
-from argparse import ArgumentParser
 import csv
-from functools import partial
 import sys
+from argparse import ArgumentParser
+from functools import partial
 from typing import NamedTuple
 
 import numpy as np
@@ -15,7 +15,7 @@ from .line_data import AXES, LIMIT, suites
 from .lines import line
 from .pairs import integrate
 from .quadrature import _panels
-from .validate import _geometry, _tested, installed, jacobians
+from .validate import _geometry, _tested, direct_field, jacobians
 
 FORMS = ("source", "corners", "regular", "weak", "edges")
 CANDIDATES = ("regular", "weak", "edges", "edges-12")
@@ -35,7 +35,7 @@ class Error(NamedTuple):
 
 
 def _graded(delta, u, v, S, T, radius, *, order):
-    """Use the installed line field and change only receiver panels."""
+    """Use the direct line field and change only receiver panels."""
     args = delta, u, v, S, T, radius
     _, mid, half = _panels(*(x.detach() for x in args))
     nodes, w = ss._rule(order, S.device)
@@ -53,8 +53,8 @@ def rule(name, *, order=14, endpoints=True, analytic=True):
         name, order = name.removesuffix("-12"), 12
     if name == "hybrid":
         return partial(integrate, endpoints=endpoints)
-    if name in ("installed", "graded-field"):
-        field = installed if name == "installed" else _graded
+    if name in ("field", "graded-field"):
+        field = direct_field if name == "field" else _graded
         return partial(_single, partial(field, order=order))
     if name not in FORMS:
         raise ValueError(f"unknown interaction rule {name!r}")
@@ -99,7 +99,7 @@ def main():
             [(name, n, False) for n in (10, 12, 14, 16, 18) for name in FORMS]
             if args.orders
             else [
-                ("installed", 12, False),
+                ("field", 12, False),
                 ("graded-field", 12, False),
                 ("hybrid", 14, True),
                 *((name, 14, True) for name in FORMS),

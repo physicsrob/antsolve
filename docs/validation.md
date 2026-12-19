@@ -10,7 +10,7 @@ The [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs
 
 Both methods accepted 86 of the 87 programs when asked to split each wire interval in two. In the remaining program, two unconnected dipoles cross in the middle of their central intervals. Bisection would put endpoints at the crossing and create a joint. Both solvers rejected that mesh and completed the job with thirds. A change to the number of pieces can change what the numerical model treats as connected.
 
-The [analytical integration audit](../experiments/integration/paths.md) repeats the 87 programs and their refinements with `Galerkin(integration="edges")`. Separate controls check the ground term, junction charges and geometry derivatives against independent integrals. This setting changes the numerical integration of the Galerkin wire equations. Use the results below to assess historical reproduction.
+The [wire integration audit](../experiments/integration/paths.md) checks the Galerkin calculation against independent integrals. It covers 17 feed impedances, 27 geometry derivatives, junction charges and ground corrections. In the 1981 Guide 10 monopole case, the calculated feed impedance agrees with an independent integration of all 6,084 ordered soil interactions to within 2 × 10⁻⁸ Ω on the same mesh.
 
 ## Does it reproduce NEC-2?
 

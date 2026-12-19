@@ -9,12 +9,10 @@ import torch
 
 from experiments.integration import derivative_controls, ground_controls, guide_reference
 from experiments.integration.overlap import radial_reference
-from necneo import Galerkin, parse_program
+from necneo import parse_program
 from necneo.kernels import NEC2, Plan, somnec
-from necneo.solvers import sinusoidal
 from necneo.solvers.integrals import assembly, extended, soil, source
 from necneo.solvers.integrals.windows import Pair, clipped, pairs, radial
-from tests.test_solver_combinations import _elbow
 from tests.test_solver_ground_integrals import SCREEN, SOMMERFELD, horizontal
 from tests.test_solver_ground_reflection import _ray
 from tests.test_solver_radii_weak import _junction, _weak
@@ -122,7 +120,7 @@ class GroundTerms(unittest.TestCase):
         cls.table = somnec.generate(13, 0.005, 299.8)
 
     def test_ground_contribution_without_the_direct_term(self):
-        for name, ground, refinement, _, error in ground_controls.controls():
+        for name, ground, refinement, error in ground_controls.controls():
             with self.subTest(name=name, ground=ground):
                 self.assertLess(refinement, 1e-11)
                 self.assertLess(error, 1e-9)
@@ -222,25 +220,6 @@ class GroundTerms(unittest.TestCase):
         torch.testing.assert_close(y, value, rtol=1e-12, atol=1e-12)
         torch.testing.assert_close(grad @ velocity, tangent, rtol=1e-8, atol=1e-10)
         self.assertGreater(abs(tangent), 1e-6)
-
-    def test_elbow_against_independent_refined_source_and_receiver(self):
-        for ground in (SCREEN, SOMMERFELD):
-            with self.subTest(ground=ground):
-                wires, sampling, conditions, wave = _elbow(ground, table=self.table)
-                system = Galerkin(integration="edges").prepare(
-                    wires, sampling, 299.8e6, conditions=conditions, retain=True
-                )
-                plan, g, trial = system.plan, system.geometry, system.trial
-                if plan.sommerfeld:
-                    plan.sommerfeld.profile = replace(NEC2, romberg_tolerance=1e-8)
-                ref, mean = sinusoidal.galerkin_matrix(
-                    plan, g, trial, order=28, source_order=12, cutoff=plan.kh
-                )
-                expected = system.loads.galerkin(ref, mean, trial)
-                self.assertLess((system.matrix - expected).norm() / expected.norm(), 5e-10)
-                reference = trial[:, 0] @ torch.linalg.solve(expected, system._incident(wave))
-                a, _, c = system.illuminate(wave)._abc
-                self.assertLess((a + c - reference).norm() / reference.norm(), 5e-10)
 
     def test_joint_ground_and_cutoff_derivatives(self):
         for ground in (SCREEN, SOMMERFELD):

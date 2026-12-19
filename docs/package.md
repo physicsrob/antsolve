@@ -7,9 +7,11 @@ Choose either of two independent interfaces.
 * **NEC-2 files.** Run a `.nec` file from the command line or read it into Python. Use the familiar text report or work directly with the numbers.
 * **Python designs.** Build a wire antenna from points, conductors and a voltage source. Differentiate a measurement with respect to a dimension using PyTorch.
 
-Both interfaces accept both solvers. **`NEC2()`** is the default. It reproduces the historical method of moments, testing the field equation at the centre of each wire segment. **`Galerkin()`** is experimental. It tests the equation by integration along the wire, which can reduce sensitivity to the mesh. The choice of solver leaves the model and measurement code unchanged.
+**`NEC2()` is the default for both interfaces.** It tests the field equation at the centre of each wire segment. The experimental **`Galerkin()`** solver integrates the equation along each wire. It evaluates boundary terms analytically and concentrates numerical integration near close conductors. Switch solvers without changing the geometry or measurement code.
 
-For close wires, try `Galerkin(integration="edges")` in Python. It evaluates wire boundary terms analytically and concentrates quadrature around nearby conductors. The same setting works with `simulate` and `solve`. Results carry the name `galerkin_edges`. When reusing saved factors, keep the integration setting and subdivisions of the saved geometry.
+Choose `Galerkin()` in Python or `--solver galerkin` on the command line. Both report `galerkin`. Check mesh sensitivity, especially at bends and feeds. A two-wire feeder can balance total power and still show unexplained power flowing out of a passive bend.
+
+When restarting a Galerkin calculation, use the same subdivisions. Version 3 saves from the analytical preview remain readable. Rerun `WG` for older Galerkin saves. Both NEC-2 formats are unchanged.
 
 ## Run a NEC-2 file
 

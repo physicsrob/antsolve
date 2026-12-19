@@ -40,7 +40,9 @@ def plot(folder):
         ]
     ).T
     samples = np.loadtxt(folder / "evidence" / "offset.csv", delimiter=",", skiprows=1).T
-    installed, hybrid = samples[:3], samples[[0, 3, 4]]
+    prior = samples[:3]
+    current = np.loadtxt(folder / "evidence" / "offset-current.csv", delimiter=",", skiprows=1).T
+    np.testing.assert_array_equal(current[0], prior[0])
     fig, axes = plt.subplots(1, 2, figsize=(10.2, 3.8))
     fig.subplots_adjust(left=0.065, bottom=0.28, right=0.975, top=0.86, wspace=0.23)
     ink = "#1f323b"
@@ -53,10 +55,8 @@ def plot(folder):
         ax.set_axisbelow(True)
         ax.grid(axis="y", color="#dbe4e6", linewidth=0.8)
         ax.set_xlabel("Axial offset (mm)", color=ink, fontsize=10, labelpad=6)
-        ax.plot(
-            installed[0], installed[i], color="#be5020", lw=2, ls="--", label="Installed Galerkin"
-        )
-        ax.plot(hybrid[0], hybrid[i], color="#006b79", lw=2.5, label="Hybrid integration")
+        ax.plot(prior[0], prior[i], color="#be5020", lw=2, ls="--", label="Earlier field rule")
+        ax.plot(current[0], current[i], color="#006b79", lw=2.5, label="Galerkin")
         ax.plot(
             check[0],
             check[i],
@@ -91,16 +91,15 @@ if __name__ == "__main__":
     parser.add_argument("--measure", action="store_true")
     if parser.parse_args().measure:
         from necneo import Galerkin
-        from .study import Study
 
-        data = np.vstack((sweep(Galerkin()), sweep(Study())[1:])).T
+        data = sweep(Galerkin()).T
         np.savetxt(
-            folder / "evidence" / "offset.csv",
+            folder / "evidence" / "offset-current.csv",
             data,
             delimiter=",",
             fmt="%.12g",
             comments="",
-            header="offset_mm,installed_x_ohm,installed_dx_ohm_mm,hybrid_x_ohm,hybrid_dx_ohm_mm",
+            header="offset_mm,x_ohm,dx_ohm_mm",
         )
     else:
         plot(folder)

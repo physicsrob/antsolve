@@ -13,6 +13,7 @@ from functools import lru_cache
 import numpy as np
 import torch
 
+from experiments.galerkin.sinusoidal import reactions
 from necneo.kernels import NEC2, ground_wave
 from necneo.solvers import sinusoidal
 from necneo.solvers.integrals import assembly
@@ -222,21 +223,11 @@ class Radials:
 
 
 def _fixed(plan, g):
-    """Share the field method's two well-resolved terms, trial functions and drive."""
+    """Evaluate the direct and constant-image terms by pointwise field quadrature."""
     trial = sinusoidal._trial(plan, g)
     t = trial.flatten(0, 1)
-    s, w = sinusoidal._observation(g, 12)
-    test = sinusoidal._weighted_tests(s, w).mT.to(t.dtype)
-
-    def response(**kw):
-        chunks = []
-        for i in sinusoidal._slices(plan.n, s.shape[1]):
-            y = sinusoidal._response(g, i, s[i], 8, **kw)
-            chunks.append(torch.bmm(test[i], y.flatten(2)))
-        return torch.cat(chunks).reshape(3 * plan.n, -1)
-
-    direct = response()
-    base = (direct + direct.mT) / 2 - plan.sommerfeld.frati * response(image_plan=plan)
+    direct = reactions(g)
+    base = (direct + direct.mT) / 2 - plan.sommerfeld.frati * reactions(g, image=True)
     return base, t, sinusoidal.means(g, trial)[72]
 
 

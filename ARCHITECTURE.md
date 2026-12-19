@@ -4,7 +4,7 @@ A [deck](docs/backend.md) is an ordered program that can request many solutions,
 
 ## Two interchangeable solvers
 
-The installed `NEC2` and `Galerkin` classes implement the same four operations. Each accepts the same physical design or NEC program. Choose `NEC2()` for historical behavior. `Galerkin()` uses integrated testing along wire intervals. The [numerical studies](experiments/galerkin/README.md) motivate it, and the [validation record](docs/validation.md) describes what has been checked. NEC-2 remains the default.
+The installed `NEC2` and `Galerkin` classes implement the same four operations. Each accepts the same physical design or NEC program. Choose `NEC2()` for historical behavior. `Galerkin()` uses analytical wire boundary terms and integrates the remaining interaction for each pair of intervals. The [numerical studies](experiments/galerkin/README.md) motivate it, and the [validation record](docs/validation.md) describes what has been checked. NEC-2 remains the default.
 
 | Operation | Input | Output |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ A [design solution](necneo/design/solver.py) provides tensor measurements and ca
 
 The [wire problem](necneo/solvers/problem.py) resolves loads and drives onto physical intervals before internal subdivision. [Component tests](tests/test_solver_components.py) compare deck and design measurements on the same loaded dipole in free space, above a perfect conductor and over homogeneous soil. The [independent termination test](tests/test_solver_termination.py) uses individual segment drives on a bare T junction to reconstruct its three loaded ports.
 
-The Galerkin preparation chooses its wire integral once. The [field rule](necneo/solvers/sinusoidal.py) and [analytical rule](necneo/solvers/integrals/assembly.py) return the same tested local-current map. The common assembly uses that map for ordinary drives, discontinuities, loads and wire-to-surface coupling. Each rule supplies its own line potential for junctions. The two ground integrators use the same field table and projection. The choice belongs to the numerical method and its saved factors. It adds no new state to a deck or a physical wire.
+The [Galerkin assembly](necneo/solvers/integrals/assembly.py) computes the reaction of the three local currents on each wire segment. It combines direct, reflected and soil terms, corrects charge at junctions and projects onto the [sinusoidal tests](necneo/solvers/sinusoidal.py). Ordinary drives and discontinuities share this map. The wire interactions use pairwise panels. Incident fields and wire tests of patch fields use a separate receiver grid. The [checkpoint version](necneo/solvers/checkpoint.py) identifies the equation represented by the saved LU.
 
 ### Testing interchangeability
 

@@ -49,17 +49,17 @@ The derivative is in ohms per metre of common arm length on these cuts. This del
 
 Both methods handle [series components](../experiments/solvers/loading.md) in free space, over a perfectly conducting plane or over [homogeneous soil](../experiments/solvers/ground.md). The arms and feeder can have [different trainable radii](../experiments/solvers/radii.md). When the radii at the two source terminals differ or have independent derivatives, specify the voltage span's own radius. Keep the same mesh during a geometry step.
 
-## Choose how Galerkin integrates the field
+## How Galerkin integrates the field
 
-When two conductors run close together, a small change in their relative position can put the field peak between quadrature points. This matters when you use a gradient to decide which way to move a wire. On a [sliding pair of wires](../experiments/integration/README.md), the default Galerkin method gets the sign of that gradient wrong.
+When two wires run close together, the electric field from a wire tip can peak between samples on the other conductor. An optimizer then follows the wrong slope. In the [sliding-wire example](../experiments/integration/README.md), Galerkin and an independent integral both predict **−0.0245 Ω/mm** at 700 mm of offset. The earlier field rule predicted +0.445 Ω/mm.
 
-Use `solver = Galerkin(integration="edges")` to try the [analytical method](../experiments/integration/paths.md) in either Python example above. It integrates parallel segments from their endpoints where practical. At bends it integrates all four boundary terms analytically and samples the interior near the two wires' closest approach. A change of integration method leaves the feed, mesh, trial currents, loads and requested measurements in place.
+`Galerkin()` and `--solver galerkin` run the same calculation and report `galerkin`. The solver uses endpoint formulas for parallel segments where practical. At bends it integrates four boundary terms analytically and samples the interior near the closest approach. Each pair gets its own integration points. [Tests on complete antennas](../experiments/integration/paths.md) check feed impedance, derivatives and ground corrections.
 
-* `Galerkin()` and `Galerkin(integration="field")` select the same field integration and label results `galerkin`. This is also the behavior of `--solver galerkin`.
-* `Galerkin(integration="edges")` labels results `galerkin_edges`. It uses separate [saved factors](../experiments/solvers/checkpoints.md). Supply the same integration setting and subdivisions on restart.
-* Keep the topology and segmentation fixed when differentiating. The analytical method uses a fast first derivative for an ordinary backward pass. It differentiates the full integral for curvature, which can use more memory. Derivatives at branch tangencies or changes of connectivity are outside these checks.
+Keep the topology and segments fixed while differentiating. A first derivative uses the local variation of each integral. Curvature requires the full angular dependence and can need more memory. Changes in connectivity and tangencies to a discontinuous branch can invalidate a derivative. Check mesh convergence separately.
 
-The evidence covers integration accuracy on a fixed mesh. Always check the effect of refining the mesh independently.
+## Saved calculations
+
+Use the same solver and subdivisions to read a saved system. Galerkin writes version 3. The reader accepts version 3 files from the analytical preview and reports their solver as `galerkin`. For a version 1 or 2 Galerkin file, rerun the original `WG` job before continuing with `GF`. Its matrix used a different integral. Native NEC-2 files and refined NEC-2 version 1 checkpoints keep their formats. [Checkpoint details](../experiments/solvers/checkpoints.md)
 
 ## Caller contract
 
@@ -153,4 +153,4 @@ On the [113-case replay](../experiments/solvers/README.md#replay-on-existing-inp
 
 Both methods implement the tested categories. A [native saved system](ngf.md) still requires unrefined NEC-2. Experimental [checkpoints](../experiments/solvers/checkpoints.md) contain method-specific factors. The installed package keeps its NEC-2 default. The [drive reversal](../experiments/solvers/discontinuity.md), [wire-to-surface junction](../experiments/solvers/surfaces.md) and [passive bend](../experiments/galerkin/flux.md) checks show why supporting the same inputs cannot establish which method gives a better physical prediction.
 
-The [architecture review](solver-architecture-review.md) explains the current module boundaries, validation and costs. Regenerate version 1 Galerkin saves with `WG` before using them in this revision. Both NEC-2 formats are unchanged. The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.
+The [architecture review](solver-architecture-review.md) explains the current module boundaries, validation and costs. The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.

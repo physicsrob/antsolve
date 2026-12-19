@@ -3,7 +3,6 @@
 Run python -m experiments.integration.yagi > yagi.json with one CPU thread.
 """
 
-from argparse import ArgumentParser
 import json
 
 import torch
@@ -41,14 +40,14 @@ def derivatives(mesh, solver):
 
 
 def compare(solver, dims, mesh, mhz, angles):
-    """Match the full pattern ratios, forward gains and SWR on identical meshes."""
+    """Compare Galerkin with the independent weak-form quadrature on identical meshes."""
 
     def response(method):
         return yagi.response(*dims, mesh, mhz, angles, solver=method)
 
-    candidate, installed = response(solver), response(Galerkin())
+    candidate, control = response(solver), response(Study())
     difference = []
-    for left, right in zip(candidate, installed, strict=True):
+    for left, right in zip(candidate, control, strict=True):
         torch.testing.assert_close(left, right, rtol=0, atol=1e-5)
         difference.append((left - right).abs().max().item())
     rejection, gain, swr = candidate
@@ -64,12 +63,7 @@ def compare(solver, dims, mesh, mhz, angles):
 
 
 def main():
-    parser = ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--edges", action="store_true", help="use installed analytical edge integration"
-    )
-    args = parser.parse_args()
-    solver = Galerkin(integration="edges") if args.edges else Study()
+    solver = Galerkin()
     mesh = yagi.mesh(19)
     gradient = derivatives(mesh, solver)
     trials = []

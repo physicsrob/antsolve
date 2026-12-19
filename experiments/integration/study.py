@@ -1,8 +1,8 @@
 """Use candidate wire interactions in the existing Galerkin solve, opt-in only."""
 
 from necneo import Galerkin
-from necneo.solvers import kernels, sinusoidal
-from necneo.solvers.integrals import pairs
+from necneo.solvers import kernels
+from necneo.solvers.integrals import assembly, pairs
 from necneo.solvers.problem import Conditions
 
 from .pairs import integrate
@@ -18,7 +18,7 @@ def hybrid(plan, g, trial, *, rule=integrate):
     h = reactions(g, rule)
     if plan.ground == 1:
         h = h - reactions(g, rule, image=True)
-    return sinusoidal._test_fields(plan, g, trial, h, None, 12)
+    return assembly.project(plan, g, trial, h, None, 12)
 
 
 class _System(kernels.Integrated):

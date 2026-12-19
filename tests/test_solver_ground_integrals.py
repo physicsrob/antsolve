@@ -10,6 +10,7 @@ from necneo import Galerkin, parse_program
 from necneo.kernels import NEC2, Plan, ground_wave, somnec
 from necneo.solvers import sinusoidal
 from necneo.solvers.deck import _conditions, _wires
+from necneo.solvers.integrals import assembly, source, windows
 from necneo.solvers.problem import Sampling
 from tests.test_ground_kernel import oblique
 from tests.test_solver_ground_reflection import K, _Quadrature, _ray
@@ -151,18 +152,17 @@ class _Horizontal(_Quadrature):
         return self.test.conj().T @ z.reshape(len(self.x), -1) @ self.weighted
 
 
-def measure(height, ground, table, *, profile=NEC2):
+def measure(height, ground, table):
     event = parse_program(horizontal(height, ground)).executions[0]
-    plan = Plan(event.model, ground_table=table, profile=profile)
+    plan = Plan(event.model, ground_table=table, kh=None)
     g = plan.geometry()
     trial = sinusoidal._trial(plan, g)
-    matrix, _ = sinusoidal.galerkin_matrix(plan, g, trial)
-    free = Plan(parse_program(horizontal(height, "GN -1")).executions[0].model)
-    direct, _ = sinusoidal.galerkin_matrix(free, g, trial)
+    image = assembly.fields(plan, g)[1]
+    t = trial.flatten(0, 1)
     ref = _Horizontal(plan, g, trial, 20)
     first = _Horizontal(plan, g, trial, 12).image_matrix()
     expected = ref.image_matrix()
-    actual = (matrix - direct).numpy()
+    actual = (t.mH @ image @ t).numpy()
     size = np.linalg.norm(expected)
     return np.linalg.norm(actual - expected) / size, np.linalg.norm(first - expected) / size
 
@@ -177,12 +177,7 @@ class GroundIntegralTests(unittest.TestCase):
             with self.subTest(height=h):
                 error, refinement = measure(h, SOMMERFELD, self.table)
                 self.assertLess(refinement, 1e-6)
-                self.assertLess(error, 1e-4)
-                # Tighten only the historical source-integration tolerance.
-                # The independently integrated receiver is unchanged.
-                tight = replace(NEC2, romberg_tolerance=1e-7)
-                refined, _ = measure(h, SOMMERFELD, self.table, profile=tight)
-                self.assertLess(refined, 3e-6)
+                self.assertLess(error, 1e-6)
 
     def test_screen_edge_inside_a_receiving_interval(self):
         error, refinement = measure(0.24, SCREEN, None)
@@ -190,8 +185,8 @@ class GroundIntegralTests(unittest.TestCase):
         self.assertLess(error, 1e-9)
 
     def test_oblique_constant_fields_before_projection(self):
-        # The source-integration tolerance uses the Cartesian vector norm,
-        # including the transverse fields lost in a tangent-only calculation.
+        # Sample each Cartesian component, including the transverse field
+        # lost in a tangent-only calculation.
         plan = Plan(replace(oblique(), ek=False), ground_table=self.table)
         g = plan.geometry()
         rows, cols = slice(11, None), slice(0, 11)
@@ -199,14 +194,21 @@ class GroundIntegralTests(unittest.TestCase):
         points = g.center[rows, None] + g.direction[rows, None] * s[..., None]
         x, w = np.polynomial.legendre.leggauss(16)
         half = g.length[cols, None].numpy() / 2
-        for mirror, factor in ((None, 1), (plan, np.array([1, 1, -1]))):
-            _, constant = sinusoidal._response(g, rows, s, 8, image_plan=mirror, constant=True)
+        ids = torch.arange(plan.n**2).reshape(plan.n, plan.n)[rows, cols]
+        ids = ids[:, None].expand(-1, s.shape[1], -1)
+        for mirror, factor in ((False, 1), (True, np.array([1, 1, -1]))):
+            pair = windows.pairs(g, ids.flatten(), image=mirror)
+            delta = pair.delta + pair.u * s[..., None].expand_as(ids).reshape(-1, 1)
+            axes = torch.eye(3, dtype=delta.dtype)
+            constant = -torch.stack(
+                [source.field(None, g, pair, delta, e)[:, 0] for e in axes], -1
+            ).view(*ids.shape, 3)
             axis = g.direction[cols, None].numpy() * factor
-            source = g.center[cols, None].numpy() * factor + (half * x)[..., None] * axis
-            rays = points[:, :, None, None].numpy() - source
+            sites = g.center[cols, None].numpy() * factor + (half * x)[..., None] * axis
+            rays = points[:, :, None, None].numpy() - sites
             e, _ = _ray(axis, rays, g.radius[rows, None, None, None].numpy())
             expected = (e * (w * half)[..., None]).sum(-2)
-            np.testing.assert_allclose(constant[:, :, cols], expected, rtol=1e-10, atol=1e-11)
+            np.testing.assert_allclose(constant, expected, rtol=1e-10, atol=1e-11)
 
     def test_geometry_derivatives_include_moving_switches(self):
         cuts = Sampling.from_counts((7,), 1)
