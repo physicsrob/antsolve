@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from compatibility.acceptance import capture, qualify, regression, reserve
+from compatibility.acceptance.mode import launcher
 from compatibility.models.corpus import records
 from tests.test_reserve import plan_for
 
@@ -189,7 +190,11 @@ class Capture(unittest.TestCase):
         )
         archive = self.folder / "run"
         args = (target, digest, build, wheel, archive, "rehearsal")
-        with patch.object(reserve, "PLAN_SHA256", self.lock), redirect_stdout(io.StringIO()):
+        with (
+            patch.object(reserve, "PLAN_SHA256", self.lock),
+            patch.object(capture, "_RUN", launcher(capture._RUN)),
+            redirect_stdout(io.StringIO()),
+        ):
             capture.run(*args)
             with self.assertRaises(FileExistsError):
                 capture.run(*args)
