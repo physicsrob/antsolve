@@ -1,20 +1,20 @@
 # Analytical wire integration in the Galerkin solver
 
-**Use `Galerkin(integration="edges")` to test closely spaced conductors.** On the [sliding pair](README.md), it recovers the sign of the reactance slope. On the [14-element Yagi](#optimizing-a-yagi), computing the objective and all 26 derivatives took 1.31 s on one CPU core. The default took 11.33 s.
+**Galerkin uses analytical wire integration.** On the [sliding pair](README.md), it recovers the sign of the reactance slope. On the [14-element Yagi](#optimizing-a-yagi), computing the objective and all 26 derivatives took 1.31 s on one CPU core, down from 11.33 s with the earlier field rule.
 
 ~~~python
 from necneo import Galerkin
 
-solver = Galerkin(integration="edges")
+solver = Galerkin()
 ~~~
 
-Use this solver with either [`simulate` or `solve`](../../docs/solver-interface.md). The result identifies the method as `galerkin_edges`. The default `Galerkin()` uses `integration="field"`. `NEC2()` retains the historical equations and integration. Use the same integration method and subdivisions to [read saved factors](../solvers/checkpoints.md).
+Use `Galerkin()` with either [`simulate` or `solve`](../../docs/solver-interface.md). The result identifies the method as `galerkin`. `NEC2()` retains the historical equations and integration. See [saved calculations](../solvers/checkpoints.md) before reusing a file from an earlier build.
 
 ## What changes at the feed?
 
-The geometry, wire cuts, basis and drive stay fixed throughout each comparison. The independent [wire references](ports.py) integrate in extended precision and solve the projected system in complex double precision. They estimate slopes by moving each dimension at three step sizes.
+The tables record the comparison before the earlier implementation was removed. **Edges** denotes the current Galerkin calculation, recorded as `galerkin_edges` in some files. **Field** denotes the earlier receiver quadrature. The geometry, wire cuts, basis and drive stay fixed throughout each comparison. The independent [wire references](ports.py) integrate in extended precision and solve the projected system in complex double precision. They estimate slopes by moving each dimension at three step sizes.
 
-| At 7.1 MHz, 10 mm separation | Default field rule | Analytical edges | Independent |
+| At 7.1 MHz, 10 mm separation | Earlier field rule | Analytical edges | Independent |
 |---|---:|---:|---:|
 | Reactance at 700 mm offset, Ω | −315.790482 | −316.990469 | −316.990469 |
 | Change per mm of further travel, Ω/mm | +0.444688 | −0.024495 | −0.024495 |
@@ -32,7 +32,7 @@ Across [17 port controls and 27 slopes](evidence/path-ports.csv) the largest dis
 
 The direct field of a radial on itself is large. In the field method, its magnitude helps set the stopping tolerance of the historical ROM2 integral of the soil correction. A small correction can pass that test even when the correction itself needs more samples. Increasing receiver order alone leaves the source tolerance in place.
 
-The new rule integrates the same SOMNEC interpolant. It splits the source wherever the interpolation stencil changes, resolves the rapid rotation of the radial and azimuthal components near the image axis, and integrates each piece with Gauss quadrature. The receiver gets extra cuts near the [crossings of the stencil boundaries](corrections.md#images-and-quadrature-boundaries) with the source ends. It retains the existing Norton field beyond the table switch.
+Galerkin integrates the same SOMNEC interpolant. It splits the source wherever the interpolation stencil changes, resolves the rapid rotation of the radial and azimuthal components near the image axis, and integrates each piece with Gauss quadrature. The receiver gets extra cuts near the [crossings of the stencil boundaries](corrections.md#images-and-quadrature-boundaries) with the source ends. It retains the existing Norton field beyond the table switch.
 
 ### Check one radial, then all 78 segments
 
@@ -77,11 +77,11 @@ Compare just the ground contribution after projection into the wire basis. This 
 
 [Matrix errors](evidence/path-ground.csv) use the Frobenius norm. Increasing the independent order from 24 to 36 changed each matrix by less than 7 × 10⁻¹⁵ in this norm. Both methods did well on GN 0. The field rule was closer to the reference there. The edges rule explicitly splits at the solver's near-axis convention.
 
-[An unequal-radius elbow](../../tests/test_galerkin_corrections.py) combines a load, `EK` and `KH` with either a radial screen or Sommerfeld ground. We recomputed the field matrix at receiver order 28 with ROM2 tolerance 10⁻⁸. Both the tested matrices and the driven currents agreed to within 5 × 10⁻¹⁰ in relative norm. [Moving both radii and translating the elbow](evidence/path-gradients.csv) checks resistance, reactance and loss. For 18 partial derivatives the maximum difference from centered differences was 5.8 × 10⁻⁸, scaled by the larger of one and the control magnitude in the recorded units. Forward and reverse differentiation agreed within 3.4 × 10⁻¹² on the same scale over six directional checks.
+[An unequal-radius elbow](../../tests/test_solver_combinations.py) combines a load, `EK` and `KH` with either a radial screen or Sommerfeld ground. We recomputed the field matrix at receiver order 28 with ROM2 tolerance 10⁻⁸. Both the tested matrices and the driven currents agreed to within 5 × 10⁻¹⁰ in relative norm. [Moving both radii and translating the elbow](evidence/path-gradients.csv) checks resistance, reactance and loss. For 18 partial derivatives the maximum difference from centered differences was 5.8 × 10⁻⁸, scaled by the larger of one and the control magnitude in the recorded units. Forward and reverse differentiation agreed within 3.4 × 10⁻¹² on the same scale over six directional checks.
 
 ## Existing programs and saved calculations
 
-The [program comparison](evidence/path-decks.csv) checks the parsed program, action order, report structure, source and observation locations, saved systems, plots and finite results. It records numerical differences between the two Galerkin methods. Differences measure sensitivity to the integration method. The reference integrals above address accuracy.
+The archived [program comparison](evidence/path-decks.csv) checks the parsed program, action order, report structure, source and observation locations, saved systems, plots and finite results. It records numerical differences between the two Galerkin methods. Differences measure sensitivity to the integration method. The reference integrals above address accuracy.
 
 | Cuts within each reported wire segment | Programs completed by both | Actions | Port readings | Largest change in Z |
 |---|---:|---:|---:|---:|
@@ -89,15 +89,15 @@ The [program comparison](evidence/path-decks.csv) checks the parsed program, act
 | 2 | 86 / 87 | 170 | 126 | 0.04184 Ω |
 | 3, just the crossing case | 1 / 1 | 1 | 2 | 1.94 × 10⁻¹⁰ Ω |
 
-Both methods reject bisection of `public/udel-wire08` because it introduces a new contact at an unconnected crossing. Guide 10 produced the largest change at both resolutions. With that program excluded, the maximum changes are 5.12 × 10⁻⁶ Ω on the original cuts and 6.87 × 10⁻⁷ Ω on the bisected cuts. The [separate solver replay](../solvers/replay.py) reproduces the [recorded outcomes](../solvers/replay.csv) of all 113 programs and 274 actions with either integration choice, including fresh independent solves for individual results. The two inventories overlap.
+Both methods reject bisection of `public/udel-wire08` because it introduces a new contact at an unconnected crossing. Guide 10 produced the largest change at both resolutions. With that program excluded, the maximum changes are 5.12 × 10⁻⁶ Ω on the original cuts and 6.87 × 10⁻⁷ Ω on the bisected cuts. The [separate solver replay](../solvers/replay.py) reproduces the [recorded outcomes](../solvers/replay.csv) of all 113 programs and 274 actions with Galerkin, including fresh independent solves for individual results. The two inventories overlap.
 
-[Restart tests](../../tests/test_solver_extension.py) save a close pair with 14 segments and add a three-segment conductor. Each existing wire pair retains its own integration points, even where a new source changes the field rapidly. For a slender addition, `KH`, `EK` and two finite grounds, the new method factors only a three-equation Schur complement after assembling the extended matrix. We check the currents and impedances against a fresh solve. A changed connection or an existing wire-to-patch grid can still require replacing old equations.
+[Restart tests](../../tests/test_solver_extension.py) save a close pair with 14 segments and add a three-segment conductor. Each existing wire pair retains its own integration points, even where a new source changes the field rapidly. For a slender addition, `KH`, `EK` and two finite grounds, Galerkin factors only a three-equation Schur complement after assembling the extended matrix. We check the currents and impedances against a fresh solve. A changed connection or an existing wire-to-patch grid can still require replacing old equations.
 
 ## Optimizing a Yagi
 
 The [optimizer run](evidence/path-yagi.json) starts from the [14-element design](../../examples/yagi_rejection.py). It recomputes the objective at three positive and three negative displacements per dimension. Both extrapolated difference estimates agree with all 26 derivatives within 1.6 × 10⁻⁸ relative error. The search took 49 objective evaluations and reproduced the [earlier study's](evidence/yagi.json) cut lengths and positions after rounding to millimetres.
 
-For the [rounded design](evidence/rounded.nec), the 322-segment sweep at 41 frequencies from 430 to 440 MHz and 181 rear directions gave a minimum rejection of **28.51 dB**, minimum realized forward gain of **16.34 dBi** and maximum 50 Ω SWR of **1.32**. The largest difference from default Galerkin in all 7,421 rejection samples was 4.35 × 10⁻⁸ dB. The [Fortran comparison](README.md#from-a-gradient-to-a-cut-list) used the same rounded conductors.
+For the [rounded design](evidence/rounded.nec), the 322-segment sweep at 41 frequencies from 430 to 440 MHz and 181 rear directions gave a minimum rejection of **28.51 dB**, minimum realized forward gain of **16.34 dBi** and maximum 50 Ω SWR of **1.32**. The largest difference from the earlier field rule in all 7,421 rejection samples was 4.35 × 10⁻⁸ dB. The [Fortran comparison](README.md#from-a-gradient-to-a-cut-list) used the same rounded conductors.
 
 The [six nominal NBS TN 688 Yagis](evidence/path-measurements.csv) provide a separate comparison with measurements. Each method computes its own reference dipole. The predicted relative gains differed by less than 3 × 10⁻¹² dB. Both methods fell short of the measured gains by 0.270 dB on average, with a maximum discrepancy of 0.395 dB. See [the range study](../../compatibility/validation/nbs.py) for the beam cuts and normalization.
 
@@ -162,30 +162,30 @@ python -m unittest \
     tests.test_galerkin_corrections.GroundTerms.test_soil_recomputed_in_small_blocks_keeps_the_gradient
 ~~~
 
-### Reproduce the full study
+### Recheck the current solver
 
-All input data are local. The commands with output redirection reproduce the files in [`evidence/`](evidence/). The program audit, the independent monopole slopes and the optimizer each take several minutes. The dipole and port references require NumPy with extended precision. The default Yagi gradient run needed about 9 GiB of process memory. Omit `yagi` from the design timing command on smaller machines.
+All input data are local. These commands measure the current implementation. The [original results](evidence/) include comparisons with the retired field rule. For the two-implementation scripts and original column names use the comparison snapshot `7090314`. The port and dipole references need NumPy with extended precision. The independent monopole slopes and optimizer each take several minutes.
 
 ~~~sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python -m unittest tests.test_galerkin_paths tests.test_galerkin_corrections tests.test_solver_extension
-python -m experiments.solvers.replay --integration edges --check
+python -m experiments.solvers.replay --check
 python -m experiments.integration.line_systems --installed > path-ports.csv
 python -m experiments.integration.ground_controls > path-ground.csv
 python -m experiments.integration.ground_controls --guide > path-guide.csv
-python -m experiments.integration.ground_controls --exchange > path-exchange.csv
 python -m experiments.integration.guide_reference > path-independent.csv
 python -m experiments.integration.guide_reference --slopes > path-guide-gradients.csv
 python -m experiments.integration.soil_dipole > path-dipole.csv
 python -m experiments.integration.derivative_controls > path-gradients.csv
-python -m experiments.integration.paths > path-decks.csv
-python -m experiments.integration.paths --measurements > path-measurements.csv
-python -m experiments.integration.power --edges > path-power.csv
-python -m experiments.integration.yagi --edges > path-yagi.json
-python -m experiments.integration.benchmark --paths --repeat 7 \
+python -m experiments.solvers.coverage --check
+python -m experiments.solvers.coverage --refined --check
+python -m compatibility.validation.nbs --check
+python -m experiments.integration.power > path-power.csv
+python -m experiments.integration.yagi > path-yagi.json
+python -m experiments.integration.benchmark --repeat 7 \
     offset tilted routed screen sommerfeld yagi > path-time.jsonl
-python -m experiments.integration.benchmark --paths --repeat 3 soil-dipole > path-memory.jsonl
-python -m experiments.integration.benchmark --paths --repeat 3 \
+python -m experiments.integration.benchmark --repeat 3 soil-dipole > path-memory.jsonl
+python -m experiments.integration.benchmark --repeat 3 \
     wire/kernel network/above_soil wire/horizontal_g2 public/funet-tonna public/guide10 \
     > path-programs.jsonl
 ~~~

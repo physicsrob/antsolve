@@ -1,16 +1,16 @@
 # Can an optimizer trust the slope?
 
-Slide a wire lengthwise beside a driven wire. The gap stays at 10 mm. At an offset of 700 mm the default Galerkin solver predicts that another millimetre of travel **increases** reactance by 0.445 Ω. Independent integration predicts a **decrease** of 0.0245 Ω. The hybrid calculation recovers the decrease and removes a false turning point near 736 mm.
+Slide a wire lengthwise beside a driven wire. The gap stays at 10 mm. At an offset of 700 mm, Galerkin predicts that another millimetre of travel **decreases** reactance by 0.0245 Ω. Independent integration agrees. The earlier field rule predicted an increase of 0.445 Ω and a false turning point near 736 mm.
 
-![Reactance and its derivative as one wire slides. The default rule gives a peak near 736 mm. The hybrid curve decreases steadily through all six independent checks.](offset.png)
+![Reactance and its derivative as one wire slides. The earlier field rule gives a peak near 736 mm. Galerkin decreases steadily through all six independent checks.](offset.png)
 
-Both wires are 14 m long with 1 mm radius, seven equal segments and a 7.1 MHz excitation on the fourth segment of the first wire. A source endpoint projects into the interior of a receiving segment. The field there varies on the scale of the gap. A rule concentrated at the receiver ends can miss it. PyTorch can accurately differentiate that inaccurate answer. [Sweep](evidence/offset.csv) · [Independent samples](evidence/ports.csv) · [Figure source](figure.py)
+Both wires are 14 m long with 1 mm radius, seven equal segments and a 7.1 MHz excitation on the fourth segment of the first wire. A source endpoint projects into the interior of a receiving segment. The field there varies on the scale of the gap. A rule concentrated at the receiver ends can miss it. PyTorch can accurately differentiate that inaccurate answer. [Galerkin sweep](evidence/offset-current.csv) · [Earlier sweep](evidence/offset.csv) · [Independent samples](evidence/ports.csv) · [Figure source](figure.py)
 
 For bends and tilted wires, the [comparison of five near-field integrals](lines.md) checks the supplied independent references, derives a version that needs only one source moment, and measures the cost of the gradients.
 
 ## Try it on a wire
 
-Use `Galerkin(integration="edges")` for [the rule in the package](paths.md). It works on Python models and NEC-2 programs, including finite ground, `EK`, `KH` and saved systems.
+[Galerkin](paths.md) uses this integration rule for Python models and NEC-2 programs, including finite ground, `EK`, `KH` and saved systems.
 
 This example runs directly against the installed package. To reproduce the numerical test, the voltage spans the middle 2 m segment of the driven wire. The other six segments form its two arms.
 
@@ -29,7 +29,7 @@ wires = {
 }
 source = Voltage(minus=a, plus=b)
 mesh = mesh_for(wires, source, counts={"lower": (3,), "upper": (3,), "slider": (7,)})
-solver = Galerkin(integration="edges")
+solver = Galerkin()
 result = solver.solve(wires, source, mesh=mesh, frequency_hz=7.1e6)
 (slope,) = torch.autograd.grad(result.impedance_ohm.imag, offset_mm)
 print(result.impedance_ohm.item(), slope.item())  # 3.922354 - 316.990469j, -0.02449543 Ω/mm
@@ -37,7 +37,7 @@ print(result.impedance_ohm.item(), slope.item())  # 3.922354 - 316.990469j, -0.0
 
 ## How the original experiment worked
 
-The results below compare the default `Galerkin()` (labelled `installed`) with the original `Study()` hybrid. That experiment keeps the Galerkin current representation, junction treatment, sources, mesh and measurements. It covers first derivatives for the reduced wire kernel in free space and over perfect ground. The [follow-up](paths.md) adds the remaining wire paths and checks angular curvature.
+The results below compare the earlier field rule (labelled `installed` in the archive) with the original `Study()` hybrid. That experiment keeps the Galerkin current representation, junction treatment, sources, mesh and measurements. It covers first derivatives for the reduced wire kernel in free space and over perfect ground. The [follow-up](paths.md) adds the remaining wire paths and checks angular curvature.
 
 [The derivation](derivation.md) gives the endpoint formulas and the rule selection criteria. [The dispatcher](../../necneo/solvers/integrals/pairs.py) works on each segment pair.
 
@@ -70,7 +70,7 @@ solver = Study(partial(hybrid, rule=integrate))
 
 [The independent calculation](ports.py) reuses the same geometry and trial coefficients. It reintegrates every pair using extended-precision NumPy quadrature, projects the matrix in extended precision and solves in complex128. The table shows absolute complex impedance differences in ohms. All doublets have two 10 m arms, a physical two-wire feeder and a single driven bridge.
 
-| Free-space control at 7.1 MHz | Installed Galerkin | Hybrid |
+| Free-space control at 7.1 MHz | Earlier field rule | Hybrid |
 |---|---:|---:|
 | Parallel pair at 700 mm offset | 1.20 | 2.0 × 10⁻¹⁰ |
 | Parallel pair at 800 mm offset | 9.81 | 2.0 × 10⁻¹⁰ |
@@ -110,7 +110,7 @@ Try tilting the parasitic wire by 0.5 mrad. Of 105 segment pairs, 19 now need on
 
 The **graded** control uses the same treatment of distant pairs, symmetry and batching as the hybrid. It evaluates nearby parallel pairs with the same graded receiver quadrature used at bends. The hybrid replaces those integrals with the analytical endpoint formula where well conditioned.
 
-| Objective and all first derivatives | Installed | Graded | Hybrid | Installed / hybrid peak MiB |
+| Objective and all first derivatives | Field | Graded | Hybrid | Field / hybrid peak MiB |
 |---|---:|---:|---:|---:|
 | Offset pair, 1 variable | 36 ms | 41 ms | 12 ms | 327 / 279 |
 | Tilted pair, 1 variable | 39 ms | 43 ms | 27 ms | 327 / 289 |
@@ -119,11 +119,11 @@ The **graded** control uses the same treatment of distant pairs, symmetry and ba
 | Routed feeder, 3 variables | 233 ms | 103 ms | 36 ms | 594 / 302 |
 | 14-element Yagi, 26 variables, 3 frequencies | 6,390 ms | 1,253 ms | 866 ms | 9,054 / 862 |
 
-At 700 mm offset the **slope needs a separate accuracy check**. At receiver order 192 the installed rule gets reactance within a milliohm, yet the slope is still off by 8.6%. The table compares each result to the same [independent values](evidence/ports.csv).
+At 700 mm offset the **slope needs a separate accuracy check**. At receiver order 192 the earlier field rule gets reactance within a milliohm, yet the slope is still off by 8.6%. The table compares each result to the same [independent values](evidence/ports.csv).
 
 | Receiver rule | Absolute error in reactance (Ω) | Absolute error in slope (Ω/mm) | Time with gradient |
 |---|---:|---:|---:|
-| Installed, order 12 | 1.20 | 0.469 | 36 ms |
+| Field, order 12 | 1.20 | 0.469 | 36 ms |
 | Order 128 | 0.0381 | 0.00735 | 366 ms |
 | Order 192 | 0.000602 | 0.00212 | 456 ms |
 | Order 256 | 0.000223 | 1.31 × 10⁻⁵ | 627 ms |
@@ -145,11 +145,11 @@ At absolute tolerances of $10^{-7}$ Ω for complex impedance and $10^{-7}$ Ω/mm
 | [Hybrid Galerkin](evidence/yagi.json) | 28.51 dB | 16.34 dBi | 1.32 |
 | [Fortran NEC2DX](evidence/fortran.csv) | 28.51 dB | 16.46 dBi | 1.37 |
 
-The installed and hybrid Galerkin calculations differ by at most $4.5\times10^{-8}$ dB on the 7,421 rejection samples. Fortran tests a different formulation on the same metal. Its output does not serve as a reference for the Galerkin integral.
+The earlier field rule and the hybrid differ by at most $4.5\times10^{-8}$ dB on the 7,421 rejection samples. Fortran tests a different formulation on the same metal. Its output does not serve as a reference for the Galerkin integral.
 
 ## What remains unresolved
 
-**The passive bends still appear to produce power.** On the aligned 25-segment doublet, both Galerkin rules give 60.78 µW leaving a passive cube around the upper bends, out of 178.84 µW supplied at the feed. Both balance total radiated and accepted power within 1 pW. [Two flux orders](evidence/power.csv) reproduce the [earlier local discrepancy](../galerkin/flux.md). Resolving the integral separates this physical modeling problem from the false turning point above.
+**The passive bends still appear to produce power.** On the aligned 25-segment doublet, both the field and hybrid rules give 60.78 µW leaving a passive cube around the upper bends, out of 178.84 µW supplied at the feed. Both balance total radiated and accepted power within 1 pW. [Two flux orders](evidence/power.csv) reproduce the [earlier local discrepancy](../galerkin/flux.md). The [current solver](paths.md#limits) gives the same result. This separates the power discrepancy from the quadrature error that caused the false turning point above.
 
 The [arbitrary-angle comparison](lines.md) selected the weak form with analytical edges. The [full integration study](paths.md) tests its effects on soil, kernel controls, saved factors and the design optimizer. These checks provide empirical bounds for the cases measured here.
 
@@ -169,7 +169,7 @@ python -m experiments.integration.contacts
 python -m experiments.integration.usage
 python -m experiments.integration.power
 python -m experiments.integration.yagi
-python -m experiments.integration.benchmark offset tilted staggered tight routed yagi --repeat 5
+python -m experiments.integration.benchmark --hybrid offset tilted staggered tight routed yagi --repeat 5
 ~~~
 
-These commands write measurements to standard output. The benchmark's installed Yagi gradient can consume more than 12 GiB. Omit `yagi` from that command on smaller hosts. The recorded benchmark used `taskset -c 4` on Linux. For the optional Fortran check run `python -m experiments.integration.fortran .build/reference` with the [local reference build](../../compatibility/fortran/README.md). To redraw the plot, run `python -m experiments.integration.figure --measure` using PyTorch, then `python -m experiments.integration.figure` with Matplotlib. The two steps regenerate the recorded sweep and PNG.
+These commands write measurements to standard output. The power and Yagi comparisons now use `Galerkin()` and the research hybrid. The benchmark also includes the graded rule. Earlier field timings and comparison scripts are preserved in snapshot `7090314`. The recorded benchmark used `taskset -c 4` on Linux. For the optional Fortran check run `python -m experiments.integration.fortran .build/reference` with the [local reference build](../../compatibility/fortran/README.md). To redraw the plot, run `python -m experiments.integration.figure --measure` using PyTorch, then `python -m experiments.integration.figure` with Matplotlib. The two steps regenerate the current sweep and PNG using the archived field curve.

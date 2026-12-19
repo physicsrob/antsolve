@@ -49,7 +49,7 @@ In the [card-order probes](../../compatibility/sequences/__init__.py), substitut
 
 For `Galerkin()`, omission of `KH` means full integration at every distance. An explicit `KH`, including a value of 1, selects the historical current element at and beyond the entered range. `EK` selects the extended source treatment. These choices apply to both the matrix and the electric field projector. The [listing](../../necneo/writer.py) identifies the method and reports an approximation range only when selected. The historical calculation keeps its default of one wavelength.
 
-The [receiving rule](../../necneo/solvers/sinusoidal.py) cuts a panel at each intersection with a cutoff sphere. On the distant pair above, a 1.204-wavelength sphere cuts through a receiving interval. Here are the Galerkin feed measurements for the unloaded pair at 299.8 MHz.
+The [receiving rule](../../necneo/solvers/integrals/windows.py) cuts a panel at each intersection with a cutoff sphere. On the distant pair above, a 1.204-wavelength sphere cuts through a receiving interval. Here are the Galerkin feed measurements for the unloaded pair at 299.8 MHz.
 
 | Setting | Input impedance, Ω |
 | --- | ---: |
@@ -59,7 +59,7 @@ The [receiving rule](../../necneo/solvers/sinusoidal.py) cuts a panel at each in
 | `EK` | 80.815369 + j49.952165 |
 | `EK` and `KH = 1.204` | 80.821976 + j49.957590 |
 
-At the crossing, changing Gauss order from 12 to 36 changed the ordinary matrix by 3.1 × 10⁻¹⁴ in relative norm and the extended matrix by 2.5 × 10⁻¹². The [combined controls](../../tests/test_solver_combinations.py) also split a panel when an oblique receiving line crosses the radius where EKSCX exchanges the two radii. The test uses a loaded elbow with different leg radii, a plane wave, an active `KH` and either a screen or Sommerfeld ground. It independently places the boundary from the angle between the wires and compares solved currents with a higher-order calculation.
+At the crossing, changing Gauss order from 12 to 32 changed the ordinary matrix by 4.71 × 10⁻¹⁸ in relative norm and the extended matrix by 2.47 × 10⁻¹⁵. The [combined controls](../../tests/test_solver_combinations.py) use a loaded elbow with different leg radii, a plane wave, an active `KH` and either a screen or Sommerfeld ground. A separate field integral places the `EK` radius boundary from the wire angle and samples the field at order 28. Matrix and current errors stay below 5 × 10⁻¹⁰ in relative norm.
 
 ## Reproduce
 

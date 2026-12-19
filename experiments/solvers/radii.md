@@ -6,7 +6,7 @@ A 1 mm feed wire can meet a 0.7 mm antenna arm at a point. Keep both radii. In t
 
 A current ending on one wire enters its neighbors. Charge conservation requires the signed currents at an ordinary junction to sum to zero. In the weak electric-field equation this also cancels the apparent point charges at that junction. If the receiving wire's radius sets the potential separately on each incident end, the currents can sum to zero and the potential-weighted sum can still be nonzero.
 
-Here is the convention used by the [integrated wire calculation](../../necneo/solvers/sinusoidal.py). Let `s` and `t` be arclengths in wavelengths, `u` and `v` the unit tangents, `k = 2π` and `η` the NEC wave impedance. For two local scalar currents `I` and `J`, use the reduced kernel and reaction
+Here is the convention used by the [integrated wire calculation](../../necneo/solvers/integrals/assembly.py). Let `s` and `t` be arclengths in wavelengths, `u` and `v` the unit tangents, `k = 2π` and `η` the NEC wave impedance. For two local scalar currents `I` and `J`, use the reduced kernel and reaction
 
 ```text
 Rₐ² = |r(s) − r′(t)|² + a²
@@ -19,7 +19,7 @@ B   = jη/(4πk) ∬ G [ k² (u·v) I J − D I D J ] ds dt .
 
 Combine point terms by connectivity **before** evaluating the radius-dependent kernel. A wire joint cancels by the current continuity of the trial functions. Keep the small nonzero endpoint terms at NEC open tips. A crossing, a patch contact and a ground image have their own topology. The calculation uses the basis connections and never fuses points by distance.
 
-The implementation starts from the integrated field of the three local functions `1`, `sin(kt)` and `cos(kt) − 1`. Integration by parts exposes the signed receiver trace times the source charge potential. Replace the receiving radius in that endpoint term with the mean radius at the joint. Any common value cancels on restriction to continuous wire currents. For the integral of the source derivative use `t = z + ρ sinh(u)`, where `z` is the projection along the source and `ρ` its transverse distance including the chosen radius. Then `dt/R = du`. Finally average the two directions with an ordinary transpose, since reciprocity uses a complex symmetric matrix.
+The [weak integral](../integration/derivation.md) uses the three local functions `1`, `sin(kt)` and `cos(kt) − 1`. Integration by parts exposes edge and corner terms. For the endpoint correction, use the same radius on every leg at the joint, the mean of the incident radii. Any common value cancels on restriction to continuous wire currents. The [source moments](../../necneo/solvers/integrals/source.py) use endpoint and series evaluations nearby and Gauss quadrature in the smooth region. The reciprocal average uses an ordinary transpose, since the reaction matrix is complex symmetric.
 
 This rule applies to the ordinary direct wire interaction and to its perfect-plane image. The explicit `KH` approximation and the finite-ground correction remain separate. The historical `EK` source is a different kernel. The NEC-2 solver retains its own treatment of wire radii. These are choices within a reduced thin-wire model. They do not resolve the metal surface of a radius transition.
 
@@ -27,9 +27,9 @@ This rule applies to the ordinary direct wire interaction and to its perfect-pla
 
 Use the same reciprocal average for every ordinary pair, including two wires of identical radius. The joint correction is zero at equal radii. Its derivative can still be nonzero when those radii vary independently. Skipping that zero correction in a fixed calculation must leave the average in place.
 
-The [stress case](../../tests/test_solver_radii.py) uses two 14 m vertical wires at 7.1 MHz, 10 mm apart, with one displaced 0.75 m along its axis. Each wire has seven intervals and a 1 mm radius. The two directions of the receiver integral disagree on these long, close intervals. Earlier code returned 3.638 − j310.917 Ω at a fixed frequency and 3.656 − j309.939 Ω when taking a frequency derivative. Both now give the second value. The test compares forward mode, reverse mode and centered differences.
+The [stress case](../../tests/test_solver_radii.py) uses two 14 m vertical wires at 7.1 MHz, 10 mm apart, with one displaced 0.75 m along its axis. Each wire has seven intervals and a 1 mm radius. The two directions of the earlier field integral disagreed on these long, close intervals. Its result also depended on whether the frequency required a gradient.
 
-This case checks consistency. The default integration rule still underresolves the close pair. Increasing the quadrature order at fixed wire cuts moves the impedance again. Keep that separate from [changing the mesh](../../docs/solver-architecture-review.md#what-remains-open).
+Galerkin gives `4.036812 − j318.202068 Ω` on these same cuts, with a reactance slope of `−0.02400092 Ω/mm` of axial displacement. The [independent calculation](../integration/lines.md) checks the value and slope. The tests also compare forward mode, reverse mode and centered differences. Agreement at a fixed mesh still leaves the separate question of [mesh convergence](../../docs/solver-architecture-review.md#what-remains-open).
 
 ## Check the equation independently
 
@@ -41,7 +41,7 @@ The [three-way test](../../tests/test_solver_radii_weak.py) uses three inclined 
 | Reciprocal average, separate endpoint terms | 0.0779 |
 | Reciprocal average, all tip charges omitted | 0.0703 |
 | Joint cancellation, receiver radius alone | 0.000679 |
-| Joint cancellation and reciprocal average | 8.55 × 10⁻¹³ |
+| Joint cancellation and reciprocal average | 8.74 × 10⁻¹³ |
 
 The last figure measures agreement on this one geometry. The convergence check on the reference is the more conservative indication of resolution.
 

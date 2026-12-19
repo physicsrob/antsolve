@@ -36,13 +36,13 @@ The scheduler retains a prepared operator when the structure and numerical contr
 
 A `WG` action retains what the corresponding `GF` needs. Native saves need the assembled matrix, so the historical path requests it only when it will write a save. Repeated saves can share immutable bytes. Streaming execution can release an old file after its final reader, while a collected `Run` keeps its own saves. Checkpoint methods validate method, file version, frequency, cuts, geometry and effective numerical controls. The details are in the [save rules](../experiments/solvers/checkpoints.md#what-gets-reused).
 
-Adding wire can change existing equations even if their endpoints stay fixed. In particular, a new length scale can change the integration panels used on saved wires. [Extension](../necneo/solvers/extension.py) reuses only the unaffected block and accounts for the changed rows and columns, or factors the full system again. A kernel change can also invalidate reuse.
+[Extension](../necneo/solvers/extension.py) reuses the unaffected block of the matrix and updates the changed rows and columns. Adding wire can change a basis function, a kernel mask or an existing contact. In Galerkin each wire pair has its own quadrature. Only wire tests of patch fields still depend on the common receiver grid. A change to that grid triggers a fresh solve.
 
-* On seven deliberately sensitive Galerkin restarts, a direct solve previously differed by up to 14.55 Ω from the continued solution. The largest difference after correcting the [panel comparison](../tests/test_solver_extension.py) was below 10⁻⁹ Ω.
-* In manual example 10 a monopole is added to six radials over Sommerfeld ground. At the original resolution the Galerkin restart differed from fresh assembly by 0.002793 Ω before the correction and 1.4 × 10⁻¹³ Ω afterward. With two pieces per interval the differences were 0.001217 Ω and 5.6 × 10⁻¹³ Ω.
+* On the [offset pair](../tests/test_solver_extension.py), adding a very slender wire once changed the receiving panels enough for a restart to miss the fresh calculation by 14.55 Ω. The current solver retains the 14 original equations, factors only the three-equation addition and matches the fresh solve.
+* In [manual example 10](../experiments/integration/paths.md#isolate-the-ground-term), adding a monopole to six radials over Sommerfeld ground gives the same feed impedance to within 10⁻⁹ Ω whether the radials were saved first or the entire antenna was assembled together.
 * The original NEC-2 adapter follows the historical restart conventions, including the effective `EK` and `KH` settings. A finite-ground wire end saved with `GE 1` can be reopened on a continuation. [New contacts](../tests/test_solver_reopened_ground.py) still need a valid ground declaration.
 
-**Regenerate version 1 Galerkin saves with `WG`.** A retained factor must describe the same numerical equation as the new blocks. Galerkin uses version 2. Native NEC-2 and version 1 refined NEC-2 saves keep their formats.
+**Regenerate Galerkin versions 1 and 2 with `WG`.** [Version 3](../experiments/solvers/checkpoints.md) identifies the analytical calculation and also accepts files from its preview. Native NEC-2 and version 1 refined NEC-2 saves keep their formats.
 
 ## Optimizing geometry
 
@@ -66,20 +66,20 @@ Both methods slightly favor the shorter antenna on this check. An independent de
 
 ## Cost of derivatives
 
-The [resource comparison](../experiments/solvers/resources.py) evaluated the same Galerkin objectives and gradients three ways. Each entry gives **peak MiB / CPU seconds per value and gradient**. Each worker used one numerical thread in a fresh Linux process with Python 3.12 and CPU PyTorch. Memory includes imports and warm-up. CPU time is the mean of two subsequent evaluations. These are [local measurements](../compatibility/acceptance/evidence/dev12/resources.jsonl).
+The [resource comparison](../experiments/solvers/resources.py) evaluates the same scalar objective and its gradient in reverse and forward mode. Each entry gives **peak MiB / CPU seconds per value and gradient**. One numerical thread ran in a fresh Linux process. Memory includes imports and warm-up. CPU time is the mean of two subsequent evaluations. [Recorded runs](../experiments/solvers/resources.jsonl) · [Earlier field rule](../compatibility/acceptance/evidence/dev12/resources.jsonl)
 
-| Layout | Reverse mode | Forward Jacobian | Recompute field tiles in reverse |
-| --- | ---: | ---: | ---: |
-| Dipole, 21 segments | 332 / 0.053 | 369 / 0.071 | 377 / 0.062 |
-| Yagi, 63 segments | 627 / 0.279 | 467 / 0.743 | 424 / 0.476 |
-| Doublet over soil, 49 segments, three frequencies | 2,201 / 1.549 | 474 / 4.388 | 559 / 3.259 |
+| Layout | Reverse mode | Forward Jacobian |
+| --- | ---: | ---: |
+| Dipole, 21 segments | 277 / 0.024 | 319 / 0.087 |
+| Yagi, 63 segments | 297 / 0.033 | 365 / 0.195 |
+| Doublet over soil, 49 segments, three frequencies | 578 / 0.467 | 389 / 1.916 |
 
-The gradients agree within 8 × 10⁻¹¹ in these runs. Reverse mode was fastest. For a few live dimensions, `torch.func.jacfwd` can save memory. The field recomputation experiment above uses checkpoint hooks that can interfere with `torch.func`. The [analytical integration option](../experiments/integration/paths.md) takes a different approach for large Sommerfeld jobs. It recomputes a block of wire interactions when its derivative is needed, using PyTorch vector–Jacobian products. The caller can still use forward or reverse differentiation.
+The largest absolute difference between corresponding derivative components was 6 × 10⁻¹³. Reverse mode was fastest on these designs. For the doublet, `torch.func.jacfwd` used less memory. [Large Sommerfeld calculations](../experiments/integration/paths.md#a-gradient-over-soil) have a separate memory trade-off. Reverse mode recomputes the fields of small blocks when it needs their derivatives.
 
 ## What remains open
 
-The [offset parallel wires](../experiments/solvers/radii.md#equal-radii-and-gradient-tracking) expose a limitation that a small residual can hide. Two 14 m wires of radius 1 mm are 10 mm apart and shifted by 0.75 m, with seven intervals each at 7.1 MHz. Previously, merely enabling gradients changed the impedance by 0.978 Ω. Both paths now use the same reciprocal averaging for the reduced kernel. At the default integration order the two paths agree at 3.656 − j309.939 Ω. Increasing receiver quadrature order while keeping every cut fixed moves the reactance to −318.202 Ω. The two directional evaluations agreeing with each other is a weaker test than convergence of the integral.
+In the [offset-wire test](../experiments/solvers/radii.md#equal-radii-and-gradient-tracking), the earlier receiver quadrature gave 3.656 − j309.939 Ω with and without gradient tracking. Both results missed an 8 Ω change at fixed segmentation. The [analytical calculation](../experiments/integration/paths.md) recovers 4.037 − j318.202 Ω and agrees with the independent derivative. A forward and backward calculation can agree perfectly about an inaccurate integral.
 
-The [follow-up study](../experiments/integration/paths.md) tests `Galerkin(integration="edges")` against independent integrals. It recovers the slope of the close wire pair. Local power balance in the two-wire feeder remains open.
+The [two-wire feeder](../experiments/galerkin/flux.md) still shows a local power discrepancy. Mesh refinement, current basis, the physical wire model and field reconstruction can affect it. The two wire integration rules gave practically identical results in this case.
 
 For a future numerical change, freeze the metal and the feed, vary quadrature order first, then change the mesh independently. Compare both the values and their derivatives. Check energy globally and near the actual joint, and compare with measured observables such as [Yagi gain and beamwidth](validation.md#how-close-is-the-prediction-to-a-real-antenna). Keep the [historical comparison](qualification.md) separate throughout.

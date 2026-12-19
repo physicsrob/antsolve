@@ -15,9 +15,9 @@ for solver in (NEC2(), Galerkin()):
 
 The input determines which measurements you get. The solver determines how to calculate them. For the exact same original segment locations, `subdivisions=2` splits each interval into two internal pieces. A tuple gives one count per original segment in deck order or `mesh.segments` order. The tuple must fit every solved job. Counts of one preserve the original mesh. All subdivision is explicit.
 
-See the [architecture review](../../docs/solver-architecture-review.md) for the boundaries between the solver, scheduler, circuits and measurement code. It includes an [end-to-end example](study.py) and [gradient cost measurements](resources.py). Regenerate any Galerkin version 1 saves with `WG` before restarting them. Both NEC-2 formats are unchanged.
+See the [architecture review](../../docs/solver-architecture-review.md) for the boundaries between the solver, scheduler, circuits and measurement code. It includes an [end-to-end example](study.py) and [gradient cost measurements](resources.py). Regenerate Galerkin versions 1 and 2 with `WG`. The [version 3 reader](checkpoints.md) also accepts saves from the analytical preview. Both NEC-2 formats are unchanged.
 
-Use `Galerkin(integration="edges")` to try the [analytical wire rule](../integration/paths.md). The [integration study](../integration/README.md) checks close parallel wires, bends, the Guide 10 monopole and a 14-element Yagi. It includes [independent reference matrices and derivatives](../integration/reference.md).
+Both `Galerkin()` and `--solver galerkin` use [analytical wire integration](../integration/paths.md). The [integration study](../integration/README.md) checks close parallel wires, bends, the Guide 10 monopole and a 14-element Yagi. It includes [independent reference matrices and derivatives](../integration/reference.md).
 
 ## What runs today
 

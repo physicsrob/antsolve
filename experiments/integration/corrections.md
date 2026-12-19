@@ -1,6 +1,6 @@
 # Wire reactions with kernel controls and soil
 
-The [weak integral](lines.md#integrate-the-four-edges-analytically) supplies the reduced wire reaction. This note describes the extra terms in [the Galerkin assembly](../../necneo/solvers/integrals/assembly.py) when `integration="edges"`. The [numerical checks](paths.md) include independent evaluations of the combined operator.
+The [weak integral](lines.md#integrate-the-four-edges-analytically) supplies the reduced wire reaction. This note describes the extra terms in [the Galerkin assembly](../../necneo/solvers/integrals/assembly.py). The [numerical checks](paths.md) include independent evaluations of the combined operator.
 
 ## Coordinates and normalization
 
@@ -38,7 +38,7 @@ $$
 =K(0,J_c,-J_s)^T-[Gg(t)]_t .
 $$
 
-The [common junction routine](../../necneo/solvers/sinusoidal.py) takes the difference between this potential at the receiver's own radius and at the common joint radius. That allows cancellation of the conserved sum of end currents even for unequal radii. Open tips retain their charges. For the reduced kernel, average the corrected reaction with its ordinary transpose. Keep the ordered `EK`, `KH` and finite-soil contributions separate from that average. The final test by the trial coefficients uses their conjugate transpose.
+The [common junction routine](../../necneo/solvers/integrals/assembly.py) takes the difference between this potential at the receiver's own radius and at the common joint radius. That allows cancellation of the conserved sum of end currents even for unequal radii. Open tips retain their charges. For the reduced kernel, average the corrected reaction with its ordinary transpose. Keep the ordered `EK`, `KH` and finite-soil contributions separate from that average. The final test by the trial coefficients uses their conjugate transpose.
 
 ## Extended thin-wire kernel
 

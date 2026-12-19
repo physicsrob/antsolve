@@ -2,6 +2,8 @@
 
 [Results and decisions](README.md) · [Protocol](protocol.md) · [Research background](../../compatibility/validation/mesh/formulation.md)
 
+The `galerkin` rows in this study use the original research [field integral](sinusoidal.py). See the [wire integration comparison](../integration/paths.md) for the current package implementation.
+
 ## Reproduce the comparisons
 
 Run from the repository root. The spatial calculations need NumPy and CPU PyTorch. The independent spectral references need NumPy and SciPy. Both sets of dependencies can coexist in one interpreter. The commands below use the two local environments. Only the optional figure uses Matplotlib.

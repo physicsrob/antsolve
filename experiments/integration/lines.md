@@ -1,8 +1,8 @@
 # Which wire integral should we use at a bend?
 
-**The weak form with four analytical edges and 12 Gauss nodes per receiver panel is now available as [`Galerkin(integration="edges")`](paths.md).** It passed all 25,389 complex component checks. On the 165 close nonparallel interactions from existing decks, the time for a scalar objective and gradient fell from 54.3 to 29.2 ms. The [source-first alternative](#a-source-first-reduction-using-only-the-constant-moment) also works well once we remove two sharp terms analytically. It needs just the constant source moment $J_0$ for values and provides a useful cross-check.
+**The weak form with four analytical edges and 12 Gauss nodes per receiver panel is part of [`Galerkin()`](paths.md).** It passed all 25,389 complex component checks. On the 165 close nonparallel interactions from existing decks, the time for a scalar objective and gradient fell from 54.3 to 29.2 ms. The [source-first alternative](#a-source-first-reduction-using-only-the-constant-moment) also works well once we remove two sharp terms analytically. It needs just the constant source moment $J_0$ for values and provides a useful cross-check.
 
-The [original question](../../research/galerkin-wire-integrals.md) concerns **one ordered segment pair** before impedance scaling, symmetrization or junction assembly. The [supplied derivation and evaluator](../../research/wire_integrals/README.md) and its reference data are unchanged. The work here uses the [existing hybrid study](README.md) with five interchangeable rules for close pairs. It retains the reduced thin-wire kernel, basis, mesh, receiver radius and the installed solver's treatment of junctions. The default Galerkin and NEC-2 methods remain unchanged.
+The [original question](../../research/galerkin-wire-integrals.md) concerns **one ordered segment pair** before impedance scaling, symmetrization or junction assembly. The [supplied derivation and evaluator](../../research/wire_integrals/README.md) and its reference data are unchanged. The work here uses the [existing hybrid study](README.md) with five interchangeable rules for close pairs. It retains the reduced thin-wire kernel, basis, mesh, receiver radius and the installed solver's treatment of junctions. The [full comparison](paths.md) follows this rule through the solver, including second derivatives and finite ground.
 
 ~~~python
 import torch
@@ -19,9 +19,9 @@ Use `solver("weak")` for the simpler weak form and `solver("regular")` for the $
 
 ## Where the error enters
 
-The installed [sinusoidal line response](../../necneo/solvers/sinusoidal.py) already implements the source-first identity. A [pointwise check](../../tests/test_galerkin_line_rules.py) agrees on all three columns at 17 points each on three different wires. Trouble arises when a source end projects into the interior of the receiver. A quadrature rule clustered at the receiver tips can step over the steep part of the field.
+The earlier [sinusoidal line response](../galerkin/sinusoidal.py) implements the source-first identity. A [pointwise check](../../tests/test_galerkin_line_rules.py) agrees on all three columns at 17 points each on three different wires. Trouble arises when a source end projects into the interior of the receiver. A quadrature rule clustered at the receiver tips can step over the steep part of the field.
 
-On the supplied `close_skew` geometry we changed only the receiver panels, retaining the installed field calculation and 12 nodes per panel. The worst absolute value error fell from 2.49 to $3.98\times10^{-13}$ and the worst absolute derivative error from 2,190 to $4.08\times10^{-9}$. Five derivative components still missed our tolerance. The [order sweep](evidence/line-orders.csv) shows why we also changed the integrand. The main gain comes from [integrating all four edges](#integrate-the-four-edges-analytically).
+On the supplied `close_skew` geometry we changed only the receiver panels, retaining that field calculation and 12 nodes per panel. The worst absolute value error fell from 2.49 to $3.98\times10^{-13}$ and the worst absolute derivative error from 2,190 to $4.08\times10^{-9}$. Five derivative components still missed our tolerance. The [order sweep](evidence/line-orders.csv) shows why we also changed the integrand. The main gain comes from [integrating all four edges](#integrate-the-four-edges-analytically).
 
 ## A source-first reduction using only the constant moment
 
@@ -216,7 +216,7 @@ These are median CPU times after one warmup, with 13 repetitions for the pair ba
 
 ## Scope and reproduction
 
-These comparisons test integration of the chosen kernel on fixed meshes. They leave the [passive-bend power discrepancy](README.md#what-remains-unresolved) open. They give no evidence for finite ground, extended kernels, saved systems or second derivatives. The new near rule has no work to do in the [14-element Yagi](evidence/usage.csv), whose nearby elements all qualify for the parallel shortcut.
+These comparisons test integration of the chosen kernel on fixed meshes. The `installed` rows in the archived comparison use the earlier field rule, called `field` in the current study scripts. They leave the [passive-bend power discrepancy](README.md#what-remains-unresolved) open. They give no evidence for finite ground, extended kernels, saved systems or second derivatives. The new near rule has no work to do in the [14-element Yagi](evidence/usage.csv), whose nearby elements all qualify for the parallel shortcut.
 
 Run from the checkout root. The two interpreters below can be the same if PyTorch, NumPy and SciPy are installed together. The extended reference requires NumPy long double with at least 64 significand bits. The original CSV reproduction here used Python 3.13 with `math.fma`. Timing files depend on the host.
 

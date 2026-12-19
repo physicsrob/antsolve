@@ -8,9 +8,9 @@
 
 The figure shows two free-space problems with the original current representation. The dashed line is a separately solved open cylindrical sheet. The bars show the apparent power surplus at the upper bends, the drive box after subtracting input, and the remainder inferred from their sum and the far field. [Source data](evidence/primary.csv) · [Local flux](flux.md) · [Plot code](figure.py)
 
-This is a **checkout-only research study**. The package, NEC-2 reader, calculations, reports and compatibility scores are unchanged. The fixtures are public examples or constructed controls. We used no personal deck. The [protocol](protocol.md) distinguishes the initial comparisons from follow-ups prompted by the results. These are repeated calculations on familiar antennas.
+This **checkout-only research study** retains its original [field integral](sinusoidal.py) so the center and integrated tests use the same equation. The fixtures are public examples or constructed controls. We used no personal deck. The [protocol](protocol.md) distinguishes the initial comparisons from follow-ups prompted by the results. These are repeated calculations on familiar antennas.
 
-The [wire integration study](../integration/README.md) tests a faster Galerkin rule on close parallel wires, bends and the 14-element Yagi. It includes [independent reference matrices and derivatives](../integration/reference.md).
+The [wire integration study](../integration/README.md) tests the [analytical rule now in Galerkin](../integration/paths.md) on close parallel wires, bends and the 14-element Yagi. It includes [independent reference matrices and derivatives](../integration/reference.md).
 
 ## What changed in the dipole calculation?
 
