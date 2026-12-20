@@ -23,9 +23,15 @@ def check_size(faces):
 
 
 def _check_fixed(value, name):
+    if isinstance(value, (bool, np.bool_)):
+        raise ValueError(f"{name} cannot contain booleans")
     if isinstance(value, torch.Tensor):
+        if value.dtype == torch.bool:
+            raise ValueError(f"{name} cannot contain booleans")
         if value.requires_grad or torch.autograd.forward_ad.unpack_dual(value).tangent is not None:
             raise ValueError(f"{name} must be fixed. Pass a live translation to the solve instead.")
+    elif isinstance(value, np.ndarray) and value.dtype.kind == "b":
+        raise ValueError(f"{name} cannot contain booleans")
     elif isinstance(value, (tuple, list)):
         for x in value:
             _check_fixed(x, name)
@@ -127,6 +133,7 @@ def _mapping(points, triangles, closed):
     if np.any(np.bincount(ids, weights=sign)[interior]):
         raise ValueError("inconsistent triangle orientations along a shared edge")
     _check_fans(triangles, len(points))
+    _check_intersections(points, triangles)
     labels = (interior.cumsum() * interior)[ids] * sign
     return np.ascontiguousarray(labels.reshape(-1, 3), dtype=np.int32)
 
@@ -144,16 +151,16 @@ def surface(points, triangles, *, closed=False) -> Surface:
     orient faces counterclockwise when seen from outside.
     """
     p = coordinates(points)
+    _check_fixed(triangles, "triangle indices")
     t = np.asarray(triangles)
     if t.dtype.kind not in "iu":
         raise ValueError("triangle indices must be integers")
-    t = np.ascontiguousarray(t, dtype=np.int64)
-    labels = _mapping(p, t, closed)
-    return Surface(_readonly(p), _readonly(t), _readonly(labels))
+    p, t = _readonly(p), _readonly(np.ascontiguousarray(t, dtype=np.int64))
+    return Surface(p, t, _readonly(_mapping(p, t, closed)))
 
 
-def validate(surface, *, closed=False):
-    """Reject invalid arrays and forged edge labels before native assembly."""
+def _storage(surface):
+    """Check types and bounds before copying a directly constructed surface."""
     if not isinstance(surface, Surface):
         raise TypeError("expected a Surface")
     for a, dtype in (
@@ -168,9 +175,38 @@ def validate(surface, *, closed=False):
             or not a.flags.aligned
         ):
             raise ValueError("invalid surface storage. Use mesh.surface to build the mesh")
+    if (
+        surface.triangles.ndim != 2
+        or surface.triangles.shape[1] != 3
+        or surface.mapping.shape != surface.triangles.shape
+        or surface.points.ndim != 2
+        or surface.points.shape[1] != 3
+        or len(surface.points) > len(surface.triangles) + 2
+    ):
+        raise ValueError("invalid surface array dimensions")
+    check_size(len(surface.triangles))
+
+
+def validate(surface, *, closed=False):
+    """Reject invalid arrays and forged edge labels before native assembly."""
+    _storage(surface)
     labels = _mapping(surface.points, surface.triangles, closed)
     if not np.array_equal(surface.mapping, labels):
         raise ValueError("surface mapping does not match its oriented edges")
+
+
+def snapshot(surface, *, closed=False) -> Surface:
+    """Keep validated geometry identical for the solve and its derivatives.
+
+    A read-only view may share memory with a writable array. Snapshot
+    every buffer before testing the actual geometry used for the solve.
+    """
+    _storage(surface)
+    fixed = Surface(
+        _readonly(surface.points), _readonly(surface.triangles), _readonly(surface.mapping)
+    )
+    validate(fixed, closed=closed)
+    return fixed
 
 
 def _pairs(a, b, tol):
@@ -196,7 +232,7 @@ def _pairs(a, b, tol):
             yield left[j : j + 4096] + i, right[j : j + 4096]
 
 
-def _crossings(a, b, tol):
+def _crossings(a, b, tol, shared=None):
     """Separating axis test for pairs of closed triangles, including coplanar pairs."""
     origin = a[:, :1]
     a, b = a - origin, b - origin
@@ -217,10 +253,54 @@ def _crossings(a, b, tol):
     left = np.einsum("nij,nkj->nik", a, axes)
     right = np.einsum("nij,nkj->nik", b, axes)
     pad = tol * np.linalg.norm(axes, axis=2)
-    return (
-        (left.max(axis=1) + pad >= right.min(axis=1))
-        & (right.max(axis=1) + pad >= left.min(axis=1))
-    ).all(axis=1)
+
+    def overlaps(x, y):
+        return (
+            (x.max(axis=1) + pad >= y.min(axis=1)) & (y.max(axis=1) + pad >= x.min(axis=1))
+        ).all(axis=1)
+
+    if shared is None:
+        return overlaps(left, right)
+
+    # When the triangles share one vertex, a common ray of positive
+    # length must reach the opposite edge of at least one triangle.
+    # Test those two edges using the same axes as the original triangles.
+    def opposite_edge(projected, mask):
+        return projected[~mask].reshape(len(a), 2, -1)
+
+    return overlaps(opposite_edge(left, shared.any(axis=2)), right) | overlaps(
+        left, opposite_edge(right, shared.any(axis=1))
+    )
+
+
+def _folded(a, b, tol):
+    """Two triangles sharing an edge can overlap only in the same plane."""
+
+    def normal(t):
+        return np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+
+    na = normal(a)
+    same_side = (na * normal(b)).sum(axis=1) < 0
+    if not same_side.any():
+        return False
+    distance = np.einsum("nij,nj->ni", b - a[:, :1], na)
+    flat = abs(distance).max(axis=1) <= tol * np.linalg.norm(na, axis=1)
+    return (flat & same_side).any()
+
+
+def _check_intersections(points, triangles):
+    xyz = points[triangles]
+    tol = (32 * _EPS) * abs(points).max()
+    for i, j in _pairs(xyz, xyz, tol):
+        shared = triangles[i, :, None] == triangles[j, None, :]
+        common = shared.sum(axis=(1, 2))
+        edge, vertex, none = common == 2, common == 1, common == 0
+        if edge.any() and _folded(xyz[i[edge]], xyz[j[edge]], tol):
+            raise ValueError("coplanar triangles overlap at a folded edge")
+        if vertex.any() and _crossings(xyz[i[vertex]], xyz[j[vertex]], tol, shared[vertex]).any():
+            raise ValueError("triangles intersect beyond their shared vertex")
+        if none.any() and _crossings(xyz[i[none]], xyz[j[none]], tol).any():
+            raise ValueError("self-intersection between separate triangles")
 
 
 def _inside(point, triangles):
@@ -243,6 +323,8 @@ def check_separation(first, second, offset, *, closed=False):
     Set closed=True when the second surface is the dielectric. The first
     surface can also be a closed integration shell surrounding the solid.
     """
+    if not isinstance(closed, (bool, np.bool_)):
+        raise ValueError("closed must be a boolean")
     offset = coordinates(offset, name="relative translation")
     if offset.shape != (3,):
         raise ValueError("relative translation must have shape (3,)")
