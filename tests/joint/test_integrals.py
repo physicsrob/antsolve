@@ -10,6 +10,8 @@ import numpy as np
 from necneo.solvers.joint.coupling import mutual
 from necneo.solvers.joint.integrals import _outer, self_matrix, smooth_rule
 from necneo.solvers.joint.mesh import surface
+from necneo.solvers.joint.metal import sheet
+from necneo.solvers.joint.solid import sphere
 from necneo.solvers.joint.types import ETA
 from .fixtures import tetrahedron, tile
 
@@ -114,6 +116,28 @@ def _subdivide(m):
 
 
 class TriangleIntegrals(unittest.TestCase):
+    def test_equal_sides_under_rigid_motion_and_cyclic_renumbering(self):
+        axis = np.array([1.0, 2.0, -2.0]) / 3
+        rotation = 2 * np.outer(axis, axis) - np.eye(3)
+        plate = sheet((0.19, 0.03, 0.0), 0.23, 2)
+        ball = sphere((0.068, 0.011, 0.103), 0.036, 1, match_volume=True)
+        for m, options in [
+            (plate, {}),
+            (ball, dict(dielectric=True, epsilon=EPS)),
+            (ball, dict(dielectric=True, epsilon=EPS, derivative=True)),
+        ]:
+            with self.subTest(**options):
+                expected = self_matrix(m, 2 * pi, order=8, **options)
+                moved = replace(m, points=m.points @ rotation.T + [0.11, -0.07, 0.15])
+                cycled = replace(
+                    m,
+                    triangles=np.roll(m.triangles, 1, axis=1),
+                    mapping=np.roll(m.mapping, 1, axis=1),
+                )
+                for mesh in (moved, cycled):
+                    actual = self_matrix(mesh, 2 * pi, order=8, **options)
+                    self.assertLess(abs(actual - expected).max(), 1e-11 * abs(expected).max())
+
     def test_cubature_moments(self):
         for degree in (5, 6):
             for q in (smooth_rule(degree), _outer(12)):

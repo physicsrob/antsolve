@@ -47,15 +47,30 @@ struct Triangle {
             edge[i] = e*(1/length[i]);
             outward[i] = edge[i].cross(normal);
         }
-        // Collapse the square toward the vertex opposite the shortest side.
-        int b = int(std::min_element(length,length+3)-length);
-        auto sample = [&](const double *x) -> Point {
+        // Collapse toward the vertex opposite the shortest side. On a tie,
+        // rotating the mesh can change which side is shortest by a few ulps.
+        // Average the equivalent rules so rounding cannot select the nodes.
+        const int first = int(std::min_element(length,length+3)-length);
+        int sides[3] = {first};
+        int ways = 1;
+        for (int i = 0; i < 3; ++i) {
+            if (i != first && length[i] <= length[first]*(1.+1.e-12))
+                sides[ways++] = i;
+        }
+        auto sample = [&](int b, const double *x) -> Point {
             return {vertex[b]*x[0]+vertex[(b+1)%3]*x[1]+vertex[(b+2)%3]*x[2], x[3]};
         };
-        outer.reserve(count);
+        outer.reserve(count*ways);
+        for (int j = 0; j < ways; ++j) {
+            for (int i = 0; i < count; ++i) {
+                Point p = sample(sides[j],quad+4*i);
+                p.weight /= ways;
+                outer.push_back(p);
+            }
+        }
+        // The smooth rule already includes all barycentric permutations.
         smooth.reserve(n);
-        for (int i = 0; i < count; ++i) outer.push_back(sample(quad+4*i));
-        for (int i = 0; i < n; ++i) smooth.push_back(sample(rule+4*i));
+        for (int i = 0; i < n; ++i) smooth.push_back(sample(first,rule+4*i));
     }
 };
 

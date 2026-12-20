@@ -51,9 +51,10 @@ def guard(
     # and scratch copies. Backward can materialize a matrix cotangent and
     # three displacement derivatives. Two connected meshes have at most
     # n+2 triangles. Reserve 40 temporary triangles for near-pair refinement.
-    # Each stores order² (xyz, weight) tuples and local geometry.
+    # An equilateral triangle stores three collapsed rules, each with
+    # order² (xyz, weight) tuples, plus the smooth rule and local geometry.
     arrays = 10 if gradients else 6
-    estimate = arrays * matrix + (n + 2 + 40) * (32 * order**2 + 1024) + 256 * n
+    estimate = arrays * matrix + (n + 2 + 40) * (3 * 32 * order**2 + 1024) + 256 * n
     # Many tiny surfaces can have more storage in per-pair objects than
     # in their coefficients. Budget for keys, arrays, tensor metadata and
     # optional autograd state on each distinct pair of bodies.
