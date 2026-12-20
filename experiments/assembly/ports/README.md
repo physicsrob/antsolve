@@ -1,12 +1,11 @@
 # Can three independent feeds conserve power together?
 
-One feed at a time, the two models in the [test](protocol.md) give
-identical answers even after we delete every interference term between
-ports. Driven together, the missing interference produces an error as
-large as **893 times the available power** for the strips next to a
-dielectric cube. The full calculation closes that same power budget to
-$1.92\times10^{-8}$ of accepted work or better for **every complex
-mixture**.
+Delete every radiation interference term between ports in this
+[test](protocol.md) and the power for each feed driven alone stays
+exactly the same. Drive them together beside a dielectric cube and the
+error can reach **893 times the accepted power**. With interference
+included, the worst relative error across **every complex mixture** is
+$1.92\times10^{-8}$.
 
 ## Two strips, three feeds
 
