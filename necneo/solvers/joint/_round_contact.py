@@ -1,7 +1,8 @@
 """Conservative air-clearance tests for open sweeps of circular sections."""
 
 from dataclasses import dataclass
-from math import cos, sin
+from itertools import combinations
+from math import cos, hypot, sin
 
 import numpy as np
 
@@ -52,6 +53,15 @@ class _Piece:
             width += margin
         return (center - width).min(axis=0), (center + width).max(axis=0)
 
+    def support(self, axis):
+        """A point farthest along axis in the convex hull of the two end disks."""
+        radial = axis - self.tangents * (self.tangents @ axis)[:, None]
+        length = np.linalg.norm(radial, axis=1)
+        i = np.argmax(self.centers @ axis + self.a * length)
+        if length[i] == 0:
+            return self.centers[i]
+        return self.centers[i] + self.a * (radial[i] / length[i])
+
     def offsets(self, points):
         """Connect the closest point of the chord to each opposing endpoint."""
         a, b = self.centers
@@ -74,6 +84,49 @@ def _separating_plane(x, y, tol):
     return (np.maximum(x0 - y1, y0 - x1) > tol).any()
 
 
+def _nearest(points):
+    """Closest point to the origin on a simplex of at most four vertices."""
+    nearest = min(points, key=lambda x: hypot(*x))
+    best, result = hypot(*nearest), (nearest, (nearest,))
+    for count in range(len(points), 1, -1):
+        for face in combinations(points, count):
+            p = face[0]
+            # The nearest point lies on a face whose unconstrained
+            # projection has nonnegative barycentric coordinates.
+            edges = (np.asarray(face[1:]) - p).T
+            weights = np.linalg.lstsq(edges, -p, rcond=None)[0]
+            if weights.min() < 0 or weights.sum() > 1:
+                continue
+            p = p + edges @ weights
+            if count == len(points):
+                return p, face
+            if hypot(*p) < best:
+                best, result = hypot(*p), (p, face)
+    return result
+
+
+def _rim_clear(x, y, tol):
+    # The closest points of oblique rims may require a different axis.
+    # Use the Gilbert-Johnson-Keerthi search on the difference of the
+    # two end-disk hulls. Only the full, padded bounds can certify air.
+    direction = y.centers.mean(axis=0) - x.centers.mean(axis=0)
+    simplex = ()
+    for _ in range(32):
+        distance = hypot(*direction)
+        if distance <= tol:
+            return False
+        axis = direction / distance
+        closest = y.support(-axis) - x.support(axis)
+        if closest @ axis > tol:
+            _, upper = x.bounds(axis[None])
+            lower, _ = y.bounds(axis[None])
+            return lower[0] - upper[0] > tol
+        direction, simplex = _nearest((*simplex, closest))
+        if len(simplex) == 4:
+            return False
+    return False
+
+
 def _clear(first, second, tol):
     # Bound refinement for almost parallel sweeps with marginal clearance.
     waiting = [(first, second)]
@@ -86,7 +139,9 @@ def _clear(first, second, tol):
         if x.error < y.error:
             x, y = y, x
         if x.error <= tol:
-            return False
+            # Search the original end disks once. Artificial rims at
+            # every refinement cut need no separate contact search.
+            return _rim_clear(first, second, tol)
         waiting.extend((half, y) for half in x.halves())
     return False
 

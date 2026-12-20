@@ -8,7 +8,7 @@ import torch
 
 from . import budget, fields, mesh, metal, modes as angular, ports, power, round as circular
 from .assembly import Reactions, live
-from .types import K_PER_HZ, Currents, _tensor
+from .types import K_PER_HZ, Currents, _shape, _tensor
 
 
 def _materials(value, count):
@@ -16,10 +16,13 @@ def _materials(value, count):
         return ()
     if value is None or not count:
         raise ValueError("supply solid and epsilon_r together")
+    shape = _shape(value, "epsilon_r")
+    if shape != (count,) and not (count == 1 and shape == ()):
+        raise ValueError(f"epsilon_r requires {count} finite values in solid order")
     x = _tensor(value, "epsilon_r")
     if count == 1 and x.ndim == 0:
         x = x.reshape(1)
-    if x.shape != (count,) or not torch.isfinite(x).all():
+    if not torch.isfinite(x).all():
         raise ValueError(f"epsilon_r requires {count} finite values in solid order")
     if (x.real <= 0).any() or (x.imag > 0).any():
         raise ValueError("epsilon_r requires positive real part and nonpositive imaginary part")
@@ -29,13 +32,14 @@ def _materials(value, count):
 def _translations(shifts, count):
     if shifts is None:
         return tuple(torch.zeros(3, dtype=torch.float64, device="cpu") for _ in range(count))
+    if _shape(shifts, "shifts") != (count, 3):
+        raise ValueError(f"shifts must contain {count} finite Cartesian translations in metres")
     # Keep each row independent when only one placement is a live variable.
     if isinstance(shifts, (tuple, list)):
         rows = tuple(_tensor(t, "shifts", real=True) for t in shifts)
     else:
-        x = _tensor(shifts, "shifts", real=True)
-        rows = x.unbind() if x.ndim == 2 else ()
-    if len(rows) != count or any(v.shape != (3,) or not torch.isfinite(v).all() for v in rows):
+        rows = _tensor(shifts, "shifts", real=True).unbind()
+    if any(not torch.isfinite(v).all() for v in rows):
         raise ValueError(f"shifts must contain {count} finite Cartesian translations in metres")
     return rows
 
@@ -262,7 +266,7 @@ class SurfaceSystem:
         """Terminal admittance in siemens. Solve all unit drives in one factorization."""
         shifts = _translations(shifts, len(self._bodies))
         epsilon = _materials(epsilon_r, len(self._solids))
-        self._guard(any(live(x) for x in (*shifts, *epsilon)))
+        self._guard(live((shifts, epsilon)))
         rhs = self._drives + tuple(
             self._drives[0].new_zeros((2 * s.n, self._ports)) for s in self._solids
         )
@@ -278,16 +282,13 @@ class SurfaceSystem:
         """
         shifts = _translations(shifts, len(self._bodies))
         epsilon = _materials(epsilon_r, len(self._solids))
-        v = _tensor(voltages, "voltages")
-        if (
-            v.ndim != 2
-            or v.shape[1] != self._ports
-            or not len(v)
-            or not torch.isfinite(v).all()
-            or not (v.abs().amax(dim=1) > 0).all()
-        ):
+        shape = _shape(voltages, "voltages")
+        if len(shape) != 2 or shape[1] != self._ports or not shape[0]:
             raise ValueError(f"expected nonzero rows of {self._ports} finite port voltages")
-        self._guard(any(live(x) for x in (*shifts, *epsilon, v)), columns=len(v))
+        self._guard(live((shifts, epsilon, voltages)), columns=shape[0])
+        v = _tensor(voltages, "voltages")
+        if not torch.isfinite(v).all() or not (v.abs().amax(dim=1) > 0).all():
+            raise ValueError(f"expected nonzero rows of {self._ports} finite port voltages")
         rhs = tuple(b @ v.T for b in self._drives)
         rhs += tuple(v.new_zeros((2 * s.n, len(v))) for s in self._solids)
         parts, excitation, residual = self._operators(shifts, epsilon).solve(rhs, self._lift)
@@ -316,7 +317,7 @@ class SurfaceSystem:
         epsilon = _materials(epsilon_r, len(self._solids))
         voltage = ports.voltage(voltage, self._ports)
         rhs = self._excitation(shifts, voltage, incident)
-        self._guard(any(live(x) for x in (*shifts, *rhs, *epsilon)))
+        self._guard(live((shifts, rhs, epsilon)))
         parts, excitation, residual = self._operators(shifts, epsilon).solve(rhs, self._lift)
         return self._result(shifts, voltage, incident, parts, excitation, residual)
 

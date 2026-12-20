@@ -69,13 +69,16 @@ class Operators:
         tests = rhs if lift is None else (lift.T @ rhs[0], *rhs[1:])
         matrix = ops.matrix()
         excitation = torch.cat(tests)
-        if not torch.isfinite(excitation).all() or not (excitation.abs().amax(dim=0) > 0).all():
+        scale = excitation.detach().abs().amax(dim=0)
+        if not torch.isfinite(scale).all() or not (scale > 0).all():
             raise ValueError("the excitation has no finite, nonzero projection on these currents")
         solution = torch.linalg.solve(matrix, excitation)
         with torch.no_grad():
             norm = torch.linalg.vector_norm
             error = matrix @ solution - excitation
-            residual = (norm(error, dim=0) / norm(excitation, dim=0)).max()
+            # A voltage normalization must not change the test. Scale both
+            # norms per column before the sum of squares can over/underflow.
+            residual = (norm(error / scale, dim=0) / norm(excitation / scale, dim=0)).max()
             if not torch.isfinite(residual):
                 raise ArithmeticError("nonfinite residual in the surface solve")
         parts = solution.split([len(b) for b in tests])

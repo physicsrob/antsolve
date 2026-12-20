@@ -1,6 +1,6 @@
 """Galerkin self interactions on an open circular tube in free space.
 
-The winding frames and trial currents follow round.py. The kernel visits
+The parallel transported frames and trial currents follow round.py. The kernel visits
 each panel pair once, projecting its vector and charge contributions
 directly into the dense impedance matrix. All dimensions are in metres.
 """
@@ -97,7 +97,7 @@ def matrix(tube: round.RoundTube, k, *, order=12):
     if status == 1:
         raise MemoryError("round tube quadrature allocation failed")
     if status == 2:
-        raise ArithmeticError("round tube pair separation or angular resolution limit")
+        raise ArithmeticError("round tube separation or quadrature resolution limit")
     if status:
         raise ValueError("invalid round tube interaction")
     out *= 1j * ETA * k

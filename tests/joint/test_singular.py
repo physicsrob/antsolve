@@ -114,6 +114,82 @@ class SingularChecks(unittest.TestCase):
         refined = transfer.T @ curved.matrix(fine, k) @ transfer
         self.assertLess(np.max(abs(z - refined)) / np.max(abs(z)), 2e-9)
 
+    def test_reversed_legs(self):
+        # One path, two opposite legs and a 0.2 mm surface gap. Their
+        # nearest points need not be at matching transported azimuths.
+        a, radius, length, k = 0.001, 0.0011, 0.0004, 350.0
+        tube = (
+            round.Path((0, 0, -length), (0, 0, 1))
+            .line(length, 1)
+            .arc(radius, (1, 0, 0), 1)
+            .arc(radius, (0, 0, -1), 1)
+            .line(length, 1)
+            .tube(a, m=2)
+        )
+        # Integrate in all four physical coordinates. The two axial
+        # tangents have dot product -1. The hoop vectors have dot product
+        # cos(phi+psi) because the second leg has reversed orientation.
+        p, w = gauss(9)
+        phi = 2 * pi * np.arange(104) / 104
+        psi = phi[:, None]
+        xy = (2 * radius - a * (np.cos(phi) + np.cos(psi))) ** 2 + (
+            a * (np.sin(phi) - np.sin(psi))
+        ) ** 2
+        hoop = (k * a) ** 2 * np.cos(phi + psi) * np.sin(phi) * np.sin(psi) - np.cos(phi) * np.cos(
+            psi
+        )
+        bubble = charge = 0j
+        for i, u in enumerate(p):
+            for j, v in enumerate(p):
+                r = np.sqrt(xy + (length * (1 - u - v)) ** 2)
+                g = w[i] * w[j] * np.exp(-1j * k * r) / (4 * pi * r)
+                axial = 16 * (
+                    u * (1 - u) * v * (1 - v) + (1 - 2 * u) * (1 - 2 * v) / (k * length) ** 2
+                )
+                bubble -= axial * g.mean()
+                charge += (hoop * g).mean()
+        z = curved.matrix(tube, k)
+        # The first cos charge coefficient follows the three shared rings
+        # and each panel's independent mean hoop current.
+        modes = 2 * tube.m + 1
+        first = 3 * modes + 1
+        last = 6 * modes + 1
+        ref = 1j * ETA * k * length**2 * np.array([bubble, charge])
+        np.testing.assert_allclose([z[-4, -1], z[first, last]], ref, rtol=2e-8)
+
+    def test_narrow_inner_rim(self):
+        # The inside of the turn is only 5% of a wire radius from the
+        # bend axis. Change both the quadrature and the angular origin.
+        def turn(first, order):
+            path = round.Path((0, 0, 0), (0, 0, 1), first)
+            tube = path.arc(0.00105, (1, 0, 0), 1).tube(0.001, m=2)
+            return curved.matrix(tube, 350.0, order=order)
+
+        z = turn((1, 0, 0), 16)
+        transfer = np.eye(6)
+        for m in (1, 2):
+            phase = m * np.arctan2(4, 3)
+            c, s = np.cos(phase), np.sin(phase)
+            pair = slice(2 * m - 1, 2 * m + 1)
+            transfer[pair, pair] = [[c, -s], [s, c]]
+        rotated = turn((3, 4, 0), 8)
+        scale = np.sqrt(np.max(abs(z), axis=1))
+        error = abs(rotated - transfer.T @ z @ transfer) / np.outer(scale, scale)
+        self.assertLess(error.max(), 2e-9)
+
+    def test_axial_subspace_on_a_long_graded_tube(self):
+        # The shortest panel is smaller than the radius. Split the long
+        # straight at a section boundary and include the axial-only case,
+        # which has no hoop unknowns at all.
+        path = round.Path((0, 0, 14), (0, 0, -1)).line(14, 12, grading=4).line(0.04, 2)
+        mean = path.tube(0.001, m=0)
+        full = path.tube(0.001, m=2)
+        end = mean.panels - 1
+        selected = np.r_[np.arange(end) * (2 * full.m + 1), full.n - mean.panels : full.n]
+        z = curved.matrix(full, 0.149)
+        reference = z[np.ix_(selected, selected)]
+        np.testing.assert_allclose(curved.matrix(mean, 0.149), reference, rtol=1e-10, atol=1e-9)
+
     def test_zero_curvature_limit(self):
         # Hold the arclength fixed and take the bend radius to infinity.
         def path():

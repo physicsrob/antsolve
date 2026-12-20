@@ -15,7 +15,7 @@ from . import round_fields
 from ._native import library
 from .integrals import _geometry, smooth_rule
 from .round import RoundTube
-from .types import ETA, Currents, Surface, _tensor
+from .types import ETA, Currents, Surface, _shape, _tensor
 
 
 def _live(x):
@@ -33,8 +33,11 @@ def _wave_number(k):
 
 
 def _vector(value, name, *, batch=False, complex_ok=False, unit=False):
+    shape = _shape(value, name)
+    if len(shape) != (2 if batch else 1) or shape[-1] != 3:
+        raise ValueError(f"{name} must contain finite Cartesian vectors on the CPU")
     v = _tensor(value, name, real=not complex_ok)
-    if v.ndim != (2 if batch else 1) or v.shape[-1] != 3 or not torch.isfinite(v).all():
+    if not torch.isfinite(v).all():
         raise ValueError(f"{name} must contain finite Cartesian vectors on the CPU")
     if unit and ((v.square().sum(-1) - 1).abs() > 1e-9).any():
         raise ValueError(f"{name} must contain unit vectors")
