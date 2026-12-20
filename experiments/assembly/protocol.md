@@ -43,3 +43,15 @@ The following choices specify how to perform the remaining checks.
   test. In the reserved pair the same physical excitation has an independent
   prediction. Keep the candidate records committed before unsealing that
   file. The reserved block case uses the same procedure.
+
+## Follow-up after the two-block exchange
+
+Keep the original blind comparison unchanged. On the final eight-division
+offset model reverse both the object and material lists, tracking heat by
+physical location. Compare full impedance, each complex polarization,
+accepted power, radiation and each heat with the original order at
+$10^{-8}$ relative tolerance. On that same reversed solution, compare
+inward flux at orders 24 and 32 with each heat. Use the prior 1% heat
+limit, 1 µW floor and 0.5% limit for the integration change. This checks
+the actual refined example after a large quadrature error on the earlier
+six-division model.

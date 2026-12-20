@@ -201,6 +201,19 @@ def flux(case, label, g, centers, order):
     return row
 
 
+def reversed_blocks(case, label, g, centers):
+    """Test material ordering and exterior power on the final mesh in one solve."""
+    state = prepare(g, centers[::-1]).solve(epsilon_r=EPS[::-1])
+    row = dict(case=case, refinement=label, sequence="BA", **vars(g))
+    row.update(components("AB_", observe(state)))
+    row.update(feed_W=state.accepted_power.item(), radiated_W=state.radiated_power(order=12).item())
+    for tag, center, heat in zip("BA", centers[::-1], state.absorbed_powers(order=10), strict=True):
+        row[f"heat_{tag}_W"] = heat.item()
+        for q in (24, 32):
+            row[f"flux_{tag}_{q}_W"] = state.inward_flux(center, 0.051, order=q).item()
+    return row
+
+
 def measure(case, label, g, centers, *, check=False, extra=False):
     start = monotonic()
     system = prepare(g, centers)
@@ -276,6 +289,7 @@ def main():
     p.add_argument("out", type=Path)
     p.add_argument("--cache", type=Path)
     p.add_argument("--flux", type=int, help="perform just the indicated flux quadrature")
+    p.add_argument("--reverse", action="store_true", help="swap the solids and check each flux")
     p.add_argument("--extra", action="store_true", help="transparent-body and flux controls")
     p.add_argument(
         "--check", action="store_true", help="compare all derivatives to forward AD on smoke mesh"
@@ -288,6 +302,14 @@ def main():
     if args.refinement == "smoke":
         centers = CENTERS["nominal"]
     with cache(args.cache):
+        if args.reverse:
+            if args.extra or args.check or args.flux:
+                p.error("--reverse runs a single solution, without other controls")
+            record = reversed_blocks(
+                args.case, args.refinement, grid(args.case, args.refinement), centers
+            )
+            save(args.out, [record])
+            return
         if args.flux:
             record = flux(
                 args.case, args.refinement, grid(args.case, args.refinement), centers, args.flux
