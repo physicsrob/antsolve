@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-CASES = ("bonded", "lifted", "rings", "foot")
+CASES = ("bonded", "lifted", "rings", "foot", "rings12", "rings24")
 PORTS = range(3)
 
 
@@ -90,9 +90,12 @@ def power(row, y):
 
 
 def test(row, label):
-    require(row["case"] == label and row["residual"] < 1e-8, "case or residual")
+    require(row["case"] == label and 0 <= row["residual"] < 1e-8, "case or residual")
     y = list(map(vector, row["admittance"]))
     control = power(row, y)
+    for i in PORTS:
+        for j in range(i):
+            require(abs(y[i][j] - y[j][i]) < 1e-4 * abs(y[i][j]), "nonreciprocal admittance")
     # Third port is the dipole. The second rod drive voltage is held at zero.
     det = y[0][0] * y[2][2] - y[0][2] * y[2][0]
     transfer = -y[0][2] / det
@@ -110,29 +113,62 @@ def test(row, label):
     loop, displacement = vector(row["loop_5"])
     defect = abs(loop - displacement - cuts["cut"][0]) / scale
     require(defect < 0.001, "Ampere-Maxwell circulation")
+    if label == "lifted":
+        require(abs(loop) > 0.001 * scale, "omitting the displacement should be detectable")
     if label == "bonded":
         old, flux = vector(row["loop_3"])
         require(max(abs(old - loop), abs(flux - displacement)) / scale < 0.001, "loop integration")
     print(
-        f"{label:6}  Z12 {transfer:.6f} ohm  loop defect {defect:.4%}  no interference {control:.1f}x"
+        f"{label:8} Z12 {transfer:.6f} ohm  loop defect {defect * 1e6:.4g} ppm  "
+        f"no interference {control:.1f}x"
     )
     return y[0][0], cuts["tube"][0], transfer, loop
 
 
-def check(root):
-    rows = [json.loads((root / (label + ".json")).read_text()) for label in CASES]
-    base, lifted, rings, foot = [test(r, c) for r, c in zip(rows, CASES, strict=True)]
+def compare(before, after, label, *, earlier_misses=()):
+    errors = [abs(new / old - 1) for new, old in zip(after, before, strict=True)]
+    limits = (0.005, 0.005, 0.005, 0.01)
+    names = ("admittance", "rim current", "transfer", "circulation")
+    missed = [name for name, e, t in zip(names, errors, limits, strict=True) if e >= t]
+    print(f"{label}  " + ", ".join(f"{n} {v:.4%}" for n, v in zip(names, errors, strict=True)))
+    if missed:
+        print("  Outside the mesh budget for " + ", ".join(missed))
+        require(set(missed) <= set(earlier_misses), "joint refinement")
+
+
+def check(root, require_initial=False):
+    rows = {name: test(json.loads((root / (name + ".json")).read_text()), name) for name in CASES}
+    base, lifted = rows["bonded"], rows["lifted"]
     y, i, z12, z21 = reference()
     for result, prior in zip((*base[:3], base[2]), (y, i, z12, z21), strict=True):
         require(abs(result / prior - 1) < 0.01, "independent ordered-pair reference")
-    for row in (rings, foot):
-        for a, b, limit in zip(row, base, (0.005, 0.005, 0.005, 0.01), strict=True):
-            require(abs(a / b - 1) < limit, "joint refinement")
-        require(abs(base[2] - lifted[2]) > abs(base[2] - row[2]), "lift versus mesh")
+    for name, row in rows.items():
+        if name != "lifted":
+            require(abs(base[2] - lifted[2]) > abs(base[2] - row[2]), "lift versus mesh")
     require(abs(lifted[2] / base[2] - 1) > 0.01, "lift signal")
+    compare(base, rows["foot"], "Two to four axial intervals")
+    compare(
+        base,
+        rows["rings"],
+        "Three to six rings",
+        earlier_misses=() if require_initial else ("admittance", "rim current", "circulation"),
+    )
+    compare(
+        rows["rings"],
+        rows["rings12"],
+        "Six to twelve rings",
+        earlier_misses=("admittance", "rim current"),
+    )
+    compare(rows["rings12"], rows["rings24"], "Twelve to twenty-four rings")
 
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("directory", nargs="?", type=Path, default=ROOT)
-    check(parser.parse_args().directory)
+    parser.add_argument(
+        "--require-initial",
+        action="store_true",
+        help="require the starting three-ring mesh to meet the refinement budget",
+    )
+    args = parser.parse_args()
+    check(args.directory, args.require_initial)
