@@ -1,6 +1,6 @@
 # Physics validation after NEC-2 compatibility
 
-**Keep the legacy answer reproducible even when it violates a physical check.** This directory is a research archive and a set of tests for a later decision. The active project is settling the backend design and pursuing [99% compatibility on representative NEC-2 models](../../ROADMAP.md#how-to-measure-99). No solver or physics implementation changed here.
+**Keep the historical answer reproducible even when it violates a physical check.** These are the original Fortran measurements and controls. The [current solver comparison](../../docs/galerkin.md) explains why Modern is the default. Compatibility mode preserves the historical results. Its [99% objective](../../ROADMAP.md#how-to-measure-99) concerns agreement with NEC-2.
 
 [The research log](log.md) lists open questions, negative controls and tests that could settle them. [Version history](history.md) explains which differences to expect between NEC-2, 3, 4 and 5. [The loop reference audit](wait.md) checks a discrepancy in the manual against the original paper.
 
@@ -8,7 +8,9 @@ Our main source is G. J. Burke, *NEC-5 Validation Manual*, LLNL-SM-791163, Septe
 
 ## Installed solver comparison
 
-The [Galerkin study](../../experiments/solvers/validation/README.md) uses the same 235 input programs and 33 translated loops as the Fortran capture. It also evaluates the [monopole on a conducting box](../../experiments/solvers/validation/README.md#monopole-on-a-conducting-box) at all 16 digitized measurement points. The original scorecards below remain unchanged.
+The [Modern study](../../experiments/solvers/modern/README.md#radius-steps-and-small-loops) reuses the 235 programs. It also checks the [conducting box](../../experiments/solvers/modern/README.md#wire-on-a-box) and [open lines](../../experiments/solvers/modern/README.md#closely-spaced-line). Tight two-wire spacing and wire contacts with surfaces still need independent checks.
+
+The [earlier analytical Galerkin study](../../experiments/solvers/validation/README.md) uses the same 235 input programs and 33 translated loops as the Fortran capture. It also evaluates the [monopole on a conducting box](../../experiments/solvers/validation/README.md#monopole-on-a-conducting-box) at all 16 digitized measurement points. The original scorecards below remain unchanged.
 
 The [six Yagis](nbs.md) compare both installed methods against the existing NBS range data. Run `make test-measurements` for the measurement checks and the numerical replay. The results below describe the earlier historical study.
 
