@@ -48,6 +48,7 @@ This includes the smaller isolated check.
 | `make test-solvers` | Both solver interfaces, continuation, derivatives and the 113-case replay |
 | `make test-galerkin` | Wire integration, derivatives and an independent [scientific reference run](../tests/check_galerkin_references.py) |
 | `make test-joint` | Triangle interactions, the coupled metal and dielectric solve, gradients, fields and energy. Requires C++17 |
+| `make check-joint-evidence` | [Independent surface and volume comparisons](../experiments/joint/README.md), replayed from saved records with the standard library |
 | `make test-solver-coverage` | All 87 programs on the requested intervals |
 | `make test-solver-refinement` | Explicit wire subdivisions, including a rejected new contact |
 | `make test-design test-meshing` | Physical layouts, parameter changes, warnings and mesh sensitivity |

@@ -7,6 +7,7 @@ from math import hypot, isclose
 from pathlib import Path
 
 from . import compare
+from .air.study import recorded
 from .figure import FILE, diagram
 from .offset import assess
 from .solid.compare import number
@@ -133,6 +134,21 @@ def tilted():
     print("Tilted wire, all four quantities within comparison and mesh limits")
 
 
+def air():
+    data = recorded()
+    for measured, saved in zip(data, read("air/comparison.csv"), strict=True):
+        require(measured["status"] == "pass" and measured.keys() == saved.keys(), "air study")
+        for key, value in measured.items():
+            if isinstance(value, str):
+                require(saved[key] == value, f"air decision {key}")
+            else:
+                require(isclose(value, float(saved[key]), abs_tol=1e-12), f"air comparison {key}")
+        print(
+            f"Air {measured['quantity']} discrepancy {measured['error_pct']:.4f}%"
+            f" and combined spread {measured['combined_pct']:.4f}%"
+        )
+
+
 def main():
     require(diagram() == FILE.read_text(encoding="utf-8"), "placement figure")
     metal()
@@ -141,6 +157,7 @@ def main():
     fields_and_power()
     close_wires()
     tilted()
+    air()
     compare.evaluate()
 
 
