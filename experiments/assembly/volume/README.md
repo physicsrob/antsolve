@@ -32,6 +32,31 @@ Both impedance signals exceed the largest refinement changes by more
 than a factor of 380. The antenna accepts 1.88966 mW and radiates
 1.86050 mW. Heat accounts for the remaining 29.164 µW.
 
+## Reserved placement with a circular tube
+
+With B at (−65, −15, 55) mm, the [volume calculation](reserved.csv)
+predicts that the two blocks together add $2.02030+j4.98592$ Ω to the
+bare impedance of $39.85369+j92.17045$ Ω. At 1 V peak the antenna
+accepts 1.87058 mW, radiates 1.84114 mW and dissipates 26.972 µW in A
+and 2.468 µW in B. Moving B alone toward the wire changes the impedance
+at $0.00347+j0.03393$ Ω/mm. Moving both blocks together changes it at
+$0.02493+j0.12007$ Ω/mm.
+
+All 12 required observations pass the independent refinement checks.
+The largest change with metal refinement is 0.0694% for the heat in A.
+Voxel refinement moves the field slope for B by 0.3901% and its heat
+by 0.2723%, the latter closest to its 0.5% limit. Sampling changes every
+required observation by less than 0.016%. Power imbalance stays below
+$5\times10^{-12}$ of accepted power.
+
+These checks establish local numerical stability for the specified
+separated geometry. Both the conductor model and B's position change
+between placements, so their difference cannot isolate either effect.
+The three impedance combinations involving B alone remain diagnostics
+here. Commit `abec8d3` recorded the [digest](reserved.sha256) of the
+first prediction and its controls before the surface results were
+unsealed.
+
 ## Independent volume calculation
 
 [The field solve](system.py) extends the [single-cube calculation](../../joint/reference/README.md).
@@ -155,6 +180,8 @@ Generation uses NumPy and SciPy, with a C++17 compiler and OpenMP for
 the faceted metal. From the repository root, choose a fresh output path.
 
 ~~~sh
+(cd experiments/assembly/volume && sha256sum -c reserved.sha256)
+python -m experiments.assembly.volume.check reserved
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m unittest discover -s experiments/assembly/volume -t .
 python -m experiments.assembly.volume.study nominal .build/volume/nominal.csv
