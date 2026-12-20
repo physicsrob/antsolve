@@ -6,7 +6,8 @@ with an RMS error of 0.00811% of its mean. Applying the differential
 shape to both wires misses by 5.67%. Near the bends even the direction
 of current crowding can change.
 The [direct reduced solve](reduction.md) tests how far down the feeder
-to keep extra angular harmonics.
+to keep extra angular harmonics. A [passive field check](passive.md)
+locates the worst ring on a second doublet before computing its reference.
 
 This tests the [close-wire](../../../research/physics/close-conductors.md)
 and [bend](../../../research/physics/bends.md) proposals on the
