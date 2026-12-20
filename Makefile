@@ -186,7 +186,8 @@ check-joint-evidence:
 	$(PY) -S -m experiments.joint.check
 check-assembly-evidence:
 	$(PY) -S -m unittest experiments.assembly.test_evidence \
-		experiments.assembly.volume.test_check experiments.assembly.wirecheck.test_records
+		experiments.assembly.volume.test_check experiments.assembly.wirecheck.test_records \
+		experiments.assembly.wirecheck.test_narrow
 	$(PY) -S -m experiments.assembly.check
 check-joint-wheel:
 	$(PY) -I tests/joint/check_installed.py "$(WHEEL)"
