@@ -5,6 +5,8 @@ the equal-charge shape reconstructs the common current at mid-height
 with an RMS error of 0.00811% of its mean. Applying the differential
 shape to both wires misses by 5.67%. Near the bends even the direction
 of current crowding can change.
+The [direct reduced solve](reduction.md) tests how far down the feeder
+to keep extra angular harmonics.
 
 This tests the [close-wire](../../../research/physics/close-conductors.md)
 and [bend](../../../research/physics/bends.md) proposals on the
@@ -76,11 +78,9 @@ harmonic predicts a second harmonic held out of the fit.
 
 These are reconstructions of a truncated angular solution. They give no
 error bound for higher harmonics, a compressed solve or a physical antenna.
-The unequal-arm angular cuts have only one axial resolution. As in the
-[elbow study](../bends/README.md#moving-the-interface), vary the margin of
-extra angular freedom on each straight. Compare freely solved second harmonics
-with a restricted space as its boundary moves past those three upper cuts.
-Refine the axial and angular resolutions separately.
+The [projected solutions](reduction.md) test this directly on two axial
+grids with a fourth-order angular check. The largest common and differential
+errors move with the boundary of the fully resolved region.
 
 ## A false common signal from point samples
 
