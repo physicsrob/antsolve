@@ -5,11 +5,11 @@
 #include <new>
 
 namespace {
-struct Rule {
+struct TubeRule {
     int m, size, extended, boost;
     double a, k;
     Quadrature q, fine;
-    Rule(int order, double radius, double wave, Quadrature base, Quadrature high)
+    TubeRule(int order, double radius, double wave, Quadrature base, Quadrature high)
         : m(order), size(2*m + 1), extended(size + 2),
           boost(std::max(0, base.n - 8)), a(radius), k(wave), q(base), fine(high) {}
     Z green(double d2) const {
@@ -47,7 +47,7 @@ struct Rule {
 };
 
 struct Pair {
-    const Rule &r;
+    const TubeRule &r;
     const Panel &p, &q;
     Z *out;
     double gap;  // arclength between the panels along this one open path
@@ -284,7 +284,7 @@ extern "C" int tube_matrix(int n, const double *panels, double a, double k, int 
         if (order < 4 || order > 20 || !(a > 0 && k > 0)) return 3;
         Projection lift(n, unknowns, m, {nv,rv,cv,vv}, {nd,rd,cd,vd});
         const int high = order + 6;
-        const Rule rule(m, a, k, {order,gauss,gauss+order}, {high,fine,fine+high});
+        const TubeRule rule(m, a, k, {order,gauss,gauss+order}, {high,fine,fine+high});
         if (!(2*k*a < max_ring_nodes - 40)) return 2;
         std::vector<Panel> mesh;
         for (int i = 0; i < n; ++i) {
