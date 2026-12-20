@@ -61,8 +61,12 @@ def mutual(
     shape (3, rows, columns) in x, y, z order, in ohms per metre.
 
     Use only with disjoint surfaces. Local integration bisects the larger
-    panel as needed for distance or electrical size. The analytic derivative
-    uses the same integration nodes as the forward solve at the given offset.
+    panel as needed for distance or electrical size. Orders 5 and 6 use
+    symmetric cubature. Higher orders use a collapsed square with order
+    minus two Gauss nodes per axis. The analytic derivative uses the same
+    nodes as the forward solve at the given offset. Changing offset can
+    change the integration partition, so verify sensitive slopes at a
+    higher order and against a fresh solve.
     """
     if not isinstance(dielectric, bool) or not isinstance(derivative, bool):
         raise TypeError("dielectric and derivative must be booleans")
@@ -98,7 +102,8 @@ def mutual(
     )
     if status == 1:
         raise ValueError(
-            "cannot resolve this surface pair. Check for contact and refine the triangles near narrow gaps or at high frequency"
+            "cannot resolve this surface pair. Check for contact and refine triangles "
+            "near narrow gaps or at high frequency"
         )
     if status == 2:
         raise MemoryError("coupling quadrature allocation failed")
