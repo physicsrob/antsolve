@@ -5,6 +5,25 @@ and the lossless placement test. We use the position selected by Modern
 unchanged. Only the physical geometry, material and feed need to cross
 between the design and its check.
 
+## The lossless design
+
+**The selected position passes the independent check.** With the cube
+6.548 mm closer to the dipole, the volume calculation predicts an
+additional $1.0288+j4.4777$ Ω. The reactance falls 0.0223 Ω short of
+the target, inside the specified ±0.05 Ω band.
+
+| Volume reference | Added reactance (Ω) | Change from fine (Ω) |
+| --- | ---: | ---: |
+| [Fine](design-fine.csv) | 4.477696 | — |
+| [Metal control](design-metal.csv) | 4.476752 | −0.000944 |
+| [Voxel control](design-fine.csv) | 4.474461 | −0.003235 |
+| [Sampling control](design-sample.csv) | 4.477696 | +0.00000034 |
+
+The largest individual movement was 0.00324 Ω, below the independent
+refinement limit of 0.02 Ω. The discrepancy from the goal is larger
+than these changes. This is a check of the position selected in one
+discrete model using a different model, with no second optimization.
+
 ## Two lossy placements
 
 **About the same heating and almost opposite changes in the horizontal
@@ -144,4 +163,16 @@ python -m unittest experiments.joint.reference.test_check experiments.joint.refe
 out=.build/joint-reference
 python -m experiments.joint.reference.study all "$out"
 python -m experiments.joint.reference.check --folder "$out"
+~~~
+
+For the lossless check use the position committed in `575ef49`.
+The full displacement below identifies the frozen design. It implies
+no corresponding mechanical tolerance. In a new process, rebuild both
+metal grids and both voxel grids. The fine metal factorization is
+shared by the sampling and voxel controls in this process.
+
+~~~sh
+shift_mm=6.547989131605885
+python -m experiments.joint.reference.study all "$out" --design-mm "$shift_mm"
+python -m experiments.joint.reference.check --folder "$out" --design-mm "$shift_mm"
 ~~~
