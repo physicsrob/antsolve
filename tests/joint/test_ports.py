@@ -5,6 +5,7 @@ import unittest
 import numpy as np
 import torch
 
+from necneo import Modern
 from necneo.solvers.joint import Port, mesh, metal, ports, sheet
 
 
@@ -75,3 +76,57 @@ class Regions(unittest.TestCase):
         torch.testing.assert_close(ports.accepted(voltage, amp), work)
         self.assertEqual(ports.measure((b[:, :1],), (current,)).shape, ())
         self.assertEqual(ports.measure((b[:, :1],), (x[:, :1],)).shape, (1, 1))
+
+
+class CoupledPorts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        a = sheet((0, 0, 0), 0.2, 2, graded=False)
+        b = sheet((0.06, 0.01, 0), 0.2, 2, graded=False)
+        cls.regions = (band(a, -0.05), band(b, -0.05), band(a, 0.05, -1))
+        cls.settings = dict(frequency_hz=300e6, order=8)
+        cls.model = Modern().prepare_surfaces(cls.regions, **cls.settings)
+
+    def test_matrix_matches_three_direct_solves(self):
+        y = self.model.admittance_matrix()
+        self.assertEqual(y.shape, (3, 3))
+        torch.testing.assert_close(y, y.T, atol=1e-13, rtol=1e-10)
+        self.assertGreater(torch.linalg.eigvalsh(y.real)[0].item(), 0)
+        # Rebuild each single-feed problem with the other metal passive.
+        for i, region in enumerate(self.regions):
+            other = self.regions[0 if i == 1 else 1].surface
+            reference = Modern().solve_surfaces(region, sheets=(other,), **self.settings)
+            for j, probe in enumerate(self.regions):
+                body = reference.currents[int(probe.surface is other)]
+                measured = metal.drive(probe) @ body.j.numpy()
+                self.assertAlmostEqual(y[j, i].item(), measured, places=12)
+
+    def test_live_complex_drive_and_reception(self):
+        y = self.model.admittance_matrix()
+        v = torch.tensor([1, 0.7j, -0.4 + 0.2j], dtype=y.dtype, requires_grad=True)
+        tx = self.model.solve(voltage=v)
+        torch.testing.assert_close(tx.current, y @ v)
+        tx.accepted_power.backward()
+        torch.testing.assert_close(v.grad, (y + y.mH) @ v / 2)
+        with self.assertRaisesRegex(ValueError, "admittance_matrix"):
+            _ = tx.impedance
+        with self.assertRaisesRegex(ValueError, "voltage"):
+            self.model.solve()
+        rx = self.model.solve(voltage=0, incident=((1, 0, 0), (0, 0, 1)))
+        self.assertEqual(rx.voltage.shape, (3,))
+        self.assertEqual(rx.accepted_power.item(), 0)
+        for i, region in enumerate(self.regions):
+            body = rx.currents[int(i == 1)]
+            self.assertAlmostEqual(rx.current[i].item(), metal.drive(region) @ body.j.numpy())
+
+    def test_moving_one_metal_moves_all_its_ports(self):
+        def response(x):
+            y = self.model.admittance_matrix(shifts=[(x, 0, 0), (0, 0, 0)])
+            return (y[0, 1] + 0.4j * y[2, 1]).real
+
+        x = torch.zeros((), dtype=torch.float64, requires_grad=True)
+        response(x).backward()
+        h = 1e-6
+        slope = (response(h) - response(-h)) / (2 * h)
+        self.assertGreater(slope.abs().item(), 1e-8)
+        torch.testing.assert_close(x.grad, slope, atol=1e-10, rtol=1e-5)
