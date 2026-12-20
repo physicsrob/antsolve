@@ -57,6 +57,33 @@ class Moments(unittest.TestCase):
         for a, r in zip(actual, reference, strict=True):
             self.assertLess(np.linalg.norm(a - r) / np.linalg.norm(r), 1e-8)
 
+    def test_close_panel_slope(self):
+        from experiments.bends import geometry, surface
+        from .mast import Mast
+
+        # An arbitrary prescribed-current panel, without an antenna solve.
+        path = geometry._Path((0, 0.025, 7.37), (0, 0, 1), (0, 1, 0))
+        path.line(1.26, 3)
+        tube = path.tube(7.1e6)
+        maps = surface._maps(tube, 2, True)
+        rod = Mast(21, 12)
+
+        def evaluator(distance):
+            out = np.zeros((2, maps[0].shape[1], rod.size), complex)
+            parallel.straight(tube, 1, 2, maps, rod, distance, parallel.Rule(72, 14, 10), out)
+            return out
+
+        step = 2e-7
+        exact = evaluator(0.004)[1]
+        high = evaluator(0.004 + step)[0]
+        low = evaluator(0.004 - step)[0]
+        diff = (high - low) / (2 * step)
+        # Include the last cosine and sine separately from the strong mean.
+        modes = rod.split(np.arange(rod.size))
+        for x in (np.arange(rod.size), *(ix[-2:].ravel() for ix in modes)):
+            error = np.linalg.norm(diff[:, x] - exact[:, x]) / np.linalg.norm(exact[:, x])
+            self.assertLess(error, 1e-6)
+
 
 class Support(unittest.TestCase):
     def test_eliminate_support_and_restore_currents(self):
