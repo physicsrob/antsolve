@@ -48,3 +48,8 @@ class Evidence(unittest.TestCase):
             save(path, data)
             with self.assertRaisesRegex(ValueError, "ring currents"):
                 doublet_check.bare_report(folder)
+            data = read(HERE / "pair-reserved.csv")
+            next(row for row in data if row["drive"] == "mixed")["dI1_im"] = "0.02"
+            save(Path(folder) / "pair-reserved.csv", data)
+            with self.assertRaisesRegex(ValueError, "mixed response"):
+                audit.pair_report(folder, reserved=True)

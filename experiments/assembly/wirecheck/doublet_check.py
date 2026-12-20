@@ -111,11 +111,15 @@ def bare_report(directory=HERE):
 
 def support_report(directory=HERE):
     raw = read(Path(directory) / "support.csv")
-    h = float(next(row for row in raw if row["grid"] == "fine")["gap_m"])
+    values = [float(row["gap_m"]) for row in raw if row["grid"] == "fine"]
+    if len(values) != 1 or not 0.05 <= values[0] <= 2:
+        raise ValueError("expected one central reference in the clearance range")
+    h = values[0]
     expected = {g: h for g in LOADED}
     for side, factor in (("nearer", 0.95), ("farther", 1.05)):
-        if 0.05 <= h * factor <= 2:
-            expected[side] = round(h * factor, 15)
+        distance = round(h * factor, 15)
+        if 0.05 <= distance <= 2:
+            expected[side] = distance
     data = unique(raw, ("grid",), {(g,) for g in expected})
     for grid, distance in expected.items():
         row = data[grid,]
@@ -139,7 +143,7 @@ def support_report(directory=HERE):
     if max(map(power_error, raw)) < 0.1 and all(row["status"] == "resolved" for row in spreads):
         if both and uncertainty < 0.05 * h and significant:
             status = "pass" if 0.045 <= r <= 0.055 else "fail"
-        elif not both and significant:
+        elif h in (0.05, 2.0) and significant:
             status = "endpoint"
     return spreads, dict(
         status=status,
