@@ -1,0 +1,5 @@
+quantity,limit_pct,method_difference_pct,max_modern_change_pct,modern_control,max_tube_change_pct,tube_control,decision
+Z,1.0,0.75163846,0.89360592,rim,0.50349022,rim,agree
+F,2.0,0.56011729,0.7745709,rim,0.3603679,rim,agree
+dZ,3.0,0.2638767,0.17992365,across,0.40843915,strip_y,agree
+dF,3.0,0.61564848,1.73329301,rim,0.90123917,strip_y,agree
