@@ -82,6 +82,13 @@ class Construction(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "fixed"):
                 mesh.coordinates(live)
 
+    def test_reject_oversized_views_before_copy(self):
+        s = tile()
+        with self.assertRaisesRegex(ValueError, "too many coordinates"):
+            mesh.surface(np.broadcast_to(0.0, (1_000_003, 3)), s.triangles)
+        with self.assertRaisesRegex(ValueError, "1,000,000"):
+            mesh.surface(s.points, np.broadcast_to(np.int64(0), (1_000_001, 3)))
+
     def test_open_and_closed(self):
         s = tile()
         t = tetrahedron()
@@ -216,6 +223,15 @@ class Separation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "touch or intersect"):
                 mesh.check_separation(s, s, np.array([1.0, 1.0, 0]) @ q * scale)
             mesh.check_separation(s, s, np.array([1.0, 1.0, 1e-9]) @ q * scale)
+
+    def test_long_panel_cannot_drop_out_of_the_sweep(self):
+        # One long interval starts before many shorter intervals but
+        # remains a candidate to the end of the scan.
+        tri = tile().xyz[:1]
+        short = tri * 0.01 + np.arange(20)[:, None, None] * np.array([0.02, 0.0, 0.0])
+        other = np.concatenate((tri, short))
+        rows = list(mesh._pairs(tri + 0.5, other + 0.5 * np.array([0.0, 1.0, 1.0]), 0.0))
+        self.assertEqual([(int(i), int(j)) for a, b in rows for i, j in zip(a, b)], [(0, 0)])
 
     def test_bad_shift(self):
         for bad in ([0], [0, 0, 0, 0], [0, 0, np.nan], torch.zeros(3, requires_grad=True)):

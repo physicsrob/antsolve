@@ -14,11 +14,12 @@ from .types import Surface
 
 
 _EPS = np.finfo(np.float64).eps
+_MAX_FACES = 1_000_000
 
 
 def check_size(faces):
     """Guard mesh construction independently of the tighter dense solve limit."""
-    if isinstance(faces, bool) or not isinstance(faces, Integral) or not 1 <= faces <= 1_000_000:
+    if isinstance(faces, bool) or not isinstance(faces, Integral) or not 1 <= faces <= _MAX_FACES:
         raise ValueError("a surface needs between 1 and 1,000,000 triangles")
 
 
@@ -43,6 +44,9 @@ def coordinates(points, *, name="points"):
     p = np.asarray(points)
     if p.dtype.kind not in "fiu":
         raise ValueError(f"{name} must be finite real coordinates")
+    # Bound conversion before materializing a large broadcast view.
+    if p.size > 3 * (_MAX_FACES + 2):
+        raise ValueError(f"too many coordinates in {name}")
     with np.errstate(over="ignore"):
         p = np.asarray(p, dtype=np.float64, order="C")
     if not np.isfinite(p).all():
@@ -108,11 +112,6 @@ def _mapping(points, triangles, closed):
         scale = np.maximum(np.linalg.norm(b - a, axis=1), np.linalg.norm(c - a, axis=1))
         if not np.isfinite(area).all() or (area <= (64 * _EPS) * scale**2).any():
             raise ValueError("degenerate triangle or unresolved area")
-        if closed:
-            # Six times the signed volume. Translate to reduce cancellation.
-            volume = ((a - a[0]) * normal).sum()
-            if not np.isfinite(volume) or volume <= 0:
-                raise ValueError("a dielectric requires outward orientation and positive volume")
 
     # Each edge has one opposite vertex on a rim, two in the interior.
     start = np.roll(triangles, -1, axis=1).ravel()
@@ -132,6 +131,11 @@ def _mapping(points, triangles, closed):
     sign = np.sign(start - end)
     if np.any(np.bincount(ids, weights=sign)[interior]):
         raise ValueError("inconsistent triangle orientations along a shared edge")
+    if closed:
+        # Six times the signed volume. Translate to reduce cancellation.
+        volume = ((a - a[0]) * normal).sum()
+        if not np.isfinite(volume) or volume <= 0:
+            raise ValueError("a dielectric requires outward orientation and positive volume")
     _check_fans(triangles, len(points))
     _check_intersections(points, triangles)
     labels = (interior.cumsum() * interior)[ids] * sign
@@ -155,6 +159,9 @@ def surface(points, triangles, *, closed=False) -> Surface:
     t = np.asarray(triangles)
     if t.dtype.kind not in "iu":
         raise ValueError("triangle indices must be integers")
+    if t.ndim != 2 or t.shape[1] != 3:
+        raise ValueError("expected triangle indices of shape (F, 3)")
+    check_size(len(t))
     p, t = _readonly(p), _readonly(np.ascontiguousarray(t, dtype=np.int64))
     return Surface(p, t, _readonly(_mapping(p, t, closed)))
 
@@ -210,26 +217,37 @@ def snapshot(surface, *, closed=False) -> Surface:
 
 
 def _pairs(a, b, tol):
-    """Candidate triangle pairs, with a bounded working set even for dense overlap."""
-    lo = a.min(axis=1) - tol
-    hi = a.max(axis=1) + tol
-    low = b.min(axis=1)
-    high = b.max(axis=1)
+    """Sweep bounds along the axis of smallest relative triangle span."""
+    lo, hi = a.min(axis=1) - tol, a.max(axis=1) + tol
+    low, high = b.min(axis=1), b.max(axis=1)
     if (hi.max(axis=0) < low.min(axis=0)).any() or (high.max(axis=0) < lo.min(axis=0)).any():
         return
-    rows = max(1, 65536 // len(b))
-    for i in range(0, len(a), rows):
-        part = slice(i, i + rows)
-        overlap = (lo[part, 0, None] <= high[:, 0]) & (hi[part, 0, None] >= low[:, 0])
-        for axis in (1, 2):
-            overlap &= lo[part, axis, None] <= high[:, axis]
-            overlap &= hi[part, axis, None] >= low[:, axis]
-        left, right = overlap.nonzero()
-        if a is b:
-            keep = left + i < right
-            left, right = left[keep], right[keep]
-        for j in range(0, len(left), 4096):
-            yield left[j : j + 4096] + i, right[j : j + 4096]
+
+    # For each first interval, locate all possible overlaps with second
+    # intervals ordered by their lower endpoint. A prefix maximum of
+    # upper endpoints safely excludes earlier intervals of any length.
+    span = high.max(axis=0) - low.min(axis=0)
+    axis = np.argmax(span / ((high - low).mean(axis=0) + max(tol, np.finfo(float).tiny)))
+    order = np.argsort(low[:, axis])
+    left = np.maximum.accumulate(high[order, axis]).searchsorted(lo[:, axis])
+    right = low[order, axis].searchsorted(hi[:, axis], side="right")
+    if a is b:
+        # Count each pair only once, in increasing sweep order.
+        rank = np.empty_like(order)
+        rank[order] = np.arange(len(order))
+        left = np.maximum(left, rank + 1)
+
+    # Enumerate the variable-width rows in bounded chunks, even for
+    # complete overlap. No dense triangle-pair matrix is needed.
+    ends = np.maximum(0, right - left).cumsum(dtype=np.int64)
+    for i in range(0, ends[-1], 65536):
+        offset = np.arange(i, min(i + 65536, ends[-1]))
+        rows = ends.searchsorted(offset, side="right")
+        cols = order[right[rows] + offset - ends[rows]]
+        keep = ((lo[rows] <= high[cols]) & (hi[rows] >= low[cols])).all(axis=1)
+        rows, cols = rows[keep], cols[keep]
+        for j in range(0, len(rows), 4096):
+            yield rows[j : j + 4096], cols[j : j + 4096]
 
 
 def _crossings(a, b, tol, shared=None):
