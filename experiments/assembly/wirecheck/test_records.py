@@ -82,3 +82,38 @@ class Evidence(unittest.TestCase):
             save(path, data)
             with self.assertRaisesRegex(ValueError, "support response"):
                 doublet_check.support_report(folder)
+
+    def test_one_sided_check(self):
+        resolved, decision = doublet_check.support_report()
+        self.assertEqual(len(resolved), 9)
+        self.assertTrue(all(r["status"] == "resolved" for r in resolved))
+        self.assertEqual(decision["status"], "endpoint")
+        self.assertEqual(decision["gap_m"], 0.05)
+        self.assertTrue(decision["consistent"])
+
+        data = read(HERE / "support.csv")
+        rows = {row["grid"]: row for row in data}
+        first = next(r for r in read(HERE / "support-first.csv") if r["grid"] == "fine")
+        self.assertEqual((rows["fine"]["level"], rows["fine"]["support_angular"]), ("3", "3"))
+        for grid in (
+            "support_angular",
+            "support_axial",
+            "support_quadrature",
+            "mutual",
+            "farther",
+            "wire_axial",
+        ):
+            baseline = first if grid == "wire_axial" else rows["fine"]
+            for key in ("Z0", "Fp0", "Fq0"):
+                self.assertLess(abs(number(rows[grid], key) - number(baseline, key)), 1e-9)
+
+        # A side derivative that reverses the trend invalidates an
+        # endpoint assessment, even though the center still resolves.
+        with TemporaryDirectory() as folder:
+            side = rows["farther"]
+            for key in ("slope_re", "slope_im", "dR"):
+                side[key] = str(-float(side[key]))
+            save(Path(folder) / "support.csv", data)
+            _, decision = doublet_check.support_report(folder)
+            self.assertFalse(decision["consistent"])
+            self.assertEqual(decision["status"], "unresolved")
