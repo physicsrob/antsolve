@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+from necneo.solvers.joint.coupling import mutual
 from necneo.solvers.joint.integrals import _outer, self_matrix, smooth_rule
 from necneo.solvers.joint.mesh import surface
 from necneo.solvers.joint.types import ETA
@@ -69,6 +70,16 @@ def _opposite_edges(m, order):
             sign = np.sign(m.mapping[i, a] * m.mapping[j, b])
             out += sign * _hinge(m.xyz[i], m.xyz[j], m.xyz[i, a], m.xyz[j, b], order)
     return out
+
+
+def _combine(first, second):
+    """Assemble two disjoint test meshes through the same-body kernel."""
+    return replace(
+        first,
+        points=np.vstack([first.points, second.points]),
+        triangles=np.vstack([first.triangles, second.triangles + len(first.points)]),
+        mapping=np.vstack([first.mapping, second.mapping + first.n * np.sign(second.mapping)]),
+    )
 
 
 def _subdivide(m):
@@ -147,6 +158,29 @@ class TriangleIntegrals(unittest.TestCase):
             fd = (matrix(EPS + step) - matrix(EPS - step)) / (2 * step)
             self.assertLess(abs(fd - slope).max(), 5e-9 * abs(slope).max())
 
+    def test_mixed_blocks_for_unequal_panels(self):
+        # Exercise both orientations of the size-dependent singular subtraction
+        # and the distant cubature rule. The independent mutual kernel bisects
+        # the larger panel. Its lower half must recover the -K reaction.
+        base = _asymmetric()
+        for sx, sy, z in (
+            (0.025, 0.1, 0.13),
+            (0.025, 0.1, 0.5),
+            (0.1, 0.025, 0.055),
+            (0.1, 0.025, 0.13),
+            (0.1, 0.025, 0.5),
+        ):
+            t = replace(base, points=sx * base.points)
+            s = replace(base, points=sy * base.points)
+            shift = np.array([0.1 * z, -0.1 * z, z])
+            pair = _combine(replace(t, points=t.points + shift), s)
+            a = self_matrix(pair, K, dielectric=True, order=20)
+            b = mutual(t, s, K, shift, dielectric=True, order=9)
+            for i in (0, 1):
+                block = a[i * pair.n : i * pair.n + t.n, t.n : pair.n]
+                ref = b[i * t.n : (i + 1) * t.n]
+                self.assertLess(abs(block - ref).max(), 1e-5 * abs(ref).max())
+
     def test_close_panels_use_stable_gradient_remainder(self):
         # Combine two mirrored test meshes solely to probe the integrator.
         # Matching quadrature points on aligned panels have R = gap. Direct
@@ -155,13 +189,7 @@ class TriangleIntegrals(unittest.TestCase):
 
         def crossing(gap):
             reflected = m.points * [1, 1, -1] - [0, 0, gap]
-            other = m.mapping + m.n * np.sign(m.mapping)
-            pair = replace(
-                m,
-                points=np.vstack([m.points, reflected]),
-                triangles=np.vstack([m.triangles, m.triangles + len(m.points)]),
-                mapping=np.vstack([m.mapping, other]),
-            )
+            pair = _combine(m, replace(m, points=reflected))
             z = self_matrix(pair, K, epsilon=EPS, dielectric=True, order=16)
             return z[0, pair.n + m.n + 1]
 
