@@ -19,6 +19,8 @@ See the [architecture review](../../docs/solver-architecture-review.md) for the 
 
 [Modern](modern/README.md) combines [analytical wire integration](../integration/paths.md) with a local correction for circular conductors, refined ends and junctions, and a short-distance radiation series. The [integration study](../integration/README.md) isolates the original line equation and includes [independent reference matrices and derivatives](../integration/reference.md).
 
+The [RC2 robustness survey](robustness/README.md) reproduces missed wire contacts, excess power over finite ground and a geometry derivative that depends on wire order. It includes small decks and proposed regression tests.
+
 ## What runs today
 
 Use `NEC2()` on the original cuts for historical reproduction. It delegates to the [installed executor](../../necneo/backend.py). Refining a wire selects collocation on the new pieces and evaluates results at the original reporting locations. `Modern()` integrates along each wire against the same sinusoidal functions that represent its current. Both use CPU float64 and complex128. Both retain the installed deck interpreter's [input scope](../../docs/backend.md).

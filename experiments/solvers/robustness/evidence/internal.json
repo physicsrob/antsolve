@@ -1,0 +1,32 @@
+{
+  "matrices": {
+    "single": {
+      "unknowns": 19,
+      "condition_2": 262.8718990630288,
+      "residual_over_rhs": 6.714325122034029e-15,
+      "scaled_residual": 1.8941933956424243e-17
+    },
+    "different_cuts": {
+      "unknowns": 43,
+      "condition_2": 451555036937268.44,
+      "residual_over_rhs": 0.0005135461772585669,
+      "scaled_residual": 2.9716948669417865e-17
+    },
+    "crossing": {
+      "unknowns": 38,
+      "condition_2": 262.87190379471457,
+      "residual_over_rhs": 6.440983275762737e-15,
+      "scaled_residual": 1.2865832071187492e-17
+    }
+  },
+  "cuts": {
+    "requested": 512,
+    "internal": 5120,
+    "one_dense_block_bytes": 3774873600
+  },
+  "sweep": {
+    "input_bytes": 86,
+    "actions": 36461,
+    "python_bytes": 12885494
+  }
+}

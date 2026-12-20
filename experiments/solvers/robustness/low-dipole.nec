@@ -1,0 +1,10 @@
+CE Low horizontal dipole over a conductive half-space
+GW 1 10 -5.1 0 .7 -.01 0 .7 .001
+GW 2 10 .01 0 .7 5.1 0 .7 .001
+GW 3 1 -.01 0 .7 .01 0 .7 .001
+GE
+FR 0 1 0 0 14.2
+GN 0 0 0 0 80 4
+EX 0 3 1 0 1
+RP 0 91 73 1002 0 0 1 5
+EN

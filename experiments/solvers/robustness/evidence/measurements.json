@@ -1,0 +1,421 @@
+{
+  "versions": {
+    "python": "3.12.3",
+    "necneo": "0.1.0rc2",
+    "torch": "2.13.0+cpu",
+    "numpy": "2.5.5"
+  },
+  "violations": {
+    "power": [
+      "reflection (er=80, sigma=4 S/m) at 0.7 m on 21 segments exceeds the passive power bound",
+      "reflection (er=80, sigma=4 S/m) at 0.7 m on 41 segments exceeds the passive power bound",
+      "reflection (er=80, sigma=4 S/m) at 0.7 m on 81 segments exceeds the passive power bound",
+      "reflection (er=80, sigma=4 S/m) at 0.7 m on 161 segments exceeds the passive power bound",
+      "reflection (er=80, sigma=4 S/m) at 0.6 m on 21 segments has nonpositive input power",
+      "reflection (er=20, sigma=0.03 S/m) at 0.45 m on 84 segments exceeds the passive power bound",
+      "deck RP exceeds the passive power bound"
+    ],
+    "sensitivity": [
+      "orientation-dependent slope at 0.05 m, 5 cuts",
+      "orientation-dependent slope at 0.05 m, 10 cuts",
+      "orientation-dependent slope at 0.05 m, 15 cuts"
+    ],
+    "geometry": [
+      "duplicate conductor accepted with different_cuts",
+      "crossing received no diagnostic",
+      "small_tilt received no diagnostic"
+    ],
+    "tap": [
+      "branch at x=0.13 m silently left open on 9 cuts",
+      "branch at x=0.13 m silently left open on 11 cuts",
+      "branch at x=0.13 m silently left open on 39 cuts"
+    ],
+    "corners": [
+      "a rigid translation changed the corner classification"
+    ]
+  },
+  "measurements": {
+    "power": {
+      "met": true,
+      "worst_change": 0.008083744413124285,
+      "less_conductive_met": true,
+      "less_conductive_worst_change": 0.009282569977547046,
+      "deck_fraction": 1.8119579152595706,
+      "deck_impedance_ohm": [
+        1.4958798326363096,
+        -12.360308728267148
+      ],
+      "warnings": [],
+      "measurements": [
+        {
+          "case": "reflection (er=80, sigma=4 S/m) at 0.7 m on 21 segments",
+          "impedance_ohm": [
+            1.4958798326363096,
+            -12.360308728267148
+          ],
+          "accepted_w": 0.0048249553598839045,
+          "upward_w": [
+            0.008742312103273954,
+            0.008742312148470733
+          ],
+          "fraction": 1.8118949288436703
+        },
+        {
+          "case": "reflection (er=80, sigma=4 S/m) at 0.7 m on 41 segments",
+          "impedance_ohm": [
+            1.483814627394917,
+            -12.334724042495509
+          ],
+          "accepted_w": 0.004806745334947121,
+          "upward_w": [
+            0.008780277192747496,
+            0.008780277238140162
+          ],
+          "fraction": 1.8266574628582344
+        },
+        {
+          "case": "reflection (er=80, sigma=4 S/m) at 0.7 m on 81 segments",
+          "impedance_ohm": [
+            1.4808256206011237,
+            -12.324341441114239
+          ],
+          "accepted_w": 0.004805309341527352,
+          "upward_w": [
+            0.008795395021222875,
+            0.008795395066693516
+          ],
+          "fraction": 1.8303493992954736
+        },
+        {
+          "case": "reflection (er=80, sigma=4 S/m) at 0.7 m on 161 segments",
+          "impedance_ohm": [
+            1.4800801041697291,
+            -12.31977580554452
+          ],
+          "accepted_w": 0.004806468829689469,
+          "upward_w": [
+            0.008801945791517407,
+            0.008801945837021824
+          ],
+          "fraction": 1.831270762155445
+        },
+        {
+          "case": "sommerfeld (er=80, sigma=4 S/m) at 0.7 m on 21 segments",
+          "impedance_ohm": [
+            7.0473471428249725,
+            -14.971913001018853
+          ],
+          "accepted_w": 0.012868422154972522,
+          "upward_w": [
+            0.004929998868886927,
+            0.004929998894385013
+          ],
+          "fraction": 0.38310826572316004
+        },
+        {
+          "case": "perfect at 0.7 m on 21 segments",
+          "impedance_ohm": [
+            2.4381251299634137,
+            -19.04515827609827
+          ],
+          "accepted_w": 0.0033067169533714177,
+          "upward_w": [
+            0.0033067169852685624,
+            0.0033067169852685732
+          ],
+          "fraction": 1.0000000096461705
+        },
+        {
+          "case": "reflection (er=80, sigma=4 S/m) at 0.6 m on 21 segments",
+          "impedance_ohm": [
+            -0.6363585027073373,
+            -12.673077737735955
+          ],
+          "accepted_w": -0.0019761231760763434,
+          "upward_w": [
+            0.006311851953483658,
+            0.006311851996850099
+          ],
+          "fraction": null
+        },
+        {
+          "case": "reflection (er=20, sigma=0.03 S/m) at 0.45 m on 84 segments",
+          "impedance_ohm": [
+            3.005769620332522,
+            111.36666633599987
+          ],
+          "accepted_w": 0.0001210874150984471,
+          "upward_w": [
+            0.00017372233225031134,
+            0.00017372233225031164
+          ],
+          "fraction": 1.434685281778218
+        }
+      ]
+    },
+    "sensitivity": [
+      {
+        "height_m": 0.05,
+        "cuts_per_arm": 5,
+        "impedance_ohm": [
+          76.762516272975,
+          50.56433689819637
+        ],
+        "reversal_change_ohm": 2.8563464471519893e-13,
+        "slope_ohm_m": [
+          0.3368865519014519,
+          0.1395270974465146
+        ],
+        "reversed_slope_ohm_m": [
+          -0.30374618421079597,
+          -0.07615742569029454
+        ],
+        "right_slope_ohm_m": [
+          0.3375735246891054,
+          0.14312536222860217
+        ],
+        "left_slope_ohm_m": [
+          -0.3375735246891054,
+          -0.14312536222860217
+        ],
+        "centered_slope_ohm_m": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "height_m": 0.05,
+        "cuts_per_arm": 10,
+        "impedance_ohm": [
+          76.7890899910263,
+          50.575619558964526
+        ],
+        "reversal_change_ohm": 3.037933755426813e-13,
+        "slope_ohm_m": [
+          0.3370633180087151,
+          0.1394176107465948
+        ],
+        "reversed_slope_ohm_m": [
+          -0.3039020981323674,
+          -0.07604628388743574
+        ],
+        "right_slope_ohm_m": [
+          0.337742548595088,
+          0.14296583827899667
+        ],
+        "left_slope_ohm_m": [
+          -0.337742548595088,
+          -0.14296583827899667
+        ],
+        "centered_slope_ohm_m": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "height_m": 0.05,
+        "cuts_per_arm": 15,
+        "impedance_ohm": [
+          76.79591031459978,
+          50.58075298147004
+        ],
+        "reversal_change_ohm": 2.4200213553522193e-13,
+        "slope_ohm_m": [
+          0.33710935752207427,
+          0.13939012872057346
+        ],
+        "reversed_slope_ohm_m": [
+          -0.30394263683437467,
+          -0.07601782524337894
+        ],
+        "right_slope_ohm_m": [
+          0.3377905812840254,
+          0.14294256089897317
+        ],
+        "left_slope_ohm_m": [
+          -0.3377905812840254,
+          -0.14294256089897317
+        ],
+        "centered_slope_ohm_m": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "height_m": 0.3,
+        "cuts_per_arm": 5,
+        "impedance_ohm": [
+          101.08470610181197,
+          57.318267643457
+        ],
+        "reversal_change_ohm": 2.6633507579264394e-13,
+        "slope_ohm_m": [
+          -5.598582757902241e-16,
+          -1.5430728491959483e-15
+        ],
+        "reversed_slope_ohm_m": [
+          -2.7359380686972935e-16,
+          -6.292532252409811e-16
+        ],
+        "right_slope_ohm_m": [
+          0.0010211493872702704,
+          0.0038929286461097945
+        ],
+        "left_slope_ohm_m": [
+          -0.0010211493872702704,
+          -0.0038929286461097945
+        ],
+        "centered_slope_ohm_m": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "geometry": {
+      "single": {
+        "impedance_ohm": [
+          84.58872775210588,
+          50.74438240937183
+        ],
+        "max_current_a": 0.010142876948581899,
+        "warnings": []
+      },
+      "separate": {
+        "impedance_ohm": [
+          7.766827254356388,
+          44.28771175287628
+        ],
+        "max_current_a": 0.022261876596602736,
+        "warnings": []
+      },
+      "same_cuts": {
+        "rejection": "line 7 (XQ): Resolved wire spans 1 and 12 duplicate the same conductor between (-0.25, 0, 0) m and (-0.204545455, 0, 0) m. Check for repeated or reversed wires.",
+        "warnings": [
+          "Parallel wire spans 1 and 12 are closer than four times the sum of their radii. The wire model cannot resolve current crowding around the circumference. Check the line impedance independently before relying on the result."
+        ]
+      },
+      "different_cuts": {
+        "impedance_ohm": [
+          2.9062521657489315e-13,
+          -9.293088442154892e-09
+        ],
+        "max_current_a": 111354937.58793719,
+        "warnings": [
+          "Parallel wire spans 1 and 2 are closer than four times the sum of their radii. The wire model cannot resolve current crowding around the circumference. Check the line impedance independently before relying on the result."
+        ]
+      },
+      "crossing": {
+        "impedance_ohm": [
+          83.91799886981796,
+          51.301999071860855
+        ],
+        "max_current_a": 0.010178970840744981,
+        "warnings": []
+      },
+      "close": {
+        "impedance_ohm": [
+          0.04530770440733982,
+          3.4981688940889444
+        ],
+        "max_current_a": 0.2867261121140388,
+        "warnings": [
+          "Parallel wire spans 1 and 2 are closer than four times the sum of their radii. The wire model cannot resolve current crowding around the circumference. Check the line impedance independently before relying on the result."
+        ]
+      },
+      "small_tilt": {
+        "impedance_ohm": [
+          0.045318225529292405,
+          3.4986166310684705
+        ],
+        "max_current_a": 0.2866894064793355,
+        "warnings": []
+      }
+    },
+    "tap": {
+      "deck": [
+        {
+          "cuts": 9,
+          "degree": 1,
+          "impedance_ohm": [
+            86.57385831831004,
+            65.83080804909656
+          ],
+          "warnings": []
+        },
+        {
+          "cuts": 10,
+          "degree": 3,
+          "impedance_ohm": [
+            112.71699325831918,
+            256.48670729147904
+          ],
+          "warnings": []
+        },
+        {
+          "cuts": 11,
+          "degree": 1,
+          "impedance_ohm": [
+            86.60722177568267,
+            66.2397254640632
+          ],
+          "warnings": []
+        },
+        {
+          "cuts": 39,
+          "degree": 1,
+          "impedance_ohm": [
+            86.8773898986241,
+            70.21879540199053
+          ],
+          "warnings": []
+        },
+        {
+          "cuts": 40,
+          "degree": 3,
+          "impedance_ohm": [
+            112.74078226738573,
+            256.50928371408133
+          ],
+          "warnings": []
+        },
+        {
+          "cuts": "5 + 5",
+          "degree": 3,
+          "impedance_ohm": [
+            112.71699325831918,
+            256.48670729147904
+          ],
+          "warnings": []
+        }
+      ],
+      "physical_rejection": "unintended contact between right and branch, share a Point to join",
+      "physical_ohm": [
+        112.71699325831963,
+        256.48670729148125
+      ]
+    },
+    "corners": {
+      "corners": [
+        [
+          1,
+          2
+        ],
+        []
+      ],
+      "changed_mesh_delta_ohm": 0.002880449673232504,
+      "fixed_mesh_delta_ohm": 9.46437856334209e-12
+    },
+    "repeat": {
+      "original_ohm": [
+        76.7890899910263,
+        50.575619558964526
+      ],
+      "omitting_ground_model_ohm": [
+        54.79882688262003,
+        64.89708693206668
+      ],
+      "relative_change": 0.2854070057521085,
+      "full_replay_change_ohm": 0.0
+    }
+  }
+}

@@ -1,0 +1,12 @@
+panel,id,duplicates,axis,clearance,bridged,span_a,span_b,min_gap_over_radii
+first,xnec2c-0fecc07f7f2000ef,0,0,2,1,1,509,0.00331822491
+first,xnec2c-13cac64b8e263336,0,0,32,0,2,48,0.0448805807
+first,xnec2c-1563d467e1911612,0,180,110,0,12,58,0
+first,xnec2c-387696cb9377cd04,0,2,2,0,52,55,1.26564617e-10
+first,xnec2c-39eea34ab598c594,1,0,0,0,117,118,0
+first,xnec2c-71f582bacaccfa0f,1080,0,0,0,1,109,0
+first,xnec2c-950876becc077de7,0,0,8,0,1,3,0.360191689
+first,xnec2c-b00c86d8350913e2,0,0,1,1,480,615,0.714285714
+first,xnec2c-f0165dd9d9ade3bf,0,0,96,48,46,56,7.04311778e-10
+first,catalog-106c36a76dbbcb2b,0,0,2,2,2,4,0.06
+second,fresh-e8c6454c3c7d754f,0,0,1,0,219,269,0.561990727
