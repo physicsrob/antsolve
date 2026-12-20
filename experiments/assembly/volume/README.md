@@ -83,6 +83,13 @@ impedance tangent against the reciprocal reaction of the undifferentiated
 solution. The two far-field motion derivatives include the phase change
 of each moving emitter.
 
+The [reciprocity tests](test_reciprocity.py) illuminate the whole
+assembly with a plane wave from the observation direction. They compare
+both received feed currents with the two transmitted polarizations.
+The unconjugated product of receive and transmit fields inside one block
+also recovers that block's material slope. These are compact controls on
+both metals, with an offset chosen separately from the reserved case.
+
 ### Energy
 
 For each cube $s$, use its internal field to obtain
