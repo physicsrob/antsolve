@@ -81,4 +81,81 @@ void separated(const Frame &x, const Frame &y, double a, double b,
                 for (int l=0; l<ls; ++l) g[p][j][l]+=t[i].data[j]*inner[p][l];
     }
 }
+
+// For each mode f_i return the inner products against h f_i,
+// -sin(phi) f_i and cos(phi) f_i. The latter two give the hoop vector.
+inline void lift(const Z *g, int i, double u, double v, Z &t, Z &e, Z &f) {
+    if (i == 0) {
+        e = -g[2];
+        f = g[1];
+    } else {
+        int n = (i+1)/2;
+        Z c0 = g[n == 1 ? 0 : 2*n-3];
+        Z s0 = n == 1 ? Z{} : g[2*n-2];
+        Z c2 = g[2*n+1], s2 = g[2*n+2];
+        if (i%2) {
+            e = 0.5*(s0-s2);
+            f = 0.5*(c0+c2);
+        } else {
+            e = 0.5*(c2-c0);
+            f = 0.5*(s0+s2);
+        }
+    }
+    t = g[i] - u*f + v*e;
+}
+
+inline void add(int i, int j, int n, int m, const Weights &w, Z scalar,
+                Z axial, Z tw, Z wt, Z ww, Z *block) {
+    const int v=3*m+1, s=m+1;
+    Z *A=block+i*v+j, *B=block+(3*n+1)*v+i*s+j;
+    for (int row=0; row<2; ++row) {
+        A[row*n*v]+=w.w[row][0]*axial;
+        A[row*n*v+m]+=w.w[row][1]*axial;
+        A[row*n*v+2*m]+=w.w[row][2]*tw;
+        A[2*n*v+row*m]+=w.w[2][row]*wt;
+    }
+    A[2*n*v+2*m]+=w.w[2][2]*ww;
+    *B+=w.w[2][2]*scalar;
+    if (!i) {
+        A[3*n*v]+=w.w[3][0]*axial;
+        A[3*n*v+m]+=w.w[3][1]*axial;
+        A[3*n*v+2*m]+=w.w[3][2]*tw;
+        B[n*s]+=w.dx*scalar;
+    }
+    if (!j) {
+        A[3*m]+=w.w[0][3]*axial;
+        A[n*v+3*m]+=w.w[1][3]*axial;
+        A[2*n*v+3*m]+=w.w[2][3]*wt;
+        B[m]+=w.dy*scalar;
+    }
+    if (!i && !j) {
+        A[3*n*v+3*m]+=w.w[3][3]*axial;
+        B[n*s+m]+=w.dxy*scalar;
+    }
+}
+
+// From the Fourier moments of G or one derivative, form the tested
+// current and charge blocks. n and m count the real harmonics including
+// the mean. The last row and column hold the mean axial bubble.
+inline void accumulate(const Angular &g, const Frame &x, const Frame &y,
+                       double au, double av, double bu, double bv, int n,
+                       int m, const Weights &w, Z *block) {
+    const double tt=x.t.dot(y.t), te=x.t.dot(y.e), tf=x.t.dot(y.f);
+    const double et=x.e.dot(y.t), ee=x.e.dot(y.e), ef=x.e.dot(y.f);
+    const double ft=x.f.dot(y.t), fe=x.f.dot(y.e), ff=x.f.dot(y.f);
+    for (int j=0; j<m; ++j) {
+        Z t[width], e[width], f[width];
+        for (int i=0; i<n+2; ++i)
+            lift(g[i],j,bu,bv,t[i],e[i],f[i]);
+        for (int i=0; i<n; ++i) {
+            Z a,b,c,h,l,r,u,z,q;
+            lift(t,i,au,av,a,b,c);
+            lift(e,i,au,av,h,l,r);
+            lift(f,i,au,av,u,z,q);
+            Z axial=tt*a, tw=te*h+tf*u, wt=et*b+ft*c;
+            Z ww=ee*l+fe*r+ef*z+ff*q;
+            add(i,j,n,m,w,g[i][j],axial,tw,wt,ww,block);
+        }
+    }
+}
 } // namespace
