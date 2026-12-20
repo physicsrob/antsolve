@@ -80,6 +80,11 @@ struct Radial {
 
 struct Unresolved {};
 
+struct Layout {
+    size_t nt, ns;
+    bool target_dielectric, source_dielectric;
+};
+
 template<bool magnetic, bool derivative>
 struct Pair {
     const V dc;
@@ -144,21 +149,25 @@ struct Pair {
         }
     }
 
-    void write(const Face &t, const Face &s, size_t nt, size_t ns, Z *out) const {
+    void write(const Face &t, const Face &s, Layout layout, Z *out) const {
+        const auto [nt,ns,target_dielectric,source_dielectric] = layout;
+        const size_t rows = target_dielectric ? 2*nt : nt;
+        const size_t cols = source_dielectric ? 2*ns : ns;
         const V x[] = {t.full.a,t.full.b,t.full.c};
         const V y[] = {s.full.a,s.full.b,s.full.c};
         for (int i=0; i<3; ++i) for (int j=0; j<3; ++j) {
             const int r=t.map[i], c=s.map[j];
             if (!r || !c) continue; // no current crossing an open boundary
             const double sign = (r<0)==(c<0) ? 1. : -1.;
-            const size_t pos = size_t(std::abs(r)-1)*ns + (std::abs(c)-1);
+            const size_t pos = size_t(std::abs(r)-1)*cols + (std::abs(c)-1);
             for (int l=0; l<(derivative?3:1); ++l) {
-                Z *p = out+pos+size_t(l)*(magnetic?2:1)*nt*ns;
+                Z *p = out+pos+size_t(l)*rows*cols;
                 const auto &m=sums[l];
                 const Z scalar(m.re.g.s,m.im.g.s);
                 // The weak electric test uses the surface divergence on
                 // both sides. Each signed half edge has unit total divergence.
-                *p += sign*Z(0,k)*(m.current(x[i],y[j])-scalar/(k*k));
+                const Z electric = sign*Z(0,k)*(m.current(x[i],y[j])-scalar/(k*k));
+                *p += electric;
                 if constexpr (magnetic) {
                     Z curl=m.magnetic(x[i],y[j]-dc);
                     if constexpr (derivative) {
@@ -167,7 +176,13 @@ struct Pair {
                         curl += .25*Z(axes[l].dot(re.moment-x[i].cross(re.grad)),
                                       axes[l].dot(im.moment-x[i].cross(im.grad)));
                     }
-                    p[nt*ns] -= sign*curl;
+                    // Air duality for [J, M/eta] tested by [-E, -eta H].
+                    // Reuse both moments for every block, also for slopes.
+                    if (target_dielectric) p[nt*cols] -= sign*curl;
+                    if (source_dielectric) {
+                        p[ns] += sign*curl;
+                        if (target_dielectric) p[nt*cols+ns] += electric;
+                    }
                 }
             }
         }
@@ -176,11 +191,11 @@ struct Pair {
 
 template<bool magnetic, bool derivative>
 void fill_reactions(const std::vector<Face> &targets, const std::vector<Face> &sources,
-                    size_t nt, size_t ns, double k, V shift, Rule rule, Z *out) {
+                    Layout layout, double k, V shift, Rule rule, Z *out) {
     for (const auto &t:targets) for (const auto &s:sources) {
         Pair<magnetic,derivative> pair{t.center-s.center+shift,k,rule};
         pair.evaluate(t.full,s.full);
-        pair.write(t,s,nt,ns,out);
+        pair.write(t,s,layout,out);
     }
 }
 } // namespace
@@ -189,7 +204,7 @@ extern "C" int mutual(
     int ft, const double *xt, const int *mt, int nt,
     int fs, const double *xs, const int *ms, int ns,
     double k, const double *shift, int nq, const double *quad,
-    int magnetic, int derivative, Z *out
+    int target_dielectric, int source_dielectric, int derivative, Z *out
 ) {
     try {
         const Rule rule{nq,quad};
@@ -198,10 +213,11 @@ extern "C" int mutual(
         s.reserve(fs);
         for(int i=0; i<ft; ++i) t.emplace_back(xt+9*size_t(i),mt+3*size_t(i),rule);
         for(int i=0; i<fs; ++i) s.emplace_back(xs+9*size_t(i),ms+3*size_t(i),rule);
-        auto fn = magnetic
+        const Layout layout{size_t(nt),size_t(ns),bool(target_dielectric),bool(source_dielectric)};
+        auto fn = (target_dielectric || source_dielectric)
             ? (derivative ? fill_reactions<true,true> : fill_reactions<true,false>)
             : (derivative ? fill_reactions<false,true> : fill_reactions<false,false>);
-        fn(t,s,nt,ns,k,read(shift),rule,out);
+        fn(t,s,layout,k,read(shift),rule,out);
         return 0;
     } catch(const Unresolved &) {
         return 1;

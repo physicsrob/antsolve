@@ -1,4 +1,4 @@
-"""Reciprocal reactions of separated conductors and a dielectric surface."""
+"""Reciprocal reactions of separated conductors and dielectric surfaces in air."""
 
 from ctypes import c_double, c_int
 from functools import lru_cache
@@ -29,6 +29,7 @@ def _kernel():
         buf(np.float64, 2),
         c_int,
         c_int,
+        c_int,
         buf(np.complex128),
     ]
     fn.restype = c_int
@@ -50,15 +51,27 @@ def _rule(order):
 
 
 def mutual(
-    target: Surface, source: Surface, k, offset, *, dielectric=False, derivative=False, order=6
+    target: Surface,
+    source: Surface,
+    k,
+    offset,
+    *,
+    dielectric=False,
+    source_dielectric=False,
+    derivative=False,
+    order=6,
 ):
-    """Return the left-hand block from an electric current on the source.
+    """Return the left-hand block for a pair of separated surfaces in air.
 
-    offset is the target shift minus the source shift in metres. The tested
-    fields are -E on a conductor and [-E, -ETA H] on a solid. For the reverse
-    interaction transpose the electric rows and negative-transpose the
-    magnetic rows, with no conjugation. A rigid translation derivative has
-    shape (3, rows, columns) in x, y, z order, in ohms per metre.
+    A solid target (dielectric=True) tests [-E, -ETA H]. A solid source
+    (source_dielectric=True) provides [J, M/ETA]. Conductors take just the
+    electric rows or columns. The reverse block is the transpose with a
+    sign change on both mixed electric/magnetic blocks, without conjugation.
+    Material properties enter the self blocks only.
+
+    offset is the target shift minus the source shift in metres. Its
+    derivative has shape (3, rows, columns) in x, y, z order, in ohms per
+    metre. Reversing the offset gives an additional derivative minus sign.
 
     Use only with disjoint surfaces. Local integration bisects the larger
     panel as needed for distance or electrical size. Orders 5 and 6 use
@@ -68,8 +81,8 @@ def mutual(
     change the integration partition, so verify sensitive slopes at a
     higher order and against a fresh solve.
     """
-    if not isinstance(dielectric, bool) or not isinstance(derivative, bool):
-        raise TypeError("dielectric and derivative must be booleans")
+    if not all(isinstance(x, bool) for x in (dielectric, source_dielectric, derivative)):
+        raise TypeError("dielectric, source_dielectric and derivative must be booleans")
     if not isinstance(k, Real) or isinstance(k, bool) or not np.isfinite(k) or k <= 0:
         raise ValueError("expected a fixed positive free-space wavenumber")
     if getattr(offset, "requires_grad", False):
@@ -80,8 +93,8 @@ def mutual(
     shift = np.require(shift, dtype=np.float64, requirements=["C", "A"])
     rule = _rule(order)
     xt, mt, nt = _geometry(target, dielectric)
-    xs, ms, ns = _geometry(source, False)
-    shape = (2 * nt if dielectric else nt, ns)
+    xs, ms, ns = _geometry(source, source_dielectric)
+    shape = (2 * nt if dielectric else nt, 2 * ns if source_dielectric else ns)
     out = np.zeros((3, *shape) if derivative else shape, dtype=np.complex128)
     status = _kernel()(
         len(xt),
@@ -97,6 +110,7 @@ def mutual(
         len(rule),
         rule,
         dielectric,
+        source_dielectric,
         derivative,
         out,
     )
