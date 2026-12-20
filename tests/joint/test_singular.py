@@ -177,6 +177,19 @@ class SingularChecks(unittest.TestCase):
         error = abs(rotated - transfer.T @ z @ transfer) / np.outer(scale, scale)
         self.assertLess(error.max(), 2e-9)
 
+    def test_axial_subspace_on_a_long_graded_tube(self):
+        # The shortest panel is smaller than the radius. Split the long
+        # straight at a section boundary and include the axial-only case,
+        # which has no hoop unknowns at all.
+        path = round.Path((0, 0, 14), (0, 0, -1)).line(14, 12, grading=4).line(0.04, 2)
+        mean = path.tube(0.001, m=0)
+        full = path.tube(0.001, m=2)
+        end = mean.panels - 1
+        selected = np.r_[np.arange(end) * (2 * full.m + 1), full.n - mean.panels : full.n]
+        z = curved.matrix(full, 0.149)
+        reference = z[np.ix_(selected, selected)]
+        np.testing.assert_allclose(curved.matrix(mean, 0.149), reference, rtol=1e-10, atol=1e-9)
+
     def test_zero_curvature_limit(self):
         # Hold the arclength fixed and take the bend radius to infinity.
         def path():
