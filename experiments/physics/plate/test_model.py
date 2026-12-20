@@ -77,6 +77,23 @@ class PlateTests(unittest.TestCase):
         expected = (2 * HALF_WIDTH) ** 3 * np.array([q * q, 2 * q, 2j * q])
         np.testing.assert_allclose(w @ (p[:, 0] + 1j * p[:, 2]) ** 2, expected, rtol=1.0e-14)
 
+    def test_empty_cube_flux(self):
+        # No currents or losses in the cube. With exp(+j omega t), the net
+        # outward complex power follows from the electric minus magnetic term.
+        m, i = self.m, self.i
+        p, w = cube(8, axes=(0, 1, 2))
+        e, h = np.empty_like(p, complex), np.empty_like(p, complex)
+        for start in range(0, len(p), 128):
+            sl = slice(start, start + 128)
+            a, b = fields(m, p[sl], order=9)
+            e[sl] = (a @ i).reshape(-1, 3)
+            h[sl] = (b @ i).reshape(-1, 3)
+        flux = np.einsum("ij,ji->", w[1:], np.cross(e, h.conj())) / 2
+        density = np.sum(abs(e) ** 2 / rwg.ETA - rwg.ETA * abs(h) ** 2, axis=1)
+        reactive = 0.5j * m.k * (w[0] @ density)
+        self.assertLess(abs(flux.real), 1.0e-8 * (m.v @ i).real / 2)
+        self.assertLess(abs(flux - reactive), 2.0e-5 * abs(reactive))
+
     def test_independent_dyadic(self):
         pts = np.array([[-0.113, 0.021, 0.123], [-0.036, 0.01, 0.177], [0.23, 0.41, -0.19]])
         m = self.m
