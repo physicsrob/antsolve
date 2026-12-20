@@ -63,7 +63,7 @@ def comparisons(candidate, reference):
 def inputs(folder=PREDICTIONS):
     """Verify the geometry, normalization and fields of each lossy case."""
     result = {k: {} for k in EXPECTED}
-    for label in ("fine", "metal", "solid"):
+    for label in ("fine", "metal", "solid", "axial"):
         for row in read(folder / (label + ".csv")):
             tag = row["case"]
             if row["refinement"] != label or tag not in result or label in result[tag]:

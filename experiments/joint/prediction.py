@@ -43,6 +43,7 @@ GRIDS = {
     "metal": Grid(2, 8, 12, 6),
     "solid": Grid(2, 12, 16, 4),
     "fine": Grid(2, 12, 16, 6),
+    "axial": Grid(3, 12, 16, 6),
 }
 
 

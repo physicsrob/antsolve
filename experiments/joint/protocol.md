@@ -43,6 +43,15 @@ power budget, and check heat against inward flux on a separate surface.
 Keep the numerical predictions separate until both groups have
 committed their results. Report any targets missed on first comparison.
 
+### Additional control before opening the reference
+
+Both calculations on the two lossy cases use the same 52 intervals
+along the driven tube. The tilted tube showed a measurable effect when
+increasing that count. Repeat the fine surface prediction with 78
+intervals, keeping every other mesh choice and the source span fixed.
+Include that step in the same half-limit test. Keep the 52-interval
+predictions as the primary comparison.
+
 A positive result here concerns separated objects in free space and
 the stated voltage source. It does not resolve the [published
 one-metre example](../physics/figure6/README.md), self-contact,
