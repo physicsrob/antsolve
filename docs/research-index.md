@@ -1,4 +1,11 @@
-# Earlier feasibility study
+# Research studies
+
+Start with the [physics studies](../research/physics/README.md) for proposed
+experiments on wires, conducting surfaces, dielectrics and soil. The
+[dipole, reflector and cube](../research/physics/joint.md) bring the first
+three together in a single electromagnetic problem.
+
+## Earlier feasibility study
 
 For the installed backend, start with the [current solver comparison](galerkin.md) and the [Modern validation record](../experiments/solvers/modern/README.md). The prototype measurements below predate the Modern solver.
 

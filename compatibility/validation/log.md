@@ -4,6 +4,13 @@
 
 ## Which questions remain open?
 
+The [physics studies](../../research/physics/README.md) develop candidate
+equations and tests for these questions. The [joint study](../../research/physics/joint.md)
+asks how conducting wires, metal surfaces and dielectric solids interact.
+Its [first experiment](../../research/physics/first-experiment.md) uses the
+unloaded antenna field to predict a material sensitivity before introducing
+the dielectric.
+
 * [Wire ends and bends](../../experiments/solvers/modern/README.md#feeder-and-bends). Modern resolves the ends locally and tests the wire equation over each interval. Check power at both ends of a feed line and the effect of [moving real conductors](../../experiments/solvers/modern/README.md#would-a-wider-feed-line-raise-the-resistance). The next physical comparison should include the bend radius, terminal geometry and fixture.
 * [Steps and loops](../../experiments/solvers/modern/README.md#radius-steps-and-small-loops). The newer calculation passes the transfer, power and translation checks. Compare the step with a resolved surface and real loop losses with measurements. Reciprocity alone cannot determine the correct junction capacitance.
 * [Close parallel conductors](../../experiments/solvers/modern/README.md#closely-spaced-line). Resolve current around each circumference and use the open-line slope to check whether the added freedom removes the observed bias. Changing the longitudinal mesh alone can leave a large error intact.
