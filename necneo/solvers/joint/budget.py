@@ -20,6 +20,7 @@ def guard(
     max_matrix_bytes=None,
     order=12,
     bodies=1,
+    ports=1,
 ):
     """Estimate bytes before assembly and reject an oversized dense calculation.
 
@@ -34,6 +35,7 @@ def guard(
     limit = _positive(limit_bytes, "limit_bytes")
     order = _positive(order, "order")
     bodies = _positive(bodies, "bodies")
+    ports = _positive(ports, "ports")
     if bodies > n:
         raise ValueError("each of the bodies requires at least one unknown")
     if not isinstance(gradients, bool):
@@ -41,9 +43,10 @@ def guard(
     matrix = 16 * n * n
     if max_matrix_bytes is not None:
         cap = _positive(max_matrix_bytes, "max_matrix_bytes")
-        if matrix > cap:
+        width = max(n, ports)
+        if 16 * width**2 > cap:
             raise ValueError(
-                f"Modern surface assembly needs {matrix} bytes for one {n} x {n} "
+                f"Modern surface assembly needs {16 * width**2} bytes for one {width} x {width} "
                 f"complex128 array, exceeding max_matrix_bytes={cap}."
             )
 
@@ -60,6 +63,10 @@ def guard(
     # optional autograd state on each distinct pair of bodies.
     pairs = bodies * (bodies - 1) // 2
     estimate += pairs * (6144 if gradients else 2048)
+    # Shared drive and measurement columns, RHS, solution, residual and
+    # terminal matrix. The scalar case is covered by the linear allowance.
+    if ports > 1:
+        estimate += 16 * (8 * ports * n + 3 * ports**2) * (2 if gradients else 1)
     if estimate > limit:
         kind = " with gradients" if gradients else ""
         raise ValueError(

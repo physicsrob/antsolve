@@ -194,17 +194,23 @@ class Modern(Solver):
         frequency_hz,
         sheets=(),
         solid=None,
+        solids=(),
+        conductivity=None,
         order=12,
         mutual_order=6,
         modes=None,
         limit_bytes=4 * 2**30,
     ):
-        """Prepare one fixed surface mesh for repeated drives or placements.
+        """Prepare fixed surface meshes for repeated drives or placements.
 
-        The reference path uses full edge currents on every conductor.
-        Optionally restrict the driven tube with modes=(polygon sides,
-        highest angular order). The dense memory estimate applies before
-        reduction. The maximum size of a single matrix still applies.
+        Give one Port or a sequence in terminal order. Ports sharing
+        a conductor use the same surface object. Follow these conductors
+        with passive metals in sheets and closed dielectric boundaries
+        in solids. For a single boundary you can also use solid.
+
+        Round wires carry their own angular orders. Use modes=(sides,
+        highest angular order) to restrict the first faceted tube. Both
+        dense memory limits apply before any such reduction.
         """
         from .joint.solve import SurfaceSystem
 
@@ -213,6 +219,8 @@ class Modern(Solver):
             frequency_hz=frequency_hz,
             sheets=sheets,
             solid=solid,
+            solids=solids,
+            conductivity=conductivity,
             order=order,
             mutual_order=mutual_order,
             modes=modes,
@@ -227,6 +235,8 @@ class Modern(Solver):
         frequency_hz,
         sheets=(),
         solid=None,
+        solids=(),
+        conductivity=None,
         epsilon_r=None,
         shifts=None,
         voltage=1.0,
@@ -236,12 +246,14 @@ class Modern(Solver):
         modes=None,
         limit_bytes=4 * 2**30,
     ):
-        """Solve separated open conductors and one optional solid in air.
+        """Solve separated conductors and homogeneous solids in air.
 
         Use necneo.solvers.joint to construct the meshes. Give one rigid
-        translation in metres per body in port, sheets, solid order.
-        The scalar relative permittivity may be complex, with negative
-        imaginary part for loss. Differentiate translations or material
+        translation in metres per body in driven, passive, solids order.
+        Give peak voltages per port and epsilon_r per solid, with negative
+        imaginary part for loss. For round wires supply fixed conductivity
+        in S/m per conductor, using None for perfect metal. Differentiate
+        translations, permittivities and voltage amplitudes
         with fixed topology. For reception use voltage=0 and supply
         incident=(arrival direction, transverse electric field in V/m).
 
@@ -253,6 +265,8 @@ class Modern(Solver):
             frequency_hz=frequency_hz,
             sheets=sheets,
             solid=solid,
+            solids=solids,
+            conductivity=conductivity,
             order=order,
             mutual_order=mutual_order,
             modes=modes,
