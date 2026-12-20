@@ -266,14 +266,20 @@ def near(currents: tuple[Currents, ...], k: float, points) -> tuple[torch.Tensor
     result = np.zeros((len(observations), 2, 3), dtype=np.complex128)
     for body in currents:
         s = _vector(body.shift, "shift")
-        xyz, labels, n = _geometry(body.surface, body.m is not None)
+        if isinstance(body.surface, RoundTube):
+            n = body.surface.n
+        else:
+            xyz, labels, n = _geometry(body.surface, body.m is not None)
         columns = _coefficients(body, n)
         if any(_live(t) for t in (observations, s, *columns)):
             raise ValueError("near fields require fixed inputs or torch.no_grad()")
+        obs = (observations - s).contiguous().detach().numpy()
+        if isinstance(body.surface, RoundTube):
+            result += round_fields.exterior(body.surface, k, body.j, obs)
+            continue
         if body.m is None:
             columns += (torch.zeros_like(body.j),)
         coeff = torch.cat(columns).detach().numpy()
-        obs = (observations - s).contiguous().detach().numpy()
         check_inside = body.m is not None and np.any(
             ((obs >= xyz.min((0, 1))) & (obs <= xyz.max((0, 1)))).all(axis=-1)
         )
