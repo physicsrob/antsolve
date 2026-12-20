@@ -334,15 +334,15 @@ def _inside(point, triangles):
     return not (winding < 0.5)
 
 
-def check_separation(first, second, offset, *, closed=False):
+def check_separation(first, second, offset, *, closed=False, first_closed=False):
     """Require disjoint validated meshes and, for a solid, exterior metal.
 
     Offset translates the second surface relative to the first in metres.
     Set closed=True when the second surface is the dielectric. The first
     surface can also be a closed integration shell surrounding the solid.
     """
-    if not isinstance(closed, (bool, np.bool_)):
-        raise ValueError("closed must be a boolean")
+    if not isinstance(closed, (bool, np.bool_)) or not isinstance(first_closed, (bool, np.bool_)):
+        raise ValueError("closed and first_closed must be booleans")
     offset = coordinates(offset, name="relative translation")
     if offset.shape != (3,):
         raise ValueError("relative translation must have shape (3,)")
@@ -368,3 +368,5 @@ def check_separation(first, second, offset, *, closed=False):
         and _inside(point, b)
     ):
         raise ValueError("surface lies inside the dielectric. Positive air clearance is required")
+    if first_closed and _inside(b[0, 0], a):
+        raise ValueError("nested dielectrics require an explicit internal boundary")
