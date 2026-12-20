@@ -116,9 +116,9 @@ def values(r):
     return v
 
 
-def validate(row, grid, metal):
+def validate(row, grid, metal, *, grids=GRIDS):
     ensure(row["metal"] == metal and row["grid"] == grid, "wrong fixture")
-    ensure(tuple(int(row[k]) for k in MESH) == GRIDS[grid], "wrong mesh")
+    ensure(tuple(int(row[k]) for k in MESH) == grids[grid], "wrong mesh")
     ensure(
         all(isfinite(float(v)) for k, v in row.items() if k not in ("metal", "grid")), "nonfinite"
     )

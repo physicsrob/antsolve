@@ -1,4 +1,4 @@
-"""Supplementary perfect-conductor search at gaps smaller than 50 mm."""
+"""Supplementary perfect-conductor search and a copper comparison at the fixed gap."""
 
 from argparse import ArgumentParser
 from dataclasses import asdict, replace
@@ -6,7 +6,7 @@ from pathlib import Path
 from time import monotonic
 
 from .records import cache, complex_columns, save
-from .site import CLOSE, GRIDS, at, change, prepare, support_point
+from .site import CLOSE, GRIDS, at, change, patterns, prepare, support_point
 
 
 BASE = replace(GRIDS["fine"], support_m=9)
@@ -82,16 +82,16 @@ def search(path):
     raise ArithmeticError("unresolved crossing on the search mesh")
 
 
-def check(path, label, gap):
+def check(path, label, gap, *, metal="pec"):
     """Hold a rounded proposal fixed. Only the reference grid samples its two sides."""
     grid = CHECKS[label]
-    system = prepare(grid, "pec", loaded=True)
+    system = prepare(grid, metal, loaded=True)
     print(label, grid, system.unknowns, "unknowns", flush=True)
     bare = system.without_passive_metals().solve()
     rows = []
-    for factor in (1, 0.95, 1.05) if label == "fine" else (1,):
+    for factor in (1, 0.95, 1.05) if label == "fine" and metal == "pec" else (1,):
         _, row = support_point(system, bare, grid, round(gap * factor, 15))
-        rows.append(dict(metal="pec", grid=label, **asdict(grid), **row))
+        rows.append(dict(metal=metal, grid=label, **asdict(grid), **row))
         save(path, rows)
         print(
             f"{1000 * row['gap_m']:.4f} mm  {100 * row['R']:.5f}%  slope {row['dR']:.5f}/m",
@@ -107,12 +107,25 @@ if __name__ == "__main__":
     p.add_argument("--search", action="store_true")
     p.add_argument("--check", choices=CHECKS)
     p.add_argument("--gap-mm", type=float)
+    p.add_argument(
+        "--copper", action="store_true", help="compare at the proposal, without a new search"
+    )
+    p.add_argument("--cuts", action="store_true", help="compute only the three principal cuts")
     args = p.parse_args()
     with cache(args.cache):
-        if args.check:
+        if args.copper and not (args.check or args.cuts):
+            p.error("copper uses only the fixed proposal")
+        if args.check or args.cuts:
             if args.gap_mm is None or not 3.125 < args.gap_mm < 6.25:
                 p.error("--check requires --gap-mm inside the higher-order bracket")
-            check(args.output, args.check, round(args.gap_mm / 1000, 15))
+            h = round(args.gap_mm / 1000, 15)
+            metal = "copper" if args.copper else "pec"
+            if args.cuts:
+                system = prepare(BASE, metal, loaded=True)
+                bare = system.without_passive_metals().solve()
+                save(args.output, patterns(bare, at(system, h)))
+            else:
+                check(args.output, args.check, h, metal=metal)
         elif args.search:
             search(args.output)
         else:

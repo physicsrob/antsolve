@@ -26,3 +26,12 @@ earth connection.
    a single fixed proposal. Neither should fit the gap to the other's
    response. This is a local numerical comparison for isolated perfect
    conductors. It cannot certify a minimum installation distance.
+
+## Copper at the same gap
+
+Hold the proposed 4.44 mm separation fixed. Change both metals to
+58 MS/m. Use each antenna's own unsupported impedance. Compare heat
+in each conductor and the radiated fields with the same refinements
+and limits as [the original copper calculation](protocol.md). Inspect
+the principal cuts at 1 W accepted. Keep this numerical estimate separate
+from the independent perfect-conductor comparison.
