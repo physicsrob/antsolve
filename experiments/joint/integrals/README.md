@@ -84,3 +84,12 @@ For individual entries the unit is parts per million of the complex
 reference magnitude. The last column divides the largest absolute
 matrix change by the largest magnitude on the original mesh. These
 are observations on one fixture, with no implied accuracy bound.
+
+Finally, the tests feed two disjoint tetrahedra to the same-body
+integrator as a single array. They compare the intervening blocks
+with the separately computed interactions between bodies. Scaling
+the tetrahedra in a ratio of four to one, swapping their relative
+sizes and varying the separation exercises both choices of analytic
+source and the far rule. At outer order 20 and mutual order 9, the
+largest relative differences were 5.92 ppm for $L$ and 4.00 ppm for
+$-K$. Each is normalized to its own largest mutual entry.
