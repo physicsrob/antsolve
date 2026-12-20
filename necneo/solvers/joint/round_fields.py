@@ -1,0 +1,97 @@
+"""Fields of a metal tube with a parallel-transport frame.
+
+The panel map gives I at both endpoints, aH for the hoop current and
+one quadratic bubble in the mean of I. In coordinates s, phi the current
+times area is (h t I + e_phi aH) ds dphi / (2 pi). Only the axial term
+has the metric h. Plane-wave testing uses the transpose of this map.
+"""
+
+from math import ceil, pi
+
+import numpy as np
+import torch
+
+from . import round
+
+
+def _map(triples, size, coefficients, *, transpose=False):
+    """Apply a fixed sparse map without materializing a dense matrix."""
+    row, col, weight = (torch.from_numpy(x) for x in triples)
+    if transpose:
+        row, col = col, row
+    values = coefficients.index_select(0, col) * weight
+    return coefficients.new_zeros(size).index_add(0, row, values)
+
+
+def _rule(tube, k):
+    # The derivative of position along s is h t, with h <= 1 + a |curvature|.
+    turn = tube.length * np.linalg.norm(tube.curvature, axis=1)
+    extent = k * (tube.length + tube.a * turn).max()
+    ka = k * tube.a
+    if not max(extent, ka) <= 100:
+        raise ValueError("round field quadrature requires electrically shorter panels or radius")
+    order = 7 + ceil(extent / 2) + ceil(4 * turn.max())
+    x, w = np.polynomial.legendre.leggauss(order)
+
+    # Periodic quadrature aliases a phase harmonic of order N-m-1 into
+    # the mean. |J_l(z)| <= (|z|/2)^l / l! bounds this and higher terms.
+    cutoff, tail = 0, 1.0
+    while tail > 1e-16:
+        cutoff += 1
+        tail *= ka / (2 * cutoff)
+    count = max(2 * tube.m + 3, tube.m + 1 + cutoff)
+    phi = (2 * pi / count) * np.arange(count)
+    basis = np.ones((count, 2 * tube.m + 1))
+    angles = phi[:, None] * np.arange(1, tube.m + 1)
+    basis[:, 1::2], basis[:, 2::2] = np.cos(angles), np.sin(angles)
+    return (1 + x) / 2, w / (2 * count), phi, torch.from_numpy(basis).to(torch.complex128)
+
+
+def _samples(tube, k):
+    """Yield weighted axial and hoop directions in bounded panel groups."""
+    x, w, phi, basis = _rule(tube, k)
+    cs, sn = np.cos(phi)[:, None], np.sin(phi)[:, None]
+    u = torch.from_numpy(x[None, :, None])
+    bubble = 4 * u * (1 - u)
+    step = max(1, 131072 // (len(x) * len(phi)))
+    for start in range(0, tube.panels, step):
+        stop = min(start + step, tube.panels)
+        rows = slice(start, stop)
+        center, t, e, f = tube.frame(np.arange(start, stop)[:, None], x[None, :])
+        e, f = e[:, :, None, :], f[:, :, None, :]
+        points = center[:, :, None, :] + tube.a * (cs * e + sn * f)
+        h = 1 - tube.a * (tube.curvature[rows] @ np.stack((cs[:, 0], sn[:, 0])))
+        weights = tube.length[rows, None] * w
+        axial = t[:, :, None, :] * (weights[:, :, None] * h[:, None, :])[..., None]
+        hoop = (cs * f - sn * e) * weights[:, :, None, None]
+        yield rows, u, bubble, basis, *(torch.from_numpy(a) for a in (points, axial, hoop))
+
+
+def radiation(tube, k, j):
+    """Source points and integrated current samples for the Fourier integral."""
+    round.validate(tube)
+    vector, _ = round.triplets(tube, k)
+    stride = 3 * (2 * tube.m + 1) + 1
+    local = _map(vector, tube.panels * stride, j).reshape(tube.panels, stride)
+    for rows, u, bubble, basis, points, axial, hoop in _samples(tube, k):
+        coeff = local[rows]
+        traces = coeff[:, :-1].reshape(len(coeff), 3, -1) @ basis.T
+        current = (1 - u) * traces[:, 0:1] + u * traces[:, 1:2] + bubble * coeff[:, -1, None, None]
+        weighted = axial * current[..., None] + hoop * traces[:, 2:3, :, None]
+        yield points.reshape(-1, 3), weighted.reshape(-1, 3)
+
+
+def incident(tube, k, shift, n, polarization):
+    """Reaction with a wave arriving from n. The polarization is not conjugated."""
+    round.validate(tube)
+    vector, _ = round.triplets(tube, k)
+    local = []
+    for _, u, bubble, basis, points, axial, hoop in _samples(tube, k):
+        phase = torch.exp(1j * k * ((points + shift) @ n))
+        electric_s = phase * (axial * polarization).sum(-1)
+        electric_phi = phase * (hoop * polarization).sum(-1)
+        ends = torch.stack(((1 - u) * electric_s, u * electric_s, electric_phi), dim=1)
+        modes = ends.sum(2) @ basis
+        mean = (bubble * electric_s).sum((1, 2))
+        local.append(torch.cat((modes.flatten(1), mean[:, None]), dim=1))
+    return _map(vector, tube.n, torch.cat(local).flatten(), transpose=True)
