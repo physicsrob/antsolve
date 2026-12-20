@@ -147,6 +147,22 @@ def conductors():
         print(f"Sea 3 mm, {method} error {100 * error:.4f}%")
 
 
+def feeder():
+    rows = read(HERE / "doublet/evidence/reserved_probe.csv")
+    for basis, count in (("CD", 12), ("local", 8)):
+        trials = [r for r in rows if r["space"] == basis]
+        require(len(trials) == count, "missing reserved feeder comparison")
+        require(all(float(r["exchange_m"]) == -2.0 for r in trials), "wrong feeder geometry")
+
+        def hits(field):
+            return sum(float(r[field + "_z_m"]) == float(r["peak_z_m"]) for r in trials)
+
+        print(
+            f"Reserved doublet {basis}, field peaks {hits('field')}/{count}, "
+            f"raw voltage peaks {hits('voltage')}/{count}"
+        )
+
+
 def graph():
     output, ranges = assessment()
     require(output == (HERE / "figure6/comparison.csv").read_text(), "regenerate graph comparison")
@@ -156,6 +172,17 @@ def graph():
         f"Published cube near 266 MHz, impedance discrepancy {float(peak['complex_miss_pct']):.2f}%"
     )
     print(f"Calculated ΔG {peak['delta_g_us']} µS, graph estimate {lo:.1f} to {hi:.1f} µS")
+    volume = complex(float(peak["r_ohm"]), float(peak["x_ohm"]))
+    row = one("peak/results.csv", case="degree-finer", eps=2)
+    surface = complex(float(row["r"]), float(row["x"]))
+    print(
+        f"Cube surface vs volume {abs(surface - volume):.2f} Ω, surface ΔG {float(row['dg_us']):.2f} µS"
+    )
+    air = one("peak/results.csv", case="uniform", eps=1)
+    loaded = one("peak/results.csv", case="uniform", eps=2)
+    print(
+        f"Coarse surface ΔG {float(loaded['dg_us']):.2f} µS, air residual {float(air['dg_us']):.2f} µS"
+    )
 
 
 if __name__ == "__main__":
@@ -163,4 +190,5 @@ if __name__ == "__main__":
     loaded()
     reception()
     conductors()
+    feeder()
     graph()
