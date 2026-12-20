@@ -51,22 +51,21 @@ def image(g):
     )
 
 
-def direct(g):
+def direct(g, eps=EPS, *, order=24, ends=(0, 1, 2, 3, 3.4, 3.7, 4.5, 6, 9), count=64):
     """Spatial Gauss panels and separate real propagating and evanescent axes."""
     u, points, w = intervals(g)
-    x, weights = np.polynomial.legendre.leggauss(24)
-    ends = np.array([0, 1, 2, 3, 3.4, 3.7, 4.5, 6, 9])
+    x, weights = np.polynomial.legendre.leggauss(order)
+    ends = np.asarray(ends)
     widths = np.diff(ends)[:, None] / 2
     mu = np.r_[(1 + x) / 2, -1j * (ends[:-1, None] + widths * (x + 1)).ravel()]
     wt = np.r_[weights / 2, 1j * (widths * weights).ravel()]
-    count = 64
     phi = 2 * np.pi * np.arange(count) / count
     e = np.stack((np.cos(phi), np.sin(phi), np.zeros_like(phi)), axis=1)
     z = np.array([0, 0, 1])
     horizontal = np.sqrt(1 - mu**2)
-    b = np.sqrt(EPS - 1 + mu**2)
+    b = np.sqrt(eps - 1 + mu**2)
     te = (mu - b) / (mu + b)
-    tm = (EPS * mu - b) / (EPS * mu + b)
+    tm = (eps * mu - b) / (eps * mu + b)
 
     def transform(sign):
         delta = sign * horizontal[:, None, None] * e + mu[:, None, None] * z

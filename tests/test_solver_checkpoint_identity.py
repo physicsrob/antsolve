@@ -55,6 +55,39 @@ class SavedIdentity(unittest.TestCase):
                 ):
                     solver.read_green(changed + sha256(changed).digest())
 
+    def test_ground_checkpoint_tracks_the_interaction_used_for_the_saved_wires(self):
+        body = """CE Low dipole and skew passive element
+GW 1 5 -.25 0 .05 .25 0 .05 .001
+GW 2 4 .06 .02 .07 .18 .12 .1 .001
+GE
+FR 0 1 0 0 300
+"""
+        soil = "GN 2 0 0 0 13 .005\n"
+        drive = "EX 0 1 3 0 1\nXQ\nEN\n"
+        solver = Galerkin()
+        for controls, revision in (
+            (soil, 5),
+            (soil + "KH 0 0 0 0 .5\n", 4),
+            ("GN 0 0 0 0 13 .005\n", 4),
+        ):
+            with self.subTest(controls=controls):
+                run = solver.simulate(body + controls + "WG\n" + drive)
+                data = run.saves[0].file.to_bytes()
+                magic, version, *sizes = _HEADER.unpack_from(data)
+                self.assertEqual(version, revision)
+                saved = solver.read_green(data)
+                restart = solver.simulate("CE\nGF\nGE\n" + drive, green=saved)
+                self.assertAlmostEqual(
+                    run.results[0].impedances[0], restart.results[0].impedances[0]
+                )
+                # Different equations can have exactly the same LU dimensions.
+                altered = _HEADER.pack(magic, 4 if version == 5 else 5, *sizes)
+                altered += data[_HEADER.size : -32]
+                with self.assertRaisesRegex(
+                    ValueError, "incompatible modern checkpoint .*rerun WG"
+                ):
+                    solver.read_green(altered + sha256(altered).digest())
+
     def test_retired_analytical_preview_requires_new_wire_equation(self):
         solver = Galerkin()
         data = solver.simulate(SAVE).saves[0].file.to_bytes()

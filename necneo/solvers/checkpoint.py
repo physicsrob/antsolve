@@ -33,7 +33,22 @@ _HEADER = struct.Struct("<8sIIII")  # magic, version, metadata bytes, grid bytes
 _DIGEST = sha256().digest_size
 # The binary layout is common. Each method versions the equation behind its LU.
 # V4 includes open-end knots and a different current space and wire equation.
-_VERSIONS = {"nec2": 1, "modern": 4}
+_BASE_VERSIONS = {"nec2": 1, "modern": 4}
+
+
+def _version(record):
+    """Keep unaffected factors readable across changes to the wire equation."""
+    solver = record["solver"]
+    # The symmetric radius correction changes the full Sommerfeld wire
+    # matrix. Explicit KH retains the historical single-sided test.
+    if (
+        solver == "modern"
+        and record["wires"]
+        and record["ground"] == 2
+        and record["cutoff"] is None
+    ):
+        return 5
+    return _BASE_VERSIONS[solver]
 
 
 def _dimension(solver, m, parts):
@@ -53,7 +68,7 @@ class Savable(Protocol):
 
 def supports(method: str) -> bool:
     """Only the two current wire formulations share this unknown layout."""
-    return method in _VERSIONS
+    return method in _BASE_VERSIONS
 
 
 @dataclass(frozen=True, eq=False)
@@ -180,7 +195,7 @@ def save(solver, action, dialect, sampling, factors: Dense, conditions):
     grid = _frame(_grid(table, _format(dialect))) if table is not None else b""
     lu = factors.lu.detach().cpu().numpy().astype("<c16", copy=False)
     pivots = factors.pivots.detach().cpu().numpy().astype("<i4", copy=False)
-    header = _HEADER.pack(_MAGIC, _VERSIONS[solver], len(info), len(grid), len(pivots))
+    header = _HEADER.pack(_MAGIC, _version(metadata), len(info), len(grid), len(pivots))
     content = b"".join((header, info, grid, pivots.tobytes(), lu.tobytes()))
     return _decode(content + sha256(content).digest(), dialect, prepared=factors)
 
@@ -203,16 +218,16 @@ def _decode(data, dialect, *, prepared=None):
     solver = record["solver"]
     if solver in ("galerkin", "galerkin_edges"):
         raise ValueError(f"incompatible {solver} checkpoint version {version}, rerun WG")
-    if solver not in _VERSIONS:
+    if solver not in _BASE_VERSIONS:
         raise ValueError("unknown checkpoint solver")
-    if version != _VERSIONS[solver]:
+    if version != _version(record):
         raise ValueError(f"incompatible {solver} checkpoint version {version}, rerun WG")
     m = _model(record)
     parts = tuple(record["parts"])
     if parts:
         checked_subdivisions(parts)
     if len(parts) != m.n or _dimension(solver, m, parts) != n:
-        raise ValueError("saved solver mesh mismatch")
+        raise ValueError("saved solver mesh mismatch, rerun WG")
     cutoff = record["cutoff"]
     if cutoff is not None and not 0 < cutoff < math.inf:
         raise ValueError("invalid checkpoint cutoff")
