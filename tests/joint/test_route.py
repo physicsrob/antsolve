@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import fields, round
+from necneo.solvers.joint import fields, power, round
 from necneo.solvers.joint.types import Currents, ETA
 
 from .fixtures import tile
@@ -107,11 +107,9 @@ class Radiation(unittest.TestCase):
 
 
 class Exterior(unittest.TestCase):
-    def test_bend_against_full_electric_dyad(self):
+    def _dyad(self, k, points):
         # Differentiate the Green function twice and never use the charge map.
-        k = 13.0
         b, x, j = _elbow(k)
-        points = np.array([[-0.04, 0.07, 0.03], [0.16, -0.03, -0.13]])
         e, h = fields.near((b,), k, points)
         for i, point in enumerate(points):
             r = point - x
@@ -122,8 +120,21 @@ class Exterior(unittest.TestCase):
             longitudinal = n * (n * j).sum(axis=1, keepdims=True)
             electric = -1j * k * ETA * (g * ((1 - c) * j + (3 * c - 1) * longitudinal)).sum(axis=0)
             magnetic = -(g * (1j * k + 1 / distance) * np.cross(n, j)).sum(axis=0)
-            np.testing.assert_allclose(e[i].numpy(), electric, rtol=2e-11)
-            np.testing.assert_allclose(h[i].numpy(), magnetic, rtol=2e-11)
+            for result, target in ((e[i], electric), (h[i], magnetic)):
+                relative = np.linalg.norm(result.numpy() - target) / np.linalg.norm(target)
+                self.assertLess(relative, 2e-11)
+
+    def test_bend_against_full_electric_dyad(self):
+        self._dyad(13.0, np.array([[-0.04, 0.07, 0.03], [0.16, -0.03, -0.13]]))
+        # Even a distant observation can resolve rapid angular phase variation.
+        self._dyad(175.0, np.array([[40.0, 0.2, -0.2], [0.0, 40.0, -0.02]]))
+
+    def test_flux_of_prescribed_bend_current(self):
+        k = 13.0
+        b, _, _ = _elbow(k)
+        outgoing = power.radiated((b,), k, order=12)
+        incoming = power.flux((b,), k, (0.05, 0.02, -0.07), 0.24, order=14)
+        self.assertLess(abs((incoming / outgoing).item() + 1), 2e-6)
 
     def test_hollow_axis_and_jump_across_metal(self):
         a, k = 0.003, 1.0

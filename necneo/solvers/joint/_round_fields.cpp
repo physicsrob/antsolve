@@ -13,7 +13,7 @@ struct PanelField {
     const Panel &panel;
     const Vec x;
     const double a, k;
-    const int modes;
+    const int modes, phase_nodes;
     const Quadrature q;
     const Z *v, *d;
     Z *field;
@@ -73,9 +73,11 @@ struct PanelField {
             ? 2*std::asinh(distance/(2*std::sqrt(a*rho)))
             : std::numeric_limits<double>::infinity();
         const int m = modes/2;
-        const double count = m + 3 + 37/alpha + 2*k*a;
+        // Distance alone would underresolve the phase on a distant ring.
+        // The gradient kernel can add one more harmonic to the far rule.
+        const double count = std::max(double(phase_nodes), m + 3 + 37/alpha + 2*k*a);
         if (count <= max_ring_nodes) {
-            const int n = std::max(2*m+3, static_cast<int>(std::ceil(count)));
+            const int n = static_cast<int>(std::ceil(count));
             const Fourier *grid = ring_grid(n);
             for (int i = 0; i < n; ++i) node(grid[i], 1./n);
             return;
@@ -130,7 +132,7 @@ struct PanelField {
 } // namespace
 
 extern "C" int round_exterior(std::size_t panels, const double *mesh, double a,
-                              double k, int m, int n, const double *rule,
+                              double k, int m, int phase_nodes, int n, const double *rule,
                               const Z *vectors, const Z *charges, std::size_t count,
                               const double *points, Z *output) noexcept {
     if (m < 0 || m > max_order || n < 1 || !(k*a <= 100)) return 2;
@@ -143,7 +145,7 @@ extern "C" int round_exterior(std::size_t panels, const double *mesh, double a,
             const Z *d = charges+(modes+1)*i;
             for (std::size_t p = 0; p < count; ++p) {
                 Vec x{points[3*p], points[3*p+1], points[3*p+2]};
-                PanelField sum{panel, x, a, k, modes, q, v, d, output+6*p};
+                PanelField sum{panel, x, a, k, modes, phase_nodes, q, v, d, output+6*p};
                 sum.interval(0, panel.length);
             }
         }
