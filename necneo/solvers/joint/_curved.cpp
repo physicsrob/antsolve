@@ -105,7 +105,11 @@ struct Pair {
         // The two panels share a transported frame at contact. Form the
         // difference before adding the small displacement around the ring.
         Vec de = (x.e-y.e)*r.a, df = (x.f-y.f)*r.a;
-        r.angles(d, [&](double c, double s, double chord2, double weight) {
+        // At the inside of a turn the distance between points with the
+        // same azimuth shrinks by h = 1-a/R. Keep the smallest peak at
+        // least half the width used in the relative-angle substitution.
+        double ridge = d * std::min(1., 2*(1-curvature));
+        r.angles(ridge, [&](double c, double s, double chord2, double weight) {
             double b = chord2/(2*r.a);
             for (double sign : {-1., 1.}) {
                 double sine = sign*s;
