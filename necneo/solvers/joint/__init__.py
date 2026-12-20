@@ -1,14 +1,28 @@
-"""Fixed meshes for Modern's opt-in electromagnetic surface reference.
+"""Meshes, conductors and drive regions for Modern's surface solve.
 
-Build a driven tube with dipole, add separate open metal sheets and an
-optional solid, then call Modern().solve_surfaces. Use surface for an
-explicit oriented triangle mesh and Port for your own impressed field.
+Use round_dipole for a circular cylinder or TubePath for a continuous
+swept conductor. The original dipole builder uses flat facets. A Port
+pairs a conductor with its physical unit drive. Closed surfaces describe
+homogeneous dielectric bodies.
 """
 
 from .mesh import surface
 from .metal import sheet
+from .round import Path as TubePath, RoundTube, current as ring_current, dipole as round_dipole
 from .solid import cube, sphere
 from .tube import dipole
 from .types import Port, Surface
 
-__all__ = ["Port", "Surface", "cube", "dipole", "sheet", "sphere", "surface"]
+__all__ = [
+    "Port",
+    "RoundTube",
+    "Surface",
+    "TubePath",
+    "cube",
+    "dipole",
+    "ring_current",
+    "round_dipole",
+    "sheet",
+    "sphere",
+    "surface",
+]

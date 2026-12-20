@@ -5,68 +5,87 @@ from dataclasses import dataclass
 import torch
 
 
-def reverse(block: torch.Tensor, *, dielectric: bool) -> torch.Tensor:
-    """Reverse an interaction without conjugating its propagation phase.
+def _flip_magnetic(x, axis):
+    electric, magnetic = x.chunk(2, dim=axis)
+    return torch.cat((electric, -magnetic), dim=axis)
 
-    Both ends of a metal pair carry only electric current. At a dielectric
-    target the tested magnetic field contributes -K. A magnetic source in
-    the reversed problem contributes +K. This is why the sign changes on
-    that half of the block.
+
+def reverse(block: torch.Tensor, *, dielectric: bool, source_dielectric=False) -> torch.Tensor:
+    """Reverse a reaction without conjugating the propagation phase.
+
+    For every penetrable body use J followed by M / eta. Exchanging the
+    testing and source bodies multiplies the transpose by diag(+1,-1)
+    at each such end. In particular the magnetic-to-magnetic block keeps
+    its sign when both bodies transmit fields.
     """
     if dielectric:
-        electric, magnetic = block.chunk(2)
-        return torch.cat((electric.T, -magnetic.T), dim=1)
+        block = _flip_magnetic(block, 0)
+    if source_dielectric:
+        block = _flip_magnetic(block, 1)
     return block.T
 
 
 @dataclass(frozen=True, eq=False)
 class Operators:
-    """A lower triangle of body interactions. The solid, if any, is last."""
+    """Lower triangle of body interactions, with metals preceding solids."""
 
     diagonal: tuple[torch.Tensor, ...]
     lower: dict[tuple[int, int], torch.Tensor]
-    dielectric: bool
+    solids: int
+
+    @property
+    def metals(self):
+        return len(self.diagonal) - self.solids
+
+    def block(self, i, j):
+        if i == j:
+            return self.diagonal[i]
+        if i > j:
+            return self.lower[i, j]
+        return reverse(
+            self.lower[j, i], dielectric=j >= self.metals, source_dielectric=i >= self.metals
+        )
 
     def matrix(self):
-        rows = []
-        for i, self_block in enumerate(self.diagonal):
-            row = [self.lower[i, j] for j in range(i)]
-            row.append(self_block)
-            for j in range(i + 1, len(self.diagonal)):
-                solid = self.dielectric and j == len(self.diagonal) - 1
-                row.append(reverse(self.lower[j, i], dielectric=solid))
-            rows.append(torch.cat(row, dim=1) if len(row) > 1 else row[0])
-        return torch.cat(rows) if len(rows) > 1 else rows[0]
+        if len(self.diagonal) == 1:
+            return self.diagonal[0]
+        indices = range(len(self.diagonal))
+        return torch.cat([torch.cat([self.block(i, j) for j in indices], dim=1) for i in indices])
 
     def project(self, lift):
         """Restrict the driven tube in every interaction using one real map."""
         diagonal = (lift.T @ self.diagonal[0] @ lift, *self.diagonal[1:])
         lower = {(i, j): block @ lift if j == 0 else block for (i, j), block in self.lower.items()}
-        return Operators(diagonal, lower, self.dielectric)
+        return Operators(diagonal, lower, self.solids)
 
     def solve(self, rhs, lift=None):
-        """Solve and return currents in the full edge space, even after reduction."""
+        """Solve one or more columns with one factorization, returning full currents.
+
+        Each solid sees the external illumination plus scattering by every
+        *other* object. The latter is the negative of that object's term on
+        the left. Stack those incident fields in the original solid order.
+        """
         ops = self if lift is None else self.project(lift)
         tests = rhs if lift is None else (lift.T @ rhs[0], *rhs[1:])
         matrix = ops.matrix()
         excitation = torch.cat(tests)
-        if not bool(torch.isfinite(excitation).all()) or not bool(excitation.abs().max() > 0):
+        if not torch.isfinite(excitation).all() or not (excitation.abs().amax(dim=0) > 0).all():
             raise ValueError("the excitation has no finite, nonzero projection on these currents")
         solution = torch.linalg.solve(matrix, excitation)
         with torch.no_grad():
             norm = torch.linalg.vector_norm
-            residual = norm(matrix @ solution - excitation) / norm(excitation)
-            if not bool(torch.isfinite(residual)):
+            error = matrix @ solution - excitation
+            residual = (norm(error, dim=0) / norm(excitation, dim=0)).max()
+            if not torch.isfinite(residual):
                 raise ArithmeticError("nonfinite residual in the surface solve")
         parts = solution.split([len(b) for b in tests])
         if lift is not None:
             parts = (lift @ parts[0], *parts[1:])
-        # The solid sees any external illumination and the total metal field.
-        # The latter is the negative of its contribution to the left side.
-        incident = None
-        if self.dielectric:
-            last = len(parts) - 1
-            incident = rhs[-1]
-            for j, current in enumerate(parts[:-1]):
-                incident = incident - self.lower[last, j] @ current
-        return parts, incident, float(residual)
+        incident = []
+        for i in range(self.metals, len(parts)):
+            field = rhs[i]
+            for j, current in enumerate(parts):
+                if i != j:
+                    field = field - self.block(i, j) @ current
+            incident.append(field)
+        return parts, torch.cat(incident) if incident else None, float(residual)
