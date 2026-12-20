@@ -8,7 +8,7 @@ from scipy.special import roots_legendre
 
 from ...physics.peak import model
 from ...physics.peak.surface import FACES
-from .interior import Interior
+from .interior import Interior, _cross_mass, _weights
 from .study import at_frequency, configuration, drive, reduced
 
 
@@ -86,6 +86,20 @@ class Hybrid(unittest.TestCase):
             interior = self.fem.matrix(exterior, model.K, eps)
             real_work = (interior + interior.conj().T) / 2
             self.assertLess(np.linalg.norm(real_work) / np.linalg.norm(interior), 1e-13)
+
+    def test_exact_transfer_of_coarse_modes_to_finer_cells(self):
+        y = self.surface.axes[1]
+        cut, p = configuration("local-y")
+        split = cut.axes[1]
+        overlap = _cross_mass(split, p, y, 4)
+        reverse = _cross_mass(y, 4, split, p)
+        projection = overlap / _weights(split, p)[:, None]
+        np.testing.assert_allclose(reverse @ projection, np.diag(_weights(y, 4)), atol=1e-14)
+        # The linear function joining −1 and 1 has a known affine expansion in each cell.
+        coeff = projection[:, 1].reshape(-1, p + 1)
+        slope = np.diff(split) / (y[-1] - y[0])
+        np.testing.assert_allclose(coeff[:, 1], slope, atol=1e-14)
+        np.testing.assert_allclose(coeff[:, 0], 2 * split[:-1] / y[-1] - 1 + slope, atol=1e-14)
 
     def test_reduced_wire_from_real_space(self):
         # Autocorrelation and derivative autocorrelation of a triangular current.

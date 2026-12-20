@@ -100,9 +100,45 @@ def jump(problem):
     return out
 
 
+def _cross_mass(field, degree, surface, p):
+    """Integrate products of local Legendre functions on two different grids."""
+    if not np.allclose(field[[0, -1]], surface[[0, -1]], atol=1e-14, rtol=0):
+        raise ValueError("field and current grids have different endpoints")
+    n, m = len(field) - 1, len(surface) - 1
+    v = np.zeros((n, degree + 1, m, p + 1))
+    t, w = np.polynomial.legendre.leggauss((degree + p) // 2 + 1)
+    for i, left in enumerate(field[:-1]):
+        for j, start in enumerate(surface[:-1]):
+            lo, hi = max(left, start), min(field[i + 1], surface[j + 1])
+            if hi > lo:
+                x = lo + (t + 1) * (hi - lo) / 2
+                u = 2 * (x - left) / (field[i + 1] - left) - 1
+                y = 2 * (x - start) / (surface[j + 1] - start) - 1
+                f = np.polynomial.legendre.legvander(u, degree)
+                g = np.polynomial.legendre.legvander(y, p)
+                v[i, :, j, :] = ((hi - lo) / 2) * (f.T @ (w[:, None] * g))
+    return v.reshape(n * (degree + 1), m * (p + 1))
+
+
+def _field_modes(field, degree, surface, p, *, odd):
+    if np.array_equal(field, surface):
+        return modes(field, degree, p, odd=odd)
+    # First recover the full polynomial coefficients from their moments,
+    # then integrate those polynomials against the independent current grid.
+    source = modes(field, degree, degree, odd=odd)
+    project = _cross_mass(field, degree, surface, p) / _weights(field, degree)[:, None]
+    return Modes(
+        source.wavenumber, source.value @ project, source.derivative @ project, source.trace
+    )
+
+
 class Interior:
-    def __init__(self, problem, degree=5):
-        axes = [modes(x, degree, problem.p, odd=d == 2) for d, x in enumerate(problem.axes)]
+    def __init__(self, problem, degree=5, *, field_axes=None):
+        fields = problem.axes if field_axes is None else field_axes
+        axes = [
+            _field_modes(field, degree, surface, problem.p, odd=d == 2)
+            for d, (field, surface) in enumerate(zip(fields, problem.axes, strict=True))
+        ]
         grid = np.meshgrid(*(a.wavenumber for a in axes), indexing="ij")
         self.wavevectors = np.stack(grid, axis=-1).reshape(-1, 3)
         self.c = np.zeros((len(self.wavevectors), 3, problem.j.n))

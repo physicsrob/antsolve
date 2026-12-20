@@ -98,7 +98,7 @@ def solve(p, response, rhs, wire_matrix, v, *, radiation_check):
     )
 
 
-def run(index, cases, *, controls=False, boundary=False):
+def run(index, cases, *, controls=False, boundary=False, field=None):
     mhz = 10 + index * 590 / 60
     with at_frequency(mhz) as wire:
         v = drive(wire)
@@ -107,7 +107,13 @@ def run(index, cases, *, controls=False, boundary=False):
         for case in cases:
             p, degree = configuration(case)
             outside = p.medium(1.0)
-            fem = Interior(p, degree)
+            if field is None:
+                grid = p.axes
+            elif field == "deep":
+                grid = mesh(5, 4, 3)
+            else:
+                grid = configuration(field)[0].axes
+            fem = Interior(p, degree, field_axes=grid)
             variants = [("ring", p.rhs, exact, v)]
             if controls and case == "uniform":
                 variants.extend(
@@ -135,7 +141,7 @@ def run(index, cases, *, controls=False, boundary=False):
                         yield dict(
                             n=index,
                             mhz=mhz,
-                            case=case,
+                            case=case if field is None else f"{case}/{field}",
                             method=method,
                             wire=variant,
                             eps=eps,
@@ -154,11 +160,16 @@ def rows(group):
     elif group == "refine":
         for n in PEAK:
             yield from run(n, ["local-y", "graded", "fine"], boundary=True)
+    elif group == "separate":
+        for n in PEAK:
+            yield from run(n, ["uniform"], field="local-y")
+            yield from run(n, ["local-y"], field="uniform")
+        yield from run(26, ["graded"], field="deep")
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("group", choices=("sweep", "controls", "refine"))
+    cli.add_argument("group", choices=("sweep", "controls", "refine", "separate"))
     writer = None
     for row in rows(cli.parse_args().group):
         if writer is None:
