@@ -80,6 +80,11 @@ to 64, propagating Gauss order from 24 to 48, and evanescent order per
 panel from 16 to 32. Split around the soil branch point and extend the
 evanescent tail from $2K(h-a)s=40$ to 56.
 
+The [additional ground tests](../solvers/modern/ground-protocol.md#predictions-after-selecting-the-spectral-integral)
+use the same operator and source. For the highly conducting medium also
+split both integration axes at 0.04, 0.16 and 0.5 to resolve the TM
+transition near grazing incidence.
+
 In the [24 calculations](../solvers/modern/evidence/earth-reference.csv)
 the largest relative image error was below $10^{-14}$ and the energy
 residual below $3\times10^{-14}$. The changes in impedance, the complex

@@ -104,6 +104,35 @@ class ModernEvidence(unittest.TestCase):
         target = reference["500", "soil", "1", "1024"]
         self.assertGreater(earth.errors(before["500", "2", "24", "modern"], target)[0], 0.01)
 
+    def test_additional_soils_and_heights(self):
+        ref = indexed("earth-additional-reference", "height_mm", "ground", "refined", "modes")
+        result = indexed("earth-additional", "height_mm", "ground", "arm", "solver")
+        self.assertEqual(len(ref), 32)
+        self.assertEqual(len(result), 48)
+        for mm, medium in earth.ADDITIONAL:
+            key = str(mm), medium
+            with self.subTest(height_mm=mm, ground=medium):
+                target = ref[key + ("1", "1024")]
+                for a in ("0", "1"):
+                    for n in ("512", "1024"):
+                        r = ref[key + (a, n)]
+                        self.assertLess(abs(float(r["imbalance"])), 1e-4)
+                        self.assertLess(max(earth.errors(r, target)), 5e-4)
+                for arm, driven in earth.CUTS:
+                    for solver in ("modern", "nec2"):
+                        r = result[key + (str(arm), solver)]
+                        self.assertEqual((r["gn"], int(r["drive"])), ("2", driven))
+                mid = result[key + ("24", "modern")]
+                fine = result[key + ("48", "modern")]
+                for error, change, budget in zip(
+                    earth.errors(mid, target),
+                    earth.errors(mid, fine),
+                    (0.01, 0.01, 0.02),
+                    strict=True,
+                ):
+                    self.assertLess(error, budget)
+                    self.assertLess(change, budget / 2)
+
     def test_recompute_one_single_and_one_pair(self):
         saved = indexed("band", "mhz", "gap_mm", "solver", "arm")
         for case in band.cases():

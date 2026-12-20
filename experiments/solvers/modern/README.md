@@ -89,6 +89,28 @@ an unseen prediction. To repeat the checks, run
 `python -m experiments.galerkin.earth_reference` in the SciPy environment
 and `python -m experiments.solvers.modern.earth` in the PyTorch environment.
 
+### Eight more predictions
+
+We froze the spectral calculation before specifying [eight new
+combinations of height and material](ground-protocol.md#predictions-after-selecting-the-spectral-integral).
+The tube and frequency stayed fixed. The heights range from 55 to 900 mm,
+with three synthetic media. The [independent estimates](evidence/earth-additional-reference.csv)
+moved by less than 0.00006% on doubling the modes and increasing angular
+orders. The [48 solves](evidence/earth-additional.csv) use the same mesh
+ladder and budgets as before.
+
+| Worst of eight | Complex impedance | Complex field | Air power |
+| --- | ---: | ---: | ---: |
+| Modern | 0.015% | 0.015% | 0.008% |
+| NEC-2 | 4.31% | 4.50% | 9.20% |
+
+All eight Modern cases passed. The largest change on refinement was below
+0.013%. The difference between the remaining power and independently
+calculated soil flux was at most 0.032% of reference input power. Those
+are tests of this tube and half-space model. They do not calibrate the
+ground at any particular installation. Append `--additional` to both
+commands above to repeat the calculation.
+
 ## Wire equations
 
 The solver uses three local currents, `1`, `sin(ks)` and `cos(ks) − 1`.

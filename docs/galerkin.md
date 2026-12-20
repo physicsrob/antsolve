@@ -23,7 +23,9 @@ Both report `"modern"`.
   the same three heights over soil with `GN 2`, the worst errors were
   0.056% in impedance, 0.055% in the complex field samples and 0.095% in
   air power. The [reference](../experiments/galerkin/earth_reference.md)
-  independently accounts for energy entering the soil.
+  independently accounts for energy entering the soil. After freezing
+  the new ground calculation, all [eight additional cases](../experiments/solvers/modern/README.md#eight-more-predictions)
+  at other heights and conductivities also passed.
 * **A doublet with two physical feed wires.** On the same 25 requested cuts,
   NEC-2 predicted 162% as much radiation as input power. Modern balanced
   total power and reduced the magnitude of the local imbalance around the

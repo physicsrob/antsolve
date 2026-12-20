@@ -9,6 +9,7 @@ from math import pi
 import torch
 
 from experiments.galerkin import meshes
+from experiments.galerkin.earth_cases import ADDITIONAL, MEDIA
 from experiments.solvers.modern.programs import field_power
 from experiments.solvers.validation.controls import collect, write
 from necneo import Modern, NEC2
@@ -18,12 +19,11 @@ from necneo.solvers.problem import Conditions, Sampling, Voltage, Wires
 
 MHZ = 300
 CUTS = ((12, 3), (24, 6), (48, 12))
-SOIL = (13.0, 0.005)
 
 
 @cache
-def table():
-    return somnec.generate(*SOIL, MHZ)
+def table(name):
+    return somnec.generate(*MEDIA[name], MHZ)
 
 
 def model(mm, n, p):
@@ -35,11 +35,12 @@ def model(mm, n, p):
 
 
 def measure(case):
-    height, gn, (n, parts) = case
+    height, gn, (n, parts), *material = case
+    name = material[0] if material else "soil"
     wires, sampling = model(height, n, parts)
     conditions = Conditions(
-        ground=PerfectGround() if gn == 1 else SOIL,
-        sommerfeld_table=table() if gn == 2 else None,
+        ground=PerfectGround() if gn == 1 else MEDIA[name],
+        sommerfeld_table=table(name) if gn == 2 else None,
     )
     rows = []
     for solver in (NEC2(), Modern()):
@@ -69,6 +70,9 @@ def measure(case):
                 angular_change=abs(low / air - 1),
             )
         )
+    if material:
+        for row in rows:
+            row["ground"] = name
     return rows
 
 
@@ -88,11 +92,15 @@ def errors(row, ref):
     )
 
 
-def cases():
+def cases(additional=False):
+    if additional:
+        return ((mm, 2, cuts, name) for (mm, name), cuts in product(ADDITIONAL, CUTS))
     return product((100, 250, 500), (1, 2, 0), CUTS)
 
 
 if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("--jobs", type=int, default=1)
-    write(collect(measure, cases(), p.parse_args().jobs))
+    p.add_argument("--additional", action="store_true")
+    args = p.parse_args()
+    write(collect(measure, cases(args.additional), args.jobs))
