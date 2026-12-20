@@ -81,8 +81,10 @@ def mutual(
         if dielectric:
             raise ValueError("a round tube cannot be a dielectric target")
         x = _tube(target, k)
-        nt = target.n
-    shape = (2 * nt if dielectric else nt, source.n)
+        nt = x[2]
+    # Use the sizes going into the native call even if another thread
+    # mutates a caller-owned array while its snapshot is being taken.
+    shape = (2 * nt if dielectric else nt, y[2])
     out = np.zeros((3, *shape) if derivative else shape, dtype=np.complex128)
     n = order + 2
     status = _kernel(faces)(*x, *y, k, shift, order, n, curved._gauss(n), derivative, out)
