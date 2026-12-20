@@ -171,3 +171,100 @@ def validate(surface, *, closed=False):
     labels = _mapping(surface.points, surface.triangles, closed)
     if not np.array_equal(surface.mapping, labels):
         raise ValueError("surface mapping does not match its oriented edges")
+
+
+def _pairs(a, b, tol):
+    """Candidate triangle pairs, with a bounded working set even for dense overlap."""
+    lo = a.min(axis=1) - tol
+    hi = a.max(axis=1) + tol
+    low = b.min(axis=1)
+    high = b.max(axis=1)
+    if (hi.max(axis=0) < low.min(axis=0)).any() or (high.max(axis=0) < lo.min(axis=0)).any():
+        return
+    rows = max(1, 65536 // len(b))
+    for i in range(0, len(a), rows):
+        part = slice(i, i + rows)
+        overlap = (lo[part, 0, None] <= high[:, 0]) & (hi[part, 0, None] >= low[:, 0])
+        for axis in (1, 2):
+            overlap &= lo[part, axis, None] <= high[:, axis]
+            overlap &= hi[part, axis, None] >= low[:, axis]
+        left, right = overlap.nonzero()
+        if a is b:
+            keep = left + i < right
+            left, right = left[keep], right[keep]
+        for j in range(0, len(left), 4096):
+            yield left[j : j + 4096] + i, right[j : j + 4096]
+
+
+def _crossings(a, b, tol):
+    """Separating axis test for pairs of closed triangles, including coplanar pairs."""
+    origin = a[:, :1]
+    a, b = a - origin, b - origin
+    u, v = np.roll(a, -1, axis=1) - a, np.roll(b, -1, axis=1) - b
+    na, nb = np.cross(u[:, 0], u[:, 1]), np.cross(v[:, 0], v[:, 1])
+    # The two face normals and nine edge products suffice off the
+    # common plane. In-plane outward normals also test two flat panels.
+    axes = np.concatenate(
+        (
+            na[:, None],
+            nb[:, None],
+            np.cross(u[:, :, None], v[:, None, :]).reshape(len(a), 9, 3),
+            np.cross(na[:, None], u),
+            np.cross(nb[:, None], v),
+        ),
+        axis=1,
+    )
+    left = np.einsum("nij,nkj->nik", a, axes)
+    right = np.einsum("nij,nkj->nik", b, axes)
+    pad = tol * np.linalg.norm(axes, axis=2)
+    return (
+        (left.max(axis=1) + pad >= right.min(axis=1))
+        & (right.max(axis=1) + pad >= left.min(axis=1))
+    ).all(axis=1)
+
+
+def _inside(point, triangles):
+    """Total solid angle at a point known to be clear of the boundary."""
+    rays = triangles - point
+    rays /= np.linalg.norm(rays, axis=-1, keepdims=True)
+    a, b, c = np.moveaxis(rays, 1, 0)
+    triple = (a * np.cross(b, c)).sum(axis=1)
+    half_angles = np.arctan2(triple, 1 + (a * b + b * c + c * a).sum(axis=1))
+    # Winding number is either one or zero for a connected, consistently
+    # oriented enclosure. Near-boundary ambiguity should not certify air.
+    winding = np.abs(half_angles.sum()) / (2 * np.pi)
+    return not (winding < 0.5)
+
+
+def check_separation(first, second, offset, *, closed=False):
+    """Require disjoint validated meshes and, for a solid, exterior metal.
+
+    Offset translates the second surface relative to the first in metres.
+    Set closed=True when the second surface is the dielectric. The first
+    surface can also be a closed integration shell surrounding the solid.
+    """
+    offset = coordinates(offset, name="relative translation")
+    if offset.shape != (3,):
+        raise ValueError("relative translation must have shape (3,)")
+    a = first.xyz
+    with np.errstate(over="ignore"):
+        b = second.xyz + offset
+    if not np.isfinite(b).all():
+        raise ValueError("invalid translated coordinates")
+    scale = max(abs(a).max(), abs(b).max(), abs(offset).max())
+    tol = (32 * _EPS) * scale
+    for i, j in _pairs(a, b, tol):
+        hit = _crossings(a[i], b[j], tol)
+        if hit.any():
+            k = hit.argmax()
+            raise ValueError(f"surfaces touch or intersect at triangles {i[k]} and {j[k]}")
+    # A connected mesh cannot go from exterior to interior without
+    # crossing the boundary, so any vertex suffices after the checks above.
+    point = a[0, 0]
+    if (
+        closed
+        and (point >= b.min(axis=(0, 1))).all()
+        and (point <= b.max(axis=(0, 1))).all()
+        and _inside(point, b)
+    ):
+        raise ValueError("surface lies inside the dielectric. Positive air clearance is required")
