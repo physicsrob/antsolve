@@ -192,6 +192,7 @@ class Modern(Solver):
         port,
         *,
         frequency_hz,
+        passive_metals=(),
         sheets=(),
         solid=None,
         solids=(),
@@ -204,9 +205,9 @@ class Modern(Solver):
         """Prepare fixed surface meshes for repeated drives or placements.
 
         Give one Port or a sequence in terminal order. Ports sharing
-        a conductor use the same surface object. Follow these conductors
-        with passive metals in sheets and closed dielectric boundaries
-        in solids. For a single boundary you can also use solid.
+        a conductor use the same surface object. Add unconnected tubes
+        and sheets through passive_metals and closed dielectric boundaries
+        through solids. The earlier sheets and solid keywords remain valid.
 
         Round wires carry their own angular orders. Use modes=(sides,
         highest angular order) to restrict the first faceted tube. Both
@@ -214,10 +215,14 @@ class Modern(Solver):
         """
         from .joint.solve import SurfaceSystem
 
+        passive_metals = tuple(passive_metals)
+        sheets = tuple(sheets)
+        if sheets and passive_metals:
+            raise ValueError("give either passive_metals or sheets")
         return SurfaceSystem(
             port,
             frequency_hz=frequency_hz,
-            sheets=sheets,
+            sheets=passive_metals or sheets,
             solid=solid,
             solids=solids,
             conductivity=conductivity,
@@ -233,6 +238,7 @@ class Modern(Solver):
         port,
         *,
         frequency_hz,
+        passive_metals=(),
         sheets=(),
         solid=None,
         solids=(),
@@ -263,6 +269,7 @@ class Modern(Solver):
         system = self.prepare_surfaces(
             port,
             frequency_hz=frequency_hz,
+            passive_metals=passive_metals,
             sheets=sheets,
             solid=solid,
             solids=solids,

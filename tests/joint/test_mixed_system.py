@@ -106,3 +106,18 @@ class MixedSystem(TestCase):
         for drives in ([1, 0], [(0, 0)], [(1, 0), (0, 0)], [[1, 2, 3]], [(1, float("inf"))]):
             with self.assertRaisesRegex(ValueError, "voltages"):
                 self.prepared.solve_drives(drives, epsilon_r=EPS)
+
+    def test_passive_conductor_order_and_legacy_sheets(self):
+        wire = round_dipole((0, 0, -0.1), (0, 0, 0.1), 0.002, 0.024, arm=3, parts=2, m=1)
+        support = round_dipole((0, 0.07, -0.1), (0, 0.07, 0.1), 0.005, 0.024, arm=3, parts=2, m=1)
+        plate = sheet((-0.15, 0, 0), 0.4, 2)
+        metal = (support.surface, plate)
+        options = dict(frequency_hz=3e8, order=8, mutual_order=5, conductivity=(None, 58e6, None))
+        solver = Modern()
+        new = solver.solve_surfaces(wire, passive_metals=metal, **options)
+        old = solver.prepare_surfaces(wire, sheets=metal, **options).solve()
+        torch.testing.assert_close(new.impedance, old.impedance)
+        self.assertGreater(new.conductor_losses[1], 0)
+        self.assertEqual(new.conductor_losses[[0, 2]].sum(), 0)
+        with self.assertRaisesRegex(ValueError, "passive_metals"):
+            solver.prepare_surfaces(wire, sheets=(plate,), passive_metals=metal, **options)
