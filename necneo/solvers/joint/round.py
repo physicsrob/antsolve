@@ -268,6 +268,32 @@ def _storage(tube):
             raise ValueError(f"invalid round tube {name}")
 
 
+def _section_ends(tube):
+    """Predict each end from the initial frame of its physical section.
+
+    Local seam errors can accumulate beyond the clearance tolerance. Sum
+    the lengths in pairs so long sections do not accumulate comparable
+    roundoff in the validation itself.
+    """
+    distance = tube.length.copy()
+    step = 1
+    while step < tube.panels:
+        same = tube.section[step:] == tube.section[:-step]
+        if not same.any():
+            break
+        distance[step:] += np.where(same, distance[:-step], 0.0)
+        step *= 2
+    first = np.r_[0, np.flatnonzero(np.diff(tube.section)) + 1][tube.section]
+    return _axes(
+        tube.origin[first],
+        tube.tangent[first],
+        tube.e1[first],
+        tube.e2[first],
+        tube.curvature,
+        distance,
+    )
+
+
 def validate(tube):
     """Check a single oriented and non-intersecting path with two open rims."""
     _storage(tube)
@@ -291,10 +317,10 @@ def validate(tube):
         raise ValueError("a single bend must turn by less than half a circle")
     frame = np.stack((tube.tangent, tube.e1, tube.e2), axis=1)
     if not np.allclose(
-        frame @ frame.transpose(0, 2, 1), np.eye(3), rtol=0, atol=1e-12
+        frame @ frame.transpose(0, 2, 1), np.eye(3), rtol=0, atol=64 * _EPS
     ) or not np.all(np.linalg.det(frame) > 0):
         raise ValueError("expected right-handed orthonormal frames")
-    ends = tube.frame(np.arange(n), 1.0)
+    ends = _section_ends(tube)
     if not np.isfinite(ends).all() or np.any((ends[0] == tube.origin).all(axis=1)):
         raise ValueError("invalid or unresolved panel endpoint")
     scale = max(np.max(abs(tube.origin)), np.max(lengths), a)
@@ -303,7 +329,7 @@ def validate(tube):
     for x, y, unit in zip(
         ends, (tube.origin, tube.tangent, tube.e1, tube.e2), (scale, 1, 1, 1), strict=True
     ):
-        if not np.allclose(x[:-1], y[1:], rtol=0, atol=512 * _EPS * unit):
+        if not np.allclose(x[:-1], y[1:], rtol=0, atol=96 * _EPS * unit):
             raise ValueError("path must be continuous and tangent")
     _round_contact.check(tube)
 

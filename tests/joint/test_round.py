@@ -97,6 +97,20 @@ class Geometry(unittest.TestCase):
             with self.subTest(m=malformed.m), self.assertRaises(ValueError):
                 wire.snapshot(malformed)
 
+    def test_section_geometry_used_for_clearance(self):
+        # Small frame errors must stay below the clearance margin.
+        t = wire.Path(ORIGIN, Y, -X).line(0.1, 2).tube(0.08)
+        with self.assertRaisesRegex(ValueError, "orthonormal"):
+            wire.snapshot(replace(t, e2=t.e2 * (1 + 4e-13)))
+        # Each adjacent seam looks continuous in isolation. Together the
+        # offsets displace the middle of a supposedly straight section.
+        t = wire.Path(ORIGIN, X).line(1, 61).tube(0.01)
+        z = 8e-15 * (30 - abs(np.arange(61) - 30))
+        with self.assertRaisesRegex(ValueError, "continuous"):
+            wire.snapshot(replace(t, origin=t.origin + z[:, None] * Z))
+        # A genuine long section with rounded panel lengths stays valid.
+        wire.Path(ORIGIN, X).line(0.1, 8192).tube(0.001)
+
     def test_path_arguments(self):
         live = torch.tensor(1.0, requires_grad=True)
         for invalid in (
@@ -138,6 +152,31 @@ class Clearance(unittest.TestCase):
             for overlap in (0, 0.0001):
                 with self.assertRaisesRegex(ValueError, "clearance"):
                     wire.check_separation(a, b, pos - overlap * axis)
+
+    def test_orthogonal_rims(self):
+        # Closest rims lie in the planes x=0 and y=d. On their shared
+        # line each disk spans half-height sqrt(a^2 - d^2) along z.
+        a, d = 0.001, 0.0009
+        left = wire.Path(-0.04 * X, X).line(0.04, 2).tube(a)
+        right = wire.Path(ORIGIN, Y).line(0.04, 2).tube(a)
+        contact = d * (X + Y) + 2 * np.sqrt(a**2 - d**2) * Z
+        for first, second, sign in ((left, right, 1), (right, left, -1)):
+            wire.check_separation(first, second, sign * (contact + 1e-6 * Z))
+            for dz in (0, -1e-6):
+                with self.assertRaisesRegex(ValueError, "clearance"):
+                    wire.check_separation(first, second, sign * (contact + dz * Z))
+
+    def test_translated_turns_touch_only_at_their_interiors(self):
+        # One axis reaches its highest y at the midpoint with tangent X,
+        # the other its lowest y at the midpoint with tangent Z.
+        r, a = 0.008, 0.001
+        q = r / np.sqrt(2)
+        first = wire.Path(-q * X + (q - r) * Y, X + Y).arc(r, X - Y, 1).tube(a)
+        second = wire.Path((r - q) * Y - q * Z, Z - Y).arc(r, Z + Y, 1).tube(a)
+        wire.check_separation(first, second, (2 * a + 1e-6) * Y)
+        for gap in (0.0, -1e-6):
+            with self.assertRaisesRegex(ValueError, "clearance"):
+                wire.check_separation(first, second, (2 * a + gap) * Y)
 
     def test_inside_a_bent_section(self):
         arc = wire.Path(X, Y).arc(1, -X, 1).tube(0.01)

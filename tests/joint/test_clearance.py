@@ -33,6 +33,29 @@ class Clearance(TestCase):
         with self.assertRaisesRegex(ValueError, "touch|intersect"):
             check_box(tube, (0, 0.02, 0), 0.06)
 
+    def test_unsigned_translation_and_fixed_inputs(self):
+        tube = TubePath((-2, 0, -1), (0, 0, 1)).line(2, 3).tube(0.1)
+        for dtype in (float, np.uint64):
+            with self.assertRaisesRegex(ValueError, "touch"):
+                check_box(tube, np.array([2, 0, 0], dtype=dtype), 0.5)
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            check_box(tube, (True, 0, 0), 0.5)
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            check_box(tube, ZERO, True)
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            check_surface(tube, horizontal(2), ZERO, closed=0)
+
+    def test_sheet_parallel_to_turn(self):
+        tube = TubePath((1, 0, 0), (0, 1, 0), (0, 0, 1)).arc(1, (-1, 0, 0), 1).tube(0.01)
+        plate = horizontal(0)
+        with patch("necneo.solvers.joint.clearance._overlap", side_effect=AssertionError):
+            # A positive gap should resolve for the whole arc, even when
+            # the radial sagitta dwarfs this out-of-plane separation.
+            for sign in (-1, 1):
+                check_surface(tube, plate, (0, 0, sign * (0.01 + 1e-8)))
+        with self.assertRaisesRegex(ValueError, "touch"):
+            check_surface(tube, plate, (0, 0, 0.01))
+
     def test_interior_of_arc(self):
         tube = TubePath((1, 0, 0), (0, 1, 0)).arc(1, (-1, 0, 0), 1).tube(0.01)
         # A tangent square halfway round the bend, entirely clear of
