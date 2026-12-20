@@ -46,6 +46,41 @@ class Body(unittest.TestCase):
 
 
 class Cross(unittest.TestCase):
+    def test_loaded_impedance_derivative(self):
+        from experiments.bends import geometry
+        from .system import Doublet, Feed
+        from . import reactions
+        from .tables import number
+
+        # A small hairpin with unequal legs and a drive across the bottom.
+        path = geometry._Path((0, -0.025, 9.1), (0, 0, -1), (1, 0, 0))
+        path.line(2.1, 5)
+        path.arc(0.005, (0, 1, 0), 2)
+        path.line(0.040, 2, drive=True)
+        path.arc(0.005, (0, 0, 1), 2)
+        path.line(1.7, 4)
+
+        class Hairpin(Doublet):
+            tube = path.tube(7.1e6)
+
+        wire = Hairpin(angular=1, order=8)
+        feed = Feed(wire, wire.matrix())
+        rod = Mast(19, 1)
+        block = rod.matrix()
+
+        def response(gap):
+            cross = wire.interaction(rod, gap, reactions.Rule())
+            return feed.loaded(rod, block, cross, gap)
+
+        h = 1e-5
+        mid, lo, hi = (response(g) for g in (0.14, 0.14 - h, 0.14 + h))
+        slope = (number(hi, "Z") - number(lo, "Z")) / (2 * h)
+        dr = (hi["R"] - lo["R"]) / (2 * h)
+        self.assertLess(abs(mid["dR"] / dr - 1), 1e-6)
+        self.assertLess(abs(number(mid, "slope") / slope - 1), 1e-6)
+        self.assertLess(mid["reaction_error"] / abs(number(mid, "delta")), 1e-8)
+        self.assertLess(abs(mid["accepted_w"] / mid["radiated_w"] - 1), 1e-7)
+
     def test_complex_point_reaction(self):
         from scipy import sparse
 

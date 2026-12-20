@@ -30,6 +30,19 @@ class Cylinders(unittest.TestCase):
         for row in (equal, opposite, mixed):
             self.assertLess(abs(row["radiated_w"] / row["accepted_w"] - 1), 1e-9)
 
+        # Compare the Hermitian forms for all complex drive mixtures,
+        # scaling each mode by its own accepted work.
+        directions, weight = c.rays(12)
+        fields = np.stack([c.far(sol, directions)[1:] for sol in solutions])
+        power = np.array([sol.y.real for sol in solutions])
+        fields /= np.sqrt(power)[:, None, None]
+        gram = np.einsum("kni,lni,n->kl", fields.conj(), fields, weight) / (2 * c.ETA)
+        self.assertLess(np.linalg.norm(gram - np.eye(2), 2), 1e-9)
+        # Suppress one source in the radiation integral, keeping the
+        # solved currents, then add twice its power without interference.
+        single = pair.radiation(replace(solutions[1], sign=0), order=20)
+        self.assertGreater(2 * single, 100 * opposite["accepted_w"])
+
     def test_archived_control(self):
         from .tables import HERE, number, read
         from .audit import pair_report

@@ -25,12 +25,8 @@ SCALES = {
 def observables(row):
     """Z and currents at 1 V peak. The field pair is normalized to 1 W accepted."""
     grid = row["grid"]
-    expected = (
-        1 if grid == "wire_axial" else 2,
-        1 if grid == "wire_angular" else 2,
-        8 if grid == "wire_quadrature" else 10,
-    )
-    if tuple(int(row[k]) for k in ("level", "angular", "order")) != expected:
+    expected = (1 if grid == "wire_angular" else 2, 8 if grid == "wire_quadrature" else 10)
+    if (int(row["angular"]), int(row["order"])) != expected:
         raise ValueError("incorrect wire resolution")
     out = {key: number(row, key) for key in ("Z", "Iplus", "Iminus", "C", "D")}
     out["F"] = number(row, "Fp"), number(row, "Fq")
@@ -40,9 +36,8 @@ def observables(row):
     ):
         raise ValueError("inconsistent signed ring currents")
     if "gap_m" in row:
-        expected = (40 if grid == "support_axial" else 64, 1 if grid == "support_angular" else 2)
-        if (int(row["support_axial"]), int(row["support_angular"])) != expected:
-            raise ValueError("incorrect support resolution")
+        if int(row["support_axial"]) != (40 if grid == "support_axial" else 64):
+            raise ValueError("incorrect support axial resolution")
         out["delta"], out["slope"] = number(row, "delta"), number(row, "slope")
         out["delta_F"] = tuple(number(row, x) - number(row, x + "0") for x in ("Fp", "Fq"))
         z0 = number(row, "Z0")
@@ -94,6 +89,8 @@ def check(rows):
 def bare_report(directory=HERE):
     values = read(Path(directory) / "doublet.csv")
     rows = unique(values, ("exchange", "grid"), {(s, g) for s in ("0", "1", "-1") for g in BARE})
+    if any(int(r["level"]) != 2 - (r["grid"] == "wire_axial") for r in values):
+        raise ValueError("incorrect bare wire resolution")
     result = []
     for s in ("0", "1", "-1"):
         result.extend(dict(exchange=int(s), **row) for row in check({g: rows[s, g] for g in BARE}))
@@ -109,18 +106,29 @@ def bare_report(directory=HERE):
     return result
 
 
-def support_report(directory=HERE):
-    raw = read(Path(directory) / "support.csv")
-    h = float(next(row for row in raw if row["grid"] == "fine")["gap_m"])
+def support_report(directory=HERE, *, name="support.csv"):
+    raw = read(Path(directory) / name)
+    values = [float(row["gap_m"]) for row in raw if row["grid"] == "fine"]
+    if len(values) != 1 or not 0.05 <= values[0] <= 2:
+        raise ValueError("expected one central reference in the clearance range")
+    h = values[0]
     expected = {g: h for g in LOADED}
     for side, factor in (("nearer", 0.95), ("farther", 1.05)):
-        if 0.05 <= h * factor <= 2:
-            expected[side] = round(h * factor, 15)
+        distance = round(h * factor, 15)
+        if 0.05 <= distance <= 2:
+            expected[side] = distance
     data = unique(raw, ("grid",), {(g,) for g in expected})
+    order = int(data["fine",]["support_angular"])
+    if order not in (2, 3):
+        raise ValueError("unexpected support order")
     for grid, distance in expected.items():
         row = data[grid,]
         if float(row["gap_m"]) != distance or int(row["exchange"]) != 0:
             raise ValueError("incorrect support fixture")
+        if int(row["level"]) != order - (grid == "wire_axial"):
+            raise ValueError("incorrect support wire resolution")
+        if int(row["support_angular"]) != order - (grid == "support_angular"):
+            raise ValueError("incorrect support angular resolution")
         observables(row)
     spreads = check({g: data[g,] for g in LOADED})
     central = data["fine",]
@@ -139,7 +147,7 @@ def support_report(directory=HERE):
     if max(map(power_error, raw)) < 0.1 and all(row["status"] == "resolved" for row in spreads):
         if both and uncertainty < 0.05 * h and significant:
             status = "pass" if 0.045 <= r <= 0.055 else "fail"
-        elif not both and significant:
+        elif h in (0.05, 2.0) and significant:
             status = "endpoint"
     return spreads, dict(
         status=status,
@@ -155,10 +163,10 @@ def support_report(directory=HERE):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", type=Path, default=HERE)
-    parser.add_argument("--support", action="store_true")
+    parser.add_argument("--support", nargs="?", const="support.csv")
     args = parser.parse_args()
     if args.support:
-        report, decision = support_report(args.directory)
+        report, decision = support_report(args.directory, name=args.support)
         print(decision)
     else:
         report = bare_report(args.directory)

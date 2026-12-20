@@ -132,3 +132,19 @@ $$
 For the power check integrate radiation from both physical current
 distributions together. The oblique pattern comparison normalizes each
 configuration to one accepted watt and retains its global phase.
+
+## Refining the first prediction
+
+Keep [the first calculation](support-first.csv) with the 196-panel
+doublet and a support cutoff of 2. The change from 98 to 196 doublet
+panels moved the common current by 9.27 nA, above the allowed 5 nA.
+Changing the support cutoff from 1 to 2 moved the impedance difference
+by 3.14%, the derivative by 4.73% and the field difference by 1.86%.
+These exceed their independent refinement budgets. The impedance of
+the entire antenna moved by less than 0.026% in every check.
+
+For the next prediction refine each failing resolution by one level.
+Use 294 panels and a support cutoff of 3. Vary the doublet mesh back
+to 196 at fixed support resolution and the support cutoff back to 2 at
+fixed doublet resolution. Repeat the other variations on the refined
+geometry. Keep the original physical clearances, error floors and limits.
