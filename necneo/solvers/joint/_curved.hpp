@@ -12,7 +12,6 @@ using Z = std::complex<double>;
 constexpr double pi = 3.14159265358979323846;
 constexpr int max_order = 9;
 constexpr int width = 2 * max_order + 3;  // allow one extra mode for the frame
-constexpr int max_grid = 128;
 
 struct Vec {
     double x, y, z;
