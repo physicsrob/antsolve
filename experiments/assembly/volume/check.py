@@ -99,6 +99,16 @@ def load(case, folder=HERE):
             result[label] = row
     if not {"fine", "voxel", "metal", "sample"} <= set(result):
         raise ValueError("missing controls")
+    groups = {
+        "voxel": ("cells",),
+        "sample": ("cheb", "field", "mutual"),
+        "metal": ("axial", "around", "sheet", "metal_dof"),
+    }
+    for tag in groups:
+        for name, keys in groups.items():
+            changed = any(result[tag][k] != result["fine"][k] for k in keys)
+            if changed != (tag == name):
+                raise ValueError(f"incorrect {name} variation in {tag}")
     return result
 
 
@@ -127,3 +137,43 @@ def check(case, rows):
                 failed.append(name + " signal")
     if failed:
         raise AssertionError(f"unresolved {case} {', '.join(failed)}")
+
+
+def compare_previous(rows):
+    """Recover the previous single cube with B present as empty voxels."""
+    errors = {}
+    for tag, data in rows.items():
+        origin = "fine" if tag == "voxel" else tag
+        path = HERE.parents[1] / "joint/reference" / (origin + ".csv")
+        with path.open(newline="") as stream:
+            previous = next(
+                r
+                for r in csv.DictReader(stream)
+                if r["case"] == "nominal" and r["refinement"] == tag
+            )
+        for dim in ("Z", "P", "Q"):
+            air = "air_" + dim
+            exact = number(previous, air) + number(previous, "d" + dim)
+            errors[tag, dim] = max(
+                abs(number(data, "A_" + dim) - exact),
+                abs(number(data, air) - number(previous, air)),
+            )
+        if errors[tag, "Z"] >= 1e-8 or max(errors[tag, "P"], errors[tag, "Q"]) >= 1e-10:
+            raise AssertionError(f"nominal single-body control moved on {tag}")
+    print(
+        f"largest single-body movement {max(e for (t, d), e in errors.items() if d == 'Z'):.2e} Ω, "
+        f"{max(e for (t, d), e in errors.items() if d != 'Z'):.2e} V"
+    )
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("case", choices=tuple(CENTERS))
+    parser.add_argument("--folder", type=Path, default=HERE)
+    args = parser.parse_args()
+    rows = load(args.case, args.folder)
+    if args.case == "nominal":
+        compare_previous(rows)
+    check(args.case, rows)
