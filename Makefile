@@ -1,7 +1,7 @@
 # Run from the repository root. PY and SCI can refer to the same Python.
 WORKSPACE := $(if $(filter .worktrees,$(notdir $(abspath ..))),../..,.)
 PY ?= $(or $(wildcard .venv/bin/python),$(wildcard $(WORKSPACE)/.venv/bin/python),python3)
-SCI ?= $(if $(wildcard .venv-scipy/bin/python),.venv-scipy/bin/python,$(PY))
+SCI ?= $(or $(wildcard .venv-scipy/bin/python),$(wildcard $(WORKSPACE)/.venv-scipy/bin/python),$(PY))
 export OPENBLAS_NUM_THREADS=1
 export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1
@@ -175,8 +175,8 @@ test-solver-refinement:
 	$(PY) -m experiments.solvers.coverage --refined --check
 	$(PY) -m experiments.solvers.coverage --refined --summary
 test-galerkin:
+	$(SCI) -m tests.check_galerkin_references
 	$(PY) -m unittest discover -s tests -t . -p 'test_galerkin*.py'
-	$(SCI) -m unittest tests.test_galerkin_reference tests.test_galerkin_pair_reference tests.test_galerkin_edge_reference
 .PHONY: test-bends
 test-bends:
 	$(PY) -m unittest experiments.bends.test_wire experiments.bends.test_fan_wire

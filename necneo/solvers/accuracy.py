@@ -1,5 +1,6 @@
 """Recognizable limits of the wire and patch models used by Modern."""
 
+import math
 import warnings
 
 import numpy as np
@@ -10,6 +11,11 @@ from ..design.physical import PerfectGround
 
 class AccuracyWarning(UserWarning):
     """A known modeling limit applies even if mesh refinement appears converged."""
+
+
+# A modeling warning for facing runs, including small angular misalignments.
+# A five-degree screen excludes crossing directions even on very short legs.
+_FACING_COSINE = math.cos(math.radians(5))
 
 
 def _close_parallel(wires):
@@ -29,15 +35,39 @@ def _close_parallel(wires):
     # inserting additional knots or resolving voltage intervals.
     for left in ids.split(max(1, 65536 // n)):
         cosine = unit[left] @ unit.T
-        ii, j = torch.where((left[:, None] < ids) & (cosine.abs() >= 1 - 1e-12))
+        ii, j = torch.where((left[:, None] < ids) & (cosine.abs() >= _FACING_COSINE))
         if not len(j):
             continue
         i = left[ii]
-        delta = center[i] - center[j]
-        axial = (delta * unit[i]).sum(1)
-        distance = (delta - axial[:, None] * unit[i]).norm(dim=1)
-        overlap = axial.abs() < (0.5 - 1e-12) * (length[i] + length[j])
-        close = overlap & (distance < 4 * (radii[i] + radii[j]))
+        # Sharing one endpoint defines a joint. Sharing both is duplicate metal.
+        linked_a = (start[i] == start[j]) | (start[i] == stop[j])
+        linked_b = (stop[i] == start[j]) | (stop[i] == stop[j])
+        joint = linked_a ^ linked_b
+
+        # Check longitudinal overlap on both legs. A projection onto
+        # just one axis can falsely overlap the ends of tilted wires.
+        dot = cosine[ii, j]
+        u = unit[i]
+        v = torch.where((dot < 0)[:, None], -unit[j], unit[j])
+        delta = center[j] - center[i]
+        x = (delta * u).sum(1)
+        y = (delta * v).sum(1)
+        overlap = (x.abs() < (0.5 - 1e-12) * (length[i] + dot.abs() * length[j])) & (
+            y.abs() < (0.5 - 1e-12) * (length[j] + dot.abs() * length[i])
+        )
+
+        # Project onto the bisector (u + v) / (1 + u.v). It has unit
+        # projection on each leg, so both lengths retain their scale.
+        shift = (x + y) / (1 + dot.abs())
+        lo = torch.maximum(-length[i] / 2, shift - length[j] / 2)
+        hi = torch.minimum(length[i] / 2, shift + length[j] / 2)
+
+        # A norm of affine separation is convex. Both ends below the
+        # threshold guarantee that the entire common run is close.
+        offset = delta - shift[:, None] * v
+        gap_lo = (offset + lo[:, None] * (v - u)).norm(dim=1)
+        gap_hi = (offset + hi[:, None] * (v - u)).norm(dim=1)
+        close = ~joint & overlap & (torch.maximum(gap_lo, gap_hi) < 4 * (radii[i] + radii[j]))
         if close.any():
             first = torch.where(close)[0][0]
             return i[first].item() + 1, j[first].item() + 1
@@ -91,9 +121,9 @@ def check(wires, conditions):
     if pair:
         i, j = pair
         warnings.warn(
-            f"Parallel wire spans {i} and {j} are closer than four times the sum of their "
-            "radii. The wire model cannot resolve current crowding around the circumference. "
-            "Check the line impedance independently before relying on the result.",
+            f"Parallel or nearly parallel wire spans {i} and {j} are closer than four times "
+            "the sum of their radii. The wire model cannot resolve current crowding around "
+            "the circumference. Check the line impedance independently before relying on the result.",
             AccuracyWarning,
             stacklevel=3,
         )

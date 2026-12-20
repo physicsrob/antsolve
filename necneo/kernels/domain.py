@@ -29,14 +29,16 @@ def corner_joints(points, ends, *, plane=False):
         u = tuple((x - y) / d for x, y in zip(points[a], points[b], strict=True))
         rays[b].append(u)
         rays[a].append(tuple(-x for x in u))
+    # Include the 45° tie despite rounding in translated endpoint
+    # coordinates. A 1e-12 cosine tolerance is under 1e-10 degrees here.
+    cutoff = -math.sqrt(0.5) - 1e-12
     marked = []
     for j, tangents in rays.items():
         if plane and points[j][2] == 0:
             x, y, z = tangents[0]
             tangents = [tangents[0], (x, y, -z)]
         if len(tangents) > 2 or (
-            len(tangents) == 2
-            and sum(x * y for x, y in zip(*tangents, strict=True)) >= -math.sqrt(0.5)
+            len(tangents) == 2 and sum(x * y for x, y in zip(*tangents, strict=True)) >= cutoff
         ):
             marked.append(j)
     return tuple(sorted(marked))

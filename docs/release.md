@@ -37,11 +37,14 @@ The [archive check](../tests/check_release.py) compares the source distribution 
 | --- | --- |
 | `make test-backend` | Public Python and CLI behavior, assembly, output, reports and design examples |
 | `make test-solvers` | Both solver interfaces, continuation, derivatives and the 113-case replay |
+| `make test-galerkin` | Wire integration, derivatives and an independent [scientific reference run](../tests/check_galerkin_references.py) |
 | `make test-solver-coverage` | All 87 programs on the requested intervals |
 | `make test-solver-refinement` | Explicit wire subdivisions, including a rejected new contact |
 | `make test-design test-meshing` | Physical layouts, parameter changes, warnings and mesh sensitivity |
 | `make test-measurements` | Predictions for the existing six NBS Yagis and folded-dipole reference |
 | `make check-compatibility` | A new wheel against the [local historical archives](../compatibility/acceptance/check.md) |
+
+For `make test-galerkin`, set `SCI` to a Python interpreter with SciPy and NumPy providing at least 63 mantissa bits in `longdouble`. The scientific pass requires all 12 reference tests to run. The subsequent PyTorch pass can skip the seven SciPy-dependent checks if `PY` has no SciPy. For example, run `make test-galerkin PY=.venv/bin/python SCI=.venv-scipy/bin/python`.
 
 The historical check requires the retained reference cache, which is outside the repository. `COMPAT_CACHE` selects it. A missing or corrupt reference makes that check incomplete. The [development baseline](qualification.md) records exceptions per program. Extra passes on other programs cannot compensate for a regression.
 

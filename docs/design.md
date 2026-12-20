@@ -2,7 +2,7 @@
 
 Use `necneo.design` to describe the physical conductors and differentiate a measurement. Install the package from the repository with `python -m pip install .`. The examples below run in order with the installed package, NumPy and PyTorch. No checkout data is required.
 
-Use round wires, one voltage source and optional series components. Choose free space, a perfect conductor or homogeneous soil with the NEC-2 reflection-coefficient model (`GN 0`). Use [decks](backend.md) for other programs, including surfaces, networks, incident waves or Sommerfeld ground.
+Use round wires, one voltage source and optional series components. Choose free space, a perfect conductor or homogeneous soil. For soil, Python supports both the [reflection and Sommerfeld calculations](#which-ground-calculation). Use [decks](backend.md) for surfaces, networks or incident waves.
 
 `solve` runs [Modern](solver-interface.md) by default. To reproduce a historical calculation with the same geometry, call `necneo.compat.solve`. Both return a `Solution` with the solver name, requested mesh and internal subdivision setting.
 
@@ -107,8 +107,20 @@ The initial slopes are about +0.173 per metre of arm length and −0.0388 per me
 * `mesh_for(..., max_length_m=...)` cuts each ordinary straight leg uniformly at the initial geometry. For exact counts use `counts={"line_a": (9, 5), "line_b": (9, 5), "left": (10,), "right": (10,)}` instead. Use a positive integer for each leg. The voltage span defaults to one part. With `drive_parts=k` it gets k equal pieces, each with V/k. Use `feed_current_a` and `impedance_ohm` for the port. NEC-2 samples the centre of each driven piece. Modern uses the mean current over each piece. The mesh records sharp bends and branches so the local integration intervals stay fixed as you move the points. Rebuild the mesh if you add joints or want to reconsider the cuts. [Internal subdivision](solver-interface.md) can also change the sampled currents.
 * `mesh.routes` records named paths, joint indices and counts. `mesh.segments` gives the wire, zero-based leg and fractional start and end of each oriented segment. The drive uses `wire=None`. Public endpoints remain relative to route order. Keep names, orientations, shared joints and terminal order consistent.
 * Supplying `mesh=` fixes cuts and stretches the pieces as the geometry changes. Rebuild the mesh for a change in connectivity. If you omit the mesh, `solve` uses `max_length_m` or 1/40 of the shortest wavelength in the call as an initial limit. Adding frequencies can change that default. Initial cuts give no stability guarantee.
-* `station.wires` and `station.source` give a detached physical snapshot, including resolved drive radius and shared joints. To repeat a calculation, use the same solver with those inputs, `station.mesh`, `station.ground`, `station.loads`, `station.frequency_hz` and `subdivisions=station.subdivisions`. Keep the original parameterized function for differentiation.
+* `station.wires` and `station.source` give a detached physical snapshot, including the resolved drive radius and shared joints. Keep the original parameterized function for differentiation.
 * You can also apply `torch.func.grad`, `jacrev`, `jacfwd` or `jvp` to a function that builds the points and returns a real measurement on fixed cuts. If two adjoining radii can vary independently, equal starting values leave the drive radius ambiguous. Set `Voltage(..., radius=...)` to a constant or the specific parameter the drive should follow.
+
+To repeat a calculation, use the same solver and all the recorded settings. Omitting `ground_model` would silently switch a Sommerfeld calculation to the default reflection model. For the Modern example above, run
+
+```python
+repeated = solve(
+    station.wires, station.source, mesh=station.mesh,
+    frequency_hz=station.frequency_hz, loads=station.loads,
+    ground=station.ground, ground_model=station.ground_model,
+    subdivisions=station.subdivisions,
+)
+torch.testing.assert_close(repeated.impedance_ohm, station.impedance_ohm)
+```
 
 For a [cut list with tolerances](tolerances.md), put the physical dimensions in a tensor measured in millimetres. A derivative with respect to a bounded optimizer variable depends on the chosen bounds. Differentiating with respect to the actual lengths and positions gives a slope you can use at the workbench.
 
