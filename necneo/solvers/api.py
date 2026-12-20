@@ -187,6 +187,79 @@ class Modern(Solver):
             raise ValueError("max_matrix_bytes must be a positive integer or None")
         self._max_matrix_bytes = int(max_matrix_bytes) if max_matrix_bytes is not None else None
 
+    def prepare_surfaces(
+        self,
+        port,
+        *,
+        frequency_hz,
+        sheets=(),
+        solid=None,
+        order=12,
+        mutual_order=6,
+        modes=None,
+        limit_bytes=4 * 2**30,
+    ):
+        """Prepare one fixed surface mesh for repeated drives or placements.
+
+        The reference path uses full edge currents on every conductor.
+        Optionally restrict the driven tube with modes=(polygon sides,
+        highest angular order). The dense memory estimate applies before
+        reduction. The maximum size of a single matrix still applies.
+        """
+        from .joint.solve import SurfaceSystem
+
+        return SurfaceSystem(
+            port,
+            frequency_hz=frequency_hz,
+            sheets=sheets,
+            solid=solid,
+            order=order,
+            mutual_order=mutual_order,
+            modes=modes,
+            limit_bytes=limit_bytes,
+            max_matrix_bytes=self._max_matrix_bytes,
+        )
+
+    def solve_surfaces(
+        self,
+        port,
+        *,
+        frequency_hz,
+        sheets=(),
+        solid=None,
+        epsilon_r=None,
+        shifts=None,
+        voltage=1.0,
+        incident=None,
+        order=12,
+        mutual_order=6,
+        modes=None,
+        limit_bytes=4 * 2**30,
+    ):
+        """Solve separated open conductors and one optional solid in air.
+
+        Use necneo.solvers.joint to construct the meshes. Give one rigid
+        translation in metres per body in port, sheets, solid order.
+        The scalar relative permittivity may be complex, with negative
+        imaginary part for loss. Differentiate translations or material
+        with fixed topology. For reception use voltage=0 and supply
+        incident=(arrival direction, transverse electric field in V/m).
+
+        This opt-in CPU reference requires a C++17 compiler on first use.
+        The ordinary wire solve and deck interface are independent.
+        """
+        system = self.prepare_surfaces(
+            port,
+            frequency_hz=frequency_hz,
+            sheets=sheets,
+            solid=solid,
+            order=order,
+            mutual_order=mutual_order,
+            modes=modes,
+            limit_bytes=limit_bytes,
+        )
+        return system.solve(epsilon_r=epsilon_r, shifts=shifts, voltage=voltage, incident=incident)
+
     def prepare(
         self, wires, sampling, frequency_hz, *, conditions=Conditions(), reuse=None, retain=False
     ):

@@ -1,0 +1,157 @@
+"""Exercise one small fully coupled solve using only the installed backend."""
+
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+import torch
+
+from necneo import Modern
+from necneo.solvers.joint import Port, cube, dipole, sheet, surface
+from necneo.solvers.joint.types import ETA
+from .fixtures import tile
+
+HZ = 299792458.0
+N = torch.tensor([2.0, -1.0, 2.0], dtype=torch.float64) / 3
+P = torch.tensor([-4.0, 2.0, 5.0], dtype=torch.float64) / np.sqrt(45)
+Q = torch.tensor([1.0, 2.0, 0.0], dtype=torch.float64) / np.sqrt(5)
+
+
+def scene():
+    t = tile()
+    port = Port(
+        surface((t.points - [0.5, 0.5, 0]) * 0.15, t.triangles),
+        np.array([[2.0, -1.0, 0.0], [2.0, -1.0, 0.0]]),
+    )
+    plate = sheet([-0.16, 0.0, 0.03], 0.21, 2)
+    block = cube([0.027, -0.001, 0.092], 0.061, 1)
+    return port, dict(frequency_hz=HZ, sheets=(plate,), solid=block, order=8)
+
+
+class Inputs(unittest.TestCase):
+    def test_reject_before_assembly(self):
+        port, settings = scene()
+        run = Modern().solve_surfaces
+        with (
+            patch("necneo.solvers.joint.metal.matrix", side_effect=AssertionError),
+            patch("necneo.solvers.joint.gradients.mutual", side_effect=AssertionError),
+        ):
+            for changes in (
+                dict(frequency_hz=0),
+                dict(frequency_hz=torch.tensor(1.0, requires_grad=True)),
+                dict(epsilon_r=2 + 0.1j),
+                dict(epsilon_r=float("nan")),
+                dict(epsilon_r=None),
+                dict(shifts=[(0, 0, 0)]),
+                dict(shifts=[(0, 0, 0)] * 2 + [(0, 0, float("inf"))]),
+                dict(order=0),
+                dict(mutual_order=4),
+                dict(limit_bytes=100),
+                dict(incident=(N, P)),
+                dict(voltage=0),
+            ):
+                with self.subTest(changes=changes), self.assertRaises(ValueError):
+                    run(port, **(dict(settings, epsilon_r=2) | changes))
+            with self.assertRaisesRegex(ValueError, "epsilon_r"):
+                run(port, frequency_hz=HZ, epsilon_r=1)
+            with self.assertRaisesRegex(ValueError, "projection"):
+                run(Port(port.surface, np.zeros_like(port.drive)), frequency_hz=HZ)
+            n = port.surface.n + settings["sheets"][0].n + 2 * settings["solid"].n
+            with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
+                Modern(max_matrix_bytes=16 * n * n - 1).solve_surfaces(
+                    port, **settings, epsilon_r=2
+                )
+
+    def test_reject_colliding_mesh_before_coupling(self):
+        port, settings = scene()
+        with self.assertRaisesRegex(ValueError, "touch|intersect"):
+            Modern().solve_surfaces(
+                port,
+                frequency_hz=HZ,
+                solid=settings["solid"],
+                epsilon_r=2,
+                shifts=[(0, 0, 0), (0, 0, -0.092)],
+            )
+
+    def test_translation_inputs_remain_live(self):
+        port, settings = scene()
+        x = torch.zeros((), dtype=torch.float64, requires_grad=True)
+        with self.assertRaisesRegex(ValueError, "fixed"):
+            cube((x, 0.0, 0.0), 0.1, 1)
+        with self.assertRaisesRegex(ValueError, "three|translations"):
+            Modern().solve_surfaces(port, **settings, epsilon_r=2, shifts=[(0, 0)] * 3)
+
+
+class Solve(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        port, settings = scene()
+        cls.system = Modern().prepare_surfaces(port, **settings)
+        cls.eps = 2 - 0.2j
+
+    def test_voltage_scaling_energy_and_receive(self):
+        tx = self.system.solve(epsilon_r=self.eps)
+        drive = self.system.solve(epsilon_r=self.eps, voltage=-2j)
+        self.assertEqual(
+            self.system.unknowns,
+            sum(c.surface.n for c in tx.currents) + tx.currents[-1].surface.n,
+        )
+        self.assertLess(tx.relative_residual, 1e-10)
+        self.assertGreater(tx.current.real, 0)
+        torch.testing.assert_close(tx.impedance, drive.impedance)
+        torch.testing.assert_close(tx.accepted_power * 4, drive.accepted_power)
+        f = tx.far_field(N[None, :])[0]
+        torch.testing.assert_close(-2j * f, drive.far_field(N[None, :])[0])
+        for pol in (P, Q):
+            rx = self.system.solve(epsilon_r=self.eps, voltage=0, incident=(N, pol))
+            with self.assertRaisesRegex(ValueError, "receiving"):
+                _ = rx.impedance
+            torch.testing.assert_close(
+                (pol * f).sum(),
+                -1j * tx.k * ETA / (4 * np.pi) * rx.current,
+                rtol=1e-9,
+                atol=1e-13,
+            )
+        outgoing = tx.radiated_power(order=9)
+        heat = tx.absorbed_power(order=9)
+        self.assertGreater(heat.item(), 0)
+        self.assertLess(abs(((heat + outgoing) / tx.accepted_power - 1).item()), 1.0e-4)
+
+    def test_real_objective_live_material_and_movement(self):
+        def objective(x, y):
+            soln = self.system.solve(epsilon_r=y - 0.2j, shifts=[(0, 0, 0), (0, 0, 0), (x, 0, 0)])
+            field = soln.far_field(N[None, :])[0]
+            return soln.impedance.imag + 2000 * (P * field).sum().abs()
+
+        x = torch.tensor(0.0, dtype=torch.float64, requires_grad=True)
+        y = torch.tensor(2.0, dtype=torch.float64, requires_grad=True)
+        g = torch.autograd.grad(objective(x, y), (x, y))
+        for h in (1.0e-4, 5.0e-5):
+            gx = (objective(h, 2) - objective(-h, 2)) / (2 * h)
+            gy = (objective(0, 2 + h) - objective(0, 2 - h)) / (2 * h)
+            torch.testing.assert_close(gx, g[0], rtol=5e-5, atol=1e-7)
+            torch.testing.assert_close(gy, g[1], rtol=5e-5, atol=1e-7)
+
+    def test_global_motion_is_a_phase(self):
+        x = torch.tensor(0.04, dtype=torch.float64, requires_grad=True)
+        base = self.system.solve(epsilon_r=self.eps)
+        moved = self.system.solve(epsilon_r=self.eps, shifts=[(x, 0, 0)] * 3)
+        torch.testing.assert_close(base.impedance, moved.impedance)
+        f = moved.far_field(N[None, :])[0]
+        expected = torch.exp(1j * base.k * N[0] * x) * base.far_field(N[None, :])[0]
+        torch.testing.assert_close(f, expected, rtol=1e-9, atol=1e-13)
+        (dx,) = torch.autograd.grad(f[2].real, x)
+        torch.testing.assert_close(dx, -base.k * N[0] * expected[2].imag)
+
+    def test_unrestricted_and_restricted_dipole(self):
+        port = dipole((0, 0, -0.25), (0, 0, 0.25), 0.001, 0.5 / 21, around=4)
+        options = dict(frequency_hz=HZ, order=7)
+        m = Modern()
+        full = m.solve_surfaces(port, **options)
+        same = m.solve_surfaces(port, modes=(4, 2), **options)
+        reduced = m.solve_surfaces(port, modes=(4, 0), **options)
+        torch.testing.assert_close(same.impedance, full.impedance)
+        self.assertEqual(reduced.currents[0].j.shape, full.currents[0].j.shape)
+        self.assertGreater(reduced.current.real, 0)
+        self.assertLess(abs((reduced.impedance / full.impedance - 1).item()), 1e-3)
+        self.assertEqual(full.absorbed_power().item(), 0)
