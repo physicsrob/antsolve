@@ -169,6 +169,11 @@ Local worker pools can return a complete `Run`, individual `Result` objects or j
 
 ## Current scope
 
+For a **solid dielectric or an open metal reflector on a triangle mesh**,
+see the [surface calculation in Python](dielectrics.md). It takes explicit
+geometry and uses its own source and field conventions. The card support
+below applies to the NEC-2 interface.
+
 These capabilities depend on options and combinations. See the [phase report](phase3.md) for measured coverage.
 
 * The interpreter handles `CM CE`, straight and tapered `GW GC`, `GA` arcs, free-field `GH` helices, `GS GM GR GX` wire transforms, `GE`, [surface construction](surfaces.md), [`FR` sweeps](frequency-cards.md), `NX` and `EN`. Connections include outer endpoints, [existing interior nodes](wire-geometry.md) and selected patch-center contacts. See the [wire-shape conventions](wire-shapes.md) for the expansion rules. The limit is 4,096 unknowns after expansion, counting two per patch.
@@ -181,4 +186,4 @@ Invalid input raises `DeckError`. An unsupported combination raises its subclass
 
 ## Implementation provenance
 
-The package adapts the repository's earlier wire experiments, card interpreter and report writer. The 1981 listing and NEC2DX runs supply the historical numerical conventions, layouts and checks. The wheel contains the Python package and metadata. It excludes upstream solver binaries, solver source archives, the optional native research extension, the test corpus and user files. The [release checklist](release.md#before-publication) records outstanding provenance and distribution decisions.
+The package adapts the repository's earlier wire experiments, card interpreter and report writer. The 1981 listing and NEC2DX runs supply the historical numerical conventions, layouts and checks. The wheel includes the Python package, source for Modern's optional surface kernels and metadata. It excludes upstream solver binaries, solver source archives, the native research extension, the test corpus and user files. The [release checklist](release.md#before-publication) records outstanding provenance and distribution decisions.

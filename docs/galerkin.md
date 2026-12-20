@@ -112,6 +112,10 @@ count doesn’t tell you the cost of reaching a given accuracy.
 
 ## Where to check a result
 
+For a dielectric in free space or current around a wire, see the
+[opt-in triangle calculation](dielectrics.md). Its mesh, voltage span
+and validation tests are separate from the wire and patch methods below.
+
 **Wire contacts in a deck.** To connect a branch, split the main wire
 at the tap or give both wires a segment end there. Moving a cut can
 otherwise open the circuit. Modern reports an unresolved intersection

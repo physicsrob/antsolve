@@ -17,8 +17,17 @@ Run these commands from this directory with an [installed copy of NEC-Neo](../RE
 | Is a longer Yagi boom worth it? | [`python yagi_spacing.py`](yagi_spacing.py) |
 | Can I tune a Yagi for three frequencies at once? | [`python optimize_yagi.py`](optimize_yagi.py) |
 | Can I reverse an array's beam without rebuilding the antenna? | [`python restart_array.py`](restart_array.py) |
+| Where should I put a dielectric block to change the match? | [`python place_block.py`](place_block.py) |
 
 Geometry uses metres. NEC frequency cards use MHz and the design API uses Hz. The examples use peak voltages and report time-averaged power.
+
+## Place a dielectric block
+
+An 80 mm cube can slide 10 mm toward a dipole in front of a reflector.
+[`place_block.py`](place_block.py) uses the slope of the reactance to
+choose each move. It reaches +4.50 Ω of added reactance at about 6.55 mm
+on the design mesh. This [surface calculation](../docs/dielectrics.md)
+requires a C++17 compiler on Linux or macOS. The other examples use the wire solvers.
 
 ## Trim a 70 cm Yagi
 

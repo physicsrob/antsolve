@@ -1,5 +1,10 @@
 # Research studies
 
+The [coupled surface study](../experiments/joint/README.md) uses the
+installed Modern backend to [place a dielectric](dielectrics.md) and
+checks its prediction with a separate volume calculation. It also tests
+metal, solid and field operators individually.
+
 The [physics experiments](../experiments/physics/README.md) test wires,
 conducting surfaces, dielectrics and soil. Start with the
 [dipole, reflector and dielectric cube](../experiments/physics/joint/README.md)

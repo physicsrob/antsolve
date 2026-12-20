@@ -15,6 +15,8 @@ For a restart, keep the solver, dialect and subdivisions fixed. Modern writes ve
 
 For large decks use `--max-actions` to limit the total scheduled work and `--max-matrix-mib` to limit the size of a main dense matrix in Modern. These limits leave other allocations, including stored results, to the caller.
 
+Modern also has an opt-in Python calculation for separated conductors and one homogeneous dielectric in free space. Use `necneo.solvers.joint` to build the meshes, then `Modern().prepare_surfaces` for repeated placements and permittivity changes. See `docs/dielectrics.md` and `examples/place_block.py` in the source archive. Only this calculation needs a C++17 compiler on Linux or macOS.
+
 ## Run a NEC-2 file
 
 This 49 cm vertical (`GW`) stands on perfect ground (`GN`). The program drives its base (`EX`) and requests a pattern (`RP`) at three frequencies (`FR`).

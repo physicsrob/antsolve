@@ -47,9 +47,28 @@ The [subdivision tests](tests/test_solver_sampling.py) compare the original deck
 
 Run the same applicable cases through both solvers. Check [historical numerical agreement](compatibility/acceptance/criteria.md) on NEC-2. Assess improvements against [independent references](experiments/galerkin/reference.md), mesh changes, [local conservation checks](experiments/bends/local.md) and cost at comparable accuracy. Agreement between the two input routes tests the interface. It cannot establish physical accuracy.
 
+## Separated surfaces in Modern
+
+[`Modern.prepare_surfaces`](docs/dielectrics.md) is a separate Python
+entry point for fixed triangle meshes. A [prepared system](necneo/solvers/joint/solve.py)
+owns the meshes, feed and reusable self interactions at one frequency.
+Each call solves the electric field equation on open conductors and the
+coupled transmission equations on a dielectric boundary. A [single block
+matrix](necneo/solvers/joint/_system.py) includes direct interactions
+between the reflector and solid. Removing the solid retains the original metal.
+
+The [native kernels](necneo/solvers/joint/_native.py) integrate pairs of
+triangles and sample exterior fields. The [first derivatives](necneo/solvers/joint/gradients.py)
+recompute operator partials for one interacting pair at a time. PyTorch
+assembles the system, solves it and forms the port, radiation and power
+measurements. Only fixed operators can enter the preparation cache.
+The [comparison with a volume calculation](experiments/joint/README.md)
+is outside the installed package. The existing wire and deck solvers
+never route a problem to this interface automatically.
+
 ## What ships
 
-The [package definition](pyproject.toml) selects only `necneo` and its subpackages. Runtime dependencies are NumPy and PyTorch. The wheel contains only the Python library and distribution metadata. The source archive adds guides, two serializations of a simple dipole and [runnable examples](examples/README.md). Development tests, comparison archives and research extensions require the repository.
+The [package definition](pyproject.toml) selects only `necneo` and its subpackages. Python dependencies are NumPy and PyTorch. The wheel contains the library, C++17 sources for the optional surface calculation and distribution metadata. On Linux and macOS only that calculation invokes a compiler, in a private temporary directory. The source archive adds guides, two serializations of a simple dipole and [runnable examples](examples/README.md). Development tests, comparison archives and research extensions require the repository.
 
 | Location | Responsibility |
 | --- | --- |

@@ -65,6 +65,8 @@ Put that doublet in free space and widen the line by 1 mm. With NEC-2, the feed 
 
 Modern integrates the field equation along the wire using Galerkin testing. It resolves current near open ends and bends and accounts for the wire’s circular cross section in nearby interactions. We checked the answers against [independent cylinder solutions, measurements and local power conservation](docs/galerkin.md).
 
+For a solid dielectric near an antenna, Modern can also solve for currents on the wire, a reflector and the block together. [Place a block to add 4.50 Ω of reactance](docs/dielectrics.md) using the gradient of feed impedance. This opt-in Python calculation requires a C++17 compiler.
+
 ## Status and limits
 
 **0.1.0rc2** runs locally on the CPU. Modern warns about close parallel wires, open patch surfaces and wire-to-surface contacts. See [accuracy limits](docs/galerkin.md#where-to-check-a-result), [supported cards](docs/cards.md) and [compatibility differences](docs/validation.md#what-still-differs).

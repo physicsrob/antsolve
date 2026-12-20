@@ -117,7 +117,8 @@ pack:
 	$(PY) -m experiments.decks
 all: reference compare study physics text-io formats reuse performance compile sweep torch-study report pack test test-probe test-formats
 
-# Installable backend. The installed wheel needs only PyTorch and NumPy.
+# The wire and deck paths need only PyTorch and NumPy. Explicit triangle
+# solves also need a C++17 compiler on the host.
 # Tests also read the checkout's public inputs and historical expectations.
 .PHONY: check-compatibility
 COMPAT_CACHE ?= $(WORKSPACE)/.build
@@ -177,6 +178,11 @@ test-solver-refinement:
 test-galerkin:
 	$(SCI) -m tests.check_galerkin_references
 	$(PY) -m unittest discover -s tests -t . -p 'test_galerkin*.py'
+.PHONY: test-joint check-joint-wheel
+test-joint:
+	$(PY) -m unittest discover -s tests/joint -t . -p 'test_*.py'
+check-joint-wheel:
+	$(PY) -I tests/joint/check_installed.py "$(WHEEL)"
 .PHONY: test-bends
 test-bends:
 	$(PY) -m unittest experiments.bends.test_wire experiments.bends.test_fan_wire

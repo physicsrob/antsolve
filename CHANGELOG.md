@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* [Modern's surface solver](docs/dielectrics.md) can place a homogeneous dielectric near a driven tube and separate metal sheets in free space. Use `prepare_surfaces` for repeated solves and PyTorch derivatives of position or permittivity. The optional kernels require a C++17 compiler on Linux or macOS. Existing deck, wire and compatibility calls are unchanged.
+
 * Modern rejects overlapping wire spans before assembly. It reports unconnected taps and crossings with their location, warns about slightly tilted close wires and handles turns at 45° consistently under translation.
 * [`air_power`](docs/design.md#check-the-numerical-result-separately) checks a passive antenna over soil for excess upward radiation. Modern now warns automatically on [simple voltage drives](docs/galerkin.md#where-to-check-a-result). It keeps the selected ground model.
 * Modern uses [paired radius samples](docs/ground.md#modern-wire-reactions) to remove a spurious slope when a Sommerfeld wire is reversed. Regenerate version 4 `GN 2` wire saves without an explicit `KH` using `WG`. These systems now use version 5. Both NEC-2 formats are unchanged.

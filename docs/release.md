@@ -31,6 +31,12 @@ The [wheel check](../tests/check_wheel.py) verifies package files, the distribut
 
 The [archive check](../tests/check_release.py) compares the source distribution with an explicit file inventory. It normalizes archive ownership, permissions and timestamps, rebuilds the wheel from the archive, and checks for byte equality. It then installs to an empty target, calls both entry points, and runs the README, worked example and design tests against the packaged sources. The checksum file names only the version under test. Reproducibility comparisons use the same build tools and `SOURCE_DATE_EPOCH`, by default `1797500769`.
 
+To verify [the optional surface solver](dielectrics.md) on Linux or macOS,
+run `make check-joint-wheel` after `make check-release` with a C++17 compiler
+available. The [isolated test](../tests/joint/check_installed.py) loads the
+wheel directly, blocks research imports, verifies the error for a missing
+compiler, then checks a coupled solve, fields and gradients.
+
 ## Check numerical behavior
 
 | Command | What to inspect |
@@ -38,6 +44,7 @@ The [archive check](../tests/check_release.py) compares the source distribution 
 | `make test-backend` | Public Python and CLI behavior, assembly, output, reports and design examples |
 | `make test-solvers` | Both solver interfaces, continuation, derivatives and the 113-case replay |
 | `make test-galerkin` | Wire integration, derivatives and an independent [scientific reference run](../tests/check_galerkin_references.py) |
+| `make test-joint` | Triangle interactions, the coupled metal and dielectric solve, gradients, fields and energy. Requires C++17 |
 | `make test-solver-coverage` | All 87 programs on the requested intervals |
 | `make test-solver-refinement` | Explicit wire subdivisions, including a rejected new contact |
 | `make test-design test-meshing` | Physical layouts, parameter changes, warnings and mesh sensitivity |
@@ -55,5 +62,5 @@ On the development machine, [research studies](research-index.md) use additional
 **We haven’t selected a project license.** We consulted a published NEC-2 Fortran listing and the NEC2++ source when implementing the numerical kernels and report format. The [source inventory](../research/sources.md#implementation-provenance) records different notices in the NEC2++ source and PyNEC package metadata. Before distribution the owner needs to check which notices apply to this implementation, review the [backend sources](backend.md#implementation-provenance) and approve the license and credits.
 
 1. Record the agreed license, credit and notices. Add the approved files and metadata to both builds, check their bytes in the package tests, then rebuild and verify the exact artifacts for distribution.
-2. Keep the research checkout separate. The [model provenance notes](../compatibility/models/README.md) track third-party collections. The package omits the native programs, external archives, research corpora and personal designs. The source distribution includes two generated versions of the elementary dipole, the [quarter-wave vertical](../examples/vertical.nec) and six Yagi decks. Two show [trimming three elements](../examples/README.md#trim-a-70-cm-yagi). The others model [DK7ZB’s 14-element array, the rounded redesign](yagi.md#cut-list) and two [refits for construction errors](tolerances.md). The optional [search comparison](yagi.md#what-gradients-bought-us) uses SciPy.
+2. Keep the research checkout separate. The [model provenance notes](../compatibility/models/README.md) track third-party collections. Both builds contain the four source files for Modern's optional triangle kernels. They omit compiled programs, external archives, research corpora and personal designs. The source distribution includes two generated versions of the elementary dipole, the [quarter-wave vertical](../examples/vertical.nec) and six Yagi decks. Two show [trimming three elements](../examples/README.md#trim-a-70-cm-yagi). The others model [DK7ZB’s 14-element array, the rounded redesign](yagi.md#cut-list) and two [refits for construction errors](tolerances.md). The optional [search comparison](yagi.md#what-gradients-bought-us) uses SciPy.
 3. Review the known compatibility limits, accuracy warnings and default change in the [release notes](../CHANGELOG.md). Run the historical comparison on the intended wheel sources. Save the version, hashes, build environment and test results. Publishing or changing tags is a separate owner action.

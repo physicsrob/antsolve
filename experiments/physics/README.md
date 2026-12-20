@@ -1,5 +1,9 @@
 # A wire, a metal reflector and a solid dielectric
 
+The studies below established feasibility. The [follow-up](../joint/README.md)
+uses an [installed solver](../../docs/dielectrics.md) for the same antenna
+and tests a position chosen by its gradient.
+
 **We can solve for current on a wire, current on a sheet of metal and
 polarization inside a solid in one electromagnetic problem.** Each
 object changes the fields driving the other two. A thin wire can stay
