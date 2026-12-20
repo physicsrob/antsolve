@@ -10,6 +10,7 @@ import csv
 from dataclasses import dataclass
 from math import pi, sqrt
 from pathlib import Path
+import runpy
 import time
 
 import torch
@@ -168,13 +169,30 @@ def save(file, rows):
         writer.writerows(rows)
 
 
+def search(folder):
+    """Run the standalone example, preserving full precision between solvers."""
+    steps = runpy.run_path(str(HERE.parents[1] / "examples/place_block.py"))["steps"]
+    rows = [dict(mm=mm, dX_ohm=value, slope_ohm_per_mm=slope) for mm, value, slope in steps()]
+    save(folder / "design.csv", rows)
+    print(rows[-1]["mm"])
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--mesh", choices=GRIDS, required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--mesh", choices=GRIDS)
+    action.add_argument("--search", action="store_true", help="print the selected travel in mm")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--design-mm", type=float)
     parser.add_argument("--extra", action="store_true", help="also test receive and local flux")
     args = parser.parse_args()
+    if args.search:
+        if args.extra or args.design_mm is not None:
+            parser.error("--extra and --design-mm require --mesh")
+        search(args.out)
+        return
+    if args.design_mm is not None and not 0 <= args.design_mm <= 10:
+        parser.error("design displacement must lie between zero and ten millimetres")
     g = GRIDS[args.mesh]
     tic = time.monotonic()
     system = prepare(g, CENTERS["nominal"])
@@ -194,8 +212,6 @@ def main():
         rows.append(measure(args.mesh, g, system, air, tag, center, 2.0 - 0.2j, extra=args.extra))
         save(args.out / (args.mesh + ".csv"), rows)
     if args.design_mm is not None:
-        if not 0 <= args.design_mm <= 10:
-            raise ValueError("design displacement must lie between zero and ten millimetres")
         x, y, z = CENTERS["nominal"]
         pos = (x + 0.001 * args.design_mm, y, z)
         trial = measure(args.mesh, g, system, air, "design", pos, 2.0 + 0j)

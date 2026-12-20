@@ -10,6 +10,7 @@ from .reference.check import EXPECTED, FLOORS, LIMITS, compare, load, metrics, n
 
 HERE = Path(__file__).resolve().parent
 PREDICTIONS = HERE / "surface"
+VOLUME = HERE / "reference"
 MESHES = {
     # axial level, sides, plate cells, cube divisions
     "fine": (2, 12, 16, 6),
@@ -111,7 +112,7 @@ def inputs(folder=PREDICTIONS):
     return result
 
 
-def design_check(folder=PREDICTIONS):
+def design_check(folder=PREDICTIONS, volume=VOLUME):
     """Inspect the gradient steps without solving the inverse problem again."""
     rows = read(folder / "design.csv")
     if not rows or float(rows[0]["mm"]) != 0:
@@ -128,7 +129,7 @@ def design_check(folder=PREDICTIONS):
     if abs(x - 4.5) >= 0.001:
         raise ValueError("missed the design target on the search mesh")
     final = float(rows[-1]["mm"])
-    ref = load(design_mm=final)["design"]
+    ref = load(volume, design_mm=final)["design"]
     independent = number(ref["fine"], "dZ").imag
     step = max(abs(number(r, "dZ").imag - independent) for r in ref.values())
     (candidate,) = read(folder / "design-fine.csv")
@@ -167,12 +168,12 @@ def report(rows):
     return out.getvalue()
 
 
-def evaluate(*, write=False, lossy_only=False):
-    data = inputs()
-    rows = list(comparisons(data, load()))
+def evaluate(*, surface=PREDICTIONS, volume=VOLUME, write=False, lossy_only=False):
+    data = inputs(surface)
+    rows = list(comparisons(data, load(volume)))
     text = report(rows)
     print(text, end="")
-    path = PREDICTIONS / "comparison.csv"
+    path = surface / "comparison.csv"
     if write:
         path.write_text(text)
     elif path.read_text() != text:
@@ -184,7 +185,7 @@ def evaluate(*, write=False, lossy_only=False):
             "heat and inward flux at two orders (µW)",
             *(f"{1.0e6 * float(r[key]):.5f}" for key in ("heat_W", "flux10_W", "flux16_W")),
         )
-    if not lossy_only and not design_check():
+    if not lossy_only and not design_check(surface, volume):
         raise SystemExit("placement unresolved or outside the agreed band")
     if any(r["decision"] != "agree" for r in rows):
         raise SystemExit("at least one numerical comparison remains open")
@@ -192,7 +193,9 @@ def evaluate(*, write=False, lossy_only=False):
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--surface", type=Path, default=PREDICTIONS)
+    parser.add_argument("--volume", type=Path, default=VOLUME)
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--lossy-only", action="store_true")
     args = parser.parse_args()
-    evaluate(write=args.write, lossy_only=args.lossy_only)
+    evaluate(**vars(args))
