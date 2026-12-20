@@ -32,8 +32,12 @@ struct Panel {
     void split(double mass, Rule rule, F apply) const {
         V p=a, q=b, tip=c;
         double ab=(a-b).norm(), bc=(b-c).norm(), ca=(c-a).norm();
-        if (bc>ab && bc>=ca) { p=b; q=c; tip=a; }
-        else if (ca>ab && ca>bc) { p=c; q=a; tip=b; }
+        // A rigid rotation must not change which equal-length edge is split.
+        const double longest=std::max({ab,bc,ca})*(1.-1e-12);
+        if (ab<longest) {
+            if (bc>=longest) { p=b; q=c; tip=a; }
+            else { p=c; q=a; tip=b; }
+        }
         V mid = (p+q)*.5;
         apply(Panel(p,mid,tip,mass,rule));
         apply(Panel(mid,q,tip,mass,rule));
@@ -88,11 +92,19 @@ struct Pair {
     void evaluate(const Panel &t, const Panel &s, int depth=0, double mt=1, double ms=1) {
         // Control the variation of both 1/r and the phase. Check both
         // supports, including skinny tube facets and nearby sheet edges.
-        const V delta = dc + t.center - s.center;
+        const V delta = dc + (t.center-s.center);
         const double radius=std::max(t.radius,s.radius);
         if (radius>0.34*delta.norm() || k*radius>0.85) {
             if (depth>=40) throw Unresolved{};
-            if (t.radius>=s.radius) {
+            // A tie must not privilege the test side. Split both panels
+            // so the quadrature is unchanged by reciprocal exchange.
+            if (std::abs(t.radius-s.radius)<=1e-12*radius) {
+                t.split(.5*mt,rule,[&](const Panel &a){
+                    s.split(.5*ms,rule,[&](const Panel &b){
+                        evaluate(a,b,depth+2,.5*mt,.5*ms);
+                    });
+                });
+            } else if (t.radius>s.radius) {
                 t.split(.5*mt,rule,[&](const Panel &a){ evaluate(a,s,depth+1,.5*mt,ms); });
             } else {
                 s.split(.5*ms,rule,[&](const Panel &b){ evaluate(t,b,depth+1,mt,.5*ms); });
@@ -101,7 +113,7 @@ struct Pair {
         }
         if (++leaves>16384) throw Unresolved{};
         for (const auto &x:t.nodes) for (const auto &y:s.nodes) {
-            const V d=dc+x.offset-y.offset;
+            const V d=dc+(x.offset-y.offset);
             Radial f;
             f.set<magnetic,derivative>(k,x.weight*y.weight,d.dot(d));
             if constexpr (!derivative) {
