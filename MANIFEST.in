@@ -1,5 +1,6 @@
 # The research regressions depend on the full checkout and native archives.
 prune tests
+include necneo/solvers/joint/*.cpp necneo/solvers/joint/*.hpp
 include ARCHITECTURE.md ROADMAP.md CHANGELOG.md
 include benchmarks/models/half.nec benchmarks/fixed/half.nec
 include docs/*.md

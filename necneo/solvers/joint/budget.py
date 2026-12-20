@@ -1,0 +1,58 @@
+"""Preflight one dense solve with surface currents."""
+
+from numbers import Integral
+
+DEFAULT_LIMIT_BYTES = 4 * 2**30
+
+
+def _positive(value, name):
+    if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
+        raise ValueError(f"{name} must be a positive integer")
+    # Convert NumPy integer scalars before multiplication to prevent overflow.
+    return int(value)
+
+
+def guard(
+    unknowns,
+    *,
+    limit_bytes=DEFAULT_LIMIT_BYTES,
+    gradients=False,
+    max_matrix_bytes=None,
+    order=12,
+):
+    """Estimate bytes before assembly and reject an oversized dense calculation.
+
+    Count the full metal edges plus twice the solid edges, even if a later
+    projection reduces the solve. The ordinary per-matrix cap and this peak
+    estimate apply independently. Use the higher of the two quadrature
+    orders. This excludes existing tensors, mesh storage, libraries,
+    fields and other solves retained by the caller.
+    """
+    n = _positive(unknowns, "unknowns")
+    limit = _positive(limit_bytes, "limit_bytes")
+    order = _positive(order, "order")
+    if not isinstance(gradients, bool):
+        raise ValueError("gradients must be a boolean")
+    matrix = 16 * n * n
+    if max_matrix_bytes is not None:
+        cap = _positive(max_matrix_bytes, "max_matrix_bytes")
+        if matrix > cap:
+            raise ValueError(
+                f"Modern surface assembly needs {matrix} bytes for one {n} x {n} "
+                f"complex128 array, exceeding max_matrix_bytes={cap}."
+            )
+
+    # Allow for self and mutual blocks, assembly, a projected matrix, LU
+    # and scratch copies. Backward can materialize a matrix cotangent and
+    # three displacement derivatives. Two connected meshes have at most
+    # n+2 triangles. Reserve 40 temporary triangles for near-pair refinement.
+    # Each stores order² (xyz, weight) tuples and local geometry.
+    arrays = 10 if gradients else 6
+    estimate = arrays * matrix + (n + 2 + 40) * (32 * order**2 + 1024) + 256 * n
+    if estimate > limit:
+        kind = " with gradients" if gradients else ""
+        raise ValueError(
+            f"Modern surface solve{kind} for {n} unknowns estimates {estimate} bytes, "
+            f"exceeding limit_bytes={limit}. Use fewer triangles or increase limit_bytes."
+        )
+    return estimate

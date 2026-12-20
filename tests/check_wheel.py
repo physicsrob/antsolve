@@ -1,4 +1,4 @@
-"""Check the pure Python wheel in an isolated process with no source checkout on sys.path."""
+"""Check the platform-independent wheel with no source checkout on sys.path."""
 
 from email.parser import BytesParser
 import base64
@@ -12,9 +12,20 @@ from tempfile import TemporaryDirectory
 import zipfile
 
 
+# The optional reference solver ships source code only. Keep an explicit
+# inventory so a stale shared library or stray prototype fails verification.
+SURFACE_SOURCES = (
+    "necneo/solvers/joint/_coupling.cpp",
+    "necneo/solvers/joint/_fields.cpp",
+    "necneo/solvers/joint/_integrals.cpp",
+    "necneo/solvers/joint/_triangles.hpp",
+)
+
+
 def verify_contents(path):
     root = Path(__file__).resolve().parents[1]
     source = {p.relative_to(root).as_posix() for p in (root / "necneo").rglob("*.py")}
+    source.update(SURFACE_SOURCES)
     with zipfile.ZipFile(path) as wheel:
         paths = set(wheel.namelist())
         if len(paths) != len(wheel.namelist()):
@@ -62,7 +73,7 @@ def check(path):
     count, description = verify_contents(path)
     # Only run the trusted checkout examples after checking them against the wheel.
     deck_example, design_example = re.findall(r"```python\n(.*?)\n```", description, re.DOTALL)
-    # A pure Python wheel can also be imported directly as a zip. The
+    # The wheel can also be imported directly as a zip. The
     # subprocess sees installed numerical dependencies and the wheel only.
     decks = [
         (root / path).read_bytes()
@@ -121,7 +132,7 @@ def check(path):
         if list(Path(directory).iterdir()):
             raise ValueError("unexpected files during a self-contained solve")
     print(
-        f"Verified {count} Python files, both package examples and {len(decks)+3} "
+        f"Verified {count} package files, both package examples and {len(decks)+3} "
         f"antenna decks from {path}"
     )
 

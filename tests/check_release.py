@@ -11,7 +11,7 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 
-from .check_wheel import verify_contents
+from .check_wheel import SURFACE_SOURCES, verify_contents
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED = {
@@ -36,6 +36,7 @@ def sources():
         "pyproject.toml",
         "MANIFEST.in",
         "necneo/**/*.py",
+        *SURFACE_SOURCES,
         "docs/*.md",
         "docs/figures/dipole.svg",
         "docs/figures/generate_dipole.py",
