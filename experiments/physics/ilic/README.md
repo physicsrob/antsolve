@@ -109,12 +109,12 @@ At levels 4, 8 and 12 the larger of their two relative slope errors
 falls from 5.37% to 0.362% to 0.0816%. This checks field projection
 before any dielectric feedback.
 
-**What remains open.** The controls have not reproduced the published
-peak. A useful next comparison would hold the polynomial arms and point
-drive fixed while replacing the volume discretization with an independently
-refined boundary solution. Allowing circumferential currents would test
-a separate approximation. Neither the figure nor this study identifies
-the cause of the remaining difference.
+**Independent follow-up.** Holding the polynomial arms and point drive
+fixed, a [boundary solution](../peak/README.md) comes within 1.5 Ω of
+the finest volume result at 265.67 MHz. Both still miss the published
+peak. Allowing circumferential currents would test a shared approximation.
+Neither the figure nor these comparisons identify the cause of the
+remaining difference.
 
 ## Reproduce
 

@@ -114,10 +114,11 @@ the imaginary part of permittivity at fixed conductivity.
    and endpoint terms. Verify reverse derivatives, smooth quadrature changes
    and cost on practical meshes. Revisit whether the second subtraction
    pays for itself after tiling.
-3. Solve the [full dipole protocol](../../solvers/modern/ground-protocol.md)
-   with lowered heights and extra materials held out. The present work tests
-   prescribed currents. It cannot establish feed impedance, current crowding
-   or accuracy of a uniform-ring model near contact. Every tube had positive
+3. Compare the [driven low dipole](../lowwire/README.md) with the
+   [original protocol](../../solvers/modern/ground-protocol.md).
+   The driven study checks impedance, radiated fields and power.
+   Neither study establishes the accuracy of a uniform-ring model
+   near contact or resolves current crowding. Every tube had positive
    clearance. Separated interface point limits describe no electrical contact.
 
 ## Reproduce

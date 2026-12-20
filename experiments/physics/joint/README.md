@@ -101,8 +101,12 @@ change and within 0.062% on its material derivative in both polarizations.
 ## What the model can and cannot resolve
 
 * A second [metal calculation](conductor.csv) allowed arbitrary currents
-  over the entire tube. On that same faceted metal, retaining the mean and
-  first angular harmonic changed the lossy shift by less than 0.000002%.
+  on 1,860 edges of a twelve-sided tube in place of 50 wire coefficients.
+  With the plate and the same lossy block on a $16^3$ grid, this changed
+  the added impedance by 0.053% and its $x$ slope by 0.052%, relative
+  to the resolved result. Bare metal impedance with the plate differed
+  by 0.40%. On that same faceted metal, retaining the mean and first
+  angular harmonic changed the lossy shift by less than 0.000002%.
   The same restriction is much less accurate on [very close pairs](../coupled/README.md).
 * With a [graded dielectric](graded.csv), putting the higher permittivity
   on the wire side instead of the plate side raises the added reactance

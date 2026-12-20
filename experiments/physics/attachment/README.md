@@ -118,11 +118,10 @@ current at the lower seam while retaining the other nodal samples gives
 while retaining the annuli gives 448 nW. Both deliberately break the
 physical continuation.
 
-**Next experiment.** Require a common electric formulation to pass the
-separated dipole and sheet exchange test first. Then join the resolved
-tube to a planar mesh and repeat with the drive away from the bond.
-The cavity has no feed, angular crowding or corner placement. Its
-success leaves the driven box and feed reference plane open.
+**Follow-up.** The [shared rim experiment](../bond/README.md) joins
+the resolved tube to a planar mesh, repeats the dipole exchange and
+moves the drive away from the bond. The energy and exchange checks
+improve. The measured base susceptance remains unexplained.
 
 ## Reproduce
 

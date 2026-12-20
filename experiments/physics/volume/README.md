@@ -74,8 +74,8 @@ The hardest [plane-wave sphere](data/sphere.csv) has $ka=1.3$ and
 $\epsilon_r=5-0.05j$. At 32³ the interface tensor still misses Mie absorption
 by 2.99% and scattering by 2.30%. Errors for $2-0.2j$ are 0.26% and 0.23%.
 Test higher-order volume currents and better boundary cells before relying
-on the harder case. Moving an interface through the grid also needs a
-separate shape derivative test.
+on the harder case. The [three-layer study](../layers/README.md) tests
+moving an interface through the grid and finds a displaced resonance.
 
 ## Reproduce
 

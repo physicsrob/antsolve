@@ -78,8 +78,9 @@ on 168 cuts. Doubling the azimuth samples changes the 84-cut ring result
 by less than $10^{-9}$ relative. Refining the face quadrature changes it
 by less than $2\times10^{-8}$.
 
-**Next test.** Use the nominal slopes to check signs, normalization and
-translation of a coupled system. Add the rim placement to distinguish
+**Follow-up.** The [coupled calculation](../joint/README.md) checks
+signs, normalization and translation at the nominal placement.
+Add the rim placement to distinguish
 line and ring coupling. Test the same ring averaging in the reciprocal
 receive block. An unloaded, straight, axially driven cylinder is rotationally
 symmetric. A plate or finite dielectric can excite additional angular

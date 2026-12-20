@@ -1,5 +1,7 @@
 # Round wires with dielectric jackets
 
+[Finite and infinite jacket results](../../experiments/physics/jacket/README.md)
+
 **First decision.** Can we predict the resonance shift of a coated dipole and
 the propagation speed of a coated pair without resolving the jacket in 3D?
 Start with an electrically thin, concentric, nonmagnetic jacket in air.

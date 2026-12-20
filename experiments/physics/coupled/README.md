@@ -93,16 +93,15 @@ admittance by 0.45%. Feed-point samples converge unevenly.
   $4\times10^{-11}$ relative on the audited rows, including the uniform
   solution. Power balance alone cannot diagnose this missing physics.
 
-## Scope and next experiment
+## Scope and follow-up
 
 Keep the spacing warning. These results cover equal, parallel open shells
 and centered axial drives on continuous metal. They leave solid ends,
 loss, contacts, real terminal hardware and broken azimuthal symmetry open.
-Next, project low harmonics and both profiles into the [bent-tube
-model](../../bends/methods.md) and repeat the unequal-arm doublet. Move
-the edge of the enrichment region along each arm. Check the common
-current, spacing derivatives and fields against free harmonics while
-varying the number of ordinary sine and cosine modes.
+The [unequal-arm doublet](../doublet/reduction.md) projects low harmonics
+and both profiles into the [bent-tube model](../../bends/methods.md).
+It shows how moving the transition along the feeder changes local
+currents and the port. Spacing derivatives on that geometry remain open.
 
 See the [derivation, quadrature and checks](method.md). Run from the
 repository root with NumPy and SciPy. The full study takes about 80 s

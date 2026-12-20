@@ -1,5 +1,7 @@
 # An antenna immersed in one material
 
+[Immersed dipole results](../../experiments/physics/immersion/README.md)
+
 **First experiment.** A bare, perfectly conducting dipole at 150 MHz in an infinite lossless dielectric with $\epsilon_r=4$ should have half its vacuum impedance at 300 MHz. At the same imposed voltage over the same span, the two solutions should agree on the electric field at every fixed point and on the gain pattern. The magnetic field and accepted power should double in the dielectric.
 
 Immersion was a [NEC-3 capability](https://kirkmcd.princeton.edu/examples/NEC_Manuals/NEC4TheoryMan.pdf#page=11). Here the material fills all space outside the metal. A tank wall, jacket or soil surface introduces a separate boundary problem. Start with linear isotropic, nonmagnetic material, real positive $\epsilon=\epsilon_0\epsilon_r$, and conductivity $\sigma\ge0$. Leave deck compatibility unchanged.

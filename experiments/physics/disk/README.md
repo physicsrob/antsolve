@@ -95,10 +95,11 @@ integral at fixed connectivity. The derivative applies to uniform scaling.
   before averaging reciprocal pairs and $4.8\times10^{-14}$ after.
   The reported solves use the raw matrix.
 
-Next apply the general triangle equation to a separated wire and reflector.
 This experiment covers one flat isolated disk under normal incidence.
-General shape derivatives, welded contacts, very small $ka$ stability
-and closed-body resonances remain open. No shipped solver changed.
+Separate studies test a [driven reflector](../reflector/README.md),
+a [bonded wire](../bond/README.md) and [closed metal](../closed/README.md).
+General shape derivatives and very small $ka$ stability remain open.
+No shipped solver changed.
 
 Run from the repository root with NumPy, SciPy, PyTorch and a C++17
 compiler with OpenMP for the unrestricted control. Replace `--check`

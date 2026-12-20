@@ -1,5 +1,7 @@
 # How much power heats the metal?
 
+[Solid wire and pair results](../../experiments/physics/loss/README.md)
+
 **Check the resistance of a single metre of wire first.** There is a
 suspected discontinuity in the historical skin-effect formula. Separately,
 an accurate isolated-wire resistance can still underestimate heating on a

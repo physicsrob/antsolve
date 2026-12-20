@@ -1,5 +1,10 @@
 # Currents on thin reflectors and closed metal bodies
 
+[Disk benchmark](../../experiments/physics/disk/README.md) ·
+[Driven reflector](../../experiments/physics/reflector/README.md) ·
+[Close spacing](../../experiments/physics/clearance/README.md) ·
+[Closed sphere](../../experiments/physics/closed/README.md)
+
 **Illuminate an isolated, perfectly conducting (PEC) disk in free space.**
 Keep the wire solver out of the first experiment. A disk exposes
 a specific error in the patch equation and has an independent solution for

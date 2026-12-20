@@ -1,5 +1,7 @@
 # What does the voltage source represent?
 
+[Gap and continuous-drive results](../../experiments/physics/feed/README.md)
+
 **Proposed experiment.** Measure how much a real separation between two
 flat-ended rods changes the predicted admittance of a dipole. Keep the
 existing voltage span as a control. A declared gap width alone cannot tell

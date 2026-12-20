@@ -1,5 +1,7 @@
 # Diameter changes in telescoping elements
 
+[Telescoping element results](../../experiments/physics/tube/README.md)
+
 **Measure the effect of the shoulder before changing Modern.** Where a
 thicker tube meets a thinner one, the exposed ring of metal can carry
 radial current and store charge. The open question for a Yagi designer is

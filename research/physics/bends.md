@@ -1,5 +1,7 @@
 # Which parts of a bent wire need a surface model?
 
+[Elbow and welded branch results](../../experiments/physics/bends/README.md)
+
 **Test a reduced surface current on a specified bend, then on a welded branch.**
 Keep ordinary sharp wire routes available. A centerline vertex alone cannot
 tell us whether someone bent copper around a former or soldered three tubes

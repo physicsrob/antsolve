@@ -1,5 +1,9 @@
 # A wire beside a solid whose permittivity varies inside
 
+[Volume tests](../../experiments/physics/volume/README.md) ·
+[Layered sphere](../../experiments/physics/layers/README.md) ·
+[Graded material](../../experiments/physics/joint/method.md#vary-the-material-inside)
+
 **When to use a volume model.** A single homogeneous cube favors a boundary
 solve. Now let the cube vary continuously from low permittivity on one side
 to high permittivity on the other. An optimizer could adjust hundreds of

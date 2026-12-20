@@ -94,11 +94,13 @@ All four runs radiate 100.19% of accepted power. On an [8 × 8 grid](gap.csv)
 raising quadrature order from 10 to 14 changes the complex slope by just
 0.005%, leaving its imaginary part near −494 Ω/m. Clustering transverse
 coordinates under the dipole with $u\mapsto u|u|$ gives +824 Ω/m even
-at 12 × 12. That agreement warrants a reference check with a resolved tube.
+at 12 × 12. The [resolved circular tube](../clearance/README.md) gives
++833.5 Ω/m and identifies the missing current under the wire.
 
 Use separate checks for power, complex fields and mesh sensitivity of the
-quantity being optimized. Next, refine near the projected wire and rim
-independently, then compare with the [all-triangle fixture](../plate/).
+quantity being optimized. The [follow-up](../clearance/README.md)
+refines near the projected wire and rim independently and compares
+with the [all-triangle fixture](../plate/).
 This dense CPU experiment assumes separated objects in free space.
 It supplies a manual translation derivative only. Welded junctions,
 touching supports and general close-pair quadrature remain open.

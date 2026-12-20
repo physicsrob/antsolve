@@ -1,5 +1,9 @@
 # Current crowding on round conductors
 
+[Circular cross section](../../experiments/physics/pair/README.md) ·
+[Finite line](../../experiments/physics/coupled/README.md) ·
+[Unequal-arm doublet](../../experiments/physics/doublet/README.md)
+
 **Try one additional current distribution that follows the gap.** Keep the
 two physical wires and solve independently for their currents. Compare this
 distribution against several Fourier harmonics on the same metal.

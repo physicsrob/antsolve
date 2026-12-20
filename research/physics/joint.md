@@ -1,5 +1,8 @@
 # A dipole, a conducting reflector and a dielectric block
 
+[Results](../../experiments/physics/joint/README.md) ·
+[Coupling equations and tests](../../experiments/physics/joint/method.md)
+
 **Research proposal.** Can we predict how much the reflector changes the
 detuning caused by the block? The antenna current, the current induced on
 the reflector and the polarization of the block must all respond to one
@@ -168,5 +171,7 @@ For continuously varying permittivity, use [volume–surface equations](https://
 with electric flux density inside and polarization current
 $j\omega(\epsilon-\epsilon_0)E$ driving the same exterior conductor problem.
 This costs interior cells but provides an independent route if thin gaps or
-high contrast defeat the boundary formulation. All proposed joint tests
-remain unrun.
+high contrast defeat the boundary formulation. The later
+[volume experiment](../../experiments/physics/joint/method.md#represent-the-solid-by-its-volume)
+uses the internal electric field as its unknown so that the derivative
+remains available even in air.

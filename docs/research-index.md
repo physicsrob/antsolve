@@ -1,9 +1,11 @@
 # Research studies
 
-Start with the [physics studies](../research/physics/README.md) for proposed
-experiments on wires, conducting surfaces, dielectrics and soil. The
-[dipole, reflector and cube](../research/physics/joint.md) bring the first
-three together in a single electromagnetic problem.
+The [physics experiments](../experiments/physics/README.md) test wires,
+conducting surfaces, dielectrics and soil. Start with the
+[dipole, reflector and dielectric cube](../experiments/physics/joint/README.md)
+to see all three objects respond to one another. The original
+[research proposals](../research/physics/README.md) preserve the derivations
+and the accuracy targets chosen before the experiments.
 
 ## Earlier feasibility study
 

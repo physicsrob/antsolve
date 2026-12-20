@@ -72,7 +72,7 @@ with the wire free to respond.
 | Four graded cells per half in $y$, first at ±35.5 mm | 1,152 | −0.2467 | −0.53 | 27.63 |
 | Quadratic graded reference | 2,992 | −0.2518 | −0.003 | 27.95 |
 
-The three equal-cost refinements isolate a **transverse resolution
+The equal-cost refinements isolate a **transverse resolution
 problem**. Changing the cuts across the projected wire recovers most of
 the missing conductance. Axial resolution still matters for susceptance.
 The 1,152-coefficient case gives 169.85 µS. Doubling its axial divisions

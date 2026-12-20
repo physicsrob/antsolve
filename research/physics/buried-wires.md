@@ -1,5 +1,7 @@
 # Where does the current go on a buried radial?
 
+[Bare stake results](../../experiments/physics/stake/README.md)
+
 **Start with a vertical monopole fed against a single bare stake.** Put
 the entire voltage span in air. This gives a physical return conductor,
 one normal crossing and an independent axisymmetric reference. Rotational

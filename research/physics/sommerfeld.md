@@ -1,5 +1,8 @@
 # Can Modern integrate the reflected field down to the soil?
 
+[Reflected reaction](../../experiments/physics/earth/README.md) ·
+[Driven low wire](../../experiments/physics/lowwire/README.md)
+
 **Try the wire matrix first.** A direct Sommerfeld integral could give an
 optimizer smooth geometry and frequency derivatives for wires above a
 homogeneous, passive, nonmagnetic half-space. The accuracy bar is high.

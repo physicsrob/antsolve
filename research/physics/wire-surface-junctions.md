@@ -1,5 +1,8 @@
 # Where a round wire meets a conductor
 
+[Existing junction](../../experiments/physics/attachment/README.md) ·
+[Resolved bond](../../experiments/physics/bond/README.md)
+
 **Recommendation.** First isolate the current flowing through a passive
 metal bond. Then introduce a feed with a specified return conductor, gap
 and reference plane. A [coaxial pin emerging through a clearance hole](https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2001RS002566)

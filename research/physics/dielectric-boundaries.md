@@ -1,5 +1,9 @@
 # A wire beside a solid dielectric
 
+[Boundary tests](../../experiments/physics/boundary/README.md) ·
+[Sphere reaction](../../experiments/physics/sphere_matrix/README.md) ·
+[Published cube comparison](../../experiments/physics/ilic/README.md)
+
 **Proposed first result.** Predict the complex change in dipole input impedance as a dielectric cube moves toward the wire. Start in free space with a single homogeneous, isotropic, nonmagnetic body, a positive air gap and a perfectly conducting wire. The most revealing first check needs only the bare antenna's field.
 
 ## An independent prediction before building the solver

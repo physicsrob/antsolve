@@ -62,9 +62,10 @@ The calculated susceptance change lies inside both estimates.
 The conductance change exceeds even the wider range by about 14 µS.
 The slope allowance is an estimate and may miss finer structure. Neither
 the rectangles nor the last mesh changes bound the errors of either
-method. This leaves a **disagreement between models**. A useful next
-check would compute the same load with a locally refined dielectric
-boundary and exactly the same specified drive and centerline distance.
+method. This leaves a **disagreement between models**. A [locally refined
+boundary calculation](../peak/README.md) with the same wire and drive
+gives 27.94 µS. A coarse approximation can give a result inside the
+wider range even while the corresponding air calculation fails.
 A raw complex sweep with the original generator and wire definition
 would remove much of the ambiguity.
 

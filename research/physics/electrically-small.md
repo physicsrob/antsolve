@@ -1,5 +1,7 @@
 # Electrically small loops and tuned antennas
 
+[Passive loop results](../../experiments/physics/small/README.md)
+
 **Test an unpowered loop beside a driven dipole before changing Modern.**
 A small numerical voltage around a closed path can dominate the entire
 induced signal while barely disturbing the antenna’s input power.

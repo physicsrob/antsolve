@@ -1,6 +1,9 @@
 # Predict the cube's effect before solving for it
 
-**Proposed experiment, no results yet.** A dipole is near a conducting
+**[Results and sensitivity checks](../../experiments/physics/joint/README.md)**
+· [Reference in air](../../experiments/physics/plate/README.md)
+
+**Original protocol.** A dipole is near a conducting
 reflector. How much does the reflector change the detuning caused by a
 small dielectric block? How does that change if we slide the block toward
 the wire? Both answers, to first order in dielectric contrast, follow

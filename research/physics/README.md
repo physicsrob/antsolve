@@ -10,10 +10,11 @@ adding a feed fixture, a weld or soil.
 [First experiment and proposed accuracy targets](first-experiment.md) ·
 [Existing evidence](../../docs/galerkin.md#where-to-check-a-result)
 
-These are research proposals based on source revision `ed8042a`.
-The new predictions and accuracy targets have yet to be tested. The notes
-distinguish analytical results, published measurements and earlier NECNeo
-calculations. They leave the NEC-2 compatibility calculation intact.
+**[Read the results](../../experiments/physics/README.md)** or go straight
+to the [three-object experiment](../../experiments/physics/joint/README.md).
+The notes below preserve the original proposals and accuracy targets based
+on source revision `ed8042a`. Each links to its follow-up calculations.
+All the prototypes live outside the shipped solvers.
 
 ## What the studies suggest
 

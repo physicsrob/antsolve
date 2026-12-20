@@ -36,9 +36,9 @@ Each array gives radial (+z) then tangential (+x). Their units are Ω/m², Ω/m�
 
 Keep a positive gap. The [convergence study](evidence.md#closing-the-air-gap) shows 64 degrees miss 53% of the loading and 74% of its distance slope at a gap of 2% of the sphere radius. Explicitly increase `order` until the quantity of interest settles. The code bounds $ka$ by 20, $kr$ and $|\sqrt{\epsilon_r}ka|$ by 40. The reference covers homogeneous isotropic nonmagnetic dielectrics in free space. Wire current is axial and uniform around each ring. An independent conductor surface solution would be needed to assess azimuthal current redistribution. A cube still needs its own edge and corner tests.
 
-## Next comparison
+## Comparison on the same wire basis
 
-A moderate next step is to integrate the same outgoing waves against [Modern’s sinusoidal wire tests](../../../necneo/solvers/kernels.py#L546) in a test harness. Compare the resulting complex matrix with the dielectric solver’s wire correction on identical tests before solving for a feed current. A mismatch there isolates coupling or dielectric discretization. Agreement there followed by a feed mismatch points toward the wire basis, source span or solve. Matching the physical reference becomes harder at small gaps, where the assumed azimuthally uniform current needs a separate check.
+The [matrix comparison](../sphere_matrix/README.md) integrates the outgoing waves against [Modern’s sinusoidal wire tests](../../../necneo/solvers/kernels.py#L546) and compares the complex matrix with the boundary solver’s wire correction on identical tests. A mismatch there isolates coupling or dielectric discretization. Agreement there followed by a feed mismatch points toward the wire basis, source span or solve. At small gaps, the assumption of azimuthally uniform current still needs a separate check.
 
 ## Reproduce
 
