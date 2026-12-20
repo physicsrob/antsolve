@@ -99,18 +99,23 @@ def _geometry(surface, closed):
         raise ValueError("expected one label row per triangle")
     if faces.min() < 0 or faces.max() >= len(points):
         raise ValueError("invalid vertex index")
+    # ctypes releases the GIL. Keep a private copy of the indices we
+    # check so a caller cannot mutate them while C++ writes to the matrix.
+    labels = np.array(labels, copy=True, order="C")
     limit = 3 * len(faces) // 2
     # Check signed limits before abs() to avoid INT_MIN overflow.
     if labels.min() < -limit or labels.max() > limit or (closed and (labels == 0).any()):
         raise ValueError("invalid edge label")
-    n = surface.n
+    n = int(np.abs(labels).max())
     if not n:
         raise ValueError("at least one shared edge is required")
-    xyz = surface.xyz
+    if not np.isfinite(points).all():
+        raise ValueError("expected finite vertices")
+    xyz = np.ascontiguousarray(points[faces])
     area = np.linalg.norm(np.cross(xyz[:, 1] - xyz[:, 0], xyz[:, 2] - xyz[:, 0]), axis=1)
     if not (np.isfinite(area) & (area > 0)).all():
         raise ValueError("expected finite nondegenerate triangles")
-    return xyz, np.require(labels, requirements=["C", "A"]), n
+    return xyz, labels, n
 
 
 def self_matrix(
