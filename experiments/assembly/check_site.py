@@ -60,7 +60,7 @@ def pattern_metrics(records):
     for r in cuts.values():
         a, b = (float(r[key]) for key in ("bare_gain", "loaded_gain"))
         f = float(r["field_change_v"])
-        ensure(min(a, b, f) >= 0, "invalid pattern")
+        ensure(all(isfinite(v) and v >= 0 for v in (a, b, f)), "invalid pattern")
         # Reverse and ordinary triangle inequalities for F at 1 W accepted.
         norm = f * sqrt(2 * pi / ETA)
         ensure(

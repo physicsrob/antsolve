@@ -74,6 +74,27 @@ def check_points(points):
     ensure(0.045 <= mid <= 0.055, "outside 4.5–5.5%")
 
 
+def same_bare(rows, directory=HERE):
+    """A support-only change cannot modify the unloaded solution."""
+    expected = {
+        "fine": "fine",
+        "wire_axial": "wire_finer",
+        "support_axial": "fine",
+        "support_angular": "fine",
+        "quadrature": "quadrature",
+    }
+    # The wire angular check here uses m=3, absent from the original sweep.
+    for row in rows:
+        if row["grid"] not in expected:
+            continue
+        baseline = site.rows(row["metal"], expected[row["grid"]] + "-bare", directory)[0]
+        for key in ("Z", "Fp", "Fq"):
+            ensure(
+                abs(number(row, key + "0") - number(baseline, key)) < 1e-9,
+                "unsupported antenna changed across searches",
+            )
+
+
 def candidate(directory=HERE):
     central = {}
     points = {}
@@ -83,6 +104,7 @@ def candidate(directory=HERE):
             site.validate(row, grid, "pec", grids=GRIDS)
             if grid != "fine":
                 ensure(float(row["gap_m"]) == PROPOSAL, "refinement moved the proposal")
+        same_bare(rows, directory)
         if grid == "fine":
             points = dict(zip(SIDES, rows, strict=True))
             check_points(points)
@@ -107,6 +129,7 @@ def copper(directory=HERE):
         site.validate(row, label, "copper", grids=GRIDS)
         ensure(float(row["gap_m"]) == PROPOSAL, "moved the copper support")
         group[label] = row
+    same_bare(group.values(), directory)
     for r in site.review(group):
         ensure(r["passed"], f"unresolved copper {r['key']} on {r['grid']}")
     return group
@@ -147,10 +170,18 @@ def run():
         "Copper heat at 1 W accepted", [float(cu[k]) / float(cu["accepted_w"]) for k in site.HEAT]
     )
     for metal in ("pec", "copper"):
+        cuts = read(HERE / f"crossing-{metal}-cuts.csv")
+        original = site.rows(metal, "fine-cuts")
+        for old, new in zip(original, cuts, strict=True):
+            ensure(
+                (old["plane"], old["angle_deg"]) == (new["plane"], new["angle_deg"])
+                and abs(float(old["bare_gain"]) - float(new["bare_gain"])) < 1e-10,
+                "changed bare pattern",
+            )
         print(
             metal,
             "peak gain and changes",
-            site.pattern_metrics(read(HERE / f"crossing-{metal}-cuts.csv")),
+            site.pattern_metrics(cuts),
         )
 
 

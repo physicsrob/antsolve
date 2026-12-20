@@ -56,6 +56,9 @@ class Evidence(unittest.TestCase):
     def test_fixed_clearance_and_both_sides(self):
         points = dict(zip(narrow.SIDES, site.read(site.HERE / "crossing-fine.csv"), strict=True))
         narrow.check_points(points)
+        narrow.same_bare(points.values())
+        with self.assertRaisesRegex(ValueError, "unsupported antenna"):
+            narrow.same_bare([points["fine"] | {"Fp0_re": 0}])
         for key, change in (
             ("nearer", {"gap_m": 0.00419}),
             ("fine", {"dR": 1.0}),
