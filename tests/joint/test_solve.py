@@ -117,6 +117,59 @@ class Solve(unittest.TestCase):
         self.assertGreater(heat.item(), 0)
         self.assertLess(abs(((heat + outgoing) / tx.accepted_power - 1).item()), 1.0e-4)
 
+    def test_remove_solid_preserves_metal_and_drops_one_shift(self):
+        port, settings = scene()
+        block = settings.pop("solid")
+        fresh = Modern().solve_surfaces(port, **settings)
+        bare = self.system.without_solid()
+        self.assertEqual(self.system.unknowns - bare.unknowns, 2 * block.n)
+        result = bare.solve()
+        self.assertEqual(len(result.currents), 2)
+        torch.testing.assert_close(result.impedance, fresh.impedance)
+        torch.testing.assert_close(result.far_field(N[None]), fresh.far_field(N[None]))
+        self.assertEqual(result.absorbed_power().item(), 0)
+        with self.assertRaisesRegex(ValueError, "2 finite"):
+            bare.solve(shifts=[(0, 0, 0)] * 3)
+        self.assertEqual(len(self.system.solve(epsilon_r=self.eps).currents), 3)
+
+    def test_reuse_at_zero_displacement_and_after_mutating_inputs(self):
+        base = self.system.solve(epsilon_r=self.eps)
+        # Reuse the geometry, including cached pairs, in two separate graphs.
+        for _ in range(2):
+            shifts = torch.zeros((3, 3), dtype=torch.float64, requires_grad=True)
+            drive = torch.tensor(1 + 0j, dtype=torch.complex128)
+            live = self.system.solve(epsilon_r=self.eps, shifts=shifts, voltage=drive)
+            (slope,) = torch.autograd.grad(live.impedance.imag, shifts)
+            self.assertGreater(abs(slope[2, 0].item()), 1e-4)
+            torch.testing.assert_close(slope.sum(0), torch.zeros_like(slope[0]))
+            with torch.no_grad():
+                shifts[2, 0] += 0.02
+                drive *= 2
+                torch.testing.assert_close(live.impedance, base.impedance)
+                torch.testing.assert_close(live.far_field(N[None]), base.far_field(N[None]))
+        again = self.system.solve(epsilon_r=self.eps)
+        self.assertFalse(again.current.requires_grad)
+        torch.testing.assert_close(again.impedance, base.impedance)
+
+    def test_receive_and_radiate_with_a_live_look_direction(self):
+        angle = torch.tensor(0.4, dtype=torch.float64, requires_grad=True)
+        direction = [angle.cos(), angle.sin(), 0]
+        pol = [-angle.sin(), angle.cos(), 0]
+        tx = self.system.solve(epsilon_r=self.eps)
+        f = tx.far_field([direction])[0]
+        observed = (f * torch.stack([*pol[:2], angle.new_zeros(())])).sum()
+        rx = self.system.solve(epsilon_r=self.eps, voltage=0, incident=(direction, pol))
+        expected = -1j * tx.k * ETA / (4 * np.pi) * rx.current
+        torch.testing.assert_close(observed, expected)
+        (left,) = torch.autograd.grad(observed.real, angle, retain_graph=True)
+        (right,) = torch.autograd.grad(expected.real, angle)
+        self.assertGreater(abs(right.item()), 1e-8)
+        torch.testing.assert_close(left, right, rtol=1e-9, atol=1e-12)
+        with self.assertRaisesRegex(ValueError, "numeric type"):
+            tx.far_field([(True, False, False)])
+        with self.assertRaisesRegex(ValueError, "numeric type"):
+            self.system.solve(epsilon_r=True)
+
     def test_real_objective_live_material_and_movement(self):
         def objective(x, y):
             soln = self.system.solve(epsilon_r=y - 0.2j, shifts=[(0, 0, 0), (0, 0, 0), (x, 0, 0)])

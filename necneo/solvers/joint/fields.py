@@ -13,7 +13,7 @@ import torch
 
 from ._native import library
 from .integrals import _geometry, smooth_rule
-from .types import ETA, Currents, Surface
+from .types import ETA, Currents, Surface, _tensor
 
 
 def _live(x):
@@ -31,16 +31,9 @@ def _wave_number(k):
 
 
 def _vector(value, name, *, batch=False, complex_ok=False, unit=False):
-    t = value if isinstance(value, torch.Tensor) else torch.from_numpy(np.array(value))
-    if (
-        t.device.type != "cpu"
-        or (t.is_complex() and not complex_ok)
-        or t.ndim != (2 if batch else 1)
-        or t.shape[-1] != 3
-        or not torch.isfinite(t).all()
-    ):
+    v = _tensor(value, name, real=not complex_ok)
+    if v.ndim != (2 if batch else 1) or v.shape[-1] != 3 or not torch.isfinite(v).all():
         raise ValueError(f"{name} must contain finite Cartesian vectors on the CPU")
-    v = t.to(torch.complex128 if complex_ok else torch.float64)
     if unit and ((v.square().sum(-1) - 1).abs() > 1e-9).any():
         raise ValueError(f"{name} must contain unit vectors")
     return v

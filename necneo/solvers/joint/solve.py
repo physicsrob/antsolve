@@ -9,7 +9,6 @@ from copy import copy
 from dataclasses import dataclass
 from numbers import Integral
 
-import numpy as np
 import torch
 
 from . import (
@@ -24,27 +23,7 @@ from . import (
     solid as material,
 )
 from ._system import Operators
-from .types import K_PER_HZ, Currents, Port
-
-
-def _tensor(value, name, *, real=False):
-    """Accept sequences containing live torch scalars without detaching them."""
-    dtype = torch.float64 if real else torch.complex128
-    if isinstance(value, torch.Tensor):
-        if value.device.type != "cpu" or value.layout != torch.strided:
-            raise ValueError(f"{name} requires dense CPU tensors")
-        if value.dtype == torch.bool or (real and value.is_complex()):
-            raise ValueError(f"invalid numeric type for {name}")
-        return value.to(dtype)
-    if isinstance(value, (tuple, list)) and value:
-        parts = [_tensor(t, name, real=real) for t in value]
-        if any(p.shape != parts[0].shape for p in parts[1:]):
-            raise ValueError(f"inconsistent dimensions in {name}")
-        return torch.stack(parts)
-    a = np.asarray(value)
-    if a.dtype.kind not in ("fiu" if real else "fiuc"):
-        raise ValueError(f"invalid numeric type for {name}")
-    return torch.tensor(a.copy(), dtype=dtype, device="cpu")
+from .types import K_PER_HZ, Currents, Port, _tensor
 
 
 def _scalar(value, name):
@@ -150,7 +129,9 @@ class SurfaceSystem:
         self._metal = (mesh.snapshot(port.surface), *(mesh.snapshot(s) for s in sheets))
         self._solid = None if solid is None else mesh.snapshot(solid, closed=True)
         self._bodies = self._metal if solid is None else (*self._metal, self._solid)
-        self._size = sum(s.n for s in self._metal) + (2 * solid.n if solid is not None else 0)
+        self._size = sum(s.n for s in self._metal)
+        if self._solid is not None:
+            self._size += 2 * self._solid.n
         self._limit = limit_bytes
         self._matrix_limit = max_matrix_bytes
         self._guard(False)

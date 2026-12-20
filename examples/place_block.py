@@ -18,11 +18,10 @@ def antenna():
     feed = dipole((0, 0, -0.25), (0, 0, 0.25), radius=0.001, span=0.5 / 21)
     reflector = sheet((-0.15, 0, 0), side=0.5, cells=12)
     block = cube(CENTER, side=0.08, divisions=4)
-    solver = Modern()
-    settings = dict(frequency_hz=FREQUENCY_HZ, sheets=(reflector,))
-    air = solver.solve_surfaces(feed, **settings)
-    loaded = solver.prepare_surfaces(feed, solid=block, **settings)
-    return air.impedance, loaded
+    loaded = Modern().prepare_surfaces(
+        feed, frequency_hz=FREQUENCY_HZ, sheets=(reflector,), solid=block
+    )
+    return loaded.without_solid().solve().impedance, loaded
 
 
 def steps():

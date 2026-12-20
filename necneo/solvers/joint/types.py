@@ -13,6 +13,30 @@ ETA = 376.73
 K_PER_HZ = 6.283185308 / 299.8e6
 
 
+def _tensor(value, name, *, real=False):
+    """Copy input values without detaching live scalars in Python sequences.
+
+    A user can take an optimizer step and still sample the previous solution.
+    In particular, a saved shift must stay in sync with the solved currents.
+    """
+    dtype = torch.float64 if real else torch.complex128
+    if isinstance(value, torch.Tensor):
+        if value.device.type != "cpu" or value.layout != torch.strided:
+            raise ValueError(f"{name} requires dense CPU tensors")
+        if value.dtype == torch.bool or (real and value.is_complex()):
+            raise ValueError(f"invalid numeric type for {name}")
+        return value.to(dtype, copy=True)
+    if isinstance(value, (tuple, list)) and value:
+        parts = [_tensor(t, name, real=real) for t in value]
+        if any(p.shape != parts[0].shape for p in parts[1:]):
+            raise ValueError(f"inconsistent dimensions in {name}")
+        return torch.stack(parts)
+    a = np.asarray(value)
+    if a.dtype.kind not in ("fiu" if real else "fiuc"):
+        raise ValueError(f"invalid numeric type for {name}")
+    return torch.tensor(a.copy(), dtype=dtype, device="cpu")
+
+
 @dataclass(frozen=True, eq=False)
 class Surface:
     """Fixed triangular mesh in local coordinates.
