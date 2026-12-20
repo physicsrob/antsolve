@@ -46,9 +46,10 @@ unknowns cuts that discrepancy to 0.14%. The volume field itself changes
 quadrature changes these results by less than $4\times10^{-8}$ relative.
 
 **The corner remains unresolved.** At $(41,39,39)$ mm, the difference
-from the [locally refined boundary](../boundary/corner.csv) with six
-refinement levels shrinks from 2.45% on 32³ to 1.58% on
-[48³](data/corner.csv). The last step from 40³ to 48³ still moves the
+from the [locally refined boundary](../boundary/corner.csv) with 2,376
+unknowns shrinks from 2.39% on 32³ to 1.50% on [48³](data/corner.csv).
+The 2,088-unknown boundary at order 10 gives a 1.58% discrepancy on 48³.
+The last step from 40³ to 48³ still moves the
 volume field by 0.46%. Treat these as disagreements between discretizations.
 Neither calculation supplies an exact corner field.
 
