@@ -11,8 +11,10 @@ from math import ceil, isfinite, pi
 import numpy as np
 import torch
 
+from . import round_fields
 from ._native import library
 from .integrals import _geometry, smooth_rule
+from .round import RoundTube
 from .types import ETA, Currents, Surface, _tensor
 
 
@@ -40,6 +42,8 @@ def _vector(value, name, *, batch=False, complex_ok=False, unit=False):
 
 
 def _coefficients(body, n):
+    if isinstance(body.surface, RoundTube) and body.m is not None:
+        raise ValueError("a round metal tube supports only electric current")
     columns = (body.j,) if body.m is None else (body.j, body.m)
     for x in columns:
         if (
@@ -50,7 +54,7 @@ def _coefficients(body, n):
             or x.shape != (n,)
             or not torch.isfinite(x).all()
         ):
-            raise ValueError("each surface current needs one finite complex128 ampere per edge")
+            raise ValueError("each current needs one finite complex128 coefficient per unknown")
     return columns
 
 
@@ -164,11 +168,18 @@ def far(currents: tuple[Currents, ...], k: float, directions) -> torch.Tensor:
     total = n.new_zeros(n.shape, dtype=torch.complex128)
     for body in currents:
         shift = _vector(body.shift, "shift")
-        xyz, labels, count = _geometry(body.surface, body.m is not None)
-        flux = _local_flux(body, labels, count)
-        points, basis = _samples(xyz, k)
-        moments = torch.einsum("fac,fqav->fqcv", flux, basis).reshape(len(points), -1)
-        waves = _Fourier.apply(wavevectors, points, moments)
+        if isinstance(body.surface, RoundTube):
+            (coeff,) = _coefficients(body, body.surface.n)
+            waves = sum(
+                _Fourier.apply(wavevectors, points, moments)
+                for points, moments in round_fields.radiation(body.surface, k, coeff)
+            )
+        else:
+            xyz, labels, count = _geometry(body.surface, body.m is not None)
+            flux = _local_flux(body, labels, count)
+            points, basis = _samples(xyz, k)
+            moments = torch.einsum("fac,fqav->fqcv", flux, basis).reshape(len(points), -1)
+            waves = _Fourier.apply(wavevectors, points, moments)
         j = waves[:, :3]
         field = j - n * (j * n).sum(-1, keepdim=True)
         if body.m is not None:
@@ -186,7 +197,9 @@ def wave(direction, polarization):
     return n, p
 
 
-def incident(surface: Surface, k: float, shift, direction, polarization, *, dielectric=False):
+def incident(
+    surface: Surface | RoundTube, k: float, shift, direction, polarization, *, dielectric=False
+):
     """Test a wave from direction, with the given complex E at the origin in V/m.
 
     The appended magnetic rows for a dielectric test ηH. The magnetic minus
@@ -195,6 +208,10 @@ def incident(surface: Surface, k: float, shift, direction, polarization, *, diel
     k = _wave_number(k)
     s = _vector(shift, "shift")
     n, p = wave(direction, polarization)
+    if isinstance(surface, RoundTube):
+        if dielectric:
+            raise ValueError("a round tube is a conductor")
+        return round_fields.incident(surface, k, s, n, p)
     xyz, mapping, count = _geometry(surface, dielectric)
     points, basis = _samples(xyz, k)
     phase = torch.exp(1j * k * ((points + s) @ n)).reshape(len(xyz), -1)
@@ -249,14 +266,20 @@ def near(currents: tuple[Currents, ...], k: float, points) -> tuple[torch.Tensor
     result = np.zeros((len(observations), 2, 3), dtype=np.complex128)
     for body in currents:
         s = _vector(body.shift, "shift")
-        xyz, labels, n = _geometry(body.surface, body.m is not None)
+        if isinstance(body.surface, RoundTube):
+            n = body.surface.n
+        else:
+            xyz, labels, n = _geometry(body.surface, body.m is not None)
         columns = _coefficients(body, n)
         if any(_live(t) for t in (observations, s, *columns)):
             raise ValueError("near fields require fixed inputs or torch.no_grad()")
+        obs = (observations - s).contiguous().detach().numpy()
+        if isinstance(body.surface, RoundTube):
+            result += round_fields.exterior(body.surface, k, body.j, obs)
+            continue
         if body.m is None:
             columns += (torch.zeros_like(body.j),)
         coeff = torch.cat(columns).detach().numpy()
-        obs = (observations - s).contiguous().detach().numpy()
         check_inside = body.m is not None and np.any(
             ((obs >= xyz.min((0, 1))) & (obs <= xyz.max((0, 1)))).all(axis=-1)
         )
