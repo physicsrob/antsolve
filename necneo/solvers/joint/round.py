@@ -12,7 +12,7 @@ from numbers import Integral
 import numpy as np
 import torch
 
-from . import mesh
+from . import _round_contact, mesh
 from .types import Currents, Port
 
 _MAX_PANELS = 32768
@@ -234,12 +234,14 @@ def dipole(start, end, radius, span, *, m=2, arm=24, parts=3, grading=2, first=N
     return path.port(radius, m=m)
 
 
-def validate(tube):
-    """Check a single oriented path with two open rims."""
+def _storage(tube):
+    """Validate shapes and bounds before copying or using native storage."""
     if not isinstance(tube, RoundTube):
         raise TypeError("expected a RoundTube")
-    a = _number(tube.a, "radius")
+    _number(tube.a, "radius")
     _count(tube.m, "m", 0, _MAX_ORDER)
+    if not isinstance(tube.length, np.ndarray) or tube.length.ndim != 1:
+        raise ValueError("invalid round tube length")
     n = _count(tube.panels, "panels")
     for name, shape in [
         ("length", (n,)),
@@ -255,14 +257,22 @@ def validate(tube):
             or arr.shape != shape
             or arr.dtype != dtype
             or not arr.flags.c_contiguous
-            or not np.isfinite(arr).all()
+            or not arr.flags.aligned
         ):
             raise ValueError(f"invalid round tube {name}")
-    lengths = tube.length
+
+
+def validate(tube):
+    """Check a single oriented and non-intersecting path with two open rims."""
+    _storage(tube)
+    a, n, lengths = tube.a, tube.panels, tube.length
+    for arr in (tube.origin, tube.tangent, tube.e1, tube.e2, tube.curvature, lengths):
+        if not np.isfinite(arr).all():
+            raise ValueError("nonfinite tube geometry")
     if np.any(lengths <= 0) or not np.array_equal(tube.joint, _nodes(n)):
         raise ValueError("invalid axial lengths or rim connectivity")
-    curvature = np.linalg.norm(tube.curvature, axis=1)
-    if np.any(a * curvature >= 1):
+    curvature = np.hypot(*tube.curvature.T)
+    if np.any(a * curvature >= 1 - 64 * _EPS):
         raise ValueError("bend radius must exceed tube radius")
     if np.any(curvature * lengths > pi / 2 + 64 * _EPS):
         raise ValueError("a curved panel cannot exceed a quarter turn")
@@ -270,26 +280,39 @@ def validate(tube):
         raise ValueError("invalid section numbering")
     if np.any(np.diff(tube.curvature, axis=0)[np.diff(tube.section) == 0]):
         raise ValueError("curvature must be constant along each section")
+    first = np.r_[0, np.flatnonzero(np.diff(tube.section)) + 1]
+    if np.any(np.add.reduceat(curvature * lengths, first) >= pi):
+        raise ValueError("a single bend must turn by less than half a circle")
     frame = np.stack((tube.tangent, tube.e1, tube.e2), axis=1)
     if not np.allclose(
         frame @ frame.transpose(0, 2, 1), np.eye(3), rtol=0, atol=1e-12
     ) or not np.all(np.linalg.det(frame) > 0):
         raise ValueError("expected right-handed orthonormal frames")
     ends = tube.frame(np.arange(n), 1.0)
-    if not np.isfinite(ends).all():
-        raise ValueError("invalid panel endpoint")
+    if not np.isfinite(ends).all() or np.any((ends[0] == tube.origin).all(axis=1)):
+        raise ValueError("invalid or unresolved panel endpoint")
     scale = max(np.max(abs(tube.origin)), np.max(lengths), a)
     for x, y, unit in zip(
         ends, (tube.origin, tube.tangent, tube.e1, tube.e2), (scale, 1, 1, 1), strict=True
     ):
         if not np.allclose(x[:-1], y[1:], rtol=0, atol=512 * _EPS * unit):
             raise ValueError("path must be continuous and tangent")
+    _round_contact.check(tube)
+
+
+def check_separation(first, second, offset):
+    """Require positive air clearance between two validated circular paths.
+
+    Offset translates the second tube relative to the first in metres.
+    Each tube's interior is reserved. Nested paths and inconclusive
+    near-rim clearances are rejected.
+    """
+    _round_contact.check(first, second, _point(offset, "relative translation"))
 
 
 def snapshot(tube) -> RoundTube:
     """Freeze all geometry before assembling the operator."""
-    if not isinstance(tube, RoundTube):
-        raise TypeError("expected a RoundTube")
+    _storage(tube)
     out = RoundTube(
         _number(tube.a, "radius"),
         _count(tube.m, "m", 0, _MAX_ORDER),
@@ -311,6 +334,7 @@ def triplets(tube, k):
     Nonconstant harmonics use D=(dI/ds+dH/dphi)/k as independent
     coefficients. Integrating in angle reconstructs the necessary hoop flow.
     """
+    _storage(tube)
     k = _number(k, "wavenumber")
     n, m = tube.panels, tube.m
     p = 2 * m + 1
@@ -350,6 +374,7 @@ def triplets(tube, k):
 
 def maps(tube, k):
     """Dense equivalent of triplets for small checks."""
+    _storage(tube)
     p = 2 * tube.m + 1
     rows = tube.panels * (3 * p + 1), tube.panels * (p + 1)
     if sum(rows) * tube.n * 8 > 1 << 30:
@@ -370,6 +395,7 @@ def drive(port: Port):
     The same functional gives mean current over a uniform 1 V source.
     """
     t = port.surface
+    _storage(t)
     gradient = mesh.coordinates(port.drive, name="drive")
     if gradient.shape != (t.panels,):
         raise ValueError("expected an axial voltage gradient on each panel")
@@ -387,6 +413,7 @@ def current(body: Currents, panel, u):
     t = body.surface
     if not isinstance(t, RoundTube):
         raise TypeError("expected currents on a RoundTube")
+    mesh._check_fixed(panel, "panel")
     i, x = np.broadcast_arrays(np.asarray(panel), mesh.coordinates(u, name="panel fraction"))
     if (
         i.dtype.kind not in "iu"
