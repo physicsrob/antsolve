@@ -26,23 +26,27 @@ def _map(triples, size, coefficients, *, transpose=False):
     return coefficients.new_zeros(size).index_add(0, row, values)
 
 
-def _rule(tube, k):
-    # The derivative of position along s is h t, with h <= 1 + a |curvature|.
-    turn = tube.length * np.linalg.norm(tube.curvature, axis=1)
-    extent = k * (tube.length + tube.a * turn).max()
-    ka = k * tube.a
-    if not max(extent, ka) <= 100:
-        raise ValueError("round field quadrature requires electrically shorter panels or radius")
-    order = 7 + ceil(extent / 2) + ceil(4 * turn.max())
-    x, w = np.polynomial.legendre.leggauss(order)
-
+def _angles(m, ka):
     # Periodic quadrature aliases a phase harmonic of order N-m-1 into
     # the mean. |J_l(z)| <= (|z|/2)^l / l! bounds this and higher terms.
+    if not 0 <= ka <= 100:
+        raise ValueError("round field quadrature requires an electrically smaller radius")
     cutoff, tail = 0, 1.0
     while tail > 1e-16:
         cutoff += 1
         tail *= ka / (2 * cutoff)
-    count = max(2 * tube.m + 3, tube.m + 1 + cutoff)
+    return max(2 * m + 3, m + 1 + cutoff)
+
+
+def _rule(tube, k):
+    # The derivative of position along s is h t, with h <= 1 + a |curvature|.
+    turn = tube.length * np.linalg.norm(tube.curvature, axis=1)
+    extent = k * (tube.length + tube.a * turn).max()
+    if not extent <= 100:
+        raise ValueError("round field quadrature requires electrically shorter panels")
+    order = 7 + ceil(extent / 2) + ceil(4 * turn.max())
+    x, w = np.polynomial.legendre.leggauss(order)
+    count = _angles(tube.m, k * tube.a)
     phi = (2 * pi / count) * np.arange(count)
     basis = np.ones((count, 2 * tube.m + 1))
     angles = phi[:, None] * np.arange(1, tube.m + 1)
@@ -114,6 +118,7 @@ def _kernel():
         c_double,
         c_int,
         c_int,
+        c_int,
         points,
         coeff,
         coeff,
@@ -146,6 +151,7 @@ def exterior(tube, k, j, points):
         tube.a,
         k,
         tube.m,
+        _angles(tube.m, k * tube.a) + 1,
         order,
         curved._gauss(order),
         vector,
