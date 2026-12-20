@@ -4,6 +4,7 @@ This checks the evidence quoted in the report. It never assembles a matrix
 or changes a file. The individual studies contain the live numerical checks.
 """
 
+from math import hypot
 from pathlib import Path
 
 from .figure6.compare import assessment
@@ -48,6 +49,14 @@ def material():
 
 
 def loaded():
+    shifts = []
+    for metal, mm in (("bare", 0), ("plate", 0), ("plate", 10)):
+        r = one("joint/motion.csv", metal=metal, voxel=20, shift_mm=mm)
+        shifts.append(number(r, "dZ").imag)
+    print(
+        "Reactance added in the figure (Ω), bare, reflector, 10 mm closer",
+        *(f"{x:.2f}" for x in shifts),
+    )
     for tag in ("clear", "loss"):
         for metal in ("bare", "plate"):
             keys = dict(case="anchor", metal=metal, contrast=tag)
@@ -65,6 +74,9 @@ def loaded():
                 )
             discrepancy = 100 * abs(changes[1] / changes[0] - 1)
             require(discrepancy < 0.2, "the two material responses differ by more than 0.2%")
+            if tag == "clear":
+                plotted = shifts[int(metal == "plate")]
+                require(abs(plotted / changes[0].imag - 1) < 0.002, "compare figure and fine grid")
             print(
                 f"{tag:5s} {metal:5s}   ΔZ {changes[0]:+.4f} Ω   boundary difference {discrepancy:.3f}%"
             )
@@ -137,14 +149,35 @@ def conductors():
     print(
         f"Minimum conductance on box {float(a['min_G_uS']):+.2f} µS → {float(b['min_G_pS']):+.2f} pS"
     )
-    ref = one("lowwire/reference.csv", medium="sea", height_mm=3)
-    z = complex(float(ref["r_ohm"]), float(ref["x_ohm"]))
+
+
+def ground():
+    cases = read(HERE / "lowwire/reference.csv")
+    require(
+        len({(r["medium"], r["height_mm"]) for r in cases}) == len(cases) == 5,
+        "check the five combinations of medium and height",
+    )
+    limits = {"z": 0.01, "field": 0.01, "air": 0.02}
+    columns = {
+        "z": ("r_ohm", "x_ohm"),
+        "field": ("phi_real", "phi_imag", "theta_real", "theta_imag"),
+        "air": ("air_w",),
+    }
     for method in ("modern", "ring"):
-        r = one("lowwire/comparison.csv", medium="sea", height_mm=3, arm=24, method=method)
-        calc = complex(float(r["r_ohm"]), float(r["x_ohm"]))
-        error = abs(calc / z - 1)
-        require(abs(error - float(r["z"])) < 1e-9, "check low-wire reference")
-        print(f"Sea 3 mm, {method} error {100 * error:.4f}%")
+        passed = 0
+        for ref in cases:
+            medium, h = ref["medium"], ref["height_mm"]
+            r = one("lowwire/comparison.csv", medium=medium, height_mm=h, arm=24, method=method)
+            errors = {}
+            for field, names in columns.items():
+                delta = hypot(*(float(r[k]) - float(ref[k]) for k in names))
+                error = delta / hypot(*(float(ref[k]) for k in names))
+                require(abs(error - float(r[field])) < 1e-9, f"check low-wire {field}")
+                errors[field] = error
+            passed += all(errors[k] < limit for k, limit in limits.items())
+            if medium == "sea" and float(h) == 3:
+                print(f"Sea 3 mm, {method} impedance error {100 * errors['z']:.4f}%")
+        print(f"Low wire, {method} meets all three limits in {passed}/{len(cases)} cases")
 
 
 def feeder():
@@ -153,6 +186,9 @@ def feeder():
         trials = [r for r in rows if r["space"] == basis]
         require(len(trials) == count, "missing reserved feeder comparison")
         require(all(float(r["exchange_m"]) == -2.0 for r in trials), "wrong feeder geometry")
+        for mode in ("cm", "dm"):
+            bands = {int(r["bands"]) for r in trials if r["mode"] == mode}
+            require(len(bands) == count // 2, "missing independent margins in " + mode)
 
         def hits(field):
             return sum(float(r[field + "_z_m"]) == float(r["peak_z_m"]) for r in trials)
@@ -190,5 +226,6 @@ if __name__ == "__main__":
     loaded()
     reception()
     conductors()
+    ground()
     feeder()
     graph()
