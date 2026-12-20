@@ -134,17 +134,18 @@ struct Pair {
         accumulate(g, x, y, r.a*p.u, r.a*p.v, r.a*q.u, r.a*q.v, r.size, r.size, w, out);
     }
 
-    // Integrate a scalar separation on one side of zero. Quartic grading
+    // Integrate a scalar separation on one side of zero. Sixth-power grading
     // resolves the log singularity. Subdivide large length/radius ratios.
     template<class Fn> void radial(double x, double y, double scale, bool singular, Fn fn) const {
         if (y <= x) return;
         // Resolve the logarithm also on intervals starting close to zero.
         if (singular && (x == 0. || (x < scale && y > 2.8*x))) {
             double edge = std::min(y, scale);
-            double start = x == 0. ? 0. : std::sqrt(std::sqrt(x/edge));
+            double start = x == 0. ? 0. : std::pow(x/edge, 1./6);
             for (int i = 0; i < r.fine.n; ++i) {
                 double t = start+(1-start)*r.fine.x[i];
-                fn(edge*t*t*t*t, 4*edge*t*t*t*r.fine.w[i]*(1-start));
+                double jac = edge*t*t*t*t*t;
+                fn(t*jac, 6*jac*r.fine.w[i]*(1-start));
             }
             x = edge;
         }
@@ -201,13 +202,13 @@ struct Pair {
     }
 
     // Different sections meeting at a common rim. A triangular Duffy split
-    // and a squared radial coordinate regularize the remaining x log(x).
+    // and a cubic radial coordinate regularize the remaining x log(x).
     // Both coordinates are distances FROM the rim. This avoids subtracting
     // nearly identical points to evaluate the most singular samples.
     void corner(const Panel &a, const Panel &b, double ds, double dt) const {
         for (int i = 0; i < r.fine.n; ++i) {
-            double x = r.fine.x[i], u = x*x;
-            double w = 2*x*u*r.fine.w[i]*ds*dt;
+            double x = r.fine.x[i], u = x*x*x;
+            double w = 3*x*x*u*r.fine.w[i]*ds*dt;
             for (int j = 0; j < r.q.n; ++j) {
                 double v = u*r.q.x[j];
                 for (bool swap : {false,true}) {
