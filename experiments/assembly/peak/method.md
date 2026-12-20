@@ -20,6 +20,12 @@ explicitly varied. The previous experiment uses two boundary integral
 operators, one for air and one for the interior. Here a finite-element
 reaction replaces the second operator.
 
+The [reference cited for the pure MoM curve](https://www.engr.colostate.edu/~notaros/Papers/T-AP_Aug_2004.pdf#page=2)
+describes the two-domain integral equations and polynomial current
+spaces. Its examples cover a reflector, spheres and a cylinder with
+wire monopoles. The discretization of that curve in Fig. 6 remains
+unknown. Our direct comparison uses the hybrid symbols.
+
 ## Interior curl equation
 
 Under reflection, only the quarter $y,z\ge0$ is needed. The symmetry
@@ -132,3 +138,26 @@ control first changes only the bare self term, then places the coupling
 to the cube on the axis too. All these variations keep the cube fixed.
 An additional case moves the cube out by 0.5 mm to give 10 mm of actual
 metal clearance.
+
+## Changing the two grids separately
+
+One transverse cut changes both field coefficients in the volume and
+current coefficients on the exterior. For a diagnostic, insert it into
+just one space and keep the other space fixed. The jump matrix still uses
+the surface grid alone. Only the overlap $C$ mixes the two grids.
+
+In one axis let $L_i$ denote the Legendre polynomials on individual
+field cells and $Q_j$ their counterparts on current cells. Form
+$G_{ij}=\int L_i Q_j\,dy$ on every intersection using Gauss quadrature
+exact through the sum of the two degrees. The scalar modes above store
+their moments against $L_i$. Multiplying those rows by
+$\mathrm{diag}(\int L_i^2\,dy)^{-1}G$ produces their moments against
+$Q_j$. Apply the same map to the derivative modes. A [test](test_peak.py)
+transfers all polynomials of degree four from one cell into two
+unequal cells, checks the known linear coefficients and recovers the
+original mass matrix.
+
+Both grids cover the same physical domain. This diagnostic changes
+the approximation spaces. A mismatched pair of spaces may have its
+own stability problems. Compare both against the two matching-grid
+solutions and the transparent control.
