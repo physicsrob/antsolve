@@ -14,12 +14,12 @@ import numpy as np
 import torch
 from torch.autograd import forward_ad as ad
 
+from examples.feeder_clearance import doublet, support
 from necneo import Modern
 from necneo.solvers.joint import mixed, ring_current
 from necneo.solvers.joint.types import ETA
 
 from .records import ZERO, cache, complex_columns, far, save
-from .route.geometry import doublet, support
 
 HZ = 7.1e6
 CU = 58e6
@@ -57,7 +57,7 @@ def prepare(g, metal, *, exchange=0, loaded=False):
     return Modern().prepare_surfaces(
         wire,
         frequency_hz=HZ,
-        sheets=mast,
+        passive_metals=mast,
         conductivity=sigma,
         order=g.order,
         mutual_order=g.mutual,

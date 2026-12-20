@@ -84,7 +84,7 @@ def assembly():
     system = Modern().prepare_surfaces(
         (bent, second),
         frequency_hz=300e6,
-        sheets=(sheet((-0.15, 0, 0), 0.35, 3),),
+        passive_metals=(sheet((-0.15, 0, 0), 0.35, 3),),
         solids=(cube((-0.08, 0, 0.06), 0.05, 1), cube((-0.06, 0, -0.03), 0.05, 1)),
         conductivity=(58e6, 58e6, None),
         order=8,
