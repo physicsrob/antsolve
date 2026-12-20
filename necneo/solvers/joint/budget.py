@@ -19,18 +19,23 @@ def guard(
     gradients=False,
     max_matrix_bytes=None,
     order=12,
+    bodies=1,
 ):
     """Estimate bytes before assembly and reject an oversized dense calculation.
 
     Count the full metal edges plus twice the solid edges, even if a later
     projection reduces the solve. The ordinary per-matrix cap and this peak
     estimate apply independently. Use the higher of the two quadrature
-    orders. This excludes existing tensors, mesh storage, libraries,
-    fields and other solves retained by the caller.
+    orders and count each separate metal or dielectric surface once.
+    This excludes existing tensors, mesh storage, libraries, fields
+    and other solves retained by the caller.
     """
     n = _positive(unknowns, "unknowns")
     limit = _positive(limit_bytes, "limit_bytes")
     order = _positive(order, "order")
+    bodies = _positive(bodies, "bodies")
+    if bodies > n:
+        raise ValueError("each of the bodies requires at least one unknown")
     if not isinstance(gradients, bool):
         raise ValueError("gradients must be a boolean")
     matrix = 16 * n * n
@@ -49,10 +54,16 @@ def guard(
     # Each stores order² (xyz, weight) tuples and local geometry.
     arrays = 10 if gradients else 6
     estimate = arrays * matrix + (n + 2 + 40) * (32 * order**2 + 1024) + 256 * n
+    # Many tiny surfaces can have more storage in per-pair objects than
+    # in their coefficients. Budget for keys, arrays, tensor metadata and
+    # optional autograd state on each distinct pair of bodies.
+    pairs = bodies * (bodies - 1) // 2
+    estimate += pairs * (6144 if gradients else 2048)
     if estimate > limit:
         kind = " with gradients" if gradients else ""
         raise ValueError(
-            f"Modern surface solve{kind} for {n} unknowns estimates {estimate} bytes, "
+            f"Modern surface solve{kind} for {n} unknowns on {bodies} "
+            f"{'body' if bodies == 1 else 'bodies'} estimates {estimate} bytes, "
             f"exceeding limit_bytes={limit}. Use fewer triangles or increase limit_bytes."
         )
     return estimate

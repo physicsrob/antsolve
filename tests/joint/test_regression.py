@@ -38,8 +38,24 @@ class DenseMemory(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "gradients"):
             budget.guard(6000, gradients=True)
 
+    def test_many_tiny_sheets_count_each_pair_before_assembly(self):
+        # A 2,000 by 2,000 dense coefficient matrix is small compared with
+        # the object metadata of almost two million single-edge pairs.
+        n = 2000
+        self.assertLess(budget.guard(n, bodies=1), budget.DEFAULT_LIMIT_BYTES)
+        with self.assertRaisesRegex(ValueError, "2000 bodies.*limit_bytes"):
+            budget.guard(n, bodies=np.int32(n))
+        with self.assertRaisesRegex(ValueError, "bodies"):
+            budget.guard(n, bodies=n + 1)
+        for gradients in (False, True):
+            single = budget.guard(n, gradients=gradients)
+            pair = budget.guard(n, bodies=2, gradients=gradients)
+            triple = budget.guard(n, bodies=3, gradients=gradients)
+            self.assertGreater(pair, single)
+            self.assertEqual(triple - single, 3 * (pair - single))
+
     def test_invalid_values(self):
-        for name in ("unknowns", "limit_bytes", "order", "max_matrix_bytes"):
+        for name in ("unknowns", "limit_bytes", "order", "max_matrix_bytes", "bodies"):
             for value in (0, -1, False, 1.5):
                 with self.subTest(name=name, value=value), self.assertRaisesRegex(ValueError, name):
                     budget.guard(**{"unknowns": 50, name: value})
