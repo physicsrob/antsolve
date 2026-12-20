@@ -6,12 +6,15 @@ times area is (h t I + e_phi aH) ds dphi / (2 pi). Only the axial term
 has the metric h. Plane-wave testing uses the transpose of this map.
 """
 
+from ctypes import c_double, c_int, c_size_t
+from functools import lru_cache
 from math import ceil, pi
 
 import numpy as np
 import torch
 
-from . import round
+from . import curved, round
+from ._native import library
 
 
 def _map(triples, size, coefficients, *, transpose=False):
@@ -95,3 +98,68 @@ def incident(tube, k, shift, n, polarization):
         mean = (bubble * electric_s).sum((1, 2))
         local.append(torch.cat((modes.flatten(1), mean[:, None]), dim=1))
     return _map(vector, tube.n, torch.cat(local).flatten(), transpose=True)
+
+
+@lru_cache(maxsize=1)
+def _kernel():
+    fn = library("_round_fields").round_exterior
+    array = np.ctypeslib.ndpointer
+    flags = "C_CONTIGUOUS,ALIGNED"
+    points = array(dtype=np.float64, ndim=2, flags=flags)
+    coeff = array(dtype=np.complex128, ndim=1, flags=flags)
+    fn.argtypes = [
+        c_size_t,
+        points,
+        c_double,
+        c_double,
+        c_int,
+        c_int,
+        points,
+        coeff,
+        coeff,
+        c_size_t,
+        points,
+        array(dtype=np.complex128, ndim=3, flags=flags),
+    ]
+    fn.restype = c_int
+    return fn
+
+
+def exterior(tube, k, j, points):
+    """Return 4π E/η and 4π H at fixed off-sheet points in local coordinates."""
+    mesh, *triples = curved.pack(tube, k)
+    p = 2 * tube.m + 1
+
+    def moments(entries, stride):
+        values = _map(entries, len(mesh) * stride, j)
+        return values.detach().numpy()
+
+    vector = moments(triples[:3], 3 * p + 1)
+    charge = moments(triples[3:], p + 1)
+    if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
+        raise ValueError("expected finite Cartesian observations")
+    out = np.zeros((len(points), 2, 3), dtype=np.complex128)
+    order = 12
+    status = _kernel()(
+        len(mesh),
+        mesh,
+        tube.a,
+        k,
+        tube.m,
+        order,
+        curved._gauss(order),
+        vector,
+        charge,
+        len(points),
+        points,
+        out,
+    )
+    if status == 1:
+        raise ValueError("observation on a round source surface")
+    if status == 2:
+        raise ArithmeticError(
+            "cannot resolve this round near field at the given distance and frequency"
+        )
+    if status:
+        raise MemoryError("round field quadrature allocation failed")
+    return out

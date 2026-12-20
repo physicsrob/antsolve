@@ -104,3 +104,42 @@ class Radiation(unittest.TestCase):
             fields.far((replace(b, m=b.j),), 3.0, [[1, 0, 0]])
         with self.assertRaisesRegex(ValueError, "conductor"):
             fields.incident(b.surface, 3.0, b.shift, [1, 0, 0], [0, 1, 0], dielectric=True)
+
+
+class Exterior(unittest.TestCase):
+    def test_bend_against_full_electric_dyad(self):
+        # Differentiate the Green function twice and never use the charge map.
+        k = 13.0
+        b, x, j = _elbow(k)
+        points = np.array([[-0.04, 0.07, 0.03], [0.16, -0.03, -0.13]])
+        e, h = fields.near((b,), k, points)
+        for i, point in enumerate(points):
+            r = point - x
+            distance = np.linalg.norm(r, axis=1)[:, None]
+            n = r / distance
+            g = np.exp(-1j * k * distance) / (4 * pi * distance)
+            c = (1 + 1j * k * distance) / (k * distance) ** 2
+            longitudinal = n * (n * j).sum(axis=1, keepdims=True)
+            electric = -1j * k * ETA * (g * ((1 - c) * j + (3 * c - 1) * longitudinal)).sum(axis=0)
+            magnetic = -(g * (1j * k + 1 / distance) * np.cross(n, j)).sum(axis=0)
+            np.testing.assert_allclose(e[i].numpy(), electric, rtol=2e-11)
+            np.testing.assert_allclose(h[i].numpy(), magnetic, rtol=2e-11)
+
+    def test_hollow_axis_and_jump_across_metal(self):
+        a, k = 0.003, 1.0
+        t = round.Path((0, 0, -0.12), (0, 0, 1)).line(0.24, 1).tube(a, m=1)
+        # Unit aH is a uniform azimuthal current density 1/(2 pi a).
+        j = torch.tensor([1, 0, 0, 0], dtype=torch.complex128)
+        b = Currents(t, torch.zeros(3, dtype=torch.float64), j)
+        eps = 1e-6
+        points = [[a * (1 + eps), 0, 0], [a * (1 - eps), 0, 0], [0, 0, 0], [0, 0, 0.12 + a]]
+        e, h = fields.near((b,), k, points)
+        jump = (h[1, 2] - h[0, 2]).item() * (2 * pi * a)
+        self.assertAlmostEqual(abs(jump - 1), 0, places=7)
+        # The end is open, including a point one radius beyond the rim center.
+        self.assertGreater(h[3, 2].real.item(), 0)
+        np.testing.assert_allclose(e[2:].numpy(), 0, atol=2e-11)
+        with self.assertRaisesRegex(ValueError, "on a round"):
+            fields.near((b,), k, [[a, 0, 0.04]])
+        with self.assertRaisesRegex(ValueError, "no_grad"):
+            fields.near((replace(b, j=j.requires_grad_()),), k, points)
