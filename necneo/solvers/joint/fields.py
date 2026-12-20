@@ -1,0 +1,161 @@
+"""Plane-wave testing and fields of currents on rigid surfaces.
+
+With exp(+jωt), the source phase in a far direction n is exp(+jk n·x).
+A plane wave arriving from n has the same phase and ηH = -n × E.
+"""
+
+from math import ceil, isfinite, pi
+
+import numpy as np
+import torch
+
+from .integrals import smooth_rule
+from .types import ETA, Currents, Surface
+
+
+def _wave_number(k):
+    if isinstance(k, torch.Tensor) and k.requires_grad:
+        raise ValueError("the surface reference requires a fixed wave number")
+    if not isfinite(k) or k <= 0:
+        raise ValueError("a positive finite wave number is required")
+    return float(k)
+
+
+def _vector(value, name, *, batch=False, complex_ok=False, unit=False):
+    t = value if isinstance(value, torch.Tensor) else torch.as_tensor(np.asarray(value))
+    if (
+        t.device.type != "cpu"
+        or t.is_complex()
+        and not complex_ok
+        or t.ndim != (2 if batch else 1)
+        or t.shape[-1] != 3
+        or not torch.isfinite(t).all()
+    ):
+        raise ValueError(f"{name} must contain finite Cartesian vectors on the CPU")
+    v = t.to(torch.complex128 if complex_ok else torch.float64)
+    if unit and ((v.square().sum(-1) - 1).abs() > 1e-9).any():
+        raise ValueError(f"{name} must contain unit vectors")
+    return v
+
+
+def _local_flux(body):
+    """The zero label denotes a free edge. No current crosses it."""
+    columns = (body.j,) if body.m is None else (body.j, body.m)
+    for x in columns:
+        if (
+            x.device.type != "cpu"
+            or x.dtype != torch.complex128
+            or x.shape != (body.surface.n,)
+            or not torch.isfinite(x).all()
+        ):
+            raise ValueError("each surface current needs one finite complex128 ampere per edge")
+    labels = torch.tensor(body.surface.mapping, dtype=torch.int64)
+    padded = torch.cat((body.j.new_zeros((1, len(columns))), torch.stack(columns, dim=1)))
+    return padded[labels.abs()] * labels.sign().unsqueeze(-1)
+
+
+def _rule(xyz, k):
+    """Smooth normalized-area rule, with extra nodes on electrically long triangles."""
+    longest = np.linalg.norm(xyz - np.roll(xyz, 1, axis=1), axis=2).max()
+    extent = k * longest
+    if extent <= 0.5:
+        return smooth_rule(6)
+    # Integrate in barycentric coordinates on a collapsed unit square.
+    if not np.isfinite(extent) or extent > 100:
+        raise ValueError("refine electrically long triangles before sampling the field")
+    x, w = np.polynomial.legendre.leggauss(5 + ceil(extent / 2))
+    a, v = np.meshgrid((x + 1) * 0.5, (x + 1) * 0.5, indexing="ij")
+    b = (1 - a) * v
+    return np.stack((a, b, 1 - a - b, np.outer(w, w) * (1 - a) * 0.5), axis=-1).reshape(-1, 4)
+
+
+def _samples(surface, k):
+    """Sample local RWGs including physical area and quadrature weight."""
+    xyz = surface.xyz
+    q = _rule(xyz, k)
+    points = q[:, :3] @ xyz
+    # Shape (x - vertex)/(2A) times normalized sample area A*w.
+    basis = points[:, :, None, :] - xyz[:, None, :, :]
+    basis *= 0.5 * q[None, :, 3, None, None]
+    return torch.from_numpy(points.reshape(-1, 3)), torch.from_numpy(basis).to(torch.complex128)
+
+
+def _blocks(wavevectors, points):
+    """Limit transient Fourier tables, including when autograd is recording."""
+    step = max(1, 262144 // len(points))
+    for rows in wavevectors.split(step):
+        yield torch.exp(1j * (rows @ points.T))
+
+
+class _Fourier(torch.autograd.Function):
+    """Recompute phases in backward instead of keeping a table for every direction."""
+
+    @staticmethod
+    def forward(ctx, wavevectors, points, moments):
+        ctx.save_for_backward(wavevectors, points, moments)
+        return torch.cat([phase @ moments for phase in _blocks(wavevectors, points)])
+
+    @staticmethod
+    def backward(ctx, grad):
+        wavevectors, points, moments = ctx.saved_tensors
+        d_moments = torch.zeros_like(moments) if ctx.needs_input_grad[2] else None
+        d_wavevectors = []
+        start = 0
+        for phase in _blocks(wavevectors, points):
+            part = grad[start : start + len(phase)]
+            if d_moments is not None:
+                d_moments.addmm_(phase.mH, part)
+            if ctx.needs_input_grad[0]:
+                d_angle = (phase.conj() * (part @ moments.mH)).imag
+                d_wavevectors.append(d_angle @ points)
+            start += len(phase)
+        return torch.cat(d_wavevectors) if d_wavevectors else None, None, d_moments
+
+
+def far(currents: tuple[Currents, ...], k: float, directions) -> torch.Tensor:
+    """Complex Cartesian r exp(+jkr) E in volts referred to the global origin."""
+    k = _wave_number(k)
+    n = _vector(directions, "directions", batch=True, unit=True)
+    wavevectors = k * n
+    if not currents:
+        raise ValueError("expected at least one surface")
+    total = n.new_zeros(n.shape, dtype=torch.complex128)
+    for body in currents:
+        shift = _vector(body.shift, "shift")
+        flux = _local_flux(body)
+        points, basis = _samples(body.surface, k)
+        moments = torch.einsum("fac,fqav->fqcv", flux, basis).reshape(len(points), -1)
+        waves = _Fourier.apply(wavevectors, points, moments)
+        j = waves[:, :3]
+        field = j - n * (j * n).sum(-1, keepdim=True)
+        if body.m is not None:
+            field = field - torch.linalg.cross(n.to(j.dtype), waves[:, 3:])
+        total = total + field * torch.exp(1j * (wavevectors @ shift))[:, None]
+    return (-1j * k * ETA / (4 * pi)) * total
+
+
+def incident(surface: Surface, k: float, shift, direction, polarization, *, dielectric=False):
+    """Test a wave from direction, with the given complex E at the origin in V/m.
+
+    The appended magnetic rows for a dielectric test ηH. The magnetic minus
+    sign in a reciprocal reaction belongs to the caller's metric.
+    """
+    k = _wave_number(k)
+    s = _vector(shift, "shift")
+    n = _vector(direction, "direction", unit=True)
+    p = _vector(polarization, "polarization", complex_ok=True)
+    if (p * n).sum().abs() > 1e-9 * p.norm():
+        raise ValueError("polarization must be transverse to the arrival direction")
+    points, basis = _samples(surface, k)
+    phase = torch.exp(1j * k * ((points + s) @ n)).reshape(len(surface.triangles), -1)
+    labels = torch.tensor(surface.mapping, dtype=torch.int64).ravel()
+    weighted = torch.einsum("fq,fqav->fav", phase, basis).reshape(-1, 3)
+
+    def test(v):
+        pieces = (weighted @ v) * labels.sign()
+        return p.new_zeros(surface.n + 1).index_add(0, labels.abs(), pieces)[1:]
+
+    e = test(p)
+    if not dielectric:
+        return e
+    return torch.cat((e, test(torch.linalg.cross(-n.to(p.dtype), p))))
