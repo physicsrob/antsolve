@@ -4,17 +4,26 @@ With exp(+jωt), the source phase in a far direction n is exp(+jk n·x).
 A plane wave arriving from n has the same phase and ηH = -n × E.
 """
 
+from ctypes import c_double, c_int, c_size_t
+from functools import lru_cache
 from math import ceil, isfinite, pi
 
 import numpy as np
 import torch
 
-from .integrals import smooth_rule
+from ._native import library
+from .integrals import _geometry, smooth_rule
 from .types import ETA, Currents, Surface
 
 
+def _live(x):
+    return (torch.is_grad_enabled() and x.requires_grad) or (
+        torch.autograd.forward_ad.unpack_dual(x).tangent is not None
+    )
+
+
 def _wave_number(k):
-    if isinstance(k, torch.Tensor) and k.requires_grad:
+    if isinstance(k, torch.Tensor) and _live(k):
         raise ValueError("the surface reference requires a fixed wave number")
     if not isfinite(k) or k <= 0:
         raise ValueError("a positive finite wave number is required")
@@ -25,8 +34,7 @@ def _vector(value, name, *, batch=False, complex_ok=False, unit=False):
     t = value if isinstance(value, torch.Tensor) else torch.as_tensor(np.asarray(value))
     if (
         t.device.type != "cpu"
-        or t.is_complex()
-        and not complex_ok
+        or (t.is_complex() and not complex_ok)
         or t.ndim != (2 if batch else 1)
         or t.shape[-1] != 3
         or not torch.isfinite(t).all()
@@ -91,12 +99,35 @@ class _Fourier(torch.autograd.Function):
     """Recompute phases in backward instead of keeping a table for every direction."""
 
     @staticmethod
-    def forward(ctx, wavevectors, points, moments):
-        ctx.save_for_backward(wavevectors, points, moments)
+    def forward(wavevectors, points, moments):
         return torch.cat([phase @ moments for phase in _blocks(wavevectors, points)])
 
     @staticmethod
+    def setup_context(ctx, inputs, output):
+        ctx.set_materialize_grads(False)
+        ctx.save_for_backward(*inputs)
+        ctx.save_for_forward(*inputs)
+
+    @staticmethod
+    def jvp(ctx, d_wavevectors, d_points, d_moments):
+        wavevectors, points, moments = ctx.saved_tensors
+        if d_points is not None:
+            raise ValueError("the quadrature points are fixed in the body's local frame")
+        rows = []
+        start = 0
+        for phase in _blocks(wavevectors, points):
+            change = phase @ d_moments if d_moments is not None else 0
+            if d_wavevectors is not None:
+                d_angle = d_wavevectors[start : start + len(phase)] @ points.T
+                change = change + (1j * d_angle * phase) @ moments
+            rows.append(change)
+            start += len(phase)
+        return torch.cat(rows)
+
+    @staticmethod
     def backward(ctx, grad):
+        if grad is None:
+            return None, None, None
         wavevectors, points, moments = ctx.saved_tensors
         d_moments = torch.zeros_like(moments) if ctx.needs_input_grad[2] else None
         d_wavevectors = []
@@ -134,6 +165,15 @@ def far(currents: tuple[Currents, ...], k: float, directions) -> torch.Tensor:
     return (-1j * k * ETA / (4 * pi)) * total
 
 
+def wave(direction, polarization):
+    """Arrival direction and transverse electric phasor at the origin."""
+    n = _vector(direction, "direction", unit=True)
+    p = _vector(polarization, "polarization", complex_ok=True)
+    if (p * n).sum().abs() > 1e-9 * p.norm():
+        raise ValueError("polarization must be transverse to the arrival direction")
+    return n, p
+
+
 def incident(surface: Surface, k: float, shift, direction, polarization, *, dielectric=False):
     """Test a wave from direction, with the given complex E at the origin in V/m.
 
@@ -142,10 +182,7 @@ def incident(surface: Surface, k: float, shift, direction, polarization, *, diel
     """
     k = _wave_number(k)
     s = _vector(shift, "shift")
-    n = _vector(direction, "direction", unit=True)
-    p = _vector(polarization, "polarization", complex_ok=True)
-    if (p * n).sum().abs() > 1e-9 * p.norm():
-        raise ValueError("polarization must be transverse to the arrival direction")
+    n, p = wave(direction, polarization)
     points, basis = _samples(surface, k)
     phase = torch.exp(1j * k * ((points + s) @ n)).reshape(len(surface.triangles), -1)
     labels = torch.tensor(surface.mapping, dtype=torch.int64).ravel()
@@ -159,3 +196,76 @@ def incident(surface: Surface, k: float, shift, direction, polarization, *, diel
     if not dielectric:
         return e
     return torch.cat((e, test(torch.linalg.cross(-n.to(p.dtype), p))))
+
+
+@lru_cache(maxsize=1)
+def _exterior():
+    fn = library("_fields").exterior
+
+    def array(dtype, ndim):
+        return np.ctypeslib.ndpointer(dtype=dtype, ndim=ndim, flags="C_CONTIGUOUS,ALIGNED")
+
+    fn.argtypes = [
+        c_size_t,
+        array(np.float64, 3),
+        c_size_t,
+        array(np.int32, 2),
+        c_double,
+        c_int,
+        array(np.float64, 2),
+        array(np.complex128, 1),
+        c_size_t,
+        array(np.float64, 2),
+        c_int,
+        array(np.complex128, 3),
+    ]
+    fn.restype = c_int
+    return fn
+
+
+def near(currents: tuple[Currents, ...], k: float, points) -> tuple[torch.Tensor, torch.Tensor]:
+    """Complex Cartesian E (V/m) and H (A/m) at points in the exterior.
+
+    Use torch.no_grad() to evaluate this diagnostic on a live solution.
+    Surface traces and the interior of a dielectric require other operators.
+    """
+    k = _wave_number(k)
+    observations = _vector(points, "points", batch=True)
+    if not currents:
+        raise ValueError("expected at least one surface")
+    result = np.zeros((len(observations), 2, 3), dtype=np.complex128)
+    for body in currents:
+        s = _vector(body.shift, "shift")
+        m = body.m if body.m is not None else torch.zeros_like(body.j)
+        if any(_live(t) for t in (observations, s, body.j, m)):
+            raise ValueError("near fields require fixed inputs or torch.no_grad()")
+        xyz, labels, n = _geometry(body.surface, body.m is not None)
+        if any(
+            t.shape != (n,)
+            or t.device.type != "cpu"
+            or t.dtype != torch.complex128
+            or not torch.isfinite(t).all()
+            for t in (body.j, m)
+        ):
+            raise ValueError("each surface current needs one finite complex128 ampere per edge")
+        coeff = torch.cat((body.j, m)).detach().numpy()
+        obs = (observations - s).contiguous().detach().numpy()
+        check_inside = body.m is not None and np.any(
+            ((obs >= xyz.min((0, 1))) & (obs <= xyz.max((0, 1)))).all(axis=-1)
+        )
+        q = np.ascontiguousarray(_rule(xyz, k))
+        out = np.empty_like(result)
+        status = _exterior()(
+            len(xyz), xyz, n, labels, k, len(q), q, coeff, len(obs), obs, int(check_inside), out
+        )
+        if status == 1:
+            raise ValueError("observation on a source surface")
+        if status == 2:
+            raise ValueError("observation inside a dielectric")
+        if status:
+            raise RuntimeError("unable to allocate the exterior field kernel")
+        result += out
+    if not np.isfinite(result).all():
+        raise FloatingPointError("nonfinite near field")
+    fields = torch.from_numpy(result) / (4 * pi)
+    return ETA * fields[:, 0], fields[:, 1]
