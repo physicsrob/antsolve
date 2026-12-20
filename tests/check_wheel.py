@@ -16,8 +16,14 @@ import zipfile
 # inventory so a stale shared library or stray prototype fails verification.
 SURFACE_SOURCES = (
     "necneo/solvers/joint/_coupling.cpp",
+    "necneo/solvers/joint/_curved.cpp",
+    "necneo/solvers/joint/_curved.hpp",
     "necneo/solvers/joint/_fields.cpp",
     "necneo/solvers/joint/_integrals.cpp",
+    "necneo/solvers/joint/_mixed.cpp",
+    "necneo/solvers/joint/_radial.hpp",
+    "necneo/solvers/joint/_round_fields.cpp",
+    "necneo/solvers/joint/_separated.hpp",
     "necneo/solvers/joint/_triangles.hpp",
 )
 

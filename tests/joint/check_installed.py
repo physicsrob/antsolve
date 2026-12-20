@@ -71,6 +71,50 @@ def exercise():
     print(f"Verified surface solve, fields and gradients. Z = {result.impedance.item():.5f} ohm")
 
 
+def assembly():
+    """Compile all remaining kernels from the archive and couple both body types."""
+    import torch
+    from necneo import Modern
+    from necneo.solvers.joint import TubePath, cube, ring_current, round_dipole, sheet
+
+    path = TubePath((0, 0, -0.16), (0, 0, 1))
+    path.line(0.15, 4).line(0.02, 2, drive=True).line(0.07, 3)
+    bent = path.arc(0.02, (1, 0, 0), 3).line(0.06, 3).port(0.001, m=2)
+    second = round_dipole((0, 0.1, -0.16), (0, 0.1, 0.16), 0.001, 0.02, arm=5)
+    system = Modern().prepare_surfaces(
+        (bent, second),
+        frequency_hz=300e6,
+        sheets=(sheet((-0.15, 0, 0), 0.35, 3),),
+        solids=(cube((-0.08, 0, 0.06), 0.05, 1), cube((-0.06, 0, -0.03), 0.05, 1)),
+        conductivity=(58e6, 58e6, None),
+        order=8,
+    )
+    eps = (2 - 0.2j, 3 - 0.1j)
+    y = system.admittance_matrix(epsilon_r=eps)
+    if (y - y.T).norm() > 1e-8 * y.norm() or torch.linalg.eigvalsh(y.real).min() <= 0:
+        raise AssertionError("nonreciprocal or nonpassive ports")
+    shifts = torch.zeros((5, 3), dtype=torch.float64, requires_grad=True)
+    a, b = system.solve_drives(((1, 0), (1, -0.3j)), epsilon_r=eps, shifts=shifts)
+    torch.testing.assert_close(a.current, y[:, 0])
+    torch.testing.assert_close(b.current, y @ b.voltage)
+    p = b.absorbed_powers(order=8)
+    heat = b.conductor_losses
+    if p.shape != (2,) or p.min() <= 0 or heat.shape != (3,) or heat[:2].min() <= 0 or heat[2] != 0:
+        raise AssertionError("invalid heating on a separate body")
+    total = p.sum() + heat.sum() + b.radiated_power(order=10)
+    torch.testing.assert_close(total, b.accepted_power, rtol=1e-4, atol=1e-12)
+    (g,) = torch.autograd.grad(total, shifts)
+    if not g.isfinite().all() or (g.norm(dim=1) == 0).any() or g.sum(0).norm() > 1e-7 * g.norm():
+        raise AssertionError("invalid displacement sensitivities")
+    with torch.no_grad():
+        if not ring_current(b.currents[0], 5, 0.4).isfinite():
+            raise AssertionError("invalid ring current")
+        fields = b.near_field(((0.3, 0, 0),))
+        if not all(v.isfinite().all() and v.norm() > 0 for v in fields):
+            raise AssertionError("invalid exterior field")
+    print("Verified multiple feeds, bends, conductivity and two separate dielectrics.")
+
+
 def placement():
     """Check the guide and search against the replay with symmetric panel quadrature."""
     import torch
@@ -111,6 +155,7 @@ def check(target, *, with_placement=False):
         os.chdir(caller)
         try:
             exercise()
+            assembly()
             if with_placement:
                 placement()
             for name, module in tuple(sys.modules.items()):
