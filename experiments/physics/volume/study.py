@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .hertz import incident, reaction, series
 from .sensitivity import automatic, directional, recipe, reciprocal
 from .sphere import efficiencies, fractions, mixture
 from .vie import Cube, _dyads
@@ -141,6 +142,33 @@ def spheres(folder):
     )
 
 
+def dipoles(folder):
+    a, eps = SIDE / 2, 1 + LOSSY
+    rows = []
+    for n in [4, 8, 16, 24, 32]:
+        c = Cube(n, SIDE, K)
+        phi = fractions(c, 10)
+        chi = mixture(c, eps, phi)
+        slope = mixture(c, eps, phi, derivative=True)
+        for gap in [0.034, 0.01]:
+            inc = incident(c, gap, 4)
+            g, dg = reaction(c, chi, slope, inc)
+            ref = series(K, a, gap, eps)
+            terms = abs(series(K, a, gap, eps, 62) / ref - 1)
+            step = 1e-4
+            gp, gm = [series(K, a, gap, eps + d) for d in (step, -step)]
+            dref = (gp - gm) / (2 * step)
+            for j, pol in enumerate(("axial", "transverse")):
+                rows.append((
+                    n, gap, pol, *components((g[j], ref[j])), abs(g[j] / ref[j] - 1),
+                    *components((dg[j], dref[j])), abs(dg[j] / dref[j] - 1), terms[j],
+                ))
+    write(
+        folder, "dipole",
+        "n gap_m pol G_r G_i Mie_r Mie_i G_error dG_r dG_i dMie_r dMie_i dG_error series_change", rows,
+    )
+
+
 def autograd(folder):
     # Import Torch only after the largest FFTs and Krylov spaces have retired.
     c = Cube(4, SIDE, K)
@@ -155,9 +183,13 @@ def autograd(folder):
 
 
 if __name__ == "__main__":
+    experiments = (kernel, controls, cubes, spheres, dipoles, autograd)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    folder = parser.parse_args().output
+    parser.add_argument("--only", choices=[f.__name__ for f in experiments])
+    args = parser.parse_args()
+    folder = args.output
     folder.mkdir(exist_ok=True, parents=True)
-    for experiment in (kernel, controls, cubes, spheres, autograd):
-        experiment(folder)
+    for experiment in experiments:
+        if args.only is None or experiment.__name__ == args.only:
+            experiment(folder)

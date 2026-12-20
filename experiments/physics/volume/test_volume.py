@@ -5,6 +5,7 @@ import unittest
 import numpy as np
 from numpy.testing import assert_allclose
 
+from .hertz import electrostatic, incident, reaction, series
 from .sensitivity import automatic, directional, recipe, reciprocal
 from .sphere import efficiencies, fractions, mixture
 from .vie import Cube
@@ -103,6 +104,28 @@ class VolumeChecks(unittest.TestCase):
             assert_allclose(a, b, atol=2e-13 * np.max(abs(a)), rtol=0)
         _, predicted, observed = directional(c)
         assert_allclose(predicted, observed, rtol=2e-8)
+
+    def test_external_dipole_and_material_slope(self):
+        eps, a, gap = 2 - 0.2j, 0.04, 0.034
+        assert_allclose(
+            series(0.01, a, gap, eps, 24), electrostatic(a, gap, eps), rtol=4e-7
+        )
+        c = Cube(8, 2 * a, K)
+        inc = incident(c, gap, 4)
+        phi = fractions(c, 10)
+        slope = mixture(c, eps, phi, derivative=True)
+        chi = mixture(c, eps, phi)
+        g, dg = reaction(c, chi, slope, inc)
+        assert_allclose(g, series(K, a, gap, eps), rtol=0.04)
+        m, _ = c.solve(inc, chi)
+        for j, axis in enumerate((2, 0)):
+            e, _ = probe(c, m[..., j], [0, 0, a + gap], 4)
+            assert_allclose(e[axis], g[j], rtol=2e-8)
+        step = 1e-4
+        gp, gm = [
+            reaction(c, mixture(c, eps + d, phi), slope, inc)[0] for d in (step, -step)
+        ]
+        assert_allclose(dg, (gp - gm) / (2 * step), rtol=3e-8)
 
 
 if __name__ == "__main__":

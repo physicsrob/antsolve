@@ -4,8 +4,8 @@ import numpy as np
 from scipy.special import spherical_jn, spherical_yn
 
 
-def efficiencies(x, eps, terms=20):
-    """Mie extinction, absorption and scattering Q, x = k a, outgoing h^(2)."""
+def coefficients(x, eps, terms):
+    """Electric and magnetic Mie coefficients for size x = k a and outgoing h^(2)."""
     n = np.arange(1, terms + 1)
     m = np.sqrt(complex(eps))
     y = m * x
@@ -20,6 +20,12 @@ def efficiencies(x, eps, terms=20):
     h, dh = s - 1j * v, ds - 1j * dv
     a = (m * t * ds - s * dt) / (m * t * dh - h * dt)
     b = (t * ds - m * s * dt) / (t * dh - m * h * dt)
+    return n, a, b
+
+
+def efficiencies(x, eps, terms=20):
+    """Mie extinction, absorption and scattering Q for plane illumination."""
+    n, a, b = coefficients(x, eps, terms)
     w = 2 * (2 * n + 1) / x**2
     ext = w @ (a + b).real
     scat = w @ (abs(a) ** 2 + abs(b) ** 2)
@@ -42,12 +48,16 @@ def fractions(cube, samples=1):
     return fraction
 
 
-def mixture(cube, eps, fraction):
-    """Test a flat-interface mixture on partial cells, with radial normals."""
+def mixture(cube, eps, fraction, *, derivative=False):
+    """Flat-interface mixture or its derivative w.r.t. the bulk permittivity."""
     parallel = 1 + fraction * (eps - 1)
     normal = 1 / (1 - fraction + fraction / eps)
     r = np.linalg.norm(cube.points, axis=1)
     u = cube.points / np.where(r == 0, 1, r)[:, None]
-    return (parallel - 1)[:, None, None] * np.eye(3) + np.einsum(
-        "n,ni,nj->nij", normal - parallel, u, u
+    if derivative:
+        a, b = fraction, fraction * ((normal / eps) ** 2 - 1)
+    else:
+        a, b = parallel - 1, normal - parallel
+    return a[:, None, None] * np.eye(3) + np.einsum(
+        "n,ni,nj->nij", b, u, u
     )
