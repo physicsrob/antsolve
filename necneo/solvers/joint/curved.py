@@ -17,7 +17,10 @@ from .types import ETA
 
 def pack(tube: round.RoundTube, k):
     """Own a validated panel table and the six arrays for the two sparse lifts."""
-    tube = round.snapshot(tube)
+    return _pack(round.snapshot(tube), k)
+
+
+def _pack(tube, k):
     mesh = np.column_stack(
         (tube.origin, tube.tangent, tube.e1, tube.e2, tube.curvature, tube.length, tube.section)
     )
@@ -67,7 +70,8 @@ def matrix(tube: round.RoundTube, k, *, order=12):
     """
     order = round._count(order, "tube quadrature order", 4, 20)
     k = round._number(k, "wavenumber")
-    mesh, rv, cv, vv, rd, cd, vd = pack(tube, k)
+    tube = round.snapshot(tube)
+    mesh, rv, cv, vv, rd, cd, vd = _pack(tube, k)
     n = tube.n
     out = np.zeros((n, n), dtype=np.complex128)
     status = _kernel()(
