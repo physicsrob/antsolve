@@ -11,15 +11,18 @@ from numpy.typing import ArrayLike
 import torch
 
 from . import _flux
+from ._power import AirPower, integrated_power, minimum_order
 from .mesh import Mesh
-from .physical import PerfectGround, Scalar, scalar
+from .physical import PerfectGround, Scalar, Soil, scalar
 from .solver import Solution, _Subdivisions, _finite, _real
 
 __all__ = [
+    "AirPower",
     "BoxFlux",
     "MeshChange",
     "PowerBalance",
     "SurfaceRing",
+    "air_power",
     "box_flux",
     "mesh_change",
     "power_balance",
@@ -67,19 +70,39 @@ def _orders(orders):
 
 
 def _far_power(solution: Solution, n: int) -> torch.Tensor:
-    # Integrate in cos(theta) and azimuth, retaining any leading frequency axis.
-    u, weights = np.polynomial.legendre.leggauss(n)
-    if isinstance(solution.ground, PerfectGround):
-        # Only the upper hemisphere contributes above a perfect conductor.
-        u, weights = (u + 1) / 2, weights / 2
-    deg = solution.radians_per_degree
-    et, ep = solution.far_field(
-        azimuth_deg=np.arange(2 * n) * (np.pi / n) / deg,
-        elevation_deg=90 - np.arccos(u[:, None]) / deg,
+    def project(theta, phi):
+        deg = solution.radians_per_degree
+        return solution.far_field(azimuth_deg=phi / deg, elevation_deg=90 - theta / deg)
+
+    return integrated_power(
+        project, n, solution.wave_impedance_ohm, upper=solution.ground is not None
     )
-    intensity = (et.abs().square() + ep.abs().square()) / (2 * solution.wave_impedance_ohm)
-    watts = (intensity.sum(-1) @ torch.from_numpy(weights)) * (np.pi / n)
-    return _finite(watts.detach(), "integrated far-field power")
+
+
+@torch.no_grad()
+def air_power(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> AirPower:
+    """Check whether the upper hemisphere receives more power than is available.
+
+    Use a voltage-driven wire solution over Soil. Integrate both rE components
+    at two orders, with n nodes in cos(theta) and 2n azimuths for order n.
+    Increase the orders if the finer order is below minimum_order or the
+    angular change is appreciable. A resolved excess must exceed both 0.1%
+    of available power and four times the quadrature change. Use power_balance
+    for the equality check in free space or over a perfect plane.
+    """
+    if not isinstance(solution.ground, Soil):
+        raise ValueError("air power requires Soil")
+    low, high = _orders(orders)
+    points = [(p.x, p.y, p.z) for route in solution.wires.values() for p in route.points]
+    wavelength = solution._profile.wavelength(solution.frequency_hz.detach() / 1e6)
+    return AirPower(
+        (low, high),
+        solution.accepted_power_w.detach(),
+        solution.load_loss_w.detach(),
+        _far_power(solution, low),
+        _far_power(solution, high),
+        minimum_order(points, wavelength),
+    )
 
 
 @torch.no_grad()

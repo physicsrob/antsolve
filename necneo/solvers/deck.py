@@ -17,7 +17,7 @@ from ..ngf import SavedGreen
 from ..requests import Program
 from ..results import GreenResult, Port, Solution
 from ..system import _save, execution_plan, program_grids
-from . import checkpoint, circuits, loading, wire_contacts
+from . import checkpoint, circuits, loading, passivity, wire_contacts
 from .accuracy import AccuracyWarning
 from .extension import Reuse
 from .kernels import NEC2_CUTOFF
@@ -248,6 +248,7 @@ class _WireJobs:
         self.jobs = _preflight(solver, program, subdivisions)
         self.grids = program_grids(program, ground_table)
         self.active = None
+        self.power_warnings = set()
 
     def _plan(self, event, table, incoming):
         if self.native:
@@ -284,6 +285,15 @@ class _WireJobs:
         original = report_plan.geometry()
         geometry = _report_geometry(original)
         unchanged_native = incoming is not None and incoming.native and not added
+        # One drive may supply later RP requests with a second medium.
+        # Screen only setups whose fields use the homogeneous half-space.
+        screen_power = (
+            self.solver.name == "modern"
+            and event.model.ground in (0, 2)
+            and not (incoming or event.model.screen or event.model.patches)
+            and all(ld[4] >= 0 for ld in event.model.loads)
+            and not any(grid.cliff for a in actions for grid in a.requests)
+        )
         output = None
 
         def save(action):
@@ -324,6 +334,20 @@ class _WireJobs:
                 connections,
                 _load_warning(response, action, original),
             )
+            m = action.model
+            if (
+                screen_power
+                and action.job not in self.power_warnings
+                and solution.accepted is not None
+                and action.source_kind == 0
+                and len(m.sources) == 1
+                and not action.networks
+            ):
+                points = [p for w in m.wires for p in (w.a, w.b)]
+                if passivity.check(
+                    response, points, solution.accepted, m.f, sommerfeld=m.ground == 2
+                ):
+                    self.power_warnings.add(action.job)
             return backend._Response(
                 solution, partial(_project, response), connections.coupling_currents
             )

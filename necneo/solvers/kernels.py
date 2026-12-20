@@ -1,6 +1,6 @@
 """Private adapters for two existing formulations with sinusoidal wire currents."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields as record_fields, replace
 from time import process_time
 
 import torch
@@ -173,6 +173,12 @@ class _Response:
     _magnetic_via_curl: bool
     _surface: mixed.PatchGeometry | None
     patch_currents_a_per_m: torch.Tensor
+
+    def detached_wire_fields(self):
+        """Reuse the wire field projector without building forward-mode tangents."""
+        g = self._geometry
+        geometry = Geometry(*(getattr(g, f.name).detach() for f in record_fields(g)))
+        return replace(self, _geometry=geometry, _abc=tuple(a.detach() for a in self._abc))
 
     def far_field(self, theta_rad, phi_rad, *, mode=0, cliff=None):
         if self._surface is None:

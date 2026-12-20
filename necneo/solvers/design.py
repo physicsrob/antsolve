@@ -10,6 +10,7 @@ from ..design.mesh import _check_clearance
 from ..design.physical import PerfectGround, SeriesLoad, Soil, Wire
 from ..design.solver import Solution, _inputs, _nec2
 from ..kernels import NEC2, somnec
+from . import passivity
 from .problem import (
     Conditions,
     Response,
@@ -147,7 +148,7 @@ def solve(
     feed = torch.stack([r.port_currents_a[0] for r in responses]).reshape(hz.shape)
     currents = torch.stack([r.segment_currents_a for r in responses]).reshape(*hz.shape, stop)
     loss = torch.stack([r.loss_w for r in responses]).reshape(hz.shape) if fixed else None
-    return Solution(
+    solution = Solution(
         mesh,
         snapshot,
         active,
@@ -163,3 +164,13 @@ def solve(
         _load_loss_w=loss,
         _ground_model=ground_model,
     )
+    if solver.name == "modern" and isinstance(ground, Soil):
+        with torch.no_grad():
+            for r, f, p in zip(
+                responses, hz.flatten(), solution.accepted_power_w.flatten(), strict=True
+            ):
+                if passivity.check(
+                    r, layout.coords, p.item(), f.item() / 1e6, sommerfeld=full_soil
+                ):
+                    break
+    return solution
