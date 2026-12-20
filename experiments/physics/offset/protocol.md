@@ -40,10 +40,13 @@ the predictions before comparing them. Each group supplies a CSV
 with common fields
 
 ~~~text
-case,Z_re,Z_im,P_re,P_im,Q_re,Q_im,dZ_re,dZ_im,dP_re,dP_im,dQ_re,dQ_im,feed_W,radiated_W
+case,Z_re,Z_im,P_re,P_im,Q_re,Q_im,dZ_re,dZ_im,dP_re,dP_im,dQ_re,dQ_im,feed_W,radiated_W,last
 ~~~
 
 Use case "prediction" for the chosen result and include sensitivity checks.
+Mark the last refinements for the comparison with `last=1` and all
+other rows with `last=0`. The [comparison code](compare.py) takes
+the largest change across those refinements for each quantity.
 Here P and Q are projections of the complex electric far field onto $p,q$.
 Use Euclidean norms for the combined two-component fields and magnitudes
 for impedance. Evaluate discrepancies relative to the tube prediction.

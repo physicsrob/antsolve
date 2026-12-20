@@ -7,9 +7,9 @@ cheap to model until something nearby concentrates the current on one
 side. Then we can let the current vary around the circumference.
 
 We tested that idea by sliding an 80 mm dielectric cube between a dipole
-and a reflector at about 300 MHz. The cube adds **1.98 Ω of reactance** to the dipole by
-itself and **3.77 Ω** with the reflector present. Moving the cube 10 mm
-toward the wire raises the latter to **4.97 Ω**.
+and a reflector at about 300 MHz. The cube adds **1.98 Ω of reactance**
+to the dipole by itself and **3.77 Ω** with the reflector present.
+Moving the cube 10 mm toward the wire raises the latter to **4.97 Ω**.
 
 [![Dipole, square reflector and 80 mm cube. Moving the cube toward the wire increases added reactance, especially with the plate present.](joint/motion.png)](joint/README.md)
 
@@ -95,3 +95,13 @@ python -m experiments.physics.check
 To exercise the coupled field solver, use the [twelve focused tests](joint/method.md#run-the-study).
 Each entry in the [study guide](results.md) links to its own geometry,
 source material, raw results, limits and reproduction instructions.
+Run the numerical studies from a full checkout. The package installer
+leaves out the experiment programs and reference tables.
+
+The main numerical environment used Python 3.12.3, NumPy 2.5.5, SciPy
+1.16.3, PyTorch 2.13.0+cpu and GCC 13.3 with OpenMP. The conductor-loss
+reference also used mpmath 1.3.0. For figures and PDF readings we used
+Python 3.13.12 with Matplotlib 3.11, Pillow 13, NumPy 2.5, SciPy 1.18 and
+Poppler 24.02. Set one thread per worker for BLAS and OpenMP. These are
+the environments used for the research, separate from the runtime
+dependencies of NECNeo.
