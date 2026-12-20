@@ -59,3 +59,29 @@ other input fixed and double the rings from 6 to 12, then to 24 if
 necessary. Apply the same 0.5% and 1% limits to each change. Test the
 axial refinement separately on the finer roof if resources allow. These
 checks only address resolution around the joint.
+
+## Follow-up on displacement current
+
+The original 3-ring roof gave a 53% change in displacement through
+the fixed cut on doubling the rod's first two intervals. Compare
+the complex difference in microamperes and as fractions of both
+displacement and the largest terminal current under the first drive.
+Retain the previous limits. To claim resolution of displacement itself
+ask for less than 1% of its magnitude on the last axial and roof
+refinements separately, and agreement of two estimates to 0.5% of that
+magnitude. A small error relative to terminal current alone cannot pass
+this extra check.
+
+Start with the original 24-ring case. Refine only the lower 7.5 mm
+of the rod, keeping the same grading, observation plane and aperture.
+Test a 12-ring roof at matched axial resolution. Compare electric
+flux through the cut with a higher-order magnetic circulation minus
+the independently integrated metal current. If feasible, shift the
+axial grid around the observation plane without moving the plane.
+This tests dependence on aligning a charge discontinuity with the cut.
+
+Use the earlier mirror-sector integral equation to reduce cost. Keep
+the receiving dipole and all three passive-joint drives. Check the
+sector calculation against the original full 24-ring calculation
+before relying on smaller refinements. No change to the full solver,
+its saved observations or the recorded coarse failures.
