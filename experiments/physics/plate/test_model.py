@@ -7,6 +7,7 @@ import numpy as np
 
 from ...bends import rwg
 from .model import assemble, electric, fields, magnetic
+from .study import CENTER, HALF_WIDTH, cube, power
 
 
 def _direct(m, current, obs, order=24):
@@ -49,6 +50,32 @@ class PlateTests(unittest.TestCase):
         areas = np.cross(tr[:, 1] - tr[:, 0], tr[:, 2] - tr[:, 0]) / 2
         self.assertTrue((areas[:, 0] > 0).all())
         np.testing.assert_allclose(areas.sum(0), [0.25, 0, 0])
+
+    def test_measure_feed_and_power(self):
+        # Cut each driven triangle with horizontal planes. At fractional
+        # height u from base to apex, the chord is (1-u) times the base.
+        # The base length cancels against twice the area in the RWG basis.
+        m, i = self.m, self.i
+        driven = m.mesh.drive[:, 2] != 0
+        z = m.mesh.points[m.mesh.triangles[driven], 2]
+        signs = (m.inc @ i).reshape(-1, 3)[driven]
+        base = np.median(z, axis=1)
+        delta = (z - base[:, None]).sum(1)
+        integral = 0j
+        for u in (0.5 - 1 / np.sqrt(12), 0.5 + 1 / np.sqrt(12)):
+            height = base + u * delta
+            integral += (1 - u) * ((height[:, None] - z) * signs).sum() / 2
+        self.assertAlmostEqual(integral / (0.5 / 21), m.v @ i)
+        accepted, radiated = power(m, i, order=14, degree=5)
+        self.assertGreater(accepted, 0)
+        self.assertLess(abs(radiated / accepted - 1), 1e-7)
+
+    def test_faces_for_complex_polynomial(self):
+        p, w = cube(3, axes=(0, 2))
+        q = CENTER[0] + 1j * CENTER[2]
+        # Opposite real and imaginary squared deviations cancel in the cube.
+        expected = (2 * HALF_WIDTH) ** 3 * np.array([q * q, 2 * q, 2j * q])
+        np.testing.assert_allclose(w @ (p[:, 0] + 1j * p[:, 2]) ** 2, expected, rtol=1.0e-14)
 
     def test_independent_dyadic(self):
         pts = np.array([[-0.113, 0.021, 0.123], [-0.036, 0.01, 0.177], [0.23, 0.41, -0.19]])
