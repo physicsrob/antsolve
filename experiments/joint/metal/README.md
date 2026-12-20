@@ -6,10 +6,12 @@ uses the full matrix from [Modern's surface solver](../../../necneo/solvers/join
 Every interior edge of the mesh carries a free complex current, with zero
 flux across the rim. The calculation uses no azimuthal symmetry.
 
-**The finest grid meets the [preselected limits](../../../research/physics/conducting-surfaces.md#decision-tests-and-difficulty)
+**At $ka=0.6$ the finest grid meets the [preselected limits](../../../research/physics/conducting-surfaces.md#decision-tests-and-difficulty)
 of 1% for normalized scattering and 2% for the radius derivative.**
 The coarsest grid misses scattering by 7.7% while balancing radiated
 and extracted power within four parts in $10^{15}$.
+The [public Gray-Hoverman example](hoverman.md) checks the same
+metal equation on a rectangular reflector behind a driven antenna.
 
 | Sides × rings | Independent currents | $Q$ | Error | $dQ/da$ (1/m) | Error |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -70,6 +72,9 @@ python -m experiments.joint.metal.disk --write .build/disk.csv
 
 The second command checks the [recorded values](disk.csv) without running
 a solve. The third runs the smallest mesh and the last runs all three.
+The table used the integration kernel at `6b49ae5`. On the smallest mesh,
+repeating the calculation at `18fc2a1` changed both $Q$ and its slope
+by less than $2\times10^{-13}$ relative.
 
 ## Specify a tilted sheet
 
