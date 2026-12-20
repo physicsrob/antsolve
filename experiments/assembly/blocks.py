@@ -57,6 +57,8 @@ def grid(case, refinement):
         "plate": dict(plate=16),
         "angular": dict(sides=10) if g.sides else dict(modes=2),
         "solid": dict(cells=5),
+        "solid7": dict(cells=7),
+        "solid8": dict(cells=8),
         "quadrature": dict(order=10, mutual=5),
     }
     return replace(g, **changes[refinement])
@@ -250,7 +252,18 @@ def main():
     p.add_argument("case", choices=("nominal", "reserved"))
     p.add_argument(
         "refinement",
-        choices=("smoke", "fine", "solid", "metal", "angular", "plate", "axial", "quadrature"),
+        choices=(
+            "smoke",
+            "fine",
+            "solid",
+            "solid7",
+            "solid8",
+            "metal",
+            "angular",
+            "plate",
+            "axial",
+            "quadrature",
+        ),
     )
     p.add_argument("out", type=Path)
     p.add_argument("--cache", type=Path)
