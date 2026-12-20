@@ -62,6 +62,14 @@ def check(ok, description):
         raise ArithmeticError(description)
 
 
+def check_extreme(g, difference, reported):
+    """Bracket the saved extremum using definiteness, without an eigensolver."""
+    tol = max(1e-16, abs(reported) * 1e-7)
+    check(reported >= 0 and within(g, difference, reported + tol), "underestimated discrepancy")
+    if reported > tol:
+        check(not within(g, difference, reported - tol), "overestimated discrepancy")
+
+
 def verify(data):
     y, direct, r, r0 = [matrix(data[key]) for key in ("Y", "Y_direct", "R", "R_low")]
     q = matrix(data["heat"][0]) if data["heat"] else build(lambda i, j: 0)
@@ -73,13 +81,16 @@ def verify(data):
     check(positive(build(lambda i, j: g[i][j] - 2e-13 * (i == j))), "weak port work")
     for a in (q, r):
         check(positive(build(lambda i, j: a[i][j] + 2e-13 * (i == j))), "passivity")
-    check(within(g, build(lambda i, j: r[i][j] + q[i][j] - g[i][j]), 0.001), "all-drive balance")
+    difference = build(lambda i, j: r[i][j] + q[i][j] - g[i][j])
+    check(within(g, difference, 0.001), "all-drive balance")
+    check_extreme(g, difference, data["balance"])
     check(within(g, build(lambda i, j: r[i][j] - r0[i][j]), 0.0005), "radiation refinement")
     dq = build(lambda i, j: q[i][j] - q0[i][j])
     check(within(g, dq, 0.0005), "flux refinement")
     check(within(build(lambda i, j: q[i][j] + 2e-9 * (i == j)), dq, 0.0025), "heat refinement")
     missing = build(lambda i, j: (i == j) * r[i][j] + q[i][j] - g[i][j])
     check(not within(g, missing, 0.001), "missing interference went undetected")
+    check_extreme(g, missing, data["incoherent"])
     bad = build(lambda i, j: g[i][j])
     bad[0][1] = bad[1][0] = 2 * sqrt((g[0][0] * g[1][1]).real)
     check(not positive(bad), "negative mode went undetected")
@@ -90,6 +101,7 @@ def verify(data):
         error = norm([x - y for x, y in zip(apply(y, v), current, strict=True)])
         check(error < 1e-9 * norm(current), "currents")
         power = row["accepted_W"]
+        check(len(row["heat_W"]) == len(data["heat"]), "direct heat count")
         heat = sum(row["heat_W"])
         check(abs(watts(g, v) - power) < 1e-9 * power, "accepted power")
         check(abs(power - row["radiated_W"] - heat) < 0.001 * power, "direct balance")
@@ -100,6 +112,12 @@ def verify(data):
             check(
                 positive(build(lambda i, j: g[i][j] - 2 * (1 - 1e-9) * power * (i == j))),
                 "weak drive",
+            )
+        else:
+            requested = (1, 0.7j, -0.4 + 0.2j)
+            check(
+                norm([x * norm(requested) - z for x, z in zip(v, requested, strict=True)]) < 1e-12,
+                "complex drive",
             )
 
 
