@@ -147,11 +147,13 @@ def _line(subdivisions, cache):
 
 
 @lru_cache(maxsize=2)
-def _sheet(hz, n, order, graded, flip, public):
+def _sheet(hz, n, order, graded, flip, public, focus):
     # Alternating diagonals preserve the two mirror symmetries for even n.
     x = np.linspace(-1, 1, n + 1)
     u = np.sin(pi * x / 2) if graded else x
-    a, b = np.meshgrid(u, u, indexing="ij")
+    # The dipole projects onto y=0. Optionally cluster transverse cuts there too.
+    y = u * np.abs(u) if focus else u
+    a, b = np.meshgrid(y, u, indexing="ij")
     zero = np.zeros(a.size)
     if public:
         points = np.column_stack([0.4 * a.ravel(), zero, 0.5 * b.ravel()])
@@ -215,6 +217,7 @@ def assemble(
     separation=None,
     graded=True,
     flip=False,
+    focus=False,
     mutual_order=6,
 ):
     """Joint dipole by default, or the first public frequency if cache is supplied.
@@ -229,11 +232,13 @@ def assemble(
     if not plate:
         return Metal(line, None, line.Z, line.v, k)
     public = cache is not None
+    if public and focus:
+        raise ValueError("center grading is specific to the straight dipole")
     if separation is None:
         separation = 0.10 if public else 0.15
     if separation <= (0.0025 if public else 0.001):
         raise ValueError("a separated sheet is required")
-    ref = _sheet(line.hz, plate, order, graded, flip, public)
+    ref = _sheet(line.hz, plate, order, graded, flip, public, focus)
     offset = [0, 0.10 - separation, 0] if public else [-separation, 0, 0]
     m = ref.mesh
     sheet = Sheet(facets.Mesh(m.points + offset, m.triangles, m.drive, m.hz), ref.inc, ref.Z)
