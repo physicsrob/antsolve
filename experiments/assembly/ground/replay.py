@@ -116,11 +116,16 @@ def check(data):
 
         primary = "cartesian" if case == "wire" else "spatial"
         limits = {"air": (0, 0), "pec": (1e-4, 1e-4)}.get(case, (0.005, 0.01))
-        changes = [(primary + "_base", primary), ("spectrum_base", "spectrum")]
         comparisons = [(primary, "spectrum")]
-        if case != "wire":
-            changes[:1] = [("spatial_base", "spatial_radial"), ("spatial_radial", "spatial")]
-            changes[2:] = [("spectrum_base", "spectrum_grid"), ("spectrum_grid", "spectrum")]
+        if case == "wire":
+            changes = [("cartesian_base", "cartesian"), ("spectrum_base", "spectrum")]
+        else:
+            changes = [
+                ("spatial_base", "spatial_radial"),
+                ("spatial_radial", "spatial"),
+                ("spectrum_base", "spectrum_grid"),
+                ("spectrum_grid", "spectrum"),
+            ]
         if case == "pec":
             comparisons.extend([(primary, "weak"), ("spectrum", "weak")])
             changes.append(("weak_base", "weak"))
