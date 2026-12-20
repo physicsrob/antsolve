@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1104" height="460"
+ viewBox="0 0 1104 460" role="img" aria-labelledby="title desc">
+<title id="title">Place a dielectric block with the feed reactance gradient</title>
+<desc id="desc">Side view with the block at its starting position between the reflector
+and the wire. The first local slope predicts 7.84 mm of travel. A new solve there gives
+4.677 ohms. Two corrections lead to 6.55 mm on the search mesh.</desc>
+<rect width="1104" height="460" fill="#0b2133" rx="19"/>
+<g font-family="DejaVu Sans, sans-serif">
+<path d="M363 26V434" stroke="#365460"/>
+<path d="M128 82V402" stroke="#b4cdd7" stroke-width="6"/>
+<path d="M224 82V402" stroke="#ffbb78" stroke-width="4"/>
+<path d="M224 234V250" stroke="#f0f7f9" stroke-width="8"/>
+<rect x="150.4" y="117.2" width="51.2" height="51.2" fill="#228888"
+ stroke="#67e5da" stroke-width="2"/>
+<path d="M160 143H208 m-9 -8l9 8 -9 8" fill="none" stroke="#f0f7f9" stroke-width="3"/>
+<path d="M88 143H144 M232 242H251 M225 299H252 M78 348H124"
+ stroke="#b4cdd7" fill="none"/>
+<path d="M128 409V421 M128 415H224 M224 409V421" stroke="#b4cdd7" fill="none"/>
+<text x="181" y="46" fill="#f0f7f9" font-size="24" font-weight="bold" text-anchor="middle">Side view</text>
+<text x="60" y="133" fill="#67e5da" font-size="18" font-weight="normal" text-anchor="middle">80 mm</text>
+<text x="60" y="156" fill="#67e5da" font-size="18" font-weight="normal" text-anchor="middle">block</text>
+<text x="256" y="248" fill="#f0f7f9" font-size="18" font-weight="normal" text-anchor="start">Feed</text>
+<text x="256" y="293" fill="#ffbb78" font-size="18" font-weight="normal" text-anchor="start">500 mm</text>
+<text x="256" y="315" fill="#ffbb78" font-size="18" font-weight="normal" text-anchor="start">dipole</text>
+<text x="65" y="336" fill="#b4cdd7" font-size="18" font-weight="normal" text-anchor="middle">Reflector</text>
+<text x="176" y="442" fill="#b4cdd7" font-size="18" font-weight="normal" text-anchor="middle">150 mm</text>
+<text x="731" y="46" fill="#f0f7f9" font-size="24" font-weight="bold" text-anchor="middle">Added feed reactance</text>
+<text x="436" y="370" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="end">3.6 Ω</text>
+<path d="M450.00 364.00 L1062.00 364.00" stroke="#355360" stroke-width="1" fill="none"/>
+<text x="436" y="303.7" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="end">3.9 Ω</text>
+<path d="M450.00 297.70 L1062.00 297.70" stroke="#355360" stroke-width="1" fill="none"/>
+<text x="436" y="237.4" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="end">4.2 Ω</text>
+<path d="M450.00 231.40 L1062.00 231.40" stroke="#355360" stroke-width="1" fill="none"/>
+<text x="436" y="171.1" fill="#67e5da" font-size="17" font-weight="bold" text-anchor="end">4.5 Ω</text>
+<path d="M450.00 165.10 L1062.00 165.10" stroke="#67e5da" stroke-width="1.5" fill="none"/>
+<text x="436" y="104.8" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="end">4.8 Ω</text>
+<path d="M450.00 98.80 L1062.00 98.80" stroke="#355360" stroke-width="1" fill="none"/>
+<path d="M450.00 364.00 L450.00 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="450" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">0</text>
+<path d="M511.20 364.00 L511.20 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="511.2" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">1</text>
+<path d="M572.40 364.00 L572.40 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="572.4" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">2</text>
+<path d="M633.60 364.00 L633.60 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="633.6" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">3</text>
+<path d="M694.80 364.00 L694.80 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="694.8" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">4</text>
+<path d="M756.00 364.00 L756.00 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="756" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">5</text>
+<path d="M817.20 364.00 L817.20 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="817.2" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">6</text>
+<path d="M878.40 364.00 L878.40 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="878.4" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">7</text>
+<path d="M939.60 364.00 L939.60 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="939.6" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">8</text>
+<path d="M1000.80 364.00 L1000.80 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="1000.8" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">9</text>
+<path d="M1062.00 364.00 L1062.00 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
+<text x="1062" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">10</text>
+<text x="756" y="436" fill="#f0f7f9" font-size="20" font-weight="normal" text-anchor="middle">Travel toward the wire (mm)</text>
+<path d="M450.00 324.70 L929.75 165.10" stroke="#b4cdd7" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+<path d="M929.75 165.10 L929.75 126.07" stroke="#ffbb78" stroke-width="2" fill="none"/>
+<path d="M929.75 126.07 L853.70 165.10" stroke="#b4cdd7" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+<path d="M853.70 165.10 L853.70 163.69" stroke="#ffbb78" stroke-width="2" fill="none"/>
+<path d="M853.70 163.69 L850.74 165.10" stroke="#b4cdd7" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+<path d="M850.74 165.10 L850.74 165.10" stroke="#ffbb78" stroke-width="2" fill="none"/>
+<circle cx="450.00" cy="324.70" r="6" fill="#ffbb78" stroke="#0b2133" stroke-width="2"/>
+<circle cx="929.75" cy="126.07" r="6" fill="#ffbb78" stroke="#0b2133" stroke-width="2"/>
+<circle cx="853.70" cy="163.69" r="6" fill="#ffbb78" stroke="#0b2133" stroke-width="2"/>
+<circle cx="850.74" cy="165.10" r="6" fill="#ffbb78" stroke="#0b2133" stroke-width="2"/>
+<circle cx="850.74" cy="165.10" r="7" fill="#67e5da" stroke="#0b2133" stroke-width="2"/>
+<text x="460.404" y="151.1" fill="#67e5da" font-size="19" font-weight="bold" text-anchor="start">Target</text>
+<text x="466" y="348.696" fill="#ffbb78" font-size="17" font-weight="normal" text-anchor="start">Start at 3.778 Ω</text>
+<text x="590.76" y="253.5" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">First slope</text>
+<text x="909" y="84.8" fill="#ffbb78" font-size="18" font-weight="bold" text-anchor="middle">First move   7.84 mm</text>
+<text x="944.747" y="132.067" fill="#ffbb78" font-size="16" font-weight="normal" text-anchor="start">4.677 Ω</text>
+<path d="M850.74 176.15 L850.74 262.34" stroke="#67e5da" stroke-width="1.5" fill="none"/>
+<text x="850.737" y="287.34" fill="#67e5da" font-size="17" font-weight="normal" text-anchor="middle">After two corrections</text>
+<text x="850.737" y="326.34" fill="#67e5da" font-size="24" font-weight="bold" text-anchor="middle">6.55 mm</text>
+</g>
+</svg>

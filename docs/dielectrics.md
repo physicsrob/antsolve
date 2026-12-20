@@ -5,6 +5,8 @@ Where should it sit to add 4.50 Ω of feed reactance? The current on the
 reflector changes when the block moves. That changes the field driving
 both the block and the wire. Modern solves for all three together.
 
+![The first gradient step overshoots. Two corrections reach the target after 6.55 mm of travel.](figures/place_block.svg)
+
 This is an **opt-in surface calculation in Python**. Use it for small,
 separated objects in free space. It requires NumPy, PyTorch and a C++17
 compiler on Linux or macOS. The ordinary [wire interface](design.md) and
@@ -58,7 +60,8 @@ from the source directory. It evaluates the gradient again at each step.
 | 6.60 mm | 4.506 Ω | 0.1320 Ω/mm |
 | 6.55 mm | 4.500 Ω | 0.1317 Ω/mm |
 
-The last row describes convergence on this mesh. See the
+The dashed lines show the local slope at each step. The last row
+describes convergence on this mesh. See the
 [separate surface and volume predictions](../experiments/joint/README.md)
 for the accuracy of the placement.
 

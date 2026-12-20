@@ -7,6 +7,7 @@ from math import hypot, isclose
 from pathlib import Path
 
 from . import compare
+from .figure import FILE, diagram
 from .offset import assess
 from .solid.compare import number
 from .wire_modes.compare import compare as differences
@@ -133,6 +134,7 @@ def tilted():
 
 
 def main():
+    require(diagram() == FILE.read_text(encoding="utf-8"), "placement figure")
     metal()
     reflector()
     sphere()

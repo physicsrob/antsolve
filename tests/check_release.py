@@ -39,6 +39,7 @@ def sources():
         *SURFACE_SOURCES,
         "docs/*.md",
         "docs/figures/dipole.svg",
+        "docs/figures/place_block.svg",
         "docs/figures/generate_dipole.py",
         "docs/figures/yagi.svg",
         "docs/figures/yagi-narrow.svg",
