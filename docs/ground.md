@@ -59,6 +59,14 @@ Compatibility mode retains NEC-2's original treatment for all heights.
 
 ## Near fields
 
+For ordinary wires, Modern computes direct and image fields from
+[current and charge](near-axis.md) before applying the reflection factors
+or the soil correction. A point on the extension of the image wire can
+still see a magnetic field from the real wire. In compatibility mode the
+historical routines project each of the three basis functions separately.
+Both solvers use the ground conventions below. The plane-wave calculation
+for the wire matrix does not extend to point observations.
+
 `fields(g, abc, points, plan=plan)` accepts physical current coefficients in amperes and Cartesian points in metres. It returns NumPy complex128 arrays in V/m and A/m. The plan supplies `KH`, ordinary or extended wire ends, and the ground mode. The off-wire NEFLD observation radius is zero. For EK observations beyond a wire end, GXX interchanges the two radii when the point lies closer to the wire axis than the source radius.
 
 The two native programs differ on `GN 2` magnetic fields. The input dialect selects this behavior independently of report layout.

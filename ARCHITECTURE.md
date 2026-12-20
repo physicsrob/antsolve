@@ -25,7 +25,7 @@ The [deck scheduler](necneo/backend.py) owns the lifetime of one prepared system
 
 The [circuit calculation](necneo/networks.py) uses terminal admittance in siemens and voltage in volts. It handles terminal ordering, line and network cards, floating voltages, diagnostics and loss for both adapters. Each adapter measures the currents from the final drive with its own basis. Check Kirchhoff's law with those currents.
 
-A [design solution](necneo/design/solver.py) provides tensor measurements and carries its own field implementation. Its [diagnostics](necneo/design/diagnostics.py) work from these fields, normalization constants, load loss and physical snapshots. They require the same method and physical layout for comparisons between meshes. Neither the scheduler nor the diagnostics import experimental code.
+A [design solution](necneo/design/solver.py) provides tensor measurements and carries its own field implementation. Its [diagnostics](necneo/design/diagnostics.py) work from these fields, normalization constants, load loss and physical snapshots. They require the same method and physical layout for comparisons between meshes. All these measurements use code in the installed package.
 
 The [wire problem](necneo/solvers/problem.py) resolves loads and drives onto physical intervals before internal subdivision. [Component tests](tests/test_solver_components.py) compare deck and design measurements on the same loaded dipole in free space, above a perfect conductor and over homogeneous soil. The [independent termination test](tests/test_solver_termination.py) uses individual segment drives on a bare T junction to reconstruct its three loaded ports.
 
@@ -49,7 +49,7 @@ Run the same applicable cases through both solvers. Check [historical numerical 
 
 ## What ships
 
-The [package definition](pyproject.toml) selects only `necneo` and its subpackages. Runtime dependencies are NumPy and PyTorch. The wheel contains only the Python library and distribution metadata. The source archive adds guides, two serializations of a simple dipole and [runnable examples](examples/README.md). Development tests, comparison archives and experimental extensions require the repository.
+The [package definition](pyproject.toml) selects only `necneo` and its subpackages. Runtime dependencies are NumPy and PyTorch. The wheel contains only the Python library and distribution metadata. The source archive adds guides, two serializations of a simple dipole and [runnable examples](examples/README.md). Development tests, comparison archives and research extensions require the repository.
 
 | Location | Responsibility |
 | --- | --- |

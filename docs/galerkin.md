@@ -37,6 +37,13 @@ Both report `"modern"`.
   [new tests](../experiments/solvers/modern/evidence/steps.csv), the transfers
   agree to numerical precision. Radiation and source work agree within
   0.0033% on these lossless wires.
+* **Near fields.** For the same solved currents, we compared the electric
+  and magnetic fields at [5,808 points](../experiments/solvers/modern/README.md#wire-fields-from-the-feed-to-the-tip)
+  near a dipole, including points 10 µm outside its surface. Modern
+  integrates current and charge, retaining the wire ends. A separate
+  calculation integrates the electric and magnetic fields of infinitesimal
+  current elements. The two agreed to better than 10⁻¹⁰ in relative vector
+  norm. This tests the projection of line currents in free space.
 * **Reception.** In 24 [passive scattering tests](../experiments/solvers/modern/README.md#receiving-power)
   the power removed from a plane wave agreed with scattered power plus
   losses to within 0.00081%. These tests use the optical theorem and

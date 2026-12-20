@@ -50,7 +50,7 @@ These [physical attachment checks](../../tests/test_solver_components.py) also u
 
 ## One load per selected interval
 
-Both solvers accept the six historical wire loading laws in the free and fixed-column deck dialects. The [deck adapter](../../necneo/solvers/deck.py) uses the interpreter’s active load group, including replacement and cancellation by `LD -1`. A nonzero tag counts occurrences across wires sharing that tag. Zero selects absolute segment numbers. Under symmetry the historical calculation copies the first cell after checking the entered cards for overlapping loads. The experimental path preserves both behaviors. The physical design entry point above continues to accept `SeriesLoad`.
+Both solvers accept the six historical wire loading laws in the free and fixed-column deck dialects. The [deck adapter](../../necneo/solvers/deck.py) uses the interpreter’s active load group, including replacement and cancellation by `LD -1`. A nonzero tag counts occurrences across wires sharing that tag. Zero selects absolute segment numbers. Under symmetry the historical calculation copies the first cell after checking the entered cards for overlapping loads. Modern preserves both behaviors. The physical design entry point above continues to accept `SeriesLoad`.
 
 | Card | Model on one original segment | Treatment under internal subdivision |
 | --- | --- | --- |
