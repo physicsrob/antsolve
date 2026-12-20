@@ -20,5 +20,8 @@ version = {attr = "necneo._version.__version__"}
 include = ["necneo", "necneo.*"]
 namespaces = false
 
+[tool.setuptools.package-data]
+"necneo.solvers.joint" = ["*.cpp", "*.hpp"]
+
 [tool.black]
 line-length = 100
