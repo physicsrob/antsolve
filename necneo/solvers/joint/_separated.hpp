@@ -3,6 +3,7 @@
 // Green function and translation slopes between disjoint circular rings.
 // The axial and azimuthal current factors are applied after this transform.
 #include "_curved.hpp"
+#include "_radial.hpp"
 #include <stdexcept>
 
 namespace {
@@ -23,6 +24,14 @@ const Fourier *ring_grid(int n) {
     return f.data();
 }
 
+int ring_count(double alpha, double a, int m, double k, int order) {
+    if (!(alpha>0)) throw std::domain_error("unresolved ring separation");
+    double count=m+2+(14.+order)/alpha+2*k*a;
+    if (!(count<=max_ring_nodes)) throw std::domain_error("ring sampling limit");
+    int n=std::max(2*m+3,static_cast<int>(std::ceil(count)));
+    return n<=32 ? n : ((n+7)/8)*8;
+}
+
 // With the source point fixed at cylindrical coordinates (rho,z) relative
 // to the test ring, the nearest complex singularity has imaginary angle
 // 2 asinh(sqrt((rho-a)^2+z^2)/(2 sqrt(a rho))). Bound this from below over
@@ -37,11 +46,7 @@ int ring_nodes(const Frame &x, const Frame &y, double a, double b,
     double alpha=2*std::asinh(std::hypot(rho-a,off)/(2*std::sqrt(a*rho)));
     double inner=std::sqrt(d.norm2())-b;
     if (inner>a) alpha=std::max(alpha,std::log(inner/a));
-    if (!(alpha>0)) throw std::domain_error("unresolved ring separation");
-    double count=m+2+(14.+order)/alpha+2*k*a;
-    if (!(count<=max_ring_nodes)) throw std::domain_error("ring sampling limit");
-    int n=std::max(2*m+3,static_cast<int>(std::ceil(count)));
-    return n<=32 ? n : ((n+7)/8)*8;
+    return ring_count(alpha,a,m,k,order);
 }
 
 template<bool derivative>
@@ -61,19 +66,19 @@ void separated(const Frame &x, const Frame &y, double a, double b,
         Z inner[derivative?3:1][width]={};
         for (int j=0; j<ns; ++j) {
             Vec d=point-source[j];
-            double r2=d.norm2(), r=std::sqrt(r2), u=k*r;
-            if (!(r>0)) throw std::domain_error("coincident surface points");
-            Z green=Z(std::cos(u),-std::sin(u))*(scale/r);
+            double r2=d.norm2();
+            if (!(r2>0)) throw std::domain_error("coincident surface points");
+            Radial field;
+            field.set<false,derivative>(k,scale,r2);
             if constexpr (derivative) {
-                Z radial=green*Z(-1,-u)/r2;
                 for (int l=0; l<ls; ++l) {
-                    Z f=s[j].data[l]*radial;
+                    Z f=s[j].data[l]*field.h;
                     inner[0][l]+=d.x*f;
                     inner[1][l]+=d.y*f;
                     inner[2][l]+=d.z*f;
                 }
             } else {
-                for (int l=0; l<ls; ++l) inner[0][l]+=s[j].data[l]*green;
+                for (int l=0; l<ls; ++l) inner[0][l]+=s[j].data[l]*field.g;
             }
         }
         for (int p=0; p<(derivative?3:1); ++p)
