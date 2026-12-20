@@ -3,6 +3,7 @@
 import argparse
 import csv
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -28,8 +29,8 @@ class Grid:
 
 
 GRIDS = {
-    "fine": Grid(12, 20, (24, 16), 10, 8),
     "metal": Grid(8, 16, (24,), 10, 8),
+    "fine": Grid(12, 20, (24, 16), 10, 8),
     "sample": Grid(12, 20, (24,), 9, 7),
 }
 
@@ -65,6 +66,18 @@ def evaluate(system):
     )
 
 
+@lru_cache(maxsize=1)
+def conductors(level, around, sheet):
+    # Fine and field-order controls deliberately share their metal solve.
+    return Metal(assemble(level=level, around=around, plate=sheet, order=12))
+
+
+@lru_cache(maxsize=2)
+def cells(n, k):
+    # Translation leaves the voxel dyadics and FFT spectrum unchanged.
+    return Cube(n, SIDE, k)
+
+
 def rows(grid_name, design_mm=None):
     g = GRIDS[grid_name]
     if design_mm is None:
@@ -75,8 +88,8 @@ def rows(grid_name, design_mm=None):
             raise ValueError("design displacement must be between zero and ten millimetres")
         cases = {"design": np.add(CENTER, [design_mm * 1e-3, 0.0, 0.0])}
         chi = 1.0
-    metal = Metal(assemble(level=g.level, around=g.around, plate=g.sheet, order=12))
-    cubes = [Cube(n, SIDE, metal.k) for n in g.cells]
+    metal = conductors(g.level, g.around, g.sheet)
+    cubes = [cells(n, metal.k) for n in g.cells]
     print("Metal ready", grid_name, len(metal.v), flush=True)
     for name, center in cases.items():
         ctx = Context.sample(metal, center, order=g.cheb, field_order=g.field)
@@ -104,21 +117,32 @@ def rows(grid_name, design_mm=None):
         del ctx
 
 
-def run():
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("grid", choices=tuple(GRIDS))
-    cli.add_argument("out", type=Path)
-    cli.add_argument("--design-mm", type=float)
-    args = cli.parse_args()
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("w", newline="") as f:
+def write(grid, out, design_mm):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="") as f:
         writer = None
-        for row in rows(args.grid, args.design_mm):
+        for row in rows(grid, design_mm):
             if writer is None:
                 writer = csv.DictWriter(f, fieldnames=list(row), lineterminator="\n")
                 writer.writeheader()
             writer.writerow(row)
             f.flush()
+
+
+def run():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("grid", choices=(*GRIDS, "all"))
+    cli.add_argument("out", type=Path, help="CSV path, or output folder for all grids")
+    cli.add_argument("--design-mm", type=float)
+    args = cli.parse_args()
+    if args.design_mm is not None and not 0 <= args.design_mm <= 10:
+        cli.error("design displacement must be between zero and ten millimetres")
+    if args.grid == "all":
+        prefix = "" if args.design_mm is None else "design-"
+        for grid in GRIDS:
+            write(grid, args.out / (prefix + grid + ".csv"), args.design_mm)
+    else:
+        write(args.grid, args.out, args.design_mm)
 
 
 if __name__ == "__main__":
