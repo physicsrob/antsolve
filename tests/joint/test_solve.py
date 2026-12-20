@@ -72,6 +72,19 @@ class Inputs(unittest.TestCase):
                 epsilon_r=2,
                 shifts=[(0, 0, 0), (0, 0, -0.092)],
             )
+        # Only the last two bodies collide. Do not spend time computing
+        # responses of the earlier pairs for this unusable configuration.
+        with (
+            patch("necneo.solvers.joint.coupling.mutual", side_effect=AssertionError),
+            patch("necneo.solvers.joint.gradients.mutual", side_effect=AssertionError),
+            self.assertRaisesRegex(ValueError, "touch|intersect"),
+        ):
+            Modern().solve_surfaces(
+                port,
+                **settings,
+                epsilon_r=2,
+                shifts=[(0, 0, 0), (0, 0, 0), (-0.187, 0, 0)],
+            )
 
     def test_translation_inputs_remain_live(self):
         port, settings = scene()
@@ -195,6 +208,40 @@ class Solve(unittest.TestCase):
         torch.testing.assert_close(f, expected, rtol=1e-9, atol=1e-13)
         (dx,) = torch.autograd.grad(f[2].real, x)
         torch.testing.assert_close(dx, -base.k * N[0] * expected[2].imag)
+
+    def test_joint_jacobians_for_position_material_and_loss(self):
+        def measures(x):
+            epsilon = torch.complex(x[1], -x[2])
+            shifts = [(0, 0, 0), (0, 0, 0), (0, x[0], 0)]
+            solution = self.system.solve(epsilon_r=epsilon, shifts=shifts)
+            p = (solution.far_field(N[None, :])[0] * P).sum()
+            return torch.stack(
+                (
+                    solution.impedance.real,
+                    solution.impedance.imag,
+                    p.real,
+                    p.imag,
+                    1e6 * solution.absorbed_power(order=6),
+                )
+            )
+
+        values = torch.tensor([0.0, 2.0, 0.2], dtype=torch.float64)
+        reverse = torch.func.jacrev(measures)(values)
+        forward = torch.func.jacfwd(measures)(values)
+        torch.testing.assert_close(forward, reverse, rtol=1e-8, atol=1e-10)
+        for step in (1e-5, 5e-6):
+            direction = values.new_tensor([0.1, -0.4, 1])
+            centered = (
+                measures(values + step * direction) - measures(values - step * direction)
+            ) / (2 * step)
+            torch.testing.assert_close(reverse @ direction, centered, rtol=3e-5, atol=1e-7)
+
+    def test_receiving_flux_contains_the_exciting_wave(self):
+        rx = self.system.solve(epsilon_r=self.eps, voltage=0, incident=(N, P))
+        heat = rx.absorbed_power(order=10)
+        self.assertGreater(heat.item(), 0.0)
+        inward = rx.inward_flux((0.027, -0.001, 0.092), 0.052, order=16)
+        torch.testing.assert_close(inward, heat, rtol=1e-3, atol=1e-12)
 
     def test_unrestricted_and_restricted_dipole(self):
         port = dipole((0, 0, -0.25), (0, 0, 0.25), 0.001, 0.5 / 21, around=4)

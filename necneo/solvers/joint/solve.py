@@ -188,6 +188,9 @@ class SurfaceSystem:
 
     def _lower(self, shifts):
         lower = {}
+        pending = {}
+        # A candidate position can be invalid only at the final pair.
+        # Check the whole geometry before starting any matrix integration.
         for i, target in enumerate(self._bodies):
             dielectric = i >= len(self._metal)
             for j, source in enumerate(self._metal[:i]):
@@ -198,26 +201,20 @@ class SurfaceSystem:
                     lower[i, j] = torch.from_numpy(self._static_pairs[i, j])
                     continue
                 mesh.check_separation(source, target, coords, closed=dielectric)
-                if static:
-                    array = coupling.mutual(
-                        target,
-                        source,
-                        self._k,
-                        coords,
-                        dielectric=dielectric,
-                        order=self._mutual_order,
-                    )
-                    self._static_pairs[i, j] = array
-                    lower[i, j] = torch.from_numpy(array)
-                else:
-                    lower[i, j] = gradients.mutual(
-                        target,
-                        source,
-                        self._k,
-                        offset,
-                        dielectric=dielectric,
-                        order=self._mutual_order,
-                    )
+                pending[i, j] = None if static else offset
+        for (i, j), offset in pending.items():
+            pair = (self._bodies[i], self._metal[j], self._k)
+            dielectric = i >= len(self._metal)
+            if offset is None:
+                array = coupling.mutual(
+                    *pair, (0, 0, 0), dielectric=dielectric, order=self._mutual_order
+                )
+                self._static_pairs[i, j] = array
+                lower[i, j] = torch.from_numpy(array)
+            else:
+                lower[i, j] = gradients.mutual(
+                    *pair, offset, dielectric=dielectric, order=self._mutual_order
+                )
         return lower
 
     def _dielectric(self, epsilon):
