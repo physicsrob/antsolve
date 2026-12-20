@@ -76,14 +76,46 @@ def _soil_cuts(image):
     return cuts
 
 
-def sommerfeld(plan, image, order=12):
+def _opposite(delta, p):
+    """Weight of the second radius sample, keeping its ray in the air.
+
+    The EFLD shift is normal to both the image wire and the ray. Its
+    vertical drop is constant along the source. Compare it with the
+    clearance at *both* source ends. On the image axis the shift is
+    horizontal, so a clamped normal length still bounds the drop.
+    """
+    normal = torch.linalg.cross(p.v, delta)
+    drop = p.a * normal[:, 2].abs() / normal.norm(dim=1).clamp_min(1e-5)
+    z, h = delta[:, 2], p.T * p.v[:, 2]
+    clearance = torch.stack((z + h, z - h), dim=1)
+    # Full weight above twice the drop, zero as the shifted ray meets
+    # the ground. The first derivative vanishes at both limits.
+    above = clearance > drop[:, None]
+    ratio = drop[:, None] / torch.where(above, clearance, 1.0)
+    t = torch.where(above, 2 * (1 - ratio), 0.0).clamp_max(1)
+    return 0.5 * (t.square() * (3 - 2 * t)).prod(-1)
+
+
+def sommerfeld(plan, image, order=12, *, paired=False):
     """GN 2. Integrate on the existing SOMNEC table and retain the Norton branch."""
     soil = plan.sommerfeld
     i, s, w = points(image, order, cuts=_soil_cuts(image), center=True, norton=True)
     p = image.select(i)
     delta = p.delta + s[:, None] * p.u
-    y = soil.correction(
-        delta, p.v, p.a, 2 * p.T, source_integral=partial(table.integrate, order=order)
-    )
+    integrate = partial(table.integrate, order=order)
+
+    def sample(radius):
+        # The radius is signed only for the transverse shift. Both rays
+        # preserve the source projection and the same squared distance.
+        return soil.correction(delta, p.v, radius, 2 * p.T, source_integral=integrate)
+
+    y = sample(p.a)
+    if paired:
+        # One-sided EFLD selects the upward normal. At vertical-plane
+        # alignment that choice flips with wire order. Sample both
+        # normals to cancel the odd variation in the displacement.
+        weight = _opposite(delta, p)
+        other = sample(torch.where(weight > 0, -p.a, p.a))
+        y = y + weight[:, None, None] * (other - y)
     a, b, c = (y * p.u[:, None, :]).sum(-1).unbind(-1)
     return -_test(len(image.S), i, s, w, torch.stack((a, b, c - a), -1))

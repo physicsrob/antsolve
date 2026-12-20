@@ -74,36 +74,34 @@ def _local(plan, g, rule, order, *, image=False):
     return base, _matrix(n, blocks)
 
 
-def _soil_values(plan, image, order, *, share, batch=512):
+def _soil_values(evaluate, image, *, share, batch=512):
     ids = torch.arange(len(image.j), device=image.j.device)
     if share:
         # Identical translated pairs see the same soil.
         keys = torch.column_stack(image[:-1])
         unique, restore = torch.unique(keys, dim=0, return_inverse=True)
         ids = ids.new_full((len(unique),), len(ids)).scatter_reduce_(0, restore, ids, "amin")
-    blocks = torch.cat(
-        [soil.sommerfeld(plan, image.select(chunk), order) for chunk in ids.split(batch)]
-    )
+    blocks = torch.cat([evaluate(image.select(chunk)) for chunk in ids.split(batch)])
     return blocks[restore] if share else blocks
 
 
-def _soil_tiles(plan, image, order):
+def _soil_tiles(evaluate, image):
     """Share values only. Translated pairs can still move independently."""
     frozen = Pair(*(x.detach() for x in image))
-    values = _soil_values(plan, frozen, order, share=True)
+    values = _soil_values(evaluate, frozen, share=True)
 
     def tile(rows):
         j = image.j[rows]
 
-        def evaluate(*coordinates):
-            return soil.sommerfeld(plan, Pair(*coordinates, j), order)
+        def recompute(*coordinates):
+            return evaluate(Pair(*coordinates, j))
 
-        return replay(evaluate, values[rows], *image.select(rows)[:-1])
+        return replay(recompute, values[rows], *image.select(rows)[:-1])
 
     return torch.cat([tile(slice(i, i + 128)) for i in range(0, len(values), 128)])
 
 
-def _ground(plan, g, order, subset=None):
+def _ground(plan, g, order, subset=None, *, paired=True):
     n = plan.n
     ids = torch.arange(n * n, device=g.center.device) if subset is None else subset
     if plan.sommerfeld is None:
@@ -115,6 +113,7 @@ def _ground(plan, g, order, subset=None):
             ],
         )
     image = pairs(g, ids, image=True)
+    evaluate = partial(soil.sommerfeld, plan, order=order, paired=paired)
     active = any(x.requires_grad for x in image[:-1])
     forward = any(torch.autograd.forward_ad.unpack_dual(x).tangent is not None for x in image[:-1])
     # The nested quadratures can retain gigabytes of field samples. For
@@ -122,9 +121,9 @@ def _ground(plan, g, order, subset=None):
     table = plan.sommerfeld.table
     fixed = table is None or not any(q.requires_grad for q in table.regions)
     if len(ids) > 512 and active and torch.is_grad_enabled() and fixed and not forward:
-        blocks = _soil_tiles(plan, image, order)
+        blocks = _soil_tiles(evaluate, image)
     else:
-        blocks = _soil_values(plan, image, order, share=n >= 8 and not active and not forward)
+        blocks = _soil_values(evaluate, image, share=n >= 8 and not active and not forward)
     if subset is not None:
         blocks = blocks.new_zeros((n * n, 3, 3)).index_copy(0, ids, blocks)
     return _matrix(n, [blocks])
@@ -133,7 +132,10 @@ def _ground(plan, g, order, subset=None):
 def _earth(plan, g, rule, order, spectral):
     if plan.sommerfeld is None:
         return _ground(plan, g, order)
-    weight = spectrum.fraction(g) if spectral and plan.kh is None else None
+    # Keep explicit KH and the table-only research control on their
+    # original single-ray equation.
+    paired = spectral and plan.kh is None
+    weight = spectrum.fraction(g) if paired else None
     subset = None
     if weight is not None and (weight > 0).any():
         integral = spectrum.matrix(g, plan.sommerfeld.epsc, weight)
@@ -141,7 +143,7 @@ def _earth(plan, g, rule, order, spectral):
         if not len(subset):
             return integral
     _, reflected = _local(plan, g, rule, order, image=True)
-    table = _ground(plan, g, order, subset) - plan.sommerfeld.frati * reflected
+    table = _ground(plan, g, order, subset, paired=paired) - plan.sommerfeld.frati * reflected
     if subset is None:
         return table
     w = weight.repeat_interleave(3, dim=0).repeat_interleave(3, dim=1)
