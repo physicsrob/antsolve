@@ -1,0 +1,15 @@
+case,quantity,limit_pct,difference_pct,surface_step_pct,surface_control,volume_step_pct,volume_control,decision
+nominal,dZ,1.0,0.13743728,0.18788637,solid,0.07318857,metal,agree
+nominal,dF,2.0,0.13560394,0.3014584,axial,0.23623621,metal,agree
+nominal,dx_Z,3.0,0.40351032,0.66894161,solid,0.14716653,voxel,agree
+nominal,dx_F,3.0,0.47817273,0.79479457,solid,0.29598066,metal,agree
+nominal,deps_Z,3.0,0.03914257,0.09824762,solid,0.08086759,metal,agree
+nominal,deps_F,3.0,0.10384073,0.29494315,axial,0.21863344,metal,agree
+nominal,heat,1.0,0.0457008,0.41196019,metal,0.33735575,metal,agree
+reserved,dZ,1.0,0.083825,0.09460548,metal,0.09420771,metal,agree
+reserved,dF,2.0,0.09271655,0.31501237,axial,0.17337141,metal,agree
+reserved,dx_Z,3.0,0.12667923,0.24370172,solid,0.21877675,voxel,agree
+reserved,dx_F,3.0,0.14796837,0.27936437,metal,0.23792275,metal,agree
+reserved,deps_Z,3.0,0.140053,0.36765348,solid,0.10736656,voxel,agree
+reserved,deps_F,3.0,0.27161389,0.48782594,solid,0.16423004,metal,agree
+reserved,heat,1.0,0.06917558,0.40006315,metal,0.31497619,metal,agree
