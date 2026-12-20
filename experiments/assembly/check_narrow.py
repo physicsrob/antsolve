@@ -100,6 +100,18 @@ def candidate(directory=HERE):
     return central, points, uncertainty
 
 
+def copper(directory=HERE):
+    group = {}
+    for label in GRIDS:
+        (row,) = read(directory / f"crossing-copper-{label}.csv")
+        site.validate(row, label, "copper", grids=GRIDS)
+        ensure(float(row["gap_m"]) == PROPOSAL, "moved the copper support")
+        group[label] = row
+    for r in site.review(group):
+        ensure(r["passed"], f"unresolved copper {r['key']} on {r['grid']}")
+    return group
+
+
 def run():
     from .wirecheck.narrow_check import narrow_report
 
@@ -130,6 +142,16 @@ def run():
     for row in site.review(group, reference["fine"]):
         print(row["key"], row["grid"], f"mesh {row['mesh']:.5f}% reference {row['reference']:.5f}%")
         ensure(row["passed"], f"unresolved {row['key']}")
+    cu = copper()["fine"]
+    print(
+        "Copper heat at 1 W accepted", [float(cu[k]) / float(cu["accepted_w"]) for k in site.HEAT]
+    )
+    for metal in ("pec", "copper"):
+        print(
+            metal,
+            "peak gain and changes",
+            site.pattern_metrics(read(HERE / f"crossing-{metal}-cuts.csv")),
+        )
 
 
 if __name__ == "__main__":

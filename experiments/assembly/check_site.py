@@ -50,8 +50,12 @@ def survey(metal, directory=HERE):
 
 
 def patterns(metal, directory=HERE):
+    return pattern_metrics(rows(metal, "fine-cuts", directory))
+
+
+def pattern_metrics(records):
     expected = {(plane, str(deg)) for plane in ("xy", "xz", "yz") for deg in range(0, 360, 3)}
-    cuts = unique(rows(metal, "fine-cuts", directory), ("plane", "angle_deg"), expected)
+    cuts = unique(records, ("plane", "angle_deg"), expected)
     peak, change, field = 0, 0, 0
     for r in cuts.values():
         a, b = (float(r[key]) for key in ("bare_gain", "loaded_gain"))
@@ -249,9 +253,8 @@ def run(metal):
     for name, group in (bare | {"loaded": loaded}).items():
         for r in review(group, targets.get(name)):
             if name == "loaded":
-                print(
-                    metal, r["key"], r["grid"], f"{r['mesh']:.5g}%", "independent", r["reference"]
-                )
+                detail = "" if r["reference"] is None else f" independent {r['reference']:.5g}%"
+                print(metal, r["key"], r["grid"], f"{r['mesh']:.5g}%{detail}")
             if not r["passed"]:
                 failures.append((name, r))
     if failures:

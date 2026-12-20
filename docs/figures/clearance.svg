@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1104" height="434" viewBox="0 0 1104 434" role="img" aria-labelledby="title desc">
+<title id="title">A 4.44 mm gap shifts the doublet impedance by about 5%</title>
+<desc id="desc">Plan view of two 2 mm wires with 50 mm center spacing and a 20 mm isolated support. For perfect conductors the predicted impedance changes at 4.218, 4.440 and 4.662 mm are 5.256%, 5.001% and 4.765%. The dashed line is a local derivative.</desc>
+<rect width="1104" height="434" rx="19" fill="#0b2133"/>
+<g font-family="DejaVu Sans, sans-serif" font-size="18" fill="#d1e5ee">
+<path d="M565 36V398" stroke="#335163"/>
+<text x="42" y="54" font-size="25" font-weight="bold" fill="#fff">Where is the support?</text>
+<text x="42" y="86">Looking down the feeder, to scale</text>
+<g stroke="#6c93a5" stroke-width="1.5" fill="none">
+<path d="M80 210V147 M380 210V147 M81 160H379 M91 155L81 160 91 165 M369 155L379 160 369 165"/>
+<path d="M80 234V260H380V234 M230 260V278"/>
+<path d="M472.64 157V135H450"/>
+</g>
+<g text-anchor="middle">
+<text x="230" y="145">50 mm on center</text>
+<text x="230" y="301">Two 2 mm wires</text>
+<text x="443" y="126">Support</text>
+<circle cx="80" cy="222" r="6" fill="#6ee3c8"/>
+<circle cx="380" cy="222" r="6" fill="#6ee3c8"/>
+<circle cx="472.64" cy="222" r="58.5" fill="#193b50" stroke="#b6d2de" stroke-width="3"/>
+<text x="472.64" y="229">20 mm</text>
+<path d="M386 222V335 M412.64 222V335 M386 324H412.64 M386 324H399.32V349" fill="none" stroke="#ffcb77" stroke-width="2"/>
+<text x="399.32" y="377" fill="#ffcb77" font-size="22" font-weight="bold">4.44 mm gap</text>
+</g>
+<text x="605" y="54" font-size="25" font-weight="bold" fill="#fff">How much does Z change?</text>
+<text x="605" y="86">Perfect metal at 7.1 MHz</text>
+<path d="M652 119V340H1042" stroke="#7196a9" stroke-width="1.5" fill="none"/>
+<path d="M652 229H1042" stroke="#ffcb77" stroke-width="1.5"/>
+<text x="638" y="235" text-anchor="end" fill="#ffcb77">5%</text>
+<path d="M655.68 144.95 L1028.32 312.24" stroke="#6ee3c8" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/>
+<path d="M893 137H931" stroke="#6ee3c8" stroke-width="2.5" stroke-dasharray="7 6"/>
+<text x="939" y="143" font-size="16">Local slope</text>
+<line x1="689.93" y1="157.70" x2="689.93" y2="340" stroke="#547687" stroke-dasharray="4 4"/>
+<circle cx="689.93" cy="157.70" r="7" stroke="#0b2133" stroke-width="2" fill="#6ee3c8"/>
+<text x="703.93" y="146.70" text-anchor="start" font-weight="bold" fill="#94efdd">5.256%</text>
+<text x="689.93" y="370" text-anchor="middle">4.218</text>
+<line x1="842.00" y1="228.60" x2="842.00" y2="340" stroke="#547687" stroke-dasharray="4 4"/>
+<circle cx="842.00" cy="228.60" r="7" stroke="#0b2133" stroke-width="2" fill="#6ee3c8"/>
+<text x="856.00" y="217.60" text-anchor="start" font-weight="bold" fill="#94efdd">5.001%</text>
+<text x="842.00" y="370" text-anchor="middle">4.440</text>
+<line x1="994.07" y1="294.41" x2="994.07" y2="340" stroke="#547687" stroke-dasharray="4 4"/>
+<circle cx="994.07" cy="294.41" r="7" stroke="#0b2133" stroke-width="2" fill="#6ee3c8"/>
+<text x="980.07" y="320.41" text-anchor="end" font-weight="bold" fill="#94efdd">4.765%</text>
+<text x="994.07" y="370" text-anchor="middle">4.662</text>
+<text x="842" y="406" text-anchor="middle">Air gap (mm)</text>
+</g>
+</svg>

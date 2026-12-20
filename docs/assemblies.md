@@ -89,8 +89,30 @@ The comparison uses $|Z-Z_0|/|Z_0|$ with the same antenna and material
 for each baseline. At 1 W accepted, the copper calculation assigns
 36.49 mW to the doublet including its feeder and 9.51 µW to the support.
 None of the [25 sampled clearances from 2 m to 50 mm](../experiments/assembly/README.md#ladder-line)
-produced a 5% change. Grounding the tube or connecting a feed cable would
-change the physical problem.
+produced a 5% change.
+
+### How close does it get to 5%?
+
+Moving the support much closer changes the answer. A [second search](../experiments/assembly/README.md#below-50-mm)
+using the derivative of the impedance change put the crossing near
+**4.44 mm** for perfect conductors. At that gap the feed impedance is
+360.58 − j882.85 Ω. Each additional tenth of a millimetre reduces the
+change by about 0.11 percentage points locally.
+
+![Cross section of the two feeder wires and support. The impedance change falls from 5.256% to 4.765% as the gap widens from 4.218 to 4.662 mm.](figures/clearance.svg)
+
+Reproduce the central prediction with
+
+```sh
+python examples/feeder_clearance.py --refine --pec --gap-mm 4.44 --support-order 9
+```
+
+Keep the nine angular orders on the support for this comparison. The
+coarsest mesh misses the crossing altogether. Omit `--pec` to estimate
+the effect of copper at the same gap. The change rises to 5.14% and
+the support dissipates about 0.87 mW per watt accepted. These values
+apply to this floating tube in free space. Grounding the tube or
+connecting a feed cable would change the physical problem.
 
 ### Describe a bend
 

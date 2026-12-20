@@ -3,7 +3,12 @@
 import json
 import unittest
 
-from . import check_blocks as blocks, check_pairs as pairs, check_site as site
+from . import (
+    check_blocks as blocks,
+    check_narrow as narrow,
+    check_pairs as pairs,
+    check_site as site,
+)
 from .metrics import difference_pct
 
 
@@ -46,6 +51,18 @@ class Evidence(unittest.TestCase):
                 site.validate(row | {key: 0.0}, "fine", "copper")
         with self.assertRaises(ValueError):
             site.validate(row | {"support_m": 1}, "fine", "copper")
+
+    def test_fixed_clearance_and_both_sides(self):
+        points = dict(zip(narrow.SIDES, site.read(site.HERE / "crossing-fine.csv"), strict=True))
+        narrow.check_points(points)
+        for key, change in (
+            ("nearer", {"gap_m": 0.00419}),
+            ("fine", {"dR": 1.0}),
+            ("farther", {"R": 0.05001}),
+            ("fine", {"R": 0.04}),
+        ):
+            with self.subTest(key=key, change=change), self.assertRaises(ValueError):
+                narrow.check_points(points | {key: points[key] | change})
 
     def test_real_flux_is_per_object(self):
         row = blocks.read("nominal", "fine")
