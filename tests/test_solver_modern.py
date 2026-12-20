@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 
 from compatibility.validation import native, score
-from experiments.solvers.modern import band, earth, feeder, steps, straight
+from experiments.solvers.modern import band, earth, feeder, scattering, steps, straight
 from experiments.solvers.validation import taper
 import necneo
 
@@ -37,6 +37,24 @@ def compare_row(test, actual, expected, *, atol=1e-9):
 
 
 class ModernEvidence(unittest.TestCase):
+    def test_optical_theorem(self):
+        recorded = indexed("scattering", "body", "kind", "solver", "cuts")
+        self.assertEqual(len(recorded), 36)
+        for row in scattering.cases():
+            key = tuple(str(row[k]) for k in ("body", "kind", "solver", "cuts"))
+            with self.subTest(case=key):
+                compare_row(self, row, recorded.pop(key), atol=3e-10)
+                self.assertGreater(row["extinction_w"], 0)
+                self.assertGreater(row["scattered_w"], 0)
+                if row["body"] == "tilted":
+                    self.assertEqual(row["loss_w"], 0)
+                else:
+                    self.assertGreater(row["loss_w"], 0)
+                self.assertLess(abs(row["refinement"]), 1e-6)
+                if row["solver"] == "modern":
+                    self.assertLess(abs(row["imbalance"]), 1e-3)
+        self.assertFalse(recorded)
+
     def test_independent_spectral_predictions(self):
         ref = indexed("spectrum", "mhz", "gap_mm", "modes")
         observed = indexed("band", "mhz", "gap_mm", "solver", "arm")

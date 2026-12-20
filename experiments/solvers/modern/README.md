@@ -322,6 +322,44 @@ Modern now flags surfaces that fail necessary area and volume tests.
 The [driver](reflector.py) takes `--cache` pointing at the compatibility
 archive and verifies the hash of the source deck before changing it.
 
+## Receiving power
+
+A receiving antenna takes power out of an incoming wave. Some goes into
+the load or the conductor and the rest leaves as a scattered wave. In
+a passive calculation we have no transmitter power reading to compare
+against. Instead, the [optical theorem](https://www.institut-langevin.espci.fr/IMG/pdf/waves_in_complex_media_carminati_2024.pdf)
+(section 2.2) gives that power from a **single complex field** in the
+forward direction.
+
+For peak phasors with the NEC time convention `exp(+jωt)`, let `E₀` be
+the incident electric field at the origin, `F` the coefficient of
+`exp(−jkr) / r` along the direction of travel, `λ` the wavelength and `η`
+the free-space wave impedance. The removed power in watts is
+`−(λ/η) Im(E₀* · F)`. The source angles on an `EX` card point back at the
+transmitter. In the direction of travel the θ unit vector is unchanged
+and the φ vector reverses. The complex conjugate matters for elliptical
+polarization.
+
+Our [test program](scattering.py) uses only the public deck interface.
+It takes that one field sample and separately integrates both polarizations
+over a sphere, using Clenshaw–Curtis weights in cos θ with uniformly
+spaced azimuths. It adds any dissipated power to the integral. All
+[24 Modern runs](evidence/scattering.csv) passed the [criteria set before
+the study](protocol.md#passive-scattering). Doubling both angular orders
+changed the integral by less than 2 × 10⁻¹³ of the removed power.
+
+| Body at 287 MHz | Largest imbalance, Modern | Largest imbalance, NEC-2 |
+| --- | ---: | ---: |
+| Tilted wire | 0.00075% | 0.247% |
+| Skew pair with a 47 Ω load | 0.00074% | 0.093% |
+| Finite-conductivity loop | 0.00081% | 0.282% |
+| Three-way junction with distributed loss | 0.00064% | 0.126% |
+
+Each row covers three different incidences with linear and both elliptical
+polarizations. For Modern the maximum includes the original and bisected
+wire cuts. NEC-2 uses the original cuts. This checks energy balance
+without a port. It cannot resolve the accuracy of individual lobes.
+
 ## Public models
 
 We ran the unedited free-field inputs from all three [registered public
@@ -436,6 +474,7 @@ python -m experiments.galerkin.band_reference --jobs 3 > observations/spectrum.c
 python -m experiments.solvers.modern.band --jobs 4 > observations/band.csv
 python -m experiments.solvers.modern.straight --jobs 3 > observations/straight.csv
 python -m experiments.solvers.modern.steps --jobs 2 > observations/steps.csv
+python -m experiments.solvers.modern.scattering > observations/scattering.csv
 python -m experiments.solvers.modern.feeder --jobs 4 > observations/feeder.csv
 python -m experiments.solvers.modern.box --jobs 3 > observations/box.csv
 python -m experiments.solvers.modern.box --jobs 2 --power > observations/box-power.csv

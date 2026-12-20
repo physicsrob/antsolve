@@ -37,6 +37,10 @@ Both report `"modern"`.
   [new tests](../experiments/solvers/modern/evidence/steps.csv), the transfers
   agree to numerical precision. Radiation and source work agree within
   0.0033% on these lossless wires.
+* **Reception.** In 24 [passive scattering tests](../experiments/solvers/modern/README.md#receiving-power)
+  the power removed from a plane wave agreed with scattered power plus
+  losses to within 0.00081%. These tests use the optical theorem and
+  include two elliptical polarizations.
 * **Small loops.** All 33 polygons had positive resistance and inductive
   reactance, including after translation. The smallest had a perimeter
   of 0.00001 wavelength. Use absolute errors when a resistance is this small.
