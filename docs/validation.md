@@ -12,6 +12,12 @@ Both methods accepted 86 of the 87 programs when asked to split each wire interv
 
 The [wire integration audit](../experiments/integration/paths.md) first isolates the reduced line potential. It compares 17 feed impedances and 27 geometry derivatives with independent integrals and checks junction charges and ground corrections. For the full Modern calculation the [physical checks](../experiments/solvers/modern/README.md) also test the effects of a circular cross section, open ends and local refinement.
 
+### How did Modern handle existing antenna models?
+
+Modern [completed 190 of 192 public decks](../experiments/solvers/modern/README.md#public-models), returning 4,984,652 field samples. Two decks had wires occupying the same span twice. Modern identified the conflicting wires. We kept those inputs unchanged and counted the rejections.
+
+On 149 completed models in free space or over a perfect plane we also integrated the first far-field pattern and compared it with source power after losses. Ten differed by more than 1%. Nine used surfaces that failed a closure test. One specified its intended frequency after the last calculation. All ten issued a warning. These checks measure execution and energy balance. For comparisons with measurements and independent solutions see [physical validation](galerkin.md).
+
 ## Does it reproduce NEC-2?
 
 Use `--compat` or `NEC2()` with the original cut locations for historical reproduction. The [reference builds](qualification.md) are the reconstructed January 1981 listing for fixed columns and NEC2DX for free fields. A program passes only when every applicable input profile passes. The checks cover behavior, physical quantities within prespecified limits, report structure and required external files. Both profiles run all ten manual examples.
@@ -52,7 +58,7 @@ We used NEC2DX’s printed impedance and forward power gain to [calculate SWR an
 
 The [vertical](../examples/vertical.nec) in the [worked examples](worked-examples.md) is a smaller direct check. We ran the free-field file through the native NEC2DX executable and through `nec-neo --compat`, both from new directories. Both wrote 603 lines. The program banner, three matrix timing records and the final run time are the only differences. The other 598 lines agree exactly on this build, including the feedpoint data and all 273 pattern rows. This example is separate from the public scores. Other models can pass with small differences in printed values.
 
-The [release verification](../compatibility/acceptance/evidence/rc1/README.md) records the build, the comparison and the commands to repeat it in the research checkout.
+The [release verification](../compatibility/acceptance/evidence/rc2/README.md) records the build, the comparison and the commands to repeat it in the research checkout.
 
 ## What still differs?
 

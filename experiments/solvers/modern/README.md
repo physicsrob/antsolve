@@ -184,7 +184,20 @@ a saved factorization and the unblocked path for radius steps and gradients.
 The final complex matrix still uses 16 bytes per coefficient pair.
 Allow space for the factors, field work and any derivative history as
 well. Count intervals after end and corner refinement. The interpreter’s
-4,096 input unknowns do not bound the memory of a solve.
+4,096 input unknowns do not bound the memory of a solve. On the largest
+[public replay](#public-models), 15,149 internal wire intervals required
+about 7.2 GiB of peak process memory for the three-frequency program.
+
+An electrically long interval also needs extra quadrature panels.
+[Long-pair integration](../../../necneo/solvers/integrals/pairs.py) works
+in batches of at most 32,768 panel pairs inside a wire interaction tile.
+A batch boundary may bisect one pair. This preserves the source span and
+the current unknowns. On the three public cases that required splitting,
+the earlier runs reached at least 7.9, 11.5 and 13.2 GiB. With the limit
+the peaks were 1.45, 1.36 and 1.31 GiB respectively. Action counts, field
+point counts and the two sphere integral errors were unchanged at the
+precision in [the recorded output](evidence/programs.csv). These are
+forward solves. A derivative can retain data from many batches.
 
 ## Feeder and bends
 
@@ -308,6 +321,82 @@ field equation on patches. It needs a [closed conducting body](../../../docs/sur
 Modern now flags surfaces that fail necessary area and volume tests.
 The [driver](reflector.py) takes `--cache` pointing at the compatibility
 archive and verifies the hash of the source deck before changing it.
+
+## Public models
+
+We ran the unedited free-field inputs from all three [registered public
+sets](../../../compatibility/acceptance/check.md) with the default
+`necneo.execute`. This is an execution and power check. The separate
+[compatibility comparison](../../../docs/validation.md#does-it-reproduce-nec-2)
+checks the historical results with NEC-2.
+
+| Set | Completed programs | Completed actions | Field points returned |
+| --- | ---: | ---: | ---: |
+| First | 103 / 105 | 2,802 / 2,899 | 3,410,902 |
+| Second | 82 / 82 | 696 / 696 | 1,568,430 |
+| Spot | 5 / 5 | 20 / 20 | 5,320 |
+| Total | 190 / 192 | 3,518 / 3,615 | 4,984,652 |
+
+The [runner](programs.py) checks archive hashes, scheduling, reuse, sample
+coordinates, shapes and finite values in currents, impedances, fields,
+gains and power. Every completed action had positive input power and
+positive power after subtracting wire and network losses. The two rejected
+decks contained duplicate metal. In `xnec2c-71f582bacaccfa0f` the geometry
+transform repeats a Moxon array, with the first duplicate at resolved
+wire spans 1 and 109. In `xnec2c-39eea34ab598c594` spans 117 and 118
+cover the same conductor in opposite directions. Modern names both
+spans and stops without removing metal.
+
+### Does the pattern account for the source power?
+
+We independently integrated the first driven pattern of all 149 completed
+free-space and perfect-ground models. We used Gauss quadrature in cos θ
+and uniform azimuth, then doubled the number of samples in both directions.
+For a perfect plane we included the image in the field and integrated
+the upper hemisphere. For the other 41 programs, finite soil absorbs part
+of the power and this equality would be wrong.
+
+The [observations](evidence/programs.csv) give the signed fraction
+`air power / (accepted − wire loss − network loss) − 1` at both orders.
+The largest change on doubling the angular order was 0.000022 percentage
+points. The table reports absolute values at the higher order.
+
+| Geometry | Programs | Median | Worst | Above 1% |
+| --- | ---: | ---: | ---: | ---: |
+| Wires without a warning | 121 | 0.00056% | 0.463% | 0 |
+| All wire-only models | 139 | 0.00075% | 3.82% | 1 |
+| Models containing patches | 10 | 11.69% | 96.66% | 9 |
+
+31 programs issued an accuracy warning, including both rejected decks.
+All ten power discrepancies above 1% were among the flagged cases.
+The diagnostics were developed with these examples in view. They cannot
+certify the answers on new inputs. Good power balance also cannot
+establish the feed impedance or pattern shape.
+
+* **Patches.** For each surface we summed the outward patch area vectors
+  and divided the magnitude by total area. This fraction must vanish for
+  a closed body in free space. It exceeded 4% on all ten examples. In
+  eight it was 100%. The worst power error came from two sets of parallel
+  patches with the same normal, `catalog-ccc462ccb11a2e16`. A [reflector
+  study](../../../docs/surfaces.md#which-surfaces-work) tests refinement.
+* **Wires.** In `xnec2c-f0165dd9d9ade3bf` an unused `FR` card specified
+  0.98 MHz after the last action. The original deck ran at 299.8 MHz.
+  We left that result in the table. In a [separate control](frequency.py)
+  we moved each of the eight unused frequency cards ahead of the action
+  and requested only the first frequency. The discrepancy for that model
+  fell to 0.000033%. In [all eight controls](evidence/frequency.csv) it
+  stayed below 0.021%.
+
+To reproduce the tables, supply the cache used for `make check-compatibility`.
+The full replay exits with status 1 after recording both expected rejections.
+Each result row is keyed by a registered identifier. Only measurements
+are stored here.
+
+```sh
+python -m experiments.solvers.modern.programs --power --cache "$COMPAT_CACHE" > programs.csv
+python -m experiments.solvers.modern.frequency --cache "$COMPAT_CACHE" > frequency.csv
+python -m unittest tests.test_solver_programs
+```
 
 ## Cost
 

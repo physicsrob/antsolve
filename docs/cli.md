@@ -13,6 +13,19 @@ nec-neo examples/yagi-modern.nec -o redesign.out
 
 You can read the output as text or use [Python to access the results](worked-examples.md#read-a-nec-2-report-and-its-numerical-results). A GUI that can import NEC-2 listings may also be able to display the report. The [compatibility tests](qualification.md#first-independent-assessment) cover the numerical programs behind files such as the xnec2c examples. They do not test a specific GUI’s import or solver-launch conventions. NEC-Neo has no GUI plug-in.
 
+## CPU threads
+
+NEC-Neo leaves PyTorch’s thread settings alone. For small models, giving
+one solve every available core can slow it down. Try one thread per process
+when running several independent decks. For example, on Linux or macOS run
+
+```sh
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 nec-neo examples/yagi-modern.nec -o yagi.out
+```
+
+For a single large model, try several thread counts on your machine. The
+[solver timings](galerkin.md#what-it-costs) use a single CPU core.
+
 ## Compare two calculations
 
 From a checkout, run the same dipole with both methods. The third command doubles the internal resolution of each wire segment.

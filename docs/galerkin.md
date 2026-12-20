@@ -47,6 +47,10 @@ Both report `"modern"`.
 The [decision record](../experiments/solvers/modern/README.md) gives the
 controls, costs, remaining errors and commands to repeat the comparisons.
 Both solvers completed the same [87 programs](../experiments/solvers/coverage.md).
+In the [public replay](../experiments/solvers/modern/README.md#public-models),
+Modern completed 190 of 192 unmodified models. Two contained duplicate
+conductors. All ten power discrepancies above 1% involved a flagged
+surface or an unused frequency card.
 The [earlier failure analysis](../experiments/solvers/validation/README.md)
 describes the previous formulation.
 
@@ -60,11 +64,11 @@ The last row includes both the objective and all 26 derivatives.
 | Calculation | Modern | NEC-2 |
 | --- | ---: | ---: |
 | [Dipole sweep](../examples/dipole_sweep.py), 21 segments | 50 ms | 16 ms |
-| [Routed doublet over soil](../examples/routed_doublet.py), 49 segments | 246 ms | 18 ms |
-| [Yagi objective](../examples/yagi_rejection.py), 266 segments | 810 ms | 216 ms |
-| Yagi objective and gradient | 2.27 s | 0.57 s |
+| [Routed doublet over soil](../examples/routed_doublet.py), 49 segments | 249 ms | 18 ms |
+| [Yagi objective](../examples/yagi_rejection.py), 266 segments | 684 ms | 226 ms |
+| Yagi objective and gradient | 1.95 s | 0.56 s |
 
-The Yagi gradient used a peak of 2.41 GiB for Modern and 0.93 GiB for
+The Yagi gradient used a peak of 2.12 GiB for Modern and 0.92 GiB for
 NEC-2, including the interpreter and PyTorch. The [same Yagi on four
 meshes](yagi.md#changing-the-mesh) shows why a comparison at fixed segment
 count doesn’t tell you the cost of reaching a given accuracy.

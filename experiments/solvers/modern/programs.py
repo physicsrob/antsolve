@@ -102,6 +102,17 @@ def balance(response, model, expected):
     return n, format(low / expected - 1, ".10g"), format(high / expected - 1, ".10g")
 
 
+def geometry(model):
+    """Area vector of the original patches, divided by their total area."""
+    patches = model.patches
+    residual = ""
+    if patches:
+        area = np.array([p.area for p in patches])
+        normal = np.array([p.normal for p in patches])
+        residual = format(np.linalg.norm(area @ normal) / area.sum(), ".10g")
+    return model.ground, len(patches), residual
+
+
 def evaluate(panel, identity, path, digest, *, power=False, progress=False):
     data = path.read_bytes()
     require(sha256(data).hexdigest() == digest, "archive content changed")
@@ -156,6 +167,7 @@ def run(panel, identity, program, *, power=False, progress=False):
         "+".join(sorted(alerts)),
         status,
         *reading,
+        *geometry(program.executions[0].model),
     )
 
 
@@ -183,6 +195,9 @@ def main():
             "order",
             "power_error",
             "refined_error",
+            "first_ground",
+            "patches",
+            "area_residual",
         ]
     )
     ok = True

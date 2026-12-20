@@ -9,7 +9,7 @@ Choose either of two independent interfaces.
 
 **Modern is the default for both interfaces.** It integrates the field equation along each wire using Galerkin testing, resolves wire ends and corners locally and accounts for the finite wire radius. To reproduce an existing NEC-2 calculation at the original segment centers, use `necneo.compat.simulate`, `necneo.compat.solve` or `nec-neo --compat`.
 
-The same methods are available as `Modern()` and `NEC2()`. The earlier constructor `Galerkin()` and `--solver galerkin` select Modern. The returned method names are `"modern"` and `"nec2"`. Modern issues `necneo.AccuracyWarning` for close parallel conductors and wire-to-patch contacts. Check these independently even if refining the mesh barely changes the answer.
+The same methods are available as `Modern()` and `NEC2()`. The earlier constructor `Galerkin()` and `--solver galerkin` select Modern. The returned method names are `"modern"` and `"nec2"`. Modern issues `necneo.AccuracyWarning` for close parallel conductors, wire-to-patch contacts, surfaces that fail a closure check and unused trailing frequency cards. Check these independently even if refining the mesh barely changes the answer.
 
 For a restart, keep the solver, dialect and subdivisions fixed. Modern writes version 4 checkpoints. Rerun `WG` for any Galerkin preview save. Use `necneo.compat.read_green` or `--compat` for native and refined NEC-2 files.
 

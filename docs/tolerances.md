@@ -152,7 +152,7 @@ We repeated the **first 32** sets of errors with two other segment counts. Each 
 | Refit at exact dimensions | 21 | 25 | 22 |
 | Refit with errors | 31 | 31 | 24 |
 
-**The ranking changes on the finer mesh.** At 27 segments the refit with errors missed the gain limit in eight builds. Its nominal minimum realized gain fell from 16.17 dBi at 23 segments to 16.05 dBi at 27 in a check at 1 MHz intervals. The experimental Galerkin solver gave 16.03 dBi at 23 segments on that same grid. None of these comparisons establishes the true gain to a fraction of a decibel.
+**The ranking changes on the finer mesh.** At 27 segments the refit with errors missed the gain limit in eight builds. Its nominal minimum realized gain fell from 16.17 dBi at 23 segments to 16.05 dBi at 27 in a check at 1 MHz intervals. The earlier Galerkin preview gave 16.03 dBi at 23 segments on that same grid. None of these comparisons establishes the true gain to a fraction of a decibel.
 
 ### What if gain needs more margin?
 
