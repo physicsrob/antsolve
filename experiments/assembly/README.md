@@ -169,6 +169,28 @@ order 9 on the support, 40 support panels and 196 antenna panels.
 
 ![Three fixed predictions near the 5% crossing](../../docs/figures/clearance.svg)
 
+| Gap between surfaces | Modern | Independent support |
+| --- | ---: | ---: |
+| 4.218 mm | 5.25647% | 5.25587% |
+| 4.440 mm | 5.00146% | 5.00075% |
+| 4.662 mm | 4.76470% | 4.76392% |
+
+We recorded the three Modern points at `d522137` and all mesh checks
+by `9a68c17`. The [reference values](wirecheck/narrow.csv) were
+frozen at `02c9491`. The [separate calculation](wirecheck/few.md)
+uses 96 global axial orders and angular order 16 on the support,
+with 294 panels on the doublet. At the proposed gap both calculations
+passed all nine comparisons on the first exchange. They differ by
+0.0204% in the complex ΔZ, 0.0386% in its slope and 0.0469% in the
+change in the oblique two-component field. The largest discrepancy
+was 0.509% in C. The [replay](check_narrow.py) checks all three
+points and the derivatives as well as the refinement criteria.
+
+Using the local derivative to convert the summed absolute mesh changes
+in R to a distance gives **0.00267 mm** for Modern and **0.00105 mm**
+for the reference. These estimates cover the changes of discretization
+tested here. They do not account for errors in the physical model.
+
 At 4.44 mm, Modern predicts ΔZ = 2.78945 + j49.88696 Ω and a local
 slope of −1.106 percentage points/mm. The induced imbalance C at the
 1 V drive rises from 0.49 µA in magnitude at 50 mm to 14.73 µA.

@@ -37,6 +37,21 @@ for comparison after the predictions had been recorded. These tests use
 open conducting tubes. The ordinary deck and line-current models still
 have their own close-spacing limits.
 
+## Does a gradient predict the right clearance?
+
+A 12 m floating tube runs parallel to one leg of a ladder line.
+The first sweep down to 50 mm never reached a 5% change in feed
+impedance. In a [second sweep at smaller gaps](../experiments/assembly/README.md#below-50-mm)
+the lowest angular order missed the crossing. With higher orders
+on the support, Modern used its translation derivative to propose
+**4.44 mm**. At that fixed gap the refined calculation predicted
+5.0015% and a [separate support model](../experiments/assembly/wirecheck/few.md)
+gave 5.0008%. The two calculations share the driven antenna basis
+and idealized feed. They integrate coupling to the support independently.
+The comparison uses perfect metal in free space. The
+[copper calculation](assemblies.md#a-ladder-line-beside-a-support)
+tests heating separately.
+
 ## Can both solvers do the job?
 
 Yes on the [87 reference programs](../experiments/solvers/coverage.md) in the capability audit. Each method completed all 171 scheduled actions on the original wire intervals. The programs cover the [35 supported card names](cards.md), including all 33 from the fixed-column grammar plus `GH` and `PL` for free fields. Passing requires all the requested results, including fields, output files and restarts. A test of one card option does not establish every combination of options.

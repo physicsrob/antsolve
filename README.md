@@ -65,7 +65,9 @@ Put that doublet in free space and widen the line by 1 mm. With NEC-2, the feed 
 
 Modern integrates the field equation along the wire using Galerkin testing. It resolves current near open ends and bends and accounts for the wire’s circular cross section in nearby interactions. We checked the answers against [independent cylinder solutions, measurements and local power conservation](docs/galerkin.md).
 
-What happens when the feeder runs beside a metal support? Modern can follow [both copper wires around the bends](docs/assemblies.md), solve for the induced current on the support and tell you how much power heats each conductor. You can also [move a dielectric block to add 4.50 Ω of reactance](docs/dielectrics.md) or find out [how a second block changes the answer](docs/assemblies.md#what-does-a-second-block-change). These surface calculations are available in Python with a C++17 compiler.
+How close can a metal support run alongside the feeder before it changes the feed impedance by 5%? For a [12 m floating tube in free space](docs/assemblies.md#a-ladder-line-beside-a-support), Modern predicted a **4.44 mm air gap**. A [separate calculation at that gap](experiments/assembly/README.md#below-50-mm) gave 5.001%.
+
+The same Python surface solver can estimate [how much power heats each copper wire](docs/assemblies.md), [place a dielectric block to add 4.50 Ω of reactance](docs/dielectrics.md) or show [how a second block changes the answer](docs/assemblies.md#what-does-a-second-block-change). These calculations require a C++17 compiler.
 
 ## Status and limits
 
