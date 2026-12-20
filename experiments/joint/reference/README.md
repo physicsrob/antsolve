@@ -19,7 +19,7 @@ the target, inside the specified ±0.05 Ω band.
 | [Voxel control](design-fine.csv) | 4.474461 | −0.003235 |
 | [Sampling control](design-sample.csv) | 4.477696 | +0.00000034 |
 
-The largest individual movement was 0.00324 Ω, below the independent
+The largest individual movement was 0.003235 Ω, below the independent
 refinement limit of 0.02 Ω. The discrepancy from the goal is larger
 than these changes. This is a check of the position selected in one
 discrete model using a different model, with no second optimization.
@@ -29,7 +29,7 @@ discrete model using a different model, with no second optimization.
 **About the same heating and almost opposite changes in the horizontal
 polarization.** Checking only impedance and total power would miss how
 much the cube's position changes the radiated field. The table gives the
-[fine predictions](fine.csv) for a 1 V peak drive. The angular origin and
+[fine predictions](fine.csv) for a 1 V peak drive. The phase origin and
 polarizations are fixed in both cases. The impedance in air is
 39.7628 + j91.7775 Ω.
 
