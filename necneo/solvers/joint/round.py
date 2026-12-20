@@ -16,6 +16,7 @@ from . import mesh
 from .types import Currents, Port
 
 _MAX_PANELS = 32768
+_MAX_ORDER = 9
 _EPS = np.finfo(float).eps
 
 
@@ -197,7 +198,7 @@ class Path:
         if not self._steps:
             raise ValueError("empty path")
         a = _number(radius, "radius")
-        m = _count(m, "m", 0, 7)
+        m = _count(m, "m", 0, _MAX_ORDER)
         axes, widths, positions, _ = zip(*self._steps, strict=True)
         section = np.repeat(np.arange(len(axes)), [len(x) for x in widths])
         args = [np.asarray(x)[section] for x in zip(*axes, strict=True)]
@@ -238,7 +239,7 @@ def validate(tube):
     if not isinstance(tube, RoundTube):
         raise TypeError("expected a RoundTube")
     a = _number(tube.a, "radius")
-    _count(tube.m, "m", 0, 7)
+    _count(tube.m, "m", 0, _MAX_ORDER)
     n = _count(tube.panels, "panels")
     for name, shape in [
         ("length", (n,)),
@@ -291,7 +292,7 @@ def snapshot(tube) -> RoundTube:
         raise TypeError("expected a RoundTube")
     out = RoundTube(
         _number(tube.a, "radius"),
-        _count(tube.m, "m", 0, 7),
+        _count(tube.m, "m", 0, _MAX_ORDER),
         *(
             mesh._readonly(getattr(tube, key))
             for key in ("origin", "tangent", "e1", "e2", "curvature", "length", "section", "joint")
