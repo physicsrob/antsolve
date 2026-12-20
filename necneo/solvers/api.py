@@ -3,6 +3,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator, Mapping
 from functools import partial
+from numbers import Integral
 
 import torch
 
@@ -12,6 +13,7 @@ from ..design.physical import PerfectGround, Scalar, SeriesLoad, Soil, Voltage, 
 from ..design.solver import Solution, _GroundModel, _RealInput
 from ..kernels.somnec import GroundTable
 from ..ngf import SavedGreen
+from ..program import _DEFAULT_MAX_ACTIONS
 from ..requests import Program
 from ..results import GreenResult, Result
 from . import accuracy, checkpoint, deck, design, kernels
@@ -116,6 +118,7 @@ class Solver(ABC):
         ground_table: GroundTable | None = None,
         green: SavedGreen | None = None,
         subdivisions: Subdivisions = 1,
+        max_actions: int | None = _DEFAULT_MAX_ACTIONS,
     ) -> Run:
         """Run a NEC-2 deck and collect results, listings and files.
 
@@ -123,6 +126,7 @@ class Solver(ABC):
         dialect uses the 1981 layout. A GN 2 calculation generates a
         ground table unless one is supplied or carried in a restart.
         Read a saved WG file with this same method's read_green().
+        max_actions limits the entire parsed program, as in parse_program.
         """
         subdivisions = checked_subdivisions(subdivisions)
         if green is not None:
@@ -136,6 +140,7 @@ class Solver(ABC):
             green,
             solver=self.name,
             subdivisions=subdivisions,
+            max_actions=max_actions,
         )
 
 
@@ -164,17 +169,36 @@ class Modern(Solver):
     corners locally, integrate analytical boundary terms and include a
     reciprocal correction for the finite wire radius. Reuse a fixed mesh
     for derivatives.
+
+    max_matrix_bytes optionally bounds the largest main dense matrix
+    needed for assembly, after end and corner refinement. Peak memory
+    also includes factors, temporary arrays and any derivative history.
     """
 
-    __slots__ = ()
+    __slots__ = ("_max_matrix_bytes",)
     name = "modern"
+
+    def __init__(self, *, max_matrix_bytes: int | None = None):
+        if max_matrix_bytes is not None and (
+            isinstance(max_matrix_bytes, bool)
+            or not isinstance(max_matrix_bytes, Integral)
+            or max_matrix_bytes < 1
+        ):
+            raise ValueError("max_matrix_bytes must be a positive integer or None")
+        self._max_matrix_bytes = int(max_matrix_bytes) if max_matrix_bytes is not None else None
 
     def prepare(
         self, wires, sampling, frequency_hz, *, conditions=Conditions(), reuse=None, retain=False
     ):
         accuracy.check(wires, conditions)
         return kernels.Integrated(
-            wires, sampling, frequency_hz, conditions=conditions, reuse=reuse, retain=retain
+            wires,
+            sampling,
+            frequency_hz,
+            conditions=conditions,
+            reuse=reuse,
+            retain=retain,
+            max_matrix_bytes=self._max_matrix_bytes,
         )
 
 

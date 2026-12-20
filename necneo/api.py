@@ -91,11 +91,13 @@ class Run(_Calculation):
         return run
 
 
-def _simulate(data, calculate, dialect, layout, ground_table, green, *, solver, subdivisions):
+def _simulate(
+    data, calculate, dialect, layout, ground_table, green, *, solver, subdivisions, max_actions
+):
     """Parse once and bind all the scheduled calculations to one report."""
     layout = report_layout(dialect, layout)
     started = process_time()
-    program = parse_program(data, dialect=dialect, green=green)
+    program = parse_program(data, dialect=dialect, green=green, max_actions=max_actions)
     results = tuple(calculate(program, ground_table=ground_table))
     return Run(
         program, results, layout, process_time() - started, solver=solver, subdivisions=subdivisions
