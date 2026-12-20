@@ -5,6 +5,7 @@ import unittest
 import numpy as np
 import torch
 
+from experiments.galerkin import flux
 from experiments.solvers.replay import _SharedNEC2
 from necneo import Galerkin, parse_program
 from necneo.kernels import NEC2 as constants
@@ -74,6 +75,40 @@ def _power(response, order, hemisphere):
 
 
 class PerfectGround(unittest.TestCase):
+    def test_open_ends_cancel_in_any_observation_batch(self):
+        # These are two explicit, oppositely driven wires in free space.
+        # Neither projection knows about a ground plane. The last interval
+        # on each arm has a large cosine coefficient at the open rim.
+        _, response = _prepare(_decks(MONOPOLE)[1])
+        points = np.array([[0.135 + 0.02 * i, 0.11, 0] for i in range(17)])
+        for n in (1, 3, 5, 17):
+            with self.subTest(batch=n):
+                electric = response.near_field(points[:n], "E")
+                magnetic = response.near_field(points[:n], "H")
+                np.testing.assert_allclose(electric[:, :2], 0, rtol=0, atol=1e-12)
+                np.testing.assert_allclose(magnetic[:, 2], 0, rtol=0, atol=1e-12)
+                self.assertGreater(np.linalg.norm(electric[:, 2]), 1)
+                self.assertGreater(np.linalg.norm(magnetic[:, :2]), 1e-3)
+
+    def test_retains_direct_magnetic_field_on_tilted_image_axis(self):
+        # The point is beyond one end of the image. Its magnetic field
+        # vanishes there, while the upper wire still contributes.
+        ground, pair = (_prepare(data)[1] for data in _decks(TILTED))
+        site = [[-0.15, -0.05, 0.2]]
+        expected = pair.near_field(site, "H")
+        self.assertGreater(np.linalg.norm(expected), 1e-4)
+        np.testing.assert_allclose(ground.near_field(site, "H"), expected, rtol=1e-9, atol=1e-13)
+
+    def test_feed_and_tip_fields_match_an_independent_dyadic_integral(self):
+        _, response = _prepare(_decks(MONOPOLE)[1])
+        z = np.array([0.0, 0.0001, 0.08, 0.2441, 0.2493, 0.25, 0.2507, 0.2512, 0.26])
+        points = np.column_stack([np.full_like(z, 0.00101), np.zeros_like(z), z])
+        expected = flux.project(response._geometry, [response._abc], points, order=26)
+        for kind, reference in zip(("E", "H"), expected, strict=True):
+            actual = response.near_field(points, kind)
+            error = np.linalg.norm(actual - reference[:, 0], axis=1)
+            self.assertTrue(np.all(error < 1e-10 * np.linalg.norm(reference[:, 0], axis=1)))
+
     def test_explicit_mirror_pair_with_and_without_plane_contacts(self):
         for case in (HORIZONTAL, MONOPOLE, REVERSED, TILTED):
             _, _, n, _ = case

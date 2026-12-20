@@ -3,6 +3,7 @@
 import numpy as np
 import torch
 
+from . import exterior
 from .domain import check_currents
 from .electric import electric
 from .profile import NEC2
@@ -79,7 +80,17 @@ def _observation_radius(g, delta, z):
 
 
 def fields(
-    g, abc, points, *, order="legacy", kh=1.0, profile=NEC2, plan=None, dx_ground_h=False, only=None
+    g,
+    abc,
+    points,
+    *,
+    order="legacy",
+    kh=1.0,
+    profile=NEC2,
+    plan=None,
+    dx_ground_h=False,
+    only=None,
+    integrated=False,
 ):
     """Project physical wire currents onto Cartesian points in metres.
 
@@ -90,6 +101,8 @@ def fields(
     Set only="E" or "H" to skip the other field and return None in its slot.
     For GN 2, dx_ground_h selects NEC2DX's NHFLD finite difference. The
     default follows the January 1981 listing's direct magnetic projection.
+    The integrated solver projects the actual current and charge for ordinary
+    wire fields. EK and KH retain their specified electric field operators.
     """
     if order != "legacy":
         raise ValueError("only legacy quadrature is supported")
@@ -158,16 +171,33 @@ def fields(
             constant = ez[..., None] * u + torch.where(axis, 0j, er)[..., None] * unit
         return e, constant
 
+    def host(x):
+        return x.detach().resolve_conj().cpu().numpy()
+
     def ray(delta, u, z, ax):
         perpendicular = delta - z[..., None] * u
-        rho = torch.sqrt(dot(perpendicular, perpendicular) + ax.square())
+        rho2 = dot(perpendicular, perpendicular) + ax.square()
+        rho = torch.sqrt(rho2)
         axis = rho <= 1e-10
         safe = torch.where(axis, 1.0, rho)
         unit = perpendicular / safe[..., None]
         e = constant = h = None
-        if need_e:
+        line_e = integrated and need_e and ek_ends is None and kh is None
+        if need_e and (not line_e or ground == 2):
+            # GN 2 uses the constant-basis response to set the error budget
+            # for integrating the additional soil field.
             e, constant = electric_ray(u, z, rho, axis, unit)
-        if direct_h:
+        if line_e or (integrated and direct_h):
+            moments = exterior.components(
+                host(z), host(rho2), host(half), np.stack([host(x) for x in amplitudes])
+            )
+            ez, er, ht = torch.as_tensor(moments, device=device).unbind()
+            radial = torch.where(axis[..., None], 0.0, perpendicular)
+            if line_e:
+                e = ez[..., None] * u + er[..., None] * radial
+            if direct_h:
+                h = ht[..., None] * torch.linalg.cross(u[None, ...], radial)
+        elif direct_h:
             azimuthal = sum(
                 v * term for v, term in zip(amplitudes, _magnetic(z, safe, half, profile))
             )
@@ -203,8 +233,10 @@ def fields(
             if need_e:
                 e = e - ei
             if direct_h:
-                # HSFLD resets the segment's accumulated H on the image axis.
-                h = torch.where(image_axis[..., None], 0j, h - hi)
+                h = h - hi
+                if not integrated:
+                    # HSFLD also cancels the direct field on the image axis.
+                    h = torch.where(image_axis[..., None], 0j, h)
 
         def total(field):
             return None if field is None else (field.sum(1) / g.wavelength).detach().cpu().numpy()

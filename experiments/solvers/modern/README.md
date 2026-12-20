@@ -234,6 +234,35 @@ charge and vector potential calculation with endpoint terms. Its
 [tests](../../../tests/test_solver_flux.py) compare the fields with the direct
 dyadic integral and check signed flux at both ends of this feeder.
 
+## Wire fields from the feed to the tip
+
+The same projected current can be checked two ways. Modern integrates the
+[vector potential and line charge](../../../necneo/kernels/exterior.py),
+including both endpoint charges of every interval. For an interval centered
+at zero, evaluate the current as
+`(a + c) + b sin(ks) − 2c sin²(ks/2)`. This keeps small currents near a rim
+when the constant and cosine coefficients are large and opposite. The
+[independent calculation](../../galerkin/flux.py) integrates the original
+electric dyad and the curl of the Green function. Substituting
+`s = z + ρ sinh(u)` resolves the rapid change near the observation point.
+
+The [scan](evidence/wire-fields.csv) uses two 25 cm arms of 1 mm radius
+in free space, with opposite drives and 5, 11, 31 or 71 segments per arm.
+For each mesh, sample 242 axial positions around the feed and tip, at six
+distances from the axis between 1.01 mm and 55 mm. The worst relative
+complex vector errors across all 5,808 points were 1.77 × 10⁻¹² for E and
+2.53 × 10⁻¹⁵ for H. Changing the reference rule from 18 to 26 nodes moved
+E by up to 7.64 × 10⁻¹² and H by 9.63 × 10⁻¹⁶. These comparisons hold the
+solved current fixed. They test the projection of a line current, without
+testing the current solution itself or resolving the interior of a real
+conductor. A [separate image test](../../../tests/test_solver_ground.py)
+places a probe exactly on the axis of a tilted image, where the actual
+wire still contributes a magnetic field.
+
+```sh
+python -m experiments.solvers.modern.wire_fields
+```
+
 ## Radius steps and small loops
 
 The [54 work and reciprocity checks](evidence/steps.csv) cover two public

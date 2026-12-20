@@ -121,9 +121,8 @@ def _wire_plan(
         raise ValueError("KH must be finite and positive")
     if cutoff is None and not integrated:
         cutoff = NEC2_CUTOFF
-    # Tiny terminal cells amplify errors in the constant-current near
-    # field when recombining (1, sin, cos). Resolve both E and H to the
-    # tolerance used for the patch-wire coupling.
+    # Retain tight Romberg tolerances for patch coupling and explicit
+    # EK and KH projections, which still use the individual basis fields.
     profile = replace(NEC2, romberg_tolerance=1e-9) if integrated else NEC2
     plan = Plan(model, kh=cutoff, profile=profile, ground_table=conditions.sommerfeld_table)
     if not plan.n:
@@ -237,6 +236,7 @@ class _Response:
                 self._abc,
                 points_m,
                 only=kind,
+                integrated=self._integrated,
                 dx_ground_h=self._magnetic_via_curl,
                 plan=self._plan,
             )
