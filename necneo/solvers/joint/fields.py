@@ -62,7 +62,7 @@ def _local_flux(body, labels, n):
     return padded[labels.abs()] * labels.sign().unsqueeze(-1)
 
 
-def _rule(xyz, k):
+def _rule(xyz, k, *, near=False):
     """Smooth normalized-area rule, with extra nodes on electrically long triangles."""
     longest = np.linalg.norm(xyz - np.roll(xyz, 1, axis=1), axis=2).max()
     extent = k * longest
@@ -71,10 +71,20 @@ def _rule(xyz, k):
     # Integrate in barycentric coordinates on a collapsed unit square.
     if not np.isfinite(extent) or extent > 100:
         raise ValueError("refine electrically long triangles before sampling the field")
-    x, w = np.polynomial.legendre.leggauss(5 + ceil(extent / 2))
+    # The exterior field still contains powers of distance after singularity
+    # extraction. Resolve those with two extra nodes per coordinate.
+    order = (7 if near else 5) + ceil(extent / 2)
+    x, w = np.polynomial.legendre.leggauss(order)
     a, v = np.meshgrid((x + 1) * 0.5, (x + 1) * 0.5, indexing="ij")
     b = (1 - a) * v
-    return np.stack((a, b, 1 - a - b, np.outer(w, w) * (1 - a) * 0.5), axis=-1).reshape(-1, 4)
+    q = np.stack((a, b, 1 - a - b, np.outer(w, w) * (1 - a) * 0.5), axis=-1).reshape(-1, 4)
+    if not near:
+        return q
+    # The Gauss nodes already exchange the two base vertices. Average over
+    # each possible apex so the local E and H do not depend on vertex order.
+    rule = np.concatenate((q, q[:, [1, 2, 0, 3]], q[:, [2, 0, 1, 3]]))
+    rule[:, 3] /= 3
+    return rule
 
 
 def _samples(xyz, k):
@@ -250,7 +260,7 @@ def near(currents: tuple[Currents, ...], k: float, points) -> tuple[torch.Tensor
         check_inside = body.m is not None and np.any(
             ((obs >= xyz.min((0, 1))) & (obs <= xyz.max((0, 1)))).all(axis=-1)
         )
-        q = np.ascontiguousarray(_rule(xyz, k))
+        q = np.ascontiguousarray(_rule(xyz, k, near=True))
         out = np.empty_like(result)
         status = _exterior()(
             len(xyz), xyz, n, labels, k, len(q), q, coeff, len(obs), obs, int(check_inside), out

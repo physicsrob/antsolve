@@ -1,6 +1,7 @@
 """Independent values, reciprocity and motion for the surface field projectors."""
 
 import unittest
+from dataclasses import replace
 from math import pi
 
 import numpy as np
@@ -141,9 +142,9 @@ class Radiation(unittest.TestCase):
             fields.far((c,), 1, [[0, 1, float("nan")]])
 
 
-def _direct(body, k, point):
-    """Independent 20 × 20 integration of the full point-source dyad."""
-    x, w = np.polynomial.legendre.leggauss(20)
+def _direct(body, k, point, *, order=20):
+    """Integrate the full point-source dyad without singularity extraction."""
+    x, w = np.polynomial.legendre.leggauss(order)
     u, v = np.meshgrid((x + 1) / 2, (x + 1) / 2, indexing="ij")
     t = np.stack([1 - u, (1 - v) * u, v * u], axis=-1).reshape(-1, 3)
     weights = (np.outer(w, w) * u / 4).ravel()
@@ -171,6 +172,25 @@ def _direct(body, k, point):
 
 
 class Exterior(unittest.TestCase):
+    def test_electrically_long_panels_allow_cyclic_vertex_numbers(self):
+        mesh = tile()
+        cycled = replace(
+            mesh,
+            triangles=np.roll(mesh.triangles, 1, axis=1),
+            mapping=np.roll(mesh.mapping, 1, axis=1),
+        )
+        c = Currents(mesh, torch.zeros(3, dtype=torch.float64), _electric()[:1])
+        k = 3.0
+        p = np.array([[0.414, 0.14, 0.0025], [0.4, 0.6, 0.2]])
+        original = fields.near((c,), k, p)
+        renumbered = fields.near((replace(c, surface=cycled),), k, p)
+        # The farther sample is also accessible by direct integration of the
+        # original dyad. A symmetric answer alone could be inaccurate.
+        direct = _direct(c, k, p[1], order=96)
+        for a, b, target in zip(original, renumbered, direct, strict=True):
+            torch.testing.assert_close(a, b, rtol=1e-11, atol=1e-12)
+            self.assertLess(np.linalg.norm(a[1].numpy() - target), 1e-7 * np.linalg.norm(target))
+
     def test_direct_electric_and_magnetic_dyads(self):
         shift = torch.tensor([0.1, -0.2, 0.3], dtype=torch.float64)
         bodies = (

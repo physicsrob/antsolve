@@ -28,6 +28,8 @@ class DenseMemory(unittest.TestCase):
             budget.guard(n, limit_bytes=forward, gradients=True)
         with self.assertRaisesRegex(ValueError, "limit_bytes"):
             budget.guard(n, limit_bytes=forward, order=24)
+        # Allow for three collapsed triangle rules when all sides are equal.
+        self.assertGreaterEqual(budget.guard(n, order=24) - forward, n * 3 * 32 * (24**2 - 12**2))
         self.assertGreaterEqual(budget.guard(n, gradients=True) - forward, 3 * 16 * n**2)
 
     def test_accounting_does_not_wrap_numpy_integers(self):
