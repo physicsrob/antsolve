@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 import csv
+from itertools import combinations
 from math import isfinite
 from pathlib import Path
 from statistics import median
@@ -14,7 +15,7 @@ PEAK = (25, 26, 27)
 STEP = 590 / 60
 GRAPH_MHZ = 0.6
 GRAPH_OHM = 9
-GROUPS = {"sweep": 154, "controls": 12, "refine": 36, "separate": 14}
+GROUPS = {"sweep": 154, "controls": 12, "refine": 36, "separate": 14, "depth": 10}
 
 
 def read(path):
@@ -152,8 +153,10 @@ def comparisons(table, profiles):
         reference = complex(float(row["loaded_r"]), float(row["loaded_x"]))
         loading = complex(float(row["delta_g_us"]), float(row["delta_b_us"]))
         print(f"n={n} volume Z {reference:.3f} Ω, ΔY {loading:.3f} µS")
-        for case in ("uniform", "local-y", "graded", "fine"):
-            for method in ("hybrid", "boundary"):
+        both = ("uniform", "local-y", "graded", "fine")
+        extra = ("local-y/uniform", "uniform/local-y", "graded/deep", "deep")
+        for case in (*both, *extra):
+            for method in ("hybrid", "boundary") if case in both else ("hybrid",):
                 load = table[n, case, method, "ring", 2]
                 air = table[n, case, method, "ring", 1]
                 for r in (load, air):
@@ -164,13 +167,13 @@ def comparisons(table, profiles):
                     f"  {case} {method} Z {z(load):.2f}, ΔY {change(load):.3f} µS, "
                     f"air ΔY {change(air):.3f} µS, volume distance {abs(z(load) - reference):.3f} Ω"
                 )
-        for case in ("local-y/uniform", "uniform/local-y"):
-            load = table[n, case, "hybrid", "ring", 2]
-            air = table[n, case, "hybrid", "ring", 1]
-            print(
-                f"  surface/interior {case} Z {z(load):.2f}, ΔY {change(load):.3f} µS, "
-                f"air ΔY {change(air):.3f} µS, volume distance {abs(z(load) - reference):.3f} Ω"
-            )
+        deep = z(table[n, "deep", "hybrid", "ring", 2])
+        fine = z(table[n, "fine", "boundary", "ring", 2])
+        pairs = list(combinations((reference, deep, fine), 2))
+        print(
+            f"  Largest pairwise distance {max(abs(a - b) for a, b in pairs):.4f} Ω, "
+            f"{max(1e6 * abs(1 / a - 1 / b) for a, b in pairs):.4f} µS"
+        )
     reference = table[26, "uniform", "hybrid", "ring", 2]
     for key, row in table.items():
         n, case, method, wire, eps = key
