@@ -53,3 +53,32 @@ class Evidence(unittest.TestCase):
             save(Path(folder) / "pair-reserved.csv", data)
             with self.assertRaisesRegex(ValueError, "mixed response"):
                 audit.pair_report(folder, reserved=True)
+
+    def test_first_endpoint(self):
+        first, original = doublet_check.support_report(name="support-first.csv")
+        self.assertEqual(original["status"], "unresolved")
+        self.assertEqual(
+            {x["quantity"] for x in first if x["status"] == "unresolved"},
+            {"C", "delta", "slope", "delta_F"},
+        )
+        unloaded = {
+            row["grid"]: row for row in read(HERE / "doublet.csv") if row["exchange"] == "0"
+        }
+        data = read(HERE / "support-first.csv")
+        for row in data:
+            ref = unloaded.get(row["grid"], unloaded["fine"])
+            for key in ("Z", "Fp", "Fq"):
+                self.assertLess(abs(number(row, key + "0") - number(ref, key)), 1e-9)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "support.csv"
+            side = next(row for row in data if row["grid"] == "farther")
+            self.assertEqual(float(side["gap_m"]), 0.0525)
+            side["gap_m"] = "0.052"
+            save(path, data)
+            with self.assertRaisesRegex(ValueError, "incorrect support fixture"):
+                doublet_check.support_report(folder)
+            side["gap_m"] = "0.0525"
+            side["R"] = "0"
+            save(path, data)
+            with self.assertRaisesRegex(ValueError, "support response"):
+                doublet_check.support_report(folder)
