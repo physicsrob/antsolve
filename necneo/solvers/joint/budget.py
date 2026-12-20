@@ -21,6 +21,9 @@ def guard(
     order=12,
     bodies=1,
     ports=1,
+    columns=1,
+    circular=0,
+    resistive=0,
 ):
     """Estimate bytes before assembly and reject an oversized dense calculation.
 
@@ -36,6 +39,10 @@ def guard(
     order = _positive(order, "order")
     bodies = _positive(bodies, "bodies")
     ports = _positive(ports, "ports")
+    columns = _positive(columns, "columns")
+    for name, value in (("circular", circular), ("resistive", resistive)):
+        if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
+            raise ValueError(f"{name} must be a nonnegative integer")
     if bodies > n:
         raise ValueError("each of the bodies requires at least one unknown")
     if not isinstance(gradients, bool):
@@ -44,9 +51,10 @@ def guard(
     if max_matrix_bytes is not None:
         cap = _positive(max_matrix_bytes, "max_matrix_bytes")
         width = max(n, ports)
-        if 16 * width**2 > cap:
+        if 16 * width * max(columns, width) > cap:
             raise ValueError(
-                f"Modern surface assembly needs {16 * width**2} bytes for one {width} x {width} "
+                f"Modern surface assembly needs {16 * width * max(columns, width)} bytes "
+                f"for one {width} x {max(columns, width)} "
                 f"complex128 array, exceeding max_matrix_bytes={cap}."
             )
 
@@ -67,6 +75,16 @@ def guard(
     # terminal matrix. The scalar case is covered by the linear allowance.
     if ports > 1:
         estimate += 16 * (8 * ports * n + 3 * ports**2) * (2 if gradients else 1)
+    if columns > ports:
+        estimate += 16 * (columns - ports) * (8 * n + 3 * ports) * (2 if gradients else 1)
+    # Store the conductivity drop Z separately for heat measurements.
+    # Sparse circular lifts and per-pair quadrature are reused, never
+    # expanded to all pairs of angular moments on all panels.
+    if circular:
+        estimate += 1024 * int(circular) + 4 * 2**20
+    estimate += 16 * int(resistive)
+    if columns > 1:
+        estimate += columns * (2 + bodies) * (6144 if gradients else 2048)
     if estimate > limit:
         kind = " with gradients" if gradients else ""
         raise ValueError(

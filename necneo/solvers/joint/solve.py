@@ -187,11 +187,18 @@ class SurfaceSystem:
     def _bodies(self):
         return self._metal + self._solids
 
-    def _guard(self, gradients):
+    def _guard(self, gradients, *, columns=1):
         return budget.guard(
             self.unknowns,
             bodies=len(self._bodies),
             ports=self._ports,
+            columns=columns,
+            circular=sum(s.n for s in self._metal if isinstance(s, circular.RoundTube)),
+            resistive=sum(
+                s.n**2
+                for s, sigma in zip(self._metal, self._conductivity, strict=True)
+                if sigma is not None
+            ),
             limit_bytes=self._limit,
             max_matrix_bytes=self._matrix_limit,
             order=max(self._order, self._mutual_order),
@@ -248,6 +255,40 @@ class SurfaceSystem:
         parts, _, _ = self._operators(shifts, epsilon).solve(rhs, self._lift)
         return ports.measure(self._drives, parts)
 
+    def solve_drives(self, voltages, *, epsilon_r=None, shifts=None):
+        """Solve several feed combinations at the same placement and frequency.
+
+        Each row gives one peak voltage per port. Return the solutions
+        in row order. They share a matrix factorization and report the
+        largest relative residual among those drives.
+        """
+        shifts = _translations(shifts, len(self._bodies))
+        epsilon = _materials(epsilon_r, len(self._solids))
+        v = _tensor(voltages, "voltages")
+        if (
+            v.ndim != 2
+            or v.shape[1] != self._ports
+            or not len(v)
+            or not torch.isfinite(v).all()
+            or not (v.abs().amax(dim=1) > 0).all()
+        ):
+            raise ValueError(f"expected nonzero rows of {self._ports} finite port voltages")
+        self._guard(any(live(x) for x in (*shifts, *epsilon, v)), columns=len(v))
+        rhs = tuple(b @ v.T for b in self._drives)
+        rhs += tuple(v.new_zeros((2 * s.n, len(v))) for s in self._solids)
+        parts, excitation, residual = self._operators(shifts, epsilon).solve(rhs, self._lift)
+        return tuple(
+            self._result(
+                shifts,
+                row[0] if self._ports == 1 else row,
+                None,
+                tuple(x[:, i] for x in parts),
+                None if excitation is None else excitation[:, i],
+                residual,
+            )
+            for i, row in enumerate(v)
+        )
+
     def solve(self, *, epsilon_r=None, shifts=None, voltage=1.0, incident=None):
         """Solve at one placement, holding connectivity and drive regions fixed.
 
@@ -263,6 +304,9 @@ class SurfaceSystem:
         rhs = self._excitation(shifts, voltage, incident)
         self._guard(any(live(x) for x in (*shifts, *rhs, *epsilon)))
         parts, excitation, residual = self._operators(shifts, epsilon).solve(rhs, self._lift)
+        return self._result(shifts, voltage, incident, parts, excitation, residual)
+
+    def _result(self, shifts, voltage, incident, parts, excitation, residual):
         current = ports.measure(self._drives, parts)
         bodies = []
         for s, t, part in zip(self._bodies, shifts, parts, strict=True):
