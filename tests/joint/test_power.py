@@ -62,3 +62,91 @@ class Radiation(unittest.TestCase):
         for order in [True, 1, 1.5, 10**10]:
             with self.assertRaisesRegex(ValueError, "order"):
                 power.radiated((_sheet(1),), 1.0, order=order)
+
+
+class Flux(unittest.TestCase):
+    def test_intersection_between_nodes(self):
+        # Every vertex lies outside, yet the diagonal crosses both vertical faces.
+        sheet = _sheet(1.0, z=0.17)
+        with self.assertRaisesRegex(ValueError, "intersect"):
+            power.flux((sheet,), 1.0, (0.5, 0.5, 0.17), 0.25, order=2)
+        # A closed box within the solid cannot use exterior fields.
+        zero = torch.zeros(6, dtype=torch.complex128)
+        body = Currents(tetrahedron(), sheet.shift, zero, zero)
+        with self.assertRaisesRegex(ValueError, "inside"):
+            power.flux((body,), 1.0, (0.2, 0.2, 0.37), 0.01, order=2)
+
+    def test_invalid_box(self):
+        sheets = (_sheet(1),)
+        for half in (0, -1, float("inf"), 1e-200, 1e200):
+            with self.assertRaises(ValueError):
+                power.flux(sheets, 1.0, (1, 2, 3), half)
+        with self.assertRaises(ValueError):
+            power.flux(sheets, 1.0, (0, 0), 0.25)
+
+    def test_lossy_body_inward_flux(self):
+        # A prescribed metal current illuminates one homogeneous block. Both
+        # source and scattered fields contribute to the flux through the box.
+        from necneo.solvers.joint import coupling, solid
+
+        k = 1.0
+        center = (0.5, 0.5, 0.0)
+        sheet = _sheet(1 + 2j, z=-1.8)
+        cube = solid.cube(center, 0.7, 1)
+        offset = -sheet.shift.numpy()
+        incident = (
+            -torch.from_numpy(coupling.mutual(cube, sheet.surface, k, offset, dielectric=True))
+            @ sheet.j
+        )
+        u = torch.linalg.solve(torch.from_numpy(solid.matrix(cube, k, 2 - 0.2j)), incident)
+        body = Currents(cube, torch.zeros(3, dtype=torch.float64), *u.chunk(2))
+        combined = sheet, body
+        heat = power.absorbed(combined, k, incident=incident)
+        self.assertGreater(float(heat), 0.0)
+        inward = power.flux(combined, k, center, 0.9, order=14)
+        torch.testing.assert_close(inward, heat, rtol=1e-4, atol=1e-12)
+
+        # Removing the source should produce net outward scattered power.
+        scattered = power.radiated((body,), k)
+        wrong = power.flux((body,), k, center, 0.9, order=14)
+        torch.testing.assert_close(wrong, -scattered, rtol=1e-4, atol=1e-12)
+
+    def test_plane_wave_adds_incident_field(self):
+        from necneo.solvers.joint import fields, solid
+
+        wave = ((2 / 3, -1 / 3, 2 / 3), (1 + 2j, 2 + 4j, 0))
+        k, center = 1.0, (0.25, -0.5, 0.25)
+        cube = solid.cube(center, 0.7, 1)
+        shift = torch.zeros(3, dtype=torch.float64)
+        rhs = fields.incident(cube, k, shift, *wave, dielectric=True)
+        u = torch.linalg.solve(torch.from_numpy(solid.matrix(cube, k, 2 - 0.2j)), rhs)
+        currents = (Currents(cube, shift, *u.chunk(2)),)
+        heat = power.absorbed(currents, k, incident=rhs)
+        self.assertGreater(float(heat), 0.0)
+        inward = power.flux(currents, k, center, 0.9, plane_wave=wave, order=14)
+        torch.testing.assert_close(inward, heat, rtol=1e-4, atol=1e-12)
+
+    def test_lossless_residual_is_interior_leakage(self):
+        # Exact interior equivalent currents radiate nothing outside the solid.
+        # On an approximate mesh, the residual absorption equals their leaked
+        # radiation in the fictitious infinite interior medium. Its impedance
+        # is ETA/s, so the magnetic coefficient is s*M/ETA and watts scale by 1/s.
+        from necneo.solvers.joint import coupling, solid
+
+        sheet = _sheet(1 + 2j, z=-1.8)
+        ratio = 2.0**0.5
+        errors = []
+        for divisions in (1, 2):
+            cube = solid.cube((0.5, 0.5, 0.0), 0.7, divisions)
+            block = coupling.mutual(cube, sheet.surface, 1.0, -sheet.shift.numpy(), dielectric=True)
+            incident = -torch.from_numpy(block) @ sheet.j
+            solved = torch.linalg.solve(torch.from_numpy(solid.matrix(cube, 1.0, 2.0)), incident)
+            j, m = solved.chunk(2)
+            body = Currents(cube, torch.zeros(3, dtype=torch.float64), j, m)
+            residual = power.absorbed((sheet, body), 1.0, incident=incident)
+            interior = Currents(cube, body.shift, j, m * ratio)
+            leaked = power.radiated((interior,), ratio) / ratio
+            torch.testing.assert_close(residual, leaked, rtol=1e-5, atol=1e-10)
+            errors.append(float(residual))
+        self.assertGreater(errors[0], 1e-6)
+        self.assertLess(errors[1], errors[0])

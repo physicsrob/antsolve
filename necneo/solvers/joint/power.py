@@ -94,6 +94,8 @@ def _box(currents, center, half):
     # Sampling only the Gauss nodes could miss a wire piercing a face.
     shell = None
     for body in currents:
+        if fields._live(body.shift):
+            raise ValueError("flux requires fixed shifts or torch.no_grad()")
         offset = body.shift.detach().numpy() - c
         xyz = body.surface.points + offset
         tol = 32 * np.finfo(float).eps * max(h, abs(c).max(), abs(xyz).max(), abs(offset).max())
@@ -116,13 +118,15 @@ def flux(
     half: float,
     *,
     order: int = 8,
+    plane_wave=None,
 ) -> torch.Tensor:
-    """Signed inward real power in W through a cube in air, for a driven antenna.
+    """Signed inward real power in W through a cube in air.
 
     Use n × n Gauss points per face. Give the center and half-width in
     metres. To measure heat, enclose only the intact dielectric and keep
-    all six faces clear of the surrounding metal. This exterior-field
-    diagnostic is forward only. Use torch.no_grad() with live currents.
+    all six faces clear of the surrounding metal. For reception, include
+    the incident plane wave as (arrival direction, E at the origin).
+    Use torch.no_grad() for this forward diagnostic with live currents.
     """
     n = _order(order)
     center, half = _box(currents, center, half)
@@ -135,6 +139,16 @@ def flux(
         for sign in (-1, 1):
             points.append(center + sign * half * np.roll(tile, axis, axis=1))
             areas.append(sign * area * normals[axis])
-    electric, magnetic = fields.near(currents, k, torch.from_numpy(np.vstack(points)))
+    xyz = torch.from_numpy(np.vstack(points))
+    if plane_wave is not None:
+        direction, e0 = fields.wave(*plane_wave)
+        if fields._live(direction) or fields._live(e0):
+            raise ValueError("flux requires fixed wave inputs or torch.no_grad()")
+    electric, magnetic = fields.near(currents, k, xyz)
+    if plane_wave is not None:
+        h0 = torch.linalg.cross(-direction.to(e0.dtype), e0) / ETA
+        phase = torch.exp(1j * k * (xyz @ direction))[:, None]
+        electric = electric + phase * e0
+        magnetic = magnetic + phase * h0
     poynting = torch.linalg.cross(electric, magnetic.conj(), dim=-1).real / 2
     return _finite(-(poynting * torch.from_numpy(np.vstack(areas))).sum())
