@@ -73,3 +73,23 @@ class Replay(unittest.TestCase):
         changes, result = self.check(data)
         self.assertEqual(result["status"], "unresolved")
         self.assertEqual([x["quantity"] for x in changes if x["status"] != "resolved"], ["delta_F"])
+
+
+class Recorded(unittest.TestCase):
+    def test_recorded_prediction(self):
+        from .tables import HERE, read, number
+
+        evaluations, decision = narrow_report()
+        self.assertEqual(len(evaluations), 9)
+        self.assertTrue(all(x["status"] == "resolved" for x in evaluations))
+        self.assertEqual(decision["status"], "pass")
+        self.assertEqual(set(decision["variations_mm"]), set(VARIATIONS))
+
+        # The unloaded reference must be identical on the same antenna
+        # mesh regardless of whether the support is at millimetres or cm.
+        saved = {r["grid"]: r for r in read(HERE / "support.csv")}
+        for row in read(HERE / "narrow.csv"):
+            key = row["grid"]
+            original = saved[key if key.startswith("wire_") else "fine"]
+            for q in ("Z0", "Fp0", "Fq0"):
+                self.assertLess(abs(number(row, q) - number(original, q)), 1e-9)
