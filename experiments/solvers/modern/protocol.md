@@ -49,3 +49,27 @@ Report the headline comparison with the existing controls too.
   the original comparison thresholds. Recheck the array example on fresh
   frequencies and cuts. Measure elapsed time and memory separately from
   the large concurrent runs.
+
+## Passive scattering
+
+Check the other direction of energy transfer independently of the
+transmitting programs. Use free space at 287 MHz. Illuminate each of
+these geometries with one linear wave and two elliptical waves of
+opposite handedness. Use distinct incidence and polarization angles
+away from the coordinate axes.
+
+* A tilted wire displaced from the origin.
+* Two skew wires with a lumped 47 Ω load on one.
+* A rectangular loop made of finite-conductivity wire.
+* A noncoplanar three-way junction with one distributed resistance.
+
+Use the original cuts and bisect each requested interval. Without a
+voltage source, use the [optical theorem](https://www.institut-langevin.espci.fr/IMG/pdf/waves_in_complex_media_carminati_2024.pdf)
+to obtain extinction from the forward **complex** scattered field.
+Compare with integrated scattered power plus losses on each of the
+24 cases. Require positive extinction, positive loss in the three
+dissipative systems, a relative power discrepancy below 0.1% and a
+change of less than 0.0001% of extinguished power when doubling both
+angular orders. Compare with NEC-2 on the original cuts. The test
+concerns conservation, independently of the accuracy of a particular
+scattering pattern.
