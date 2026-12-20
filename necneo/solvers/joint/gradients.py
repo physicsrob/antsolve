@@ -3,6 +3,11 @@
 Each native call returns a complex matrix or its partial derivatives. Recompute
 the latter only when needed, one interacting pair at a time. Keep the solve
 and observables in PyTorch so their existing differentiation rules apply.
+
+Use reverse mode for a scalar objective or a forward tangent to predict
+many measurements along one displacement. Both modes accept one physical
+configuration per solve. Nested differentiation would require partials
+of the native kernels beyond first order and raises NotImplementedError.
 """
 
 import numpy as np
@@ -15,12 +20,18 @@ from .types import Surface
 def _snapshot(surface):
     if not isinstance(surface, Surface):
         raise TypeError("expected a Surface")
-    # mesh.surface builds immutable arrays. Freeze direct constructions too
-    # so a mesh edit cannot change the matrix differentiated in backward.
-    arrays = surface.points, surface.triangles, surface.mapping
-    if any(a.flags.writeable for a in arrays):
-        return Surface(*(a.copy() for a in arrays))
-    return surface
+
+    def fixed(a):
+        if not isinstance(a, np.ndarray):
+            raise TypeError("expected fixed NumPy surface arrays")
+        # Mesh construction uses immutable bytes. Other read-only views can
+        # alias a writable array, so check the backing store before reusing it.
+        owner = a
+        while isinstance(owner, np.ndarray):
+            owner = owner.base
+        return a if isinstance(owner, bytes) else a.copy()
+
+    return Surface(fixed(surface.points), fixed(surface.triangles), fixed(surface.mapping))
 
 
 def _check(k, value, dtype, shape):
@@ -105,7 +116,13 @@ def mutual(target: Surface, source: Surface, k, offset, *, dielectric=False, ord
     def evaluate(x, derivative):
         displacement = np.ascontiguousarray(x.numpy(force=True))
         block = coupling.mutual(
-            target, source, k, displacement, dielectric=dielectric, derivative=derivative, order=order
+            target,
+            source,
+            k,
+            displacement,
+            dielectric=dielectric,
+            derivative=derivative,
+            order=order,
         )
         return torch.from_numpy(block)
 
