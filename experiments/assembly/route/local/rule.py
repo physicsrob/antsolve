@@ -18,22 +18,44 @@ def phase(level, z):
 
 
 def nodes(start):
-    """Cover the union of the three meshes' cuts. No probes land on seams."""
-    x = [0.9491079123427585, 0.7415311855993945, 0.4058451513773972]
-    w = [0.1294849661688697, 0.2797053914892766, 0.3818300505051189]
-    points = [-v for v in x] + [0.0] + x[::-1]
-    weights = w + [0.4179591836734694] + w[::-1]
+    """Open, nested 3/7/15-point rules on each interval between axial mesh cuts."""
+    # Gauss–Kronrod nodes and weights on [-1,1]. The 7-point Gauss nodes
+    # alternate with the new ones. The angular check uses three of them.
+    x = [
+        0.9914553711208126,
+        0.9491079123427585,
+        0.8648644233597691,
+        0.7415311855993945,
+        0.5860872354676911,
+        0.4058451513773972,
+        0.2077849550078985,
+        0.0,
+    ]
+    g = [0, 0.1294849661688697, 0, 0.2797053914892766, 0, 0.3818300505051189, 0, 0.4179591836734694]
+    k = [
+        0.022935322010529225,
+        0.06309209262997855,
+        0.10479001032225018,
+        0.14065325971552592,
+        0.16900472663926790,
+        0.19035057806478542,
+        0.20443294007529889,
+        0.20948214108472783,
+    ]
 
-    # Map each open seven-point Gauss rule toward the two seam locations.
-    # The coarse subset weights exactly integrate cubics on the same interval.
+    # Cubic map concentrates stations near the seams. For the coarse
+    # three-station subset choose weights exact for cubics in physical z.
     def offset(t):
         return t * (0.75 - 0.25 * t * t)
 
-    outer = 1 / (24 * offset(x[1]) ** 2)
-    coarse = [0.0, outer, 0.0, 1 - 2 * outer, 0.0, outer, 0.0]
+    outer = 1 / (24 * offset(x[3]) ** 2)
+    c = [0, 0, 0, outer, 0, 0, 0, 1 - 2 * outer]
     cuts = [start + d for d in (0, 0.42, 0.63, 0.84, SPAN)]
     for lo, hi in zip(cuts[:-1], cuts[1:], strict=True):
         scale = (hi - lo) / SPAN
-        for t, weight, check in zip(points, weights, coarse, strict=True):
+        for j in range(-7, 8):
+            i = 7 - abs(j)
+            t = x[i] if j >= 0 else -x[i]
             z = (lo + hi) / 2 + (hi - lo) * offset(t)
-            yield z, scale * weight * 0.75 * (1 - t * t), scale * check
+            jac = scale * 0.75 * (1 - t * t)
+            yield z, scale * c[i], jac * g[i], jac * k[i]

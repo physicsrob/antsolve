@@ -69,14 +69,14 @@ def ring(grid, side, z, phi, trace):
 
 def measure(state, grid, side, start):
     rule = list(nodes(start))
-    positions = [z for z, _, _ in rule]
+    positions = [z for z, *_ in rule]
     phi = np.arange(6) * np.pi / 3
     main = sample(state, grid, side, positions, phi)
     for z, trace in zip(positions, main, strict=True):
         yield ring(grid, side, z, phi, trace)
 
     # Refine the azimuthal rule on exactly the coarse axial nodes.
-    indices = [i for i, (_, _, w) in enumerate(rule) if w]
+    indices = [i for i, (_, w, _, _) in enumerate(rule) if w]
     refined = [positions[i] for i in indices]
     offset = phi + np.pi / 6
     added = sample(state, grid, side, refined, offset)
