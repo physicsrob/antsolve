@@ -4,6 +4,7 @@ from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
+import numpy as np
 import torch
 
 from necneo import Modern, PlaneWave, parse_program
@@ -97,3 +98,53 @@ class BlockedProjection(unittest.TestCase):
         self.assertFalse(full.trial.is_sparse)
         current = full.excite(self.ports[:1]).port_currents_a
         self.assertTrue(torch.autograd.grad(current.real.sum(), radius)[0].isfinite())
+
+
+class LongIntervals(unittest.TestCase):
+    def test_panels_split_within_one_interaction(self):
+        from necneo.solvers.integrals import pairs
+
+        def reaction(s):
+            center = s.new_tensor([[0.04, 0.12, 0.001], [6.2, 5.7, -2.1], [0.8, 0.6, -0.1]])
+            u = s.new_tensor([[1.0, 0.0, 0.0]]).expand(3, -1)
+            v = s.new_tensor([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.6, 0.8, 0.0]])
+            t = s.new_tensor([0.51, 0.7, 1.42])
+            r = s.new_tensor([0.01, 0.02, 0.01])
+            value = pairs.integrate(center, u, v, s, t, r)
+            return torch.view_as_real(value).flatten()
+
+        x = torch.tensor([0.61, 0.13, 1.53], dtype=torch.float64)
+        tangent = x.new_tensor([-0.2, 0.1, 0.7])
+        expected, slope = torch.func.jvp(reaction, (x,), (tangent,))
+        gradient = torch.func.grad(lambda t: reaction(t).sum())(x)
+        # Force boundaries inside a pair and inside a receiving panel.
+        with patch.object(pairs, "_PANEL_PAIRS", 7):
+            actual, forward = torch.func.jvp(reaction, (x,), (tangent,))
+            reverse = torch.func.grad(lambda t: reaction(t).sum())(x)
+            jac = torch.func.jacfwd(reaction)(x)
+        torch.testing.assert_close(actual, expected, rtol=2e-12, atol=2e-12)
+        torch.testing.assert_close(forward, slope, rtol=2e-10, atol=2e-10)
+        torch.testing.assert_close(reverse, gradient, rtol=2e-10, atol=2e-10)
+        torch.testing.assert_close(jac @ tangent, slope, rtol=2e-10, atol=2e-10)
+
+    def test_power_and_currents(self):
+        from necneo.solvers.integrals import pairs
+
+        text = """CE
+GW 1 9 0 0 .51 2.1 0 .51 .002
+GE 1
+GN 1
+FR 0 1 0 0 299.8
+EX 0 1 5 0 1
+RP 0 4 3 1000 0 0 20 90
+EN
+"""
+        a = Modern().simulate(text).results[0]
+        with patch.object(pairs, "_PANEL_PAIRS", 41):
+            b = Modern().simulate(text).results[0]
+        for left, right in (
+            (a.solution.currents, b.solution.currents),
+            (a.solution.accepted, b.solution.accepted),
+            (a.observations[0].values, b.observations[0].values),
+        ):
+            np.testing.assert_allclose(left, right, rtol=5e-11, atol=1e-12)

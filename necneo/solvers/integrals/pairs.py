@@ -13,6 +13,7 @@ from .parallel import parallel
 # segment. Limit the electrical length too, since the field oscillates.
 _RULES = ((4, 0.04, 0.11), (6, 0.14, 0.30), (9, 0.30, 0.35), (14, 0.50, 0.35))
 _MAX_HALF = 0.35
+_PANEL_PAIRS = 32768
 
 
 def _grid(delta, u, v, S, T, radius, order):
@@ -52,15 +53,23 @@ def _translate(x):
 def _partitioned(delta, u, v, S, T, radius, endpoints, *, factor=1, near=edges):
     count_s, count_t = (factor * torch.ceil(x.detach() / _MAX_HALF).long() for x in (S, T))
     count = count_s * count_t
-    i = torch.arange(len(S), device=S.device).repeat_interleave(count)
-    index = torch.arange(len(i), device=S.device) - (count.cumsum(0) - count)[i]
-    s, t = S[i] / count_s[i], T[i] / count_t[i]
-    x = s * (2 * (index // count_t[i]) + 1 - count_s[i])
-    y = t * (2 * (index % count_t[i]) + 1 - count_t[i])
-    offset = delta[i] + x[:, None] * u[i] - y[:, None] * v[i]
-    blocks = _short(offset, u[i], v[i], s, t, radius[i], endpoints, near=near)
-    lifted = _translate(x) @ blocks @ _translate(y).mT
-    return blocks.new_zeros((len(S), 3, 3)).index_add(0, i, lifted)
+    stop = count.cumsum(0)
+    total = stop[-1].item()
+    # One original pair can own more panels than fit in a single batch.
+    # Preserve the receiver-major ordering, including across batch edges.
+    result = delta.new_zeros((len(S), 3, 3), dtype=torch.complex128)
+    for begin in range(0, total, _PANEL_PAIRS):
+        labels = torch.arange(begin, min(begin + _PANEL_PAIRS, total), device=S.device)
+        i = torch.searchsorted(stop, labels, right=True)
+        index = labels - (stop[i] - count[i])
+        s, t = S[i] / count_s[i], T[i] / count_t[i]
+        x = s * (2 * (index // count_t[i]) + 1 - count_s[i])
+        y = t * (2 * (index % count_t[i]) + 1 - count_t[i])
+        offset = delta[i] + x[:, None] * u[i] - y[:, None] * v[i]
+        blocks = _short(offset, u[i], v[i], s, t, radius[i], endpoints, near=near)
+        lifted = _translate(x) @ blocks @ _translate(y).mT
+        result.index_add_(0, i, lifted)
+    return result
 
 
 def _short(delta, u, v, S, T, radius, endpoints, *, near):
