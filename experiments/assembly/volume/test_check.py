@@ -34,6 +34,25 @@ class TestMetrics(unittest.TestCase):
         with self.assertRaises(ValueError):
             check.compare(row | {"heat_A_W": float("nan")}, row)
 
+    def test_validate_inputs_and_power(self):
+        row = example() | {"case": "nominal", "refinement": "fine", "imbalance": 0, "residual": 0}
+        for body, xyz, eps in zip("AB", check.CENTERS["nominal"], check.EPS, strict=True):
+            row.update({f"{body}_{axis}_m": x for axis, x in zip("xyz", xyz, strict=True)})
+            row[body + "_eps_re"], row[body + "_eps_im"] = eps.real, eps.imag
+        row["feed_W"] = (0.5 / (3 + 2j)).real
+        row["radiated_W"] = row["feed_W"] - row["heat_A_W"] - row["heat_B_W"]
+        check.validate(row)
+        for changes in (
+            {"B_x_m": 0.01},
+            {"A_eps_im": 0.2},
+            {"radiated_W": 0.002},
+            {"heat_A_W": -1e-5},
+            {"dZ_im": 0.02},
+            {"imbalance": 1e-4},
+        ):
+            with self.assertRaises(ValueError):
+                check.validate(row | changes)
+
 
 if __name__ == "__main__":
     unittest.main()

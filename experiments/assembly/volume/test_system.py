@@ -7,6 +7,7 @@ from numpy.testing import assert_allclose
 
 from ...physics.joint.interpolate import SIDE
 from ...physics.plate.model import assemble
+from ...physics.volume import wave
 from ...physics.volume.vie import Cube
 from .check import CENTERS, EPS
 from .green import Pair
@@ -92,6 +93,22 @@ class TestSystem(unittest.TestCase):
         omitted = System(self.samples, self.pair, omit=True)
         signal = self.system.observations(self.base) - omitted.observations(omitted.solve())
         self.assertGreater(abs(signal[0]), 1e-3)
+
+    def test_local_power_exchange(self):
+        # Remove only the irradiated body's own field from the incident field.
+        # Its available work minus its radiation must equal its internal loss.
+        base = self.base
+        powers = self.system.powers(base)
+        metal = self.system.incident(base.current)
+        for i, name in enumerate("AB"):
+            other = self.system.chi * base.field
+            other[i] = 0
+            incident = metal[i] + self.pair.apply(other)[i]
+            extinct, loss, radiated = wave.powers(
+                self.cube, EPS[i] - 1, incident, (base.moment[i], base.field[i])
+            )
+            assert_allclose(loss, powers[f"heat_{name}_W"], rtol=1e-12, atol=0)
+            assert_allclose(extinct - radiated, loss, rtol=1e-8, atol=0)
 
 
 if __name__ == "__main__":
