@@ -115,6 +115,11 @@ def _panel(impedance, bend):
     local = np.zeros((3 * p + 1, 3 * p + 1), complex)
     local[: 2 * p, : 2 * p] = np.kron([[1 / 3, 1 / 6], [1 / 6, 1 / 3]], axial)
     local[2 * p : -1, 2 * p : -1] = impedance[0] * hoop
+    # For uniform circulation on a straight cylinder E_phi varies as
+    # I_1(z r/a) in metal and r in air, giving the same excess as n=1.
+    # Nonuniform hoop currents retain the local scalar approximation.
+    if m:
+        local[2 * p, 2 * p] += impedance[1] - impedance[0]
     # Products of 4u(1-u) with each endpoint hat and itself.
     local[-1, : 2 * p] = local[: 2 * p, -1] = np.tile(axial[0] / 3, 2)
     local[-1, -1] = impedance[0] * (8 / 15)
