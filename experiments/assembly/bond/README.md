@@ -27,8 +27,8 @@ circulation by 0.197% on that last step.
 With three roof rings, lifting the rod changed the complex transfer
 impedance by **27.74%**. Independently [doubling the axial intervals](foot.json)
 in the first 7.5 mm of the bonded rod shifted these four quantities
-by less than 0.01% on the three-ring roof. The axial test has yet
-to be repeated on the finer roofs.
+by less than 0.01% on the three-ring roof. The
+[finer roof study](displacement.md) repeats this axial test.
 
 ## What is connected?
 
@@ -83,11 +83,15 @@ largest terminal current. The disconnected case provides a useful
 control. No metal crosses the contour, yet the magnetic circulation
 is $2.5863+j25.5336$ µA. Displacement accounts for all of it.
 
-The much smaller displacement term on the connected rod **remains
-mesh sensitive**. Doubling the bottom axial intervals changes it from
-$-8.56-j5.18$ to $-3.27-j4.57$ µA, a 53% change. Circulation changes
+The much smaller displacement term on the connected rod **was sensitive
+to the first axial refinement**. Doubling the bottom intervals changed it from
+$-8.56-j5.18$ to $-3.27-j4.57$ µA, a 53% change. Circulation changed
 by only 0.0043%. The law checks the total current, which is dominated
 by conduction here.
+
+The [follow-up on displacement current](displacement.md) kept the same
+aperture and separately refined the roof and the rod near the cut.
+The last local bisection shifted the complex displacement by 0.43%.
 
 The circulation test checks consistency between the fields and currents.
 The [preselected comparisons](protocol.md) also refine each side of
