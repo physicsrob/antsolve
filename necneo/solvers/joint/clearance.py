@@ -64,6 +64,14 @@ def _possible(tube, i, triangle, tol):
     # cylinder. Its radius increases by the sagitta. The end planes extend
     # by at most a sin(half angle) to cover each tilted circular rim.
     curvature = np.linalg.norm(tube.curvature[i])
+    if curvature:
+        # A bend has no sagitta out of its plane. A parallel sheet just
+        # above the wire can otherwise force every subarc to be refined.
+        v, w = tube.curvature[i] / curvature
+        binormal = v * tube.e2[i] - w * tube.e1[i]
+        heights = (triangle - tube.origin[i]) @ binormal
+        if heights.min() > tube.a + tol or heights.max() < -tube.a - tol:
+            return False
     stack = [(0.5, 0.5, 0)]
     while stack:
         mid, step, depth = stack.pop()
@@ -89,6 +97,8 @@ def _possible(tube, i, triangle, tol):
 
 def check_surface(tube, surface, offset, *, closed=False):
     """Translate a flat-element mesh by offset relative to a fixed tube."""
+    if not isinstance(closed, (bool, np.bool_)):
+        raise ValueError("closed must be a boolean")
     delta = mesh.coordinates(offset, name="relative translation")
     if delta.shape != (3,):
         raise ValueError("relative translation must have shape (3,)")
@@ -122,5 +132,9 @@ def check_surface(tube, surface, offset, *, closed=False):
 
 def check_box(tube, offset, half):
     """Require the entire measurement shell to lie in air."""
-    shell = solid.cube((0, 0, 0), 2 * half, 1)
-    check_surface(tube, shell, -np.asarray(offset))
+    h = mesh.coordinates(half, name="flux half-width")
+    if h.shape or h <= 0:
+        raise ValueError("flux half-width must be a positive scalar")
+    shell = solid.cube((0, 0, 0), 2 * h.item(), 1)
+    # Convert unsigned coordinates to real metres before reversing the shift.
+    check_surface(tube, shell, -mesh.coordinates(offset, name="relative translation"))
