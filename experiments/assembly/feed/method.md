@@ -125,3 +125,42 @@ $$
 
 The [replay](compare.py) evaluates this one-dimensional integral separately.
 It tests the absolute reactive work that a radiation balance cannot see.
+
+## Differentiating the source radius
+
+The metal stays fixed while the prescribed current changes. For a unit
+source, write $V_{\rm edge}$ for the voltage integrated along the side
+of its cylinder and averaged around the circumference. Differentiating
+the area average contributes $2(V_{\rm edge}-Z)/b$. Reciprocity gives
+the same contribution from differentiating the excitation, so
+
+$$
+Z'(b)=4(V_{\rm edge}-Z)/b.
+$$
+
+Inside $r<b$, average $E_z$ through the gap and around the axis. The
+normal derivative at each end disk vanishes on the gap side by the PEC
+condition and zero volume divergence inside. The regular solution of
+the same radial equation used above is
+
+$$
+\overline{E_z}(r)=A J_0(kr)+j\eta/(\pi k b^2).
+$$
+
+The disk average of $J_0$ is $\gamma_b$ and the value on the edge is
+$J_0(kb)$. Eliminate $A$ using $Z=-g\langle\overline{E_z}\rangle_{\rm disk}$.
+Since $J_0(kb)-\gamma_b=-J_2(kb)$, the result can be evaluated without
+subtracting two nearly equal numbers,
+
+$$
+\boxed{Z'(b)=-\frac{4J_2(kb)}{b\,\gamma_b}
+\left(Z(b)+\frac{j\eta g}{\pi k b^2}\right).}
+$$
+
+Apply this separately to the bare and loaded impedances to get
+$\Delta Y'=Z'_{\rm bare}/Z_{\rm bare}^2-Z'_{\rm loaded}/Z_{\rm loaded}^2$.
+At small $kb$ the dominant term of $Z'$ is $-j\eta k g/(2\pi b)$.
+The [check](compare.py) integrates the full derivative from 0.25 mm
+to both larger radii by fourth-order Runge–Kutta with 64 steps per
+interval. Only the starting impedance comes from the surface solve.
+This identity does not describe moving a conductor or changing the gap.
