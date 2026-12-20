@@ -234,6 +234,65 @@ charge and vector potential calculation with endpoint terms. Its
 [tests](../../../tests/test_solver_flux.py) compare the fields with the direct
 dyadic integral and check signed flux at both ends of this feeder.
 
+## Would a wider feed line raise the resistance?
+
+On the [routed doublet](../../../examples/routed_doublet.py) at 7.1 MHz,
+widen the line from 100 to 101 mm. Move each conductor and its arm out by
+0.5 mm. Keep both arms 10 m long and span the new gap with the voltage
+source. Over soil (relative permittivity 13, conductivity 0.005 S/m),
+Modern predicts a **0.196 Ω decrease** in feed resistance. NEC-2 predicts
+a **0.625 Ω increase**. Both of these results use simple reflection
+and 49 requested segments.
+
+The [same change](evidence/widening.csv) gives opposite advice with
+Sommerfeld ground, over a perfect conductor and in free space. In the
+last two cases the antenna is lossless and there is a second way of
+calculating resistance. Integrate radiated power and divide twice that
+power by the squared magnitude of the peak feed current. Each entry
+below is the change in ohms when widening the line by 1 mm.
+
+| Free space | Requested segments | From feed voltage and current | From pattern and current |
+| --- | ---: | ---: | ---: |
+| NEC-2 | 49 | +0.5172 | −0.0287 |
+| NEC-2 | 98 | +0.4939 | −0.0301 |
+| Modern | 49 | −0.1775 | −0.1775 |
+| Modern | 98 | −0.1774 | −0.1774 |
+
+The two calculations must agree by conservation of energy. On the
+original 49-segment layout the historical solution radiates 121% of its
+input power. Doubling the cuts reduces that ratio to 111%. Modern
+balances to within 0.000001% on both meshes. This gives a reason to
+trust the direction of the change, without claiming a measured value
+for a real line. Above soil a balance needs the energy entering the
+ground as well.
+
+**Do the gradients survive a change in cuts?** On the same antenna
+over soil with simple reflection, we differentiated the complex input
+impedance with respect to the common arm length and the spacing separately.
+The [two meshes](evidence/trimming.csv) have the same physical spans and
+use twice as many cuts on both the wires and the drive. The table gives
+the magnitude of the difference between the two complex derivatives
+as a fraction of the finer result.
+
+| Parameter | NEC-2 | Modern |
+| --- | ---: | ---: |
+| Length of both arms | 12.19% | 0.0114% |
+| Wire spacing | 7.98% | 0.0055% |
+
+At fixed cuts both solvers closely reproduce their own centered
+differences. The largest relative discrepancy on the smaller steps
+(±0.25 mm on each arm or ±0.025 mm in spacing) was 2.82 × 10⁻⁶ for
+NEC-2 and 3.07 × 10⁻⁸ for Modern. Checking only those differences
+would miss the disagreement in the physical prediction. The
+[release test](../../../tests/test_release_examples.py) also compares
+the spacing derivative of feed resistance with independent power
+integrals at two nearby spacings in free space.
+
+```sh
+python -m experiments.solvers.modern.trimming
+python -m experiments.solvers.modern.trimming --ground
+```
+
 ## Wire fields from the feed to the tip
 
 The same projected current can be checked two ways. Modern integrates the

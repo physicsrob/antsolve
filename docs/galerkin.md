@@ -37,6 +37,10 @@ Both report `"modern"`.
   [new tests](../experiments/solvers/modern/evidence/steps.csv), the transfers
   agree to numerical precision. Radiation and source work agree within
   0.0033% on these lossless wires.
+* **Design gradients.** Doubling the cuts on a [routed doublet over soil](../experiments/solvers/modern/README.md#would-a-wider-feed-line-raise-the-resistance)
+  changed the complex impedance derivative with respect to line spacing by
+  0.0055% with Modern and 8.0% with NEC-2. In free space we checked the
+  predicted change in resistance against the integrated radiation.
 * **Near fields.** For the same solved currents, we compared the electric
   and magnetic fields at [5,808 points](../experiments/solvers/modern/README.md#wire-fields-from-the-feed-to-the-tip)
   near a dipole, including points 10 µm outside its surface. Modern

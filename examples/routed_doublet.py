@@ -5,20 +5,20 @@ from necneo.design import Point, Soil, Voltage, mesh_for, wire
 from necneo.design.diagnostics import mesh_change
 
 
-def pair(x, height):
-    """Two distinct conductors, 100 mm apart."""
-    return Point(x, -0.05, height), Point(x, 0.05, height)
+def pair(x, height, spacing_m):
+    return Point(x, -spacing_m / 2, height), Point(x, spacing_m / 2, height)
 
 
-def layout():
-    a, b = pair(3, 2)
-    bend_a, bend_b = pair(3, 11)
-    left, right = pair(0, 15)
+def layout(arm_m=10.0, spacing_m=0.1):
+    """The two conductors run at the same separation from the shack to the arms."""
+    a, b = pair(3, 2, spacing_m)
+    bend_a, bend_b = pair(3, 11, spacing_m)
+    left, right = pair(0, 15, spacing_m)
     wires = {
         "line_a": wire(a, bend_a, left, radius=0.001),
         "line_b": wire(b, bend_b, right, radius=0.001),
-        "left": wire(left, Point(-10, -0.05, 15), radius=0.001),
-        "right": wire(right, Point(10, 0.05, 15), radius=0.001),
+        "left": wire(left, Point(-arm_m, -spacing_m / 2, 15), radius=0.001),
+        "right": wire(right, Point(arm_m, spacing_m / 2, 15), radius=0.001),
     }
     # The voltage spans the two shack terminals, 2 m above the soil.
     feed = Voltage(minus=a, plus=b)

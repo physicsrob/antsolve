@@ -8,9 +8,11 @@ import runpy
 import unittest
 
 import numpy as np
+import torch
 
 from necneo import Modern, NEC2
-from necneo.design import mesh_for
+from necneo.design import mesh_for, solve
+from necneo.design.diagnostics import power_balance
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -63,6 +65,30 @@ class ReleaseExamples(unittest.TestCase):
             shift = float(rows[start + 2].split()[-2])
             self.assertAlmostEqual(shift, abs(impedances[1] - impedances[0]), delta=0.02)
             self.assertAlmostEqual(shift, expected, delta=0.02)
+
+    def test_line_spacing_gradient_agrees_with_integrated_radiation(self):
+        # Remove the soil. In free space this lossless antenna must have
+        # resistance 2 P_rad / |I_feed|² at every spacing.
+        layout = runpy.run_path(str(EXAMPLES / "routed_doublet.py"))["layout"]
+        mesh = mesh_for(*layout()[:2], max_length_m=1.0)
+
+        def station(mm):
+            wires, feed, _ = layout(spacing_m=mm / 1000)
+            return solve(wires, feed, mesh=mesh, frequency_hz=7.1e6)
+
+        def from_pattern(mm):
+            s = station(mm)
+            p = power_balance(s, orders=(16, 32))
+            r = 2 * p.far_w / s.feed_current_a.abs().square()
+            self.assertAlmostEqual(r.item(), s.impedance_ohm.real.item(), delta=2e-5)
+            return r.item()
+
+        spacing = torch.tensor(100.0, requires_grad=True, dtype=torch.float64)
+        (slope,) = torch.autograd.grad(station(spacing).impedance_ohm.real, spacing)
+        h = 0.1
+        change = (from_pattern(100 + h) - from_pattern(100 - h)) / (2 * h)
+        self.assertLess(change, -0.17)
+        self.assertAlmostEqual(slope.item(), change, delta=1e-6)
 
     def test_yagi_gradient_against_a_small_spacing_change(self):
         script, lines = _run("yagi_spacing.py")
