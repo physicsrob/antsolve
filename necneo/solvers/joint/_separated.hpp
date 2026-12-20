@@ -24,9 +24,20 @@ const Fourier *ring_grid(int n) {
     return f.data();
 }
 
+// Far from a ring the phase still oscillates with k*a. The bound
+// |J_l(ka)| <= (ka/2)^l / l! controls each aliased plane-wave mode.
+int phase_cutoff(double ka) {
+    if (!(ka>=0 && ka<=max_ring_nodes))
+        throw std::domain_error("electrically large ring");
+    double tail=1.;
+    int l=0;
+    while (tail>1e-16) tail*=ka/(2*++l);
+    return l;
+}
+
 int ring_count(double alpha, double a, int m, double k, int order) {
     if (!(alpha>0)) throw std::domain_error("unresolved ring separation");
-    double count=m+2+(14.+order)/alpha+2*k*a;
+    double count=m+2+std::max((14.+order)/alpha+2*k*a,double(phase_cutoff(k*a)));
     if (!(count<=max_ring_nodes)) throw std::domain_error("ring sampling limit");
     int n=std::max(2*m+3,static_cast<int>(std::ceil(count)));
     return n<=32 ? n : ((n+7)/8)*8;

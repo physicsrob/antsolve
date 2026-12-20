@@ -10,10 +10,10 @@ from tests.joint.fixtures import tetrahedron, tile
 from tests.joint.test_coupling import direct, samples
 
 
-def ring_samples(tube, k, coeff):
+def ring_samples(tube, k, coeff, *, angles=18):
     """Physical current times area on independent axial and angular grids."""
     x, w = np.polynomial.legendre.leggauss(9)
-    phi = np.arange(18) * (2 * np.pi / 18)
+    phi = np.arange(angles) * (2 * np.pi / angles)
     cs, sn = np.cos(phi), np.sin(phi)
     f = [np.ones_like(phi)]
     for harmonic in range(1, tube.m + 1):
@@ -57,14 +57,9 @@ class Mixed(unittest.TestCase):
         source = bend()
         j = coefficients(source)
         trial = ring_samples(source, k, j)
-        targets = [
-            round.Path([0, 0, 0], [1, -1, 1]).line(0.3, 2).tube(0.018, m=1),
-            tile(),
-            tetrahedron(),
-        ]
-        for target in targets:
+        skew = round.Path([0, 0, 0], [1, -1, 1]).line(0.3, 2).tube(0.018, m=1)
+        for target, dielectric in [(skew, False), (tile(), False), (tetrahedron(), True)]:
             tube = isinstance(target, round.RoundTube)
-            dielectric = target.n == 6 and not tube
             test = coefficients(target)
             points = ring_samples(target, k, test) if tube else samples(target, test)
             electric, magnetic = direct(points, trial, k, shift)
@@ -78,6 +73,40 @@ class Mixed(unittest.TestCase):
             if tube:
                 reverse = mutual(source, target, k, -shift, order=8)
                 self.assertLess(rel(matrix, reverse.T), 1e-12)
+
+    def test_straight_overlap(self):
+        k = 4.0
+        shift = np.array([0.16, -0.09, 0.01])
+        source = round.Path([0, 0, 0], [0, 0, 1]).line(0.1, 2).tube(0.014, m=2)
+        j = coefficients(source)
+        trial = ring_samples(source, k, j)
+        for sign in (1, -1):
+            start = [0, 0, 0.0625 * (1 - sign)]
+            target = round.Path(start, [0, 0, sign]).line(0.125, 2).tube(0.01, m=1)
+            test = coefficients(target)
+            points = ring_samples(target, k, test)
+            electric, _ = direct(points, trial, k, shift)
+            reverse, _ = direct(trial, points, k, -shift)
+            a = mutual(target, source, k, shift)
+            b = mutual(source, target, k, -shift)
+            np.testing.assert_allclose(test @ a @ j, electric, rtol=1e-8)
+            np.testing.assert_allclose(j @ b @ test, reverse, rtol=1e-8)
+            self.assertLess(rel(a, b.T), 1e-12)
+
+    def test_distant_electrically_thick_rings(self):
+        # At 5,000 source radii the static kernel is almost constant around
+        # each ring. The phase still varies by up to 2*k*a = 5.04 radians.
+        k = 180.0
+        shift = np.array([70.0, 0.0, 0.0])
+        source = round.Path([0, 0, 0], [0, 0, 1]).line(0.028, 2).tube(0.014, m=1)
+        target = round.Path([0, 0, 0], [0, 0, 1]).line(0.026, 2).tube(0.01, m=1)
+        j = coefficients(source)
+        test = coefficients(target)
+        trial = ring_samples(source, k, j, angles=32)
+        points = ring_samples(target, k, test, angles=32)
+        electric, _ = direct(points, trial, k, shift)
+        matrix = mutual(target, source, k, shift)
+        np.testing.assert_allclose(test @ matrix @ j, electric, rtol=2e-10)
 
     def test_translation(self):
         k = 2.3
