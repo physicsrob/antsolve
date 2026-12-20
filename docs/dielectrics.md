@@ -60,10 +60,13 @@ from the source directory. It evaluates the gradient again at each step.
 | 6.60 mm | 4.506 Ω | 0.1320 Ω/mm |
 | 6.55 mm | 4.500 Ω | 0.1317 Ω/mm |
 
-The dashed lines show the local slope at each step. The last row
-describes convergence on this mesh. See the
-[separate surface and volume predictions](../experiments/joint/README.md)
-for the accuracy of the placement.
+The dashed lines show the local slope at each step. Hold the last
+position fixed. A finer surface mesh gives **4.486 Ω**. An independent
+calculation with 13,824 volume cells inside the block gives **4.478 Ω**.
+Both meet the target of 4.50 ± 0.05 Ω. They share the same idealized
+source. The [study](../experiments/joint/README.md) separates the
+optimization tolerance, the mesh changes and the disagreement between
+methods.
 
 ## Account for the power
 
@@ -171,6 +174,14 @@ one assembly and solve. Live derivatives require more workspace. The
 estimate excludes library memory, field sampling and other retained
 solutions. `Modern(max_matrix_bytes=...)` separately caps a single
 matrix. Use small test meshes first.
+
+The reference uses the wire benchmarks' constants, with a wave speed
+of 299.8 Mm/s and free-space impedance of 376.73 Ω. The starting mesh in
+this example has 1,600 unknowns. The finer placement check uses 3,892.
+Use additional refinements for electrically large panels and
+short wavelengths inside the dielectric. The self quadrature order
+controls the near-singular part of the integral. It leaves the smooth
+integration rule fixed.
 
 The first use of each native kernel compiles the packaged C++17 source
 in a private temporary directory. Set `CXX` to the compiler executable

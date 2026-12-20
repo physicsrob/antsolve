@@ -132,7 +132,7 @@ def check(path):
         if list(Path(directory).iterdir()):
             raise ValueError("unexpected files during a self-contained solve")
     print(
-        f"Verified {count} package files, both package examples and {len(decks)+3} "
+        f"Verified {count} package files, both package examples and {len(decks) + 3} "
         f"antenna decks from {path}"
     )
 

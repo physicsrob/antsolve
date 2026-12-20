@@ -2,6 +2,16 @@
 
 A historical calculation, a second numerical method and a real antenna give us three different comparisons. The distinction matters most when the methods agree with each other and both miss a measurement.
 
+## Can a solver choose where a dielectric should go?
+
+In the [block placement experiment](dielectrics.md), Modern chose a
+position to add 4.50 Ω of reactance. A separate volume calculation at
+that position gave 4.478 Ω. The [comparison](../experiments/joint/README.md)
+also checked two lossy placements, their complex radiation fields,
+position and material derivatives, and heat. The calculation shares
+the idealized voltage source with its reference. Its scope is small,
+separated objects in air. These cases are outside the deck coverage counts.
+
 ## Can both solvers do the job?
 
 Yes on the [87 reference programs](../experiments/solvers/coverage.md) in the capability audit. Each method completed all 171 scheduled actions on the original wire intervals. The programs cover the [35 supported card names](cards.md), including all 33 from the fixed-column grammar plus `GH` and `PL` for free fields. Passing requires all the requested results, including fields, output files and restarts. A test of one card option does not establish every combination of options.
