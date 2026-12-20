@@ -249,6 +249,13 @@ def assemble(
 
 
 def _project(k, sources, obs, n, need_e, need_h):
+    """Concatenate field matrices for distinct source coefficients."""
+    sources = tuple(sources)
+    if sum(t.shape[1] for _, t in sources) != n:
+        raise ValueError("expected one output column per source coefficient across all blocks")
+    for samples, trial in sources:
+        if samples.ndim != 3 or samples.shape[2] != 15 or trial.shape[0] != 3 * len(samples):
+            raise ValueError("expected three local functions per source and 15 doubles per sample")
     obs = np.ascontiguousarray(obs, float)
     if obs.ndim != 2 or obs.shape[1] != 3 or not np.isfinite(obs).all():
         raise ValueError("expected a finite N by 3 array of separated observations in metres")

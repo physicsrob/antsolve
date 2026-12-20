@@ -206,10 +206,26 @@ def study(out, cache):
     _write(out / f"{name}.csv", rows)
 
 
+def reversed_normals(m):
+    """Reverse every triangle without changing the boundary or diagonal split."""
+    s = m.sheet.mesh
+    mesh = model.facets.Mesh(s.points, s.triangles[:, [0, 2, 1]], s.drive, s.hz)
+    k, inc, z, _ = rwg.equation(mesh, order=12, degree=6, threads=1)
+    sheet = model.Sheet(mesh, inc, z)
+    c = model.mutual(k, m.line, sheet, 6)
+    return model.Metal(m.line, sheet, np.block([[m.line.Z, c], [c.T, z]]), m.v, k)
+
+
 def check():
     """A small cache-free regression on the joint dipole fixture."""
     m = model.assemble()
-    metrics, _ = measure(m)
+    metrics, pattern = measure(m)
+    with np.testing.assert_raises_regex(ValueError, "one output column"):
+        model._project(m.k, model._sources(m, 2), [[0, 0, 2]], m.nwire, True, False)
+    flipped = reversed_normals(m)
+    np.testing.assert_allclose(impedance(flipped), impedance(m), rtol=1e-9)
+    if relative(measure(flipped)[1] - pattern, pattern) > 1e-9:
+        raise ArithmeticError("reversing the same sheet changed the radiated field")
     a = audit(m, 8, None)
     np.testing.assert_allclose(impedance(m.bare()), 85.00020920 + 49.34623588j, rtol=1e-8)
     np.testing.assert_allclose(impedance(m), 39.57531276 + 91.98421517j, rtol=1e-8)
