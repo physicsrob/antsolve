@@ -172,6 +172,7 @@ class SurfaceSystem:
     def _guard(self, live):
         return budget.guard(
             self._size,
+            bodies=len(self._bodies),
             limit_bytes=self._limit,
             max_matrix_bytes=self._matrix_limit,
             order=max(self._order, self._mutual_order),
