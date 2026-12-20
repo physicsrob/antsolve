@@ -31,8 +31,7 @@ def drives(regions, owners, metals, *, test=metal.drive):
     excitation of each body and its transpose measures the terminal currents.
     """
     blocks = tuple(
-        torch.zeros((body.n, len(regions)), dtype=torch.complex128, device="cpu")
-        for body in metals
+        torch.zeros((body.n, len(regions)), dtype=torch.complex128, device="cpu") for body in metals
     )
     for column, (region, owner) in enumerate(zip(regions, owners, strict=True)):
         body = metals[owner]
