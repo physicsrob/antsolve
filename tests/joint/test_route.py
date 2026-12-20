@@ -1,7 +1,7 @@
 """Swept conductors, independently prescribed currents and reciprocal measurements."""
 
 from dataclasses import replace
-from math import pi
+from math import factorial, pi
 import unittest
 
 import numpy as np
@@ -61,6 +61,31 @@ def _elbow(k):
 
 
 class Radiation(unittest.TestCase):
+    def test_broadside_harmonics_on_a_straight_tube(self):
+        # A unit triangular axial pulse with cos(m phi) has an exact
+        # broadside transform L i^m J_m(ka), where L is the half length.
+        a, length = 0.03, 0.08
+        k = 5 / a
+        for m in (0, 9):
+            path = round.Path((0, 0, -length), (0, 0, 1), (1, 0, 0))
+            t = path.line(2 * length, 2).tube(a, m=m)
+            j = torch.zeros(t.n, dtype=torch.complex128)
+            order = 2 * m - 1 if m else 0
+            j[order] = 1
+            if m:
+                # Set div/k to the axial derivative so the hoop component vanishes.
+                stride = 2 * m + 1
+                j[stride + order] = 1 / (length * k)
+                j[2 * stride + order] = -1 / (length * k)
+            b = Currents(t, torch.zeros(3, dtype=torch.float64), j)
+            value = fields.far((b,), k, [[1, 0, 0]])[0, 2].item()
+            bessel = sum(
+                (-1) ** i * (k * a / 2) ** (2 * i + m) / (factorial(i) * factorial(m + i))
+                for i in range(32)
+            )
+            expected = (-1j * k * ETA / (4 * pi)) * length * 1j**m * bessel
+            self.assertLess(abs(value / expected - 1), 1e-12)
+
     def test_bend_and_reciprocal_test(self):
         k = 13.0
         b, x, j = _elbow(k)

@@ -1,5 +1,6 @@
 // Fields away from a swept open metal sheet. The source moments include
 // its surface divergence, so the kernels need only first derivatives of G.
+#include "_radial.hpp"
 #include "_separated.hpp"
 #include <limits>
 
@@ -35,17 +36,11 @@ struct PanelField {
             const double h = 1 - a * (panel.u*c + panel.v*s);
             const Vec r = offset - frame.e*(a*c) - frame.f*(a*s);
             const Vec az = frame.f*c - frame.e*s;
-            const double r2 = r.norm2(), length = std::sqrt(r2);
-            if (!(length > 0)) throw Trace{};
-            const double u = k*length, cs = std::cos(u), sn = std::sin(u);
-            const double scale = weight*w/length;
-            const Z green = Z(cs, -sn)*scale;
-            // grad G = r * radial. Preserve Im(radial) when kR is small.
-            const double u2 = u*u;
-            const double im = u < .03
-                ? u*u2*(1./3 - u2*(1./30 - u2*(1./840 - u2/45360)))
-                : sn - u*cs;
-            const Z radial = Z(-cs - u*sn, im)*(scale/r2);
+            const double r2 = r.norm2();
+            if (!(r2 > 0)) throw Trace{};
+            Radial kernel;
+            kernel.set<false,true>(k, weight*w, r2);
+            const Z green = kernel.g, radial = kernel.h;
 
             Z along{}, hoop{}, charge = (1-2*fraction)*d[modes];
             for (int l = 0; l < modes; ++l) {
