@@ -79,6 +79,14 @@ class Hybrid(unittest.TestCase):
         ):
             self.assertLess(np.linalg.norm(actual - expected) / np.linalg.norm(expected), 1e-6)
 
+    def test_lossless_interior_supplies_no_real_work(self):
+        n = self.surface.j.n + self.surface.m.n
+        exterior = np.zeros((n, n), complex)
+        for eps in (1.0, 2.0):
+            interior = self.fem.matrix(exterior, model.K, eps)
+            real_work = (interior + interior.conj().T) / 2
+            self.assertLess(np.linalg.norm(real_work) / np.linalg.norm(interior), 1e-13)
+
     def test_reduced_wire_from_real_space(self):
         # Autocorrelation and derivative autocorrelation of a triangular current.
         with at_frequency(255.8333333333) as wire:
