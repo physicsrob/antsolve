@@ -14,12 +14,12 @@ import numpy as np
 import torch
 from torch.autograd import forward_ad as ad
 
+from examples.feeder_clearance import doublet, support
 from necneo import Modern
 from necneo.solvers.joint import mixed, ring_current
 from necneo.solvers.joint.types import ETA
 
 from .records import ZERO, cache, complex_columns, far, save
-from .route.geometry import doublet, support
 
 HZ = 7.1e6
 CU = 58e6
@@ -41,9 +41,12 @@ GRIDS = {
     "survey": Grid(1, 1, 24, 1, 8, 6),
     "fine": Grid(),
     "wire_axial": replace(Grid(), level=1),
+    "wire_finer": replace(Grid(), level=3),
     "wire_angular": replace(Grid(), wire_m=1),
     "support_axial": replace(Grid(), panels=28),
+    "support_finer": replace(Grid(), panels=64),
     "support_angular": replace(Grid(), support_m=1),
+    "support_modes": replace(Grid(), support_m=3),
     "quadrature": replace(Grid(), order=8, mutual=6),
 }
 
@@ -55,7 +58,7 @@ def prepare(g, metal, *, exchange=0, loaded=False):
     return Modern().prepare_surfaces(
         wire,
         frequency_hz=HZ,
-        sheets=mast,
+        passive_metals=mast,
         conductivity=sigma,
         order=g.order,
         mutual_order=g.mutual,
@@ -217,7 +220,7 @@ def patterns(bare, loaded):
     return rows
 
 
-def trace(state):
+def trace(state, *, refine=False):
     """Probe the axial and azimuthal PEC condition by approaching from air.
 
     Avoid voltage spans, material edges and panel seams. Extrapolate from
@@ -233,7 +236,7 @@ def trace(state):
         ("mast", 0.036 + CLOSE, 0.01),
     ):
         for z in (2.125, 8.125, 13.875):
-            factors = np.array((1.04, 1.02, 1.01))
+            factors = 1 + 0.04 * 0.5 ** np.arange(5 if refine else 3)
             points = np.array([0, y, z]) + a * factors[:, None, None] * radial
             e = state.near_field(points.reshape(-1, 3))[0].numpy().reshape(points.shape)
             components = (e[..., 2], np.sum(e * hoop, axis=2))
@@ -243,6 +246,15 @@ def trace(state):
                 fine = 2 * field[2] - field[1]
                 row[key + "_Vm"] = np.linalg.norm(fine) / sqrt(len(angle))
                 row[key + "_change_Vm"] = np.linalg.norm(fine - coarse) / sqrt(len(angle))
+                if refine:
+                    # For samples at 4h, 2h and h, the quadratic interpolant
+                    # at the boundary has weights 1/3, -2 and 8/3.
+                    quad = (field[:-2] - 6 * field[1:-1] + 8 * field[2:]) / 3
+                    row[key + "_quad_Vm"] = np.linalg.norm(quad[-1]) / sqrt(len(angle))
+                    row[key + "_quad_change_Vm"] = np.linalg.norm(quad[-1] - quad[-2]) / sqrt(
+                        len(angle)
+                    )
+                    row[key + "_correction_Vm"] = np.linalg.norm(quad[-1] - fine) / sqrt(len(angle))
             rows.append(row)
     return rows
 
@@ -257,8 +269,9 @@ def compare(label, metal, path):
         base = dict(metal=metal, grid=label, **asdict(g))
         bare = prepare(g, metal).solve()
         rows = []
-        if label not in ("support_angular", "support_axial"):
-            for exchange in (0, 1, -1) if metal == "pec" else (0,):
+        if not label.startswith("support_"):
+            exchanges = (0, 1, -1) if metal == "pec" and label != "wire_finer" else (0,)
+            for exchange in exchanges:
                 tx = bare if exchange == 0 else prepare(g, metal, exchange=exchange).solve()
                 rows.append(dict(**base, exchange=exchange, **properties(tx)))
             save(path.with_name(path.stem + "-bare.csv"), rows)
@@ -275,6 +288,8 @@ def compare(label, metal, path):
             save(path.with_name(path.stem + "-cuts.csv"), patterns(bare, close))
         if metal == "pec" and label in ("fine", "wire_axial", "wire_angular"):
             save(path.with_name(path.stem + "-trace.csv"), trace(close))
+        if metal == "pec" and label == "wire_finer":
+            save(path.with_name(path.stem + "-trace.csv"), trace(close, refine=True))
     print("total", round(monotonic() - t, 2), "s", flush=True)
 
 
@@ -284,9 +299,16 @@ def main():
     p.add_argument("grid", choices=GRIDS)
     p.add_argument("path", type=Path)
     p.add_argument("--cache", type=Path)
+    p.add_argument("--trace-only", action="store_true", help="refine the exterior approach alone")
     args = p.parse_args()
     with cache(args.cache):
-        compare(args.grid, args.metal, args.path)
+        if args.trace_only:
+            if args.metal != "pec":
+                p.error("the local PEC boundary test requires perfect metal")
+            system = prepare(GRIDS[args.grid], args.metal, loaded=True)
+            save(args.path, trace(system.solve(), refine=True))
+        else:
+            compare(args.grid, args.metal, args.path)
 
 
 if __name__ == "__main__":

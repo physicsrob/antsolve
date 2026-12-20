@@ -2,6 +2,7 @@
 
     python -I tests/joint/check_installed.py path/to/the.whl
     python -I tests/joint/check_installed.py path/to/the.whl --placement
+    python -I tests/joint/check_installed.py path/to/the.whl --assemblies
 
 This is a separate check so ordinary wheel validation stays compiler-free.
 """
@@ -84,7 +85,7 @@ def assembly():
     system = Modern().prepare_surfaces(
         (bent, second),
         frequency_hz=300e6,
-        sheets=(sheet((-0.15, 0, 0), 0.35, 3),),
+        passive_metals=(sheet((-0.15, 0, 0), 0.35, 3),),
         solids=(cube((-0.08, 0, 0.06), 0.05, 1), cube((-0.06, 0, -0.03), 0.05, 1)),
         conductivity=(58e6, 58e6, None),
         order=8,
@@ -145,7 +146,66 @@ def placement():
         raise AssertionError("guide power discrepancy above 0.1%")
 
 
-def check(target, *, with_placement=False):
+def assembly_examples():
+    """Check both new examples and the reverse gradient against saved forward AD."""
+    import torch
+
+    torch.set_num_threads(1)
+    root = Path(__file__).resolve().parents[2]
+    folder = root / "experiments/assembly/predictions"
+
+    def record(name):
+        with (folder / name).open(newline="") as f:
+            return next(csv.DictReader(f))
+
+    def compare(actual, expected):
+        if not abs(actual - expected) < 2e-7 * abs(expected) + 1e-12:
+            raise AssertionError(f"assembly example changed from {expected} to {actual}")
+
+    def z(row, key):
+        return complex(float(row[key + "_re"]), float(row[key + "_im"]))
+
+    guide = root / "docs/assemblies.md"
+    pair, bend = re.findall(r"```python\n(.*?)\n```", guide.read_text("utf-8"), re.S)
+    env = {}
+    for snippet in (pair, bend):
+        exec(compile(snippet, str(guide), "exec"), env)
+    with (folder / "copper-fine.csv").open(newline="") as f:
+        cases = {r["drive"]: r for r in csv.DictReader(f)}
+    for key in ("equal", "opposite"):
+        r = cases[key]
+        solution = env[key]
+        compare(solution.accepted_power.item(), float(r["accepted_w"]))
+        for n, heat in enumerate(solution.conductor_losses, 1):
+            compare(heat.item(), float(r[f"heat{n}_w"]))
+    expected = sum(float(cases["opposite"][f"dheat{n}_wm"]) for n in (1, 2)) / 1000
+    compare(env["slope"].item(), expected)
+    del solution, env
+
+    demo = runpy.run_path(str(root / "examples/feeder_clearance.py"))
+    r = record("site-copper-fine.csv")
+    bare, loaded, fraction, slope = demo["measure"](demo["antenna"](refine=True), 50)
+    compare(bare.impedance.item(), z(r, "Z0"))
+    compare(loaded.impedance.item(), z(r, "Z"))
+    compare(fraction, float(r["R"]))
+    compare(slope, float(r["dR"]) / 1000)
+    for h, key in zip(loaded.conductor_losses, ("wire_w", "support_w"), strict=True):
+        compare(h.item(), float(r[key]))
+    del bare, loaded
+
+    demo = runpy.run_path(str(root / "examples/two_blocks.py"))
+    r = record("nominal-fine.csv")
+    alone, added, both = demo["measure"](demo["antenna"](refine=True))
+    compare(alone.item(), z(r, "B_Z") - z(r, "air_Z"))
+    compare(added.item(), z(r, "air_Z") + z(r, "dZ") - z(r, "A_Z"))
+    for h, tag in zip(both.absorbed_powers(order=10), "AB", strict=True):
+        compare(h.item(), float(r[f"heat_{tag}_W"]))
+    print(
+        "Verified assembly guide, copper heating slope, support example and two-block interaction."
+    )
+
+
+def check(target, *, with_placement=False, with_assemblies=False):
     if not sys.flags.isolated:
         raise RuntimeError("run with python -I to exclude the checkout and PYTHONPATH")
     sys.meta_path.insert(0, BlockResearch())
@@ -158,6 +218,8 @@ def check(target, *, with_placement=False):
             assembly()
             if with_placement:
                 placement()
+            if with_assemblies:
+                assembly_examples()
             for name, module in tuple(sys.modules.items()):
                 if name == "necneo" or name.startswith("necneo."):
                     if not Path(module.__file__).is_relative_to(target):
@@ -172,5 +234,12 @@ if __name__ == "__main__":
     cli = ArgumentParser(description=__doc__)
     cli.add_argument("target", type=Path)
     cli.add_argument("--placement", action="store_true", help="also run the guide and search")
+    cli.add_argument(
+        "--assemblies", action="store_true", help="run the close pair and both refined examples"
+    )
     args = cli.parse_args()
-    check(args.target.resolve(strict=True), with_placement=args.placement)
+    check(
+        args.target.resolve(strict=True),
+        with_placement=args.placement,
+        with_assemblies=args.assemblies,
+    )

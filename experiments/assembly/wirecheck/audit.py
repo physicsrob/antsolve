@@ -26,6 +26,20 @@ def unique(rows, keys, labels):
     return records
 
 
+def check_modes(data, grid, reserved):
+    a, b = data["equal", grid], data["opposite", grid]
+    for key in ("I", "dI"):
+        for row, sign in ((a, 1), (b, -1)):
+            if abs(number(row, key + "1") - sign * number(row, key + "2")) > 1e-12:
+                raise ValueError("inconsistent drive symmetry")
+    if reserved:
+        v = -0.4 + 0.7j
+        for key in ("I1", "I2", "dI1", "dI2", "Fp", "Fq"):
+            expected = ((1 + v) * number(a, key) + (1 - v) * number(b, key)) / 2
+            if abs(number(data["mixed", grid], key) - expected) > 1e-12:
+                raise ValueError("inconsistent mixed response")
+
+
 def pair_report(directory=HERE, *, reserved=False):
     name = "pair-reserved.csv" if reserved else "pair-control.csv"
     drives = ("equal", "opposite", "mixed") if reserved else ("equal", "opposite")
@@ -35,6 +49,8 @@ def pair_report(directory=HERE, *, reserved=False):
         ("drive", "grid"),
         {(mode, grid) for mode in drives for grid in grids},
     )
+    for grid in grids:
+        check_modes(data, grid, reserved)
     results = []
     for mode in drives:
         values = {}

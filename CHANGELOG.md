@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* [Modern's surface solver](docs/dielectrics.md) can place a homogeneous dielectric near a driven tube and separate metal sheets in free space. Use `prepare_surfaces` for repeated solves and PyTorch derivatives of position or permittivity. The optional kernels require a C++17 compiler on Linux or macOS. Existing deck, wire and compatibility calls are unchanged.
+* [Modern's surface solver](docs/assemblies.md) couples round wires with smooth bends, open metal sheets and separate [dielectric objects](docs/dielectrics.md) in free space. Drive several ports in one factorization, measure heat in each body and differentiate position, voltage or permittivity. Finite conductivity on round wires uses a skin-effect approximation. The optional kernels require a C++17 compiler on Linux or macOS. Existing deck, wire and compatibility calls are unchanged.
 
 * Modern rejects overlapping wire spans before assembly. It reports unconnected taps and crossings with their location, warns about slightly tilted close wires and handles turns at 45° consistently under translation.
 * [`air_power`](docs/design.md#check-the-numerical-result-separately) checks a passive antenna over soil for excess upward radiation. Modern now warns automatically on [simple voltage drives](docs/galerkin.md#where-to-check-a-result). It keeps the selected ground model.

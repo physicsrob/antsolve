@@ -18,6 +18,8 @@ Run these commands from this directory with an [installed copy of NEC-Neo](../RE
 | Can I tune a Yagi for three frequencies at once? | [`python optimize_yagi.py`](optimize_yagi.py) |
 | Can I reverse an array's beam without rebuilding the antenna? | [`python restart_array.py`](restart_array.py) |
 | Where should I put a dielectric block to change the match? | [`python place_block.py`](place_block.py) |
+| How much does a metal support beside the ladder line change the match? | [`python feeder_clearance.py`](feeder_clearance.py) |
+| Can I add the effects of two separate dielectric objects? | [`python two_blocks.py`](two_blocks.py) |
 
 Geometry uses metres. NEC frequency cards use MHz and the design API uses Hz. The examples use peak voltages and report time-averaged power.
 
@@ -27,7 +29,18 @@ An 80 mm cube can slide 10 mm toward a dipole in front of a reflector.
 [`place_block.py`](place_block.py) uses the slope of the reactance to
 choose each move. It reaches +4.50 Ω of added reactance at about 6.55 mm
 on the design mesh. This [surface calculation](../docs/dielectrics.md)
-requires a C++17 compiler on Linux or macOS. The other examples use the wire solvers.
+requires a C++17 compiler on Linux or macOS.
+
+## Put the antenna in its surroundings
+
+[`feeder_clearance.py`](feeder_clearance.py) follows the same copper wire
+around four bends, applies voltage at the foot of the line and places an
+isolated tube beside it. Try `--gap-mm 100` to move the tube or `--pec`
+to remove conductor loss. [`two_blocks.py`](two_blocks.py) measures the
+effect of adding a second dielectric beside a dipole, with and without
+the first block in place. Both examples use the same compiler as
+`place_block.py`. Use `--refine` to run the larger meshes in the
+[comparison](../docs/assemblies.md).
 
 ## Trim a 70 cm Yagi
 

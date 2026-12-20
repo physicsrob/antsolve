@@ -1,0 +1,183 @@
+# Nearby conductors and materials
+
+Two 2 mm copper wires run side by side with just 0.2 mm of air between
+them. Drive them in phase and they radiate **99.9%** of the power they
+accept. Reverse one drive and **95.2% goes into heating the wires**.
+The geometry, frequency and drive magnitudes are identical.
+
+Those are predictions for the short pair below. The opposing currents
+largely cancel in the far field and crowd toward the gap. To capture
+both effects, Modern solves for the currents **around** each conductor
+as well as along it.
+
+Use this part of the Python backend when cross sections, current
+crowding or nearby materials matter. It runs on the CPU in double
+precision. The first use compiles the packaged C++17 kernels on Linux
+or macOS. Set `CXX` to the compiler executable if needed. For ordinary
+wire designs, networks or ground, start with the [wire guide](design.md).
+
+## Two feeds on close wires
+
+Use open circular conductors 40 mm long at 1.8 GHz. Each voltage acts
+over 4 mm of continuous metal at the middle. The two ports point in
+the same direction. Attach a variable to the second wire's displacement
+in millimetres, keeping the meshes fixed.
+
+```python
+import torch
+from necneo import Modern
+from necneo.solvers.joint import round_dipole
+
+feeds = tuple(
+    round_dipole((x, 0, -0.020), (x, 0, 0.020), radius=0.001,
+                 span=0.004, arm=16, parts=4, m=9)
+    for x in (0, 0.0022)
+)
+pair = Modern().prepare_surfaces(
+    feeds, frequency_hz=1.8e9, conductivity=(58e6, 58e6), mutual_order=7
+)
+mm = torch.tensor(0.0, dtype=torch.float64, requires_grad=True)
+equal, opposite = pair.solve_drives(
+    ((1, 1), (1, -1)), shifts=((0, 0, 0), (mm / 1000, 0, 0))
+)
+heat = opposite.conductor_losses.sum()
+(slope,) = torch.autograd.grad(heat, mm)
+print("Opposite drive, µW and µW/mm", heat.item() * 1e6, slope.item() * 1e6)
+```
+
+| Peak voltages | Accepted | Radiated | Heat in both conductors |
+| --- | ---: | ---: | ---: |
+| 1 V, 1 V | 163.537 µW | 163.332 µW | 0.205 µW |
+| 1 V, −1 V | 21.919 µW | 1.043 µW | 20.877 µW |
+
+At the second operating point the slope is **−142.5 µW/mm**.
+It describes a small change in spacing at fixed voltage. The slope
+changes rapidly with distance. Recalculate it after a move.
+
+`solve_drives` accepts one row of complex voltages per excitation
+and uses a single factorization. Each answer includes the currents
+and heat for that drive. For circuit calculations, `pair.admittance_matrix()`
+returns the full complex matrix in siemens, with `I = Y @ V`. That call
+solves the unit excitations. A zero entry in `V` shorts that port.
+`impedance` is defined for a single driven port.
+
+The [cylinder comparison](../experiments/assembly/README.md#close-wires)
+checks both current and sensitivity against a separate perfect-metal
+calculation. The [copper checks](../experiments/assembly/loss/README.md)
+test the material approximation and its sensitivity to angular resolution.
+Open ends, bends and real feed connections add uncertainties beyond those tests.
+
+## A ladder line beside a support
+
+The [feeder example](../examples/feeder_clearance.py) follows one wire
+from a tip of a 7.1 MHz doublet, around the bends at the bottom of the
+line, and up to the other tip. Each leg contributes its own field. The
+support is a floating, open tube running parallel to one leg for 12 m.
+Its induced currents are free to change with the gap.
+
+Run `python examples/feeder_clearance.py --refine` from the source tree
+with NEC-Neo installed. Try `--pec` for perfect conductors. The measured
+gap is the shortest distance **between the two metal surfaces**. At
+50 mm clearance the results are
+
+| Conductors | Without support | With support | Fractional change |
+| --- | ---: | ---: | ---: |
+| Perfect | 357.793 − j932.737 Ω | 357.849 − j931.985 Ω | 0.0755% |
+| Copper | 360.367 − j914.714 Ω | 360.414 − j913.954 Ω | 0.0775% |
+
+The comparison uses $|Z-Z_0|/|Z_0|$ with the same antenna and material
+for each baseline. At 1 W accepted, the copper calculation assigns
+36.49 mW to the doublet including its feeder and 9.51 µW to the support.
+None of the [25 sampled clearances from 2 m to 50 mm](../experiments/assembly/README.md#ladder-line)
+produced a 5% change. Grounding the tube or connecting a feed cable would
+change the physical problem.
+
+### Describe a bend
+
+`TubePath` starts at the center of the first open rim and follows a
+tangent. This example rises vertically, then turns toward positive x.
+The centerline radius of the turn is 10 mm. The wire radius is 1 mm.
+
+```python
+from necneo.solvers.joint import TubePath
+
+path = TubePath((0, 0, 0), (0, 0, 1))
+path.line(0.20, 12).line(0.025, 4, drive=True).line(0.015, 4)
+path.arc(0.010, (1, 0, 0), 6).line(0.24, 16)
+feed = path.port(radius=0.001, m=2)
+```
+
+Use `.tube(radius, m=...)` to create an undriven tube. Pass it through
+`passive_metals=(mast,)`. Call `system.without_passive_metals().solve()`
+for the bare antenna. Both systems reuse unchanged interactions.
+
+A straight section takes a length and a panel count. `grading=2` places
+more cuts near the beginning and `grading=-2` places them near the end.
+An arc takes the centerline radius, outgoing tangent and panel count.
+The shorter circular turn must have a well-defined plane. Split a
+half-circle into two quarter turns. Mark exactly one straight section
+for `.port`. This imposes a distributed voltage on continuous metal.
+A physical gap, connector or balun would require additional geometry.
+
+## What does a second block change?
+
+A half-metre dipole faces a square reflector. There is room for two
+80 mm cubes between them. With A present, how much does adding B
+change the feed impedance?
+
+Run `python examples/two_blocks.py --refine`. The [example](../examples/two_blocks.py)
+prepares the same faceted dipole as the [single-block study](dielectrics.md)
+and supplies both boundaries in `solids=(a, b)`. Use
+`system.solve(epsilon_r=(2 - 0.2j, 3 - 0.1j))` for the pair.
+`system.without_solid(1).solve(epsilon_r=2 - 0.2j)` keeps only A.
+With no index, `without_solid()` removes both boundaries.
+
+| Change | Added feed impedance |
+| --- | ---: |
+| Add B to the bare antenna | 0.39135 + j1.12194 Ω |
+| Add B with A present | 0.41754 + j1.03146 Ω |
+| Difference due to the interaction | **0.02619 − j0.09048 Ω** |
+
+An independent calculation using fields **inside** the materials
+[reproduced the interaction within 0.20%](../experiments/assembly/README.md#two-blocks).
+At 1 V peak, `state.absorbed_powers()` gives 27.19 µW in A and 1.96 µW
+in B. `absorbed_power()` sums only the dielectric heating.
+
+## Keep the physical and numerical choices separate
+
+- **Body order.** Give a `Port` or a sequence of ports to `prepare_surfaces`.
+  For multiple drives on one conductor, reuse the same surface object in
+  each `Port(surface, drive)`. A drive specifies a real electric field in
+  V/m per peak volt, with one axial value per tube panel or three Cartesian
+  components per triangle. Give `shifts` in metres, one row per distinct
+  driven conductor in order of first appearance, then each passive metal,
+  then each solid. Conductivity and conductor losses follow the metal order.
+  Relative permittivity and dielectric heat follow the solid order.
+- **Materials.** Use `None` for perfect metal or a fixed conductivity in
+  S/m for a nonmagnetic round wire. A mixture can use `(58e6, None)`.
+  Both wire radius and inner bend radius must span at least 20 skin depths,
+  $ka$ must be at most 0.2 and conduction must dominate displacement
+  current. The approximation assumes thick metal and slow variation over
+  a skin depth. Dielectrics are homogeneous, isotropic and nonmagnetic,
+  with positive real and nonpositive imaginary permittivity for $e^{j\omega t}$.
+- **Resolution.** On each round tube `m` retains angular orders 0 through
+  `m`, up to 9. Refine along the tube, around it and in integration order
+  separately. Compare the answer and its derivative. Narrow gaps can need
+  more angular orders than the model supports. See [resolution and memory](dielectrics.md#check-resolution-before-trusting-a-gradient).
+- **Power.** Check that `accepted_power` agrees with `radiated_power()`
+  plus `conductor_losses.sum()` and `absorbed_power()` for a driven
+  solution. Sum complex fields before forming radiation. There is no unique
+  allocation of interference power to individual pieces of wire.
+  For [local flux](dielectrics.md#account-for-the-power), increase the
+  integration order independently, especially near a conductor.
+- **Derivatives.** Change rigid placement, complex peak voltages and
+  relative permittivities on a fixed mesh. PyTorch differentiates the
+  currents, far fields and powers. Near fields and box flux are forward
+  diagnostics. General shape changes, conductivity and frequency are fixed
+  during differentiation.
+- **Geometry.** Bodies are separated in free space. Leave positive air gaps.
+  The solver reserves tube interiors and can reject a very close clearance
+  it cannot establish. Ground, bonded metal, touching or nested solids,
+  closed metal cavities and internal dielectric field samples are outside
+  this interface. Use the [deck and wire interfaces](solver-interface.md)
+  independently.

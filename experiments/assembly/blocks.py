@@ -48,6 +48,11 @@ class Grid:
 
 def grid(case, refinement):
     g = Grid(2, 12, 0, 20, 6) if case == "nominal" else Grid(2, 0, 3, 20, 6)
+    # Recheck the metal and integration orders independently at the
+    # higher resolution used after the first placement-slope miss.
+    if refinement.startswith("refined_"):
+        g = replace(g, cells=8)
+        refinement = refinement.removeprefix("refined_")
     if refinement == "smoke":
         return Grid(1, 4 if g.sides else 0, 0 if g.sides else 1, 4, 2, 8, 5)
     changes = {
@@ -57,6 +62,8 @@ def grid(case, refinement):
         "plate": dict(plate=16),
         "angular": dict(sides=10) if g.sides else dict(modes=2),
         "solid": dict(cells=5),
+        "solid7": dict(cells=7),
+        "solid8": dict(cells=8),
         "quadrature": dict(order=10, mutual=5),
     }
     return replace(g, **changes[refinement])
@@ -250,7 +257,21 @@ def main():
     p.add_argument("case", choices=("nominal", "reserved"))
     p.add_argument(
         "refinement",
-        choices=("smoke", "fine", "solid", "metal", "angular", "plate", "axial", "quadrature"),
+        choices=(
+            "smoke",
+            "fine",
+            "solid",
+            "solid7",
+            "solid8",
+            "refined_metal",
+            "refined_axial",
+            "refined_quadrature",
+            "metal",
+            "angular",
+            "plate",
+            "axial",
+            "quadrature",
+        ),
     )
     p.add_argument("out", type=Path)
     p.add_argument("--cache", type=Path)

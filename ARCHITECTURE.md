@@ -49,22 +49,36 @@ Run the same applicable cases through both solvers. Check [historical numerical 
 
 ## Separated surfaces in Modern
 
-[`Modern.prepare_surfaces`](docs/dielectrics.md) is a separate Python
-entry point for fixed triangle meshes. A [prepared system](necneo/solvers/joint/solve.py)
-owns the meshes, feed and reusable self interactions at one frequency.
-Each call solves the electric field equation on open conductors and the
-coupled transmission equations on a dielectric boundary. A [single block
-matrix](necneo/solvers/joint/_system.py) includes direct interactions
-between the reflector and solid. Removing the solid retains the original metal.
+[`Modern.prepare_surfaces`](docs/assemblies.md) snapshots the geometry
+and drive regions at one frequency. A [port](necneo/solvers/joint/ports.py)
+can share a conductor with other ports. Distinct metal bodies follow the
+first occurrence of their ports, then passive metals, then dielectric
+boundaries. Each body has a current space, material and rigid displacement.
+The [prepared system](necneo/solvers/joint/solve.py) can omit passive metal
+or individual dielectric boundaries while reusing unchanged interactions.
 
-The [native kernels](necneo/solvers/joint/_native.py) integrate pairs of
-triangles and sample exterior fields. The [first derivatives](necneo/solvers/joint/gradients.py)
-recompute operator partials for one interacting pair at a time. PyTorch
-assembles the system, solves it and forms the port, radiation and power
-measurements. Only fixed operators can enter the preparation cache.
-The [comparison with a volume calculation](experiments/joint/README.md)
-is outside the installed package. The existing wire and deck solvers
-never route a problem to this interface automatically.
+* [Geometry](necneo/solvers/joint/round.py) sweeps circular cross sections
+  along straight and curved panels. Axial and circumferential currents share
+  a moving frame. [Triangle meshes](necneo/solvers/joint/mesh.py) carry
+  currents across shared edges on open sheets and closed solids.
+* [Assembly](necneo/solvers/joint/assembly.py) checks separations and
+  dispatches [native integrals](necneo/solvers/joint/_native.py) by body
+  type. Round metal can add a [conductivity term](necneo/solvers/joint/loss.py).
+  The [reciprocal matrix](necneo/solvers/joint/_system.py) stores one
+  direction of each coupling. Reversing a reaction transposes it and
+  changes the sign at each magnetic-current end. The complete system
+  includes scattering between every pair of solids.
+* PyTorch solves one or more excitation columns together. The same drive
+  weights measure terminal current. [Power](necneo/solvers/joint/power.py)
+  uses coherent radiation, conductor work and the incident field on each
+  dielectric due to all other sources. The [derivatives](necneo/solvers/joint/gradients.py)
+  recompute partials per interacting pair. Only fixed numerical operators
+  enter the preparation cache. [Memory checks](necneo/solvers/joint/budget.py)
+  include the full system, port count, drive batch and gradient workspace.
+
+The [single-block](experiments/joint/README.md) and [assembly studies](experiments/assembly/README.md)
+are outside the package. Existing wire and deck calls never select this
+interface automatically.
 
 ## What ships
 

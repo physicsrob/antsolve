@@ -161,6 +161,7 @@ class SurfaceSystem:
         self._k = f.item() * K_PER_HZ
         regions, driven, owners = ports.layout(port)
         self._ports = len(regions)
+        self._driven_count = len(driven)
         self._metal = tuple(_snapshot(s) for s in (*driven, *sheets))
         swept = any(isinstance(s, circular.RoundTube) for s in self._metal)
         self._order = _order(order, 4, 20 if swept else 64, "order")
@@ -226,6 +227,19 @@ class SurfaceSystem:
         else:
             i = _order(index, 0, len(self._solids) - 1, "solid index")
             other._solids = self._solids[:i] + self._solids[i + 1 :]
+        return other
+
+    def without_passive_metals(self):
+        """Remove all unconnected passive metals, reusing the driven antenna.
+
+        Port order and dielectric bodies are unchanged. For the new solve,
+        omit the passive metal rows from shifts.
+        """
+        other = copy(self)
+        n = self._driven_count
+        other._metal = self._metal[:n]
+        other._drives = self._drives[:n]
+        other._conductivity = self._conductivity[:n]
         return other
 
     def _operators(self, shifts, epsilon):
