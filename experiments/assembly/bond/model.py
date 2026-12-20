@@ -14,7 +14,7 @@ from necneo.solvers.joint.types import Currents, Port, Surface
 from ...physics.bond import model as fixture
 
 BASE = fixture.Case(half_width=2, height=4, rings=3, axial=16, sides=8, dipole=True)
-CASES = ("bonded", "lifted", "rings", "foot")
+CASES = ("bonded", "lifted", "rings", "foot", "rings12")
 K = BASE.k
 ROOF = 0.100
 RADIUS = 0.0008
@@ -47,7 +47,7 @@ def geometry(case):
     """Keep the tag, height and angular orientation of every physical facet."""
     if case not in CASES:
         raise ValueError(f"unknown geometry {case}")
-    cfg = replace(BASE, rings=6) if case == "rings" else BASE
+    cfg = replace(BASE, rings={"rings": 6, "rings12": 12}.get(case, BASE.rings))
     original = fixture.mesh(cfg)
     xyz, part, drive = original.vertices.copy(), original.part, original.drive[:, 1:]
     if case == "foot":

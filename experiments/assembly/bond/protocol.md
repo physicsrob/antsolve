@@ -49,3 +49,13 @@ All comparisons use peak phasors. A power or circulation identity checks
 consistency of the calculation. Mesh and reference comparisons separately
 test its numerical accuracy. This study leaves the feed fixture, any
 contact impedance and the absolute measured susceptance outside its scope.
+
+## Follow-up after the first four runs
+
+The first roof refinement missed the original budget. Going from 3 to
+6 rings moved raised-port admittance by 2.04%, rim current by 2.08% and
+circulation by 2.08%. Keep that failure in the evidence. Hold every
+other input fixed and double the rings from 6 to 12, then to 24 if
+necessary. Apply the same 0.5% and 1% limits to each change. Test the
+axial refinement separately on the finer roof if resources allow. These
+checks only address resolution around the joint.
