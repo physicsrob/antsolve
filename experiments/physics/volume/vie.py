@@ -76,8 +76,8 @@ def _dyads(offsets, q, order):
     x = _moments(offsets, q, order)
     values = np.zeros((len(x), 3, 3), complex)
     for i in range(3):
-        j, l = (i + 1) % 3, (i + 2) % 3
-        values[:, j, l] = values[:, l, j] = x[:, 1 + i]
+        j, k = (i + 1) % 3, (i + 2) % 3
+        values[:, j, k] = values[:, k, j] = x[:, 1 + i]
         values[:, i, i] = q * q * x[:, 0]
         # d² max(0, 1-|x|) / dx² = delta(x+1) - 2 delta(x) + delta(x-1).
         for knot, factor in [(-1, 1), (0, -2), (1, 1)]:
