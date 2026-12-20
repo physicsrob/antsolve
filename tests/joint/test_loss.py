@@ -62,12 +62,12 @@ def integrate(tube, f, current):
         field = ((axial * correction) @ basis) / (d * h)
         density = impedance[0] * (np.abs(js) ** 2 + np.abs(jphi) ** 2) + js.conj() * field
         total += weight * d * tube.length @ (h * density).mean(axis=1)
-    return total
+    return total + (impedance[1] - impedance[0]) * (tube.length @ abs(hoop[:, 0]) ** 2) / d
 
 
 class RoundLoss(unittest.TestCase):
     def test_diffusion_impedance(self):
-        tube = path().line(0.3, 3).tube(A, m=7)
+        tube = path().line(0.3, 3).tube(A, m=9)
         for f in (1.75e6, FREQ, 26.4045e6, 1.8e9):
             with self.subTest(frequency=f):
                 z = loss.impedances(tube, f * K_PER_HZ, CU)
@@ -82,6 +82,15 @@ class RoundLoss(unittest.TestCase):
         np.testing.assert_allclose(z[0, 0], expected, rtol=1e-13)
         self.assertGreater(z[0, 0].real, 0)
         self.assertGreater(z[0, 0].imag, 0)
+
+    def test_uniform_circulation(self):
+        # For unit E_phi, the regular magnetic field in the air replacing
+        # the conductor is -2/(j omega mu a). Subtract this interior term.
+        tube = path().line(1, 1).tube(A, m=1)
+        z = loss.matrix(tube, FREQ * K_PER_HZ, CU)
+        jwmu = 1j * 2 * pi * FREQ * 4e-7 * pi
+        current = (A * CU * reference(FREQ, 0)[0] - 2) / (jwmu * A)
+        np.testing.assert_allclose(z[0, 0], 1 / (2 * pi * A * current), rtol=1e-13)
 
     def test_bent_current_against_integrated_power(self):
         # Both components of the bend curvature are nonzero in this frame.
