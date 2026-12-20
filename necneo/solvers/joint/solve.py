@@ -1,9 +1,4 @@
-"""Dense reference solve for separated conductors and one penetrable body.
-
-A preparation holds the mesh and frequency fixed. Only self interactions
-are invariant under arbitrary translations. Unmoved metal pairs also
-recur in block-placement problems. No autograd history goes into a cache.
-"""
+"""Dense reciprocal surface solve at one frequency in free space."""
 
 from copy import copy
 from dataclasses import dataclass
@@ -11,26 +6,24 @@ from numbers import Integral
 
 import torch
 
-from . import (
-    budget,
-    coupling,
-    fields,
-    gradients,
-    mesh,
-    metal,
-    modes as angular,
-    power,
-    solid as material,
-)
-from ._system import Operators
-from .types import K_PER_HZ, Currents, Port, _tensor
+from . import budget, fields, mesh, metal, modes as angular, ports, power, round as circular
+from .assembly import Reactions, live
+from .types import K_PER_HZ, Currents, _tensor
 
 
-def _scalar(value, name):
-    x = _tensor(value, name)
-    if x.ndim != 0 or not torch.isfinite(x):
-        raise ValueError(f"{name} must be a finite scalar")
-    return x
+def _materials(value, count):
+    if not count and value is None:
+        return ()
+    if value is None or not count:
+        raise ValueError("supply solid and epsilon_r together")
+    x = _tensor(value, "epsilon_r")
+    if count == 1 and x.ndim == 0:
+        x = x.reshape(1)
+    if x.shape != (count,) or not torch.isfinite(x).all():
+        raise ValueError(f"epsilon_r requires {count} finite values in solid order")
+    if (x.real <= 0).any() or (x.imag > 0).any():
+        raise ValueError("epsilon_r requires positive real part and nonpositive imaginary part")
+    return x.unbind()
 
 
 def _translations(shifts, count):
@@ -53,21 +46,55 @@ def _order(value, low, high, name):
     return int(value)
 
 
+def _conductivities(metals, value, k):
+    if value is None:
+        return (None,) * len(metals)
+    from . import loss
+
+    values = value if isinstance(value, (tuple, list)) else (value,)
+    if len(values) != len(metals):
+        raise ValueError("give a conductivity in S/m or None for each conductor")
+    result = []
+    for body, x in zip(metals, values, strict=True):
+        if x is not None:
+            loss.impedances(body, k, x)
+            x = float(x)
+        result.append(x)
+    return tuple(result)
+
+
+def _snapshot(s):
+    return circular.snapshot(s) if isinstance(s, circular.RoundTube) else mesh.snapshot(s)
+
+
+def _drive(port):
+    return (
+        circular.drive(port) if isinstance(port.surface, circular.RoundTube) else metal.drive(port)
+    )
+
+
 @dataclass(frozen=True, eq=False)
 class SurfaceSolution:
-    """One peak-phasor solution, referred to the global coordinate origin."""
+    """One peak-phasor solution, referred to the global coordinate origin.
+
+    Voltage and current are scalars for one feed and vectors in terminal
+    order for multiple feeds. Conductor losses are in watts per metal body.
+    """
 
     k: float
     currents: tuple[Currents, ...]
     voltage: torch.Tensor
     current: torch.Tensor
     relative_residual: float
-    _incident: torch.Tensor | None
+    conductor_losses: torch.Tensor
+    _incident: tuple[torch.Tensor, ...]
     _plane_wave: tuple[torch.Tensor, torch.Tensor] | None
 
     @property
     def impedance(self):
-        """Feed impedance in ohms for a voltage drive."""
+        """Feed impedance in ohms for a single voltage drive."""
+        if self.voltage.ndim:
+            raise ValueError("use the prepared system's admittance_matrix for multiple ports")
         if self.voltage == 0:
             raise ValueError("a receiving solution has no driven input impedance")
         if self.current == 0:
@@ -76,8 +103,8 @@ class SurfaceSolution:
 
     @property
     def accepted_power(self):
-        """Real work in watts at the driven port. The receiving port is shorted."""
-        return 0.5 * (self.voltage.conj() * self.current).real
+        """Total real work in watts. Receiving ports are shorted."""
+        return ports.accepted(self.voltage, self.current)
 
     def far_field(self, directions):
         """Complex Cartesian r exp(+jkr) E in volts from the outgoing currents."""
@@ -91,8 +118,12 @@ class SurfaceSolution:
         """Outgoing power in watts, integrated after summing complex fields."""
         return power.radiated(self.currents, self.k, order=order)
 
+    def absorbed_powers(self, *, order=16):
+        """Signed heat in watts for each solid, in preparation order."""
+        return power.absorbed_powers(self.currents, self.k, order=order, incident=self._incident)
+
     def absorbed_power(self, *, order=16):
-        """Dielectric heat in watts, using the field incident on the body."""
+        """Total dielectric heat in watts, excluding conductor losses."""
         return power.absorbed(self.currents, self.k, order=order, incident=self._incident)
 
     def inward_flux(self, center, half, *, order=8):
@@ -103,15 +134,17 @@ class SurfaceSolution:
 
 
 class SurfaceSystem:
-    """Prepared surface calculation. Reuse on fixed meshes at one frequency."""
+    """Reuse a fixed mesh for repeated drives, materials or placements."""
 
     def __init__(
         self,
-        port: Port,
+        port,
         *,
         frequency_hz,
         sheets=(),
         solid=None,
+        solids=(),
+        conductivity=None,
         order=12,
         mutual_order=6,
         modes=None,
@@ -122,123 +155,76 @@ class SurfaceSystem:
         if f.ndim != 0 or f <= 0 or f.item() * K_PER_HZ == 0:
             raise ValueError("frequency_hz must be a fixed positive scalar")
         self._k = f.item() * K_PER_HZ
-        self._order = _order(order, 4, 64, "order")
+        regions, driven, owners = ports.layout(port)
+        self._ports = len(regions)
+        self._metal = tuple(_snapshot(s) for s in (*driven, *sheets))
+        swept = any(isinstance(s, circular.RoundTube) for s in self._metal)
+        self._order = _order(order, 4, 20 if swept else 64, "order")
         self._mutual_order = _order(mutual_order, 5, 16, "mutual_order")
-        if not isinstance(port, Port):
-            raise TypeError("expected a Port on an open metal surface")
-        self._metal = (mesh.snapshot(port.surface), *(mesh.snapshot(s) for s in sheets))
-        self._solid = None if solid is None else mesh.snapshot(solid, closed=True)
-        self._bodies = self._metal if solid is None else (*self._metal, self._solid)
-        self._size = sum(s.n for s in self._metal)
-        if self._solid is not None:
-            self._size += 2 * self._solid.n
+        self._conductivity = _conductivities(self._metal, conductivity, self._k)
+        solids = tuple(solids)
+        if solid is not None:
+            if solids:
+                raise ValueError("give either solid or solids")
+            solids = (solid,)
+        self._solids = tuple(mesh.snapshot(s, closed=True) for s in solids)
         self._limit = limit_bytes
         self._matrix_limit = max_matrix_bytes
         self._guard(False)
-        self._drive = torch.from_numpy(metal.drive(Port(self._metal[0], port.drive))).to(
-            torch.complex128
-        )
-        if not self._drive.abs().max() > 0:
-            raise ValueError("the port drive has zero projection on the metal")
+        self._drives = ports.drives(regions, owners, self._metal, test=_drive)
         self._lift = None
         if modes is not None:
+            if isinstance(self._metal[0], circular.RoundTube):
+                raise ValueError("set m on a round tube. modes applies to a faceted tube")
             if not isinstance(modes, tuple) or len(modes) != 2:
                 raise ValueError("modes must be (sides around the tube, highest angular order)")
             lift = angular.projection(self._metal[0], *modes)
             if lift.shape[1] < lift.shape[0]:
                 self._lift = lift.to(torch.complex128)
-        self._static_pairs = {}
-        self._medium = None
+        self._reactions = Reactions(self._k, self._order, self._mutual_order)
 
-    def _guard(self, live):
+    @property
+    def _bodies(self):
+        return self._metal + self._solids
+
+    def _guard(self, gradients):
         return budget.guard(
-            self._size,
+            self.unknowns,
             bodies=len(self._bodies),
+            ports=self._ports,
             limit_bytes=self._limit,
             max_matrix_bytes=self._matrix_limit,
             order=max(self._order, self._mutual_order),
-            gradients=live,
+            gradients=gradients,
         )
 
     @property
     def unknowns(self):
-        """Number of edge currents in the unrestricted system."""
-        return self._size
+        """Number of current coefficients before any faceted tube projection."""
+        return sum(s.n for s in self._metal) + 2 * sum(s.n for s in self._solids)
 
-    def without_solid(self):
-        """Remove the dielectric, preserving the exact metal mesh and feed.
+    def without_solid(self, index=None):
+        """Remove all solids or a single zero-based solid, keeping metal and feeds.
 
-        The two preparations share their static metal operators. The
-        returned arrangement takes only the metal rows of a shift array.
-        There are no residual equivalent currents on an artificial boundary.
+        The returned system shares the unchanged operators. Omit the
+        corresponding rows of shifts and permittivities when solving it.
         """
         other = copy(self)
-        other._solid = None
-        other._bodies = self._metal
-        other._size = sum(s.n for s in self._metal)
-        other._medium = None
+        if index is None:
+            other._solids = ()
+        else:
+            i = _order(index, 0, len(self._solids) - 1, "solid index")
+            other._solids = self._solids[:i] + self._solids[i + 1 :]
         return other
 
-    @property
-    def _self_blocks(self):
-        for i, surface in enumerate(self._metal):
-            if (i, i) not in self._static_pairs:
-                self._static_pairs[i, i] = metal.matrix(surface, self._k, order=self._order)
-        return tuple(self._static_pairs[i, i] for i in range(len(self._metal)))
-
-    def _lower(self, shifts):
-        lower = {}
-        pending = {}
-        # A candidate position can be invalid only at the final pair.
-        # Check the whole geometry before starting any matrix integration.
-        for i, target in enumerate(self._bodies):
-            dielectric = i >= len(self._metal)
-            for j, source in enumerate(self._metal[:i]):
-                offset = shifts[i] - shifts[j]
-                coords = [v.item() for v in offset]
-                static = not any(coords) and not _live(offset)
-                if static and (i, j) in self._static_pairs:
-                    lower[i, j] = torch.from_numpy(self._static_pairs[i, j])
-                    continue
-                mesh.check_separation(source, target, coords, closed=dielectric)
-                pending[i, j] = None if static else offset
-        for (i, j), offset in pending.items():
-            pair = (self._bodies[i], self._metal[j], self._k)
-            dielectric = i >= len(self._metal)
-            if offset is None:
-                array = coupling.mutual(
-                    *pair, (0, 0, 0), dielectric=dielectric, order=self._mutual_order
-                )
-                self._static_pairs[i, j] = array
-                lower[i, j] = torch.from_numpy(array)
-            else:
-                lower[i, j] = gradients.mutual(
-                    *pair, offset, dielectric=dielectric, order=self._mutual_order
-                )
-        return lower
-
-    def _dielectric(self, epsilon):
-        # Keep only the most recent bulk material. Its self term is invariant
-        # under rigid motion, even when the metal-to-solid coupling is live.
-        if _live(epsilon):
-            return gradients.dielectric(self._solid, self._k, epsilon, order=self._order)
-        key = epsilon.item()
-        entry = self._medium
-        if entry is None or entry[0] != key:
-            entry = key, material.matrix(self._solid, self._k, key, order=self._order)
-            self._medium = entry
-        return torch.from_numpy(entry[1])
-
     def _operators(self, shifts, epsilon):
-        lower = self._lower(shifts)
-        diagonal = tuple(torch.from_numpy(b) for b in self._self_blocks)
-        if epsilon is not None:
-            diagonal += (self._dielectric(epsilon),)
-        return Operators(diagonal, lower, epsilon is not None)
+        return self._reactions.assemble(
+            self._metal, self._solids, self._conductivity, shifts, epsilon
+        )
 
     def _excitation(self, shifts, voltage, incident):
         if incident is not None:
-            if voltage != 0:
+            if voltage.any():
                 raise ValueError("set voltage=0 when illuminating the antenna with a plane wave")
             if not isinstance(incident, tuple) or len(incident) != 2:
                 raise ValueError("incident must be a pair (direction, polarization)")
@@ -246,43 +232,46 @@ class SurfaceSystem:
                 fields.incident(s, self._k, t, *incident, dielectric=i >= len(self._metal))
                 for i, (s, t) in enumerate(zip(self._bodies, shifts, strict=True))
             )
-        if voltage == 0:
+        if not voltage.any():
             raise ValueError("a zero voltage needs an incident plane wave")
-        rhs = [voltage * self._drive]
-        rhs.extend(self._drive.new_zeros(s.n) for s in self._metal[1:])
-        if self._solid is not None:
-            rhs.append(self._drive.new_zeros(2 * self._solid.n))
-        return tuple(rhs)
+        rhs = tuple(b @ voltage.reshape(-1) for b in self._drives)
+        return rhs + tuple(voltage.new_zeros(2 * s.n) for s in self._solids)
+
+    def admittance_matrix(self, *, epsilon_r=None, shifts=None):
+        """Terminal admittance in siemens. Solve all unit drives in one factorization."""
+        shifts = _translations(shifts, len(self._bodies))
+        epsilon = _materials(epsilon_r, len(self._solids))
+        self._guard(any(live(x) for x in (*shifts, *epsilon)))
+        rhs = self._drives + tuple(
+            self._drives[0].new_zeros((2 * s.n, self._ports)) for s in self._solids
+        )
+        parts, _, _ = self._operators(shifts, epsilon).solve(rhs, self._lift)
+        return ports.measure(self._drives, parts)
 
     def solve(self, *, epsilon_r=None, shifts=None, voltage=1.0, incident=None):
-        """Solve for one drive, holding connectivity fixed.
+        """Solve at one placement, holding connectivity and drive regions fixed.
 
-        Give one translation per object in metres in port, sheets, solid
-        order. For reception use voltage=0 and incident=(direction, E),
-        where the wave comes from that unit direction and E is its
-        transverse complex electric field at the origin. Under exp(+jωt)
-        passive loss has negative imaginary relative permittivity.
+        Give peak voltages in port order and one translation in metres per
+        body. Order the driven conductors by first appearance, then passive
+        metal, then solids. Give one complex permittivity per solid. Passive
+        loss has negative imaginary part under exp(+jωt). For reception
+        set voltage=0 and incident=(arrival direction, transverse E in V/m).
         """
         shifts = _translations(shifts, len(self._bodies))
-        voltage = _scalar(voltage, "voltage")
-        if (self._solid is None) != (epsilon_r is None):
-            raise ValueError("supply solid and epsilon_r together")
-        epsilon = None if epsilon_r is None else _scalar(epsilon_r, "epsilon_r")
-        if epsilon is not None and (epsilon.real <= 0 or epsilon.imag > 0):
-            raise ValueError("epsilon_r requires positive real part and nonpositive imaginary part")
+        epsilon = _materials(epsilon_r, len(self._solids))
+        voltage = ports.voltage(voltage, self._ports)
         rhs = self._excitation(shifts, voltage, incident)
-        live = any(_live(x) for x in (*shifts, *rhs, epsilon) if x is not None)
-        self._guard(live)
-        ops = self._operators(shifts, epsilon)
-        parts, excitation, residual = ops.solve(rhs, self._lift)
-        current = self._drive @ parts[0]
+        self._guard(any(live(x) for x in (*shifts, *rhs, *epsilon)))
+        parts, excitation, residual = self._operators(shifts, epsilon).solve(rhs, self._lift)
+        current = ports.measure(self._drives, parts)
         bodies = []
         for s, t, part in zip(self._bodies, shifts, parts, strict=True):
             bodies.append(Currents(s, t, part[: s.n], part[s.n :] if len(part) > s.n else None))
+        losses = torch.stack(
+            [self._reactions.heating(s, parts[i]) for i, s in enumerate(self._metal)]
+        )
+        received = () if excitation is None else excitation.split([2 * s.n for s in self._solids])
         wave = None if incident is None else fields.wave(*incident)
-        return SurfaceSolution(self._k, tuple(bodies), voltage, current, residual, excitation, wave)
-
-
-def _live(tensor):
-    """Never cache a differentiable argument as a fixed number."""
-    return tensor.requires_grad or torch.autograd.forward_ad.unpack_dual(tensor).tangent is not None
+        return SurfaceSolution(
+            self._k, tuple(bodies), voltage, current, residual, losses, received, wave
+        )

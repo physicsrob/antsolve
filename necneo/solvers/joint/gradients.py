@@ -13,11 +13,13 @@ of the native kernels beyond first order and raises NotImplementedError.
 import numpy as np
 import torch
 
-from . import coupling, solid
+from . import coupling, round as circular, solid
 from .types import Surface
 
 
 def _snapshot(surface):
+    if isinstance(surface, circular.RoundTube):
+        return circular.snapshot(surface)
     if not isinstance(surface, Surface):
         raise TypeError("expected a Surface")
 
@@ -108,14 +110,20 @@ class _Matrix(_Operator):
         return torch.tensordot(tangent.to(partial.dtype), partial, dims=1)
 
 
-def mutual(target: Surface, source: Surface, k, offset, *, dielectric=False, order=6):
+def mutual(target, source, k, offset, *, dielectric=False, source_dielectric=False, order=6):
     """Reaction with a live target minus source translation, in metres."""
     _check(k, offset, torch.float64, (3,))
     target, source = _snapshot(target), _snapshot(source)
+    evaluate_block = coupling.mutual
+    options = {"source_dielectric": True} if source_dielectric else {}
+    if isinstance(source, circular.RoundTube):
+        from . import mixed
+
+        evaluate_block = mixed.mutual
 
     def evaluate(x, derivative):
         displacement = np.ascontiguousarray(x.numpy(force=True))
-        block = coupling.mutual(
+        block = evaluate_block(
             target,
             source,
             k,
@@ -123,6 +131,7 @@ def mutual(target: Surface, source: Surface, k, offset, *, dielectric=False, ord
             dielectric=dielectric,
             derivative=derivative,
             order=order,
+            **options,
         )
         return torch.from_numpy(block)
 
