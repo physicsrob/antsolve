@@ -52,6 +52,8 @@ struct Triangle {
         auto sample = [&](const double *x) -> Point {
             return {vertex[b]*x[0]+vertex[(b+1)%3]*x[1]+vertex[(b+2)%3]*x[2], x[3]};
         };
+        outer.reserve(count);
+        smooth.reserve(n);
         for (int i = 0; i < count; ++i) outer.push_back(sample(quad+4*i));
         for (int i = 0; i < n; ++i) smooth.push_back(sample(rule+4*i));
     }
@@ -164,4 +166,37 @@ void static_source(V r, const Triangle &s, bool flat, Point q, Integrals (&out)[
     }
 }
 
+
+struct Remainder {
+    Z scalar;  // residual of G after removing 1/R, R and R^3 terms
+    Z radial;  // (1/R) d(scalar)/dR
+};
+
+// Stable for |kR| < 0.12, including R = 0. With a = -j k, the mth term
+// of exp(aR)/R is a^m R^(m-1)/m!. Form the radial series first, without
+// negative powers of R. Its first omitted term is below 2e-18 |k|^3.
+// At fixed k0, k^2 = k0^2 epsilon, so d(k^m)/d(epsilon) = m k^m/(2 epsilon).
+inline Remainder short_range(Z k, double r, Z epsilon = 1., Remainder* slope = nullptr) {
+    const Z a(k.imag(), -k.real());
+    Remainder g{a, 0.}, dg{a, 0.};
+    Z term = a * a * a / 6.;
+    for (int m = 3; m <= 12; ++m) {
+        if (m != 4) {
+            Z scalar = term * (r * r);
+            Z radial = term * double(m - 1);
+            g.scalar += scalar;
+            g.radial += radial;
+            if (slope) {
+                dg.scalar += scalar * double(m);
+                dg.radial += radial * double(m);
+            }
+        }
+        term *= (a * r) / double(m + 1);
+    }
+    if (slope) {
+        slope->scalar = dg.scalar / (2. * epsilon);
+        slope->radial = dg.radial / (2. * epsilon);
+    }
+    return g;
+}
 } // namespace
