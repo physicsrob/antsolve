@@ -95,6 +95,10 @@ $$
 
 The imaginary parts give the rate terms in
 [Arruda et al., B4–B5](https://arxiv.org/pdf/1706.04856#page=11).
+For a unit current moment the load reaction per squared length is
+$j\eta G/k$. At $k=10$ rad/m, $a=0.1$ m and $r=0.2$ m this reproduces the
+[separate scaled multipole results](../mie/evidence.md#point-moments-at-twice-the-sphere-radius)
+for both polarizations and materials to the displayed precision.
 The independent Laplace limit replaces the two summands with
 $\gamma_\ell(a/r)^{2\ell+1}/(4\pi r^3)$ times $(\ell+1)^2$ and
 $\ell(\ell+1)/2$ respectively, where $a$ is radius and

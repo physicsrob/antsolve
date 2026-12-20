@@ -45,6 +45,13 @@ unknowns cuts that discrepancy to 0.14%. The volume field itself changes
 0.13% there from 24³ to 32³ and 0.90% near the corner. Tightening the field
 quadrature changes these results by less than $4\times10^{-8}$ relative.
 
+**The corner remains unresolved.** At $(41,39,39)$ mm, the difference
+from the [locally refined boundary](../boundary/corner.csv) with six
+refinement levels shrinks from 2.45% on 32³ to 1.58% on
+[48³](data/corner.csv). The last step from 40³ to 48³ still moves the
+volume field by 0.46%. Treat these as disagreements between discretizations.
+Neither calculation supplies an exact corner field.
+
 **Power balance misses some large errors.** On a 4³ grid, [inward flux](data/flux.csv)
 at 160 mm radius agrees with volume loss to $7\times10^{-13}$ relative.
 [Omitting the local depolarization term](data/controls.csv) raises absorption
@@ -79,5 +86,7 @@ python -m unittest experiments.physics.volume.test_volume
 python -m experiments.physics.volume.study --output experiments/physics/volume/data
 ```
 
-Use `--only dipoles` for the near-source table alone. See [the derivation
-and coupling interface](method.md) for signs, normalization and checks.
+Use `--only dipoles` for the near-source table alone. The two largest corner
+grids run separately with `python -m experiments.physics.volume.corner`,
+which prints CSV. See [the derivation and coupling interface](method.md)
+for signs, normalization and checks.
