@@ -31,14 +31,18 @@ The [wheel check](../tests/check_wheel.py) verifies package files, the distribut
 
 The [archive check](../tests/check_release.py) compares the source distribution with an explicit file inventory. It normalizes archive ownership, permissions and timestamps, rebuilds the wheel from the archive, and checks for byte equality. It then installs to an empty target, calls both entry points, and runs the README, worked example and design tests against the packaged sources. The checksum file names only the version under test. Reproducibility comparisons use the same build tools and `SOURCE_DATE_EPOCH`, by default `1797500769`.
 
-To verify [the optional surface solver](dielectrics.md) on Linux or macOS,
+To verify [the optional surface solver](assemblies.md) on Linux or macOS,
 run `make check-joint-wheel` after `make check-release` with a C++17 compiler
 available. The [isolated test](../tests/joint/check_installed.py) loads the
 wheel directly, blocks research imports, verifies the error for a missing
-compiler, then checks a coupled solve, fields and gradients.
+compiler, then checks curved wires, shared factorization, heating in two
+conductors and two solids, exterior fields and displacement gradients.
 For a full replay of the guide and the placement steps, run
 `python -I tests/joint/check_installed.py dist/nec_neo-0.1.0rc2-py3-none-any.whl --placement`.
-This includes the smaller isolated check.
+Add `--assemblies` to run the [close-pair guide](assemblies.md)
+and both refined examples from the wheel. This also compares the
+reverse-mode derivative of copper heating with the archived forward
+derivative. Both options include the smaller isolated check.
 
 ## Check numerical behavior
 
@@ -47,8 +51,9 @@ This includes the smaller isolated check.
 | `make test-backend` | Public Python and CLI behavior, assembly, output, reports and design examples |
 | `make test-solvers` | Both solver interfaces, continuation, derivatives and the 113-case replay |
 | `make test-galerkin` | Wire integration, derivatives and an independent [scientific reference run](../tests/check_galerkin_references.py) |
-| `make test-joint` | Triangle interactions, the coupled metal and dielectric solve, gradients, fields and energy. Requires C++17 |
+| `make test-joint` | Round and triangular elements, multiple drives and materials, gradients, fields, power, clearance and memory. Requires C++17 |
 | `make check-joint-evidence` | [Independent surface and volume comparisons](../experiments/joint/README.md), replayed from saved records with the standard library |
+| `make check-assembly-evidence` | [Close wires, the doublet, two blocks and independent controls](../experiments/assembly/README.md), replayed with the standard library |
 | `make test-solver-coverage` | All 87 programs on the requested intervals |
 | `make test-solver-refinement` | Explicit wire subdivisions, including a rejected new contact |
 | `make test-design test-meshing` | Physical layouts, parameter changes, warnings and mesh sensitivity |

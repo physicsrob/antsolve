@@ -12,6 +12,9 @@ separated objects in free space. It requires NumPy, PyTorch and a C++17
 compiler on Linux or macOS. The ordinary [wire interface](design.md) and
 [NEC-2 inputs](backend.md) have no compiler requirement.
 
+For conductors with circular bends, several feeds, copper loss or a
+second block, see [nearby conductors and materials](assemblies.md).
+
 ## Measure the effect of moving the block
 
 Run the following snippets in order with NEC-Neo installed. All coordinates
@@ -108,7 +111,8 @@ the inferred heating is comparable to numerical error.
   of uninterrupted metal. The port measures the mean axial current over
   that same span. This ideal source has no physical feed gap or connector.
 - `sheet(center, side, cells)` builds an open square conductor with
-  finer spacing near its edges. Add separate conductors through `sheets`.
+  finer spacing near its edges. Add separate conductors through
+  `passive_metals`. The earlier `sheets` keyword works too.
   `cube(center, side, divisions)` or `sphere(center, radius, level)`
   gives the outward surface of one homogeneous, isotropic, nonmagnetic
   dielectric.
@@ -120,7 +124,9 @@ the inferred heating is comparable to numerical error.
   per volt. The same weights test the port current.
 - All bodies must stay apart. The surface solver rejects intersections,
   metal inside a dielectric and invalid meshes. It has no ground,
-  bonded junctions, closed conductors, lumped networks or second solid.
+  bonded junctions, closed conductors or lumped networks. Use `solids`
+  to give each separated dielectric its own boundary and `epsilon_r`
+  to supply their relative permittivities in order.
   The ordinary deck's [patch model](surfaces.md) is separate.
 
 ## Solve and sample
@@ -130,7 +136,7 @@ sheets=..., solid=..., epsilon_r=...)` prepares and solves in one call.
 Use `prepare_surfaces` to vary voltage, incidence, translations or
 permittivity at one frequency. The default drive is 1 V peak. Each
 `solve` computes fresh currents. `shifts` gives one translation per
-body in the order driven conductor, other conductors, solid.
+body in the order driven conductors, passive metals, solids.
 
 | Measurement | Convention |
 | --- | --- |
@@ -146,8 +152,8 @@ The wave arrives from +x with a z-directed field of 1 V/m at the origin.
 The port is shorted. Read its current. The two field methods return the
 field of the induced currents. `inward_flux` also includes the incident wave.
 
-PyTorch supports first derivatives with respect to rigid translations
-and bulk permittivity at fixed connectivity. Use double precision on
+PyTorch supports first derivatives with respect to rigid translations,
+drive amplitudes and bulk permittivity at fixed connectivity. Use double precision on
 the CPU. The gradient includes the new currents and the phase of each
 moving radiator. Exterior near fields and local flux are forward
 diagnostics. Evaluate them inside `torch.no_grad()` on a differentiable
@@ -159,18 +165,23 @@ derivatives of the operators are outside this path.
 1. Hold the physical source span fixed. Increase `level` along the tube,
    `around` on its circumference, `cells` on the plate and `divisions`
    on the block separately. Compare the value **and the slope**.
-2. Vary integration independently. `order` (default 12, range 4–64)
+2. Vary integration independently. `order` (default 12, range 4–64
+   for flat facets, 4–20 when round tubes are present)
    controls self interactions near singularities. `mutual_order`
    (default 6, range 5–16) controls interactions between bodies. The
    power methods have their own `order`.
-3. The default leaves every edge current free. On the driven tube
+3. The default leaves every triangle edge current free on shared edges.
+   On the first driven faceted tube
    `modes=(around, m)` keeps angular harmonics through order `m` on
    the same metal. Even the full order `around // 2` cannot remove
    the [polygon error in a narrow gap](../experiments/joint/wire_modes/README.md).
+   Use [round_dipole](assemblies.md#two-feeds-on-close-wires) for a
+   straight cylinder with a circular cross section.
 
 The solver uses a dense complex128 matrix. `system.unknowns` counts
-one coefficient per shared conductor edge and two per dielectric edge
-before angular reduction. `limit_bytes` defaults to a 4 GiB estimate for
+one coefficient per shared metal triangle edge, two per dielectric edge
+and the angular and axial current coefficients on each round tube,
+before any faceted reduction. `limit_bytes` defaults to a 4 GiB estimate for
 one assembly and solve. Live derivatives require more workspace. The
 estimate excludes library memory, field sampling and other retained
 solutions. `Modern(max_matrix_bytes=...)` separately caps a single

@@ -12,6 +12,23 @@ position and material derivatives, and heat. The calculation shares
 the idealized voltage source with its reference. Its scope is small,
 separated objects in air. These cases are outside the deck coverage counts.
 
+With two lossy blocks present, the [first comparison](../experiments/assembly/README.md#two-blocks)
+also checks how each block affects the other. The predicted interaction
+was 0.02619 − j0.09048 Ω. Volume integration gave 0.02625 − j0.09031 Ω.
+The test separates repeated scattering through the metal from direct
+scattering between the blocks.
+
+## Can a round-wire model resolve a small gap?
+
+For two 2 mm diameter wires 0.2 mm apart at their surfaces, the earlier
+[faceted calculation](../experiments/joint/wire_modes/README.md) missed
+the opposite-drive spacing derivative by 29.08%. With circular cross
+sections [the discrepancy](../experiments/assembly/README.md#close-wires)
+fell to 0.182%. A second spacing and a complex drive mixture were reserved
+for comparison after the predictions had been recorded. These tests use
+open conducting tubes. The ordinary deck and line-current models still
+have their own close-spacing limits.
+
 ## Can both solvers do the job?
 
 Yes on the [87 reference programs](../experiments/solvers/coverage.md) in the capability audit. Each method completed all 171 scheduled actions on the original wire intervals. The programs cover the [35 supported card names](cards.md), including all 33 from the fixed-column grammar plus `GH` and `PL` for free fields. Passing requires all the requested results, including fields, output files and restarts. A test of one card option does not establish every combination of options.

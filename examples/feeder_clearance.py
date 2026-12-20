@@ -61,10 +61,11 @@ def support(gap, *, m=1, panels=24):
     return mast.tube(SUPPORT_RADIUS, m=m)
 
 
-def antenna(*, copper=True, refine=False):
+def antenna(*, copper=True, refine=False, support_order=None):
     level = 2 if refine else 1
     wire = doublet(level, m=level)
-    mast = support(0.050, m=level, panels=40 if refine else 24)
+    order = level if support_order is None else support_order
+    mast = support(0.050, m=order, panels=40 if refine else 24)
     return Modern().prepare_surfaces(
         wire,
         frequency_hz=7.1e6,
@@ -89,13 +90,19 @@ def measure(system, gap_mm):
 if __name__ == "__main__":
     cli = ArgumentParser(description=__doc__)
     cli.add_argument("--gap-mm", type=float, default=50)
+    cli.add_argument(
+        "--support-order",
+        type=int,
+        choices=range(10),
+        help="highest angular order on the support, use 9 for the narrow comparison",
+    )
     cli.add_argument("--pec", action="store_true", help="make both conductors perfect")
     cli.add_argument("--refine", action="store_true")
     args = cli.parse_args()
     if args.gap_mm <= 0:
         cli.error("give a positive distance between the metal surfaces")
     torch.set_num_threads(1)
-    model = antenna(copper=not args.pec, refine=args.refine)
+    model = antenna(copper=not args.pec, refine=args.refine, support_order=args.support_order)
     bare, loaded, fraction, slope = measure(model, args.gap_mm)
     print(f"Without support    {bare.impedance.item():.5f} Ω")
     print(f"At {args.gap_mm:g} mm           {loaded.impedance.item():.5f} Ω")

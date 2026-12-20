@@ -4,9 +4,11 @@
 
 ## Define what must agree
 
-The [coupled surface calculation](docs/dielectrics.md) has its own
-[physics checks](experiments/joint/README.md). It adds no cards to the
-compatibility profile and contributes no cases to the score below.
+The [coupled surface calculation](docs/assemblies.md) has its own checks for
+[a single block](experiments/joint/README.md) and for [bent conductors,
+multiple drives and several materials](experiments/assembly/README.md).
+It adds no cards to the compatibility profile and contributes no cases
+to the score below.
 
 Use the January 1981 [Part II listing](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf) and [Part III guide](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf) as the baseline. The [reconstructed executable](compatibility/printed/README.md) is the fixed-column reference. Treat the [qualified NEC2DX build](compatibility/fortran/README.md) as a separate free-field target. Keep the [restored I3 reader](compatibility/lineage/README.md) as a diagnostic. Preserve both the expected and observed behavior when the guide, listing, host or port disagree. Document grammar, precision, constants, capacities and auxiliary-file format for every supported profile.
 

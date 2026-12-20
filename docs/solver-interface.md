@@ -4,10 +4,11 @@
 
 `necneo.simulate`, `necneo.execute`, `necneo.read_green` and `necneo.design.solve` are bound to `Modern()`. The four corresponding historical functions are available from `necneo.compat`. The separate `necneo.design.optimize_mesh` step also uses Modern by default. Pass `solve=necneo.compat.solve` for a mesh study in compatibility mode. On the command line, add `--compat`. Existing calls to `Galerkin()` and `--solver galerkin` select Modern, including its current wire model. The result identifies the method as `"modern"` or `"nec2"`.
 
-For a solid dielectric and separate open conductors, Modern also accepts
-[explicit triangle meshes](dielectrics.md) via `solve_surfaces` and
-`prepare_surfaces`. These are Python-only additions outside the four
-shared operations. They have no NEC-2 counterpart.
+For [round conductors, several feeds and detached dielectrics](assemblies.md),
+Modern also offers `prepare_surfaces` and `solve_surfaces` in Python.
+One calculation can combine smooth tubes, open metal sheets and closed
+[dielectric boundaries](dielectrics.md). These operations have no NEC-2
+counterpart. They require a C++17 compiler on first use.
 
 ## Change one choice
 
