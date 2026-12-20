@@ -50,3 +50,17 @@ prediction even if a variant fits the graph better.
    nonmonotone steps, air residuals and changes in both conductance
    and susceptance. Distinguish the error attributable to a tested
    discretization from the unknown details of the original program.
+
+## Follow-up after the planned controls
+
+Doubling each axis separately identifies the transverse direction.
+The first additional run separated the field and current grids. It
+also increased depth resolution in the field alone at index 26. This
+reduced the graded hybrid's distance to the volume answer from 8.32 Ω
+to 0.36 Ω. Retain this run in [the separate controls](separate.csv).
+
+Check whether that reduction persists at 25 and 27 with the same field
+change. Also use matching 5 × 4 × 3 grids at all three frequencies.
+Keep the earlier order-three surface and order-four field, the ring
+model, point generator and both material values. Report both the
+loaded distance and transparent residual, including any deterioration.

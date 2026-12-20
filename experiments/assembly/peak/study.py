@@ -21,6 +21,7 @@ PEAK = (25, 26, 27)
 MARKERS = tuple(range(10, 60))
 ANCHORS = (14, 19, *PEAK, 40)
 DEGREE = 6
+GRIDS = {"graded": (3, 4, 3), "fine": (3, 5, 4), "deep": (5, 4, 3)}
 
 
 @contextmanager
@@ -57,9 +58,8 @@ def drive(wire, width=0.0):
 
 
 def configuration(case):
-    if case in ("graded", "fine"):
-        grid = mesh(*((3, 4, 3) if case == "graded" else (3, 5, 4)))
-        return model.Problem(grid, p=3), 4
+    if case in GRIDS:
+        return model.Problem(mesh(*GRIDS[case]), p=3), 4
     if case in ("fem4", "fem6"):
         return problem("uniform"), int(case[-1])
     return problem(case), 5
@@ -107,12 +107,7 @@ def run(index, cases, *, controls=False, boundary=False, field=None):
         for case in cases:
             p, degree = configuration(case)
             outside = p.medium(1.0)
-            if field is None:
-                grid = p.axes
-            elif field == "deep":
-                grid = mesh(5, 4, 3)
-            else:
-                grid = configuration(field)[0].axes
+            grid = p.axes if field is None else configuration(field)[0].axes
             fem = Interior(p, degree, field_axes=grid)
             variants = [("ring", p.rhs, exact, v)]
             if controls and case == "uniform":
@@ -165,11 +160,16 @@ def rows(group):
             yield from run(n, ["uniform"], field="local-y")
             yield from run(n, ["local-y"], field="uniform")
         yield from run(26, ["graded"], field="deep")
+    elif group == "depth":
+        for n in PEAK:
+            if n != 26:
+                yield from run(n, ["graded"], field="deep")
+            yield from run(n, ["deep"])
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("group", choices=("sweep", "controls", "refine", "separate"))
+    cli.add_argument("group", choices=("sweep", "controls", "refine", "separate", "depth"))
     writer = None
     for row in rows(cli.parse_args().group):
         if writer is None:
