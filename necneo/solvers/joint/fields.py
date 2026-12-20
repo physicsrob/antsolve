@@ -31,7 +31,7 @@ def _wave_number(k):
 
 
 def _vector(value, name, *, batch=False, complex_ok=False, unit=False):
-    t = value if isinstance(value, torch.Tensor) else torch.as_tensor(np.asarray(value))
+    t = value if isinstance(value, torch.Tensor) else torch.from_numpy(np.array(value))
     if (
         t.device.type != "cpu"
         or (t.is_complex() and not complex_ok)
@@ -46,18 +46,25 @@ def _vector(value, name, *, batch=False, complex_ok=False, unit=False):
     return v
 
 
-def _local_flux(body):
-    """The zero label denotes a free edge. No current crosses it."""
+def _coefficients(body, n):
     columns = (body.j,) if body.m is None else (body.j, body.m)
     for x in columns:
         if (
-            x.device.type != "cpu"
+            not isinstance(x, torch.Tensor)
+            or x.device.type != "cpu"
+            or x.layout != torch.strided
             or x.dtype != torch.complex128
-            or x.shape != (body.surface.n,)
+            or x.shape != (n,)
             or not torch.isfinite(x).all()
         ):
             raise ValueError("each surface current needs one finite complex128 ampere per edge")
-    labels = torch.tensor(body.surface.mapping, dtype=torch.int64)
+    return columns
+
+
+def _local_flux(body, labels, n):
+    """The zero label denotes a free edge. No current crosses it."""
+    columns = _coefficients(body, n)
+    labels = torch.tensor(labels, dtype=torch.int64, device="cpu")
     padded = torch.cat((body.j.new_zeros((1, len(columns))), torch.stack(columns, dim=1)))
     return padded[labels.abs()] * labels.sign().unsqueeze(-1)
 
@@ -77,9 +84,8 @@ def _rule(xyz, k):
     return np.stack((a, b, 1 - a - b, np.outer(w, w) * (1 - a) * 0.5), axis=-1).reshape(-1, 4)
 
 
-def _samples(surface, k):
+def _samples(xyz, k):
     """Sample local RWGs including physical area and quadrature weight."""
-    xyz = surface.xyz
     q = _rule(xyz, k)
     points = q[:, :3] @ xyz
     # Shape (x - vertex)/(2A) times normalized sample area A*w.
@@ -97,6 +103,8 @@ def _blocks(wavevectors, points):
 
 class _Fourier(torch.autograd.Function):
     """Recompute phases in backward instead of keeping a table for every direction."""
+
+    generate_vmap_rule = True
 
     @staticmethod
     def forward(wavevectors, points, moments):
@@ -135,7 +143,7 @@ class _Fourier(torch.autograd.Function):
         for phase in _blocks(wavevectors, points):
             part = grad[start : start + len(phase)]
             if d_moments is not None:
-                d_moments.addmm_(phase.mH, part)
+                d_moments = torch.addmm(d_moments, phase.mH, part)
             if ctx.needs_input_grad[0]:
                 d_angle = (phase.conj() * (part @ moments.mH)).imag
                 d_wavevectors.append(d_angle @ points)
@@ -153,8 +161,9 @@ def far(currents: tuple[Currents, ...], k: float, directions) -> torch.Tensor:
     total = n.new_zeros(n.shape, dtype=torch.complex128)
     for body in currents:
         shift = _vector(body.shift, "shift")
-        flux = _local_flux(body)
-        points, basis = _samples(body.surface, k)
+        xyz, labels, count = _geometry(body.surface, body.m is not None)
+        flux = _local_flux(body, labels, count)
+        points, basis = _samples(xyz, k)
         moments = torch.einsum("fac,fqav->fqcv", flux, basis).reshape(len(points), -1)
         waves = _Fourier.apply(wavevectors, points, moments)
         j = waves[:, :3]
@@ -183,14 +192,15 @@ def incident(surface: Surface, k: float, shift, direction, polarization, *, diel
     k = _wave_number(k)
     s = _vector(shift, "shift")
     n, p = wave(direction, polarization)
-    points, basis = _samples(surface, k)
-    phase = torch.exp(1j * k * ((points + s) @ n)).reshape(len(surface.triangles), -1)
-    labels = torch.tensor(surface.mapping, dtype=torch.int64).ravel()
+    xyz, mapping, count = _geometry(surface, dielectric)
+    points, basis = _samples(xyz, k)
+    phase = torch.exp(1j * k * ((points + s) @ n)).reshape(len(xyz), -1)
+    labels = torch.tensor(mapping, dtype=torch.int64, device="cpu").ravel()
     weighted = torch.einsum("fq,fqav->fav", phase, basis).reshape(-1, 3)
 
     def test(v):
         pieces = (weighted @ v) * labels.sign()
-        return p.new_zeros(surface.n + 1).index_add(0, labels.abs(), pieces)[1:]
+        return p.new_zeros(count + 1).index_add(0, labels.abs(), pieces)[1:]
 
     e = test(p)
     if not dielectric:
@@ -236,19 +246,13 @@ def near(currents: tuple[Currents, ...], k: float, points) -> tuple[torch.Tensor
     result = np.zeros((len(observations), 2, 3), dtype=np.complex128)
     for body in currents:
         s = _vector(body.shift, "shift")
-        m = body.m if body.m is not None else torch.zeros_like(body.j)
-        if any(_live(t) for t in (observations, s, body.j, m)):
-            raise ValueError("near fields require fixed inputs or torch.no_grad()")
         xyz, labels, n = _geometry(body.surface, body.m is not None)
-        if any(
-            t.shape != (n,)
-            or t.device.type != "cpu"
-            or t.dtype != torch.complex128
-            or not torch.isfinite(t).all()
-            for t in (body.j, m)
-        ):
-            raise ValueError("each surface current needs one finite complex128 ampere per edge")
-        coeff = torch.cat((body.j, m)).detach().numpy()
+        columns = _coefficients(body, n)
+        if any(_live(t) for t in (observations, s, *columns)):
+            raise ValueError("near fields require fixed inputs or torch.no_grad()")
+        if body.m is None:
+            columns += (torch.zeros_like(body.j),)
+        coeff = torch.cat(columns).detach().numpy()
         obs = (observations - s).contiguous().detach().numpy()
         check_inside = body.m is not None and np.any(
             ((obs >= xyz.min((0, 1))) & (obs <= xyz.max((0, 1)))).all(axis=-1)

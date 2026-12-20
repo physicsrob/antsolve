@@ -29,8 +29,30 @@ class Radiation(unittest.TestCase):
         # incidence both triangles have constant phase in the aperture.
         shape = torch.tensor([-1.0, 1.0, 0.0], dtype=torch.float64) / 3
         ref = (-1j * k * ETA / (4 * pi)) * torch.exp(1j * k * (n @ s))[:, None] * shape * j
-        actual = fields.far((Currents(tile(), s, j),), k, n)
+        with torch.device("meta"):
+            actual = fields.far((Currents(tile(), s, j),), k, n)
+            rhs = fields.incident(tile(), k, s, n[0], [1, 0, 0])
+        self.assertEqual(rhs.device.type, "cpu")
         torch.testing.assert_close(actual, ref, rtol=2e-14, atol=1e-13)
+
+    def test_oblique_phase_on_long_edges(self):
+        # Along +x the integrated y-current from both triangles is
+        # x² - x + 1/2. Exact Fourier moments test oscillatory quadrature.
+        k = 28.0
+        t = 1j * k
+        u = np.exp(t)
+        m0 = (u - 1) / t
+        m1 = (u - m0) / t
+        m2 = (u - 2 * m1) / t
+        expected = -t * ETA / (4 * pi) * (m2 - m1 + 0.5 * m0)
+        s = torch.zeros(3, dtype=torch.float64)
+        j = torch.tensor([1.0 + 0.0j], dtype=torch.complex128, requires_grad=True)
+        # Enough repeated directions to cross a Fourier block boundary.
+        rays = torch.tensor([[1.0, 0.0, 0.0]], dtype=torch.float64).expand(240, -1)
+        y = fields.far((Currents(tile(), s, j),), k, rays)[:, 1].mean()
+        self.assertAlmostEqual(abs(y.item() / expected - 1), 0, places=11)
+        (grad,) = torch.autograd.grad(y.real, j)
+        self.assertAlmostEqual(abs(grad.item() / expected.conjugate() - 1), 0, places=11)
 
     def test_receive_reaction(self):
         # A nonunit, elliptically polarized wave exposes conjugation errors.
@@ -69,6 +91,46 @@ class Radiation(unittest.TestCase):
 
         self.assertTrue(torch.autograd.gradcheck(project, (s, j, m, angle), fast_mode=True))
 
+    def test_forward_mode(self):
+        body = tetrahedron()
+        j, m = _electric(), _magnetic()
+        ds = torch.tensor([0.2, 0.0, -0.1], dtype=torch.float64)
+        d = torch.tensor([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], dtype=torch.float64)
+        k = 1.9
+
+        def project(t):
+            c = Currents(body, t * ds, j + t * m, m - 0.5 * t * j)
+            return fields.far((c,), k, d)
+
+        t = torch.tensor(0.7, dtype=torch.float64)
+        dt = torch.ones_like(t)
+        h = 1e-5
+        reference = (project(t + h) - project(t - h)) / (2 * h)
+        with torch.autograd.forward_ad.dual_level():
+            x = torch.autograd.forward_ad.make_dual(t, dt)
+            _, slope = torch.autograd.forward_ad.unpack_dual(project(x))
+            torch.testing.assert_close(slope, reference, rtol=1e-9, atol=1e-9)
+            with self.assertRaisesRegex(ValueError, "no_grad"):
+                fields.near((Currents(body, x * ds, j, m),), k, d)
+        _, slope = torch.func.jvp(project, (t,), (dt,))
+        torch.testing.assert_close(slope, reference, rtol=1e-9, atol=1e-9)
+
+    def test_batched_tangents_and_adjoints(self):
+        body = tetrahedron()
+        j, m = _electric(), _magnetic()
+        ds = torch.tensor([0.2, 0.0, -0.1], dtype=torch.float64)
+
+        def measure(x):
+            position, angle = x
+            ray = torch.stack((angle.sin(), 0.0 * angle, angle.cos()))
+            c = Currents(body, position * ds, j + angle * m, m - 0.5 * position * j)
+            return torch.view_as_real(fields.far((c,), 1.9, ray[None]))
+
+        x = torch.tensor([0.1, 0.4], dtype=torch.float64)
+        forward = torch.func.jacfwd(measure)(x)
+        adjoint = torch.func.jacrev(measure)(x)
+        torch.testing.assert_close(forward, adjoint, rtol=1e-12, atol=1e-12)
+
     def test_input_errors(self):
         c = Currents(tile(), torch.zeros(3, dtype=torch.float64), _electric()[:1])
         with self.assertRaisesRegex(ValueError, "transverse"):
@@ -98,13 +160,13 @@ def _direct(body, k, point):
                 continue
             basis = (pts - triangle[a]) * np.sign(label)
             axial = (n * basis).sum(axis=1, keepdims=True)
-            l = -1j * k * (g * ((1 - c) * basis + (3 * c - 1) * axial * n)).sum(axis=0)
+            dyadic = -1j * k * (g * ((1 - c) * basis + (3 * c - 1) * axial * n)).sum(axis=0)
             curl = -(g * (1j * k + 1 / distance) * np.cross(n, basis)).sum(axis=0)
             idx = abs(label) - 1
             j = body.j[idx].item()
             m = body.m[idx].item() if body.m is not None else 0
-            electric += ETA * (j * l - m * curl)
-            magnetic += j * curl + m * l
+            electric += ETA * (j * dyadic - m * curl)
+            magnetic += j * curl + m * dyadic
     return electric, magnetic
 
 
