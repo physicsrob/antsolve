@@ -3,7 +3,7 @@
 import torch
 
 from . import metal
-from .types import Port, _tensor
+from .types import Port, _shape, _tensor
 
 
 def layout(port):
@@ -50,6 +50,8 @@ def voltage(value, count):
     A scalar zero shorts all ports for reception. For nonzero excitation
     ask for each port amplitude explicitly, even if all drives are equal.
     """
+    if _shape(value, "voltage") not in ((), (count,)):
+        raise ValueError(f"expected {count} peak voltage values in port order")
     v = _tensor(value, "voltage")
     if not torch.isfinite(v).all():
         raise ValueError("voltage must be finite")
@@ -77,4 +79,7 @@ def measure(drives, parts):
 
 def accepted(voltage, current):
     """Time-average work in watts, summed over the driven regions."""
-    return 0.5 * (voltage.conj() * current).sum().real
+    work = 0.5 * (voltage.conj() * current).sum().real
+    if not torch.isfinite(work):
+        raise ArithmeticError("nonfinite accepted power, rescale the excitation")
+    return work

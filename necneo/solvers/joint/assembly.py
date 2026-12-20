@@ -12,8 +12,13 @@ from . import coupling, gradients, mesh, metal, round as circular, solid
 from ._system import Operators
 
 
-def live(tensor):
-    return tensor.requires_grad or torch.autograd.forward_ad.unpack_dual(tensor).tangent is not None
+def live(value):
+    """Detect either AD mode, including a live scalar in a sequence of inputs."""
+    if isinstance(value, (tuple, list)):
+        return any(live(v) for v in value)
+    return isinstance(value, torch.Tensor) and (
+        value.requires_grad or torch.autograd.forward_ad.unpack_dual(value).tangent is not None
+    )
 
 
 def _check(source, target, shift, dielectric, source_dielectric):

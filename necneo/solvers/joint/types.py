@@ -19,6 +19,28 @@ ETA = 376.73
 K_PER_HZ = 6.283185308 / 299.8e6
 
 
+def _shape(value, name, *, depth=2):
+    """Inspect small input dimensions before copying an expanded tensor.
+
+    In particular a sequence can contain live scalar tensors or broadcast
+    arrays. Converting it first can detach gradients or allocate the entire
+    batch before the dense-solve budget has been checked.
+    """
+    if isinstance(value, (list, tuple)):
+        if not depth:
+            raise ValueError(f"too many dimensions in {name}")
+        if not value:
+            return (0,)
+        shapes = (_shape(v, name, depth=depth - 1) for v in value)
+        inner = next(shapes)
+        if any(s != inner for s in shapes):
+            raise ValueError(f"inconsistent dimensions in {name}")
+        return (len(value), *inner)
+    if isinstance(value, (torch.Tensor, np.ndarray)):
+        return tuple(value.shape)
+    return np.shape(value)
+
+
 def _tensor(value, name, *, real=False):
     """Copy input values without detaching live scalars in Python sequences.
 
@@ -29,7 +51,7 @@ def _tensor(value, name, *, real=False):
     if isinstance(value, torch.Tensor):
         if value.device.type != "cpu" or value.layout != torch.strided:
             raise ValueError(f"{name} requires dense CPU tensors")
-        if value.dtype == torch.bool or (real and value.is_complex()):
+        if value.is_quantized or value.dtype == torch.bool or (real and value.is_complex()):
             raise ValueError(f"invalid numeric type for {name}")
         return value.to(dtype, copy=True)
     if isinstance(value, (tuple, list)) and value:
