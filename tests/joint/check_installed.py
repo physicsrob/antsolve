@@ -1,12 +1,18 @@
 """Exercise a verified wheel or its installation with the optional C++17 compiler.
 
     python -I tests/joint/check_installed.py path/to/the.whl
+    python -I tests/joint/check_installed.py path/to/the.whl --placement
 
 This is a separate check so ordinary wheel validation stays compiler-free.
 """
 
+from argparse import ArgumentParser
+import csv
+from math import isclose
 import os
 from pathlib import Path
+import re
+import runpy
 import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -65,7 +71,37 @@ def exercise():
     print(f"Verified surface solve, fields and gradients. Z = {result.impedance.item():.5f} ohm")
 
 
-def check(target):
+def placement():
+    """Check the guide and the complete search against the sealed experiment."""
+    import torch
+
+    torch.set_num_threads(1)
+    root = Path(__file__).resolve().parents[2]
+    guide = root / "docs/dielectrics.md"
+    demo = root / "examples/place_block.py"
+    with (root / "experiments/joint/surface/design.csv").open(newline="") as f:
+        reference = list(csv.DictReader(f))
+    steps = runpy.run_path(str(demo))["steps"]
+    for row, actual in zip(reference, steps(), strict=True):
+        for name, value in zip(("mm", "dX_ohm", "slope_ohm_per_mm"), actual, strict=True):
+            if not isclose(value, float(row[name]), rel_tol=1e-6, abs_tol=1e-7):
+                raise AssertionError(f"{name} drifted from the recorded search at {row['mm']} mm")
+        print("Verified placement step", actual)
+    setup, tangent, loss = re.findall(r"```python\n(.*?)\n```", guide.read_text("utf-8"), re.S)
+    env = {}
+    for snippet in (setup, tangent, loss):
+        exec(compile(snippet, str(guide), "exec"), env)
+    for key, name in (("added", "dX_ohm"), ("slope", "slope_ohm_per_mm")):
+        if not isclose(env[key].item(), float(reference[0][name]), rel_tol=1e-6):
+            raise AssertionError(f"guide and search disagree on {key}")
+    heat, flux = env["heat_w"].item(), env["inward_w"].item()
+    if not (heat > 0 and isclose(heat, flux, rel_tol=1e-3)):
+        raise AssertionError("check the two heat calculations in the guide")
+    if not isclose(env["feed_w"].item(), env["radiated_w"].item() + heat, rel_tol=1e-3):
+        raise AssertionError("guide power discrepancy above 0.1%")
+
+
+def check(target, *, with_placement=False):
     if not sys.flags.isolated:
         raise RuntimeError("run with python -I to exclude the checkout and PYTHONPATH")
     sys.meta_path.insert(0, BlockResearch())
@@ -75,6 +111,8 @@ def check(target):
         os.chdir(caller)
         try:
             exercise()
+            if with_placement:
+                placement()
             for name, module in tuple(sys.modules.items()):
                 if name == "necneo" or name.startswith("necneo."):
                     if not Path(module.__file__).is_relative_to(target):
@@ -86,4 +124,8 @@ def check(target):
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]).resolve(strict=True))
+    cli = ArgumentParser(description=__doc__)
+    cli.add_argument("target", type=Path)
+    cli.add_argument("--placement", action="store_true", help="also run the guide and search")
+    args = cli.parse_args()
+    check(args.target.resolve(strict=True), with_placement=args.placement)

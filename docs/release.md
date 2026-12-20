@@ -36,6 +36,9 @@ run `make check-joint-wheel` after `make check-release` with a C++17 compiler
 available. The [isolated test](../tests/joint/check_installed.py) loads the
 wheel directly, blocks research imports, verifies the error for a missing
 compiler, then checks a coupled solve, fields and gradients.
+For a full replay of the guide and the placement steps, run
+`python -I tests/joint/check_installed.py dist/nec_neo-0.1.0rc2-py3-none-any.whl --placement`.
+This includes the smaller isolated check.
 
 ## Check numerical behavior
 
