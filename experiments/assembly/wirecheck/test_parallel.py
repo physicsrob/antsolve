@@ -86,6 +86,27 @@ class Moments(unittest.TestCase):
 
 
 class Support(unittest.TestCase):
+    def test_support_power_at_full_order(self):
+        from experiments.bends import fields
+        from .mast import Mast
+        from .narrow_system import Support
+        from .cylinders import FINE
+        from .tables import ETA
+
+        rod = Mast(96, 16)
+        support = Support(rod, FINE)
+        rng = np.random.default_rng(787)
+        c = rng.normal(size=(rod.size, 2)) @ np.array([1, 1j])
+        power = 0.0
+        for phase, indices in enumerate(support.rows):
+            q = c[indices]
+            z = support.operators[(phase + 1) // 2]
+            power += np.vdot(q, z @ q).real / 2
+        t, p, w = fields.sphere(12)
+        f = fields.field(K, rod.elements(c, 0.004, extra=16), t, p)
+        self.assertGreater(power, 0)
+        self.assertLess(abs(fields.norm2(f, w) / (2 * ETA * power) - 1), 1e-8)
+
     def test_eliminate_support_and_restore_currents(self):
         from experiments.bends import geometry
         from .mast import Mast
