@@ -15,6 +15,7 @@ from . import discontinuity, ends as rims, loading, sinusoidal, surfaces
 from .fields import field as integrated_field
 from .integrals import assembly, blocked
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
+from .resources import check_matrix
 
 NEC2_CUTOFF = 1.0  # wavelengths
 
@@ -270,6 +271,7 @@ class _WireSystem:
         conditions: Conditions = Conditions(),
         reuse=None,
         retain=False,
+        max_matrix_bytes=None,
     ):
         start = process_time()
         self.conditions = conditions
@@ -295,7 +297,18 @@ class _WireSystem:
         self.loads = loading.prepare(
             conditions.loads, sampling, self.geometry, integrated=self.integrated
         )
-        if reuse is not None and reuse.unchanged:
+        restoring = reuse is not None and reuse.unchanged
+        if self.integrated:
+            self._blocked = self._compact()
+            check_matrix(
+                len(self.sampling.parts),
+                self.plan.n,
+                len(conditions.patches),
+                blocked=self._blocked,
+                restoring=restoring,
+                limit=max_matrix_bytes,
+            )
+        if restoring:
             self._restore()
             self.factors = reuse.saved
             self.fill_seconds, self.factor_seconds = process_time() - start, 0.0
@@ -489,7 +502,7 @@ class Integrated(_WireSystem):
         )
 
     def _restore(self):
-        if self._compact():
+        if self._blocked:
             self.trial, self.mean = blocked.basis(self.plan, self.geometry)
         else:
             self.trial = self._basis()
@@ -499,7 +512,7 @@ class Integrated(_WireSystem):
         return assembly.wire_map(self.plan, self.geometry, self.trial)
 
     def _assemble(self):
-        if self._compact():
+        if self._blocked:
             self.trial, self.mean = blocked.basis(self.plan, self.geometry)
             return blocked.assemble(self.plan, self.geometry, self.trial)
         self.trial = self._basis()

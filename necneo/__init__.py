@@ -20,6 +20,7 @@ from .results import GreenResult, Observation, Port, Result, Solution
 from .solvers import NEC2, Galerkin, Modern, _default
 from .summaries import ImpedanceSweep, ReceivingPattern
 from .solvers.accuracy import AccuracyWarning
+from .solvers.resources import MatrixSizeWarning
 from .kernels import Plan as _Plan
 
 simulate = _default.simulate
@@ -53,6 +54,7 @@ __all__ = [
     "Grid",
     "GroundTable",
     "ImpedanceSweep",
+    "MatrixSizeWarning",
     "Model",
     "Modern",
     "NEC2",

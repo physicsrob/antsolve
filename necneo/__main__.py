@@ -12,10 +12,11 @@ from ._version import __version__
 from .cards import DIALECTS, Unsupported
 from .files import write_outputs
 from .kernels.somnec import read_grid
-from .program import parse_program
+from .program import _DEFAULT_MAX_ACTIONS, parse_program
 from .results import _Calculation
 from .solvers import NEC2, Modern, _default
 from .solvers.accuracy import AccuracyWarning
+from .solvers.resources import MatrixSizeWarning
 from .writer import LAYOUTS, report_layout
 
 _SOLVERS = {"modern": Modern, "nec2": NEC2, "galerkin": Modern}
@@ -30,6 +31,8 @@ def _diagnostics():
         def show(message, category, *args, **kwargs):
             if issubclass(category, AccuracyWarning):
                 print(f"nec-neo: accuracy warning: {message}", file=sys.stderr)
+            elif issubclass(category, MatrixSizeWarning):
+                print(f"nec-neo: matrix size warning: {message}", file=sys.stderr)
             else:
                 original(message, category, *args, **kwargs)
 
@@ -73,6 +76,19 @@ def main(argv=None):
         default=1,
         help="internal pieces per input wire segment (default 1)",
     )
+    parser.add_argument(
+        "--max-actions",
+        type=int,
+        metavar="N",
+        default=_DEFAULT_MAX_ACTIONS,
+        help="maximum total actions across the deck (default %(default)s)",
+    )
+    parser.add_argument(
+        "--max-matrix-mib",
+        type=int,
+        metavar="N",
+        help="Modern only, limit one dense assembly matrix in MiB. Peak memory can be higher.",
+    )
     parser.add_argument("--dialect", choices=DIALECTS, default="free")
     parser.add_argument("--layout", choices=LAYOUTS, help="override the report layout")
     parser.add_argument(
@@ -89,14 +105,26 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.subdivisions < 1:
         parser.error("--subdivisions must be a positive integer")
-    solver = _SOLVERS[args.solver]()
+    if args.max_actions < 1:
+        parser.error("--max-actions must be a positive integer")
+    solver_type = _SOLVERS[args.solver]
+    if args.max_matrix_mib is None:
+        solver = solver_type()
+    else:
+        if solver_type is not Modern:
+            parser.error("--max-matrix-mib requires the Modern solver")
+        if args.max_matrix_mib < 1:
+            parser.error("--max-matrix-mib must be a positive integer")
+        solver = solver_type(max_matrix_bytes=args.max_matrix_mib * 2**20)
     try:
         data = sys.stdin.buffer.read() if args.deck == "-" else Path(args.deck).read_bytes()
         grid = read_grid(args.ground_table) if args.ground_table else None
         green = solver.read_green(args.green_file.read_bytes()) if args.green_file else None
         layout = report_layout(args.dialect, args.layout)
         start = process_time()
-        program = parse_program(data, dialect=args.dialect, green=green)
+        program = parse_program(
+            data, dialect=args.dialect, green=green, max_actions=args.max_actions
+        )
         actions = solver.execute(program, ground_table=grid, subdivisions=args.subdivisions)
         with _diagnostics():
             write_outputs(

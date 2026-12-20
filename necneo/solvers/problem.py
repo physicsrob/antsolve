@@ -135,6 +135,7 @@ class Conditions:
 
 
 Subdivisions = int | tuple[int, ...]
+MAX_WIRE_INTERVALS = 4096
 
 
 def checked_subdivisions(value: Subdivisions) -> Subdivisions:
@@ -143,8 +144,8 @@ def checked_subdivisions(value: Subdivisions) -> Subdivisions:
     if not parts or any(isinstance(p, bool) or not isinstance(p, Integral) or p < 1 for p in parts):
         raise ValueError("subdivisions needs a positive integer or one per input interval")
     parts = tuple(map(int, parts))
-    if sum(parts) > 4096:
-        raise ValueError("subdivision exceeds 4096 internal wire intervals")
+    if sum(parts) > MAX_WIRE_INTERVALS:
+        raise ValueError(f"subdivision exceeds {MAX_WIRE_INTERVALS} internal wire intervals")
     return parts if isinstance(value, tuple) else parts[0]
 
 
@@ -202,13 +203,13 @@ class Sampling:
     @classmethod
     def from_counts(cls, counts: tuple[int, ...], subdivisions: Subdivisions):
         n = sum(counts)
-        if counts and not 0 < n <= 4096:
-            raise ValueError("expected 1 to 4096 wire intervals")
+        if counts and not 0 < n <= MAX_WIRE_INTERVALS:
+            raise ValueError(f"expected 1 to {MAX_WIRE_INTERVALS} wire intervals")
         parts = subdivisions if isinstance(subdivisions, tuple) else (subdivisions,) * n
         if len(parts) != n:
             raise ValueError("subdivisions needs one count per input interval")
-        if sum(parts) > 4096:
-            raise ValueError("subdivision exceeds 4096 internal wire intervals")
+        if sum(parts) > MAX_WIRE_INTERVALS:
+            raise ValueError(f"subdivision exceeds {MAX_WIRE_INTERVALS} internal wire intervals")
         return cls(counts, parts)
 
     def voltage_on_segment(self, number: int, peak_v: complex) -> Voltage:

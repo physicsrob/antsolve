@@ -7,6 +7,7 @@ A later observation can refer to a previous solution without another solve.
 
 from dataclasses import replace
 from enum import IntEnum
+from numbers import Integral
 
 from .cards import CONTROL, DIALECTS, Card, DeckError, Unsupported, _require, read_cards
 from .kernels.profile import NEC2
@@ -26,6 +27,31 @@ from .requests import (
 )
 from .structure import GeometryBuilder
 
+# Allow ten maximum-size sweeps by default. A caller can raise this total
+# independently of the existing 100,000-action constraint on each sweep.
+_DEFAULT_MAX_ACTIONS = 1_000_000
+
+
+class _ActionBudget:
+    """Count the complete deck, including saves, observations and later NX jobs."""
+
+    def __init__(self, limit):
+        if limit is not None and (
+            isinstance(limit, bool) or not isinstance(limit, Integral) or limit < 1
+        ):
+            raise ValueError("max_actions must be a positive integer or None")
+        self.limit = int(limit) if limit is not None else None
+        self.count = 0
+
+    def reserve(self, card, count):
+        self.count += count
+        if self.limit is not None and self.count > self.limit:
+            raise Unsupported(
+                card,
+                f"this request would bring the deck to {self.count} actions, "
+                f"exceeding max_actions={self.limit}. Split the sweep or raise the limit.",
+            )
+
 
 class _Stage(IntEnum):
     """NEC2DX MAIN's IGO restart points for the voltage-driven subset."""
@@ -38,8 +64,9 @@ class _Stage(IntEnum):
 
 
 class _Job:
-    def __init__(self, job, dialect="free", available=None, last_screen=None):
+    def __init__(self, job, budget, dialect="free", available=None, last_screen=None):
         self.job = job
+        self.budget = budget
         self.dialect = dialect
         self.available = available
         self.green = None
@@ -354,6 +381,7 @@ class _Job:
         _require(c, self.freqs.count == 1, "WG requires one frequency")
         (frequency,) = self.freqs.values(self.dialect)
         self._check_ground(c)
+        self.budget.reserve(c, 1)
         setup = self.stage <= _Stage.MATRIX
         if setup:
             self.active_loads = tuple(self.loads)
@@ -544,6 +572,12 @@ class _Job:
         start = self.stage
         solve = start <= _Stage.SOURCES
         requests = self._observations(c, start, sweep)
+        # A changed wave changes only the right-hand side. Later observations
+        # retain the active wave. Reserve the whole group before its first row.
+        waves = (self.incidents or (None,)) if solve else (self.active_wave,)
+        group_size = len(waves) * self.freqs.count
+        if solve or requests:
+            self.budget.reserve(c, group_size)
         for step, freq in enumerate(self.freqs.values(self.dialect), 1):
             if solve:
                 if start <= _Stage.MATRIX:
@@ -553,9 +587,6 @@ class _Job:
                 self.solved = self._model(freq, tuple(self.drives))
             if not solve and not requests:
                 continue
-            # One solve per incidence. A changed wave changes only the
-            # right-hand side. A later observation keeps the solved wave.
-            waves = (self.incidents or (None,)) if solve else (self.active_wave,)
             for index, wave in enumerate(waves):
                 self.active_wave = wave
                 self.ordinal += 1
@@ -582,7 +613,7 @@ class _Job:
                     source_kind=self.active_source_kind,
                     impedance_reference=self.impedance_reference if sweep else None,
                     receiving_segment=self.receiving_segment,
-                    group_size=len(waves) * self.freqs.count,
+                    group_size=group_size,
                     green=self.green,
                 )
         # A completed sweep leaves the last solution active for later fields.
@@ -592,9 +623,17 @@ class _Job:
 
 
 def parse_program(
-    data: bytes | str, *, dialect: str = "free", green: SavedGreen | None = None
+    data: bytes | str,
+    *,
+    dialect: str = "free",
+    green: SavedGreen | None = None,
+    max_actions: int | None = _DEFAULT_MAX_ACTIONS,
 ) -> Program:
-    """Return a complete sequence or raise with source location before solving."""
+    """Return a complete sequence or raise with source location before solving.
+
+    max_actions bounds the number of executions retained across all jobs.
+    None removes this aggregate budget. Individual card limits still apply.
+    """
     if dialect not in DIALECTS:
         raise ValueError("Choose 'free' or 'fixed-bz' explicitly")
     if not isinstance(data, (bytes, str)):
@@ -605,7 +644,8 @@ def parse_program(
         if not isinstance(green, SavedGreen) or green.dialect != dialect:
             raise ValueError("expected a saved Green's function matching the input dialect")
         available = GreenSource(green.model, 0, green.comments, green)
-    job = _Job(1, dialect, available)
+    budget = _ActionBudget(max_actions)
+    job = _Job(1, budget, dialect, available)
     cards, structures, events = [], [], []
     near_replacements, completed_triggers = [], []
     for c in read_cards(source, dialect):
@@ -619,7 +659,7 @@ def parse_program(
             near_replacements.extend(job.near_replacements)
             completed_triggers.extend(job.completed_triggers)
         if c.code == "NX":
-            job = _Job(job.job + 1, dialect, job.available, job.last_screen)
+            job = _Job(job.job + 1, budget, dialect, job.available, job.last_screen)
     if job.geometry.pending_gw is not None:
         raise DeckError(job.geometry.pending_gw, "zero-radius GW requires GC")
     if job.phase != "closed":
