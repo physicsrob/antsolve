@@ -4,10 +4,13 @@ import argparse
 import csv
 from pathlib import Path
 import sys
+import warnings
 
 import numpy as np
 
+from necneo import AccuracyWarning, Modern, Unsupported
 from necneo.design.physical import _distance
+from necneo.solvers import deck
 from ..modern.programs import programs
 from .public_soil import load
 
@@ -37,11 +40,48 @@ def candidates(wires):
                     yield "axis" if d < 1e-11 else "clearance", i + 1, j + 1, d / r, bridged
 
 
+def preflight(cache, writer):
+    """Compare resolved schedules and early refusals with the original full replay."""
+    reference = Path(__file__).resolve().parents[1] / "modern/evidence/programs.csv"
+    with reference.open() as stream:
+        previous = {(r["panel"], r["id"]): r for r in csv.DictReader(stream)}
+    writer.writerow(["panel", "id", "actions", "status", "diagnostic"])
+    solver = Modern()
+    for case in programs(cache):
+        panel, name = case[:2]
+        before = previous.pop((panel, name))
+        program = load(case)
+        count = len(program.executions)
+        with warnings.catch_warnings(record=True) as notes:
+            warnings.simplefilter("always", AccuracyWarning)
+            try:
+                deck._preflight(solver, program, 1)
+            except Unsupported as exc:
+                status, reason = "Unsupported", exc.reason
+            else:
+                status, reason = "ok", ""
+        messages = [str(w.message) for w in notes]
+        if reason and reason not in messages:
+            messages.append(reason)
+        writer.writerow([panel, name, count, status, " | ".join(messages)])
+        if count != int(before["actions"]) or status != before["status"]:
+            raise ValueError(f"changed action count or preflight decision for {name}")
+    if previous:
+        raise ValueError(f"missing archived programs: {sorted(previous)}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True)
+    parser.add_argument(
+        "--preflight",
+        action="store_true",
+        help="run the current Modern deck checks without assembling a matrix",
+    )
     args = parser.parse_args()
     writer = csv.writer(sys.stdout, lineterminator="\n")
+    if args.preflight:
+        return preflight(args.cache, writer)
     writer.writerow(
         [
             "panel",

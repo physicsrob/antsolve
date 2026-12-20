@@ -14,6 +14,10 @@ git -C .worktrees/main diff --stat baseline-study..main
 | Branch and directory suffix | Purpose |
 | --- | --- |
 | `main` | Canonical checkout, shared local Git objects and integrated tests |
+| `robustness/geometry`, `robustness/power` | [Deck contacts and the power bound over soil](../experiments/solvers/robustness/follow-up.md) |
+| `robustness/gradients` | [Sommerfeld wire reversal and an independent derivative check](../experiments/solvers/robustness/soil-gradients.md) |
+| `robustness/resources`, `robustness/safeguards` | [Job limits](../docs/cli.md#limit-the-size-of-a-job), close wires, bend classification, design replay and scientific checks |
+| `robustness/integration` | Combined solver, saved system revisions, documentation and verification |
 | `release/runtime`, `release/cli`, `release/selection` | Installed methods, CLI selection and explicit mesh studies |
 | `release/examples`, `release/audit-userflow`, `release/nbs` | [Antenna examples](../examples/README.md), PyTorch optimization and [NBS measurement replay](validation/nbs.md) |
 | `release/audit-operator`, `release/audit-combinations` | File output failures and finite-ground restarts |
@@ -114,6 +118,8 @@ make -C .worktrees/next PY="$PWD/.venv/bin/python" \
 ```
 
 For native experiments, pass `--build ../../.build/reference` to the appropriate runner from the new tree. Use a fresh ignored output directory there. Keep exact inputs and precision metadata with every new observation. Never commit user-specific antenna data as public regression evidence.
+
+The local `.build/nec-neo-robustness.bundle` preserves `main`, the six `robustness/` branches and the baseline tags. Each robustness branch has a worktree named `.worktrees/robust-` followed by the branch suffix, for example `.worktrees/robust-power`. Use the integrated code for saved calculations. The version 5 checkpoint change landed with the merge of the gradient work. The [follow-up](../experiments/solvers/robustness/follow-up.md) records the independent checks and the remaining reflection-ground limitation. The new build is for local development. The files under `dist/` still identify the earlier RC2 package.
 
 The local `.build/nec-neo-0.1.0rc2.bundle` contains the [Modern solver](../docs/galerkin.md), [compatibility mode](../docs/solver-interface.md) and [release verification](acceptance/evidence/rc2/README.md) on `main` with both existing baseline tags. It includes the research checkout. Keep it local while the [distribution review](../docs/release.md#before-publication) is open.
 

@@ -450,6 +450,11 @@ without a port. It cannot resolve the accuracy of individual lobes.
 
 ## Public models
 
+These counts refer to the RC2 calculation. The [robustness follow-up](../robustness/follow-up.md#scope-of-the-comparison)
+checks every program before assembly and repeats the finite-soil drives
+affected by the updated wire calculation. It also distinguishes new
+diagnostics from changes in which programs can run.
+
 We ran the unedited free-field inputs from all three [registered public
 sets](../../../compatibility/acceptance/check.md) with the default
 `necneo.execute`. This is an execution and power check. The separate
