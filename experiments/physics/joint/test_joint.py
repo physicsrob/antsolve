@@ -14,6 +14,7 @@ from .evidence import HERE, number, read
 from .graded import graded
 from .interpolate import CENTER, SIDE, Region
 from .power import projected, radiation
+from .receive import experiment, setups, verify_slopes
 from .transmission import Boundary, Sampled, SampledBoundary, test_sources as direct_sources
 
 
@@ -57,6 +58,18 @@ class Joint(unittest.TestCase):
         self.assertLess(row["max_autograd_error"], 1e-9)
         self.assertLess(row["error"], 1e-7)
         self.assertGreater(row["power_W"], 0.0)
+
+    def test_receive_both_polarizations(self):
+        sizes = (("volume", 4), ("boundary", 2))
+        for method, n, make in setups(self.m, self.region, self.fields, sizes):
+            with self.subTest(method=method):
+                rows = list(experiment(self.metal, make, n=n, method=method))
+                verify_slopes(self.metal, make, rows, 1e-4)
+                self.assertEqual([r["polarization"] for r in rows], ["p", "q"])
+                for r in rows:
+                    self.assertLess(r["exchange_error"], 1e-4)
+                    self.assertLess(r["derivative_error"], 1e-4)
+                    self.assertGreater(r["omit_error"], 0.05)
 
     def test_energy_and_convergence_guard(self):
         block = self.block(1.0 - 0.2j)

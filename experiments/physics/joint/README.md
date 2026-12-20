@@ -91,6 +91,13 @@ around just the cube. On the $8^3$ check mesh it agreed with the
 independent loss integral within 0.002% on three integration rules.
 Omitting the plate field from this check loses about 16.5% of the heat.
 
+**What a receiver sees.** A [separate plane-wave experiment](receive.md)
+reverses the source and observer. In the horizontal polarization the
+straight wire contributes zero directly, yet adding the lossy cube
+increased the far-field magnitude by about 52% in the chosen direction.
+The two models of the solid agreed within 0.15% on the complex field
+change and within 0.062% on its material derivative in both polarizations.
+
 ## What the model can and cannot resolve
 
 * A second [metal calculation](conductor.csv) allowed arbitrary currents

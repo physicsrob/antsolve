@@ -176,7 +176,7 @@ material grid. They give no rule for moving a sharp interface through it.
 
 Use a checkout with Python, NumPy, SciPy, CPU PyTorch and a C++17 compiler
 with OpenMP. Only the plot needs Matplotlib. The first command after
-the environment settings runs eleven focused checks. The remaining
+the environment settings runs twelve focused checks. The remaining
 commands regenerate individual tables in this directory. Run only the
 parts you need. The larger boundary calculations used roughly 1.2 GiB
 peak memory on the development host.
@@ -196,6 +196,8 @@ python -m experiments.physics.joint.audit
 python -m experiments.physics.joint.motion reaction
 python -m experiments.physics.joint.motion finite-difference
 python -m experiments.physics.joint.motion motion
+python -m experiments.physics.joint.receive --small
+python -m experiments.physics.joint.receive
 python -m experiments.physics.joint.figure
 ~~~
 
