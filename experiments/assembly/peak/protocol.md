@@ -27,7 +27,7 @@ prediction even if a variant fits the graph better.
 
 1. Apply the existing [reader](../../physics/figure6/digitize.py) to all
    visible filled symbols. Use $10+n(590/60)$ MHz. Report both fixed-grid
-   differences and the authors' graph-reading allowance estimated in the
+   differences and the graph-reading allowance estimated in the
    [previous study](../../physics/figure6/README.md), ±9 Ω vertically plus
    the larger adjacent absolute secant slope times 0.6 MHz where both
    neighbours are visible. Keep every miss in view. No adjustment of the
