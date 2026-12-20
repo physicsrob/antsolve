@@ -18,6 +18,46 @@ central derivative. Keep the central derivative larger than the sum
 of its absolute refinement changes. A passing local check has no
 implication for other installations, ground connections or global extrema.
 
+## The fixed proposal passes the independent check
+
+The [first predictions](narrow.csv) put the change at **5.00075%**
+at 4.440 mm. Both side points and all three analytic derivatives show a
+larger effect as the conductors approach. No additional gap was fitted.
+
+| Clearance in mm | Feed impedance in Ω | Change in Ω | Relative change | Slope of impedance in Ω/mm |
+| ---: | ---: | ---: | ---: | ---: |
+| 4.218 | 360.66 − j880.28 | 2.884 + j52.426 | 5.25587% | −0.461 − j11.915 |
+| 4.440 | 360.56 − j882.83 | 2.783 + j49.879 | 5.00075% | −0.445 − j11.046 |
+| 4.662 | 360.47 − j885.19 | 2.687 + j47.515 | 4.76392% | −0.428 − j10.266 |
+
+The table uses millimetres. The file uses metres. At 4.440 mm the
+derivative of the relative change is −11.0654 per metre. The feed
+accepts 198.24 µW for the 1 V peak excitation. With both fields scaled
+to one watt, the oblique changes are $0.07107-j0.08121$ V along $p$
+and $-0.00595+j0.01496$ V along $q$. The signed current half-sum at
+8 m is $14.708-j0.916$ µA at the applied voltage.
+
+Across the three gaps and all central variations, the largest difference
+between integrated radiation and feed work is below $3.2\times10^{-11}$%
+of feed work. The full equation residual is below $8.4\times10^{-12}$,
+and direct impedance subtraction agrees with the support reaction within
+$3.9\times10^{-9}$ Ω.
+
+The doublet panel count produces the largest variation in all nine
+observables. This includes 0.2793% in the current half-sum and 0.0675%
+in the change of the field vector. Each variation meets its separate
+budget. The absolute equivalent gap changes sum to **0.00105 mm**,
+below the 0.222 mm limit. This is a refinement measure for this model.
+A shared error in the doublet self interaction remains possible.
+
+| Refinement | Change of complex ΔZ | Change of its slope | Equivalent gap change in mm |
+| --- | ---: | ---: | ---: |
+| Doublet panels | 0.01739% | 0.03928% | 0.0006304 |
+| Doublet angular cutoff | 0.00841% | 0.03223% | 0.0003795 |
+| Support axial cutoff | 0.000462% | 0.000701% | 0.0000167 |
+| Support angular cutoff | 0.000455% | 0.00369% | 0.0000206 |
+| Each of five quadrature checks | <0.000001% | <0.000001% | <0.00000001 |
+
 ## Resolution before prediction
 
 Use the same [doublet and cylinder basis](support.md) and the same
@@ -111,3 +151,31 @@ residual, retain the transpose reaction and analytic derivative, and
 integrate radiation from the two current distributions together. The
 small-system test compares this elimination to eliminating the entire
 wire, including separate restrictions of the modal spaces.
+
+## Reproduce
+
+The [comparison](narrow_check.py) and [record tests](test_narrow.py)
+need only the Python standard library. Run them from the repository root.
+
+~~~sh
+python -m experiments.assembly.wirecheck.narrow_check
+python -m unittest experiments.assembly.wirecheck.test_narrow
+~~~
+
+The full calculation needs NumPy, SciPy and a C++17 compiler with
+OpenMP support for the archived bend integrals. The cache is optional.
+It can use the same folder as the earlier check and keeps several
+gigabytes of reusable matrices.
+
+~~~sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+out=$(mktemp -d)
+python -m unittest experiments.assembly.wirecheck.test_parallel
+python -m experiments.assembly.wirecheck.narrow "$out" --cache "$out/blocks"
+python -m experiments.assembly.wirecheck.narrow_check --directory "$out"
+~~~
+
+To run the [calculation](narrow.py) in parts, use `--part` with
+`center`, `spectral`, `wire_axial`, `mutual_angular`, `mutual_axial`,
+`mutual_far`, `nearer` and `farther`. Use `--part join` to collect the
+records from the same output directory.
