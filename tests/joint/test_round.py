@@ -111,6 +111,7 @@ class Geometry(unittest.TestCase):
             lambda: wire.Path(ORIGIN, X).line(1, 1, move=True),
             lambda: wire.Path(ORIGIN, X).line(1, 1, drive=1),
             lambda: wire.Path(ORIGIN, X).line(1, 1).port(0.01),
+            lambda: wire.Path(1e12 * X, X).line(0.01, 1).tube(0.001),
             lambda: wire.Path(ORIGIN, X).arc(0.2, -X, 4),
             lambda: wire.Path(ORIGIN, X).arc(0.2, -X + Y, 1),
             lambda: wire.Path(ORIGIN, X).arc(0.2, Y, 2).tube(0.2),
@@ -151,6 +152,15 @@ class Clearance(unittest.TestCase):
         wire.check_separation(arc, arc, 0.020001 * Z)
         with self.assertRaisesRegex(ValueError, "clearance"):
             wire.check_separation(arc, arc, 0.02 * Z)
+
+    def test_close_hairpin(self):
+        # Diameter 2 mm, 0.2 mm of air between the returning legs.
+        path = wire.Path(ORIGIN, Z).line(0.04, 2)
+        path.arc(0.0011, X, 2).arc(0.0011, -Z, 2).line(0.04, 2)
+        tube = path.tube(0.001)
+        center, tangent, _, _ = tube.frame(7, 1)
+        np.testing.assert_allclose(center, 0.0022 * X, atol=1e-16)
+        np.testing.assert_allclose(tangent, -Z, atol=1e-16)
 
     def test_returning_to_the_start(self):
         path = wire.Path(X, Y).arc(1, -X, 2).arc(1, -Y, 1).arc(1, X, 2)
@@ -233,5 +243,6 @@ class CurrentsAndCharge(unittest.TestCase):
             with self.assertRaises(ValueError):
                 wire.triplets(t, k)
         large = wire.Path(ORIGIN, X).line(1.0, 1024).tube(0.001, m=9)
+        large = replace(large, m=np.uint8(9))
         with self.assertRaises(MemoryError):
             wire.maps(large, 2 * pi)
