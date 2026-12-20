@@ -17,7 +17,7 @@ from ..ngf import SavedGreen
 from ..requests import Program
 from ..results import GreenResult, Port, Solution
 from ..system import _save, execution_plan, program_grids
-from . import checkpoint, circuits, loading
+from . import checkpoint, circuits, loading, wire_contacts
 from .accuracy import AccuracyWarning
 from .extension import Reuse
 from .kernels import NEC2_CUTOFF
@@ -53,6 +53,8 @@ def _preflight(solver, program, subdivisions):
         if event.job not in jobs:
             counts = tuple(w.n for w in m.wires)
             jobs[event.job] = Sampling.from_counts(counts, subdivisions)
+            if solver.name == "modern":
+                wire_contacts.check(m.wires, event.trigger)
         parts = jobs[event.job].parts
         if event.writes_green:
             if not checkpoint.supports(solver.name):
