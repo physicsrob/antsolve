@@ -56,6 +56,26 @@ class Preflight(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "limit_bytes"):
             model.solve_drives([view(2, live=True)] * 4)
 
+    def test_no_grad_allows_primal_but_still_budgets_forward_tangents(self):
+        cap = budget.guard(2, bodies=2, ports=2, columns=4, order=5)
+        model = system(limit_bytes=cap)
+        v = torch.ones((4, 2), dtype=torch.float64, requires_grad=True)
+        with self.assertRaisesRegex(ValueError, "limit_bytes"):
+            model.solve_drives(v)
+        # A manufactured two-by-two identity avoids integration in a budget test.
+        with (
+            torch.no_grad(),
+            patch("necneo.solvers.joint.metal.matrix", return_value=np.eye(1, dtype=complex)),
+            patch("necneo.solvers.joint.coupling.mutual", return_value=np.zeros((1, 1), complex)),
+        ):
+            result = model.solve_drives(v)
+            self.assertEqual(len(result), 4)
+            self.assertFalse(result[0].current.requires_grad)
+            with torch.autograd.forward_ad.dual_level():
+                dual = torch.autograd.forward_ad.make_dual(v.detach(), torch.ones_like(v))
+                with self.assertRaisesRegex(ValueError, "limit_bytes"):
+                    model.solve_drives(dual)
+
     def test_shape_before_copy(self):
         model = system()
         dielectric = system(solid=cube((0.2, 0, 0), 0.02, 1))

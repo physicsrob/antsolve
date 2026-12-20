@@ -16,8 +16,11 @@ def live(value):
     """Detect either AD mode, including a live scalar in a sequence of inputs."""
     if isinstance(value, (tuple, list)):
         return any(live(v) for v in value)
+    # Preflight can see the original tensor before the solver copies it.
+    # no_grad suppresses reverse-mode recording but leaves duals active.
     return isinstance(value, torch.Tensor) and (
-        value.requires_grad or torch.autograd.forward_ad.unpack_dual(value).tangent is not None
+        (torch.is_grad_enabled() and value.requires_grad)
+        or torch.autograd.forward_ad.unpack_dual(value).tangent is not None
     )
 
 
