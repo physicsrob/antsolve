@@ -178,12 +178,16 @@ test-solver-refinement:
 test-galerkin:
 	$(SCI) -m tests.check_galerkin_references
 	$(PY) -m unittest discover -s tests -t . -p 'test_galerkin*.py'
-.PHONY: test-joint check-joint-evidence check-joint-wheel
+.PHONY: test-joint check-joint-evidence check-assembly-evidence check-joint-wheel
 test-joint:
 	$(PY) -m unittest discover -s tests/joint -t . -p 'test_*.py'
 check-joint-evidence:
 	$(PY) -S -m unittest experiments.joint.test_compare experiments.joint.reference.test_check
 	$(PY) -S -m experiments.joint.check
+check-assembly-evidence:
+	$(PY) -S -m unittest experiments.assembly.test_evidence \
+		experiments.assembly.volume.test_check experiments.assembly.wirecheck.test_records
+	$(PY) -S -m experiments.assembly.check
 check-joint-wheel:
 	$(PY) -I tests/joint/check_installed.py "$(WHEEL)"
 .PHONY: test-bends

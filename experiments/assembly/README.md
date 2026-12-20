@@ -135,6 +135,22 @@ accepted. Converting the sum of absolute final changes in R to distance
 with the local slope gives 0.032 mm for Modern and 0.017 mm for the
 independent calculation. These are numerical variations at the endpoint.
 
+### What a local field probe sees
+
+Away from the drive, the tangential electric field must vanish at the
+surface of a perfect conductor. At 13.875 m on the positive leg, the
+hoop component instead rose from 31.76 to 58.35 mV/m when the axial
+panels shortened from 630 to 420 mm. The finer mesh put that probe
+only 5 mm from a panel boundary.
+
+The [local field study](route/local/README.md) integrates the residual
+over fixed physical spans on both legs. On all four spans the combined
+tangential RMS **fell by about a third**. Most of the hoop error tracks
+the distance from a panel midpoint. A much narrower axial peak appears
+close to boundaries. Increasing the sampling density moved the axial
+RMS alone by up to 26%, leaving that component unresolved. These
+measurements do not establish a pointwise bound on the field.
+
 ## Below 50 mm
 
 We registered a [separate search](narrow.md) extending down to 3.125 mm.
