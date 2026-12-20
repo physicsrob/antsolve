@@ -104,6 +104,36 @@ inline void lift(const Z *g, int i, double u, double v, Z &t, Z &e, Z &f) {
     t = g[i] - u*f + v*e;
 }
 
+inline void add(int i, int j, int n, int m, const Weights &w, Z scalar,
+                Z axial, Z tw, Z wt, Z ww, Z *block) {
+    const int v=3*m+1, s=m+1;
+    Z *A=block+i*v+j, *B=block+(3*n+1)*v+i*s+j;
+    for (int row=0; row<2; ++row) {
+        A[row*n*v]+=w.w[row][0]*axial;
+        A[row*n*v+m]+=w.w[row][1]*axial;
+        A[row*n*v+2*m]+=w.w[row][2]*tw;
+        A[2*n*v+row*m]+=w.w[2][row]*wt;
+    }
+    A[2*n*v+2*m]+=w.w[2][2]*ww;
+    *B+=w.w[2][2]*scalar;
+    if (!i) {
+        A[3*n*v]+=w.w[3][0]*axial;
+        A[3*n*v+m]+=w.w[3][1]*axial;
+        A[3*n*v+2*m]+=w.w[3][2]*tw;
+        B[n*s]+=w.dx*scalar;
+    }
+    if (!j) {
+        A[3*m]+=w.w[0][3]*axial;
+        A[n*v+3*m]+=w.w[1][3]*axial;
+        A[2*n*v+3*m]+=w.w[2][3]*wt;
+        B[m]+=w.dy*scalar;
+    }
+    if (!i && !j) {
+        A[3*n*v+3*m]+=w.w[3][3]*axial;
+        B[n*s+m]+=w.dxy*scalar;
+    }
+}
+
 // From the Fourier moments of G or one derivative, form the tested
 // current and charge blocks. n and m count the real harmonics including
 // the mean. The last row and column hold the mean axial bubble.
@@ -113,7 +143,6 @@ inline void accumulate(const Angular &g, const Frame &x, const Frame &y,
     const double tt=x.t.dot(y.t), te=x.t.dot(y.e), tf=x.t.dot(y.f);
     const double et=x.e.dot(y.t), ee=x.e.dot(y.e), ef=x.e.dot(y.f);
     const double ft=x.f.dot(y.t), fe=x.f.dot(y.e), ff=x.f.dot(y.f);
-    const int v=3*m+1, s=m+1;
     for (int j=0; j<m; ++j) {
         Z t[width], e[width], f[width];
         for (int i=0; i<n+2; ++i)
@@ -125,31 +154,7 @@ inline void accumulate(const Angular &g, const Frame &x, const Frame &y,
             lift(f,i,au,av,u,z,q);
             Z axial=tt*a, tw=te*h+tf*u, wt=et*b+ft*c;
             Z ww=ee*l+fe*r+ef*z+ff*q;
-            Z *A=block+i*v+j, *B=block+(3*n+1)*v+i*s+j;
-            for (int row=0; row<2; ++row) {
-                A[row*n*v]+=w.w[row][0]*axial;
-                A[row*n*v+m]+=w.w[row][1]*axial;
-                A[row*n*v+2*m]+=w.w[row][2]*tw;
-                A[2*n*v+row*m]+=w.w[2][row]*wt;
-            }
-            A[2*n*v+2*m]+=w.w[2][2]*ww;
-            *B+=w.w[2][2]*g[i][j];
-            if (!i) {
-                A[3*n*v]+=w.w[3][0]*axial;
-                A[3*n*v+m]+=w.w[3][1]*axial;
-                A[3*n*v+2*m]+=w.w[3][2]*tw;
-                B[n*s]+=w.dx*g[i][j];
-            }
-            if (!j) {
-                A[3*m]+=w.w[0][3]*axial;
-                A[n*v+3*m]+=w.w[1][3]*axial;
-                A[2*n*v+3*m]+=w.w[2][3]*wt;
-                B[m]+=w.dy*g[i][j];
-            }
-            if (!i && !j) {
-                A[3*n*v+3*m]+=w.w[3][3]*axial;
-                B[n*s+m]+=w.dxy*g[i][j];
-            }
+            add(i,j,n,m,w,g[i][j],axial,tw,wt,ww,block);
         }
     }
 }
