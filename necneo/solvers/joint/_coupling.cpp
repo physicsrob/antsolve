@@ -1,16 +1,12 @@
 // Free-space reactions between disjoint surfaces, peak exp(+j omega t).
 // Each triangle uses normalized area and fluxes in amperes. Translation
 // differentiates only the kernel. The two current shapes move rigidly.
+#include "_radial.hpp"
 #include "_triangles.hpp"
 #include <cstddef>
 #include <new>
 
 namespace {
-struct Rule {
-    int n;
-    const double *points;
-};
-
 // All child coordinates are relative to the ORIGINAL triangle centroid.
 // Bisection changes only the integration region, never the current basis.
 struct Panel {
@@ -57,26 +53,6 @@ struct Face {
 };
 
 constexpr V axes[] = {{1,0,0},{0,1,0},{0,0,1}};
-
-// With G = exp(-j k r)/r and d = x-y, grad G = h d,
-// Hess G = h Id + q d d^T. Protect the small imaginary parts for kr << 1.
-struct Radial {
-    Z g, h, q;
-    template<bool magnetic, bool derivative>
-    void set(double k, double weight, double r2) {
-        const double r=std::sqrt(r2), u=k*r, v=u*u;
-        const double c=std::cos(u), s=std::sin(u), w=weight/r;
-        g = {w*c, -w*s};
-        if constexpr (magnetic || derivative) {
-            const double im = u<0.03 ? u*v*(1./3-v*(1./30-v*(1./840-v/45360))) : s-u*c;
-            h = Z(-c-u*s,im)*(w/r2);
-        }
-        if constexpr (magnetic && derivative) {
-            const double im = u<0.03 ? u*v*v*(-1./15+v*(1./210-v/7560)) : (v-3)*s+3*u*c;
-            q = Z((3-v)*c+3*u*s,im)*(w/(r2*r2));
-        }
-    }
-};
 
 struct Unresolved {};
 
