@@ -69,7 +69,7 @@ def _gauss(order):
     return (1 + x) / 2, w / 2
 
 
-def circulation(bodies, currents, order, *, split=False):
+def circulation(bodies, currents, order, *, split=False, mirror=False):
     """Positive traversal viewed from above. Split area integration at the tube."""
     u, w = _gauss(order)
     a = np.arange(8) * pi / 4
@@ -83,6 +83,11 @@ def circulation(bodies, currents, order, *, split=False):
     dr = np.r_[2 * (1 - u) * w, 4 * u * w]
     disk = (rim[:, :, None] * r[None, None, :, None]).reshape(-1, 3)
     da = (np.cross(corners, tangent)[:, 2, None, None] * np.outer(w, r * dr)).ravel()
+    if mirror:
+        # Reflection in y=0 preserves Ez. H is an axial vector, so
+        # reversing the mirrored path also preserves its circulation.
+        path, dl = path[: len(path) // 2], 2 * dl[: len(dl) // 2]
+        disk, da = disk[: len(disk) // 2], 2 * da[: len(da) // 2]
     points = np.vstack((path, disk)) + [0, 0, CUT]
     electric, magnetic = fields.near(raised_drive(bodies, currents), K, points)
     loop = np.sum(magnetic.numpy()[: len(path)] * dl)

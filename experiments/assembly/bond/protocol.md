@@ -85,3 +85,18 @@ the receiving dipole and all three passive-joint drives. Check the
 sector calculation against the original full 24-ring calculation
 before relying on smaller refinements. No change to the full solver,
 its saved observations or the recorded coarse failures.
+
+### Local axial controls after 32 intervals
+
+On the 24-ring roof the change from 16 to 32 axial intervals was
+0.253 µA or 5.95% of displacement. Most of the change came from the
+metal current at the observation plane. Keep the 32-interval profile
+and bisect just the four intervals around the cut once and twice.
+This region extends from 7/16 to 9/16 of the grading coordinate.
+Compare successive bisections. With the same local resolution compare
+12 and 24 roof rings and shift the interior rows in the local region
+by half a local step. Check the remaining axial intervals separately
+by doubling them outside the local region if resources permit.
+Retain the same 1% test on each change and the same 0.5% test on
+the two displacement estimates. This targets the observed sensitivity
+without asserting convergence of other field components.

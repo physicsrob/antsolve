@@ -12,27 +12,36 @@ from .model import BASE, CUT, ROOF, _body, fixture
 from .observations import _local
 
 
-def sector(rings, intervals, *, shift=False):
+def sector(rings, intervals, *, shift=False, focus=1):
     """Retain the two rods, the PEC image, and all physical drive spans."""
     cfg = replace(BASE, rings=rings)
     m = fixture.mesh(cfg)
     if intervals < 2 or intervals % 2:
         raise ValueError("use a positive even number of foot intervals")
+    if (focus > 1 or shift) and intervals % 16:
+        raise ValueError("local controls need a multiple of 16 base intervals")
     if intervals == 2:
         return cfg, replace(m, drive=m.drive[:, 1:])
-    fine = fixture.mesh(replace(cfg, axial=8 * intervals))
+    local = intervals // 8 * (focus - 1)
+    fine = fixture.mesh(replace(cfg, axial=8 * (intervals + local)))
 
     def foot(piece):
         return (piece.part == 1) & (piece.vertices[:, :, 2].mean(1) < ROOF + 0.0075)
 
     new = fine.vertices[foot(fine)].copy()
-    if shift:
-        # Place the old cut between neighboring axial rings. Only the
-        # internal foot vertices move, by half a step in grading coordinate.
+    if focus > 1 or shift:
+        # Bisect just the cells around the cut. The half-step control
+        # moves their interior nodes while fixing both ends of this strip.
+        outer = np.arange(7 * intervals // 16) / intervals
+        inner = np.linspace(7 / 16, 9 / 16, focus * intervals // 8 + 1)
+        if shift:
+            inner[1:-1] += 0.5 / (intervals * focus)
+        grid = np.r_[outer, inner, 1 - outer[::-1]]
         z = new[:, :, 2]
-        internal = (z > ROOF + 1e-12) & (z < ROOF + 0.0075 - 1e-12)
-        u = ((z[internal] - ROOF) / 0.0075) ** (2 / 3)
-        z[internal] = (ROOF + 0.0075 * (u + 0.5 / intervals) ** 1.5).round(14)
+        levels, ids = np.unique(z.ravel(), return_inverse=True)
+        if len(levels) != len(grid):
+            raise ArithmeticError("unexpected number of axial rows")
+        z[:] = (ROOF + 0.0075 * grid[ids] ** 1.5).round(14).reshape(z.shape)
     keep = ~foot(m)
     xyz = np.concatenate((m.vertices[keep], new))
     drive = np.vstack((m.drive[keep, 1:], np.zeros((len(new), 3))))
@@ -104,12 +113,13 @@ def expand(m, x):
 
 
 def slice_current(body, x):
-    """Axial current at a fixed plane and divergence below it, also between edge rows."""
+    """Axial current, divergence below the cut, and one-sided current slopes."""
     all_xyz = body.surface.xyz
     h = all_xyz[:, :, 2].mean(1)
     take = (body.part == 1) & (h > ROOF) & (h < ROOF + 0.0075)
     current = np.zeros(3, complex)
     divergence = np.zeros(3, complex)
+    slopes = np.zeros(2, complex)
     for tri, flux in zip(all_xyz[take], _local(body.surface, x)[take], strict=True):
         z = tri[:, 2]
         (apex,) = np.flatnonzero(np.roll(z, 1) == np.roll(z, -1))
@@ -118,7 +128,12 @@ def slice_current(body, x):
         t = np.clip((CUT - z[apex]) / step, 0, 1)
         # The area fraction from the single vertex scales as t squared.
         divergence += flux.sum(axis=0) * (t**2 if step > 0 else 1 - t**2)
+        # dI/dz is minus j omega times charge per axial metre. Differentiate
+        # the area fraction on each side of the cut for the first drive.
+        for side, offset in enumerate((-1e-12, 1e-12)):
+            if z.min() < CUT + offset < z.max():
+                slopes[side] += flux[:, 0].sum() * (2 * t / abs(step))
         if z.min() < CUT - 1e-12 and z.max() >= CUT - 1e-12:
             twice_area = np.linalg.norm(np.cross(a - tri[apex], b - tri[apex]))
             current += t * np.linalg.norm(b - a) * ((CUT - z) @ flux) / twice_area
-    return current, divergence
+    return current, divergence, slopes

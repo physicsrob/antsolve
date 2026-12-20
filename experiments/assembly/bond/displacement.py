@@ -37,9 +37,10 @@ def _anchor(directory, y, cut, loop):
     return pack([h, axial[0], full[0, 0]])
 
 
-def measure(rings, intervals, shifted, directory):
-    case = f"r{rings}n{intervals}" + ("s" if shifted else "")
-    cfg, m = sector.sector(rings, intervals, shift=shifted)
+def measure(rings, intervals, shifted, directory, *, focus=1):
+    suffix = f"f{focus}" if focus > 1 else ""
+    case = f"r{rings}n{intervals}" + suffix + ("s" if shifted else "")
+    cfg, m = sector.sector(rings, intervals, shift=shifted, focus=focus)
     y, x, residual = sector.solve(cfg, m, directory / "sectors")
     values, modes = np.linalg.eigh((y + y.conj().T) / 2)
     weak = modes[:, 0]
@@ -49,7 +50,7 @@ def measure(rings, intervals, shifted, directory):
     np.testing.assert_allclose(measured, y, atol=1e-12)
     roof = _cut(bodies[0], j[0], ROOF, roof=True)
     tube = _cut(bodies[0], j[0], ROOF)
-    cut, divergence = sector.slice_current(bodies[0], j[0])
+    cut, divergence, slopes = sector.slice_current(bodies[0], j[0])
     if not shifted:
         edge = _cut(bodies[0], j[0], CUT, below=True)
         np.testing.assert_allclose(cut, edge.sum(0), atol=1e-11)
@@ -58,6 +59,7 @@ def measure(rings, intervals, shifted, directory):
         case=case,
         rings=rings,
         intervals=intervals,
+        focus=focus,
         shifted=shifted,
         edges=[b.surface.n for b in bodies],
         unknowns=len(x),
@@ -75,11 +77,12 @@ def measure(rings, intervals, shifted, directory):
         radiation=pack(r),
         power_ratios=eigvalsh(r[:3, :3], (y + y.conj().T) / 2).tolist(),
         magnetic_9=pack(loop),
+        slopes=pack(slopes),
     )
     print(f"{case}  magnetic minus metal {1e6 * (loop - cut[0]):.6f} uA", flush=True)
     if (rings, intervals, shifted) == (24, 2, False):
         out["full"] = _anchor(directory, y, cut[0], loop)
-    low, disk, cavity = circulation(bodies, j, 5, split=True)
+    low, disk, cavity = circulation(bodies, j, 5, split=True, mirror=focus > 1)
     out["inside_5"] = pack(cavity)
     out["loop_5"] = pack([low, disk])
     print(
@@ -94,12 +97,20 @@ def main():
     cli.add_argument("--rings", type=int, default=24)
     cli.add_argument("--intervals", type=int, nargs="+", required=True)
     cli.add_argument(
+        "--focus",
+        type=int,
+        choices=(1, 2, 4),
+        nargs="+",
+        default=[1],
+        help="local refinement factors for the central eighth in grading coordinates",
+    )
+    cli.add_argument(
         "--shift", action="store_true", help="move internal rod rows half a grading step"
     )
     cli.add_argument("--directory", type=Path, default=Path(".build/bond"))
     args = cli.parse_args()
-    for n in args.intervals:
-        row = measure(args.rings, n, args.shift, args.directory)
+    for n, focus in ((n, f) for n in args.intervals for f in args.focus):
+        row = measure(args.rings, n, args.shift, args.directory, focus=focus)
         path = args.directory / (row["case"] + ".json")
         path.write_text(json.dumps(row, allow_nan=False, separators=(",", ":")) + "\n")
         check.test(row, row["case"])
