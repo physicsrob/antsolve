@@ -92,6 +92,13 @@ class CoupledPorts(unittest.TestCase):
         self.assertEqual(y.shape, (3, 3))
         torch.testing.assert_close(y, y.T, atol=1e-13, rtol=1e-10)
         self.assertGreater(torch.linalg.eigvalsh(y.real)[0].item(), 0)
+        # Two feeds on the same conductor share its mesh. Removing a
+        # third piece of metal must preserve every terminal.
+        extra = sheet((-0.1, 0, 0), 0.2, 2)
+        plus = Modern().prepare_surfaces(self.regions, passive_metals=(extra,), **self.settings)
+        restored = plus.without_passive_metals()
+        self.assertEqual(plus.unknowns - restored.unknowns, extra.n)
+        torch.testing.assert_close(restored.admittance_matrix(), y)
         # Rebuild each single-feed problem with the other metal passive.
         for i, region in enumerate(self.regions):
             other = self.regions[0 if i == 1 else 1].surface
