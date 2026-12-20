@@ -13,6 +13,7 @@ Moving the cube 10 mm toward the wire raises the latter to **4.97 Ω**.
 
 [![Dipole, square reflector and 80 mm cube. Moving the cube toward the wire increases added reactance, especially with the plate present.](joint/motion.png)](joint/README.md)
 
+[Run a small example](joint/README.md#try-a-single-placement) ·
 [Three-object experiment](joint/README.md) ·
 [Results by physical problem](results.md) ·
 [Equations and derivatives](joint/method.md) ·

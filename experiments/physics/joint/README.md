@@ -19,6 +19,33 @@ lies 150 mm behind it. The cube starts 34 mm from the wire surface and
 35 mm from the plate. Every result compares with air **on the same metal
 and drive**. The calculation sits outside both shipped solvers.
 
+## Try a single placement
+
+From a [source checkout with the research dependencies](method.md#run-the-study),
+run the [example](example.py) to solve the antenna in air, insert the cube,
+then move it 1 mm toward the wire. The program repeats the calculation
+with the reflector in place. It leaves the saved results alone.
+
+~~~sh
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m experiments.physics.joint.example
+~~~
+
+The example uses a lossy material and a small $8^3$ grid. With the plate,
+the cube adds $1.55+j3.62$ Ω and absorbs 27.93 µW. The local slope
+predicts another $0.0894$ Ω of reactance for the move. Solving at the new
+position gives $0.0917$ Ω. The slope describes the start of the motion.
+
+To try the lossless material in the figure, pass its relative permittivity
+to the same function. For loss, use a negative imaginary part under the
+$e^{+j\omega t}$ convention. The [volume table](volume.csv) includes
+both the small grid and the finer $32^3$ grid used below.
+
+~~~python
+from experiments.physics.joint.example import example
+
+example(2.0)
+~~~
+
 ## A prediction we could check before loading the antenna
 
 We first computed how the impedance would start to change if the air in
