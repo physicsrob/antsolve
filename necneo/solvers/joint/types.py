@@ -4,10 +4,16 @@ Distances are metres. Peak phasors use exp(+j omega t). Normals on a solid
 point outwards. On a metal sheet no current flows across a free edge.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 import torch
+
+if TYPE_CHECKING:
+    from .round import RoundTube
 
 ETA = 376.73
 K_PER_HZ = 6.283185308 / 299.8e6
@@ -61,17 +67,21 @@ class Surface:
 
 @dataclass(frozen=True, eq=False)
 class Port:
-    """Unit-voltage drive vector field on the triangles of one conductor."""
+    """Unit-voltage field on one conductor, in real V/m per peak volt.
 
-    surface: Surface
-    drive: np.ndarray  # real float64 (F, 3), V/m for a one volt peak rise
+    On triangles provide (faces, 3) Cartesian components. On a round
+    tube provide one axial voltage gradient per panel along the path.
+    """
+
+    surface: Surface | RoundTube
+    drive: np.ndarray
 
 
 @dataclass(frozen=True, eq=False)
 class Currents:
-    """One rigid body with solved signed edge currents in physically fixed axes."""
+    """Solved current coefficients in the fixed axes of one rigid body."""
 
-    surface: Surface
+    surface: Surface | RoundTube
     shift: torch.Tensor  # float64 (3,), translation in metres
     j: torch.Tensor  # complex128 (n,), electric
     m: torch.Tensor | None = None  # complex128 (n,), magnetic divided by ETA
