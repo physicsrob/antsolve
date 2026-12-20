@@ -6,6 +6,7 @@ import numpy as np
 
 from necneo.solvers.joint import round
 from necneo.solvers.joint.mixed import mutual
+from necneo.solvers.joint.types import ETA
 from tests.joint.fixtures import tetrahedron, tile
 from tests.joint.test_coupling import direct, samples
 
@@ -107,6 +108,39 @@ class Mixed(unittest.TestCase):
         electric, _ = direct(points, trial, k, shift)
         matrix = mutual(target, source, k, shift)
         np.testing.assert_allclose(test @ matrix @ j, electric, rtol=2e-10)
+
+    def test_coherent_radiation_and_slopes(self):
+        # For real basis currents the Hermitian cross terms are Re L
+        # and i Im(-K). Recover both independently by integrating the
+        # interference of two physical far fields over all directions.
+        target, source = tetrahedron(), bend()
+        k = 3.0
+        shift = np.array([0.13, -0.21, 1.5])
+        j = coefficients(source).real
+        test = coefficients(target).real
+        x, jt = samples(target, test)
+        y, js = ring_samples(source, k, j)
+        z, w = np.polynomial.legendre.leggauss(14)
+        phi = (2 * np.pi / 28) * np.arange(28)
+        z, phi = np.repeat(z, len(phi)), np.tile(phi, len(z))
+        rho = np.sqrt(1 - z**2)
+        n = np.stack([rho * np.cos(phi), rho * np.sin(phi), z], axis=1)
+        weight = ETA * (k / (4 * np.pi)) ** 2 * (2 * np.pi / 28) * np.repeat(w, 28)
+        # Translating the receiver multiplies its conjugate amplitude
+        # by exp(-i k n dot shift).
+        integrate = np.vstack((weight, -1j * k * n.T * weight))
+        a = np.exp(1j * k * n @ (x + shift).T) @ jt
+        b = np.exp(1j * k * n @ y.T) @ js
+        b -= n * np.sum(n * b, axis=1, keepdims=True)
+        electric = integrate @ np.sum(a.conj() * b, axis=1)
+        magnetic = integrate @ np.sum(-np.cross(n, a).conj() * b, axis=1)
+        value = mutual(target, source, k, shift, dielectric=True, order=8)
+        slope = mutual(target, source, k, shift, dielectric=True, order=8, derivative=True)
+        matrix = np.stack([value, *slope])
+        np.testing.assert_allclose(test @ matrix[:, : target.n].real @ j, electric, rtol=1e-7)
+        np.testing.assert_allclose(
+            1j * (test @ matrix[:, target.n :].imag @ j), magnetic, rtol=1e-7
+        )
 
     def test_translation(self):
         k = 2.3
