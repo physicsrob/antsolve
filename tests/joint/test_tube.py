@@ -79,6 +79,23 @@ class DipoleTests(unittest.TestCase):
         np.testing.assert_allclose(-x[abs(labels[labels < 0]) - 1], flux[labels < 0], atol=1e-11)
         self.assertAlmostEqual(metal.drive(port) @ x, current, places=11)
 
+    def test_nonuniform_feed_current_from_surface_divergence(self):
+        # Evaluate current across each ring cut using the divergence theorem.
+        # At a fraction t up a band, the area below that cut is 2t-t² of
+        # the lower triangle and t² of the upper. Each has constant divergence.
+        # Their mean fractions across the band are therefore 2/3 and 1/3.
+        n, level = 5, 3
+        port = tube.dipole((0, 0, -0.5), (0, 0, 0.5), 0.002, 0.1, around=n, level=level)
+        rng = np.random.default_rng(293)
+        x = rng.normal(size=port.surface.n) + 1j * rng.normal(size=port.surface.n)
+        labels = port.surface.mapping
+        flux = np.r_[0, x][np.abs(labels)] * np.sign(labels)
+        driven = flux.reshape(-1, n, 2, 3)[12 * level : 14 * level]
+        incoming = -driven[:, :, 0, 2].sum(axis=1)
+        lower, upper = driven.sum(axis=(1, 3)).T
+        average = incoming + (2 * lower + upper) / 3
+        self.assertAlmostEqual(metal.drive(port) @ x, average.mean(), places=12)
+
     def test_reject_invalid_parameters_before_allocation(self):
         good = dict(start=(0, 0, 0), end=(0, 0, 1), radius=0.001, span=0.05)
         for bad in (
