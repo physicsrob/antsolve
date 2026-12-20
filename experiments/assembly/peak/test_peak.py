@@ -8,8 +8,9 @@ from scipy.special import roots_legendre
 
 from ...physics.peak import model
 from ...physics.peak.surface import FACES
+from .compare import HERE, change, read, z
 from .interior import Interior, _cross_mass, _weights
-from .study import at_frequency, configuration, drive, reduced
+from .study import at_frequency, configuration, drive, reduced, run
 
 
 def plane_wave(p, k, eps):
@@ -86,6 +87,20 @@ class Hybrid(unittest.TestCase):
             interior = self.fem.matrix(exterior, model.K, eps)
             real_work = (interior + interior.conj().T) / 2
             self.assertLess(np.linalg.norm(real_work) / np.linalg.norm(interior), 1e-13)
+
+    def test_coupled_solve_reproduces_saved_baseline(self):
+        saved = {
+            int(row["eps"]): row
+            for row in read(HERE / "sweep.csv")
+            if row["n"] == "26" and row["method"] == "hybrid" and row["wire"] == "ring"
+        }
+        rows = list(run(26, ["uniform"]))
+        self.assertEqual([r["eps"] for r in rows], [1, 2])
+        for row in rows:
+            baseline = saved[row["eps"]]
+            self.assertLess(abs(z(row) - z(baseline)), 1e-4)
+            self.assertLess(abs(change(row) - change(baseline)), 1e-4)
+            self.assertLess(abs(row["imbalance"]), 1e-7)
 
     def test_exact_transfer_of_coarse_modes_to_finer_cells(self):
         y = self.surface.axes[1]
