@@ -40,9 +40,10 @@ conductors and two solids, exterior fields and displacement gradients.
 For a full replay of the guide and the placement steps, run
 `python -I tests/joint/check_installed.py dist/nec_neo-0.1.0rc2-py3-none-any.whl --placement`.
 Add `--assemblies` to run the [close-pair guide](assemblies.md)
-and both refined examples from the wheel. This also compares the
-reverse-mode derivative of copper heating with the archived forward
-derivative. Both options include the smaller isolated check.
+and both refined examples with the installed solver. This checks the
+support at 50 and 4.44 mm and compares reverse-mode derivatives of
+detuning and copper heating with the archived forward derivatives.
+Both options include the smaller isolated check.
 
 ## Check numerical behavior
 

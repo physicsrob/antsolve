@@ -2,7 +2,8 @@
 
 The doublet and its ladder line form one continuous conductor. All
 dimensions are in metres. This is a floating installation in free space.
-Use --refine for the mesh used for the 50 mm comparison.
+Use --refine for the 50 mm comparison. To reproduce the finer search
+point, use --refine --gap-mm 4.44 --support-order 9 --pec.
 """
 
 from argparse import ArgumentParser
@@ -89,7 +90,9 @@ def measure(system, gap_mm):
 
 if __name__ == "__main__":
     cli = ArgumentParser(description=__doc__)
-    cli.add_argument("--gap-mm", type=float, default=50)
+    cli.add_argument(
+        "--gap-mm", type=float, default=50, help="surface clearance in mm (default 50)"
+    )
     cli.add_argument(
         "--support-order",
         type=int,
@@ -97,11 +100,13 @@ if __name__ == "__main__":
         help="highest angular order on the support, use 9 for the narrow comparison",
     )
     cli.add_argument("--pec", action="store_true", help="make both conductors perfect")
-    cli.add_argument("--refine", action="store_true")
+    cli.add_argument("--refine", action="store_true", help="use the mesh for the 50 mm comparison")
     args = cli.parse_args()
     if args.gap_mm <= 0:
         cli.error("give a positive distance between the metal surfaces")
     torch.set_num_threads(1)
+    if args.gap_mm < 50 and not (args.refine and args.support_order == 9):
+        print("Below 50 mm, check angular resolution. At 4.44 mm use --refine --support-order 9.")
     model = antenna(copper=not args.pec, refine=args.refine, support_order=args.support_order)
     bare, loaded, fraction, slope = measure(model, args.gap_mm)
     print(f"Without support    {bare.impedance.item():.5f} Ω")

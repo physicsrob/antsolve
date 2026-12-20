@@ -36,7 +36,11 @@ requires a C++17 compiler on Linux or macOS.
 [`feeder_clearance.py`](feeder_clearance.py) follows the same copper wire
 around four bends, applies voltage at the foot of the line and places an
 isolated tube beside it. Try `--gap-mm 100` to move the tube or `--pec`
-to remove conductor loss. [`two_blocks.py`](two_blocks.py) measures the
+to remove conductor loss. For the 5% crossing, use
+`python feeder_clearance.py --refine --gap-mm 4.44 --support-order 9 --pec`.
+The coarse mesh misses it.
+
+[`two_blocks.py`](two_blocks.py) measures the
 effect of adding a second dielectric beside a dipole, with and without
 the first block in place. Both examples use the same compiler as
 `place_block.py`. Use `--refine` to run the larger meshes in the

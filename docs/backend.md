@@ -169,10 +169,10 @@ Local worker pools can return a complete `Run`, individual `Result` objects or j
 
 ## Current scope
 
-For a **solid dielectric or an open metal reflector on a triangle mesh**,
-see the [surface calculation in Python](dielectrics.md). It takes explicit
-geometry and uses its own source and field conventions. The card support
-below applies to the NEC-2 interface.
+For **bent round conductors, open reflectors and dielectric objects** in
+free space, see the [surface calculation in Python](assemblies.md).
+It takes explicit geometry and uses its own source and field conventions.
+The card support below applies to the NEC-2 interface.
 
 These capabilities depend on options and combinations. See the [phase report](phase3.md) for measured coverage.
 

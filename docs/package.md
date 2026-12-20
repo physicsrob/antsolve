@@ -15,7 +15,7 @@ For a restart, keep the solver, dialect and subdivisions fixed. Modern writes ve
 
 For large decks use `--max-actions` to limit the total scheduled work and `--max-matrix-mib` to limit the size of a main dense matrix in Modern. These limits leave other allocations, including stored results, to the caller.
 
-Modern also has an opt-in Python calculation for separated conductors and one homogeneous dielectric in free space. Use `necneo.solvers.joint` to build the meshes, then `Modern().prepare_surfaces` for repeated placements and permittivity changes. See `docs/dielectrics.md` and `examples/place_block.py` in the source archive. Only this calculation needs a C++17 compiler on Linux or macOS.
+In free space, Modern can solve for current around a bent wire, coupling to a metal reflector and scattering between separate dielectric objects. Build the geometry with `necneo.solvers.joint` and call `Modern().prepare_surfaces` to vary the drives, positions and permittivities. You can measure the heat in each body and differentiate the result with PyTorch. See `docs/assemblies.md`, `examples/feeder_clearance.py` and `examples/two_blocks.py` in the source archive. Only these surface calculations need a C++17 compiler on Linux or macOS.
 
 ## Run a NEC-2 file
 

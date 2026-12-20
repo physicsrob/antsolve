@@ -2,7 +2,12 @@
 
 Use `necneo.design` to describe the physical conductors and differentiate a measurement. Install the package from the repository with `python -m pip install .`. The examples below run in order with the installed package, NumPy and PyTorch. No checkout data is required.
 
-Use round wires, one voltage source and optional series components. Choose free space, a perfect conductor or homogeneous soil. For soil, Python supports both the [reflection and Sommerfeld calculations](#which-ground-calculation). Use [decks](backend.md) for NEC patches, networks or incident waves. To model a solid dielectric near a conductor, use [Modern's separate surface calculation](dielectrics.md).
+Use round wires, one voltage source and optional series components. Choose free space, a perfect conductor or homogeneous soil. For soil, Python supports both the [reflection and Sommerfeld calculations](#which-ground-calculation). Use [decks](backend.md) for NEC patches, networks or incident waves.
+
+For several feeds, current around a bent wire or dielectric objects
+in free space, use [Modern's surface calculation](assemblies.md).
+It has its own geometry and lets you differentiate the response to
+changes in the drive, body positions and relative permittivities.
 
 `solve` runs [Modern](solver-interface.md) by default. To reproduce a historical calculation with the same geometry, call `necneo.compat.solve`. Both return a `Solution` with the solver name, requested mesh and internal subdivision setting.
 

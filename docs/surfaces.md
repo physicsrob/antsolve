@@ -4,9 +4,10 @@ The [geometry adapter](../necneo/surfaces.py) implements the direct construction
 
 ## Which surfaces work
 
-This page covers historical NEC-2 patches. For an open sheet in air
-or a dielectric block, [Modern's Python surface calculation](dielectrics.md)
-takes explicit triangles. Deck input keeps the patch equation.
+This page covers historical NEC-2 patches. [Modern's Python surface
+calculation](assemblies.md) uses triangles for open metal sheets and
+dielectric boundaries and circular cross sections for bent conductors.
+Deck input keeps the patch equation.
 
 The patch equation needs an outward-facing closed boundary around a
 nonzero volume. A perfect ground plane can complete the boundary by
