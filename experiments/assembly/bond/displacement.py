@@ -85,6 +85,8 @@ def measure(rings, intervals, shifted, directory, *, focus=1):
     low, disk, cavity = circulation(bodies, j, 5, split=True, mirror=focus > 1)
     out["inside_5"] = pack(cavity)
     out["loop_5"] = pack([low, disk])
+    if case == "r24n32f4":
+        out["loop_7"] = pack(circulation(bodies, j, 7, mirror=True))
     print(
         f"{case}  disk {1e6 * disk:.6f} uA  mismatch {abs((loop - cut[0]) / disk - 1):.4%}",
         flush=True,
