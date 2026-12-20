@@ -183,15 +183,23 @@ def assembly_examples():
     del solution, env
 
     demo = runpy.run_path(str(root / "examples/feeder_clearance.py"))
-    r = record("site-copper-fine.csv")
-    bare, loaded, fraction, slope = demo["measure"](demo["antenna"](refine=True), 50)
-    compare(bare.impedance.item(), z(r, "Z0"))
-    compare(loaded.impedance.item(), z(r, "Z"))
-    compare(fraction, float(r["R"]))
-    compare(slope, float(r["dR"]) / 1000)
-    for h, key in zip(loaded.conductor_losses, ("wire_w", "support_w"), strict=True):
-        compare(h.item(), float(r[key]))
-    del bare, loaded
+    for file, gap, copper, order in (
+        ("site-copper-fine.csv", 50, True, None),
+        ("crossing-fine.csv", 4.44, False, 9),
+    ):
+        r = record(file)
+        compare(gap / 1000, float(r["gap_m"]))
+        model = demo["antenna"](copper=copper, refine=True, support_order=order)
+        bare, loaded, fraction, slope = demo["measure"](model, gap)
+        compare(bare.impedance.item(), z(r, "Z0"))
+        compare(loaded.impedance.item(), z(r, "Z"))
+        compare(fraction, float(r["R"]))
+        compare(slope, float(r["dR"]) / 1000)
+        for h, key in zip(loaded.conductor_losses, ("wire_w", "support_w"), strict=True):
+            compare(h.item(), float(r[key]))
+        with torch.no_grad():
+            compare(loaded.radiated_power(order=10).item(), float(r["radiated_w"]))
+        del model, bare, loaded
 
     demo = runpy.run_path(str(root / "examples/two_blocks.py"))
     r = record("nominal-fine.csv")

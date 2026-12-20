@@ -78,6 +78,33 @@ def check_flux(row, *others):
     return results
 
 
+def reversed_checks(original, swapped):
+    """Check the offset model with the two solids in reverse order at eight divisions."""
+    if swapped["sequence"] != "BA" or any(
+        original[k] != swapped[k] for k in ("case", "refinement", *KEYS)
+    ):
+        raise ValueError("unexpected body order or mesh")
+    errors = {}
+    for k in ("Z", "P", "Q"):
+        expected = number(original, "air_" + k) + number(original, "d" + k)
+        errors[k] = abs(number(swapped, "AB_" + k) / expected - 1)
+    for k in ("feed_W", "radiated_W", "heat_A_W", "heat_B_W"):
+        errors[k] = abs(number(swapped, k) / number(original, k) - 1)
+    if not all(x < 1e-8 for x in errors.values()):
+        raise ValueError("exchanging materials changed the solution")
+    flux_errors = {}
+    for tag in "AB":
+        power = number(swapped, f"heat_{tag}_W")
+        low, high = (number(swapped, f"flux_{tag}_{q}_W") for q in (24, 32))
+        scale = max(1e-6, power)
+        last = 100 * abs(high - power) / scale
+        change = 100 * abs(low - high) / scale
+        if not (last < 1 and change < 0.5):
+            raise ValueError(f"unresolved refined flux at {tag}")
+        flux_errors[tag] = (last, change)
+    return max(errors.values()), flux_errors
+
+
 def distances(a, b, scale):
     """Use the fine volume denominator for both sets of refinements."""
     va, vb, ref = (volume.metrics(r) for r in (a, b, scale))
@@ -164,6 +191,9 @@ def run(case):
         final = {tag: read(case, tag) for tag in configurations(case, refined=True)}
         final["fine"] = final.pop("solid8")
         candidate = final
+        with (HERE / "reserved-reversed.csv").open(newline="") as f:
+            (reversed_row,) = csv.DictReader(f)
+        print("Body reversal and refined flux", reversed_checks(candidate["fine"], reversed_row))
     failed = []
     for result in scores(case, candidate, reference):
         a, b = result["surface"], result["volume"]

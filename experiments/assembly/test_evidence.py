@@ -1,5 +1,6 @@
 """Stored-data regressions that would fail with common but misleading reductions."""
 
+import csv
 import json
 import unittest
 
@@ -77,6 +78,21 @@ class Evidence(unittest.TestCase):
             blocks.check_flux(row, flux | {"AB_Q_im": 0})
         with self.assertRaisesRegex(ValueError, "transparent"):
             blocks.check_flux(row | {"air_B_heat_W": row["heat_B_W"]}, flux)
+
+    def test_reversing_objects_preserves_heat_at_each_location(self):
+        row = blocks.read("reserved", "solid8")
+        with (blocks.HERE / "reserved-reversed.csv").open(newline="") as f:
+            (swapped,) = csv.DictReader(f)
+        blocks.reversed_checks(row, swapped)
+        for k, altered in (
+            ("sequence", "AB"),
+            ("AB_Q_re", 0.0),
+            ("heat_B_W", row["heat_A_W"]),
+            ("flux_A_24_W", 0.0),
+            ("flux_B_32_W", float("nan")),
+        ):
+            with self.subTest(k=k), self.assertRaises(ValueError):
+                blocks.reversed_checks(row, swapped | {k: altered})
 
     def test_interaction_is_not_the_direct_path(self):
         row = blocks.read("nominal", "fine")
