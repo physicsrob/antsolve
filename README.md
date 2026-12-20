@@ -19,7 +19,7 @@ PyTorch adjusted 14 lengths and 12 positions to suppress the strongest lobe anyw
 
 We rounded the [cut list](docs/yagi.md#cut-list) to whole millimetres, changed the mesh and checked 41 frequencies. Modern predicts a minimum front-to-rear ratio of **29.0 dB**, up from **19.7 dB**. Independent runs in **Fortran NEC-2** put the improvement at **18.9 to 25.8 dB**. Both predict at least 16.2 dBi of forward realized gain and less than 1.45:1 SWR for the redesign.
 
-**How much did gradients help?** We timed two searches to 25 dB with the same gain and SWR limits. PyTorch’s L-BFGS took **12 trials in 28.1 seconds**. Derivative-free COBYQA took **202 trials in 143.2 seconds**. [Compare five runs on one CPU core](docs/yagi.md#what-gradients-bought-us).
+**How much did gradients help?** We timed two searches to 25 dB with the same gain and SWR limits. PyTorch’s L-BFGS took **12 trials in 23.5 seconds**. Derivative-free COBYQA took **206 trials in 126.9 seconds**. [Compare five runs on one CPU core](docs/yagi.md#what-gradients-bought-us).
 
 **Which two cuts matter most for SWR?** In a [separate design study](docs/tolerances.md) using compatibility mode, gradients pointed to the first two directors. Tightening those lengths from ±1 to ±0.5 mm gave a predicted **50%** reduction in total SWR variance. Fortran simulations of 256 builds gave **49%**.
 
@@ -60,6 +60,8 @@ Add `--compat` to reproduce NEC-2. On the two Yagi decks, compatibility mode mat
 ## Why change the solver?
 
 On a [doublet fed with ladder line](examples/README.md#routed-doublet), doubling the segment count changed input impedance by **41 Ω with NEC-2** and **0.09 Ω with Modern**.
+
+Put that doublet in free space and widen the line by 1 mm. With NEC-2, the feed voltage and current imply a rise in resistance, while the radiated power implies a fall. Modern gives [the same 0.18 Ω drop both ways](docs/galerkin.md#checking-a-change-in-a-design).
 
 Modern integrates the field equation along the wire using Galerkin testing. It resolves current near open ends and bends and accounts for the wire’s circular cross section in nearby interactions. We checked the answers against [independent cylinder solutions, measurements and local power conservation](docs/galerkin.md).
 

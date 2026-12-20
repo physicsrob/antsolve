@@ -55,11 +55,11 @@ We timed two searches for a design with **at least 25 dB of rear rejection, at l
 
 | Required rejection | L-BFGS with gradients | COBYQA without gradients |
 | ---: | ---: | ---: |
-| 23 dB | 8 trials, 18.7 s | 139 trials, 98.4 s |
-| 24 dB | 9 trials, 21.1 s | 157 trials, 111.2 s |
-| 25 dB | 12 trials, 28.1 s | 202 trials, 143.2 s |
+| 23 dB | 8 trials, 15.7 s | 139 trials, 86.3 s |
+| 24 dB | 9 trials, 17.6 s | 157 trials, 97.4 s |
+| 25 dB | 12 trials, 23.5 s | 206 trials, 126.9 s |
 
-Both searches use the same starting geometry, 26 dimensionless variables, mesh, Modern solver, sample points and objective. A backward pass costs extra time per trial. Here it supplied the derivatives for all 26 variables at once and cut time to 25 dB by about 80%. We checked every derivative against a centered difference of ±0.00001 in its variable at the starting geometry.
+Both searches use the same starting geometry, 26 dimensionless variables, mesh, Modern solver, sample points and objective. A backward pass costs extra time per trial. Here it supplied the derivatives for all 26 variables at once and cut time to 25 dB by about 81%. We checked every derivative against a centered difference of ±0.00001 in its variable at the starting geometry.
 
 To repeat the [benchmark](../benchmarks/yagi_search.py), use Python 3.12 and install SciPy in the same environment. The antenna example itself needs only the regular NEC-Neo dependencies.
 
@@ -68,7 +68,7 @@ python -m pip install scipy==1.16.3
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python benchmarks/yagi_search.py
 ```
 
-The [individual runs](../benchmarks/results/yagi_modern.json) used Python 3.12.3, PyTorch 2.13.0, NumPy 2.5.5 and SciPy 1.16.3 on one performance core of an Intel Core Ultra 5 125H under Linux. We warmed both methods, alternated their order and took the median of five runs each. Peak resident memory of the process was 2.75 GiB. We kept the initial trust radius of 0.4 chosen for [earlier runs in compatibility mode](../benchmarks/results/yagi_search.json). These numbers compare two searches on one model.
+The [individual runs](../benchmarks/results/yagi_modern.json) used Python 3.12.3, PyTorch 2.13.0, NumPy 2.5.5 and SciPy 1.16.3 on one performance core of an Intel Core Ultra 5 125H under Linux. We warmed both methods, alternated their order and took the median of five runs each. Peak resident memory of the process was 2.54 GiB. We kept the initial trust radius of 0.4 chosen for [earlier runs in compatibility mode](../benchmarks/results/yagi_search.json). These numbers compare two searches on one model.
 
 ## How the optimizer works
 

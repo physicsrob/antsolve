@@ -69,6 +69,28 @@ surface or an unused frequency card.
 The [earlier failure analysis](../experiments/solvers/validation/README.md)
 describes the previous formulation.
 
+## Checking a change in a design
+
+The [routed doublet](../examples/routed_doublet.py) lets us check a gradient
+against a physical law. Remove the soil. For every spacing the real part
+of the terminal impedance must equal twice the total radiated power
+divided by the squared magnitude of the peak feed current. The wires are
+lossless and the drive is at the shack.
+
+At 7.1 MHz, increase the spacing from 100 to 101 mm on the original
+49 segments, moving each conductor and its arm out by 0.5 mm. Modern
+predicts a 0.178 Ω decrease in resistance at the feed. Integrating the
+radiation over the sphere gives the same change. NEC-2 gives a 0.517 Ω
+increase at the feed and a 0.029 Ω decrease from the radiation. Both
+calculations can reproduce their own numerical derivatives. Energy
+conservation gives an additional reason to trust the direction of the
+change in Modern.
+
+The [study](../experiments/solvers/modern/README.md#would-a-wider-feed-line-raise-the-resistance)
+repeats the comparison on twice as many cuts and above a perfectly
+conducting plane. The example uses soil by default. For that case the
+resistance includes power absorbed in the ground.
+
 ## What it costs
 
 On one CPU core, [five warmed measurements](../experiments/solvers/modern/README.md#cost)
@@ -78,10 +100,10 @@ The last row includes both the objective and all 26 derivatives.
 
 | Calculation | Modern | NEC-2 |
 | --- | ---: | ---: |
-| [Dipole sweep](../examples/dipole_sweep.py), 21 segments | 50 ms | 16 ms |
-| [Routed doublet over soil](../examples/routed_doublet.py), 49 segments | 249 ms | 18 ms |
-| [Yagi objective](../examples/yagi_rejection.py), 266 segments | 684 ms | 226 ms |
-| Yagi objective and gradient | 1.95 s | 0.56 s |
+| [Dipole sweep](../examples/dipole_sweep.py), 21 segments | 37 ms | 16 ms |
+| [Routed doublet over soil](../examples/routed_doublet.py), 49 segments | 250 ms | 18 ms |
+| [Yagi objective](../examples/yagi_rejection.py), 266 segments | 683 ms | 201 ms |
+| Yagi objective and gradient | 1.97 s | 0.58 s |
 
 The Yagi gradient used a peak of 2.12 GiB for Modern and 0.92 GiB for
 NEC-2, including the interpreter and PyTorch. The [same Yagi on four

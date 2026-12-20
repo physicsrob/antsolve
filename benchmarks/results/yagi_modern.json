@@ -20,13 +20,13 @@
   "summary": {
     "L-BFGS": {
       "reached": 5,
-      "median_seconds": 28.1375,
+      "median_seconds": 23.5358,
       "median_trials": 12
     },
     "COBYQA": {
       "reached": 5,
-      "median_seconds": 143.1766,
-      "median_trials": 202
+      "median_seconds": 126.9238,
+      "median_trials": 206
     }
   },
   "runs": [
@@ -36,7 +36,7 @@
       "first": {
         "23": {
           "trial": 8,
-          "seconds": 18.8264,
+          "seconds": 15.6746,
           "rejection_db": 23.07133,
           "realized_dbi": 16.30122,
           "swr": 1.3156,
@@ -44,7 +44,7 @@
         },
         "24": {
           "trial": 9,
-          "seconds": 21.1442,
+          "seconds": 17.5816,
           "rejection_db": 24.19974,
           "realized_dbi": 16.26535,
           "swr": 1.28364,
@@ -52,7 +52,7 @@
         },
         "25": {
           "trial": 12,
-          "seconds": 28.1593,
+          "seconds": 23.5358,
           "rejection_db": 25.28589,
           "realized_dbi": 16.26166,
           "swr": 1.30812,
@@ -62,11 +62,11 @@
     },
     {
       "method": "COBYQA",
-      "trials": 202,
+      "trials": 206,
       "first": {
         "23": {
           "trial": 139,
-          "seconds": 98.5235,
+          "seconds": 86.7788,
           "rejection_db": 23.19691,
           "realized_dbi": 16.2441,
           "swr": 1.31389,
@@ -74,29 +74,29 @@
         },
         "24": {
           "trial": 157,
-          "seconds": 111.3625,
+          "seconds": 97.4524,
           "rejection_db": 24.0621,
           "realized_dbi": 16.23697,
           "swr": 1.34118,
           "loss": -21.40214
         },
         "25": {
-          "trial": 202,
-          "seconds": 143.2913,
-          "rejection_db": 25.0108,
-          "realized_dbi": 16.22058,
-          "swr": 1.3715,
-          "loss": -21.89414
+          "trial": 206,
+          "seconds": 126.9238,
+          "rejection_db": 25.01076,
+          "realized_dbi": 16.23882,
+          "swr": 1.27541,
+          "loss": -22.29368
         }
       }
     },
     {
       "method": "COBYQA",
-      "trials": 202,
+      "trials": 206,
       "first": {
         "23": {
           "trial": 139,
-          "seconds": 97.988,
+          "seconds": 82.0217,
           "rejection_db": 23.19691,
           "realized_dbi": 16.2441,
           "swr": 1.31389,
@@ -104,19 +104,19 @@
         },
         "24": {
           "trial": 157,
-          "seconds": 110.7184,
+          "seconds": 92.6318,
           "rejection_db": 24.0621,
           "realized_dbi": 16.23697,
           "swr": 1.34118,
           "loss": -21.40214
         },
         "25": {
-          "trial": 202,
-          "seconds": 142.7985,
-          "rejection_db": 25.0108,
-          "realized_dbi": 16.22058,
-          "swr": 1.3715,
-          "loss": -21.89414
+          "trial": 206,
+          "seconds": 121.7284,
+          "rejection_db": 25.01076,
+          "realized_dbi": 16.23882,
+          "swr": 1.27541,
+          "loss": -22.29368
         }
       }
     },
@@ -126,7 +126,7 @@
       "first": {
         "23": {
           "trial": 8,
-          "seconds": 18.8114,
+          "seconds": 15.3949,
           "rejection_db": 23.07133,
           "realized_dbi": 16.30122,
           "swr": 1.3156,
@@ -134,7 +134,7 @@
         },
         "24": {
           "trial": 9,
-          "seconds": 21.1957,
+          "seconds": 17.342,
           "rejection_db": 24.19974,
           "realized_dbi": 16.26535,
           "swr": 1.28364,
@@ -142,127 +142,7 @@
         },
         "25": {
           "trial": 12,
-          "seconds": 28.2046,
-          "rejection_db": 25.28589,
-          "realized_dbi": 16.26166,
-          "swr": 1.30812,
-          "loss": -22.93877
-        }
-      }
-    },
-    {
-      "method": "L-BFGS",
-      "trials": 12,
-      "first": {
-        "23": {
-          "trial": 8,
-          "seconds": 18.6993,
-          "rejection_db": 23.07133,
-          "realized_dbi": 16.30122,
-          "swr": 1.3156,
-          "loss": -21.30588
-        },
-        "24": {
-          "trial": 9,
-          "seconds": 21.0622,
-          "rejection_db": 24.19974,
-          "realized_dbi": 16.26535,
-          "swr": 1.28364,
-          "loss": -22.03859
-        },
-        "25": {
-          "trial": 12,
-          "seconds": 28.1375,
-          "rejection_db": 25.28589,
-          "realized_dbi": 16.26166,
-          "swr": 1.30812,
-          "loss": -22.93877
-        }
-      }
-    },
-    {
-      "method": "COBYQA",
-      "trials": 202,
-      "first": {
-        "23": {
-          "trial": 139,
-          "seconds": 98.4253,
-          "rejection_db": 23.19691,
-          "realized_dbi": 16.2441,
-          "swr": 1.31389,
-          "loss": -20.80592
-        },
-        "24": {
-          "trial": 157,
-          "seconds": 111.2044,
-          "rejection_db": 24.0621,
-          "realized_dbi": 16.23697,
-          "swr": 1.34118,
-          "loss": -21.40214
-        },
-        "25": {
-          "trial": 202,
-          "seconds": 143.1766,
-          "rejection_db": 25.0108,
-          "realized_dbi": 16.22058,
-          "swr": 1.3715,
-          "loss": -21.89414
-        }
-      }
-    },
-    {
-      "method": "COBYQA",
-      "trials": 202,
-      "first": {
-        "23": {
-          "trial": 139,
-          "seconds": 98.4634,
-          "rejection_db": 23.19691,
-          "realized_dbi": 16.2441,
-          "swr": 1.31389,
-          "loss": -20.80592
-        },
-        "24": {
-          "trial": 157,
-          "seconds": 111.1951,
-          "rejection_db": 24.0621,
-          "realized_dbi": 16.23697,
-          "swr": 1.34118,
-          "loss": -21.40214
-        },
-        "25": {
-          "trial": 202,
-          "seconds": 143.2995,
-          "rejection_db": 25.0108,
-          "realized_dbi": 16.22058,
-          "swr": 1.3715,
-          "loss": -21.89414
-        }
-      }
-    },
-    {
-      "method": "L-BFGS",
-      "trials": 12,
-      "first": {
-        "23": {
-          "trial": 8,
-          "seconds": 18.6585,
-          "rejection_db": 23.07133,
-          "realized_dbi": 16.30122,
-          "swr": 1.3156,
-          "loss": -21.30588
-        },
-        "24": {
-          "trial": 9,
-          "seconds": 20.987,
-          "rejection_db": 24.19974,
-          "realized_dbi": 16.26535,
-          "swr": 1.28364,
-          "loss": -22.03859
-        },
-        "25": {
-          "trial": 12,
-          "seconds": 28.0094,
+          "seconds": 23.1987,
           "rejection_db": 25.28589,
           "realized_dbi": 16.26166,
           "swr": 1.30812,
@@ -276,7 +156,7 @@
       "first": {
         "23": {
           "trial": 8,
-          "seconds": 18.6195,
+          "seconds": 15.4016,
           "rejection_db": 23.07133,
           "realized_dbi": 16.30122,
           "swr": 1.3156,
@@ -284,7 +164,7 @@
         },
         "24": {
           "trial": 9,
-          "seconds": 20.9632,
+          "seconds": 17.3999,
           "rejection_db": 24.19974,
           "realized_dbi": 16.26535,
           "swr": 1.28364,
@@ -292,7 +172,7 @@
         },
         "25": {
           "trial": 12,
-          "seconds": 27.9507,
+          "seconds": 23.5085,
           "rejection_db": 25.28589,
           "realized_dbi": 16.26166,
           "swr": 1.30812,
@@ -302,11 +182,11 @@
     },
     {
       "method": "COBYQA",
-      "trials": 202,
+      "trials": 206,
       "first": {
         "23": {
           "trial": 139,
-          "seconds": 98.0779,
+          "seconds": 82.8676,
           "rejection_db": 23.19691,
           "realized_dbi": 16.2441,
           "swr": 1.31389,
@@ -314,19 +194,139 @@
         },
         "24": {
           "trial": 157,
-          "seconds": 110.9034,
+          "seconds": 93.4695,
           "rejection_db": 24.0621,
           "realized_dbi": 16.23697,
           "swr": 1.34118,
           "loss": -21.40214
         },
         "25": {
-          "trial": 202,
-          "seconds": 142.9204,
-          "rejection_db": 25.0108,
-          "realized_dbi": 16.22058,
-          "swr": 1.3715,
-          "loss": -21.89414
+          "trial": 206,
+          "seconds": 123.2547,
+          "rejection_db": 25.01076,
+          "realized_dbi": 16.23882,
+          "swr": 1.27541,
+          "loss": -22.29368
+        }
+      }
+    },
+    {
+      "method": "COBYQA",
+      "trials": 206,
+      "first": {
+        "23": {
+          "trial": 139,
+          "seconds": 90.1131,
+          "rejection_db": 23.19691,
+          "realized_dbi": 16.2441,
+          "swr": 1.31389,
+          "loss": -20.80592
+        },
+        "24": {
+          "trial": 157,
+          "seconds": 101.3938,
+          "rejection_db": 24.0621,
+          "realized_dbi": 16.23697,
+          "swr": 1.34118,
+          "loss": -21.40214
+        },
+        "25": {
+          "trial": 206,
+          "seconds": 132.3351,
+          "rejection_db": 25.01076,
+          "realized_dbi": 16.23882,
+          "swr": 1.27541,
+          "loss": -22.29368
+        }
+      }
+    },
+    {
+      "method": "L-BFGS",
+      "trials": 12,
+      "first": {
+        "23": {
+          "trial": 8,
+          "seconds": 17.7347,
+          "rejection_db": 23.07133,
+          "realized_dbi": 16.30122,
+          "swr": 1.3156,
+          "loss": -21.30588
+        },
+        "24": {
+          "trial": 9,
+          "seconds": 19.697,
+          "rejection_db": 24.19974,
+          "realized_dbi": 16.26535,
+          "swr": 1.28364,
+          "loss": -22.03859
+        },
+        "25": {
+          "trial": 12,
+          "seconds": 25.5734,
+          "rejection_db": 25.28589,
+          "realized_dbi": 16.26166,
+          "swr": 1.30812,
+          "loss": -22.93877
+        }
+      }
+    },
+    {
+      "method": "L-BFGS",
+      "trials": 12,
+      "first": {
+        "23": {
+          "trial": 8,
+          "seconds": 15.8267,
+          "rejection_db": 23.07133,
+          "realized_dbi": 16.30122,
+          "swr": 1.3156,
+          "loss": -21.30588
+        },
+        "24": {
+          "trial": 9,
+          "seconds": 17.8408,
+          "rejection_db": 24.19974,
+          "realized_dbi": 16.26535,
+          "swr": 1.28364,
+          "loss": -22.03859
+        },
+        "25": {
+          "trial": 12,
+          "seconds": 23.7043,
+          "rejection_db": 25.28589,
+          "realized_dbi": 16.26166,
+          "swr": 1.30812,
+          "loss": -22.93877
+        }
+      }
+    },
+    {
+      "method": "COBYQA",
+      "trials": 206,
+      "first": {
+        "23": {
+          "trial": 139,
+          "seconds": 86.2742,
+          "rejection_db": 23.19691,
+          "realized_dbi": 16.2441,
+          "swr": 1.31389,
+          "loss": -20.80592
+        },
+        "24": {
+          "trial": 157,
+          "seconds": 97.3676,
+          "rejection_db": 24.0621,
+          "realized_dbi": 16.23697,
+          "swr": 1.34118,
+          "loss": -21.40214
+        },
+        "25": {
+          "trial": 206,
+          "seconds": 128.7117,
+          "rejection_db": 25.01076,
+          "realized_dbi": 16.23882,
+          "swr": 1.27541,
+          "loss": -22.29368
         }
       }
     }
