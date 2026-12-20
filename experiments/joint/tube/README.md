@@ -21,9 +21,16 @@ $$
   \left(\oint_{\text{polygon}}\hat t\cdot J\,dl\right) ds.
 $$
 
-The [test](../../../tests/joint/test_tube.py) generates edge fluxes
-directly from the known densities on each face. It also checks both
-polarities of the drive, the open rims and the unit line integral.
+The [tests](../../../tests/joint/test_tube.py) generate edge fluxes
+directly from the known densities on each face. For a nonuniform
+current, assign arbitrary complex edge fluxes and use the surface
+divergence theorem. At a fraction $t$ across an axial band, the cut
+encloses fractions $2t-t^2$ and $t^2$ of the two triangles in each
+sector. Since the divergence is constant on each triangle, adding
+two thirds and one third of their respective net outward fluxes to
+the incoming current gives the band mean. Averaging the driven bands
+checks the port independently for nonuniform currents. The tests also
+cover both polarities of the drive, the open rims and the unit line integral.
 The physical feed is an impressed field on continuous metal. The
 [physical gap study](../../physics/feed/README.md) addresses other
 ways of driving the wire.
