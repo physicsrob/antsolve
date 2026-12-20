@@ -4,6 +4,7 @@ from math import hypot, isfinite, sqrt
 from pathlib import Path
 import json
 
+from .metrics import difference_pct
 from .wirecheck import audit
 from .wirecheck.tables import HERE as REFERENCE, number, read
 
@@ -57,8 +58,9 @@ def error(g, d):
     return (abs(b) + sqrt(max(0.0, b * b - 4 * a * determinant(d)))) / (2 * a)
 
 
-def forms(data):
+def forms(data, drives=None):
     def unpack(packed):
+        require(len(packed) == 2 and all(len(row) == 2 for row in packed), "port matrix size")
         return array(lambda i, j: complex(*packed[i][j]))
 
     y = unpack(data["Y"])
@@ -98,6 +100,17 @@ def forms(data):
 
     def watts(h, v):
         return sum(x.conjugate() * i for x, i in zip(v, apply(h, v), strict=True)).real / 2
+
+    if drives is not None:
+        for mode, row in drives.items():
+            v = (1, MODES[mode])
+            for i, value in enumerate(apply(y, v), 1):
+                require(abs(value - row[f"I{i}"]) < 1e-9 * abs(value), "terminal currents")
+            feed = row["accepted_w"]
+            require(abs(watts(r, v) - row["radiated_w"]) < 0.001 * feed, "coherent radiation")
+            for i, h in enumerate(heat, 1):
+                value = row[f"heat{i}_w"]
+                require(abs(watts(h, v) - value) < 0.01 * max(value, 1e-9), "conductor heating")
 
     for name in ("weak", "mixture"):
         row = data[name]
@@ -156,7 +169,9 @@ def records(name):
             accepted = 0.5 * (values["I1"] + complex(MODES[mode]).conjugate() * values["I2"]).real
             require(accepted > 0 and abs(values["accepted_w"] / accepted - 1) < 1e-9, "feed work")
             loss = values["heat1_w"] + values["heat2_w"]
-            require((loss > 0 if case == "copper" else loss == 0), "wrong conductor loss")
+            for i in (1, 2):
+                heat = values[f"heat{i}_w"]
+                require((heat > 0 if case == "copper" else heat == 0), "wrong conductor loss")
             imbalance = (loss + values["radiated_w"]) / accepted - 1
             require(
                 abs(imbalance - float(row["imbalance"])) < 1e-9 and abs(imbalance) < 0.001, "power"
@@ -175,8 +190,8 @@ def records(name):
 
 
 def report(name):
-    balance, omitted = forms(json.loads((HERE / f"{name}-fine.json").read_text()))
     data = records(name)
+    balance, omitted = forms(json.loads((HERE / f"{name}-fine.json").read_text()), data["fine"])
     reference = {}
     if name != "copper":
         reserved = name == "reservedpair"
@@ -194,15 +209,17 @@ def report(name):
     for mode, values in data["fine"].items():
         for key, (limit, floor) in (SCALES | (HEAT if name == "copper" else {})).items():
             fine = values[key]
+            scale = reference.get(mode, values)[key]
+
             errors = {
-                lab: audit.gap(d[mode][key], fine, floor)
+                lab: difference_pct(d[mode][key], fine, scale, floor)
                 for lab, d in data.items()
                 if lab != "fine"
             }
             passed = max(errors.values()) < limit / 2
             relative = None
             if mode in reference:
-                relative = audit.gap(fine, reference[mode][key], floor)
+                relative = difference_pct(fine, scale, scale, floor)
                 passed = passed and relative < limit
             result.append(
                 dict(

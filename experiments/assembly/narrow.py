@@ -6,7 +6,18 @@ from pathlib import Path
 from time import monotonic
 
 from .records import cache, complex_columns, save
-from .site import CLOSE, GRIDS, at, change, prepare
+from .site import CLOSE, GRIDS, at, change, prepare, support_point
+
+
+BASE = replace(GRIDS["fine"], support_m=9)
+CHECKS = {
+    "fine": BASE,
+    "wire_axial": replace(BASE, level=3),
+    "wire_angular": replace(BASE, wire_m=3),
+    "support_axial": replace(BASE, panels=64),
+    "support_angular": replace(BASE, support_m=8),
+    "quadrature": replace(BASE, order=8, mutual=6),
+}
 
 
 def survey(path, *, modes=1):
@@ -71,15 +82,38 @@ def search(path):
     raise ArithmeticError("unresolved crossing on the search mesh")
 
 
+def check(path, label, gap):
+    """Hold a rounded proposal fixed. Only the reference grid samples its two sides."""
+    grid = CHECKS[label]
+    system = prepare(grid, "pec", loaded=True)
+    print(label, grid, system.unknowns, "unknowns", flush=True)
+    bare = system.without_passive_metals().solve()
+    rows = []
+    for factor in (1, 0.95, 1.05) if label == "fine" else (1,):
+        _, row = support_point(system, bare, grid, round(gap * factor, 15))
+        rows.append(dict(metal="pec", grid=label, **asdict(grid), **row))
+        save(path, rows)
+        print(
+            f"{1000 * row['gap_m']:.4f} mm  {100 * row['R']:.5f}%  slope {row['dR']:.5f}/m",
+            flush=True,
+        )
+
+
 if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path)
     p.add_argument("--cache", type=Path)
     p.add_argument("--modes", type=int, default=1)
     p.add_argument("--search", action="store_true")
+    p.add_argument("--check", choices=CHECKS)
+    p.add_argument("--gap-mm", type=float)
     args = p.parse_args()
     with cache(args.cache):
-        if args.search:
+        if args.check:
+            if args.gap_mm is None or not 3.125 < args.gap_mm < 6.25:
+                p.error("--check requires --gap-mm inside the higher-order bracket")
+            check(args.output, args.check, round(args.gap_mm / 1000, 15))
+        elif args.search:
             search(args.output)
         else:
             survey(args.output, modes=args.modes)

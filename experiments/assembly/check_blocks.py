@@ -2,9 +2,10 @@
 
 import csv
 from hashlib import sha256
-from math import hypot, isfinite
+from math import isfinite
 from pathlib import Path
 
+from .metrics import difference_pct
 from .volume import check as volume
 from .volume.check import number
 
@@ -12,50 +13,59 @@ HERE = Path(__file__).resolve().parent / "predictions"
 KEYS = ("level", "sides", "modes", "plate", "cells", "order", "mutual")
 
 
-def configurations(case):
+def configurations(case, *, refined=False):
     nominal = case == "nominal"
-    base = (2, 12, 0, 20, 6, 12, 6) if nominal else (2, 0, 3, 20, 6, 12, 6)
+    n = 8 if refined else 6
+    base = (2, 12, 0, 20, n, 12, 6) if nominal else (2, 0, 3, 20, n, 12, 6)
     metal = (8, 0, 16) if nominal else (0, 2, 16)
+    prefix = "refined_" if refined else ""
     return {
-        "fine": base,
-        "solid": (*base[:4], 5, *base[5:]),
-        "metal": (2, *metal, *base[4:]),
-        "axial": (3, *base[1:]),
-        "quadrature": (*base[:5], 10, 5),
+        "solid8" if refined else "fine": base,
+        "solid7" if refined else "solid": (*base[:4], n - 1, *base[5:]),
+        prefix + "metal": (2, *metal, *base[4:]),
+        prefix + "axial": (3, *base[1:]),
+        prefix + "quadrature": (*base[:5], 10, 5),
     }
 
 
 def read(case, label, directory=HERE):
     with (directory / f"{case}-{label}.csv").open(newline="") as f:
         (row,) = csv.DictReader(f)
-    if row["case"] != case or row["refinement"] != ("fine" if label == "flux24" else label):
+    flux = label in ("flux24", "flux32")
+    if row["case"] != case or row["refinement"] != ("fine" if flux else label):
         raise ValueError("wrong fixture or refinement")
-    if label != "flux24":
+    if flux:
+        if label != "flux" + row["flux_order"]:
+            raise ValueError("wrong flux file")
+    else:
         volume.validate(row)
-        if tuple(int(row[k]) for k in KEYS) != configurations(case)[label]:
+        settings = configurations(case) | configurations(case, refined=True)
+        if tuple(int(row[k]) for k in KEYS) != settings[label]:
             raise ValueError(f"incorrect discretization for {case} {label}")
         if not 0 <= float(row["reciprocity"]) < 1e-7:
             raise ValueError("transmission and reception disagree")
     return row
 
 
-def check_flux(row, more):
+def check_flux(row, *others):
     """Keep the first coarse flux and require a small last exterior quadrature change."""
-    if int(more["flux_order"]) != 24:
+    orders = (24, 32) if row["case"] == "reserved" else (24,)
+    if tuple(int(more["flux_order"]) for more in others) != orders:
         raise ValueError("incorrect exterior quadrature")
-    for k in ("Z", "P", "Q"):
-        expected = number(row, "air_" + k) + number(row, "d" + k)
-        if not abs(number(more, "AB_" + k) - expected) < 1e-10:
-            raise ValueError("flux control changed the solved state")
+    for more in others:
+        for k in ("Z", "P", "Q"):
+            expected = number(row, "air_" + k) + number(row, "d" + k)
+            if not abs(number(more, "AB_" + k) - expected) < 1e-10:
+                raise ValueError("flux control changed the solved state")
     results = {}
     for tag in "AB":
         key = f"heat_{tag}_W"
         heat = float(row[key])
-        if not abs(heat - float(more[key])) < 1e-14:
+        if not all(abs(heat - float(more[key])) < 1e-14 for more in others):
             raise ValueError("flux control changed heat")
         scale = max(heat, 1e-6)
         values = [float(row[f"flux_{tag}_{q}_W"]) for q in (10, 16)]
-        values.append(float(more[f"flux_{tag}_W"]))
+        values.extend(float(more[f"flux_{tag}_W"]) for more in others)
         error = [100 * abs(v - heat) / scale for v in values]
         movement = 100 * abs(values[-1] - values[-2]) / scale
         if not (all(map(isfinite, error)) and error[-1] < 1 and movement < 0.5):
@@ -71,14 +81,7 @@ def check_flux(row, more):
 def distances(a, b, scale):
     """Use the fine volume denominator for both sets of refinements."""
     va, vb, ref = (volume.metrics(r) for r in (a, b, scale))
-    errors = {}
-    for key, quantities in ref.items():
-        denominator = max(volume.FLOORS[key], hypot(*map(abs, quantities)))
-        delta = hypot(*(abs(x - y) for x, y in zip(va[key], vb[key], strict=True)))
-        if not (isfinite(delta) and isfinite(denominator)):
-            raise ValueError("nonfinite comparison")
-        errors[key] = 100 * delta / denominator
-    return errors
+    return {k: difference_pct(va[k], vb[k], ref[k], volume.FLOORS[k]) for k in ref}
 
 
 def movements(rows, scale):
@@ -128,7 +131,10 @@ def run(case):
             raise ValueError("reserved reference differs from its sealed prediction")
     reference = volume.load(case)
     candidate = {tag: read(case, tag) for tag in configurations(case)}
-    controls = check_flux(candidate["fine"], read(case, "flux24"))
+    extra = [read(case, "flux24")]
+    if case == "reserved":
+        extra.append(read(case, "flux32"))
+    controls = check_flux(candidate["fine"], *extra)
     for tag, data in controls.items():
         errors = " → ".join(f"{e:.5g}%" for e in data["error"])
         print(f"{case} {tag} flux {errors}, transparent residual {data['residual']:.5g} Ω")
@@ -142,6 +148,22 @@ def run(case):
             print(
                 f"{name} {a[0]:.6f} Ω, independent {b[0]:.6f} Ω, spread ≤ {max(a[1], b[1]):.6f} Ω"
             )
+    if case == "reserved":
+        initial = list(scores(case, candidate, reference))
+        missed = [r["key"] for r in initial if not r["passed"] and not r["diagnostic"]]
+        print("First six-division comparison unresolved", missed)
+        for s in initial:
+            if s["key"] in missed:
+                print(
+                    "first",
+                    s["key"],
+                    f"{s['difference']:.5f}% vs volume, {s['surface'][0]:.5f}% mesh change",
+                )
+        if not {"dx_B_Z", "dx_B_F"}.issubset(missed):
+            raise ValueError("the first sensitivity miss disappeared")
+        final = {tag: read(case, tag) for tag in configurations(case, refined=True)}
+        final["fine"] = final.pop("solid8")
+        candidate = final
     failed = []
     for result in scores(case, candidate, reference):
         a, b = result["surface"], result["volume"]

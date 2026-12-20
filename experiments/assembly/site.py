@@ -46,6 +46,7 @@ GRIDS = {
     "support_axial": replace(Grid(), panels=28),
     "support_finer": replace(Grid(), panels=64),
     "support_angular": replace(Grid(), support_m=1),
+    "support_modes": replace(Grid(), support_m=3),
     "quadrature": replace(Grid(), order=8, mutual=6),
 }
 
