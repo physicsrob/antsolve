@@ -58,24 +58,24 @@ and the wire. The first local slope predicts 7.84 mm of travel. A new solve ther
 <path d="M1062.00 364.00 L1062.00 368.42" stroke="#b4cdd7" stroke-width="1" fill="none"/>
 <text x="1062" y="394" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">10</text>
 <text x="756" y="436" fill="#f0f7f9" font-size="20" font-weight="normal" text-anchor="middle">Travel toward the wire (mm)</text>
-<path d="M450.00 324.70 L929.75 165.10" stroke="#b4cdd7" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
-<path d="M929.75 165.10 L929.75 126.07" stroke="#ffbb78" stroke-width="2" fill="none"/>
-<path d="M929.75 126.07 L853.70 165.10" stroke="#b4cdd7" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
-<path d="M853.70 165.10 L853.70 163.69" stroke="#ffbb78" stroke-width="2" fill="none"/>
-<path d="M853.70 163.69 L850.74 165.10" stroke="#b4cdd7" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+<path d="M450.00 324.70 L929.76 165.10" stroke="#b4cdd7" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+<path d="M929.76 165.10 L929.76 126.07" stroke="#ffbb78" stroke-width="2" fill="none"/>
+<path d="M929.76 126.07 L853.71 165.10" stroke="#b4cdd7" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
+<path d="M853.71 165.10 L853.71 163.69" stroke="#ffbb78" stroke-width="2" fill="none"/>
+<path d="M853.71 163.69 L850.74 165.10" stroke="#b4cdd7" stroke-width="2" fill="none" stroke-dasharray="6 5"/>
 <path d="M850.74 165.10 L850.74 165.10" stroke="#ffbb78" stroke-width="2" fill="none"/>
 <circle cx="450.00" cy="324.70" r="6" fill="#ffbb78" stroke="#0b2133" stroke-width="2"/>
-<circle cx="929.75" cy="126.07" r="6" fill="#ffbb78" stroke="#0b2133" stroke-width="2"/>
-<circle cx="853.70" cy="163.69" r="6" fill="#ffbb78" stroke="#0b2133" stroke-width="2"/>
+<circle cx="929.76" cy="126.07" r="6" fill="#ffbb78" stroke="#0b2133" stroke-width="2"/>
+<circle cx="853.71" cy="163.69" r="6" fill="#ffbb78" stroke="#0b2133" stroke-width="2"/>
 <circle cx="850.74" cy="165.10" r="6" fill="#ffbb78" stroke="#0b2133" stroke-width="2"/>
 <circle cx="850.74" cy="165.10" r="7" fill="#67e5da" stroke="#0b2133" stroke-width="2"/>
 <text x="460.404" y="151.1" fill="#67e5da" font-size="19" font-weight="bold" text-anchor="start">Target</text>
-<text x="466" y="348.696" fill="#ffbb78" font-size="17" font-weight="normal" text-anchor="start">Start at 3.778 Ω</text>
+<text x="466" y="348.699" fill="#ffbb78" font-size="17" font-weight="normal" text-anchor="start">Start at 3.778 Ω</text>
 <text x="590.76" y="253.5" fill="#b4cdd7" font-size="17" font-weight="normal" text-anchor="middle">First slope</text>
 <text x="909" y="84.8" fill="#ffbb78" font-size="18" font-weight="bold" text-anchor="middle">First move   7.84 mm</text>
-<text x="944.747" y="132.067" fill="#ffbb78" font-size="16" font-weight="normal" text-anchor="start">4.677 Ω</text>
+<text x="944.758" y="132.065" fill="#ffbb78" font-size="16" font-weight="normal" text-anchor="start">4.677 Ω</text>
 <path d="M850.74 176.15 L850.74 262.34" stroke="#67e5da" stroke-width="1.5" fill="none"/>
-<text x="850.737" y="287.34" fill="#67e5da" font-size="17" font-weight="normal" text-anchor="middle">After two corrections</text>
-<text x="850.737" y="326.34" fill="#67e5da" font-size="24" font-weight="bold" text-anchor="middle">6.55 mm</text>
+<text x="850.745" y="287.34" fill="#67e5da" font-size="17" font-weight="normal" text-anchor="middle">After two corrections</text>
+<text x="850.745" y="326.34" fill="#67e5da" font-size="24" font-weight="bold" text-anchor="middle">6.55 mm</text>
 </g>
 </svg>

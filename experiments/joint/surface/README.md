@@ -1,5 +1,10 @@
 # The surface prediction
 
+This page preserves the first prediction, sealed before the volume
+comparison. For the current solver see the [repeat calculation](../rotation/README.md)
+after correcting a sensitivity to rigid rotation. Both searches choose
+6.55 mm to the precision shown in the guide.
+
 The [optimizer](../../../examples/place_block.py) moves only the dielectric.
 It knows the target of +4.50 Ω, the available travel from 0 to 10 mm and
 the measured change in reactance on its current mesh. Write

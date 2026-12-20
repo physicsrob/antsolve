@@ -11,6 +11,12 @@ and never adjusted it.
 [Original plan](protocol.md) · [Numerical limits](reference/protocol.md) ·
 [Reproduce the calculations](surface/README.md#reproduce-in-a-fresh-directory)
 
+This report gives the original blind comparison. A later
+[rigid rotation test](rotation/README.md) found a dependence on which
+edge the integration rule chose on symmetric triangles. The corrected
+search moved the block another 0.000125 mm. The independent result
+still rounds to +4.478 Ω.
+
 ![Side view of the antenna and the three steps in the gradient search](../../docs/figures/place_block.svg)
 
 ## What changed inside Modern
@@ -125,6 +131,7 @@ with an independent volume calculation.
 | Check | What it showed |
 | --- | --- |
 | [Mesh](mesh/README.md) and [tube feed](tube/README.md) | A separate intersection test agreed on 8,192 triangle pairs. The drive recovers a prescribed axial current even with substantial circulating current. The isolated 12-sided tube was within 0.33% of the circular impedance. |
+| [Rotation and translation](rotation/README.md) | Moving a dipole, two reflectors and a sphere together exposed an orientation error in heat and its contribution to a gradient. The corrected quadrature keeps equivalent edge choices equally weighted. |
 | [Singular integrals](integrals/README.md) and [separated surfaces](coupling/README.md) | The shared-edge test agreed with independent integration to 0.74 ppm for an electric entry and 0.40 ppm for a curl entry. Separate field integrals test both directions of coupling. |
 | [Radiation and reception](fields/README.md) | Extrapolated exterior E and H agreed with the outgoing field to within $6.5\times10^{-11}$ relative. Reversing one magnetic sign gave a 150% discrepancy. |
 | [Conducting disk](metal/README.md) | Scattering and its finite-difference radius slope differed from the disk series by 0.90% and 0.93%. A coarser disk missed scattering by 7.7% despite balancing power. |

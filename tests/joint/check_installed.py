@@ -72,14 +72,14 @@ def exercise():
 
 
 def placement():
-    """Check the guide and the complete search against the sealed experiment."""
+    """Check the guide and search against the replay with symmetric panel quadrature."""
     import torch
 
     torch.set_num_threads(1)
     root = Path(__file__).resolve().parents[2]
     guide = root / "docs/dielectrics.md"
     demo = root / "examples/place_block.py"
-    with (root / "experiments/joint/surface/design.csv").open(newline="") as f:
+    with (root / "experiments/joint/rotation/surface/design.csv").open(newline="") as f:
         reference = list(csv.DictReader(f))
     steps = runpy.run_path(str(demo))["steps"]
     for row, actual in zip(reference, steps(), strict=True):

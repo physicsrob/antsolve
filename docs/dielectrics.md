@@ -66,7 +66,8 @@ calculation with 13,824 volume cells inside the block gives **4.478 Ω**.
 Both meet the target of 4.50 ± 0.05 Ω. They share the same idealized
 source. The [study](../experiments/joint/README.md) separates the
 optimization tolerance, the mesh changes and the disagreement between
-methods.
+methods. The [current measurements](../experiments/joint/rotation/README.md)
+include a check that rotating the apparatus preserves the result.
 
 ## Account for the power
 

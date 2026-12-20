@@ -39,7 +39,12 @@ def metal():
         measured = complex(float(r["r_ohm"]), float(r["x_ohm"]))
         expected = 100 * abs(measured / z - 1)
         require(isclose(expected, float(r["cylinder_difference_pct"])), "tube impedance")
-    disks = read("metal/disk.csv")
+    disk()
+    print("Isolated tube and disk checks reproduced")
+
+
+def disk(file="metal/disk.csv"):
+    disks = read(file)
     require(len(disks) == 3, "missing disk meshes")
     for r in disks:
         left, right = float(r["q_lower"]), float(r["q_upper"])
@@ -49,7 +54,6 @@ def metal():
     for metric, limit in (("q_rel", 0.01), ("slope_rel", 0.02)):
         a, b, c = [abs(float(r[metric])) for r in disks]
         require(c < b < a and c < limit, f"disk convergence for {metric}")
-    print("Isolated tube and disk checks reproduced")
 
 
 def reflector():
@@ -70,8 +74,8 @@ def reflector():
     print("Public reflector power, interference and complex reception reproduced")
 
 
-def sphere():
-    rows = read("solid/sphere.csv")
+def sphere(file="solid/sphere.csv"):
+    rows = read(file)
     keys = {(r["level"], r["match"], r["eps"], r["loss"], r["case"]) for r in rows}
     require(len(keys) == len(rows) == 100, "missing sphere cases")
     fine = [r for r in rows if r["level"] == "4" and r["match"] == "1"]
@@ -88,14 +92,17 @@ def sphere():
         print(f"  {name} {err:.4%}")
 
 
-def fields_and_power():
-    limits = {
-        r["check"]: float(r["rel_error"]) for r in read("fields/limits.csv") if not r["radius_m"]
-    }
+def fields_and_power(fields="fields/limits.csv", power="power/leakage.csv"):
+    limits = {r["check"]: float(r["rel_error"]) for r in read(fields) if not r["radius_m"]}
     for name in ("electric_extrapolated", "magnetic_extrapolated", "receive"):
         require(0 <= limits[name] < 1e-8, f"independent field test {name}")
     require(limits["wrong_sign"] > 1, "reversing the magnetic sign should be detectable")
-    rows = read("power/leakage.csv")
+    leakage(power)
+    print("Field signs, heat and lossless leakage reproduced")
+
+
+def leakage(file):
+    rows = read(file)
     require(len(rows) == 10, "missing power controls")
     for r in rows:
         residual = float(r["residual_W"])
@@ -105,7 +112,6 @@ def fields_and_power():
             require(isclose(residual, float(r["leakage_W"]), abs_tol=1e-11), "lossless leakage")
         if int(r["mutual_order"]) == 10:
             require(isclose(residual, float(r["inward18_W"]), abs_tol=1e-11), "inward flux")
-    print("Field signs, heat and lossless leakage reproduced")
 
 
 def close_wires():
@@ -126,17 +132,17 @@ def close_wires():
     print(f"Close pair, unrestricted polygon vs cylinder {contour:.2f}% in dY")
 
 
-def tilted():
-    report = assess.report()
-    require(report == (assess.HERE / "comparison.csv").read_text(), "tilted wire evidence")
-    rows = read("offset/comparison.csv")
+def tilted(directory=assess.HERE):
+    report = assess.report(directory / "results.csv")
+    require(report == (directory / "comparison.csv").read_text(), "tilted wire evidence")
+    rows = read(directory / "comparison.csv")
     require(len(rows) == 4 and all(r["decision"] == "agree" for r in rows), "tilted wire")
     print("Tilted wire, all four quantities within comparison and mesh limits")
 
 
-def air():
-    data = recorded()
-    for measured, saved in zip(data, read("air/comparison.csv"), strict=True):
+def air(directory=HERE / "air"):
+    data = recorded(directory)
+    for measured, saved in zip(data, read(directory / "comparison.csv"), strict=True):
         require(measured["status"] == "pass" and measured.keys() == saved.keys(), "air study")
         for key, value in measured.items():
             if isinstance(value, str):
@@ -149,6 +155,50 @@ def air():
         )
 
 
+def flux(directory):
+    """Recheck the work balance using only fields on a surface in air for heat."""
+    for r in read(directory / "fine.csv"):
+        feed, radiation, heat, low, high = (
+            float(r[name]) for name in ("feed_W", "radiated_W", "heat_W", "flux10_W", "flux16_W")
+        )
+        require(abs((radiation + high) / feed - 1) < 0.001, "Poynting flux and port work")
+        require(abs(high - heat) < abs(low - heat), "inward flux convergence")
+
+
+def rotation():
+    """Keep the original comparison separate from the post-reveal calculation."""
+    folder = HERE / "rotation"
+    orders = ("4", "6", "8", "12", "24")
+    quantities = ("impedance", "far", "heat", "radiation", "slope", "electric", "magnetic")
+    expected = {(name, q) for name in ("reorder", "rigid") for q in quantities}
+    expected.update((name, n) for name in ("matrix", "refinement") for n in orders)
+
+    def errors(name):
+        rows = read(folder / (name + ".csv"))
+        values = {(r["test"], r["quantity_or_order"]): float(r["relative"]) for r in rows}
+        require(values.keys() == expected and len(rows) == len(values), "rigid motion records")
+        require(all(0 <= x < 1 for x in values.values()), "invalid relative difference")
+        return values
+
+    before, after = errors("before"), errors("after")
+    require(before["rigid", "slope"] > 1e-7, "missing original rotation discrepancy")
+    for (test, key), error in after.items():
+        if test != "refinement":
+            require(error < 1e-7, f"solution changed under {test} for {key}")
+    require(after["refinement", "12"] < before["refinement", "12"], "order 12 refinement")
+    require(after["refinement", "24"] < after["refinement", "12"], "order 24 refinement")
+    print("Rigid motion and sheet order checks passed. Rechecking the design after the fix.")
+    disk(folder / "disk.csv")
+    sphere(folder / "sphere.csv")
+    fields_and_power(folder / "limits.csv", folder / "leakage.csv")
+    tilted(folder / "offset")
+    air(folder / "air")
+    predictions = folder / "surface"
+    compare.evaluate(surface=predictions, lossy_only=True)
+    require(compare.design_check(predictions, folder / "reference"), "updated placement")
+    flux(predictions)
+
+
 def main():
     require(diagram() == FILE.read_text(encoding="utf-8"), "placement figure")
     metal()
@@ -159,6 +209,8 @@ def main():
     tilted()
     air()
     compare.evaluate()
+    flux(compare.PREDICTIONS)
+    rotation()
 
 
 if __name__ == "__main__":

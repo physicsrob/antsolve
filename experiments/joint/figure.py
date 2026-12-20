@@ -11,7 +11,7 @@ CYAN, GOLD = "#67e5da", "#ffbb78"
 
 
 def diagram():
-    trials = read(HERE / "surface/design.csv")
+    trials = read(HERE / "rotation/surface/design.csv")
     steps = [(float(r["mm"]), float(r["dX_ohm"])) for r in trials]
     x0, y0 = steps[0]
     x1, y1 = steps[1]

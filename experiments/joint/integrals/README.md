@@ -41,7 +41,11 @@ radii, [analytic source integrals](../../../necneo/solvers/joint/_triangles.hpp)
 remove $1/R-k^2R/2+k^4R^3/24$ and their gradients. With very different
 panel sizes, integrate the larger panel analytically. Otherwise average
 the two directions. A clustered Gauss rule completes the outer integral.
-Raising the order raises the resolution of that rule.
+The square collapses toward the vertex opposite the shortest edge.
+If two or three shortest edges agree to relative tolerance $10^{-12}$,
+average their rules with equal weight. Otherwise roundoff can choose
+different nodes after [rotating the antenna](../rotation/README.md).
+Raising the order raises the resolution of each rule.
 
 The [remaining integral](../../../necneo/solvers/joint/_integrals.cpp) uses
 a symmetric triangle rule of degree six by default. At $|kR|<0.12$,

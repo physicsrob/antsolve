@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 import csv
+from pathlib import Path
 
 import numpy as np
 
@@ -117,12 +118,12 @@ def rows():
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--write", nargs="?", type=Path, const=SAVED, help="save the reactions")
     args = parser.parse_args()
     data = list(rows())
     summarize(data)
     if args.write:
-        with SAVED.open("w", newline="") as f:
+        with args.write.open("w", newline="") as f:
             writer = csv.DictWriter(f, data[0], lineterminator="\n")
             writer.writeheader()
             writer.writerows(data)
