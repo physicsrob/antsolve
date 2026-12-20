@@ -163,23 +163,37 @@ class Cube:
 
         Arrays have shape (N,3) or (N,3,R) for R excitations. Scalar or
         cellwise chi is relative permittivity minus one, including -j sigma eta/k.
+        Cellwise (N,3,3) contrast tensors are also accepted.
         """
         inc = np.asarray(incident, complex)
         size = self.n**3
         if inc.ndim not in (2, 3) or inc.shape[:2] != (size, 3):
             raise ValueError("expected (N,3) or (N,3,R) average incident fields")
-        contrast = np.broadcast_to(np.asarray(chi, complex), (size,)).repeat(3)
+        contrast = np.asarray(chi, complex)
+        tensor = contrast.shape == (size, 3, 3)
+        if not tensor:
+            contrast = np.broadcast_to(contrast, (size,)).repeat(3)
+
+        def polarize(v):
+            if tensor:
+                return (contrast @ v.reshape(size, 3, -1)).reshape(v.shape)
+            return (contrast[:, None] * v.reshape(3 * size, -1)).reshape(v.shape)
+
         b = inc.reshape(3 * size, -1)
         if method == "auto":
             method = "dense" if self.n <= 6 else "fft"
         if method == "dense":
             matrix = self.green()
-            matrix *= -contrast
+            if tensor:
+                blocks = matrix.reshape(3 * size, size, 3)
+                matrix = -np.einsum("aib,ibc->aic", blocks, contrast).reshape(matrix.shape)
+            else:
+                matrix *= -contrast
             matrix.flat[:: 3 * size + 1] += 1
             e = np.linalg.solve(matrix, b)
         elif method == "fft":
             operator = LinearOperator(
-                (3 * size, 3 * size), lambda v: v - self.apply(contrast * v), dtype=complex
+                (3 * size, 3 * size), lambda v: v - self.apply(polarize(v)), dtype=complex
             )
             e = np.empty_like(b)
             for col, rhs in enumerate(b.T):
@@ -188,5 +202,5 @@ class Cube:
                     raise ArithmeticError(f"volume GMRES failed after {flag} restarts")
         else:
             raise ValueError("expected dense, fft or auto")
-        m = (1j * self.k * self.dv / self.eta) * contrast[:, None] * e
+        m = (1j * self.k * self.dv / self.eta) * polarize(e)
         return m.reshape(inc.shape), e.reshape(inc.shape)
