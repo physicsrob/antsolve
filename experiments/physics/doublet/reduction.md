@@ -93,9 +93,9 @@ a divergence-free current through the interfaces and a fresh 11 m / 9 m
 solve that reverses the common mean and preserves the differential mean
 and impedance.
 
-The geometry, frequency and drive are fixed. Before selecting a margin,
-try an independent field residual around the moving ring and a second
-arm imbalance. The [compact elbow](../bends/README.md#moving-the-interface)
+A [passive ring test](passive.md) tracks this moving error without a
+richer solution and checks a second arm imbalance. Its fourth-order
+probe finds a limit to extending the margin. The [compact elbow](../bends/README.md#moving-the-interface)
 and this long feeder sample different local fields.
 
 ## Reproduce
