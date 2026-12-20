@@ -13,7 +13,7 @@ import numpy as np
 import torch
 
 from . import fields, mesh, solid
-from .types import ETA, Currents
+from .types import ETA, Currents, Surface
 
 
 def _order(n):
@@ -46,39 +46,65 @@ def radiated(currents: tuple[Currents, ...], k: float, *, order: int = 16) -> to
     return _finite((torch.from_numpy(w) @ intensity.sum(1)) * (pi / (2 * ETA * n)))
 
 
+def absorbed_powers(
+    currents: tuple[Currents, ...],
+    k: float,
+    *,
+    order: int = 16,
+    incident: tuple[torch.Tensor, ...] = (),
+) -> torch.Tensor:
+    """Heat in watts in each dielectric, in the supplied solid order.
+
+    Supply metals first. For each solid, incident contains the tested
+    [E, ETA H] of the external wave and every other body, including other
+    solids. With u = [J, M/ETA], local extinction is Re(u^H incident)/2.
+    Subtract only that body's own scattered power. Interference with
+    other bodies already enters through the local incident field.
+
+    Keep signed residuals even for lossless and transparent interfaces.
+    A system with no solids gives an empty real vector.
+    """
+    _order(order)
+    solids = tuple(body for body in currents if body.m is not None)
+    if not isinstance(incident, tuple) or len(incident) != len(solids):
+        raise ValueError("supply a tuple of one tested incident vector per dielectric")
+    if not solids:
+        return torch.empty(0, dtype=torch.float64, device="cpu")
+    if any(body.m is None for body in currents[-len(solids) :]):
+        raise ValueError("supply all metal currents before the dielectric currents")
+    watts = []
+    for body, field in zip(solids, incident, strict=True):
+        if (
+            not isinstance(field, torch.Tensor)
+            or field.shape != (2 * body.surface.n,)
+            or field.dtype != torch.complex128
+            or field.device.type != "cpu"
+            or field.layout != torch.strided
+            or not torch.isfinite(field).all()
+        ):
+            raise ValueError("supply each tested incident vector as finite complex128 on CPU")
+        scattered = radiated((body,), k, order=order)
+        u = torch.cat((body.j, body.m))
+        extinction = torch.vdot(u, field).real / 2
+        watts.append(_finite(extinction - scattered))
+    return torch.stack(watts)
+
+
 def absorbed(
     currents: tuple[Currents, ...],
     k: float,
     *,
     order: int = 16,
-    incident: torch.Tensor | None = None,
+    incident: tuple[torch.Tensor, ...] | torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Absorption in W by one dielectric, from extinction minus scattering.
-
-    Supply the solid last. Its incident vector is the tested [E, ETA H]
-    due to external illumination and *all* solved metal currents, including
-    any plate. With u = [J, M/ETA], extinction is Re(u^H incident)/2.
-    This is physical work, with conjugation on both kinds of current.
-    Retain signed residuals even in the lossless case.
-    """
-    _order(order)
-    if not currents or any(body.m is not None for body in currents[:-1]):
-        raise ValueError("expected metal currents and at most one dielectric last")
-    body = currents[-1]
-    if body.m is None:
-        if incident is not None:
-            raise ValueError("only a dielectric has a tested incident vector")
-        return body.j.real.new_zeros(())
-    u = torch.cat((body.j, body.m))
-    if (
-        not isinstance(incident, torch.Tensor)
-        or incident.shape != u.shape
-        or incident.dtype != torch.complex128
-        or incident.device.type != "cpu"
-    ):
-        raise ValueError("supply the tested dielectric incident vector as complex128 on CPU")
-    extinction = torch.vdot(u, incident).real / 2
-    return _finite(extinction - radiated((body,), k, order=order))
+    """Sum dielectric heat in watts. A single solid also accepts a bare vector."""
+    if incident is None:
+        incident = ()
+    elif isinstance(incident, torch.Tensor):
+        if sum(body.m is not None for body in currents) != 1:
+            raise ValueError("a single incident vector requires exactly one dielectric")
+        incident = (incident,)
+    return _finite(absorbed_powers(currents, k, order=order, incident=incident).sum())
 
 
 def _box(currents, center, half):
@@ -97,6 +123,11 @@ def _box(currents, center, half):
         if fields._live(body.shift):
             raise ValueError("flux requires fixed shifts or torch.no_grad()")
         offset = body.shift.detach().numpy() - c
+        if not isinstance(body.surface, Surface):
+            from .clearance import check_box
+
+            check_box(body.surface, offset, h)
+            continue
         xyz = body.surface.points + offset
         tol = 32 * np.finfo(float).eps * max(h, abs(c).max(), abs(xyz).max(), abs(offset).max())
         if (
@@ -123,8 +154,8 @@ def flux(
     """Signed inward real power in W through a cube in air.
 
     Use n × n Gauss points per face. Give the center and half-width in
-    metres. To measure heat, enclose only the intact dielectric and keep
-    all six faces clear of the surrounding metal. For reception, include
+    metres. To measure heat in one solid, enclose only that solid and
+    keep all six faces clear of every body. For reception, include
     the incident plane wave as (arrival direction, E at the origin).
     Use torch.no_grad() for this forward diagnostic with live currents.
     """
