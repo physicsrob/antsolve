@@ -3,6 +3,11 @@
 Positions and lengths are in metres. A positive current crosses each ring
 in the direction of increasing arclength. The azimuthal basis is ordered
 1, cos(phi), sin(phi), ..., cos(m phi), sin(m phi).
+
+For unit tangent t, outward radial n and w = t cross n, a tube of radius
+a carries surface current J = (t I/a + w H/h)/(2 pi), where h = 1 - a
+times the projection of centerline curvature on n. Integrating I over
+azimuth and dividing by 2 pi gives the net axial current in amperes.
 """
 
 from dataclasses import dataclass
@@ -97,7 +102,8 @@ class RoundTube:
     @property
     def n(self) -> int:
         """Number of independent complex current coefficients."""
-        return (self.panels - 1 + (self.panels if self.m else 0)) * (2 * self.m + 1) + self.panels
+        p = 2 * int(self.m) + 1
+        return (self.panels - 1 + (self.panels if self.m else 0)) * p + self.panels
 
     def frame(self, i, u):
         """Center, tangent, e1 and e2 at fraction u along panel i."""
@@ -265,7 +271,7 @@ def _storage(tube):
 def validate(tube):
     """Check a single oriented and non-intersecting path with two open rims."""
     _storage(tube)
-    a, n, lengths = tube.a, tube.panels, tube.length
+    a, n, lengths = _number(tube.a, "radius"), tube.panels, tube.length
     for arr in (tube.origin, tube.tangent, tube.e1, tube.e2, tube.curvature, lengths):
         if not np.isfinite(arr).all():
             raise ValueError("nonfinite tube geometry")
@@ -292,6 +298,8 @@ def validate(tube):
     if not np.isfinite(ends).all() or np.any((ends[0] == tube.origin).all(axis=1)):
         raise ValueError("invalid or unresolved panel endpoint")
     scale = max(np.max(abs(tube.origin)), np.max(lengths), a)
+    if min(np.min(lengths), a) <= 512 * _EPS * scale:
+        raise ValueError("tube dimensions are unresolved. Use local coordinates and a shift")
     for x, y, unit in zip(
         ends, (tube.origin, tube.tangent, tube.e1, tube.e2), (scale, 1, 1, 1), strict=True
     ):
@@ -307,6 +315,8 @@ def check_separation(first, second, offset):
     Each tube's interior is reserved. Nested paths and inconclusive
     near-rim clearances are rejected.
     """
+    if not isinstance(first, RoundTube) or not isinstance(second, RoundTube):
+        raise TypeError("expected two RoundTubes")
     _round_contact.check(first, second, _point(offset, "relative translation"))
 
 
@@ -336,7 +346,7 @@ def triplets(tube, k):
     """
     _storage(tube)
     k = _number(k, "wavenumber")
-    n, m = tube.panels, tube.m
+    n, m = tube.panels, int(tube.m)
     p = 2 * m + 1
     i = np.arange(n, dtype=np.int32)
     v = i * (3 * p + 1)
@@ -375,7 +385,7 @@ def triplets(tube, k):
 def maps(tube, k):
     """Dense equivalent of triplets for small checks."""
     _storage(tube)
-    p = 2 * tube.m + 1
+    p = 2 * int(tube.m) + 1
     rows = tube.panels * (3 * p + 1), tube.panels * (p + 1)
     if sum(rows) * tube.n * 8 > 1 << 30:
         raise MemoryError("use round.triplets for large current spaces")
@@ -388,7 +398,7 @@ def maps(tube, k):
 
 
 def drive(port: Port):
-    """Integrate the unit axial potential rise and measure its conjugate current.
+    """Test the unit axial potential rise with the same weights used to read current.
 
     drive holds the voltage gradient per metre of centerline. The local
     impressed field divides this by the longitudinal metric on a bend.
@@ -401,7 +411,8 @@ def drive(port: Port):
         raise ValueError("expected an axial voltage gradient on each panel")
     y = t.length * gradient
     out = np.zeros(t.n)
-    out[: (t.panels - 1) * (2 * t.m + 1) : 2 * t.m + 1] = (y[1:] + y[:-1]) * 0.5
+    p = 2 * int(t.m) + 1
+    out[: (t.panels - 1) * p : p] = (y[1:] + y[:-1]) * 0.5
     out[-t.panels :] = y * (2 / 3)
     if not np.isfinite(out).all():
         raise ValueError("nonfinite tested voltage")
@@ -414,7 +425,9 @@ def current(body: Currents, panel, u):
     if not isinstance(t, RoundTube):
         raise TypeError("expected currents on a RoundTube")
     mesh._check_fixed(panel, "panel")
-    i, x = np.broadcast_arrays(np.asarray(panel), mesh.coordinates(u, name="panel fraction"))
+    mesh._check_fixed(u, "panel fraction")
+    i, fraction = np.broadcast_arrays(np.asarray(panel), np.asarray(u))
+    x = mesh.coordinates(fraction, name="panel fraction")
     if (
         i.dtype.kind not in "iu"
         or (i < 0).any()
@@ -424,11 +437,10 @@ def current(body: Currents, panel, u):
     ):
         raise ValueError("expected valid panels and fractions between 0 and 1")
     j = body.j
-    if j.shape != (t.n,):
+    if not isinstance(j, torch.Tensor) or j.shape != (t.n,):
         raise ValueError("expected one current coefficient for each unknown")
-    endpoints = torch.cat(
-        (j.new_zeros(1), j[: (t.panels - 1) * (2 * t.m + 1) : 2 * t.m + 1], j.new_zeros(1))
-    )
+    p = 2 * int(t.m) + 1
+    endpoints = torch.cat((j.new_zeros(1), j[: (t.panels - 1) * p : p], j.new_zeros(1)))
     ix = torch.tensor(i.copy(), dtype=torch.int64, device=j.device)
     f = torch.tensor(x.copy(), dtype=torch.float64, device=j.device)
     return (
