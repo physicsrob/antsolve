@@ -151,4 +151,31 @@ These checks are outside autograd. `mesh_change` compares the same physical layo
 
 `power_balance` integrates the far field over a sphere in free space or the upper hemisphere above perfect ground. The residual is integrated far power plus component loss minus accepted power. Power entering soil would need a separate measurement. The quadrature change is the higher-order integral minus the lower-order one. The free-space copy has a different power budget from the antenna over soil. Keep changes in impedance and gain separate from violations of conservation. A historical NEC-2 [doublet check](../experiments/design/diagnostics.md#what-a-mesh-study-can-establish) found a 6.52% deficit despite a 0.28% impedance change.
 
+Over soil, check a different question. Can the antenna supply the power
+radiated into the air? The field above passive ground cannot carry more
+power than the source supplies after component losses.
+
+```python
+from necneo.design.diagnostics import air_power
+
+air = air_power(station, orders=(24, 48))
+print(air.available_w, air.upward_w, air.excess_w)
+print(air.minimum_order, air.quadrature_change_w)
+print(air.nonpositive_input, air.exceeds_bound)
+```
+
+`excess_w` is upward radiation minus available power. A negative value
+leaves room for ground loss. It cannot tell you how much the soil actually
+absorbs. Check `nonpositive_input` separately before interpreting the bound.
+
+At order `n` the integral uses `n` elevations and `2n` azimuths. Increase
+both orders if the finer order is below `minimum_order` at any frequency,
+or if the integral still changes appreciably. The suggested order grows
+with the electrical size of the antenna and its image. With positive input
+and enough angular samples, `exceeds_bound` flags an excess larger than
+`tolerance_w`, the greatest of 0.1% of the available power magnitude,
+four times the absolute change between orders and an allowance for
+roundoff. [Automatic warnings](galerkin.md#where-to-check-a-result) cover
+a subset of these cases.
+
 Use [`optimize_mesh`](meshing.md) to choose a mesh against an observed change target before tuning dimensions. Solving on that mesh keeps it fixed. After tuning, check again with other cuts. The [geometry searches](../experiments/design/results.md) and [mesh research](../experiments/meshing/README.md) use the same public interface.

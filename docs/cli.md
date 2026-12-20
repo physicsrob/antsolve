@@ -40,6 +40,20 @@ The defaults are `--solver modern --subdivisions 1`. The solver integrates the w
 
 A known model limitation can trigger an [accuracy warning](galerkin.md#where-to-check-a-result) on standard error while the calculation completes. The warning stays out of the report. An [unused frequency card](frequency-cards.md) after the last calculation also triggers a warning. The runner preserves card order.
 
+## Limit the size of a job
+
+`--max-actions N` limits the number of scheduled actions across all jobs
+in the file. A frequency sweep with 101 frequencies and 361 directions
+of incidence can produce 36,461 actions from a single request. Each
+observation of an existing solution and each `WG` save also counts.
+The default is 1,000,000. Individual card limits still apply.
+
+`--max-matrix-mib N` sets a limit in MiB on the largest main dense matrix
+that Modern plans to allocate. For example, `--max-matrix-mib 512` allows
+a 512 MiB matrix. The check accounts for internal cuts and block assembly.
+Allow additional memory for temporary arrays, saved factors and results.
+This option is unavailable with `--compat`.
+
 ## Read and write files
 
 | Option | Effect |
@@ -77,7 +91,7 @@ EN
 DECK
 ```
 
-Within one deck, a job after `NX` can read the preceding save with `GF`. Only `--compat` on the original cuts writes [native NEC-2 factors](ngf.md). Modern and refined NEC-2 use method-specific [checkpoints](../experiments/solvers/checkpoints.md). Keep the solver, subdivisions and input dialect the same at restart. For a Galerkin preview save, rerun `WG` with Modern.
+Within one deck, a job after `NX` can read the preceding save with `GF`. Only `--compat` on the original cuts writes [native NEC-2 factors](ngf.md). Modern and refined NEC-2 use method-specific [checkpoints](../experiments/solvers/checkpoints.md). Keep the solver, subdivisions and input dialect the same at restart. Rerun `WG` with Modern for Galerkin preview saves and version 4 saves of `GN 2` wire systems without an explicit `KH`.
 
 ## Exit status
 

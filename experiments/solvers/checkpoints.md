@@ -40,9 +40,17 @@ In one program, follow `WG` with `NX` and a new job containing `GF`. The schedul
 | --- | --- | --- |
 | NEC-2, original wire cuts | [Native NEC-2 NGF](../../docs/ngf.md) | `necneo.compat.read_green` or `NEC2().read_green` |
 | NEC-2, refined cuts | Collocation checkpoint, including subdivisions | `NEC2().read_green` with the saved cuts on continuation |
-| Modern | Integrated equation checkpoint, version 4 | `necneo.read_green` or `Modern().read_green` |
+| Modern with wires, `GN 2` and no explicit `KH` | Version 5, with paired radius samples | `necneo.read_green` or `Modern().read_green` |
+| Other Modern jobs | Version 4 | `necneo.read_green` or `Modern().read_green` |
 
 Use the same solver to write and read a checkpoint. It rejects another solver's factors. The continuation checks the subdivisions of every retained interval before preparing an operator. A native file requires the original cuts. Keep separate files when comparing methods. A checkpoint retains the dialect's file name for the benefit of the job schedule, and its listing identifies it as a solver checkpoint. Only the native row is interchangeable with the historical programs.
+
+**Rerun `WG` for version 4 Sommerfeld wire saves without an explicit `KH`.**
+The [wire equation](../../docs/ground.md#modern-wire-reactions) changed.
+The dimensions alone cannot tell the two operators apart. A version 4
+save remains usable for free space, perfect ground, `GN 0`, a patch-only
+system or an explicit `KH`. If a turn at exactly 45° now produces a
+different internal mesh, the reader also asks for a fresh `WG`.
 
 **Regenerate every Galerkin preview save with `WG`.** Versions 1–3, including `galerkin_edges`, describe an earlier operator. The [reader](../../necneo/solvers/checkpoint.py) rejects those files even with a valid checksum. The Modern checkpoint records the requested subdivisions. The loader reconstructs the additional knots, validates the dimensions and restores the factors. Native NEC-2 and refined NEC-2 version 1 files retain their original formats.
 

@@ -97,7 +97,7 @@ for name, (change, residual) in checks.items():
 | NEC-2 | 6.67% | 5.45% | 6.19% | 2.205% |
 | Modern | 0.0403% | 0.00515% | 0.0598% | 0.00095% |
 
-The independent 43-segment mesh changes the Modern impedance a little more than the original trials predicted, still well within 1%. Keep a fresh comparison for the final design. A small power residual alone cannot establish convergence. The [power check](design.md#check-the-numerical-result-separately) covers free space and perfect ground. Soil would require measuring power entering the earth.
+The independent 43-segment mesh changes the Modern impedance a little more than the original trials predicted, still well within 1%. Keep a fresh comparison for the final design. A small power residual alone cannot establish convergence. Use [`power_balance`](design.md#check-the-numerical-result-separately) in free space and over perfect ground. Over soil, `air_power` checks whether the upper hemisphere receives more power than the antenna has available. A full balance would also need the power entering the earth.
 
 ## Use the result deliberately
 

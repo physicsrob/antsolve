@@ -51,6 +51,15 @@ with an explicit `KH`, Modern retains the integrated table and Norton
 calculation. This choice concerns the wire matrix only. The supplied
 table must always match the soil and frequency.
 
+For the table and Norton part of the wire matrix, Modern samples both
+sides of the wire radius. A [single transverse displacement](../experiments/solvers/robustness/soil-gradients.md) could flip
+direction when reversing an element, giving a symmetric dipole a
+spurious slope. The second sample fades out smoothly as its displaced
+ray approaches the ground. An explicit `KH` retains the original
+single displacement. This change leaves point fields, `GN 0` and the
+NEC-2 calculation alone. It also changes which [saved systems](../experiments/solvers/checkpoints.md#which-file-belongs-to-which-solver)
+can be reused.
+
 A [horizontal dipole at three heights](../experiments/solvers/modern/README.md#horizontal-dipole-over-ground)
 checks impedance, the complex field and air power against a separate
 calculation. Use `GN 0` to request the simpler reflection approximation.

@@ -9,9 +9,11 @@ Choose either of two independent interfaces.
 
 **Modern is the default for both interfaces.** It integrates the field equation along each wire using Galerkin testing, resolves wire ends and corners locally and accounts for the finite wire radius. To reproduce an existing NEC-2 calculation at the original segment centers, use `necneo.compat.simulate`, `necneo.compat.solve` or `nec-neo --compat`.
 
-The same methods are available as `Modern()` and `NEC2()`. The earlier constructor `Galerkin()` and `--solver galerkin` select Modern. The returned method names are `"modern"` and `"nec2"`. Modern issues `necneo.AccuracyWarning` for close parallel conductors, wire-to-patch contacts, surfaces that fail a closure check and unused trailing frequency cards. Check these independently even if refining the mesh barely changes the answer.
+The same methods are available as `Modern()` and `NEC2()`. The earlier constructor `Galerkin()` and `--solver galerkin` select Modern. The returned method names are `"modern"` and `"nec2"`. Modern warns about unresolved wire intersections, close parallel conductors, wire-to-patch contacts, surfaces that fail a closure check and unused trailing frequency cards. It rejects overlapping wire spans. It also checks simple passive wire models over soil for impossible power readings. Catch `necneo.AccuracyWarning` to handle these diagnostics. Check these independently even if refining the mesh barely changes the answer.
 
-For a restart, keep the solver, dialect and subdivisions fixed. Modern writes version 4 checkpoints. Rerun `WG` for any Galerkin preview save. Use `necneo.compat.read_green` or `--compat` for native and refined NEC-2 files.
+For a restart, keep the solver, dialect and subdivisions fixed. Modern writes version 5 for `GN 2` wire systems without an explicit `KH`. Rerun `WG` for older saves of these systems and for Galerkin preview saves. Other Modern systems retain version 4. Use `necneo.compat.read_green` or `--compat` for native and refined NEC-2 files.
+
+For large decks use `--max-actions` to limit the total scheduled work and `--max-matrix-mib` to limit the size of a main dense matrix in Modern. These limits leave other allocations, including stored results, to the caller.
 
 ## Run a NEC-2 file
 
@@ -85,6 +87,8 @@ At 15° elevation the gain increases from **0.2 dBi** to **6.3 dBi**. At 12 m it
 The Python design interface covers round wires, one voltage source, series components, free space, perfect ground and homogeneous soil. Reuse a `Point` wherever two conductors join. Differentiate with a fixed connection graph and mesh. To check the same design with NEC-2, import `NEC2` and replace `solver = Modern()` with `solver = NEC2()`.
 
 With `Soil`, the default is `ground_model="reflection"`, equivalent to the `GN 0` approximation. For low wires try `ground_model="sommerfeld"`. It supports geometry derivatives and sweeps over fixed frequencies. Use the reflection approximation if frequency is a trainable parameter.
+
+With either solver, import `air_power` from `necneo.design.diagnostics`. Pass the solution returned by `solver.solve` to `air_power(solution, orders=(24, 48))` to check whether radiation into the air exceeds the available power over soil. Inspect `nonpositive_input` separately and increase the orders if the finer order falls below `minimum_order` or the angular integral still changes appreciably. A deficit can include ground loss.
 
 Use `mesh.subdivide(wire_factor=2, drive_factor=2)` to check a finer mesh. For a larger search, `necneo.design.optimize_mesh` accepts a starting mesh, frequencies, a stability target and `solve=solver.solve`. Inspect `study.met` and `study.unresolved` before using `study.mesh`. Check the final design on different cuts and verify the derivatives with small changes in geometry.
 

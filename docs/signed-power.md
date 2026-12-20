@@ -6,6 +6,20 @@ RDPAT scales power gain by the reciprocal of input power and directive gain by t
 
 These operations follow [NEC2DX](../compatibility/fortran/README.md) (`dx/nec2dx.f`, lines 6452–6473, 835–837, 7215–7218, 7279–7307 and 2803–2807) and the [1981 reconstruction](../compatibility/printed/README.md) (`nec.f`, lines 5877–5898, 692–694, 6581–6584, 6645–6673 and 2543–2547).
 
+## Check a passive antenna above soil
+
+The `RADIATED POWER` row is a subtraction. An unphysical far field can
+still appear alongside a 100% efficiency. For an unloaded wire with one
+source, integrate both far-field polarizations over the upper hemisphere.
+The result must lie between zero and the accepted input power. With
+passive loads subtract their dissipation from that upper limit.
+
+Modern [warns about a resolved excess](galerkin.md#where-to-check-a-result)
+on simple wire drives and leaves the historical report columns intact.
+The Python [`air_power` diagnostic](design.md#check-the-numerical-result-separately)
+works with both solvers. An active circuit or a negative load changes
+the power budget.
+
 ## Reproducible controls
 
 The [synthetic tests](../tests/test_signed_power.py) use 0.5 m long wires of radius 1 mm in free space. Both pinned programs printed these values.

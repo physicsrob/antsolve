@@ -5,6 +5,12 @@ findings reproduced on both the [checkout](evidence/measurements.json)
 with Python 3.12 and PyTorch 2.13 and the [installed wheel](evidence/minimum.json)
 with Python 3.10 and PyTorch 2.6. Both used double precision on CPU.
 
+[Follow-up on the five findings](follow-up.md) ·
+[Sommerfeld derivative check](soil-gradients.md)
+
+The measurements and recommendations below describe RC2. The follow-up
+records which results changed and which limitations remain.
+
 **Keep Modern as the default. Fix the cases that let an invalid result
 pass as a good design.** The first two changes can preserve NEC-2 input,
 connectivity, segment numbers and historical output. The third needs a
@@ -194,13 +200,13 @@ geometry in both directions and verify the actual objective decreases.
   assembly. Report internal counts and the selected assembly method, then
   check an optional memory budget. Preserve [legitimate large blocked
   solves](../modern/README.md#large-wire-grids).
-* [Frequency and incidence limits](../../../necneo/requests.py#L188)
-  apply separately. The [scheduler](../../../necneo/program.py#L547)
-  multiplies them and `parse_program` retains every action before `execute`
-  can stream any results. An 86-byte example with 101 frequencies and 361
-  directions created 36,461 actions and retained 12.3 MiB of traced Python
-  allocations. Preflight the combined count across triggers or represent
-  sweeps compactly while preserving validation order.
+* **Correction to the original survey.** RC2 [already limits](../../../necneo/program.py)
+  the product of frequency and incidence counts to 100,000 per trigger.
+  Repeated triggers and `NX` jobs can still accumulate many more actions.
+  `parse_program` retains every action before `execute` can stream any results.
+  An 86-byte example with 101 frequencies and 361 directions created 36,461
+  actions and retained 12.3 MiB of traced Python allocations. Apply an
+  aggregate limit across jobs while preserving validation order.
 
 [Size probe](internals.py) · [Measurements](evidence/internal.json)
 

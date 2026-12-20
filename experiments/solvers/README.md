@@ -15,7 +15,7 @@ for solver in (NEC2(), Modern()):
 
 A request for `subdivisions=2` splits each supplied interval into two pieces. A tuple gives one count per original segment in deck order or `mesh.segments` order. Its size must fit every solved job. Modern then resolves free ends and junctions internally. Both methods report at the requested locations.
 
-See the [architecture review](../../docs/solver-architecture-review.md) for the boundaries between the solver, scheduler, circuits and measurement code. It includes an [end-to-end example](study.py) and [gradient cost measurements](resources.py). Regenerate Modern versions 1 and 2 with `WG`. The [version 3 reader](checkpoints.md) also accepts saves from the analytical preview. Both NEC-2 formats are unchanged.
+See the [architecture review](../../docs/solver-architecture-review.md) for the boundaries between the solver, scheduler, circuits and measurement code. It includes an [end-to-end example](study.py) and [gradient cost measurements](resources.py). For saved systems, check [which jobs need a new `WG`](checkpoints.md#which-file-belongs-to-which-solver). Both NEC-2 formats are unchanged.
 
 [Modern](modern/README.md) combines [analytical wire integration](../integration/paths.md) with a local correction for circular conductors, refined ends and junctions, and a short-distance radiation series. The [integration study](../integration/README.md) isolates the original line equation and includes [independent reference matrices and derivatives](../integration/reference.md).
 

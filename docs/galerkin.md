@@ -62,7 +62,7 @@ Both report `"modern"`.
 The [decision record](../experiments/solvers/modern/README.md) gives the
 controls, costs, remaining errors and commands to repeat the comparisons.
 Both solvers completed the same [87 programs](../experiments/solvers/coverage.md).
-In the [public replay](../experiments/solvers/modern/README.md#public-models),
+In the [RC2 public replay](../experiments/solvers/modern/README.md#public-models),
 Modern completed 190 of 192 unmodified models. Two contained duplicate
 conductors. All ten power discrepancies above 1% involved a flagged
 surface or an unused frequency card.
@@ -112,6 +112,13 @@ count doesn’t tell you the cost of reaching a given accuracy.
 
 ## Where to check a result
 
+**Wire contacts in a deck.** To connect a branch, split the main wire
+at the tap or give both wires a segment end there. Moving a cut can
+otherwise open the circuit. Modern reports an unresolved intersection
+with the span numbers and location. It preserves the connections made by
+`GE`. A second wire occupying the same length of metal is an error even
+if its direction or segment count differs. [Tap example](../experiments/solvers/robustness/README.md#1-validate-the-circuit-before-solving-it)
+
 **Close parallel conductors.** A wire can carry current along its length.
 The model assumes it is uniform around the circumference. At an axis spacing
 of two diameters, an open two-wire line gave an impedance about 6% above the
@@ -131,9 +138,10 @@ and nonzero volume. On a [thin reflector](surfaces.md#which-surfaces-work),
 the missing power stayed near 43% even as the patch count increased ninefold.
 Use a wire grid to model a thin sheet.
 
-All three regimes issue `necneo.AccuracyWarning` in Python and a warning on
-standard error in the CLI. The parallel-wire check looks for overlapping
-straight runs separated by less than four times the sum of their radii.
+Modern issues `necneo.AccuracyWarning` in Python and a warning on
+standard error in the CLI. The parallel-wire check includes slightly
+tilted conductors (up to 5°) that stay closer than four times the sum of their radii
+over their common length.
 The patch check can detect some open surfaces but cannot prove closure.
 The warnings identify known risks. Other layouts, including sharply bent
 wires and finite soil, can also need independent checks.
@@ -153,6 +161,24 @@ when the earth strongly affects the input. At 0.1 wavelength the simpler
 though doubling the cuts changed it by less than 0.01%. Modern honors
 the ground model in the deck. Ground reflection on patches and point
 observations retains the historical approximations.
+
+For a [dipole 70 cm above conducting soil](../experiments/solvers/robustness/low-dipole.nec),
+`GN 0` predicts 8.742 mW into the upper hemisphere from 4.825 mW of
+input. Refining the wire mesh leaves the violation in place. Modern
+warns about this excess and preserves the requested calculation.
+
+For a passive wire design over soil, Modern checks for nonpositive input,
+exhausted power after wire losses and excess upward radiation. It warns
+at most once about power per solve or deck job. The deck check covers
+one ordinary voltage source (`EX 0`) over homogeneous `GN 0` or `GN 2`
+ground. It skips networks, active loads, patches, radial screens,
+restarts and cliff projections.
+
+A 6 × 12 angular grid screens for excess. Two finer grids must confirm
+it. A narrow lobe can escape this screen, and the automatic integration
+skips layouts needing more than 96 × 192 directions. For a design
+decision, [check both angular orders yourself](design.md#check-the-numerical-result-separately)
+with `air_power`.
 
 **Frequency order.** Place `FR` before an action that should use it.
 Modern warns when an `FR` card follows the final action of a job. A

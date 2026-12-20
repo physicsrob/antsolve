@@ -63,11 +63,22 @@ For each pair of wire intervals, use analytical endpoint formulas for parallel w
 
 A requested segment can contain several integration intervals, especially at junctions and bends. The dense solve uses one coefficient per internal wire interval and two per surface patch. Doubling their total roughly quadruples matrix storage and multiplies factorization work by eight. For large wire grids in free space or over a perfect conductor, Modern can [assemble the matrix in blocks](../experiments/solvers/modern/README.md#large-wire-grids). This reduces temporary storage while preserving the requested cuts and the wire equation.
 
+Use `Modern(max_matrix_bytes=512 * 1024**2)` to set a 512 MiB limit on
+each main dense matrix. Before assembly the solver accounts for the
+actual internal interval count and the selected assembly method. The
+full wire calculation alone needs a `3n × 3n` complex128 array for `n`
+internal intervals. With block assembly the final wire operator is
+`n × n`. By default, a main matrix larger than 2.25 GiB triggers
+`necneo.MatrixSizeWarning` and the solve continues. These numbers describe
+one array. Several arrays, previously loaded factors and autograd history
+can share the process at the same time. The [deck action budget](backend.md#program-and-results)
+limits a separate allocation during parsing.
+
 Keep the topology and segments fixed while differentiating. A first derivative uses the local variation of each integral. Curvature requires the full angular dependence and can need more memory. Changes in connectivity and tangencies to a discontinuous branch can invalidate a derivative. Check mesh convergence separately.
 
 ## Saved calculations
 
-Read a saved system with the same method, dialect and subdivisions. Modern writes version 4 of the [NEC-Neo checkpoint](../experiments/solvers/checkpoints.md). Rerun the original `WG` job for versions 1–3 of the Galerkin preview. The factors encode an older equation. Choose `necneo.compat.read_green` or `--compat` for native NEC-2 files and refined NEC-2 version 1 checkpoints. Both NEC-2 formats are unchanged.
+Read a saved system with the same method, dialect and subdivisions. Modern writes [version 5](../experiments/solvers/checkpoints.md#which-file-belongs-to-which-solver) for `GN 2` wire systems without an explicit `KH`. For those systems, rerun `WG` if you have a version 4 save. Other Modern systems retain version 4. Rerun the original `WG` job for versions 1–3 of the Galerkin preview. The factors encode an older equation. Choose `necneo.compat.read_green` or `--compat` for native NEC-2 files and refined NEC-2 version 1 checkpoints. Both NEC-2 formats are unchanged.
 
 ## Caller contract
 
@@ -123,6 +134,7 @@ A [series load](../experiments/solvers/loading.md#one-load-per-selected-interval
 Both solvers bind their fields and normalization constants to the same [design solution](../necneo/design/solver.py). The [diagnostics](../necneo/design/diagnostics.py) ask that solution for physical measurements, without accessing a basis or LU factors.
 
 * `power_balance(station)` integrates the far field at two quadrature orders. Its residual is integrated radiation plus load loss minus accepted power. Integrate over the whole sphere in free space and over the upper hemisphere for a perfectly conducting plane. With finite soil this calculation refuses a balance because the power entering the ground is unknown.
+* [`air_power(station)`](design.md#check-the-numerical-result-separately) checks a one-sided bound over `Soil` for either method. Compare upward radiation with accepted power less component loss. An excess can expose an impossible result even when the mesh appears stable.
 * `box_flux(station, center_m=(0, 0, 15), half_size_m=0.5)` measures the real power leaving a one-metre cube around the two bends above. With the same example, `center_m=(0, 0, 1)` encloses the source. Modern gives residuals of −0.685 and −0.032 µW, respectively, for 179.19 µW of input. Compare `quadrature_change_w` with `residual_w` before interpreting the result. Use one scalar frequency in free space, no loads, and faces perpendicular to the wire crossings. The whole drive must be inside or outside. Run this check again with other box sizes.
 * `surface_ring` samples local fields on a passive wire at a fixed distance from its first endpoint. The ring measures local field components and real normal flux density in W/m².
 * `mesh_change` compares two solutions from the same method, physical layout, loads, excitation, frequencies and ground. It reports signed changes including impedance, gain and load loss. To compare methods directly, inspect their measurements separately.

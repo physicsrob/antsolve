@@ -52,6 +52,13 @@ Input dialects and output layouts are independent. Choose them explicitly when m
 
 If a job promises a report and side files, read both `run.listing` and `run.artifacts` before marking it complete. Rendering is lazy. For example, a six-digit wire tag can fit the input and solve successfully, then overflow a report column. The [API review](review-api.md) covers this failure and the command’s staged file output.
 
+`parse_program` and `simulate` accept `max_actions=` to limit the entire
+deck, including repeated requests and `NX` jobs. The default is 1,000,000.
+Pass a positive integer to change it, or `None` to lift the aggregate
+limit. The parser still limits a single frequency and incidence sweep
+to 100,000 actions. It checks each group before expanding it. Field
+samples within an observation do not count as separate actions.
+
 For a large sweep, iterate over `execute(program)`. This keeps one active system and the requested fields for the current step. In this example the input is a single dipole job with no saved files.
 
 ```python

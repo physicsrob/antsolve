@@ -1,5 +1,12 @@
 # Release notes
 
+## Unreleased
+
+* Modern rejects overlapping wire spans before assembly. It reports unconnected taps and crossings with their location, warns about slightly tilted close wires and handles turns at 45° consistently under translation.
+* [`air_power`](docs/design.md#check-the-numerical-result-separately) checks a passive antenna over soil for excess upward radiation. Modern now warns automatically on [simple voltage drives](docs/galerkin.md#where-to-check-a-result). It keeps the selected ground model.
+* Modern uses [paired radius samples](docs/ground.md#modern-wire-reactions) to remove a spurious slope when a Sommerfeld wire is reversed. Regenerate version 4 `GN 2` wire saves without an explicit `KH` using `WG`. These systems now use version 5. Both NEC-2 formats are unchanged.
+* [Deck limits](docs/cli.md#limit-the-size-of-a-job) now include 1,000,000 scheduled actions by default across the entire file. Use `max_actions` to adjust the limit. Modern also accepts `max_matrix_bytes` and warns by default when a main dense matrix exceeds 2.25 GiB.
+
 ## 0.1.0rc2
 
 **Modern is now the default.** The same deck or geometry can give a different impedance, current distribution and pattern after this upgrade. Use `--compat`, `necneo.compat.simulate` or `necneo.compat.solve` with the original cuts to reproduce a historical NEC-2 run. The input dialect and report layout are still separate choices.
