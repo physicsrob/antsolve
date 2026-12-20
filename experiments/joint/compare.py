@@ -10,6 +10,13 @@ from .reference.check import EXPECTED, FLOORS, LIMITS, compare, load, metrics, n
 
 HERE = Path(__file__).resolve().parent
 PREDICTIONS = HERE / "surface"
+MESHES = {
+    # axial level, sides, plate cells, cube divisions
+    "fine": (2, 12, 16, 6),
+    "metal": (2, 8, 12, 6),
+    "solid": (2, 12, 16, 4),
+    "axial": (3, 12, 16, 6),
+}
 
 
 def read(file):
@@ -45,7 +52,7 @@ def comparisons(candidate, reference):
             if not all(map(isfinite, (a, b, err))):
                 raise ValueError(f"invalid measurement for {tag} {name}")
             decision = "agree" if err <= limit else "disagree"
-            if max(a, b) > limit * 0.5:
+            if max(a, b) >= limit * 0.5:
                 decision = "unresolved"
             yield dict(
                 case=tag,
@@ -60,15 +67,32 @@ def comparisons(candidate, reference):
             )
 
 
+def verify_mesh(row, label):
+    levels = tuple(int(row[k]) for k in ("level", "around", "plate", "divisions"))
+    if levels != MESHES[label] or row["refinement"] != label:
+        raise ValueError(f"unexpected {label} grid")
+    level, sides, plate, divisions = levels
+    # One unknown per shared conductor edge, two on each solid edge.
+    count = sides * (3 * 26 * level - 1) + 3 * plate**2 - 2 * plate + 36 * divisions**2
+    if count != int(row["edges"]):
+        raise ValueError("unknown count does not match the recorded meshes")
+
+
 def inputs(folder=PREDICTIONS):
     """Verify the geometry, normalization and fields of each lossy case."""
     result = {k: {} for k in EXPECTED}
-    for label in ("fine", "metal", "solid", "axial"):
+    baselines = {}
+    for label, mesh in MESHES.items():
         for row in read(folder / (label + ".csv")):
             tag = row["case"]
             if row["refinement"] != label or tag not in result or label in result[tag]:
                 raise ValueError(f"unexpected case in {label}")
             validate(row)
+            verify_mesh(row, label)
+            air = tuple(number(row, k) for k in ("air_Z", "air_P", "air_Q"))
+            previous = baselines.setdefault(mesh[:3], air)
+            if any(abs(x - y) > 1e-10 for x, y in zip(air, previous, strict=True)):
+                raise ValueError("different air baselines for the same two conductors")
             for key, value in zip(("x_m", "y_m", "z_m"), EXPECTED[tag], strict=True):
                 if abs(float(row[key]) - value) > 1.0e-12:
                     raise ValueError("different cube placement")
@@ -79,6 +103,8 @@ def inputs(folder=PREDICTIONS):
                 for pol in ("p", "q"):
                     if not 0 <= float(row["receive_" + pol]) < 1.0e-7:
                         raise ValueError(f"receive check changed in {tag} {pol}")
+                if not all(float(row[k]) > 0 for k in ("flux10_W", "flux16_W")):
+                    raise ValueError("expected positive inward power at both orders")
             result[tag][label] = row
         if any(label not in v for v in result.values()):
             raise ValueError(f"missing {label} prediction")
@@ -106,8 +132,19 @@ def design_check(folder=PREDICTIONS):
     independent = number(ref["fine"], "dZ").imag
     step = max(abs(number(r, "dZ").imag - independent) for r in ref.values())
     (candidate,) = read(folder / "design-fine.csv")
-    position = float(candidate["x_m"])
-    if candidate["case"] != "design" or abs(position + 0.075 - 0.001 * final) > 1e-10:
+    verify_mesh(candidate, "fine")
+    # A lossless discretization has a small signed power residual. Keep it
+    # in the check against port work, even if its sign is negative.
+    if not all(isfinite(float(v)) for k, v in candidate.items() if k not in {"case", "refinement"}):
+        raise ValueError("invalid design record")
+    feed, far, heat = (float(candidate[k]) for k in ("feed_W", "radiated_W", "heat_W"))
+    if not (feed > 0 and far > 0 and abs((far + heat) / feed - 1) < 1e-3):
+        raise ValueError("check design power")
+    position = (float(candidate[k]) for k in ("x_m", "y_m", "z_m"))
+    expected = (-0.075 + 0.001 * final, 0.025, 0.155)
+    if candidate["case"] != "design" or any(
+        abs(a - b) > 1e-10 for a, b in zip(position, expected, strict=True)
+    ):
         raise ValueError("different design placement")
     if float(candidate["eps_im"]) != 0 or float(candidate["eps_re"]) != 2:
         raise ValueError("the design material must be lossless")
@@ -130,17 +167,13 @@ def report(rows):
     return out.getvalue()
 
 
-def main():
-    parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true")
-    parser.add_argument("--lossy-only", action="store_true")
-    args = parser.parse_args()
+def evaluate(*, write=False, lossy_only=False):
     data = inputs()
     rows = list(comparisons(data, load()))
     text = report(rows)
     print(text, end="")
     path = PREDICTIONS / "comparison.csv"
-    if args.write:
+    if write:
         path.write_text(text)
     elif path.read_text() != text:
         raise AssertionError("regenerate the comparison")
@@ -151,11 +184,15 @@ def main():
             "heat and inward flux at two orders (µW)",
             *(f"{1.0e6 * float(r[key]):.5f}" for key in ("heat_W", "flux10_W", "flux16_W")),
         )
-    if not args.lossy_only and not design_check():
+    if not lossy_only and not design_check():
         raise SystemExit("placement unresolved or outside the agreed band")
     if any(r["decision"] != "agree" for r in rows):
         raise SystemExit("at least one numerical comparison remains open")
 
 
 if __name__ == "__main__":
-    main()
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--lossy-only", action="store_true")
+    args = parser.parse_args()
+    evaluate(write=args.write, lossy_only=args.lossy_only)
