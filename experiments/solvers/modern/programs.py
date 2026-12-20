@@ -105,7 +105,10 @@ def balance(response, model, expected):
 def evaluate(panel, identity, path, digest, *, power=False, progress=False):
     data = path.read_bytes()
     require(sha256(data).hexdigest() == digest, "archive content changed")
-    program = necneo.parse_program(data)
+    return run(panel, identity, necneo.parse_program(data), power=power, progress=progress)
+
+
+def run(panel, identity, program, *, power=False, progress=False):
     previous = None
     completed = points = nonpositive = 0
     status = "ok"
