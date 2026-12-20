@@ -37,8 +37,9 @@ acts on both of the others.
 
 A [published one-metre cube](figure6/README.md) is a harder test.
 Two calculations with the same assumed wire and feed agree with each
-other to **1.5 Ω** near the peak. Both miss the plotted impedance by
-about **245 Ω**. A [coarse surface model](peak/README.md) reproduces a
+other to **1.5 Ω** near the peak. Both differ from the published
+numerical prediction by **about 10%**. The volume calculation misses
+by 246 Ω. A [coarse surface model](peak/README.md) reproduces a
 conductance change in the range read from the graph, then gives a
 spurious response when the cube is assigned the properties of air.
 The cause of the published discrepancy is still open.
@@ -55,6 +56,12 @@ similar deficit in the equivalent current across a 20 mm strip.
 The wire diameter is exaggerated and only the nearest cube face is shown.
 [Rebuild this figure](refinement.py) from the saved results with
 `python -m experiments.physics.refinement`.
+
+In a [blind test with a tilted dipole](offset/README.md), one end
+projected past the rim. As the reflector moved, the line and circular
+tube models gave impedance slopes that differed by 0.15%. Their field
+slopes differed by 1.61% across two polarizations. With either model,
+resolving the rim mattered for impedance.
 
 ## What I would build first
 

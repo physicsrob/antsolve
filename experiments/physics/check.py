@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .figure6.compare import assessment
 from .joint.evidence import number, read
+from .offset.compare import report as offset_report
 
 HERE = Path(__file__).resolve().parent
 
@@ -123,10 +124,13 @@ def reception():
 
 def conductors():
     public = one("reflector/public.csv", subdivisions=1, cells=16, graded=1, flip=0)
+    prior = one("../solvers/modern/evidence/reflector.csv", solver="modern", patches=256)
     radiated = float(public["air_w"])
     components = sum(float(public[k + "_w"]) for k in ("wire", "sheet", "interference"))
     require(abs(components / radiated - 1) < 1e-8, "check interference power")
-    print(f"Reflector radiates {100 * radiated / float(public['accepted_w']):.4f}% of port power")
+    before = float(prior["air_w"]) / float(prior["accepted_w"])
+    after = radiated / float(public["accepted_w"])
+    print(f"Reflector, radiation / accepted power {100 * before:.2f}% → {100 * after:.4f}%")
     ref = one("clearance/ladder.csv", ny=64, nz=64, n=64, order=16)
     coarse = one("clearance/mixed.csv", focus=0)
     nearer = one("reflector/gap-focus.csv", gap_mm=15, cells=24)
@@ -149,6 +153,14 @@ def conductors():
     print(
         f"Minimum conductance on box {float(a['min_G_uS']):+.2f} µS → {float(b['min_G_pS']):+.2f} pS"
     )
+
+
+def offset():
+    table = HERE / "offset/comparison.csv"
+    require(offset_report() == table.read_text(), "recompute the tilted-wire comparison")
+    for row in read(table):
+        delta = float(row["method_difference_pct"])
+        print(f"Tilted wire, {row['quantity']:2s} difference {delta:.3f}%   {row['decision']}")
 
 
 def ground():
@@ -226,6 +238,7 @@ if __name__ == "__main__":
     loaded()
     reception()
     conductors()
+    offset()
     ground()
     feeder()
     graph()

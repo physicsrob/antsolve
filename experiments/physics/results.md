@@ -36,12 +36,14 @@ what either shipped solver accepts.
   must be positive semidefinite. A [combination of sources](attachment/README.md)
   exposed a negative accepted power hidden by the individual drives.
 
-The first implementation test I would reserve is an offset dipole
-whose projection crosses a plate edge at an angle. Hold the physical
-feed fixed. Predict the complex impedance and the change in one
-off-axis field as the wire moves. Then release additional wire currents
-and refine the plate across the wire and at the rim independently.
-The existing centered fixtures leave that interaction untested.
+We put those ideas to a [blind test](offset/README.md) with a tilted
+dipole extending past a plate edge. Independent predictions using
+a [line and triangles](offset_line/README.md) and a
+[circular tube and rectangles](offset_tube/README.md) differed by
+0.28% in impedance and 1.19% in the two-component field. Moving
+the plate gave slopes differing by 0.15% and 1.61%, respectively.
+Both models were more sensitive to the rim mesh than to the last
+wire refinement. This is a useful implementation test for Modern.
 
 ## Can we model a real piece of metal?
 
