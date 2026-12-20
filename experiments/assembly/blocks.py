@@ -183,6 +183,17 @@ def check_ad(system, expected, slopes):
     print("largest relative AD difference", float(((autodiff - slopes) / slopes).abs().max()))
 
 
+def flux(case, label, g, centers, order):
+    """Independent box-integration refinement at the unchanged placement."""
+    state = prepare(g, centers).solve(epsilon_r=EPS)
+    row = dict(case=case, refinement=label, flux_order=order)
+    row.update(components("AB_", observe(state)))
+    for tag, center, heat in zip("AB", centers, state.absorbed_powers(order=10), strict=True):
+        row[f"heat_{tag}_W"] = heat.item()
+        row[f"flux_{tag}_W"] = state.inward_flux(center, 0.051, order=order).item()
+    return row
+
+
 def measure(case, label, g, centers, *, check=False, extra=False):
     start = monotonic()
     system = prepare(g, centers)
@@ -243,6 +254,7 @@ def main():
     )
     p.add_argument("out", type=Path)
     p.add_argument("--cache", type=Path)
+    p.add_argument("--flux", type=int, help="perform just the indicated flux quadrature")
     p.add_argument("--extra", action="store_true", help="transparent-body and flux controls")
     p.add_argument(
         "--check", action="store_true", help="compare all derivatives to forward AD on smoke mesh"
@@ -255,6 +267,12 @@ def main():
     if args.refinement == "smoke":
         centers = CENTERS["nominal"]
     with cache(args.cache):
+        if args.flux:
+            record = flux(
+                args.case, args.refinement, grid(args.case, args.refinement), centers, args.flux
+            )
+            save(args.out, [record])
+            return
         row = measure(
             args.case,
             args.refinement,
