@@ -50,3 +50,15 @@ the all-drive balance check to fail while the single-port powers stay
 unchanged. Separately make one mutual conductance twice the geometric
 mean of the two positive self conductances. Require this deliberately
 nonpassive model to fail despite positive single-port powers.
+
+## Straight round pair
+
+Use the [2.20 mm pair](../wirecheck/protocol.md#two-close-wires), in
+perfect metal and copper. Apply the same all-drive, positivity and
+interference checks to the two unit responses. Replace box flux with
+independent integration of current and heat over each cylinder. Use the
+same modal surface impedance law as the loss calculation. Compare
+heating of each conductor in a fresh mixed-drive solve to 1% with the
+1 nW floor. Use a backward Bessel-ratio recurrence, a Fourier sum around
+each ring and Gauss integration along each panel. Keep this numerical
+check separate from validation of the local loss model.
