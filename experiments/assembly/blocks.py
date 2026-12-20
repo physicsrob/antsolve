@@ -48,6 +48,11 @@ class Grid:
 
 def grid(case, refinement):
     g = Grid(2, 12, 0, 20, 6) if case == "nominal" else Grid(2, 0, 3, 20, 6)
+    # Recheck the metal and integration orders independently at the
+    # higher resolution used after the first placement-slope miss.
+    if refinement.startswith("refined_"):
+        g = replace(g, cells=8)
+        refinement = refinement.removeprefix("refined_")
     if refinement == "smoke":
         return Grid(1, 4 if g.sides else 0, 0 if g.sides else 1, 4, 2, 8, 5)
     changes = {
@@ -258,6 +263,9 @@ def main():
             "solid",
             "solid7",
             "solid8",
+            "refined_metal",
+            "refined_axial",
+            "refined_quadrature",
             "metal",
             "angular",
             "plate",
