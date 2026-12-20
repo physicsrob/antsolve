@@ -5,8 +5,8 @@ are invariant under arbitrary translations. Unmoved metal pairs also
 recur in block-placement problems. No autograd history goes into a cache.
 """
 
+from copy import copy
 from dataclasses import dataclass
-from functools import cached_property
 from numbers import Integral
 
 import numpy as np
@@ -184,9 +184,26 @@ class SurfaceSystem:
         """Number of edge currents in the unrestricted system."""
         return self._size
 
-    @cached_property
+    def without_solid(self):
+        """Remove the dielectric, preserving the exact metal mesh and feed.
+
+        The two preparations share their static metal operators. The
+        returned arrangement takes only the metal rows of a shift array.
+        There are no residual equivalent currents on an artificial boundary.
+        """
+        other = copy(self)
+        other._solid = None
+        other._bodies = self._metal
+        other._size = sum(s.n for s in self._metal)
+        other._medium = None
+        return other
+
+    @property
     def _self_blocks(self):
-        return tuple(metal.matrix(s, self._k, order=self._order) for s in self._metal)
+        for i, surface in enumerate(self._metal):
+            if (i, i) not in self._static_pairs:
+                self._static_pairs[i, i] = metal.matrix(surface, self._k, order=self._order)
+        return tuple(self._static_pairs[i, i] for i in range(len(self._metal)))
 
     def _lower(self, shifts):
         lower = {}
