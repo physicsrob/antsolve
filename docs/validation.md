@@ -18,6 +18,14 @@ was 0.02619 − j0.09048 Ω. Volume integration gave 0.02625 − j0.09031 Ω.
 The test separates repeated scattering through the metal from direct
 scattering between the blocks.
 
+For the [offset placement](../experiments/assembly/README.md#offset-block-and-circular-dipole)
+we replaced the faceted dipole with a circular one. The first mesh
+missed both slopes for moving B by itself. Refining both cubes before
+exchanging results brought the largest discrepancy down from 3.76% to
+1.83%. All 12 required comparisons passed, including the power lost in
+each block. Reversing the material list along with the objects changed
+those powers by less than one part in a trillion.
+
 ## Can a round-wire model resolve a small gap?
 
 For two 2 mm diameter wires 0.2 mm apart at their surfaces, the earlier

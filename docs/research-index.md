@@ -1,5 +1,11 @@
 # Research studies
 
+The [antenna assembly study](../experiments/assembly/README.md) moves
+a metal support beside a ladder line and places two lossy blocks between
+a dipole and a reflector. It checks the predicted impedance changes,
+their derivatives and where the power goes. The [Python guide](assemblies.md)
+shows how to build and solve the models.
+
 The [coupled surface study](../experiments/joint/README.md) uses the
 installed Modern backend to [place a dielectric](dielectrics.md) and
 checks its prediction with a separate volume calculation. It also tests
