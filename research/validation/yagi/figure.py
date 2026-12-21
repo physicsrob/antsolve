@@ -56,7 +56,7 @@ def changes():
 
 def draw(values):
     out = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 464" role="img" aria-labelledby="title desc">',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="464" viewBox="0 0 760 464" role="img" aria-labelledby="title desc">',
         '<title id="title">The effect of changing from three to five elements at 400 MHz</title>',
         '<desc id="desc">The range and Modern agree about forward gain. They disagree on which antenna rejects a signal from behind more strongly relative to the front.</desc>',
         '<rect width="760" height="464" rx="18" fill="#0c2032"/>',
@@ -92,7 +92,7 @@ def draw(values):
         for p, y, z in wires:
             line(x(p), 83 + 280 * y, x(p), 83 + 280 * z, TEXT, 5)
         label(left, 77, f"{count} elements", 23, TEXT, weight=700)
-        label(left, 110, f"{span * 100:.0f} cm long", 22, MUTED)
+        label(left, 110, f"{span * 100:.0f} cm boom", 22, MUTED)
     line(26, 161, 734, 161, LINE)
     origin, scale = 279, 49
     for y, heading, idx in ((197, "Forward gain", 0), (332, "Front-to-back ratio", 1)):

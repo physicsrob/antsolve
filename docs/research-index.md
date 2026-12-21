@@ -1,8 +1,9 @@
 # Research studies
 
-Start with [How NEC-Neo models an antenna](how-it-works.md). A doublet
-with a two-wire feeder shows how the method of moments works, where the
-wire approximation breaks down and how to test a prediction.
+For design decisions, start with [Which NEC-Neo predictions would I
+build from?](accuracy.md). For the physics, [How NEC-Neo models an
+antenna](how-it-works.md) uses a doublet with a two-wire feeder to show
+how the method of moments works and where the wire approximation breaks down.
 
 [Published measurements](../research/validation/README.md) compare
 predictions with dipoles on a range, a loaded loop, a 40 metre

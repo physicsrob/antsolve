@@ -1,5 +1,8 @@
 # Antenna measurements we can use without a lab
 
+The [guide for antenna designers](../../docs/accuracy.md) follows the
+evidence from these experiments to decisions about what to build.
+
 **We can test the solver against real antennas now.** Start with two
 dipoles on a measured range. Then change one thing on an otherwise
 unchanged antenna, such as its height, a dielectric block or a wire

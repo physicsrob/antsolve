@@ -49,6 +49,10 @@ The [figure](../README.md#suppress-the-rear-lobes-of-a-14-element-yagi) uses unr
 
 **Does another solver agree?** The [Fortran NEC2DX comparison](validation.md#a-complete-report-comparison) used the same two files. Its lowest front-to-rear ratio rose from 18.93 to 25.79 dB, both at 440 MHz. Modern puts the new minimum at 430 MHz. Fortran predicts a minimum realized gain of 16.27 dBi and a maximum SWR of 1.44:1 for the new geometry. Both solvers clear the three search targets on this mesh. We have no measurement that decides between their predictions.
 
+For a [comparison with antennas measured on a range](accuracy.md),
+see what happened when we used Modern to choose between a three-element
+and a five-element Yagi at 400 MHz.
+
 ## What gradients bought us
 
 We timed two searches for a design with **at least 25 dB of rear rejection, at least 16 dBi of forward realized gain and SWR at most 1.5:1** at all three optimization frequencies. A trial evaluates one set of dimensions at all three frequencies. We check the unrounded values and stop the timer at the first qualifying trial, including any gradient calculation. These times cover the search up to that point, before rounding or the 41-frequency check.

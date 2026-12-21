@@ -32,12 +32,13 @@ PREFIX = "nec_neo-1.0"
 class ReleaseGuides(unittest.TestCase):
     def test_overview_links_ship_in_the_source_archive(self):
         files = check_release.sources()
-        for name in ("README.md", "CHANGELOG.md"):
+        for name in ("README.md", "CHANGELOG.md", "docs/accuracy.md"):
             overview = (check_release.ROOT / name).read_text(encoding="utf-8")
             for link in re.findall(r'(?:\]\(|src(?:set)?=")([^\s)"]+)', overview):
                 path = link.split("#", 1)[0]
                 if path and "://" not in path:
-                    self.assertIn(path, files, f"{name} links outside the source archive")
+                    target = (Path(name).parent / path).as_posix()
+                    self.assertIn(target, files, f"{name} links outside the source archive")
 
 
 class ReleaseMetadata(unittest.TestCase):

@@ -1,6 +1,10 @@
 # What has been validated?
 
-A historical calculation, a second numerical method and a real antenna give us three different comparisons. The distinction matters most when the methods agree with each other and both miss a measurement.
+Start with [Which NEC-Neo predictions would I build from?](accuracy.md)
+for the design decisions. This page gives the results behind them.
+A historical calculation, a second numerical method and a real antenna
+give us three different comparisons. The distinction matters most when
+the methods agree with each other and both miss a measurement.
 
 ## Can a solver choose where a dielectric should go?
 
@@ -126,9 +130,10 @@ On the [NBS dipole range](../research/validation/nbs/README.md), Modern's
 mean absolute error in minimum path loss was **0.26 dB horizontal and
 0.75 dB vertical** across 36 measurements. Both discrepancies larger than
 the facility's ±1.47 dB worst-case budget occurred with vertical dipoles
-30 m apart. The [measurement studies](../research/validation/README.md)
-also compare a dipole's gain with its impedance, check a vertical over
-real soil and test the loading of a loop by a solid dielectric.
+30 m apart. The [measurement studies in the full checkout](../research/validation/README.md)
+also compare a [dipole's gain with its impedance](../research/validation/dipole/README.md),
+check a [vertical over real soil](../research/validation/radials/README.md)
+and test the loading of a [loop by a solid dielectric](../research/validation/loop/README.md).
 [Paired measurements](../research/validation/liquid/README.md) show
 how the impedance changes when the liquid beside a dipole is replaced.
 
@@ -141,6 +146,15 @@ We ran each method on six existing Yagi reconstructions from [NBS Technical Note
 | Three elements, front to back | 8 dB | 14.47 dB | 14.94 dB |
 | Five elements, forward gain relative to the reference | 9.20 dB | 8.97 dB | 8.93 dB |
 | Five elements, H-plane half-power beamwidth | 56° | 57.21° | 58.24° |
+| Five elements, front to back | 15 dB | 12.84 dB | 14.17 dB |
+
+Going from three elements to five increased the measured front-to-back
+ratio by 7 dB. Both solvers predicted a decrease. The
+[driver and mesh checks](../research/validation/yagi/README.md) with
+Modern gave decreases between 0.74 and 1.01 dB in all five versions.
+This ratio uses the direction directly
+behind the antenna. The [14-element design](yagi.md) tests the strongest
+lobe over the entire rear half of a horizontal cut.
 
 On [all six arrays](../compatibility/validation/nbs.md), the methods both predict too little forward gain. The mean absolute differences are **0.266 dB for NEC-2** and **0.293 dB for Modern**. Their predictions differ by less than 0.072 dB, well below the 0.2 dB repeatability estimated for gain on the range. This experiment gives no basis for ranking the solvers. The larger beamwidth and front-to-back discrepancies are good reasons to check the actual quantity you plan to use.
 
@@ -170,6 +184,10 @@ still needs measured data.
   Four of five complex reflection differences exceeded 0.05 at the
   marker centres. The largest was 0.119. The feed junction and the
   position at which voltage and current are inferred matter here.
+* In [Cambridge's measured transmission data](../research/validation/modes/README.md#how-well-balanced-is-the-source),
+  shifting one input by +2° or −2° gives very different amounts of
+  common mode. We used the measured responses to synthesize those
+  drives. A comparison with a model of the launchers is still open.
 * On a [bare monopole over four disks](../experiments/lab/screen/bare.md),
   a research calculation predicted the measured ordering of resistance
   and reactance across all four disk sizes. The largest differences
