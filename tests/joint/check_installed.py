@@ -304,7 +304,7 @@ def field_examples():
         change = (env["loaded"].impedance - env["bare"].impedance).item()
         expect(change, wall, "dZ", phasor=True)
         expect(env["loaded"].absorbed_power().item(), wall, "heat_W")
-        soil = table("soil/nominal_example.csv")[1]
+        soil = table("soil/nominal_fine.csv")[1]
         expect(env["tx"].impedance.item(), soil, "Z", phasor=True)
         for name, key in (
             ("radiated", "sky_w"),

@@ -18,15 +18,15 @@ else:
 
 
 def antenna(*, refine=False, copper=False, ground_order=10):
-    level = 2 if refine else 1
+    """The primary mesh and a check with finer cuts along the doublet."""
     return Modern().prepare_surfaces(
-        doublet(level, m=level),
+        doublet(3 if refine else 2, m=2),
         frequency_hz=7.1e6,
-        passive_metals=(support(0.050, m=level, panels=40 if refine else 24),),
+        passive_metals=(support(0.050, m=2, panels=40),),
         ground=Soil(epsilon_r=13, conductivity_s_per_m=0.005),
         conductivity=(COPPER, COPPER) if copper else None,
-        order=10 if refine else 8,
-        mutual_order=7 if refine else 6,
+        order=10,
+        mutual_order=7,
         ground_order=ground_order,
     )
 
@@ -48,7 +48,9 @@ if __name__ == "__main__":
         "--lift-m", type=float, default=0.0, help="upward translation of both conductors"
     )
     cli.add_argument("--gap-mm", type=float, default=50.0, help="wire-to-support clearance in mm")
-    cli.add_argument("--refine", action="store_true", help="increase metal resolution")
+    cli.add_argument(
+        "--refine", action="store_true", help="refine the wire and retain the same support mesh"
+    )
     cli.add_argument("--copper", action="store_true", help="include skin losses in both conductors")
     cli.add_argument("--order", type=int, default=10, help="ground integration order, 6 through 24")
     cli.add_argument("--sensitivity", action="store_true", help="differentiate feed resistance")

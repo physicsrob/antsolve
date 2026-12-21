@@ -100,7 +100,7 @@ The split refers to the waves **in air**. Both contributions can reach
 the lower medium even if it is lossless. In that case power entering
 the lower region continues to propagate there.
 
-For the [refined assembly](../experiments/field/soil/README.md) with a
+For the [example assembly](../experiments/field/soil/README.md) with a
 50 mm gap and perfect metal, about **804 mW** per accepted watt go
 into the sky and **196 mW** enter the soil. The evanescent component
 accounts for **20 mW** of that second figure. Raising both conductors
@@ -111,6 +111,9 @@ Run `python feeder_soil.py --lift-m 1.25 --sensitivity` to raise both
 the antenna and the support by 1.25 m and differentiate the feed
 resistance. `--gap-mm` moves just the support. `--copper` includes an
 approximation for resistive loss in both conductors.
+Use `--refine` to put more cuts along the doublet and its feeder while
+keeping the mast unchanged. The [study](../experiments/field/soil/README.md)
+also varies the number of cuts and angular orders on the mast.
 
 ## Check energy and resolution
 
