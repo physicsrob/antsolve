@@ -75,8 +75,8 @@ Compare each to its own bare mesh, using denser quadrature on 196 panels.
 
 | Panels | Jacket $Z_u$ (Ω) | Relative complex error | Jacket $P_\tau$ (µW) | Relative bias |
 |---|---:|---:|---:|---:|
-| 98 | −259.52649 + j457.92782 | 0.01605% | 268.21719 | −0.01579% |
-| 196 | −259.39072 + j457.77319 | 0.00930% | 268.24939 | −0.00915% |
+| 98 | −259.52657 + j457.92795 | 0.01602% | 268.21727 | −0.01576% |
+| 196 | −259.39121 + j457.77416 | 0.00910% | 268.24993 | −0.00895% |
 
 The agreement tests the **total first variation**. It gives no bound on
 regional jacket errors, a finite contrast such as $2.3-j0.01$, or a wall
