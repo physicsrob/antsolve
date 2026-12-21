@@ -122,8 +122,8 @@ def external(folder):
     z0 = float(rows[0]["z0"])
     c = Curve({float(r["x"]): admittance(r) for r in rows})
 
-    def rho(x):
-        v = c(x) * z0 * 0.002
+    def rho(x, reference=z0):
+        v = c(x) * reference * 0.002
         return abs((1 - v) / (1 + v))
 
     i = min(range(len(c.x)), key=lambda i: rho(c.x[i]))
@@ -151,6 +151,13 @@ def external(folder):
     print(
         f"Directivity {gain:.4f} dBi vs 5.172, limit 0.1 dB  {'PASS' if abs(gain - 5.172) <= 0.1 else 'FAIL'}"
     )
+    # Diagnostic only. The article quotes a nominal impedance and specifies a
+    # finite frequency grid. Sample the interpolant only inside our sweep.
+    grid = [1 + i * 2.5 / 300 for i in range(301)]
+    inside = [(f, f * 1000 * 0.0625 / 299.8) for f in grid]
+    for z in (z0, 37.5):
+        _, best = min((rho(x, z), f) for f, x in inside if c.x[0] <= x <= c.x[-1])
+        print(f"Published grid, {z:.3f} ohms, in-band minimum at {best:.6f} GHz")
     return freq <= 0.02 and abs(gain - 5.172) <= 0.1
 
 
