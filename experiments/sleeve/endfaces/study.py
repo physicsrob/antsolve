@@ -1,14 +1,14 @@
 """Measure the omitted end-charge contribution on the routed metal meshes."""
 
 from argparse import ArgumentParser
-from unittest.mock import patch
 
 import numpy as np
 import torch
 
 from necneo import Modern
-from necneo.solvers.joint import Jacket, Port, TubePath, _jacket, _polarization, _shell
+from necneo.solvers.joint import Jacket, Port, TubePath, _shell
 
+from .. import static
 from ..axial.check import GRIDS, HERE, REFERENCE, read, stationary
 from ..axial.routed import CASES, EPS, MESHES, make_port
 from .coulomb import gram
@@ -36,12 +36,7 @@ def port_mesh(name, mesh):
 
 def solve(problem, b, eps, g, trace, metric):
     """Change only the space of static bound charges and its material energy."""
-    with (
-        patch.object(_jacket, "_gram", return_value=torch.from_numpy(g)),
-        patch.object(_polarization, "trace", return_value=torch.from_numpy(trace)),
-        patch.object(_polarization, "material", return_value=torch.from_numpy(metric)),
-    ):
-        state = problem.solve(jacket=Jacket(b, eps))
+    state = static.solve(problem, Jacket(b, eps), gram=g, trace=trace, metric=metric)
     z = state.impedance.item()
     heat = state.jacket_losses[0].item()
     accepted = state.accepted_power.item()
@@ -60,7 +55,7 @@ def driven(name, mesh, radial, order, case="lossy", routed=False):
     exact = stationary(ref[case]) - stationary(ref["bare"])
     print(f"{name} {tube.panels} panels {case}, bare {bare:.9f} Ω, target ΔZ {exact:.9f} Ω")
     if routed:
-        standard = problem.solve(jacket=Jacket(b, EPS[case])).impedance.item()
+        standard = static.solve(problem, Jacket(b, EPS[case])).impedance.item()
         print(f"  routed Z {standard:.9f} Ω, shift error {1000 * (standard - bare - exact):.6f} mΩ")
         # Reuse the unchanged cylinder interactions cached by this solve.
         ((_, cylinders),) = problem._jacket_grams.values()

@@ -1,0 +1,149 @@
+"""Real part of the scalar Green function between free and bound charges.
+
+Use the same measured sheet basis in every block. Only the lift into
+this basis distinguishes metal divergence from polarization charge.
+A curved wall contributes constant and linear mean shapes plus angular
+harmonics. Each annular end has a separate mean charge expansion.
+"""
+
+import numpy as np
+import torch
+
+from . import _polarization, gradients, round
+from .assembly import live
+from .types import _tensor
+
+
+def count(body):
+    """Number of free charge functions on one metal body."""
+    if isinstance(body, round.RoundTube):
+        return _polarization.sizes(body)[0]
+    return len(body.triangles)
+
+
+def divergence(body, k):
+    """Map metal current to charge coefficients, including divergence/k."""
+    lift = np.zeros((count(body), body.n))
+    if isinstance(body, round.RoundTube):
+        row, col, weight = round.triplets(body, k)[1]
+        lift[row, col] = weight
+    else:
+        # Each RWG half-edge has signed unit integrated divergence.
+        row, local = np.nonzero(body.mapping)
+        edges = body.mapping[row, local]
+        lift[row, abs(edges) - 1] = np.sign(edges) / k
+    return torch.from_numpy(lift)
+
+
+def _self(tube, b, order, derivative, k, ends):
+    from . import _shell
+
+    options = dict(order=order, derivative=derivative, k=k)
+    cylinders = _shell.gram(tube, b, **options)
+    if not ends:
+        return cylinders
+    from . import _cap_pair, _cap_self, _cap_side
+
+    local = dict(local=True, **options)
+    zero = np.zeros(3)
+    same = _cap_self.gram(tube.a, b, **options)
+    across = _cap_pair.gram(tube, tube, b, b, zero, **local)
+    caps = np.block([[same, across], [across.T, same]])
+    links = np.hstack([_cap_side.gram(tube, tube, b, r, zero, **local) for r in (tube.a, b)])
+    return np.block([[cylinders, links.T], [links, caps]])
+
+
+def gram(tube, radius, order, cache, *, k, ends):
+    """Keep one fixed radius per tube. No AD graph survives a solve."""
+
+    def evaluate(x, derivative):
+        b = x.item()
+        key = b, k, order, ends
+        entry = cache.get(tube)
+        if not derivative and entry is not None and entry[0] == key:
+            return torch.from_numpy(entry[1])
+        array = _self(tube, b, order, derivative, k, ends)
+        if derivative:
+            return torch.from_numpy(array[None])
+        cache[tube] = (key, array)
+        return torch.from_numpy(array)
+
+    if live(radius):
+        return gradients._Matrix.apply(evaluate, radius.reshape(1))
+    return evaluate(radius, False)
+
+
+def _component(target, source, offset, rt, rs, order, k, cap_t, cap_s):
+    """One pair of circular sheets, end annuli or a sheet and a triangle."""
+    from . import _cap_pair, _cap_side, _shell_face, _shell_pair
+
+    if cap_s and rt is not None and not cap_t:
+        return _component(source, target, -offset, rs, rt, order, k, True, False).T
+
+    def evaluate(x, derivative):
+        data = x.numpy(force=True)
+        options = dict(order=order, derivative=derivative, k=k)
+        if rt is None:
+            method = _shell_face.caps if cap_s else _shell_face.gram
+            array = method(target, source, data[3], data[:3], **options)
+        else:
+            kernel = _cap_pair if cap_s else _cap_side if cap_t else _shell_pair
+            array = kernel.gram(target, source, data[3], data[4], data[:3], **options)
+        return torch.from_numpy(array)
+
+    radii = rs[None] if rt is None else torch.stack((rt, rs))
+    params = torch.cat((offset, radii))
+    if live(params):
+        return gradients._Matrix.apply(evaluate, params)
+    return evaluate(params, False)
+
+
+def _components(tube, layer, ends):
+    if not isinstance(tube, round.RoundTube):
+        return [(None, False)]
+    parts = [(_tensor(tube.a, "metal radius", real=True), False)]
+    if layer is not None:
+        parts.append((layer.outer_radius, False))
+        if ends:
+            parts.append((layer.outer_radius, True))
+    return parts
+
+
+def interactions(metals, shifts, layers, order, mutual_order, cache, *, k, ends, trace):
+    """Return TᵀGT and TᵀG restricted to the free charge columns.
+
+    The left index always carries a jacket. Include uncoated metal in
+    the free-charge columns. Each jacket sees every other one. The
+    mixed triangle/cylinder kernel requires a triangle test surface.
+    """
+    sheets = {}
+    for i in trace:
+        body = metals[i]
+        sheets[i, i] = gram(body, layers[i].outer_radius, order, cache, k=k, ends=ends)
+        sources = _components(body, layers[i], ends)
+        for j, other in enumerate(metals):
+            if j <= i and j in trace:
+                continue
+            offset = shifts[j] - shifts[i]
+            rows = [
+                torch.cat(
+                    [
+                        _component(other, body, offset, rt, rs, mutual_order, k, ct, cs)
+                        for rs, cs in sources
+                    ],
+                    dim=1,
+                )
+                for rt, ct in _components(other, layers[j], ends)
+            ]
+            block = torch.cat(rows)
+            sheets[i, j] = block.T
+            if j in trace:
+                sheets[j, i] = block
+
+    bound, free = [], []
+    for i, test in trace.items():
+        projected = [test.T @ sheets[i, j] for j in range(len(metals))]
+        bound.append(torch.cat([projected[j] @ trial for j, trial in trace.items()], dim=1))
+        free.append(torch.cat([x[:, : count(metals[j])] for j, x in enumerate(projected)], dim=1))
+    interaction = torch.cat(bound)
+    return 0.5 * (interaction + interaction.T), torch.cat(free)

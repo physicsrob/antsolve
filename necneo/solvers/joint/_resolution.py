@@ -235,7 +235,7 @@ def pec_residual(solution, panels, *, body, rings, angles):
     rings = round._count(rings, "rings", 2, 16)
     minimum = 2 * tube.m + 2
     angles = max(6, minimum) if angles is None else round._count(angles, "angles", minimum, 128)
-    currents = tuple(replace(c, shift=c.shift - target.shift) for c in solution.currents)
+    currents = tuple(replace(c, shift=c.shift - target.shift) for c in solution._sources)
     _air(currents, body, ids)
     amplitudes = _log_amplitudes(target, solution.k, ids)
     u, w = _gauss(2 * rings)

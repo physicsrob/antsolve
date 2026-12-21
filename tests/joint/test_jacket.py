@@ -73,13 +73,16 @@ class ChargeAndEnergy(TestCase):
         tube = bent(m=2).surface
         k = F * K_PER_HZ
         layer = _jacket.layers((tube,), k, LAYER)[0]
-        reaction = _jacket.reaction((tube,), k, (layer,), (), 8, 8, {})
+        drive = torch.zeros((tube.n, 1), dtype=torch.complex128)
+        reaction = _jacket.eliminate((tube,), k, (layer,), (), 8, 8, {}, drive=drive)
         z = reaction.impedance
         torch.testing.assert_close(z, z.T, atol=0, rtol=0)
         rng = torch.Generator().manual_seed(211)
         for _ in range(3):
             y = torch.randn(tube.n, dtype=torch.complex128, generator=rng)
-            heat = reaction.heat((y,))[0]
+            physical, watts = reaction.recover(y[:, None])
+            self.assertGreater(torch.linalg.vector_norm(physical[:, 0] - y), 0)
+            heat = watts[0, 0]
             self.assertGreater(heat, 0)
             torch.testing.assert_close(heat, torch.vdot(y, z @ y).real / 2, rtol=2e-12, atol=0)
 

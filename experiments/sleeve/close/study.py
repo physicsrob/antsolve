@@ -5,7 +5,7 @@ from math import pi
 import numpy as np
 import torch
 
-from necneo.solvers.joint import Jacket, TubePath, _jacket, _polarization
+from necneo.solvers.joint import Jacket, TubePath, _jacket, _polarization, _sheets
 from necneo.solvers.joint.types import K_PER_HZ
 from ...physics.jacket.pair import potential
 
@@ -22,7 +22,11 @@ def evaluate(length, m, eps, order=8):
     offset = torch.zeros(3, dtype=torch.float64)
     layers = _jacket.layers(bodies, 7.1e6 * K_PER_HZ, (Jacket(B, eps),) * 2)
     cache = {}
-    bound, free = _jacket._interactions(bodies, [offset, offset], layers, order, order, cache)
+    trace = {i: _polarization.trace(tube) for i, tube in enumerate(bodies)}
+    bound, free = _sheets.interactions(
+        bodies, [offset, offset], layers, order, order, cache, k=0.0, ends=False, trace=trace
+    )
+    free = free.to(torch.complex128)
     body = bodies[0]
     d = _polarization.sizes(body)[0]
     g = cache[body][1][:d, :d]

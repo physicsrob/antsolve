@@ -1,21 +1,19 @@
-"""Finite, electrically thin insulation on continuous round tubes.
+"""Polarization of electrically thin dielectric jackets on continuous tubes.
 
-Eliminate the static polarization variables from the *joint* charge
-energy, retaining their response for a separate integral of jacket loss.
-All metal charges interact with the jackets. Detached dielectric walls
-and ground couple via the solved metal currents. The equivalent electric
-current of a transmission surface alone does not give the physical charge
-of the dielectric. There is no separate radiation basis in the jacket.
+Eliminate all coatings together. The common surface solver sees a
+projected electric current containing both metal current and the leading
+polarization moments. Only the physical metal current flows through a
+terminal or dissipates power in copper. See experiments/sleeve/README.md.
 """
 
 from dataclasses import dataclass, replace
-from math import isfinite
+from math import isfinite, pi
 
 import numpy as np
 import torch
 
 from ..axial import Jacket
-from . import _polarization, gradients, round
+from . import _polarization, _sheets, round
 from .assembly import live
 from .types import ETA, _shape, _tensor
 
@@ -64,175 +62,157 @@ def differentiable(layers):
     return any(live((s.outer_radius, s.epsilon_r)) for s in layers if s is not None)
 
 
-def _charges(body):
-    if isinstance(body, round.RoundTube):
-        return _polarization.sizes(body)[0]
-    return len(body.triangles)
-
-
-def workspace(metals, layers, shifts, order, matrix_limit):
-    """Budget the joint charge solve, including interactions between jackets."""
+def workspace(metals, layers, shifts, order, matrix_limit, *, columns):
+    """Reserve dense charge, current projection and polarization storage."""
     if not any(layers):
         return 0
     n = sum(s.n for s in metals)
-    d = sum(_charges(s) for s in metals)
-    w, coated, tables = 0, 0, 0
+    d = sum(_sheets.count(s) for s in metals)
+    w, coated, sheets, tables = 0, 0, 0, 0
     for tube, layer in zip(metals, layers, strict=True):
         if layer is None:
             continue
-        q, size = _polarization.sizes(tube)
+        q, size = _polarization.sizes(tube, ends=True)
         w += size
         coated += q
-        tables += _polarization.workspace(tube, layer.outer_radius, order, matrix_limit)
-    largest = max(8 * (2 * coated) ** 2, 16 * w**2, 16 * d**2, 16 * n**2)
+        sheets += 2 * q + 2 * _polarization._RIM
+        tables += _polarization.workspace(tube, layer.outer_radius, order, matrix_limit, ends=True)
+    largest = max(8 * sheets**2, 16 * w**2, 16 * d**2, 16 * n**2, 16 * w * (n + columns))
     if matrix_limit is not None and largest > matrix_limit:
         raise ValueError(
             f"jacket matrix needs {largest} bytes, exceeding max_matrix_bytes={matrix_limit}"
         )
-    # Real sheets and trace, material metric and coupling, complex LU
-    # factors, responses, divergence lifts and the added metal matrix.
     track = differentiable(layers) or (len(metals) > 1 and live(shifts[: len(metals)]))
-    work = 16 * (5 * w**2 + 5 * w * d + 2 * w * n + (d + n) ** 2)
-    cross = 8 * coated * (2 * d + 2 * coated)
-    return tables + cross * (3 if track else 1) + work * (2 if track else 1)
+    work = 16 * (5 * w**2 + 5 * w * d + 5 * w * n + (d + n) ** 2)
+    cross = 8 * sheets * (d - coated + sheets)
+    source = 16 * (6 * w + 3 * n) * columns
+    return tables + cross * (3 if track else 1) + work * (2 if track else 1) + 2 * source
 
 
-def _gram(tube, radius, order, cache):
-    from . import _shell
+def _inductance(tube, outer):
+    """Near-field correction for projected axial polarization currents.
 
-    # Only fixed NumPy data may survive a solve. Keep one radius per tube.
-    def evaluate(x, derivative):
-        b = x.item()
-        entry = cache.get(tube)
-        if not derivative and entry is not None and entry[0] == b:
-            return torch.from_numpy(entry[1])
-        array = _shell.gram(tube, b, order=order, derivative=derivative)
-        if derivative:
-            return torch.from_numpy(array[None])
-        cache[tube] = (b, array)
-        return torch.from_numpy(array)
-
-    if live(radius):
-        return gradients._Matrix.apply(evaluate, radius.reshape(1))
-    return evaluate(radius, False)
-
-
-def _mutual(target, source, offset, rt, rs, order):
-    """One metal sheet against one round sheet, including shape slopes."""
-    from . import _shell_face, _shell_pair
-
-    def evaluate(x, derivative):
-        data = x.numpy(force=True)
-        if rt is None:
-            array = _shell_face.gram(
-                target, source, data[3], data[:3], order=order, derivative=derivative
-            )
-        else:
-            array = _shell_pair.gram(
-                target, source, data[3], data[4], data[:3], order=order, derivative=derivative
-            )
-        return torch.from_numpy(array)
-
-    radii = rs[None] if rt is None else torch.stack((rt, rs))
-    params = torch.cat((offset, radii))
-    if live(params):
-        return gradients._Matrix.apply(evaluate, params)
-    return evaluate(params, False)
-
-
-def _radii(tube, layer):
-    if not isinstance(tube, round.RoundTube):
-        return (None,)
-    a = _tensor(tube.a, "metal radius", real=True)
-    return (a,) if layer is None else (a, layer.outer_radius)
-
-
-def _interactions(metals, shifts, layers, order, mutual_order, cache):
-    """Project G once per pair to the bound and free charge spaces.
-
-    The left index always carries a jacket. Include bare metal in the
-    free-charge columns. All columns of one jacket see every other one.
+    The angular mean of the axial vector potential drops by log(r/a)/(2π)
+    from a to r for a locally uniform wire current. Average that difference
+    with dη, the normalized uniform flux over a cross section. For the first
+    harmonic use the decay a/r together with the r/a moment used in the
+    projection. Keep the leading long-cylinder term for each.
     """
-    trace = {i: _polarization.trace(metals[i]) for i, j in enumerate(layers) if j is not None}
-    sheets = {}
-    for i in trace:
-        body = metals[i]
-        sheets[i, i] = _gram(body, layers[i].outer_radius, order, cache)
-        for j, other in enumerate(metals):
-            if j <= i and j in trace:
-                continue
-            offset = shifts[j] - shifts[i]
-            # A faceted metal must be the target of the mixed integral.
-            rows = [
-                torch.cat(
-                    [
-                        _mutual(other, body, offset, rt, rs, mutual_order)
-                        for rs in _radii(body, layers[i])
-                    ],
-                    dim=1,
-                )
-                for rt in _radii(other, layers[j])
-            ]
-            block = torch.cat(rows)
-            sheets[i, j] = block.T
-            if j in trace:
-                sheets[j, i] = block
+    p, n = 2 * tube.m + 1, tube.panels
+    d = outer / tube.a
+    log = torch.log(d)
+    mean = (log / -torch.expm1(-2 * log) - 0.5) / (2 * pi)
+    first = (1 - 3 / (1 + d + d**2)) / (8 * pi)
+    # Assemble the exact mass of the two endpoint hats and 4t(1-t).
+    mass = np.array([[1 / 3, 1 / 6, 1 / 3], [1 / 6, 1 / 3, 1 / 3], [1 / 3, 1 / 3, 8 / 15]])
+    left = np.arange(-1, n - 1) * p
+    right = np.arange(n) * p
+    right[-1] = -p
+    ids = np.column_stack((left, right, tube.n - n + np.arange(n)))
 
-    bound, free = [], []
-    for i, test in trace.items():
-        projected = [test.T @ sheets[i, j] for j in range(len(metals))]
-        bound.append(torch.cat([projected[j] @ trial for j, trial in trace.items()], dim=1))
-        free.append(
-            torch.cat([x[:, : _charges(metals[j])] for j, x in enumerate(projected)], dim=1)
-        )
-    interaction = torch.cat(bound)
-    return 0.5 * (interaction + interaction.T), torch.cat(free).to(torch.complex128)
+    def matrix(columns):
+        out = np.zeros((tube.n, tube.n))
+        for j in columns:
+            count = 2 if j else 3
+            pos = ids[:, :count] + j
+            row, col = np.broadcast_arrays(pos[:, :, None], pos[:, None, :])
+            values = tube.length[:, None, None] * mass[:count, :count]
+            keep = (row >= 0) & (col >= 0)
+            np.add.at(out, (row[keep], col[keep]), values[keep])
+        return torch.from_numpy(out)
+
+    result = mean * matrix((0,))
+    return result + first * matrix((1, 2)) if tube.m else result
 
 
-def _divergence(body, k):
-    """Map metal current to charge coefficients, including divergence/k."""
-    lift = np.zeros((_charges(body), body.n))
-    if isinstance(body, round.RoundTube):
-        row, col, weight = round.triplets(body, k)[1]
-        lift[row, col] = weight
-    else:
-        # Each RWG half-edge has signed unit integrated divergence.
-        row, local = np.nonzero(body.mapping)
-        edges = body.mapping[row, local]
-        lift[row, abs(edges) - 1] = np.sign(edges) / k
-    return torch.from_numpy(lift).to(torch.complex128)
+def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
+    """Form the field, coupling and projected-current blocks before elimination.
+
+    With P the physical polarization current density divided by k and H
+    the equivalent metal current, J = H - W P flows in the conductor. If
+    F injects div(J)/k into the inner sheet and T is the outward normal
+    trace, combined divergence is F H - (T + F W) P. Replace the reactive
+    scalar term for F H in the air operator by that for this charge.
+    """
+    from . import _projected
+
+    divergence = [_sheets.divergence(body, k) for body in metals]
+    metrics, lifts, trace, local, series = [], [], {}, [], []
+    for i, (body, layer) in enumerate(zip(metals, layers, strict=True)):
+        if layer is None:
+            metrics.append(None)
+            empty = divergence[i].new_zeros((body.n, 0))
+            lifts.append(empty)
+            local.append(empty)
+            series.append(empty)
+            continue
+        b = layer.outer_radius
+        metric = _polarization.material(body, b, order=order, ends=True)
+        metrics.append(metric)
+        sides = _polarization.trace(body, b, ends=True)
+        lift = _projected.current(body, k, b, sides)
+        lifts.append(lift)
+        d = len(divergence[i])
+        trace[i] = torch.cat((sides[:d] + divergence[i] @ lift, sides[d:]))
+        local.append(_inductance(body, b) @ lift)
+        drop = resistance[i] if resistance else None
+        if drop is None:
+            series.append(torch.zeros_like(lift))
+        else:
+            series.append((drop @ lift.to(torch.complex128)) / (1j * ETA * k))
+
+    bound, free = _sheets.interactions(
+        metals, shifts, layers, order, mutual_order, cache, k=k, ends=True, trace=trace
+    )
+    w = torch.block_diag(*lifts)
+    near = torch.block_diag(*local)
+    # In the symmetric form the local correction is −2 Jᵀ Λ W P.
+    # The series loss is Jᵀ R J. Both must use J, including on the drive.
+    link = (free @ torch.block_diag(*divergence)).T - near
+    bound = bound - 2 * (w.T @ near)
+    w = w.to(torch.complex128)
+    link = link.to(torch.complex128)
+    if any(x is not None for x in resistance):
+        metal = torch.block_diag(*series)
+        link = link - metal
+        bound = bound - w.T @ metal
+    return (bound + bound.T) * 0.5, link, w, tuple(metrics)
 
 
 @dataclass(frozen=True)
-class Reaction:
+class Elimination:
+    """Reduced impedance and sources, and the map back to physical currents."""
+
     radii: tuple
     impedance: torch.Tensor
+    excitation: torch.Tensor
     field: torch.Tensor
+    projection: torch.Tensor
     metrics: tuple
     losses: torch.Tensor
 
-    def heat(self, currents):
-        """Integrate ω ε₀ (−Im εr) |E|²/2 in each jacket with peak phasors."""
-        y = self.field @ torch.cat(currents[: len(self.radii)])
+    def recover(self, equivalent):
+        """Recover physical metal current and integrated jacket heat by drive column."""
+        n = len(equivalent)
+        y = self.field[:, :n] @ equivalent + self.field[:, n:]
+        current = equivalent - self.projection @ y
         watts = []
         start = 0
         for i, metric in enumerate(self.metrics):
             if metric is None:
-                watts.append(y.real.new_zeros(()))
+                watts.append(y.real.new_zeros(y.shape[1]))
                 continue
             field = y[start : start + len(metric)]
-            energy = torch.vdot(field.real, metric @ field.real) + torch.vdot(
-                field.imag, metric @ field.imag
-            )
-            watts.append(self.losses[i] * energy)
+            energy = field.real * (metric @ field.real) + field.imag * (metric @ field.imag)
+            watts.append(self.losses[i] * energy.sum(dim=0))
             start += len(metric)
         result = torch.stack(watts)
-        if not torch.isfinite(result).all():
-            raise ArithmeticError("nonfinite jacket heat")
-        return result
+        if not torch.isfinite(result).all() or not torch.isfinite(current).all():
+            raise ArithmeticError("nonfinite current or heat in dielectric jacket")
+        return current, result
 
     def apply(self, operators):
-        """Add self and mutual corrections before the common solve."""
+        """Add all self and mutual corrections before the common solve."""
         diagonal = list(operators.diagonal)
         lower = operators.lower.copy()
         sizes = [len(block) for block in diagonal[: operators.metals]]
@@ -244,51 +224,36 @@ class Reaction:
         return replace(operators, diagonal=tuple(diagonal), lower=lower)
 
 
-def reaction(metals, k, layers, shifts, order, mutual_order, cache):
-    """Schur complement of the static polarization for all metal paths.
+def eliminate(metals, k, layers, shifts, order, mutual_order, cache, *, drive, resistance=()):
+    """Eliminate polarization from the projected system for all drive columns.
 
-    Let D be divergence/k, T the bound-charge trace, G the Coulomb
-    Gram and M the material metric. Solve in field units so zero
-    contrast remains regular. With a separate χ in each layer the
-    equation is (M + Tᵀ G T χ) E = Tᵀ G D I. The induced voltage
-    uses χ E, so the total correction is reciprocal even when the
-    permittivities differ.
+    With χ=εr−1, P=χy and A=jηk the field equation is
+    (M + Bχ)y = Uᵀ H + Wᵀ f/A. The latter term follows because the
+    source f acts on J, and matters even for a continuous covered feed.
+    Using y keeps the air limit differentiable. The effective metal
+    equation acquires the term A U χy on the left.
     """
-    if not any(layers):
-        return None
-    # Very thin layers require resolving a small difference between
-    # opposing charges even on a coarse metal mesh.
-    order = max(8, order)
-    interaction, coupling = _interactions(
-        metals, shifts, layers, order, max(8, mutual_order), cache
-    )
-    metrics = tuple(
-        None if layer is None else _polarization.material(tube, layer.outer_radius, order=order)
-        for tube, layer in zip(metals, layers, strict=True)
+    bound, link, w, metrics = _blocks(
+        metals, k, layers, shifts, max(8, order), max(8, mutual_order), cache, resistance
     )
     metric = torch.block_diag(*(m for m in metrics if m is not None))
     contrast = torch.stack(
-        [coupling.new_zeros(()) if layer is None else layer.epsilon_r - 1 for layer in layers]
+        [link.new_zeros(()) if layer is None else layer.epsilon_r - 1 for layer in layers]
     )
     chi = torch.cat([contrast[i].expand(len(m)) for i, m in enumerate(metrics) if m is not None])
-    # The spread of panel lengths can be many orders of magnitude. Scale
-    # each trial function to unit material energy before factoring.
     scale = metric.diagonal().rsqrt()
-    lhs = metric + interaction * chi
-    response = torch.linalg.solve(scale[:, None] * lhs * scale, scale[:, None] * coupling)
-    response = response * scale[:, None]
-    kernel = (1j * ETA * k) * (coupling.T @ (chi[:, None] * response))
-    divergence = torch.block_diag(*(_divergence(tube, k) for tube in metals))
-    drop = divergence.T @ kernel @ divergence
+    lhs = metric + bound * chi
+    factor = 1j * ETA * k
+    rhs = torch.cat((link.T, (w.T @ drive) / factor), dim=1)
+    field = torch.linalg.solve(scale[:, None] * lhs * scale, scale[:, None] * rhs)
+    field = field * scale[:, None]
+    delta = (factor * (link * chi)) @ field
+    n = len(drive)
+    drop = delta[:, :n]
     drop = (drop + drop.T) * 0.5
-    if not torch.isfinite(drop).all():
+    if not torch.isfinite(delta).all():
         raise ArithmeticError("nonfinite dielectric jacket reaction")
     radii = tuple(None if layer is None else layer.outer_radius.item() for layer in layers)
-    return Reaction(radii, drop, response @ divergence, metrics, -(0.5 * ETA * k) * contrast.imag)
-
-
-def correction(tube, k, outer_radius, epsilon_r, *, order=10):
-    """Additive impedance matrix in ohms for independent assembly checks."""
-    bodies = (round.snapshot(tube),)
-    coatings = layers(bodies, k, Jacket(outer_radius, epsilon_r))
-    return reaction(bodies, k, coatings, (), order, order, {}).impedance
+    return Elimination(
+        radii, drop, drive - delta[:, n:], field, w * chi, metrics, -(0.5 * ETA * k) * contrast.imag
+    )

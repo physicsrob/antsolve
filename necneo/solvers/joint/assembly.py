@@ -66,10 +66,15 @@ class Reactions:
 
     def heating(self, body, current):
         """Use exactly the same complex voltage drop as in the equations."""
-        drop = self.metals[body][1]
+        drop = self.series(body)
         if drop is None:
             return current.real.new_zeros(())
-        return torch.vdot(current, torch.from_numpy(drop) @ current).real / 2
+        return torch.vdot(current, drop @ current).real / 2
+
+    def series(self, body):
+        """Internal impedance acts on conduction current alone."""
+        drop = self.metals[body][1]
+        return None if drop is None else torch.from_numpy(drop)
 
     def _solid(self, body, epsilon):
         # Static magnetic coupling vanishes between surface curls of
