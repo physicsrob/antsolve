@@ -56,27 +56,64 @@ def _geometry(center, size, count, faces_per_cell):
     return location, length.item(), count
 
 
+def _box(center, size, counts):
+    # Integer lattice indices join shared edges before scaling. Enumerate
+    # only boundary cells, never a volume array of shape (nx, ny, nz).
+    nx, ny, nz = counts
+    strides = ((ny + 1) * (nz + 1), nz + 1, 1)
+    faces = []
+    for axis, count in enumerate(counts):
+        u, v = (axis + 1) % 3, (axis + 2) % 3
+        i, j = np.indices((counts[u], counts[v]))
+        du, dv = strides[u], strides[v]
+        base = i * du + j * dv
+        flip = (i + j) % 2 == 1
+        for height in (0, count):
+            # Reverse the low face so both normals point out.
+            offsets = (0, du, du + dv, dv) if height else (0, dv, du + dv, du)
+            cells = (base + height * strides[axis])[..., None] + offsets
+            cells[flip] = np.roll(cells[flip], -1, axis=-1)
+            faces.append(cells.reshape(-1, 4))
+
+    keys, indices = np.unique(np.concatenate(faces), return_inverse=True)
+    vertices = np.column_stack(np.unravel_index(keys, (nx + 1, ny + 1, nz + 1)))
+    triangles = indices.reshape(-1, 4)[:, [[0, 1, 2], [0, 2, 3]]].reshape(-1, 3)
+    return mesh.surface(center + size * (vertices / counts - 0.5), triangles, closed=True)
+
+
 def cube(center, side: float, divisions: int) -> Surface:
     """Axis-aligned cube with alternating diagonals and shared vertices at seams."""
     center, side, n = _geometry(center, side, divisions, 12)
-    u, v = np.indices((n + 1, n + 1))
-    grids = []
-    for axis in range(3):
-        for height in (0, n):
-            local = np.stack((np.full_like(u, height), u, v), axis=-1)
-            grids.append(np.roll(local, axis, axis=-1))
+    return _box(center, side, (n, n, n))
 
-    # Join adjacent faces in integer coordinates before applying the physical scale.
-    vertices, indices = np.unique(np.reshape(grids, (-1, 3)), axis=0, return_inverse=True)
-    grid = indices.reshape(6, n + 1, n + 1)
-    cells = np.stack(
-        (grid[:, :-1, :-1], grid[:, 1:, :-1], grid[:, 1:, 1:], grid[:, :-1, 1:]), axis=-1
-    )
-    cells[::2] = cells[::2][..., [0, 3, 2, 1]]
-    flip = (u[:-1, :-1] + v[:-1, :-1]) % 2 == 1
-    cells[:, flip] = np.roll(cells[:, flip], -1, axis=-1)
-    triangles = cells[..., [[0, 1, 2], [0, 2, 3]]].reshape(-1, 3)
-    return mesh.surface(center + side * (vertices / n - 0.5), triangles, closed=True)
+
+def box(center, size, divisions) -> Surface:
+    """Closed rectangular boundary with outward normals and alternating diagonals.
+
+    Give the center and three full side lengths in metres, then the number
+    of equal intervals per side. All triples follow x, y, z order. Choose
+    counts that keep physical cell widths comparable across axes.
+    """
+    try:
+        nx, ny, nz = divisions
+    except (ValueError, TypeError):
+        raise ValueError("divisions must contain three positive integers") from None
+    if any(not isinstance(n, Integral) or isinstance(n, bool) or n <= 0 for n in (nx, ny, nz)):
+        raise ValueError("divisions must contain three positive integers")
+    # NumPy scalar products can wrap before the allocation guard.
+    nx, ny, nz = int(nx), int(ny), int(nz)
+    mesh.check_size(4 * (nx * ny + ny * nz + nz * nx))
+    center = mesh.coordinates(center, name="center")
+    size = mesh.coordinates(size, name="size")
+    if center.shape != (3,):
+        raise ValueError("center must be a Cartesian point")
+    if size.shape != (3,) or (size <= 0).any():
+        raise ValueError("size must contain three positive side lengths")
+    with np.errstate(over="ignore"):
+        bounds = np.abs(center) + size / 2
+    if not np.isfinite(bounds).all() or (bounds <= np.abs(center)).any():
+        raise ValueError("box sides must be finite and resolvable at the given center")
+    return _box(center, size, (nx, ny, nz))
 
 
 def _icosahedron():
