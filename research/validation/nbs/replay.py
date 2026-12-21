@@ -71,7 +71,7 @@ def transmission(y):
     return -20 * math.log10(abs(s[1, 0].item())), abs((s[1, 0] - s[0, 1]).item())
 
 
-def model(pair, factor=1, span_mm=10, radius_mm=None):
+def model(pair, factor=1, span_mm=10, radius_mm=None, *, solver=None, sampling=None):
     """Two identical straight dipoles. Keep the physical drive width fixed on refinement."""
 
     def point(x, z, s):
@@ -88,9 +88,13 @@ def model(pair, factor=1, span_mm=10, radius_mm=None):
     ends = tuple((i, i + 1) for i in (0, 1, 2, 4, 5, 6))
     radius = pair.radius_m if radius_mm is None else radius_mm / 1000
     radii = (torch.tensor(radius, dtype=torch.float64),) * 6
-    sampling = Sampling.from_counts((8, 1, 8) * 2, factor)
+    if sampling is None:
+        sampling = Sampling.from_counts((8, 1, 8) * 2, factor)
+    elif factor != 1:
+        raise ValueError("specify the sampling or a refinement factor")
     conditions = Conditions(ground=PerfectGround(), jump_positions=())
-    solver = Modern()
+    if solver is None:
+        solver = Modern()
 
     def sample(cm):
         wire = Wires(tx + dipole(pair.distance_m, cm / 100), ends, radii)
