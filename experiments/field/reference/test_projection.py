@@ -17,10 +17,12 @@ class Currents(unittest.TestCase):
             [
                 [0.0, 0.0, 0.0],
                 [0.6, -0.2, 0.3],
-                [0.3, 0.5, -0.7j],
-                [2.3, -0.4, -2j],
-                [6.1, 3.2, -6j],
-                [20.0, 0.0, -19.9j],
+                # Downward evanescent modes use -mu, mu = -j x, so
+                # exp(+j k d.z * z) decays for positive source heights.
+                [0.3, 0.5, 0.7j],
+                [2.3, -0.4, 2j],
+                [6.1, 3.2, 6j],
+                [20.0, 0.0, 19.9j],
             ]
         )
         expected = np.exp(1j * K * (d @ p.T)) @ j
