@@ -3,6 +3,7 @@
     python -I tests/joint/check_installed.py path/to/the.whl
     python -I tests/joint/check_installed.py path/to/the.whl --placement
     python -I tests/joint/check_installed.py path/to/the.whl --assemblies
+    python -I tests/joint/check_installed.py path/to/the.whl --fields
 
 This is a separate check so ordinary wheel validation stays compiler-free.
 """
@@ -213,7 +214,110 @@ def assembly_examples():
     )
 
 
-def check(target, *, with_placement=False, with_assemblies=False):
+def fields():
+    """Check the cylindrical feed and one complete reflecting assembly."""
+    import torch
+    from necneo import Modern
+    from necneo.design import Soil
+    from necneo.solvers.axial import AirGap, Jacket
+    from necneo.solvers.joint import box, round_dipole
+
+    torch.set_num_threads(1)
+    with patch.dict(os.environ, CXX=str(Path.cwd() / "no-compiler")):
+        er = torch.tensor(2.3, dtype=torch.float64, requires_grad=True)
+        coated = Modern().solve_dipole(
+            length=0.5,
+            radius=0.001,
+            frequency_hz=285e6,
+            feed=AirGap(0.002, 0.0005),
+            jacket=Jacket(0.0015, er - 0.05j, start=0.003, end=0.245),
+        )
+        torch.testing.assert_close(
+            coated.radiated_power() + coated.absorbed_power(),
+            coated.accepted_power,
+            rtol=1e-3,
+            atol=0,
+        )
+        (slope,) = torch.autograd.grad(coated.impedance.imag, er)
+        if not slope.isfinite() or slope == 0 or not coated.absorbed_power() > 0:
+            raise AssertionError("check the touching jacket or its material derivative")
+    wire = round_dipole((-0.19, 0, 0.21), (0.19, 0, 0.21), 0.002, 0.012, m=0, arm=6, parts=2)
+    medium = box((0.025, 0.175, 0.23), (0.08, 0.06, 0.1), (2, 1, 2))
+    heights = torch.zeros((2, 3), dtype=torch.float64, requires_grad=True)
+    tx = Modern().solve_surfaces(
+        wire,
+        solid=medium,
+        epsilon_r=3 - 0.2j,
+        frequency_hz=325e6,
+        shifts=heights,
+        ground=Soil(13, 0.005),
+    )
+    power = tx.power_split(order=10)
+    heat = tx.absorbed_power()
+    torch.testing.assert_close(power.total + heat, tx.accepted_power, rtol=1e-4, atol=0)
+    (motion,) = torch.autograd.grad(power.ground_evanescent + heat, heights)
+    if not (
+        motion.isfinite().all() and (motion[:, 2] != 0).all() and heat > 0 and power.ground > 0
+    ):
+        raise AssertionError("invalid reflected field or ground power")
+    print("Verified a touching jacket, a physical feed and a dielectric assembly over soil.")
+
+
+def field_examples():
+    """Run the site and insulation guides in isolation with the packaged methods."""
+    import torch
+
+    torch.set_num_threads(1)
+    root = Path(__file__).resolve().parents[2]
+    examples = root / "examples"
+    records = root / "experiments/field"
+
+    def guide(name):
+        filename = root / "docs" / name
+        env = {}
+        for code in re.findall(r"```python\n(.*?)\n```", filename.read_text("utf8"), re.S):
+            exec(compile(code, str(filename), "exec"), env)
+        return env
+
+    def table(name):
+        with (records / name).open(newline="") as f:
+            return list(csv.DictReader(f))
+
+    def expect(value, row, column, *, phasor=False):
+        if phasor:
+            expected = complex(float(row[column + "_re"]), float(row[column + "_im"]))
+        else:
+            expected = float(row[column])
+        if not abs(value - expected) <= 1e-6 * abs(expected) + 1e-11:
+            raise AssertionError(f"field guide differs for {column}, {value} vs {expected}")
+
+    sys.path.insert(0, str(examples))
+    try:
+        env = guide("insulation.md")
+        rows = {r["label"]: r for r in table("insulated/level1.csv")}
+        for case in ("bare", "coated"):
+            expect(env[case].impedance.item(), rows[case], "Z", phasor=True)
+        expect(env["coated"].absorbed_power().item(), rows["coated"], "heat_W")
+        del env
+        env = guide("feeder-site.md")
+        (wall,) = table("panel/first.csv")
+        change = (env["loaded"].impedance - env["bare"].impedance).item()
+        expect(change, wall, "dZ", phasor=True)
+        expect(env["loaded"].absorbed_power().item(), wall, "heat_W")
+        soil = table("soil/nominal_example.csv")[1]
+        expect(env["tx"].impedance.item(), soil, "Z", phasor=True)
+        for name, key in (
+            ("radiated", "sky_w"),
+            ("ground_propagating", "prop_w"),
+            ("ground_evanescent", "evan_w"),
+        ):
+            expect(getattr(env["split"], name).item(), soil, key)
+    finally:
+        sys.path.pop(0)
+    print("Verified the insulated dipole and both feeder site examples against the records.")
+
+
+def check(target, *, with_placement=False, with_assemblies=False, with_fields=False):
     if not sys.flags.isolated:
         raise RuntimeError("run with python -I to exclude the checkout and PYTHONPATH")
     sys.meta_path.insert(0, BlockResearch())
@@ -224,10 +328,13 @@ def check(target, *, with_placement=False, with_assemblies=False):
         try:
             exercise()
             assembly()
+            fields()
             if with_placement:
                 placement()
             if with_assemblies:
                 assembly_examples()
+            if with_fields:
+                field_examples()
             for name, module in tuple(sys.modules.items()):
                 if name == "necneo" or name.startswith("necneo."):
                     if not Path(module.__file__).is_relative_to(target):
@@ -243,6 +350,9 @@ if __name__ == "__main__":
     cli.add_argument("target", type=Path)
     cli.add_argument("--placement", action="store_true", help="also run the guide and search")
     cli.add_argument(
+        "--fields", action="store_true", help="run the insulation and feeder site guides"
+    )
+    cli.add_argument(
         "--assemblies", action="store_true", help="run the close pair and both refined examples"
     )
     args = cli.parse_args()
@@ -250,4 +360,5 @@ if __name__ == "__main__":
         args.target.resolve(strict=True),
         with_placement=args.placement,
         with_assemblies=args.assemblies,
+        with_fields=args.fields,
     )

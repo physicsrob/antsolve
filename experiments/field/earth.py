@@ -53,6 +53,7 @@ class Rule:
 
 RULES = {
     "survey": Rule(GRIDS["survey"], 8, 8),
+    "example": Rule(GRIDS["survey"]),
     "fine": Rule(),
     "spectrum": Rule(reflect=14),
     "power": Rule(power=14),
