@@ -67,3 +67,10 @@ ordinary wire solvers predict that same complex reflection.
   the interpretation of the inferred reflection.
 * This uses one line with five different arm lengths. It cannot estimate
   performance across balanced feeders or validate common-mode currents.
+
+The three main RMS distances are 0.147, 0.112 and 0.089. To isolate
+one change, keep the rounded geometry, drive, axial mesh, quadrature,
+wave fit and the same five stations. Repeat the tube calculation with
+only the constant angular mode, then include the first angular harmonic.
+Compare to the existing results with two and three. Report all four,
+including any case where the less complete model is closer to the data.
