@@ -101,6 +101,26 @@ class Shell(unittest.TestCase):
                         ref = straight(r, s, length, m, x, y)
                         self.assertLess(np.max(abs(slope[block] - ref) * b / scale[block]), 2e-8)
 
+    def test_opposing_charges_on_thin_layers(self):
+        # Opposite charges almost cancel as b approaches a. Measure the
+        # remaining energy itself, including its variation with thickness.
+        a, length, m = 0.001, 0.003, 2
+        tube = round.Path(0 * X, X).line(length, 1).tube(a, m=m)
+        identity = np.eye(2 * m + 2)
+        opposite = np.vstack((identity, -identity))
+        aa = straight(a, a, length, m)
+        for ratio in (1.01, 1.001, 1.0001):
+            b = a * ratio
+            energy = aa + straight(b, b, length, m) - 2 * straight(a, b, length, m)
+            slope = straight(b, b, length, m, 1, 1) - 2 * straight(a, b, length, m, 0, 1)
+            for derivative, expected in ((False, energy), (True, slope)):
+                scale = np.sqrt(np.outer(expected.diagonal(), expected.diagonal()))
+                for order, bound in ((8, 1e-5), (12, 1e-7)):
+                    with self.subTest(ratio=ratio, derivative=derivative, order=order):
+                        g = _shell.gram(tube, b, order=order, derivative=derivative)
+                        actual = opposite.T @ g @ opposite
+                        self.assertLess(np.max(abs(actual - expected) / scale), bound)
+
     def test_graded_tip_restriction(self):
         lengths = np.array([1e-7, 0.0004, 0.003, 1.6])
         a, b, m = 0.001, 0.00105, 2
