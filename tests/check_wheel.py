@@ -19,6 +19,7 @@ SURFACE_SOURCES = (
     "necneo/solvers/joint/_curved.cpp",
     "necneo/solvers/joint/_curved.hpp",
     "necneo/solvers/joint/_fields.cpp",
+    "necneo/solvers/joint/_ground_modes.cpp",
     "necneo/solvers/joint/_integrals.cpp",
     "necneo/solvers/joint/_mixed.cpp",
     "necneo/solvers/joint/_radial.hpp",
