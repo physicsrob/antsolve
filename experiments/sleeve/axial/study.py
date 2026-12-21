@@ -13,11 +13,15 @@ from necneo.solvers._conventions import ETA, K_PER_HZ
 from necneo.solvers.axial import Jacket, VoltageSpan, _meridian
 from necneo.solvers.axial._solve import DipoleSolution, _section
 
+from .check import ALTERNATE, REFERENCE
+from .regions import regions
+
 HERE = Path(__file__).parent
 CASES = {
-    # length (m), uniform voltage span (m), frequency (Hz)
-    "long": (20.0, 0.040, 7.1e6),
-    "short": (0.500, 0.002, 285e6),
+    # Length (m), span (m), frequency (Hz), metal and jacket radii (m).
+    "long": (20.0, 0.040, 7.1e6, 0.001, 0.0015),
+    "short": (0.500, 0.002, 285e6, 0.001, 0.0015),
+    "wide": (0.2032, 0.002, 0.422578 * 299.8e6 / 0.2032, 0.000315, 0.00185),
 }
 EPS = {"bare": None, "transparent": 1.0, "lossless": 2.3, "lossy": 2.3 - 0.01j}
 LIMIT = 2200 << 20
@@ -30,6 +34,7 @@ GRIDS = {
         "outer": _meridian._Rule(4, 0.015, 2.1, 18, 18, 1.30),
     },
     "short": {"public": 1, "middle": 2, "fine": 3},
+    "wide": {"public": 1, "middle": 2, "fine": 3},
 }
 
 
@@ -63,15 +68,15 @@ def stationary(field, epsilon):
 
 
 def solution(name, grid, case):
-    length, span, hz = CASES[name]
+    length, span, hz, radius, outer = CASES[name]
     eps = EPS[case]
     feed = VoltageSpan(span)
-    coat = None if eps is None else Jacket(0.0015, eps)
+    coat = None if eps is None else Jacket(outer, eps)
     rule = GRIDS[name][grid]
     if isinstance(rule, int):
         return Modern().solve_dipole(
             length=length,
-            radius=0.001,
+            radius=radius,
             frequency_hz=hz,
             feed=feed,
             jacket=coat,
@@ -79,13 +84,12 @@ def solution(name, grid, case):
             limit_bytes=LIMIT,
         )
 
-    section, material = _section(length, 0.001, feed, coat)
+    section, material = _section(length, radius, feed, coat)
     field = _meridian._solve(section, K_PER_HZ * hz, material, rule, LIMIT, None)
     return DipoleSolution(torch.ones((), dtype=torch.complex128), field)
 
 
-def evaluate(name, grid, case):
-    ans = solution(name, grid, case)
+def evaluate(name, grid, case, ans):
     field = ans._unit
     z = ans.impedance.item()
     stable = 1 / stationary(field, EPS[case])
@@ -121,16 +125,26 @@ def evaluate(name, grid, case):
 
 def generate(name, path):
     path.mkdir(exist_ok=True, parents=True)
+    strips = []
     with (path / f"{name}.csv").open("w", newline="") as stream:
         out = None
         for grid in GRIDS[name]:
             for case in EPS:
-                row = evaluate(name, grid, case)
+                ans = solution(name, grid, case)
+                row = evaluate(name, grid, case, ans)
                 if out is None:
                     out = csv.DictWriter(stream, fieldnames=row.keys(), lineterminator="\n")
                     out.writeheader()
                 out.writerow(row)
                 stream.flush()
+                if case == "transparent":
+                    air = ans._unit
+                if case == "lossy" and grid in (REFERENCE[name], ALTERNATE[name]):
+                    strips.extend(regions(name, grid, air, ans._unit, EPS[case]))
+    with (path / f"{name}_regions.csv").open("w", newline="") as stream:
+        out = csv.DictWriter(stream, fieldnames=strips[0].keys(), lineterminator="\n")
+        out.writeheader()
+        out.writerows(strips)
 
 
 if __name__ == "__main__":

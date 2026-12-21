@@ -1,18 +1,11 @@
 """Separate feed and rim contributions using only two fixed-mesh axial fields."""
 
-import csv
-from argparse import ArgumentParser
 from math import pi
-from pathlib import Path
 
 import numpy as np
-import torch
 
 from necneo.solvers._conventions import ETA
 from necneo.solvers.axial import _meridian
-
-from .check import ALTERNATE, HERE, REFERENCE
-from .study import EPS, solution
 
 
 def components(field, lo, hi):
@@ -41,10 +34,8 @@ def components(field, lo, hi):
     return np.stack([er, ez]) * weight
 
 
-def regions(name, grid):
-    air = solution(name, grid, "transparent")._unit
-    coat = solution(name, grid, "lossy")._unit
-    s, eps = coat.section, EPS["lossy"]
+def regions(name, grid, air, coat, eps):
+    s = coat.section
     length, feed, radius = s.length / 2, s.span / 2, s.radius
     cuts = (0, feed, feed + radius, length - 5 * radius, length - radius, length)
     bands = ("drive", "shoulder", "arm", "last5to1", "last1")
@@ -68,20 +59,3 @@ def regions(name, grid):
                 slope_re=slope.real,
                 slope_im=slope.imag,
             )
-
-
-if __name__ == "__main__":
-    parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=HERE)
-    args = parser.parse_args()
-    torch.set_num_threads(1)
-    args.out.mkdir(exist_ok=True, parents=True)
-    with (args.out / "regions.csv").open("w", newline="") as stream:
-        out = None
-        for name, grid in [*REFERENCE.items(), *ALTERNATE.items()]:
-            for row in regions(name, grid):
-                if out is None:
-                    out = csv.DictWriter(stream, fieldnames=row.keys(), lineterminator="\n")
-                    out.writeheader()
-                out.writerow(row)
-                stream.flush()
