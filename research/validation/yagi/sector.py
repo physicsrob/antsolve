@@ -1,0 +1,135 @@
+"""Compare the strongest rear lobe on each cut in NBS TN 688, Figs. 14–19."""
+
+import argparse
+import csv
+import math
+from pathlib import Path
+import sys
+
+from .change import ROOT
+
+HERE = Path(__file__).resolve().parent
+ORDER = (3, 5, 6, 12, 17, 15)
+
+
+def measurements():
+    with (HERE / "peaks.csv").open() as f:
+        picks = list(csv.DictReader(f))
+    if tuple(int(r["elements"]) for r in picks) != ORDER:
+        raise ValueError("NBS peak order")
+    for n, row in zip(ORDER, picks, strict=True):
+        r = {key: int(v) for key, v in row.items()}
+        for plane in ("E", "H"):
+            sides = []
+            for side in ("l", "r"):
+                x, y = (r[f"{plane}_{side}{coord}"] for coord in "xy")
+                t = (x - r["left"]) / (r["right"] - r["left"])
+                if not (0 <= t <= 0.25 if side == "l" else 0.75 <= t <= 1):
+                    raise ValueError(f"outside rear sector {n} {plane} {side}")
+
+                def grid(level):
+                    return (1 - t) * r[level + "_L"] + t * r[level + "_R"]
+
+                zero = grid("top")
+                sides.append(20 * (y - zero) / (grid("minus20") - zero))
+            yield (n, plane), tuple(sides)
+
+
+def solve():
+    import numpy as np
+    import torch
+    from necneo import Modern
+
+    torch.set_num_threads(1)
+    solver = Modern()
+    out = csv.writer(sys.stdout, lineterminator="\n")
+    out.writerow(
+        "elements plane forward_dBi back_dBi peak_offset_deg rejection_dB fine_dB copolar_dB".split()
+    )
+    for n in ORDER:
+        deck = (ROOT / f"benchmarks/nbs/free/yagi_{n:02}.nec").read_text().splitlines()
+        if not deck[-2].startswith("RP "):
+            raise ValueError("missing pattern")
+        # Both cuts use the same currents. RP option 1000 separates theta and phi.
+        deck[-2:-1] = ["RP 0 1 1081 1000 90 0 0 .25", "RP 0 721 1 1000 0 180 .25 0"]
+        pair = solver.simulate("\n".join(deck) + "\n").results
+        if not all(r.frequency_mhz == 400 for r in pair):
+            raise ValueError("frequency")
+        (e,), (h,) = (r.observations for r in pair)
+        np.testing.assert_array_equal(e.points[:, 1], np.arange(1081) / 4)
+        np.testing.assert_array_equal(h.points[:, 0], np.arange(721) / 4)
+        if not ((e.points[:, 0] == 90).all() and (h.points[:, 1] == 180).all()):
+            raise ValueError("cut geometry")
+        forward = e.pattern.total_db[0]
+        for plane, obs, start in (("E", e, 360), ("H", h, 0)):
+            if not obs.grid.vertical_horizontal or obs.grid.directive:
+                raise ValueError("expected theta/phi power gains")
+            rear = obs.pattern.total_db[start:]
+            coarse = rear[::4]
+            co = obs.pattern.second_db[start::4]
+            out.writerow(
+                [
+                    n,
+                    plane,
+                    forward,
+                    coarse[90],
+                    abs(int(np.argmax(coarse)) - 90),
+                    forward - max(coarse),
+                    forward - max(rear),
+                    e.pattern.second_db[0] - max(co),
+                ]
+            )
+            sys.stdout.flush()
+
+
+def check():
+    with (HERE / "sector.csv").open() as f:
+        records = list(csv.DictReader(f))
+    with (ROOT / "compatibility/validation/evidence/nbs.csv").open() as f:
+        nominal = {
+            int(r["elements"]): r for r in csv.DictReader(f) if r["solver"] == "modern"
+        }
+    back = {}
+    step, polarization = [], []
+    for row, ((n, plane), peaks) in zip(records, measurements(), strict=True):
+        if (n, plane) != (int(row["elements"]), row["plane"]):
+            raise ValueError("expected both planes for each array")
+        fwd, aft, level, fine, co = (
+            float(row[k])
+            for k in (
+                "forward_dBi",
+                "back_dBi",
+                "rejection_dB",
+                "fine_dB",
+                "copolar_dB",
+            )
+        )
+        if not (
+            all(map(math.isfinite, (fwd, aft, level, fine, co)))
+            and abs(fwd - float(nominal[n]["antenna_dBi"])) < 1e-6
+            and abs(aft - back.setdefault(n, aft)) < 1e-8
+            and 0 <= int(row["peak_offset_deg"]) <= 90
+            and 0 < fine <= level + 1e-9 <= fwd - aft + 1e-8
+        ):
+            raise ValueError(f"check {n} {plane} sector")
+        if n in (3, 5) and abs(fwd - aft - float(nominal[n]["front_back_db"])) > 1e-6:
+            raise ValueError("unexpected direct rear gain")
+        step.append(abs(level - fine))
+        polarization.append(abs(level - co))
+        print(
+            f"Yagi {n:2} {plane}: peaks {peaks[0]:5.2f} {peaks[1]:5.2f}, "
+            f"rejection read {min(peaks):5.2f}, modeled {level:5.2f} dB"
+        )
+    print(
+        f"Largest grid and polarization changes {max(step):.4f}, {max(polarization):.4f} dB"
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--solve", action="store_true")
+    args = parser.parse_args()
+    if args.solve:
+        solve()
+    else:
+        check()
