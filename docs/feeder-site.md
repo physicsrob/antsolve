@@ -23,6 +23,8 @@ in the same directory if you copy the examples.
 Its front face is 200 mm from the nearer wire surface. This first
 comparison isolates the effect of the wall in free space.
 
+![Top view of the two wires and wall, and front view of the triangles concentrated opposite the feeder.](figures/feeder-wall.svg)
+
 Run the snippet from the `examples` directory after installing the package.
 
 ```python
@@ -154,3 +156,18 @@ for this wall came from the triangle layout.
 See the [independent comparisons](../experiments/field/README.md) for
 the test geometries, wire and material resolutions and limits on
 interpreting a small shift.
+
+## What happens right at a wire?
+
+On a smooth, perfectly conducting surface away from the source, the
+electric field along the metal must vanish. In a calculation, the
+surface charge can jump at an artificial boundary between two mesh
+panels. A field sample taken ever closer to that boundary can grow
+even as a finer mesh improves the solution overall.
+
+The [local field study](../experiments/field/local/README.md) integrates
+over whole panels on the two-wire feeder in free space. Refining
+630 mm panels to 420 mm reduced the combined tangential field by
+33–34% on all four original spans. It also found a case where
+two samples along a panel missed the field near the end of the mast.
+These tests help locate the error. They do not yet choose a mesh for you.

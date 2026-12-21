@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from .figure import FILE, diagram
+
 ROOT = Path(__file__).resolve().parents[2]
 
 STUDIES = (
@@ -20,6 +22,7 @@ STUDIES = (
     "check_insulation",
     "wall.check",
     "low.replay",
+    "local.assess",
     "check_earth",
     "check_panel",
 )
@@ -27,6 +30,8 @@ STUDIES = (
 
 def run(studies, *, verbose=False):
     """Each replay keeps its module command line and uses only the standard library."""
+    if FILE.read_text(encoding="utf-8") != diagram():
+        raise ValueError("regenerate the wall view with python -m experiments.field.figure")
     for name in studies:
         result = subprocess.run(
             [sys.executable, "-B", "-S", "-m", "experiments.field." + name],

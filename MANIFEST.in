@@ -9,6 +9,7 @@ include docs/figures/place_block.svg
 include docs/figures/clearance.svg
 include docs/figures/how-it-works.svg
 include docs/figures/dipole-section.svg
+include docs/figures/feeder-wall.svg
 include docs/figures/yagi.svg docs/figures/yagi-narrow.svg docs/figures/generate_yagi.py
 include docs/figures/rejection.svg docs/figures/rejection-narrow.svg docs/figures/generate_rejection.py
 include docs/figures/builds.svg docs/figures/builds-narrow.svg docs/figures/generate_builds.py
