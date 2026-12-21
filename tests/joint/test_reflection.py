@@ -9,7 +9,7 @@ import torch
 
 from necneo.solvers.joint import _reflection as reflect, _spectrum, coupling, mixed, round
 from necneo.solvers.joint.types import ETA, K_PER_HZ
-from tests.joint.fixtures import tile
+from tests.joint.fixtures import tetrahedron, tile
 from tests.joint.test_coupling import samples
 
 
@@ -251,3 +251,91 @@ class Reflection(unittest.TestCase):
             2 * adjoint[2].item(), np.vdot(seed, -K * expected).real, rtol=1e-11
         )
         np.testing.assert_allclose(output.numpy(), expected, rtol=2e-12, atol=2e-10)
+
+
+def solid_pair():
+    base = tetrahedron()
+    a = replace(base, points=base.points * [0.05, 0.04, 0.03] + [0.16, 0.05, 0.14])
+    b = replace(base, points=base.points * [0.03, 0.06, 0.05] + [-0.12, 0.09, 0.22])
+    return a, b
+
+
+def equivalent_images():
+    bodies = (*airborne(), *solid_pair())
+    x = torch.zeros((4, 3), dtype=torch.float64)
+    v = torch.tensor(
+        [[0.2, 0.1, 0.4], [-0.2, 0.23, -0.1], [0.7, 0.6, -0.4], [0.6, -0.9, 0.3]], dtype=x.dtype
+    )
+
+    def evaluate(p):
+        return reflect.blocks(bodies, K, None, tuple(p), 10, solids=2)
+
+    z, dz = torch.func.jvp(evaluate, (x,), (v,))
+    for i, j in z:
+        if i < 2:
+            continue
+        source, sign = image(bodies[j])
+        # Mirroring the coordinates alone maps a polar vector through
+        # R=diag(1,1,-1). A PEC image uses -R for J and +R for M.
+        if j >= 2:
+            sign = np.r_[sign, -sign]
+        kwargs = dict(dielectric=True, order=9)
+        kernel = mixed if isinstance(source, round.RoundTube) else coupling
+        if j >= 2:
+            kwargs["source_dielectric"] = True
+        explicit = kernel.mutual(bodies[i], source, K, [0, 0, 0], **kwargs)
+        derivative = kernel.mutual(bodies[i], source, K, [0, 0, 0], derivative=True, **kwargs)
+        step = v[i].numpy() - v[j].numpy() * MIRROR
+        yield i, j, "reaction", z[i, j].numpy(), explicit * sign
+        yield i, j, "slope", dz[i, j].numpy(), np.einsum("d,dij->ij", step, derivative) * sign
+
+
+class EquivalentCurrents(unittest.TestCase):
+    def test_electric_and_magnetic_images(self):
+        for i, j, name, test, ref in equivalent_images():
+            with self.subTest(target=i, source=j, quantity=name):
+                np.testing.assert_allclose(
+                    test, ref, rtol=5e-6, atol=1e-8 if name == "reaction" else 1e-7
+                )
+
+    def test_dual_reciprocity_and_gradients(self):
+        bodies = solid_pair()
+        sign = torch.tensor([1.0] * 6 + [-1.0] * 6, dtype=torch.float64)
+        x = torch.tensor(
+            [[0.02, 0.01, -0.02], [0.01, -0.01, 0.015]], dtype=sign.dtype, requires_grad=True
+        )
+        v = torch.tensor([[0.2, -0.3, 0.8], [-0.8, 0.2, -0.3]], dtype=x.dtype)
+
+        def blocks(p, reverse=False):
+            return reflect.blocks(
+                bodies[::-1] if reverse else bodies, K, SOIL, tuple(p), 10, solids=2
+            )
+
+        z, dz = torch.func.jvp(blocks, (x,), (v,))
+        other = blocks(x.flip(0), True)
+        for i, j in z:
+            test = other[1 - j, 1 - i]
+            torch.testing.assert_close(
+                z[i, j], sign[:, None] * test.T * sign, rtol=2e-11, atol=1e-12
+            )
+        gen = torch.Generator().manual_seed(7631)
+        seeds = tuple(torch.randn(q.shape, dtype=q.dtype, generator=gen) for q in z.values())
+        (adjoint,) = torch.autograd.grad(tuple(blocks(x).values()), x, seeds)
+        slope = sum(
+            (seed.conj() * y).real.sum() for seed, y in zip(seeds, dz.values(), strict=True)
+        )
+        torch.testing.assert_close((adjoint * v).sum(), slope, rtol=1e-11, atol=2e-11)
+        h = 1e-6
+        a = blocks(x.detach() + h * v)
+        b = blocks(x.detach() - h * v)
+        for pair, d in dz.items():
+            torch.testing.assert_close((a[pair] - b[pair]) / (2 * h), d, rtol=2e-5, atol=5e-8)
+
+    def test_reject_open_or_round_solid(self):
+        shift = (torch.zeros(3, dtype=torch.float64),)
+        for body in airborne():
+            with self.assertRaises(ValueError):
+                reflect.blocks((body,), K, None, shift, 10, solids=1)
+        for count in (-1, 2, True):
+            with self.assertRaises(ValueError):
+                reflect.blocks(panels()[:1], K, None, shift, 10, solids=count)
