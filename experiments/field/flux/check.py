@@ -46,6 +46,12 @@ def compare(level, reference):
     def delta(table, mu):
         return table["collar", mu] - table["gap", mu]
 
+    air = table("matched", ("1", "2", "3"))
+    matched = max(
+        relative(far["collar", m] - component(air[str(level), m], "far"), delta(reference, m))
+        for m in ANGLES
+    )
+    print(f"Air on the same collar grid at level {level} gives error {matched:.6g} in the change")
     errors = dict(
         current=max(relative(far[key], total) for key, total in current.items()),
         spectral=max(relative(far["span", m], reference["span", m]) for m in ANGLES),

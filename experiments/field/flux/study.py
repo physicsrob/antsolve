@@ -111,11 +111,23 @@ def slopes():
     save("slopes", rows)
 
 
+def matched():
+    """Keep the collar mesh and projection cylinder when replacing material by air."""
+    rows = []
+    for level in (1, 2, 3):
+        _, far, _ = observe(COLLAR, torch.tensor(1.0, dtype=torch.complex128), level)
+        for mu, value in zip(MU, far.numpy(), strict=True):
+            rows.append(dict(case=str(level), mu=mu, far_re=value.real, far_im=value.imag))
+    save("matched", rows)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("studies", nargs="+", choices=("1", "2", "3", "slopes"))
+    parser.add_argument("studies", nargs="+", choices=("1", "2", "3", "slopes", "matched"))
     for study in parser.parse_args().studies:
         if study == "slopes":
             slopes()
+        elif study == "matched":
+            matched()
         else:
             values(int(study))

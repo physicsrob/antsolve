@@ -13,3 +13,7 @@ Retain all three meridian levels. For the finest aim for the following numerical
 4. Report the change on omitting the source current in the physical gap, or the polarization current in the lossy span model, while keeping all solved currents fixed.
 
 An independent analytic point source in [the installed tests](../../../tests/axial/test_flux.py) checks sign, scale, azimuth, mirror symmetry and complex drive sensitivity without any antenna solve.
+
+## Follow-up on small differences
+
+Level 1 missed the proposed 2% scale for the *change* produced by the collar, while each separate field agreed within 24 parts per million. Levels 2 and 3 both met it, with a larger mismatch on level 3. Repeat the subtraction with a transparent annulus on the identical collar grid. This extra comparison changes both the mesh and the integration cylinder used in the air calculation. Keep the original controls and scales.
