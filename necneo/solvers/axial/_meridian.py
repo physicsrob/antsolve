@@ -187,23 +187,38 @@ def _product(radial, axial):
 
 class _Elements:
     def __init__(self, section, k, re, ze, degree, air_r, air_z, epsilon):
+        radial = (re[:-1] >= section.inner) & (re[1:] <= section.outer)
+        axial = (ze[:-1] >= section.start) & (ze[1:] <= section.end)
+        self.coat = radial[:, None] & axial
+        if self.coat.any():
+            # A local wave over a cubic cell has interpolation remainder
+            # bounded by |k_material h|^4 / (24*81) times its peak. Use
+            # the complex magnitude so this also limits attenuation.
+            h = max(np.diff(re)[radial].max(), np.diff(ze)[axial].max())
+            size = k * h * np.sqrt(epsilon.detach().abs().item())
+            if not size <= pi / 2:
+                raise ValueError(
+                    f"jacket cell width {h:.5g} m is too large for the material "
+                    f"(|k_material| h = {size:.4g}, limit pi/2). Increase the mesh "
+                    "level. If level 3 fails, this jacket is unresolved."
+                )
         self.kr, self.mr = _line(re, degree, air_r, True)
         self.kz, self.mz = _line(ze, degree, air_z, False)
         self.k = k
-        self.coat = ((re[:-1] >= section.inner) & (re[1:] <= section.outer))[:, None] & (
-            (ze[:-1] >= section.start) & (ze[1:] <= section.end)
-        )
-        self.contrast = 1 / epsilon - 1
+        self.inverse = 1 / epsilon
 
     def __call__(self, r, z):
         # Only cells occupied by the jacket depend on epsilon. Keep the
         # same interface and derivative when epsilon is exactly one.
         stiff = _product(self.kr[r], self.mz[z]) + _product(self.mr[r], self.kz[z])
-        vacuum = torch.from_numpy(stiff - self.k**2 * _product(self.mr[r], self.mz[z]))
+        mass = self.k**2 * _product(self.mr[r], self.mz[z])
         mask = self.coat[r, z].ravel()
         if mask.any():
-            return vacuum + self.contrast * torch.from_numpy(mask[:, None, None] * stiff)
-        return vacuum
+            # Apply the material directly to avoid subtracting two nearly
+            # equal stiffnesses at high contrast.
+            weight = torch.where(torch.from_numpy(mask), self.inverse, 1.0)
+            return torch.from_numpy(stiff) * weight[:, None, None] - torch.from_numpy(mass)
+        return torch.from_numpy(stiff - mass)
 
     def residual(self, cells, u, rhs):
         """Check the original equations independently of the Schur complements."""
@@ -237,6 +252,21 @@ def _energy(coat, p, re, ze, cells, q):
     return total
 
 
+def _check_power(current, heat):
+    """Necessary passive bounds for the normalized 1 V peak solution."""
+    value, watts = current.detach().item(), heat.detach().item()
+    supplied = 0.5 * value.real
+    if not isfinite(abs(value)) or not isfinite(watts) or supplied < 0 or watts < 0:
+        raise ArithmeticError("nonfinite or negative meridian power. Check geometry and resolution")
+    # Allow the 0.1% power comparison budget, plus roundoff proportional
+    # to apparent power when the load is almost entirely reactive.
+    tolerance = 1e-3 * supplied + 64 * np.finfo(float).eps * (0.5 * abs(value))
+    if watts > supplied + tolerance:
+        raise ArithmeticError(
+            "jacket heat exceeds supplied power. Refine the mesh and check the geometry"
+        )
+
+
 def _solve(section, k, epsilon, rule, limit_bytes, max_matrix_bytes):
     from . import _feed
 
@@ -250,11 +280,15 @@ def _solve(section, k, epsilon, rule, limit_bytes, max_matrix_bytes):
     u = _fronts.solve(cells, rhs, elements, base, limit_bytes, max_matrix_bytes)
     with torch.no_grad():
         residual = elements.residual(cells, u.detach(), rhs)
-    if not isfinite(residual):
-        raise ArithmeticError("nonfinite meridian residual")
+    if not residual <= 1e-4:
+        raise ArithmeticError(
+            f"unresolved meridian equations (relative residual {residual:.3g}). "
+            "Check for nearly coincident jacket, feed or tip boundaries."
+        )
     field, current = _feed.normalize(section, k, u[dofs], original, r=r)
     energy = _energy(elements.coat, p, re, ze, cells, field.ravel())
     heat = (1 / epsilon).imag * energy * (ETA / (2 * pi * k))
+    _check_power(current, heat)
     return Field(section, k, p, r, z, air_r, air_z, field, current, heat, residual)
 
 
