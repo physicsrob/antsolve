@@ -38,6 +38,20 @@ class ReleaseExamples(unittest.TestCase):
                     self.assertAlmostEqual(float(field), 2.64, delta=0.02)
                     self.assertAlmostEqual(float(gain), 2.18, delta=0.01)
 
+    def test_insulated_pair_gradient_and_heat(self):
+        script, lines = _run("insulated_pair.py")
+        self.assertEqual(len(lines), 3)
+        for row, expected in zip(lines[1:], (112.949 + 0.670j, 220.399 + 0.364j), strict=True):
+            spacing, real, imag, slope, heat1, heat2 = row.split()
+            self.assertAlmostEqual(abs(complex(real + imag) - expected), 0, delta=0.001)
+            section, d, step = script["section"], float(spacing), 0.0001
+            z1 = section(d + step).characteristic_impedance
+            z0 = section(d - step).characteristic_impedance
+            self.assertAlmostEqual(float(slope), ((z1 - z0).real / (2 * step)).item(), delta=0.001)
+            # With 2 V peak, dielectric heat per metre equals -2 omega Im(C).
+            heat = -4 * pi * 10e6 * section(d).capacitance.imag.item()
+            self.assertAlmostEqual(float(heat1) + float(heat2), 1e6 * heat, delta=0.011)
+
     def test_coil_size_and_power_balance(self):
         _, lines = _run("tune_loaded_dipole.py")
         bare, coil, loaded, change, pin, far, loss, residual = lines

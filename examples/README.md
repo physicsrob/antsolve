@@ -22,9 +22,18 @@ Run these commands from this directory with an [installed copy of NEC-Neo](../RE
 | How much power enters the ground below the feeder? | [`python feeder_soil.py`](feeder_soil.py) |
 | How does a finite wall beside the ladder line affect the feed? | [`python feeder_wall.py`](feeder_wall.py) |
 | What does a contacting jacket change on a dipole with a real air gap? | [`python insulated_dipole.py`](insulated_dipole.py) |
+| How does spacing change impedance and heat on a pair of insulated wires? | [`python insulated_pair.py`](insulated_pair.py) |
 | Can I add the effects of two separate dielectric objects? | [`python two_blocks.py`](two_blocks.py) |
 
 Geometry uses metres. NEC frequency cards use MHz and the design API uses Hz. The examples use peak voltages and report time-averaged power.
+
+## Compare two insulated wires
+
+[Run the pair example](insulated_pair.py) with `python insulated_pair.py`.
+A 0.1 mm air gap separates the jackets at the closer spacing. Compare
+the two impedances, the change per millimetre and the heat in each
+jacket. The [line model](../docs/line-parameters.md) describes a uniform
+pair. Use the [routed doublet](#routed-doublet) for a finite bare feeder.
 
 ## Place a dielectric block
 
