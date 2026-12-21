@@ -9,7 +9,7 @@ homogeneous dielectric bodies.
 from .mesh import surface
 from .metal import sheet
 from .round import Path as TubePath, RoundTube, current as ring_current, dipole as round_dipole
-from .solid import cube, sphere
+from .solid import box, cube, sphere
 from .tube import dipole
 from .types import Port, Surface
 
@@ -18,6 +18,7 @@ __all__ = [
     "RoundTube",
     "Surface",
     "TubePath",
+    "box",
     "cube",
     "dipole",
     "ring_current",
