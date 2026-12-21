@@ -20,6 +20,13 @@ below −1 nW at unit current norm. Drop interference, then separately
 drop the evanescent component. Each change must break the balance
 criterion for both lossy materials.
 
+Also move the two panels straight up together. Compare the derivative
+of total output to that of the archived spatial work. Bound the worst
+absolute derivative error at unit current norm by 3% of the spatial
+derivative matrix norm, with a 1 µW/m floor. Use the spectral norm here
+because the derivative can change sign. Propagating transmission must
+have zero derivative to 0.03 µW/m for any such current.
+
 ## A vertical round conductor
 
 Use a 1 mm radius open cylinder with two equal straight panels and a

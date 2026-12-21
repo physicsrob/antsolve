@@ -81,12 +81,19 @@ def panels(eps, order):
 
     bodies = [conductor(*panel) for panel in PANELS]
     rows = []
+    dz = torch.tensor([0.0, 0.0, 1.0], dtype=torch.float64)
+    origin = torch.zeros((), dtype=torch.float64)
     for c in ((1, 0), (0, 1), (1, 1), (1, 1j)):
-        currents = tuple(
-            Currents(s, shift, torch.tensor([i], dtype=torch.complex128))
-            for (s, shift), i in zip(bodies, c, strict=True)
-        )
-        rows.append([float(x) for x in _sky.powers(currents, K, eps, order)])
+
+        def evaluate(h):
+            currents = tuple(
+                Currents(s, shift + h * dz, torch.tensor([i], dtype=torch.complex128))
+                for (s, shift), i in zip(bodies, c, strict=True)
+            )
+            return torch.stack(_sky.powers(currents, K, eps, order))
+
+        pair = torch.func.jvp(evaluate, (origin,), (torch.ones_like(origin),))
+        rows.append(torch.stack(pair).tolist())
     return rows
 
 
