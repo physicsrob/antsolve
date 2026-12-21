@@ -1,5 +1,6 @@
 """Independent outgoing fields from spectral and surface-integral formulations."""
 
+import argparse
 import csv
 import json
 from math import pi
@@ -8,8 +9,9 @@ from pathlib import Path
 import numpy as np
 from scipy.special import j0, jv, roots_legendre
 
-from experiments.assembly.feed.geometry import ETA, GAP, K, RADII, Geometry, Resolution
+from experiments.assembly.feed.geometry import ETA, GAP, K, RADII, Geometry
 from experiments.assembly.feed.solve import experiment, sampled
+from experiments.assembly.feed.study import GRIDS
 from experiments.physics.jacket import spectral
 
 
@@ -55,21 +57,24 @@ def transform(g, result, mu):
     return -1j * K * ETA / (4 * pi * z_in) * (metal_and_collar - s * disk * length)
 
 
-def main():
-    g = Geometry(Resolution())
+def main(grid):
+    g = Geometry(GRIDS[grid])
     _, air, loaded, _ = experiment(g)
     folder = Path(__file__).parent
-    control = json.loads((folder.parents[1] / "assembly" / "feed" / "nominal.json").read_text())
-    rows = list(bare())
+    control = json.loads((folder.parents[1] / "assembly" / "feed" / f"{grid}.json").read_text())
+    rows = list(bare()) if grid == "nominal" else []
     for name, key, result in (("gap", "air", air), ("collar", "loaded", loaded)):
         recorded = complex(*control[key]["impedance"][1][1])
         np.testing.assert_allclose(result.impedance[1, 1], recorded, rtol=1e-8)
         for mu in (0.0, 0.4, 0.8):
             field = transform(g, result, mu)
             rows.append([name, mu, field.real, field.imag])
-    with (folder / "references.csv").open("w", newline="") as out:
+    output = "references.csv" if grid == "nominal" else "fine.csv"
+    with (folder / output).open("w", newline="") as out:
         csv.writer(out, lineterminator="\n").writerows([["case", "mu", "real_V", "imag_V"], *rows])
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("grid", nargs="?", choices=("nominal", "fine"), default="nominal")
+    main(parser.parse_args().grid)
