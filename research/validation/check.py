@@ -6,6 +6,7 @@ not rerun solvers, open holdout data or define empirical acceptance thresholds.
 
 import csv
 from collections import defaultdict
+from math import log10
 from pathlib import Path
 from statistics import mean, median
 
@@ -178,6 +179,85 @@ def ground():
     print(f"Radials 6 to 48 in {m:.2f} measured, {p:.2f} modeled ohm")
 
 
+def liquids():
+    measured = rows("liquid/measurements.csv", 6)
+    bare = rows("liquid/uncovered.csv", 12)
+    film = rows("liquid/tank.csv", 72)
+    controls = rows("liquid/sensitivity.csv", 36)
+    keys = [(f, liquid) for f in ("835", "900", "2450") for liquid in ("head", "body")]
+    require([(r["MHz"], r["liquid"]) for r in measured] == keys, "calibration order")
+    for r in measured:
+        for prefix, tol in [("", 0.01), ("annual_", 0.15)]:
+            z = ohms(r, prefix)
+            db = 20 * log10(abs((z - 50) / (z + 50)))
+            require(
+                abs(db - float(r[prefix + "s11_dB"])) <= tol, "instrument R, X and S11"
+            )
+    for data, count, names in [
+        (bare, 2, ("refine",)),
+        (film, 12, ("level", "wall_mm", "shift_mm", "drive_mm")),
+        (controls, 6, ("vary", "percent")),
+    ]:
+        g = group(data, *names)
+        require(len(g) == count, "liquid variants")
+        for trials in g.values():
+            require([(r["MHz"], r["liquid"]) for r in trials] == keys, "missing liquid")
+            require(
+                all(
+                    ohms(r).real > 0 and abs(float(r.get("balance", 0))) < 1e-6
+                    for r in trials
+                ),
+                "dipole flux",
+            )
+
+    def delta(series):
+        return [b - a for a, b in zip(series[::2], series[1::2], strict=True)]
+
+    def largest(a, b):
+        return max(abs(x - y) for x, y in zip(a, b, strict=True))
+
+    actual = [ohms(r) for r in measured]
+    modern = [ohms(r) for r in bare if r["refine"] == "2"]
+    results = group(film, "level", "wall_mm", "shift_mm", "drive_mm")
+
+    def reference(level="2", wall="2"):
+        return [ohms(r) for r in results[level, wall, "0", "2"]]
+
+    liquid = reference(wall="0")
+    tank = reference()
+    print(
+        f"Six dipole impedances, largest Modern vs independent half-space difference {largest(modern, liquid):.4f} ohm"
+    )
+    print(
+        f"Shell effect on Z up to {largest(tank, liquid):.3f} ohm, on the paired change up to {largest(delta(tank), delta(liquid)):.3f} ohm"
+    )
+    print(
+        f"With shell, largest paired change error {largest(delta(tank), delta(actual)):.3f} ohm"
+    )
+    for change in ("length", "permittivity", "conductivity"):
+        data = group([r for r in controls if r["vary"] == change], "percent")
+        step = "2" if change == "length" else "6"
+        require(set(data) == {(step,), ("-" + step,)}, "liquid control settings")
+        variants = [[ohms(r) for r in group_] for group_ in data.values()]
+        nominal = reference("1")
+        shift = max(largest(series, nominal) for series in variants)
+        pair = max(largest(delta(series), delta(nominal)) for series in variants)
+        print(
+            f"  Shared {change} change, largest Z shift {shift:.3f}, paired shift {pair:.3f} ohm"
+        )
+        if change != "length":
+            opposite = max(
+                largest(
+                    [b - h for h, b in zip(head[::2], body[1::2], strict=True)],
+                    delta(nominal),
+                )
+                for head, body in (variants, variants[::-1])
+            )
+            print(
+                f"  Opposite {change} changes, largest paired shift {opposite:.3f} ohm"
+            )
+
+
 def disks():
     reserve = rows("monopole/reserve.csv", 14)
     sets = group(rows("monopole/predictions.csv", 56), "OSF_id")
@@ -269,6 +349,6 @@ def lines():
 
 
 if __name__ == "__main__":
-    for run in (nbs, dipole, loop, ground, disks, york, lines):
+    for run in (nbs, dipole, loop, ground, liquids, disks, york, lines):
         run()
     print("Saved comparison checks passed.")

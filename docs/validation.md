@@ -129,6 +129,8 @@ the facility's ±1.47 dB worst-case budget occurred with vertical dipoles
 30 m apart. The [measurement studies](../research/validation/README.md)
 also compare a dipole's gain with its impedance, check a vertical over
 real soil and test the loading of a loop by a solid dielectric.
+[Paired measurements](../research/validation/liquid/README.md) show
+how the impedance changes when the liquid beside a dipole is replaced.
 
 We ran each method on six existing Yagi reconstructions from [NBS Technical Note 688](https://doi.org/10.6028/NBS.TN.688). The measured and simulated gains are relative to a matched folded dipole at 400 MHz. Each simulation uses the same method for the array and its reference. The nominal decks assume free space and omit the boom, supporting structures and matching hardware. Some driver dimensions are reconstruction choices.
 

@@ -20,6 +20,7 @@ This is why every comparison below names the quantity we tested.
 | [Georgia Tech dipole](dipole/README.md) | The broadside gain shape tracks the measurement. The first reactance zero is about 930 MHz predicted versus 948 MHz measured. Feed mismatch matters more than gain alone suggests. | [Hertel, Figs. 7.28–32](https://www.hertel.us/publications/thesis.pdf#page=188). Digitized vector plots. The plotted gain, impedance and realized gain do not fully reconcile. |
 | [HF vertical with four radials](radials/README.md) | Raising the base and radials from 6 to 48 inches reduced resistance by 8.2 Ω measured and 5.7 Ω modeled. | [Severns, Table 1](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2). The soil estimate comes from a probe. Radial insulation and the exact base are unresolved. |
 | [Loop around a dielectric block](loop/README.md) | Strong loading shifts the resonance substantially. The conductance and bandwidth deserve separate tests. | [Tulyathan, Section III](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=18). Five physical cases. Modern's surface solver ran three of them with a flat strip and image-plane approximation. |
+| [Dipoles beside two lossy liquids](liquid/README.md) | Modern gets the direction of the change in R and X at three frequencies. Absolute impedance misses by 8.7–22.3 Ω. A separate calculation shows a 2 mm tank wall moves Z by as much as 8.3 Ω and the change between liquids by at most 0.51 Ω. | [SPEAG calibration certificates and later checks](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53). Measured material properties and feed impedances. Modern uses a homogeneous half-space. |
 
 ![Differences between predicted and measured loss at each frequency, polarization and distance. Both large discrepancies are at 30 m.](nbs/error.png)
 
@@ -112,6 +113,8 @@ Each worker used one BLAS and OpenMP thread.
 | NBS, 36 complete height scans | 3 | 3 min 56 s |
 | Georgia Tech dipole, 66 frequencies | 1 | 2 min 01 s |
 | HF vertical, all height and soil variants | 3 | 4 min 54 s |
+| Dipoles beside liquids, Modern on two meshes | 1 | 44 s |
+| Independent calculation with and without the tank wall | 1 | 40 s |
 | Ohio State loop, medium mesh, three loads | 1 | 9 min 00 s |
 | Cambridge, 15 frequencies, both cylindrical solutions | 1 | 2 s |
 | Hynes and Vaughan, 93 disk calculations | 1 | 2 min 16 s |

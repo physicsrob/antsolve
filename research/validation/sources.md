@@ -99,6 +99,13 @@ the experiment.
 
 ### Antenna next to an object
 
+The most useful material comparison is tucked into a
+[calibration appendix](liquid/README.md). The same antenna faces two
+liquids of measured permittivity and conductivity. Comparing the change
+in impedance reduces the effect of uncertainty in the antenna length.
+For a solid of known dimensions use the [Ohio State loop](loop/README.md).
+For a literal wall, the following measurements are less fully specified.
+
 [Asthan et al. (2024), Figs. 2–5](https://research.utwente.nl/files/457363208/In-Situ_Investigation_of_Antenna_Behavior_in_Close_Proximity_to_Objects_A_Practical_Approach.pdf#page=2)
 measured a telescopic dipole near a metal wall, concrete wall and absorber.
 The 200 and 460 MHz dipole cases cover distances to one wavelength.
