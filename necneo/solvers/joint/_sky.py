@@ -1,0 +1,175 @@
+"""Radiation and downward flux above a planar half-space.
+
+Peak phasors use exp(+j omega t). The electric field in the upper half
+space is the coherent sum of direct and reflected radiation. Waves that
+decay exponentially in air can still carry real power into the ground.
+"""
+
+from math import pi
+
+import numpy as np
+import torch
+
+from . import _spectrum, fields, gradients
+from .types import ETA
+
+
+def _upper(n):
+    if (n[..., 2] < 0).any():
+        raise ValueError("ground calculations require directions in the upper hemisphere")
+
+
+def _mirror(n):
+    return torch.cat((n[..., :2], -n[..., 2:]), dim=-1)
+
+
+def _reflected(n, electric, eps):
+    """Cartesian form of the TE/TM Fresnel dyad, regular even at zenith.
+
+    Horizontally the two eigenvalues are r_s (azimuthal) and -r_p
+    (radial). In the radial projector replace -(r_s+r_p)/(1-mu²)
+    by its analytic simplification. This also preserves the directional
+    derivative where the azimuth is undefined.
+    """
+    if eps is None:
+        return -_mirror(electric)
+    if eps == 1:
+        return electric * 0
+    h, mu = n[..., :2], n[..., 2:]
+    v = torch.sqrt((eps - 1) + mu.square().to(torch.complex128))
+    rs = (mu - v) / (mu + v)
+    rp = (eps * mu - v) / (eps * mu + v)
+    c = (2 * (eps - 1) / (mu + v)) / (eps * mu + v)
+    horizontal = electric[..., :2]
+    radial = (h * horizontal).sum(-1, keepdim=True)
+    return torch.cat((rs * horizontal + c * radial * h, rp * electric[..., 2:]), dim=-1)
+
+
+def reflect(direction, polarization, eps):
+    """Arrival direction and transverse field of the reflected incident wave."""
+    n, e = fields.wave(direction, polarization)
+    _upper(n)
+    return _mirror(n), _reflected(n, e, _spectrum.permittivity(eps))
+
+
+def _metals(currents):
+    if not currents or any(c.m is not None for c in currents):
+        raise ValueError("ground radiation requires electric currents on metal bodies")
+
+
+def far(currents, k, eps, directions):
+    """Outgoing Cartesian r exp(+jkr) E in V, for upper-hemisphere directions."""
+    _metals(currents)
+    n = fields._vector(directions, "directions", batch=True, unit=True)
+    _upper(n)
+    eps = _spectrum.permittivity(eps)
+    if eps == 1:
+        return fields.far(currents, k, n)
+    rays = torch.cat((n, _mirror(n)))
+    direct, down = fields.far(currents, k, rays).chunk(2)
+    return direct + _reflected(n, down, eps)
+
+
+def radiated(currents, k, eps, order):
+    """Outgoing watts in the upper hemisphere from the coherent Cartesian field."""
+    _metals(currents)
+    k = fields._wave_number(k)
+    bodies = tuple(c.surface for c in currents)
+    shifts = np.array([[x.item() for x in fields._vector(c.shift, "shift")] for c in currents])
+    # The spectrum caps the propagating grid. Share one geometry sampling
+    # across all directions. fields.far streams its Fourier phase tables.
+    n, w = [], []
+    for batch in _spectrum.batches(bodies, k, eps, shifts, order, propagating_only=True):
+        n.append(np.column_stack((batch.u[:, None] * batch.d, batch.mu.real)))
+        w.append(batch.weights)
+    field = far(currents, k, eps, np.concatenate(n))
+    intensity = field.abs().square().sum(-1)
+    power = torch.from_numpy(np.concatenate(w)) @ intensity * (pi / ETA)
+    if not torch.isfinite(power):
+        raise ArithmeticError("nonfinite radiated power")
+    return power
+
+
+def _transmitted(bodies, k, eps, order, packed, derivative):
+    """Integrate the two transmitted powers or their real Jacobian in batches."""
+    from ._ground_modes import transform
+
+    size = 3 * len(bodies)
+    shifts = packed[:size].reshape(-1, 3)
+    j = packed[size:].view(np.complex128)
+    offsets = np.cumsum([0, *(body.n for body in bodies)])
+    slices = [slice(a, b) for a, b in zip(offsets[:-1], offsets[1:], strict=True)]
+    result = np.zeros((2, len(packed)) if derivative else 2)
+    if derivative:
+        positions = result[:, :size].reshape(2, len(bodies), 3)
+        currents = result[:, size:].view(np.complex128)
+    for batch in _spectrum.batches(bodies, k, eps, shifts, order):
+        _, transmission = _spectrum.fresnel(eps, batch.mu)
+        channel = int(batch.evanescent)
+        field = np.zeros_like(transmission, dtype=np.complex128)
+        terms = []
+        for body, shift, sl in zip(bodies, shifts, slices, strict=True):
+            matrix = transform(body, k, shift, batch, order)
+            wave = matrix @ j[sl]
+            field += wave
+            if derivative:
+                terms.append((matrix, wave))
+        # weights include dphi/(2 pi). The spectrum supplies the actual
+        # transmitted power factors even below the propagating cutoff.
+        weighted = field.conj() * (batch.weights[:, None] * transmission)
+        if not derivative:
+            result[channel] += (weighted * field).real.sum()
+            continue
+        # d|F|² = 2 Re(F* dF). A translation changes each body's entire
+        # downward transform by the same phase per plane wave.
+        phase = (1j * k) * np.column_stack((batch.u[:, None] * batch.d, -batch.mu))
+        for i, ((matrix, wave), sl) in enumerate(zip(terms, slices, strict=True)):
+            currents[channel, sl] += 2 * np.einsum("np,npk->k", weighted, matrix).conj()
+            positions[channel, i] += 2 * ((weighted * wave).sum(1) @ phase).real
+    result *= ETA * k**2 / (16 * pi)
+    if not np.isfinite(result).all():
+        raise ArithmeticError("nonfinite transmitted power or derivative")
+    return torch.from_numpy(result)
+
+
+class _Transmission(gradients._Operator):
+    """Recompute a small two-row Jacobian, retaining no spectrum in the AD graph."""
+
+    @staticmethod
+    def forward(evaluate, value):
+        return evaluate(value, False)
+
+    @staticmethod
+    def setup_context(ctx, inputs, output):
+        ctx.evaluate, value = inputs
+        ctx.save_for_backward(value)
+        ctx.save_for_forward(value)
+
+    @staticmethod
+    def backward(ctx, seed):
+        (value,) = ctx.saved_tensors
+        return None, seed @ gradients._Partial.apply(ctx.evaluate, value)
+
+    @staticmethod
+    def jvp(ctx, _, tangent):
+        (value,) = ctx.saved_tensors
+        return gradients._Partial.apply(ctx.evaluate, value) @ tangent
+
+
+def powers(currents, k, eps, order):
+    """Sky, propagating transmission and evanescent transmission in watts."""
+    k = fields._wave_number(k)
+    eps = _spectrum.permittivity(eps)
+    sky = radiated(currents, k, eps, order)
+    if eps is None:
+        return sky, 0 * sky, 0 * sky
+    bodies = tuple(c.surface for c in currents)
+    shifts = [fields._vector(c.shift, "shift") for c in currents]
+    j = torch.cat([c.j for c in currents])
+    packed = torch.cat([*shifts, torch.view_as_real(j).reshape(-1)])
+
+    def evaluate(value, derivative):
+        return _transmitted(bodies, k, eps, order, value.numpy(force=True), derivative)
+
+    prop, evan = _Transmission.apply(evaluate, packed).unbind()
+    return sky, prop, evan
