@@ -283,11 +283,11 @@ def field_examples():
         with (records / name).open(newline="") as f:
             return list(csv.DictReader(f))
 
+    def complex_value(row, column):
+        return complex(float(row[column + "_re"]), float(row[column + "_im"]))
+
     def expect(value, row, column, *, phasor=False):
-        if phasor:
-            expected = complex(float(row[column + "_re"]), float(row[column + "_im"]))
-        else:
-            expected = float(row[column])
+        expected = complex_value(row, column) if phasor else float(row[column])
         if not abs(value - expected) <= 1e-6 * abs(expected) + 1e-11:
             raise AssertionError(f"field guide differs for {column}, {value} vs {expected}")
 
@@ -312,9 +312,28 @@ def field_examples():
             ("ground_evanescent", "evan_w"),
         ):
             expect(getattr(env["split"], name).item(), soil, key)
+        del env
+
+        # Compare the example's scalar reverse derivative against the
+        # unconjugated reaction of the two components of the complex slope.
+        from feeder_wall import antenna, measure
+        from necneo.design import Soil
+
+        (wall,) = table("panel_ground/center8.csv")
+        model = antenna(ground=Soil(13, 0.005))
+        bare, loaded, slope = measure(model, 200)
+        target = complex_value(wall, "dZ")
+        tangent = complex_value(wall, "dy_Z")
+        expected = (target.conjugate() * tangent).real / (abs(target) * 1000)
+        if not isclose(slope, expected, rel_tol=1e-5, abs_tol=1e-10):
+            raise AssertionError(f"wall detuning slope {slope} differs from {expected} ohm/mm")
+        with torch.no_grad():
+            expect((loaded.impedance - bare.impedance).item(), wall, "dZ", phasor=True)
+            expect(loaded.absorbed_power().item(), wall, "heat_W")
+            expect(loaded.power_split(order=10).total.item(), wall, "outgoing_W")
     finally:
         sys.path.pop(0)
-    print("Verified the insulated dipole and both feeder site examples against the records.")
+    print("Verified the insulated dipole, feeder, and wall in air and over soil.")
 
 
 def check(target, *, with_placement=False, with_assemblies=False, with_fields=False):
