@@ -187,6 +187,30 @@ class Modern(Solver):
             raise ValueError("max_matrix_bytes must be a positive integer or None")
         self._max_matrix_bytes = int(max_matrix_bytes) if max_matrix_bytes is not None else None
 
+    def line_parameters(self, first, second, *, spacing, frequency_hz, order=64):
+        """Return differential quasi-TEM parameters for two parallel round wires.
+
+        Pass two RoundConductor objects from necneo.solvers.coated, centre
+        spacing in metres and one frequency in Hz. Each PEC wire may have
+        its own concentric jacket. The jackets must be separated by air.
+        Increase order to resolve angular polarization across a small gap.
+
+        The result includes complex characteristic impedance, propagation
+        constant and separate jacket heating per metre. This transverse
+        approximation imposes equal and opposite charges. It omits
+        longitudinal dispersion, radiation, launches and common current.
+        """
+        from .coated._section import solve
+
+        return solve(
+            first,
+            second,
+            spacing=spacing,
+            frequency_hz=frequency_hz,
+            order=order,
+            max_matrix_bytes=self._max_matrix_bytes,
+        )
+
     def solve_dipole(
         self,
         *,
