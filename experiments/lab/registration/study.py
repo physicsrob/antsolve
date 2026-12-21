@@ -191,7 +191,7 @@ def comparisons(labelled):
             yield from summary(year, "MHz", control, hypothetical(data, control))
 
 
-def grids(plots):
+def grids(plots, subset="all"):
     """Membership in each periodic grid, with one phase shared by all markers."""
     for year, samples in plots.items():
         data = [(p.x * MHZ_PER_UNIT, p.dx * MHZ_PER_UNIT) for p in samples]
@@ -202,6 +202,7 @@ def grids(plots):
             ]
             yield dict(
                 year=year,
+                subset=subset,
                 step_MHz=step,
                 n=len(data),
                 hits=hits[0],
@@ -210,6 +211,63 @@ def grids(plots):
                 phase_min=min(hits),
                 phase_max=max(hits),
                 phases_as_good=sum(n >= hits[0] for n in hits),
+            )
+
+
+def scales(plots, labelled):
+    """Post hoc 203.2/200 comparison with reciprocal and neighboring factors."""
+    ratio = 203.2 / 200
+    factors = (1 / ratio, 1, 1.01, ratio, 1.02)
+    alternatives = [i / 5000 for i in range(4850, 5151)]
+
+    def scores(series, axis, metric, n, score, smaller=True):
+        results = [score(f) for f in factors]
+        sign = 1 if smaller else -1
+        return dict(
+            series=series,
+            axis=axis,
+            metric=metric,
+            n=n,
+            reciprocal=results[0],
+            identity=results[1],
+            x1010=results[2],
+            x1016=results[3],
+            x1020=results[4],
+            as_good=sum(sign * (score(f) - results[3]) <= 1e-12 for f in alternatives),
+        )
+
+    def prescribed(series, axis, pairs):
+        data = list(pairs)
+        held = [p for p in data if p.held]
+        yield scores(
+            series, axis, "held_rms", len(held), lambda s: rms(p.v - s * p.u for p in held)
+        )
+        yield scores(
+            series,
+            axis,
+            "all_misses",
+            len(data),
+            lambda s: sum(abs(p.v - s * p.u) > p.dv + s * p.du + 1e-12 for p in data),
+        )
+
+    for early, late in ((1989, 1991), (1982, 2001), (1989, 2001), (1991, 2001)):
+        for axis in ("x", "mS"):
+            pairs = paired(labelled[early], labelled[late], axis, 0)
+            yield from prescribed(f"{early}-{late}", axis, pairs)
+
+    for year, data in plots.items():
+        yield from prescribed(year, "MHz", hypothetical(labelled[year], "main"))
+        for step in (50, 25):
+            yield scores(
+                year,
+                f"grid_{step}",
+                "hits",
+                len(data),
+                lambda s: sum(
+                    abs(math.remainder(p.x * MHZ_PER_UNIT, s * step)) <= p.dx * MHZ_PER_UNIT
+                    for p in data
+                ),
+                smaller=False,
             )
 
 
@@ -223,7 +281,13 @@ def tables(peters):
     labelled, audit = identify(plots)
     yield "labels", audit
     yield "comparisons", list(comparisons(labelled))
-    yield "grids", list(grids(plots))
+    extra = {
+        year: [p for p in data if p not in labelled[year].values()]
+        for year, data in plots.items()
+        if len(data) > len(labelled[year])
+    }
+    yield "grids", [*grids(plots), *grids(extra, "unmatched")]
+    yield "scales", list(scales(plots, labelled))
 
 
 def main():
