@@ -119,6 +119,21 @@ A radial extrapolation there cannot converge to a finite answer.
 At fixed nonzero $x$ the limit as $h\to0$ exists. A finite probe
 distance and a seam value are different observables.
 
+The hoop field can be continuous with an unbounded slope. A
+[prescribed step](test_trace.py) in the $\sin 2\phi$ charge coefficient
+has $A=A_2\sin 2\phi$. Integrating its static ring term once, at signed
+axial offset $at$ from the cut, gives the leading hoop change
+
+$$
+2t A_2\cos(2\phi)\,[\log(8/|t|)+1-8/3].
+$$
+
+An initial check expected the relative change at $|t|=10^{-7}$ to be
+below $3\times10^{-6}$. It was $3.357\times10^{-6}$, relative to the
+largest sampled $|A|$. The formula explains that difference. The test
+now checks its signed coefficient on both sides at that distance,
+then the original convergence criterion at $|t|=10^{-8}$.
+
 ## Computing the field
 
 [The modal evaluator](modal.py) first integrates in $z'$ exactly for
@@ -157,11 +172,20 @@ a\big[|A|^2 + |B+(1+\log 8)A|^2\big].
 $$
 
 This follows from the first two moments of $\log(a/d)$, 1 and 2.
-Integrate the remainder at $d=at^2$ and the tail at
-$d=a(D/a)^t$ for $0<t<1$. A second rule integrates the original
-squared field directly on $d=a\sinh[t^3\operatorname{asinh}(D/a)]$.
-The two rules share the trace evaluator. Ordinary off-sheet values
-provide a separate check of the field calculation.
+Integrate the remainder at $d=at^2$ and the next interval at
+$d=a\,32^t$ for $0<t<1$. From $32a$ to $D$ use equal subintervals
+of at most 150 mm with linear maps. Each interval uses twelve
+Gauss points. This extra split resolves variation near the top of
+the neighboring support. A single logarithmic tail gave 6.1053 mV/m
+for the coarse upper positive leg at order 16, moving to 6.0910 mV/m
+at order 40. The split rule gives 6.0907 mV/m already at order 8.
+
+A second rule integrates the original squared field directly on
+$d=Dt^3$ with 64 Gauss points per half-panel. The two rules share
+the trace evaluator. Ordinary off-sheet values provide a separate
+check of the field calculation. To isolate angular sampling, take
+the average of two six-angle mean squares shifted by 30 degrees.
+Compare the independent axial rules on the same first six angles.
 
 ## Two inexpensive predictions
 
@@ -218,6 +242,13 @@ $\pi/\sqrt{12}$ times the angular RMS of the nonzero harmonics of
 $A$. The approximation neglects angular charge variation beyond
 the represented order, rapid changes along the line, nonlocal
 effects and the vector term. These assumptions can fail.
+
+For a fixed gradient, adjacent charge jumps scale as $\ell$. The
+model therefore predicts $\widehat R_\phi\propto\ell$ and
+$\widehat R_z\propto\sqrt{\ell}$ while panels are long compared
+with the wire radius. The latter combines smaller jump amplitudes
+with more cuts per metre. This argument stops applying when the
+near-cut regions overlap appreciably.
 
 ## A check on angular orders the solve left out
 

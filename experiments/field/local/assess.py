@@ -117,6 +117,14 @@ def inspect_areas(folder):
                         raise ValueError("incomplete span")
                 key = "subtract" if label in prior.GRIDS else "angular_control"
                 base = groups.pop(key)
+                control = norms(base)
+                if label in prior.GRIDS:
+                    # The two independent six-angle sets interlace.
+                    for row, shifted in zip(base, groups.pop("shifted"), strict=True):
+                        for component in ("axial2", "hoop2", "core2", "hoop_error2"):
+                            row[component] = (
+                                number(row, component) + number(shifted, component)
+                            ) / 2
                 actual = norms(base)
                 axial, hoop, total = actual
                 az, ap, missing, pair, error, core = scores(base, weights)
@@ -145,16 +153,18 @@ def inspect_areas(folder):
                     station = norms(groups["stations"])
                     print(
                         "  prior sampling bias",
-                        show(percent(station, actual)),
+                        show(percent(station, control)),
                         "prior approach bias",
                         show(percent(old_values, station)),
                     )
                     if "graded" not in groups:
                         raise ValueError("missing independent rule")
+                    errors = [abs(x) for x in percent(control, actual)]
+                    maximum["angular"] = list(map(max, maximum.get("angular", errors), errors))
                 for name, rows in groups.items():
                     if name == "stations":
                         continue
-                    errors = [abs(x) for x in percent(norms(rows), actual)]
+                    errors = [abs(x) for x in percent(norms(rows), control)]
                     maximum[name] = list(map(max, maximum.get(name, errors), errors))
         if data:
             raise ValueError("unexpected records")

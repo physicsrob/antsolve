@@ -68,16 +68,28 @@ def survey(state, label, folder):
             continue
         trace = Trace(state.currents, state.k, SIDES[side])
         for start in STARTS:
-            methods = dict(subtract=dict(n=16), graded=dict(n=36, subtract=False))
+            # Equal-weight average of the two six-angle mean squares is
+            # the twelve-angle measurement. The graded check uses phase 0.
+            methods = dict(
+                subtract=dict(n=12),
+                shifted=dict(n=12, phase=pi / 6),
+                graded=dict(n=64, subtract=False),
+            )
+            if label == "wire_axial" and side == "plus" and start == 13.04:
+                methods.update(
+                    coarse=dict(n=8),
+                    fine=dict(n=16),
+                    graded48=dict(n=48, subtract=False),
+                    graded80=dict(n=80, subtract=False),
+                )
             if label == "wire_finer" and side == "plus" and start == 13.04:
                 methods.update(
-                    fine=dict(n=24),
-                    angular=dict(n=16, angles=12),
-                    modal=dict(n=16, order=76, terms=32),
-                    remote=dict(n=16, remote_order=16),
+                    fine=dict(n=16),
+                    modal=dict(n=12, order=76, terms=32),
+                    remote=dict(n=12, remote_order=16),
                 )
             if label not in GRIDS:
-                methods = dict(angular_control=dict(n=16, angles=12))
+                methods = dict(angular_control=dict(n=12, angles=12))
             common = dict(
                 leg=side,
                 start_m=start,

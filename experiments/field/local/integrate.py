@@ -71,19 +71,26 @@ def _rule(a, half, n, subtract):
     """Distances from each cut and dimensional weights on one half-panel."""
     t, w = gauss(n)
     if subtract:
-        # Core and exponential tail are disjoint. Their common endpoint
-        # lies at one physical wire radius from the cut.
-        u = np.log(half / a)
-        core = a * t**2 * np.ones_like(half)
-        tail = a * np.exp(t * u)
-        distance = np.hstack((core, tail))
-        weights = np.hstack((2 * w * a * t * np.ones_like(half), w * u * tail))
+        # A core, logarithmic shoulder and linear outer intervals. Limit
+        # each outer interval to three times the 50 mm support clearance.
+        inner = 32 * a
+        if np.any(half <= inner):
+            raise ValueError("the composite rule requires these long straight panels")
+        u = np.log(inner / a)
+        count = max(1, int(np.ceil(np.max((half - inner) / 0.15))))
+        direct = (np.arange(count)[:, None] + t).ravel() / count
+        outer_w = np.tile(w, count) / count
+        core = a * t * t * np.ones_like(half)
+        tail = a * np.exp(t * u) * np.ones_like(half)
+        outer = inner + (half - inner) * direct
+        distance = np.hstack((core, tail, outer))
+        weights = np.hstack(
+            (2 * w * a * t * np.ones_like(half), w * u * tail, outer_w * (half - inner))
+        )
     else:
-        # Independent, direct integration. The t**3 map softens log**2
-        # at the cut, while sinh spreads stations onto the whole panel.
-        u = np.arcsinh(half / a)
-        distance = a * np.sinh(t**3 * u)
-        weights = w * 3 * t**2 * a * u * np.cosh(t**3 * u)
+        # Independent, direct integration on the full half-panel.
+        distance = half * t**3
+        weights = w * 3 * t * t * half
     return distance, weights
 
 
@@ -102,7 +109,7 @@ def _core(trace, cuts, phi, distance, weights, **opts):
     return (integrated - quadrature).sum(1)
 
 
-def measure(trace, panels, *, n=16, angles=6, subtract=True, **opts):
+def measure(trace, panels, *, n=12, angles=6, phase=0.0, subtract=True, **opts):
     """Return panel-average squared traces, axial core and hoop prediction error."""
     leg = trace.leg
     length = leg.lengths[panels]
@@ -113,7 +120,7 @@ def measure(trace, panels, *, n=16, angles=6, subtract=True, **opts):
     distance, weights = _rule(leg.a, half, n, subtract)
     side = np.array([1, -1])[None, :, None]
     z = leg.cuts[cuts][:, :, None] + side * distance[:, None, :]
-    phi = np.arange(angles) * 2 * pi / angles
+    phi = np.arange(angles) * 2 * pi / angles + phase
     field = trace.evaluate(z.ravel(), phi, **opts).reshape(*z.shape, angles, 2)
 
     slope = leg.predict_hoop_slope(panels) @ basis(phi, leg.m).T
