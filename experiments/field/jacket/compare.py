@@ -70,6 +70,7 @@ def check(grid, data, reference):
         "flux_balance": flux_balance(loaded),
         "flux_vs_heat": relative(loaded["flux_W"], loaded["heat_W"]),
         "transparent_Z": relative(z(same), prediction["bare_Z"]),
+        "transparent_microohm": abs(z(same) - prediction["bare_Z"]) * 1e6,
         "transparent_flux": flux_balance(same),
         "transparent_heat": same["heat_W"] / loaded["heat_W"],
         "earlier_bare_Z": relative(prediction["bare_Z"], previous),
@@ -84,8 +85,8 @@ def check(grid, data, reference):
         )
     print(grid, data["unknowns"], "unknowns")
     print(
-        "  relative changes",
-        " ".join(f"{k}={relative(v, reference[k]):.5%}" for k, v in prediction.items()),
+        "  relative changes (ppm)",
+        " ".join(f"{k}={1e6 * relative(v, reference[k]):.5f}" for k, v in prediction.items()),
     )
     print("  controls", " ".join(f"{k}={v:.4g}" for k, v in controls.items()))
     return controls
