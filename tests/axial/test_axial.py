@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from necneo.solvers.axial import _fronts
-from necneo.solvers.axial._meridian import _basis, _connect, _energy, _line, grid, solve
+from necneo.solvers.axial._meridian import _Elements, _basis, _connect, _energy, _line, grid, solve
 from necneo.solvers.axial._types import Section
 
 
@@ -79,6 +79,52 @@ class Meridian(unittest.TestCase):
             torch.from_numpy(q.ravel()),
         )
         self.assertAlmostEqual(energy.item(), 2 * (4 * 1.5 * 9 + 15 / 4 * 3), places=11)
+
+    def test_vacuum_wave_through_two_stretched_coordinates(self):
+        # Supply the exact outer flux of Q = r² cos(z) at k=1. Its analytic
+        # continuation into the two-coordinate corner tests the stretch of
+        # the radial metric as well as the choice of outgoing phase.
+        def stretch(x):
+            return x - 8j * np.maximum(x - 0.5, 0) ** 3
+
+        def error(n):
+            p = 3
+            edges = np.linspace(0, 1, n + 1)
+            axis = np.linspace(0, 1, n * p + 1)
+            labels = np.arange(len(axis) ** 2).reshape(len(axis), -1)
+            labels[0] = 0
+            pos = p * np.arange(n)[:, None] + np.arange(p + 1)
+            cells = labels[pos[:, None, :, None], pos[None, :, None, :]].reshape(n, n, -1)
+
+            x, w, v, _ = _basis(p, 12)
+            t = (np.arange(n)[:, None] + x) / n
+            jac = (1 - 24j * np.maximum(t - 0.5, 0) ** 2) / n
+            side = (2 * np.cos(stretch(t)) * jac * w) @ v
+            cap = -np.sin(stretch(1.0)) * stretch(t) * jac * w
+            top = cap @ v
+            top[0, 1:] = (cap[0] * x) @ v[:, 1:] * p / np.arange(1, p + 1)
+            rhs = np.zeros(labels.size, complex)
+            np.add.at(rhs, labels[-1, pos], side)
+            np.add.at(rhs, labels[pos, -1], top)
+            rhs[0] = 0
+
+            forms = _Elements(
+                Section(1.0, 0.1, 0.2),
+                1.0,
+                edges,
+                edges,
+                p,
+                0.5,
+                0.5,
+                torch.tensor(1 + 0j, dtype=torch.complex128),
+            )
+            values = _fronts.solve(cells, torch.from_numpy(rhs), forms, 0, LIMIT, None)
+            exact = stretch(axis[:, None]) ** 2 * np.cos(stretch(axis))
+            return np.max(abs(values.numpy()[labels] - exact)) / np.max(abs(exact))
+
+        coarse, fine = error(8), error(16)
+        self.assertLess(fine, coarse / 8)
+        self.assertLess(fine, 1e-3)
 
     def test_fronts_against_full_complex_system(self):
         # Irregular synthetic domain includes a cutout, fixed nodes,
