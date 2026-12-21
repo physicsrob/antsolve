@@ -162,9 +162,9 @@ def observe(label, rule, support, state, lift, check, height, slope):
         sky_w=sky.item(),
         prop_w=prop.item(),
         evan_w=evan.item(),
-        residual=residual,
-        equation_residual=state.relative_residual,
-        reaction_error_ohm=check,
+        imbalance=residual,
+        residual=state.relative_residual,
+        reaction_error=check,
     )
 
 
@@ -230,7 +230,7 @@ def measure(label, rule, medium, lift, controls):
             "  Z",
             [s.impedance.item() for s in states],
             "balance",
-            [row["residual"] for row in rows],
+            [row["imbalance"] for row in rows],
             "reaction",
             check,
             flush=True,
