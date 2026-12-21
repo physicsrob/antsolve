@@ -83,7 +83,7 @@ def workspace(metals, layers, shifts, order, matrix_limit, *, columns):
             f"jacket matrix needs {largest} bytes, exceeding max_matrix_bytes={matrix_limit}"
         )
     track = differentiable(layers) or (len(metals) > 1 and live(shifts[: len(metals)]))
-    work = 16 * (5 * w**2 + 5 * w * d + 5 * w * n + (d + n) ** 2)
+    work = 16 * (6 * w**2 + 5 * w * d + 5 * w * n + (d + n) ** 2)
     cross = 8 * sheets * (d - coated + sheets)
     source = 16 * (6 * w + 3 * n) * columns
     return tables + cross * (3 if track else 1) + work * (2 if track else 1) + 2 * source
@@ -125,6 +125,35 @@ def _inductance(tube, outer):
     return result + first * matrix((1, 2)) if tube.m else result
 
 
+def _radial(tube, outer, k, sides):
+    """Local vector reaction of the mean radial polarization current.
+
+    A uniform radial flux has zero projected current but nonzero magnetic
+    energy. Integrating cos(phi)/(4πR) over an infinite cylinder and
+    averaging over phi gives min(r,s)/(4π max(r,s)). Use the leading
+    radial profile (1-η)u+ηv fixed by the two traces. For s < r its
+    integral against s/r is (r²-a²)/(2r) times (1-η/2, η/2).
+    """
+    a = tube.a
+    log = torch.log1p((outer - a) / a)
+    x, weights = np.polynomial.legendre.leggauss(24)
+    eta = torch.expm1(log * torch.from_numpy(1 + x)) / torch.expm1(2 * log)
+    area = (outer - a) * (outer + a)
+    weight = torch.from_numpy(weights) * (area * log * k**2 / (16 * pi)) * eta
+    left = torch.stack((1 - eta, eta))
+    right = torch.stack((1 - eta / 2, eta / 2))
+    gram = (left * weight) @ right.T
+    gram = gram + gram.T
+
+    # The slope basis 1-2t has one third of the constant's squared norm.
+    d = (2 * tube.m + 2) * tube.panels
+    traces = sides[: 2 * d].reshape(2, tube.panels, -1, sides.shape[1])[:, :, [0, -1]]
+    flux = torch.stack((-traces[0], traces[1]))
+    mass = torch.from_numpy(tube.length[:, None] * np.array([1.0, 1 / 3]))
+    reaction = (gram @ flux.flatten(1)).reshape_as(flux) * mass[..., None]
+    return flux.flatten(0, 2).T @ reaction.flatten(0, 2)
+
+
 def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
     """Form the field, coupling and projected-current blocks before elimination.
 
@@ -137,7 +166,7 @@ def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
     from . import _projected
 
     divergence = [_sheets.divergence(body, k) for body in metals]
-    metrics, lifts, trace, local, series = [], [], {}, [], []
+    metrics, lifts, trace, local, series, radial = [], [], {}, [], [], []
     for i, (body, layer) in enumerate(zip(metals, layers, strict=True)):
         if layer is None:
             metrics.append(None)
@@ -150,6 +179,7 @@ def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
         metric = _polarization.material(body, b, order=order, ends=True)
         metrics.append(metric)
         sides = _polarization.trace(body, b, ends=True)
+        radial.append(_radial(body, b, k, sides))
         lift = _projected.current(body, k, b, sides)
         lifts.append(lift)
         d = len(divergence[i])
@@ -169,7 +199,7 @@ def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
     # In the symmetric form the local correction is −2 Jᵀ Λ W P.
     # The series loss is Jᵀ R J. Both must use J, including on the drive.
     link = (free @ torch.block_diag(*divergence)).T - near
-    bound = bound - 2 * (w.T @ near)
+    bound = bound - 2 * (w.T @ near) - torch.block_diag(*radial)
     w = w.to(torch.complex128)
     link = link.to(torch.complex128)
     if any(x is not None for x in resistance):

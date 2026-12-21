@@ -6,7 +6,7 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo.solvers.joint import TubePath, _polarization, _projected, round, round_fields
+from necneo.solvers.joint import TubePath, _jacket, _polarization, _projected, round, round_fields
 
 A = 0.001
 K = 2.0
@@ -53,6 +53,27 @@ def moments(tube, outer):
 
 
 class ProjectedCurrent(TestCase):
+    def test_uniform_radial_flux(self):
+        # A uniform radial flux and a linear panel slope with the same
+        # amplitude. Integrating min(r,s)/max(r,s) over the annulus gives
+        # (b²-a²)/2 - a² log(b/a) for the complete two-radius integral.
+        tube = TubePath((0, 0, 0), (0, 1, 0)).line(0.5, 4, grading=2).tube(A, m=2)
+        cols = _polarization._indices(tube)
+        _, size = _polarization.sizes(tube, ends=True)
+        flux = torch.zeros(size, dtype=torch.float64)
+        flux[cols[:, [0, 4 * tube.m + 1]]] = 1
+        factor = K**2 * tube.length.sum() * (4 / 3) / (4 * pi)
+        for ratio in (1.0001, 1.5, 6.0):
+            b = torch.tensor(A * ratio, dtype=torch.float64, requires_grad=True)
+            trace = _polarization.trace(tube, b, ends=True)
+            result = flux @ _jacket._radial(tube, b, K, trace) @ flux
+            expected = factor * ((b - A) * (b + A) / 2 - A**2 * torch.log1p((b - A) / A))
+            torch.testing.assert_close(result, expected, rtol=1e-11, atol=0)
+            derivative = torch.autograd.grad(result, b)[0]
+            torch.testing.assert_close(
+                derivative, factor * (b - A) * (b + A) / b, rtol=1e-13, atol=0
+            )
+
     def test_charge_and_current_dipoles(self):
         straight = TubePath((0, 0, 0), (1, 0, 0)).line(0.03, 4, grading=2)
         arc = TubePath((0, 0, 0), (1, 0, 0)).arc(12 * A, (0, 1, 0), 1)
