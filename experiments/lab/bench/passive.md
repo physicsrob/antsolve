@@ -56,7 +56,7 @@ consistent with the traced rectangles on each graph.
 | --- | ---: | ---: | ---: |
 | 1 and 1.5 | 0.90962 | 0.93181 | 0.88545 |
 | **1 and 2** | **0.93817** | **0.94150** | **0.94101** |
-| **1 and 2.5** | **0.94013** | **0.94291** | **0.94856** |
+| **1 and 2.5** | **0.94013** | **0.94291** | **0.94857** |
 | 1 and 3 | 0.93129 | 0.92993 | 0.94034 |
 
 For positive real parts $x,y$, the minimum uses the smallest possible

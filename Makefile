@@ -209,8 +209,8 @@ test-lab:
 		experiments.lab.transition.test_transition
 check-lab-evidence:
 	$(PY) -S -m unittest experiments.lab.bench.test_trace experiments.lab.bench.test_records \
-		experiments.lab.bench.test_passive experiments.lab.cut.test_compare experiments.lab.registration.test_study \
-		experiments.lab.terminal.test_bounds
+		experiments.lab.bench.test_passive experiments.lab.cut.test_compare \
+		experiments.lab.registration.test_study experiments.lab.terminal.test_bounds
 	$(PY) -S -m experiments.lab.check
 .PHONY: test-bends
 test-bends:
