@@ -6,10 +6,11 @@ surface is 200 mm in front of the wall. No ground or metal support is present.
 
 from argparse import ArgumentParser
 
+import numpy as np
 import torch
 
 from necneo import Modern
-from necneo.solvers.joint import box
+from necneo.solvers.joint import box, surface
 
 if __package__:
     from .feeder_clearance import doublet
@@ -22,12 +23,26 @@ CENTER = (0.0, 0.301, 2.5)
 SIZE = (1.2, 0.15, 2.4)
 
 
-def antenna(*, divisions=(4, 1, 8), level=1, m=1, order=8, mutual_order=6):
+def panel(divisions, *, centered=False):
+    """Put more triangles in front of the wires, keeping the outer faces fixed."""
+    body = box(CENTER, SIZE, divisions)
+    if not centered:
+        return body
+    points = body.points.copy()
+    half = SIZE[0] / 2
+    distance = 0.201  # Nearest wire centre to front face before translating the panel.
+    x = points[:, 0]
+    inside = np.abs(x) < half
+    x[inside] = distance * np.sinh(x[inside] / half * np.arcsinh(half / distance))
+    return surface(points, body.triangles, closed=True)
+
+
+def antenna(*, divisions=(4, 1, 8), level=1, m=1, order=8, mutual_order=6, centered=False):
     """A continuous PEC doublet and one detached, homogeneous panel in air."""
     return Modern().prepare_surfaces(
         doublet(level, m=m),
         frequency_hz=7.1e6,
-        solid=box(CENTER, SIZE, divisions),
+        solid=panel(divisions, centered=centered),
         order=order,
         mutual_order=mutual_order,
     )

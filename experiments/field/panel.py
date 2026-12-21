@@ -10,9 +10,8 @@ import torch
 from torch.autograd import forward_ad as ad
 
 from examples.feeder_clearance import doublet
-from examples.feeder_wall import CENTER, EPS, SIZE
+from examples.feeder_wall import EPS, panel
 from necneo import Modern
-from necneo.solvers.joint import box
 from necneo.solvers.joint.types import ETA
 from ..assembly.records import N, P, Q, ZERO, cache, complex_columns, far, save
 
@@ -26,9 +25,10 @@ class Grid:
     m: int = 1
     order: int = 8
     mutual: int = 6
+    centered: bool = False
 
     def wall(self):
-        return box(CENTER, SIZE, (self.nx, self.ny, self.nz))
+        return panel((self.nx, self.ny, self.nz), centered=self.centered)
 
     def system(self):
         return Modern().prepare_surfaces(
@@ -51,6 +51,13 @@ GRIDS = {
     "wire": replace(FIRST, level=2, m=2),
     "order": replace(FIRST, order=12, mutual=9),
     "fine": Grid(8, 1, 16, 2, 2, 10, 7),
+    "center": Grid(6, 1, 12, centered=True),
+    "center8": Grid(8, 1, 16, centered=True),
+    "center10": Grid(10, 1, 16, centered=True),
+    "center_y": Grid(8, 2, 16, centered=True),
+    "center_z": Grid(8, 1, 20, centered=True),
+    "center_q": Grid(8, 1, 16, order=12, mutual=9, centered=True),
+    "center_wire": Grid(8, 1, 16, 2, 2, 10, 7, True),
 }
 
 
