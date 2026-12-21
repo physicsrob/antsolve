@@ -113,15 +113,19 @@ def sweep(order, counts=COUNTS, frequencies=FREQUENCIES):
 
 def main():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--orders", nargs="+", type=int, default=[8, 16])
-    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--orders", nargs="+", type=int, default=[8, 12, 16])
+    parser.add_argument("--write", action="store_true", help="checkpoint missing orders")
+    parser.add_argument(
+        "--refresh", action="store_true", help="recompute and replace selected orders"
+    )
     args = parser.parse_args()
-    data = json.loads(RESULT.read_text()) if RESULT.exists() and args.write else {}
+    write = args.write or args.refresh
+    data = json.loads(RESULT.read_text()) if RESULT.exists() and write else {}
     for order in args.orders:
-        if str(order) in data:
+        if str(order) in data and not args.refresh:
             continue
         data[str(order)] = sweep(order)
-        if args.write:
+        if write:
             RESULT.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
 
 
