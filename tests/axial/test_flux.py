@@ -7,9 +7,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.axial import _radiation
+from necneo.solvers.axial import _meridian, _radiation
 from necneo.solvers.axial._types import Field, Section
-from necneo.solvers.joint.types import ETA
+from necneo.solvers.joint.types import ETA, K_PER_HZ
 
 _MOMENT = 0.021 - 0.043j  # peak amperes times metres
 _VIEW = np.array([[1.0, 0, 0], [0, 0.8, -0.6], [0.48, 0.64, 0.6], [0, 0, 1], [0, 0, -1]])
@@ -41,6 +41,21 @@ def _emit(offset=0.0, cells=16, k=6.25):
 
 
 class Flux(unittest.TestCase):
+    def test_open_tube_against_spectral_fields(self):
+        # The independent 1024-mode, 285 MHz "reference" row in
+        # experiments/galerkin/evidence/reference.csv is also a 1 V span.
+        g = Section(0.5, 0.001, 0.5 / 21)
+        f = _meridian.solve(
+            g, K_PER_HZ * 285e6, torch.tensor(1.0, dtype=torch.complex128), 1, 1 << 30
+        )
+        s = 0.5**0.5
+        field = _radiation.far(f, [[1, 0, 0], [s, 0, s]])
+        theta = torch.stack((-field[0, 2], s * (field[1, 0] - field[1, 2])))
+        np.testing.assert_allclose(
+            theta, [0.072478978 + 0.819263932j, 0.043791825 + 0.516727471j], rtol=1e-3
+        )
+        self.assertAlmostEqual(_radiation.radiated(f).item() / 0.0068956636, 1.0, delta=1e-3)
+
     def test_dipole_phase_and_power(self):
         for d in (0.0, 0.17):
             with self.subTest(offset=d):
