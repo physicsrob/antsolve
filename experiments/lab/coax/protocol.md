@@ -77,3 +77,16 @@ cases on a refined mesh. Check direct intermediate frequencies and
 crossing residuals. Require changes below 0.05 mS and a crossing step
 below 0.0002 in x before interpreting the comparison. If this fails,
 retain the discrepancy and investigate.
+
+## Additional investigation after the first external check
+
+The vacuum FDTD reference check initially sampled 2.08, 2.11, 2.133,
+2.15 and 2.18 GHz. Reflection magnitude was still decreasing at 2.18,
+outside the 2% window. Preserve [the first comparison](reference.csv).
+Extend that sweep, refine the meridian, and check 2.133 and 2.19 GHz
+against a second calculation with a vacuum Green function and flat
+cap, without any exterior finite elements or absorbing layer. Check
+the bare 101.6 mm element in the same way. Require agreement of complex
+equivalent admittance within 0.05 mS between these methods. This is a
+post-hoc diagnostic of the numerical method. It cannot turn an external
+miss into a successful comparison.
