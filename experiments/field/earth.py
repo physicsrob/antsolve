@@ -190,7 +190,7 @@ def public_check(model, lift, rows):
         print("public solve and gradients", index, abs(observed - expected), flush=True)
 
 
-def measure(label, rule, medium, lift, controls):
+def measure(label, rule, medium, lift, controls, *, vary_power=False):
     system = rule.model(EARTH if medium == "soil" else None)
     start = monotonic()
     if system._earth is not None:
@@ -222,10 +222,14 @@ def measure(label, rule, medium, lift, controls):
         height, gap = reflection_slopes(states, rule.reflect)
         gap += direct_slope(states[1], rule.grid.mutual)
         log("slopes")
-        rows = [
-            observe(label, rule, i, state, lift, check, height[i], gap if i else 0.0)
-            for i, state in enumerate(states)
-        ]
+        def sample(name, options):
+            return [
+                observe(name, options, i, state, lift, check, height[i], gap if i else 0.0)
+                for i, state in enumerate(states)
+            ]
+
+        rows = sample(label, rule)
+        second = sample("power", RULES["power"]) if vary_power else None
         log("power")
         print(
             "  Z",
@@ -239,7 +243,7 @@ def measure(label, rule, medium, lift, controls):
         if controls:
             public_check(system, lift, rows)
             log("public")
-        return rows
+        return rows, second
 
 
 def main():
@@ -251,20 +255,24 @@ def main():
         "--where", nargs="+", choices=("free", "nominal", "lifted"), default=("nominal",)
     )
     cli.add_argument("--controls", action="store_true")
+    cli.add_argument("--vary-power", action="store_true", help="also integrate the fine currents at order 14")
     args = cli.parse_args()
     torch.set_num_threads(1)
     with cache(args.cache):
         for label in args.labels:
             for where in args.where:
                 rule = RULES[label]
-                rows = measure(
+                rows, second = measure(
                     label,
                     rule,
                     "free" if where == "free" else "soil",
                     1.25 if where == "lifted" else 0.0,
                     args.controls,
+                    vary_power=args.vary_power and label == "fine",
                 )
                 save(args.out / (where + "_" + label + ".csv"), rows)
+                if second is not None:
+                    save(args.out / (where + "_power.csv"), second)
 
 
 if __name__ == "__main__":
