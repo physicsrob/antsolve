@@ -19,6 +19,9 @@ GRIDS = {
     "fine": FINE,
     "ground": FINE | dict(earth_order=14),
     "bare": FINE,
+    "bare_guide": GUIDE,
+    "copper_bare": FINE,
+    "copper_bare_guide": GUIDE,
     "copper_guide": GUIDE,
     "copper": FINE,
 }
@@ -28,6 +31,8 @@ STEPS = (
     ("wire", "angular"),
     ("fine", "ground"),
     ("copper_guide", "copper"),
+    ("bare_guide", "bare"),
+    ("copper_bare_guide", "copper_bare"),
 )
 # Percentage limit and floor in SI units for the reference magnitude.
 TARGETS = {
@@ -89,7 +94,7 @@ def validate(name, row):
             evan=True,
             wall=not start,
             metal=name.startswith("copper"),
-            jacket=name != "bare",
+            jacket="bare" not in name,
         )
         total = 0
         for key, active in channels.items():
@@ -121,6 +126,67 @@ def distance(a, b, key):
     percent = 100 * abs(value(a) - value(b)) / scale
     require(percent < limit, f"{key} changed by {percent:.5g}% (limit {limit:g}%)")
     return percent
+
+
+def tolerance(name, row, surface):
+    """Check one copper geometry and compare two linear predictions with actual solves."""
+    require(all(map(isfinite, row.values())), f"{name} nonfinite prediction")
+    require(row["unknowns"] == surface["unknowns"], f"{name} wrong mesh")
+    for key in ("base_Z", "Z"):
+        require(abs(number(row, key) - number(surface, key)) < 1e-7, f"{name} inconsistent {key}")
+    require(
+        isclose(1000 * row["dX_dwall"], surface["dy_Z_im"], rel_tol=1e-7),
+        f"{name} wall derivative",
+    )
+    for key, step, limit in (("coat", 0.05, 0.05), ("wall", 10, 0.10)):
+        prediction = row["dX_d" + key] * step
+        observed = number(row, key).imag
+        require(
+            abs(observed - prediction) < limit * abs(prediction),
+            f"{name} {key} linear prediction",
+        )
+
+
+def predictions(folder, rows):
+    pair = []
+    for name, label in (("guide", "copper_guide"), ("fine", "copper")):
+        with (folder / f"tolerances-{name}.csv").open(newline="") as stream:
+            (raw,) = csv.DictReader(stream)
+        row = {key: float(value) for key, value in raw.items()}
+        tolerance(name, row, rows[label])
+        pair.append(row)
+        print(
+            f"Copper {name} ΔX in Ω, predicted and solved. "
+            f"Insulation {0.05 * row['dX_dcoat']:+.6g}, {row['coat_im']:+.6g}. "
+            f"Wall {10 * row['dX_dwall']:+.6g}, {row['wall_im']:+.6g}"
+        )
+    for key in ("dX_dcoat", "dX_dwall", "coat_im", "wall_im"):
+        require(isclose(pair[0][key], pair[1][key], rel_tol=0.01), f"unresolved copper {key}")
+
+
+def contrasts(coated, bare):
+    """Return K, W_B, W_J and D of the measurement protocol, all in complex ohms."""
+    k = number(coated, "base_Z") - number(bare, "base_Z")
+    wb, wj = number(bare, "dZ"), number(coated, "dZ")
+    return k, wb, wj, wj - wb
+
+
+def interactions(rows, reference):
+    vj = volume.load(reference / "volume.csv", bare=False)
+    vb = volume.load(reference / "bare.csv", bare=True)
+    independent = number(vj["fine"], "dZ") - number(vb["fine"], "dZ")
+    for metal, pair, trial in (
+        ("PEC", ("fine", "bare"), ("guide", "bare_guide")),
+        ("Copper", ("copper", "copper_bare"), ("copper_guide", "copper_bare_guide")),
+    ):
+        k, wb, wj, effect = contrasts(*(rows[x] for x in pair))
+        coarse = contrasts(*(rows[x] for x in trial))[-1]
+        require(abs(effect - coarse) < 0.01 * abs(effect), f"{metal} unresolved D")
+        print(f"{metal} K {k:.9f}, W_B {wb:.9f}, W_J {wj:.9f}, D {effect:.9f} Ω")
+        print(f"{metal} D mesh change {100 * abs((effect - coarse) / effect):.5g}%")
+        if metal == "PEC":
+            require(abs(effect - independent) < 0.01 * abs(independent), "volume D disagreement")
+            print(f"Surface vs volume D {100 * abs((effect - independent) / independent):.5g}%")
 
 
 def check(folder=HERE, reference=volume.HERE):
@@ -156,9 +222,8 @@ def check(folder=HERE, reference=volume.HERE):
             f"{name} Z0 {number(row, 'base_Z'):.9f}, Z1 {number(row, 'Z'):.9f}, "
             f"ΔZ {number(row, 'dZ'):.9f} Ω"
         )
-    interaction = number(fine, "dZ") - number(rows["bare"], "dZ")
-    jacketing = number(fine, "base_Z") - number(rows["bare"], "base_Z")
-    print(f"Jacket alone {jacketing:.9f} Ω, difference between wall shifts {interaction:.9f} Ω")
+    interactions(rows, reference)
+    predictions(folder, rows)
 
 
 if __name__ == "__main__":
