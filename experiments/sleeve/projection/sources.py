@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 import numpy as np
+import torch
 
 from examples.feeder_wall import EPS as WALL
 from necneo import Modern
@@ -119,7 +120,8 @@ def components(tube, outer, coeff, panels, u, phi, radial):
 
 def samples(tube, outer, local, probes, order):
     """Yield position, weighted P dV and the corresponding integral of |P|²."""
-    radial = tuple(x.numpy() for x in _polarization._profiles((outer - tube.a) / tube.a, 2 * order))
+    delta = torch.as_tensor((outer - tube.a) / tube.a, dtype=torch.float64, device="cpu")
+    radial = tuple(x.numpy() for x in _polarization._profiles(delta, 2 * order))
     r = tube.a * radial[0]
     dr = 2 * np.pi * r * radial[1]
     for n, labels, fraction, weight in strips(tube, outer, probes, order):
