@@ -50,6 +50,7 @@ def sources():
         "docs/figures/place_block.svg",
         "docs/figures/clearance.svg",
         "docs/figures/how-it-works.svg",
+        "docs/figures/yagi-comparison.svg",
         "docs/figures/dipole-section.svg",
         "docs/figures/coated-dipole.svg",
         "docs/figures/jacket-loading.svg",

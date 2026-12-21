@@ -55,13 +55,37 @@ in the paper, up to 5 GHz for two wires and 2.5 GHz for three.
 | Two wires | −46.38 dB | −34.70 dB | −46.86 dB | 6.64 dB |
 | Third wire terminated | −37.83 dB | −22.97 dB | −36.48 dB | 6.29 dB |
 
-The two medians differ by 8.55 dB. For a reciprocity control, use each
+The two medians differ by 8.54 dB before rounding. For a reciprocity control, use each
 file's S₁₂ for that same path. The difference between forward and
 reverse estimates matters when subtracting nearly equal voltages.
 Preserve both. The data cannot tell how much conversion is due to the
 launchers, wire geometry, support or sequential connections. The
 percentiles describe variation over frequency, with no independence
 assumption.
+
+## How well balanced is the source?
+
+The same measured files let us try a different source without touching
+the wires. In [balance.py](balance.py), keep equal incident powers and
+replace $(1,-1)$ with $(1,-e^{j\delta})$, normalizing both drives to
+unit total power. Every other incident wave stays zero. The same phase
+offset is used at every frequency. This is a sensitivity test. We have
+no evidence that the original apparatus had a 2° error.
+
+| Offset from opposite phase | Two wires | Third wire terminated | Difference of medians | Higher fraction with third wire |
+|---:|---:|---:|---:|---:|
+| 0° | −46.38 dB | −37.83 dB | +8.54 dB | 89 of 102 frequencies |
+| −2° | −40.79 dB | −33.71 dB | +7.07 dB | 93 of 102 |
+| +2° | −38.11 dB | −37.75 dB | +0.36 dB | 61 of 102 |
+
+The same offset can reinforce or cancel the small common component
+already present at the receiver. With the reciprocal readings, the
+three differences are +10.39, +7.79 and +1.74 dB. The sensitivity to
+source phase survives. The exact dB values depend on which measurements
+we use. A model of two perfectly symmetric wires driven in perfect
+opposition cannot reproduce the measured imbalance of the two-wire
+fixture. To test a prediction of the absolute level, include the
+launchers, terminations and feed balance.
 
 ## A reproducibility trap
 
@@ -124,6 +148,7 @@ for an offline replay of a populated directory. Files are checked against
 
 ~~~sh
 python -m research.validation.modes.replay .build/cambridge-modes --fetch
+python -m research.validation.modes.balance .build/cambridge-modes
 ~~~
 
 Source credit for the measured transmissions and supplied mode vectors

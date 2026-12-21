@@ -6,10 +6,10 @@ antenna beside a dielectric cube. The loaded antenna drives currents in
 the dielectric. Their field acts back on the antenna, so the impedance
 tests coupling in both directions.
 
-**The strongest block moved the measured resonance down about 9.4%.
-The reconstructed model gives 9.5%. It also predicts about 23% too much
-conductance at one of the measured frequencies.** The two results belong
-together. A design optimizer that only targets resonance could miss the
+The block with relative permittivity 10 moved the measured resonance
+down about **9.4%**. The reconstructed model gives **9.5%**. The same
+model predicts 28.9 mS of conductance at a point where the graph reads
+23.5 mS. A design optimizer that only targets resonance could miss the
 disagreement.
 
 ## Where the data came from
@@ -121,6 +121,39 @@ on the medium HiK mesh changed the last estimated crossing by less than
 0.0002 and G there by less than 0.04 mS ([all trials](spans.csv)).
 That control cannot substitute for the actual coax.
 
+### Could we simply have read the frequency wrong?
+
+The experiment reports two parts of the same admittance $Y=G+jB$
+in separate graphs. At resonance the out-of-phase part $B$ goes
+through zero. A small horizontal error can move a point far up or
+down either curve. If we move along both curves together, can we
+get the measured $G$ and $B$ at the same time?
+
+The two near-resonance markers in [Fig. 3-4](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=25)
+give $G\approx23.48$ mS at $x=0.9901$ and $B\approx0$ at $x=0.9893$.
+Their horizontal separation is smaller than the radius of a dot.
+**If they represent a single frequency**, the equivalent resistance
+is about 42.6 Ω from $Z=1/Y$. Even allowing ±0.2 mS on each vertical
+reading gives about 42.2 to 43.0 Ω. The publication gives no paired
+instrument readings, so this inference is conditional.
+
+We added [four evaluations](components.csv) on the fine mesh to test
+the idea. The three below illustrate what moves.
+
+| $x$ | Calculated G | Calculated B | Calculated resistance |
+|---:|---:|---:|---:|
+| 0.9833 | 23.69 mS | +12.52 mS | 32.99 Ω |
+| 0.9944 | 29.85 mS | −0.02 mS | 33.50 Ω |
+| 1.0022 | 26.02 mS | −9.54 mS | 33.88 Ω |
+
+At the first frequency the conductance is close, but the out-of-phase
+current is large. At the second, the out-of-phase current nearly
+vanishes and the conductance is too high. Over eight sampled points
+from 0.9770 to 1.0022 the resistance stays between 32.7 and 33.9 Ω.
+A common error in reading frequency looks unlikely to account for
+both markers. This is a sampled check. It cannot assign the remaining
+difference to material loss, the wire approximation or the apparatus.
+
 ### Does the shape also agree?
 
 After seeing the amplitude discrepancy we compared the two sides at a
@@ -163,4 +196,6 @@ python -m research.validation.loop.sweep medium --load high --span-mm 6.35
 python -m research.validation.loop.sample --flanks
 python -m research.validation.loop.width --solve
 python -S -m research.validation.loop.width
+python -m research.validation.loop.components --solve
+python -S -m research.validation.loop.components
 ~~~

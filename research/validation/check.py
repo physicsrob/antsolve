@@ -11,8 +11,10 @@ from pathlib import Path
 from statistics import mean, median
 
 from .loop.read import landmark, read
+from .loop.components import EXTRA
 from .loop.width import report
 from .monopole.broadband import FREQUENCIES, target_level
+from .yagi.figure import check as yagi
 
 HERE = Path(__file__).resolve().parent
 
@@ -158,6 +160,14 @@ def loop():
     m = landmark(measured["high"]) / landmark(measured["empty"]) - 1
     p = estimate("high", "fine") / estimate("empty", "medium") - 1
     print(f"HiK loop shift {m:+.2%} measured, {p:+.2%} modeled")
+    added = rows("loop/components.csv", len(EXTRA))
+    require(
+        tuple(float(r["perimeter_over_wavelength"]) for r in added) == EXTRA,
+        "loop frequency controls",
+    )
+    for r in added:
+        z = 1000 / complex(float(r["G_mS"]), float(r["B_mS"]))
+        require(z.real > 0, "loop admittance")
     report()
 
 
@@ -349,6 +359,6 @@ def lines():
 
 
 if __name__ == "__main__":
-    for run in (nbs, dipole, loop, ground, liquids, disks, york, lines):
+    for run in (yagi, nbs, dipole, loop, ground, liquids, disks, york, lines):
         run()
     print("Saved comparison checks passed.")
