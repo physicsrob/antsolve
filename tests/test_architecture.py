@@ -21,11 +21,22 @@ def _module(path):
     return name.removesuffix(".__init__")
 
 
-def _dependencies(path, names):
+def _imports(path, names):
+    """Track each import separately, including lazy imports and type annotations."""
     package = _module(path.parent / "__init__.py")
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    type_only = set()
+    guard = False
+    for statement in tree.body:
+        if isinstance(statement, ast.ImportFrom) and statement.module == "typing":
+            if any(a.name == "TYPE_CHECKING" and not a.asname for a in statement.names):
+                guard = True
+        elif guard and isinstance(statement, ast.If):
+            if isinstance(statement.test, ast.Name) and statement.test.id == "TYPE_CHECKING":
+                type_only.update(statement.body)
+    for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            yield from (alias.name for alias in node.names)
+            yield from ((alias.name, node not in type_only) for alias in node.names)
         if isinstance(node, ast.ImportFrom):
             prefix = node.module or ""
             if node.level:
@@ -33,7 +44,11 @@ def _dependencies(path, names):
                 prefix = ".".join(parent + ([prefix] if prefix else []))
             for alias in node.names:
                 child = prefix + "." + alias.name
-                yield child if child in names else prefix
+                yield (child if child in names else prefix), node not in type_only
+
+
+def _dependencies(path, names):
+    return (name for name, _ in _imports(path, names))
 
 
 def _internal(deps):
@@ -50,6 +65,26 @@ class Boundaries(unittest.TestCase):
         with patch.object(Path, "read_text", return_value="from .. import program"):
             self.assertEqual(_internal(_dependencies(path, names)), {"necneo.program"})
 
+    def test_only_direct_type_imports_are_excluded_from_runtime_cycles(self):
+        path = ROOT / "kernels" / "wire.py"
+        names = {"necneo.program", "necneo.model", "necneo.results"}
+        source = """from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    import experiments
+    from .. import model, program
+else:
+    from .. import results
+
+def run():
+    from .. import program
+"""
+        with patch.object(Path, "read_text", return_value=source):
+            edges = set(_imports(path, names))
+        self.assertIn(("experiments", False), edges)
+        self.assertEqual(_internal(d for d, _ in edges), names)
+        runtime = _internal(d for d, active in edges if active)
+        self.assertEqual(runtime, {"necneo.program", "necneo.results"})
+
     def test_package_dependencies_are_acyclic_and_research_is_external(self):
         modules = {_module(p): p for p in ROOT.rglob("*.py")}
         graph = {}
@@ -64,7 +99,8 @@ class Boundaries(unittest.TestCase):
             "necneo.files",
         )
         for name, path in modules.items():
-            deps = set(_dependencies(path, modules))
+            edges = set(_imports(path, modules))
+            deps = {d for d, _ in edges}
             self.assertFalse(
                 {d.split(".")[0] for d in deps}
                 & {"compatibility", "experiments", "tests", "scipy", "PyNEC", "research"},
@@ -74,7 +110,9 @@ class Boundaries(unittest.TestCase):
             # An import through __init__ can bypass a layer boundary even
             # if the public name is re-exported by another module.
             self.assertNotIn("necneo", internal, name)
-            graph[name] = internal
+            # All imports count for layer boundaries. Only imports that
+            # can execute, including those inside functions, create cycles.
+            graph[name] = _internal(d for d, active in edges if active)
             if name.startswith("necneo.kernels"):
                 self.assertFalse({d for d in internal if not d.startswith("necneo.kernels")}, name)
             if name.startswith("necneo.design"):

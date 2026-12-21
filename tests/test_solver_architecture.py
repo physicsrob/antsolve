@@ -4,6 +4,7 @@ import sys
 import unittest
 from inspect import signature
 from typing import get_type_hints
+from unittest.mock import patch
 
 import necneo
 from necneo import design, solvers
@@ -56,6 +57,47 @@ class SolverArchitecture(unittest.TestCase):
         self.assertFalse(numerical & {deck, physical, "necneo.solvers.api", "necneo.solvers"})
         self.assertNotIn(deck, _reachable(self.graph, physical))
         self.assertNotIn(physical, _reachable(self.graph, deck))
+
+    def test_axial_and_coated_line_do_not_depend_on_the_surface_solver(self):
+        for package in ("necneo.solvers.axial", "necneo.solvers.coated"):
+            roots = [name for name in self.graph if name.startswith(package)]
+            self.assertTrue(roots, package)
+            dependencies = _reachable(self.graph, *roots)
+            self.assertFalse(
+                {n for n in dependencies if n.startswith("necneo.solvers.joint")}, package
+            )
+
+    def test_surface_imports_retain_the_shared_conventions(self):
+        from necneo.solvers import _conventions
+        from necneo.solvers.joint import budget, mesh, ports, types
+
+        for module, names in (
+            (types, ("ETA", "K_PER_HZ", "_shape", "_tensor")),
+            (budget, ("_positive",)),
+            (mesh, ("_check_fixed",)),
+            (ports, ("voltage", "accepted")),
+        ):
+            for name in names:
+                self.assertIs(getattr(module, name), getattr(_conventions, name))
+
+    def test_surface_solve_forwards_preparation_and_drive_options(self):
+        from necneo.solvers.joint.solve import SurfaceSystem
+
+        solver = necneo.Modern()
+        setup = signature(solver.prepare_surfaces).parameters
+        drive = dict(signature(SurfaceSystem.solve).parameters)
+        del drive["self"]
+        self.assertEqual(set(drive), {"epsilon_r", "shifts", "voltage", "incident"})
+        self.assertEqual(dict(signature(solver.solve_surfaces).parameters), {**setup, **drive})
+
+        port = object()
+        geometry = {key: object() for key in setup if key != "port"}
+        excitation = {key: object() for key in drive}
+        with patch.object(necneo.Modern, "prepare_surfaces", autospec=True) as prepare:
+            result = solver.solve_surfaces(port, **geometry, **excitation)
+            prepare.assert_called_once_with(solver, port, **geometry)
+            prepare.return_value.solve.assert_called_once_with(**excitation)
+            self.assertIs(result, prepare.return_value.solve.return_value)
 
     def test_two_methods_keep_one_caller_contract(self):
         self.assertIs(necneo.NEC2, solvers.NEC2)

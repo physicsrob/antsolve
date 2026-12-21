@@ -5,7 +5,7 @@ from math import isfinite, log, pi
 import numpy as np
 import torch
 
-from ..joint.types import ETA
+from .._conventions import ETA
 from ._types import Section
 
 

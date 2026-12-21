@@ -2,14 +2,9 @@
 
 from numbers import Integral
 
+from .._conventions import _positive
+
 DEFAULT_LIMIT_BYTES = 4 * 2**30
-
-
-def _positive(value, name):
-    if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
-        raise ValueError(f"{name} must be a positive integer")
-    # Convert NumPy integer scalars before multiplication to prevent overflow.
-    return int(value)
 
 
 def guard(

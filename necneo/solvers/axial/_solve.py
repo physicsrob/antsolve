@@ -5,8 +5,15 @@ from numbers import Integral
 
 import torch
 
-from ..joint import budget, mesh, ports
-from ..joint.types import K_PER_HZ, _shape, _tensor
+from .._conventions import (
+    K_PER_HZ,
+    _coordinates,
+    _positive,
+    _shape,
+    _tensor,
+    accepted,
+    voltage as _voltage,
+)
 from . import AirGap, Jacket, VoltageSpan
 from ._types import Field, Section
 
@@ -38,7 +45,7 @@ class DipoleSolution:
     @property
     def accepted_power(self):
         """Real power supplied by the feed, in watts."""
-        return ports.accepted(self.voltage, self.current)
+        return accepted(self.voltage, self.current)
 
     def far_field(self, directions):
         """Complex Cartesian r exp(+jkr) E in volts. Give fixed unit vectors."""
@@ -60,7 +67,7 @@ class DipoleSolution:
 def _fixed(value, name, *, zero=False):
     if _shape(value, name) != ():
         raise ValueError(f"{name} must be a fixed scalar in SI units")
-    x = mesh.coordinates(value, name=name).item()
+    x = _coordinates(value, name=name, limit=1).item()
     if x < 0 or not (zero or x):
         raise ValueError(f"{name} must be {'nonnegative' if zero else 'positive'}")
     return float(x)
@@ -108,12 +115,12 @@ def solve(
     if not f * K_PER_HZ:
         raise ValueError("frequency_hz must give a positive wave number")
     section, eps = _section(length, radius, feed, jacket)
-    v = ports.voltage(voltage, 1)
+    v = _voltage(voltage, 1)
     if v == 0:
         raise ValueError("a driven dipole requires nonzero voltage")
     if isinstance(level, bool) or not isinstance(level, Integral) or not 1 <= level <= 3:
         raise ValueError("level must be an integer from 1 to 3")
-    limit = budget._positive(limit_bytes, "limit_bytes")
+    limit = _positive(limit_bytes, "limit_bytes")
     from . import _meridian
 
     field = _meridian.solve(

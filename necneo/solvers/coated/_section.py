@@ -11,9 +11,7 @@ from numbers import Integral
 
 import torch
 
-from ..joint.budget import _positive
-from ..joint.ports import voltage as _voltage
-from ..joint.types import ETA, K_PER_HZ, _shape, _tensor
+from .._conventions import ETA, K_PER_HZ, _positive, _shape, _tensor, voltage as _voltage
 
 _C = tau / K_PER_HZ
 _CHARGE = tau / (ETA * _C)

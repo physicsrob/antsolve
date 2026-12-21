@@ -8,8 +8,8 @@ solve, so constructing the mesh never detaches a live geometry parameter.
 from numbers import Integral
 
 import numpy as np
-import torch
 
+from .._conventions import _check_fixed, _coordinates
 from .types import Surface
 
 
@@ -23,35 +23,9 @@ def check_size(faces):
         raise ValueError("a surface needs between 1 and 1,000,000 triangles")
 
 
-def _check_fixed(value, name):
-    if isinstance(value, (bool, np.bool_)):
-        raise ValueError(f"{name} cannot contain booleans")
-    if isinstance(value, torch.Tensor):
-        if value.dtype == torch.bool:
-            raise ValueError(f"{name} cannot contain booleans")
-        if value.requires_grad or torch.autograd.forward_ad.unpack_dual(value).tangent is not None:
-            raise ValueError(f"{name} must be fixed. Pass a live translation to the solve instead.")
-    elif isinstance(value, np.ndarray) and value.dtype.kind == "b":
-        raise ValueError(f"{name} cannot contain booleans")
-    elif isinstance(value, (tuple, list)):
-        for x in value:
-            _check_fixed(x, name)
-
-
 def coordinates(points, *, name="points"):
     """Return finite real float64 coordinates, retaining scalar and vector shape."""
-    _check_fixed(points, name)
-    p = np.asarray(points)
-    if p.dtype.kind not in "fiu":
-        raise ValueError(f"{name} must be finite real coordinates")
-    # Bound conversion before materializing a large broadcast view.
-    if p.size > 3 * (_MAX_FACES + 2):
-        raise ValueError(f"too many coordinates in {name}")
-    with np.errstate(over="ignore"):
-        p = np.asarray(p, dtype=np.float64, order="C")
-    if not np.isfinite(p).all():
-        raise ValueError(f"{name} must be finite real coordinates")
-    return p
+    return _coordinates(points, name=name, limit=3 * (_MAX_FACES + 2))
 
 
 def _check_fans(triangles, count):

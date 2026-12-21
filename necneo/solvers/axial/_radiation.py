@@ -18,7 +18,7 @@ from numbers import Integral
 import numpy as np
 import torch
 
-from ..joint.types import ETA, _shape, _tensor
+from .._conventions import ETA, _shape, _tensor
 from ._meridian import _basis
 from ._types import Field
 
