@@ -4,7 +4,7 @@ import csv
 from math import isfinite, pi
 from pathlib import Path
 
-from experiments.assembly.feed.compare import observations, read, slope
+from experiments.assembly.feed.compare import jinc, observations, read, slope
 
 
 HERE = Path(__file__).resolve().parent
@@ -46,16 +46,45 @@ def reference():
     return z, heat, derivative
 
 
+def from_rim(b, rim_z):
+    """Predict a radius-b source voltage using the full face as test.
+
+    The difference of the two test currents below has no exterior
+    field. Its work is purely local and independent of the collar.
+    Lengths in millimetres, source current 1 A.
+    """
+    ratio = jinc(b) / jinc(1.0)
+    k = 2 * pi * 285e6 / 299.8e9
+    area = 0.0
+    for start, end in ((0.0, b), (b, 1.0)):
+        h = (end - start) / 256
+        for i in range(257):
+            r = start + i * h
+            if not r or not h:
+                continue
+            x = k * r
+            j0 = 1 - x * x / 4 + x**4 / 64 - x**6 / 2304
+            s = min(r, b)
+            test = (s / b) ** 2 * jinc(s)
+            confined = test - ratio * r * r * jinc(r)
+            weight = h / 3 * (1 if i in (0, 256) else 2 + 2 * (i % 2))
+            area += weight * confined * test / (r * j0 * j0)
+    return ratio * rim_z + 1j * 376.73 * k * 2 / (2 * pi) * area
+
+
 def work(level):
-    z, heat, errors = {}, None, []
+    z, heat, errors = {}, None, {"work": [], "profile": [], "rim_ohm": []}
     with (HERE / f"work-{level}.csv").open() as f:
         for row in csv.DictReader(f):
             case, b = row["case"], float(row["radius_mm"])
             z[case, b] = 1 / pair(row, "Y_S")
             if case == "collar" and b == 0.5:
                 heat = float(row["heat_W"])
-            errors.append(float(row["work_error"]))
-    return z, heat, max(errors)
+            errors["work"].append(float(row["work_error"]))
+            if b:
+                errors["profile"].append(float(row["profile"]))
+                errors["rim_ohm"].append(abs(from_rim(b, pair(row, "rim")) - z[case, b]))
+    return z, heat, {key: max(values) for key, values in errors.items()}
 
 
 def delta(z, b, omit=False):
@@ -86,7 +115,16 @@ def material(level):
 def main():
     reference_z, reference_heat, slopes = reference()
     limits = dict(
-        Z=0.01, dY=0.01, swing=0.03, heat=0.01, work=1e-8, slope=0.01, fd=0.01, reverse=1e-7
+        Z=0.01,
+        dY=0.01,
+        swing=0.03,
+        heat=0.01,
+        work=1e-8,
+        slope=0.01,
+        fd=0.01,
+        reverse=1e-7,
+        profile=1e-4,
+        rim_ohm=0.001,
     )
     failed = []
 
@@ -98,7 +136,7 @@ def main():
 
     for level in (1, 2, 3):
         z, h, w = work(level)
-        report(f"work {level}", dict(**discrepancy(z, h, reference_z, reference_heat), work=w))
+        report(f"work {level}", dict(**discrepancy(z, h, reference_z, reference_heat), **w))
     previous, previous_heat, _ = work(2)
     report("work 2 to 3", discrepancy(previous, previous_heat, z, h), 0.5)
     for b in RADII:

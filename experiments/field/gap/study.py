@@ -55,17 +55,30 @@ def measure(section, k, level, epsilon, case):
     ids = np.arange(0, stop, p)[:, None] + indices
 
     def average(trace):
-        integral = (trace[ids] @ np.array(shape)) @ w
-        return np.diff(field.z[: stop + 1 : p]) @ integral / g
+        integral = (trace[..., ids] @ np.array(shape)) @ w
+        return integral @ np.diff(field.z[: stop + 1 : p]) / g
 
     if b is None:
         i = np.searchsorted(field.r, section.radius)
         error = abs(average(q[i + 1] - q[i]) / field.current.item() - 1)
+        row.update(profile="", rim_re="", rim_im="")
     else:
         i = np.searchsorted(field.r, b)
         # Ampere: Q(b,z) - I = j k pi b^2 E_avg / eta.
         e = (q[i] - field.current.item()) * (376.73 / (1j * np.pi * k * b * b))
         error = abs(g * average(e) + 1)
+        # The gap average inside the current cylinder is proportional
+        # to r J1(kr). Check it at every positive radial station.
+        profile = average(q[1 : i + 1])
+        x = k * field.r[1 : i + 1]
+        if max(x) > 0.01:
+            raise ValueError("increase the small-argument Bessel approximation")
+        expected = x**2 * (1 - x**2 / 8 + x**4 / 192 - x**6 / 9216)
+        row["profile"] = max(abs(profile / (profile[-1] * expected / expected[-1]) - 1))
+        a = section.radius
+        rim = q[np.searchsorted(field.r, a)]
+        voltage = -g * average(rim - field.current.item()) * 376.73 / (1j * np.pi * k * a**2)
+        _pair(row, "rim", voltage / field.current.item())
     row["work_error"] = error
     return row
 
