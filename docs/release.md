@@ -1,53 +1,126 @@
 # Building and checking NEC-Neo
 
-The [release notes](../CHANGELOG.md) describe the candidate. The [validation guide](validation.md) explains the evidence and known gaps. The commands below build local files only.
+The [release notes](../CHANGELOG.md) describe the candidate. The
+[validation guide](validation.md) separates agreement with NEC-2,
+independent numerical checks and comparisons with measurements.
+These instructions build local files. [Publication decisions](#before-publication)
+remain with the owner.
 
 ## Try the package
 
-From a source checkout or an unpacked source distribution, use a clean environment with a supported Python and compatible CPU builds of PyTorch and NumPy.
+Use Python 3.10 or newer. The backend runs on the CPU with NumPy and
+PyTorch. Start in a checkout or an unpacked source distribution.
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install .
 nec-neo --version
-python examples/yagi_rejection.py
-python examples/yagi_tolerances.py
-nec-neo examples/yagi-modern.nec -o yagi.out
+python -I -m necneo --version
+nec-neo examples/vertical.nec -o vertical.out
+nec-neo --compat examples/vertical.nec -o historical.out
 ```
 
-To install a wheel directly, substitute `python -m pip install dist/nec_neo-0.1.0rc2-py3-none-any.whl` for the installation command. The examples come with the source archive. The wheel includes the backend, console entry point and [standalone guide](package.md) in the metadata.
+Use fresh output names on each run. The two reports use Modern and
+NEC-2 respectively. The isolated Python command excludes the checkout
+from the import path. To see exactly which package it found, run
+`python -I -c 'import necneo; print(necneo.__file__)'`.
+
+To try a particular wheel, set `wheel` to the path of that file. In a
+fresh environment, use `python -m pip install "$wheel"` in place of
+`python -m pip install .`. The wheel includes the library, the console
+entry point and a [standalone guide](package.md) in its metadata.
+The source archive adds the guides, selected data and [examples](../examples/README.md),
+including `python examples/yagi_rejection.py` and
+`python examples/yagi_tolerances.py`. Links into the test suites,
+research and historical comparisons require the full checkout.
 
 ## Verify a build
 
-Use the full repository for developer checks. The build below needs Make, uv, Python, setuptools 68 or newer, wheel and the runtime dependencies. Use the same interpreter for build and test. The Makefile looks for `.venv/bin/python` or accepts an explicit `PY`. The builds use the local environment with network resolution disabled.
+Use a clean checkout of the candidate commit and keep it unchanged
+through the checks. Use the same Python for building and testing, with
+the runtime dependencies, setuptools and wheel installed. The [packaging
+study](../experiments/lab/release/README.md) used setuptools 84.2.1 and wheel
+0.48.0. The checkout also needs Make and uv, plus Git when checking
+tracked files. Builds use the local environment offline.
 
 ```sh
-make check-release PY="$(command -v python)"
-(cd dist && sha256sum -c nec_neo-0.1.0rc2.sha256)
+unset PYTHONPATH SOURCE_DATE_EPOCH
+PY=$(command -v python)
+make check-release PY="$PY"
+version=$(sed -n 's/^__version__ = "\([^"]*\)"/\1/p' necneo/_version.py)
+wheel="dist/nec_neo-${version}-py3-none-any.whl"
+(cd dist && sha256sum -c "nec_neo-${version}.sha256")
 ```
 
-The [wheel check](../tests/check_wheel.py) verifies package files, the distribution record and entry point, then imports the wheel in an isolated interpreter. It blocks research packages, SciPy and PyNEC. The [isolated checks](../tests/wheel_smoke.py) run both standalone examples, verify derivatives of gain and impedance for each method and exercise ten additional deck inputs.
+* `make test-release-packaging` runs the small packaging checks alone.
+  The [builder](../tests/build_wheel.py) stages current files in a fresh
+  directory. It normalizes file permissions and sets the builder's umask.
+  Reproduce a wheel with the same tools and `SOURCE_DATE_EPOCH`. The
+  default of `1797500769` matches the historical replay.
+* The [wheel check](../tests/check_wheel.py) verifies all package bytes,
+  the Python and dependency versions, entry point, wheel tag and
+  `RECORD`. An [isolated interpreter](../tests/wheel_smoke.py) runs
+  both standalone examples, derivative checks and ten additional deck
+  inputs with research packages, SciPy and PyNEC blocked.
+* The [source check](../tests/check_release.py) verifies the archive
+  inventory, file bytes and generated metadata. It normalizes archive
+  ownership, permissions and timestamps, then rebuilds a byte-identical
+  wheel with ordinary setuptools. It installs the wheel to an empty
+  target, checks both entry points and runs README, design and example
+  tests against the packaged files. It writes SHA-256 digests for both
+  artifacts after these checks pass.
 
-The [archive check](../tests/check_release.py) compares the source distribution with an explicit file inventory. It normalizes archive ownership, permissions and timestamps, rebuilds the wheel from the archive, and checks for byte equality. It then installs to an empty target, calls both entry points, and runs the README, worked example and design tests against the packaged sources. The checksum file names only the version under test. Reproducibility comparisons use the same build tools and `SOURCE_DATE_EPOCH`, by default `1797500769`.
+### Optional surface calculations
 
-To verify [the optional surface solver](assemblies.md) on Linux or macOS,
-run `make check-joint-wheel` after `make check-release` with a C++17 compiler
-available. The [isolated test](../tests/joint/check_installed.py) loads the
-wheel directly, blocks research imports, verifies the error for a missing
-compiler, then checks curved wires, shared factorization, heating in two
-conductors and two solids, exterior fields and displacement gradients.
-For a full replay of the guide and the placement steps, run
-`python -I tests/joint/check_installed.py dist/nec_neo-0.1.0rc2-py3-none-any.whl --placement`.
-Add `--assemblies` to run the [close-pair guide](assemblies.md)
-and both refined examples with the installed solver. This checks the
-support at 50 and 4.44 mm and compares reverse-mode derivatives of
-detuning and copper heating with the archived forward derivatives.
-Use `--fields` for [power over soil, a wall beside a feeder](feeder-site.md)
-and [the insulated dipole](insulation.md). The isolated check always
-includes a small assembly above soil and a compiler-free jacket solve.
+Modern's [three-dimensional surface solver](assemblies.md) requires
+Linux or macOS and a C++17 compiler. Set `CXX` to the compiler executable
+if it is not `c++`. The [isolated check](../tests/joint/check_installed.py)
+tests the missing-compiler diagnostic, compiles from the wheel and
+exercises drives, coupling, fields, heating and derivatives. It includes
+a small assembly over soil and a compiler-free insulated dipole.
+
+For just those checks, run `make check-joint-wheel PY="$PY"` after
+`make check-release`. For a candidate, the following single command
+also runs the [placement](dielectrics.md), [close pair and clearance](assemblies.md),
+[feeder site](feeder-site.md) and [insulated dipole](insulation.md) examples.
+
+```sh
+"$PY" -I tests/joint/check_installed.py "$wheel" --placement --assemblies --fields
+```
+
+### Match the historical replay to the wheel
+
+The [historical comparison](../compatibility/acceptance/check.md) builds
+another clean wheel and checks it in compatibility mode against local
+reference archives. Set `COMPAT_CACHE` to their directory. A missing
+or corrupt reference leaves this check incomplete. The
+[development baseline](qualification.md) records exceptions per program.
+
+```sh
+make check-compatibility PY="$PY" COMPAT_CACHE="$COMPAT_CACHE"
+```
+
+Set `reports` to the exact directory printed by that run. In the same
+candidate checkout, check that the wheel in `dist` is the one it tested.
+
+```sh
+"$PY" -S -m experiments.lab.release.check "$wheel" "$reports/summary.json"
+```
+
+The [cross-check](../experiments/lab/release/README.md) verifies the
+replay's wheel digest, baseline, solver, suite sizes and regression
+status. It also checks both package digests and their contents against
+the checkout. Different local builds have shared the same version and
+filename. Edits to this guide change the source archive alone. Edits to
+`docs/package.md` change both artifacts. Retain both checksums with
+the exact commit, build environment, summary and test logs.
 
 ## Check numerical behavior
+
+The `test-*` targets exercise the code. The `check-*-evidence` targets
+replay saved comparisons with the standard library. They check the
+recorded data independently of a live solve.
 
 | Command | What to inspect |
 | --- | --- |
@@ -63,18 +136,31 @@ includes a small assembly above soil and a compiler-free jacket solve.
 | `make test-solver-refinement` | Explicit wire subdivisions, including a rejected new contact |
 | `make test-design test-meshing` | Physical layouts, parameter changes, warnings and mesh sensitivity |
 | `make test-measurements` | Predictions for the existing six NBS Yagis and folded-dipole reference |
-| `make check-compatibility` | A new wheel against the [local historical archives](../compatibility/acceptance/check.md) |
 
-For `make test-galerkin`, set `SCI` to a Python interpreter with SciPy and NumPy providing at least 63 mantissa bits in `longdouble`. The scientific pass requires all 12 reference tests to run. The subsequent PyTorch pass can skip the seven SciPy-dependent checks if `PY` has no SciPy. For example, run `make test-galerkin PY=.venv/bin/python SCI=.venv-scipy/bin/python`.
-
-The historical check requires the retained reference cache, which is outside the repository. `COMPAT_CACHE` selects it. A missing or corrupt reference makes that check incomplete. The [development baseline](qualification.md) records exceptions per program. Extra passes on other programs cannot compensate for a regression.
-
-On the development machine, [research studies](research-index.md) use additional native tools and a separate SciPy interpreter. These are optional for running the backend.
+For `make test-galerkin`, set `SCI` to a Python interpreter with SciPy and NumPy providing at least 63 mantissa bits in `longdouble`. The scientific pass requires at least 12 reference tests to run. The subsequent PyTorch pass can skip SciPy-dependent checks if `PY` has no SciPy. For example, run `make test-galerkin PY=.venv/bin/python SCI=.venv-scipy/bin/python`.
 
 ## Before publication
 
-**We haven’t selected a project license.** We consulted a published NEC-2 Fortran listing and the NEC2++ source when implementing the numerical kernels and report format. The [source inventory](../research/sources.md#implementation-provenance) records different notices in the NEC2++ source and PyNEC package metadata. Before distribution the owner needs to check which notices apply to this implementation, review the [backend sources](backend.md#implementation-provenance) and approve the license and credits.
+**The project license is undecided.** The developers consulted a
+published NEC-2 Fortran listing and the NEC2++ source when implementing
+the numerical kernels and report format. The full checkout contains
+the [source inventory](../research/sources.md#implementation-provenance)
+and [owner action list](../research/release/README.md). Review them
+alongside the [backend notes](backend.md#implementation-provenance)
+and the [model provenance records](../compatibility/models/README.md).
 
-1. Record the agreed license, credit and notices. Add the approved files and metadata to both builds, check their bytes in the package tests, then rebuild and verify the exact artifacts for distribution.
-2. Keep the research checkout separate. The [model provenance notes](../compatibility/models/README.md) track third-party collections. Both builds contain the four source files for Modern's optional triangle kernels. They omit compiled programs, external archives, research corpora and personal designs. The source distribution includes two generated versions of the elementary dipole, the [quarter-wave vertical](../examples/vertical.nec) and six Yagi decks. Two show [trimming three elements](../examples/README.md#trim-a-70-cm-yagi). The others model [DK7ZB’s 14-element array, the rounded redesign](yagi.md#cut-list) and two [refits for construction errors](tolerances.md). The optional [search comparison](yagi.md#what-gradients-bought-us) uses SciPy.
-3. Review the known compatibility limits, accuracy warnings and default change in the [release notes](../CHANGELOG.md). Run the historical comparison on the intended wheel sources. Save the version, hashes, build environment and test results. Publishing or changing tags is a separate owner action.
+1. The owner reviews applicable notices, licenses, credits and permission
+   to distribute the included models. Add approved files and metadata to
+   both builds and verify their exact bytes in the packaging checks.
+2. Review the actual inventories before signing off. Both packages include
+   the C++ sources and headers for Modern. Neither includes compiled
+   solvers, third-party source archives, the research corpus or personal
+   designs. The source archive adds the [vertical](../examples/vertical.nec),
+   both dialects of the [half-wave dipole](../benchmarks/models/half.nec),
+   the [three-element Yagi](../examples/README.md#trim-a-70-cm-yagi),
+   the [14-element design and redesign](yagi.md#cut-list) and
+   [construction-tolerance variants](tolerances.md).
+3. Use a distinct version for a changed distribution. Review the
+   [release notes](../CHANGELOG.md) and accuracy warnings, then build
+   and check the exact files intended for distribution. Publishing and
+   changing tags are separate owner actions.

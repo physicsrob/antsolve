@@ -227,11 +227,14 @@ VERSION := $(shell sed -n 's/^__version__ = "\([^"]*\)"/\1/p' necneo/_version.py
 WHEEL := dist/nec_neo-$(VERSION)-py3-none-any.whl
 wheel check-release: export SOURCE_DATE_EPOCH ?= 1797500769
 wheel:
-	uv --cache-dir "$(CURDIR)/.build/uv-cache" build -p "$(PY)" --offline --no-build-isolation --wheel
+	$(PY) -m tests.build_wheel dist
 	$(PY) -m tests.check_wheel "$(WHEEL)"
 
-.PHONY: check-release
-check-release: wheel
+.PHONY: check-release test-release-packaging
+test-release-packaging:
+	$(PY) -S -m unittest tests.test_release_packaging
+
+check-release: test-release-packaging wheel
 	uv --cache-dir "$(CURDIR)/.build/uv-cache" build -p "$(PY)" --offline --no-build-isolation --sdist
 	$(PY) -m tests.check_release "$(WHEEL)"
 

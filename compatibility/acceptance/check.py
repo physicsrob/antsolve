@@ -74,32 +74,11 @@ def preflight(cache):
 
 def build_wheel(output):
     """Build from the working files, ignoring stale build/lib, dist and egg-info."""
+    from tests.build_wheel import from_checkout
     from tests.check_wheel import check
 
-    with TemporaryDirectory(dir=output) as work:
-        for name in ("pyproject.toml", "MANIFEST.in", "README.md", "docs/package.md"):
-            dest = Path(work) / name
-            dest.parent.mkdir(exist_ok=True)
-            shutil.copyfile(ROOT / name, dest)
-        shutil.copytree(
-            ROOT / "necneo", Path(work) / "necneo", ignore=shutil.ignore_patterns("__pycache__")
-        )
-        with (output / "build.log").open("wb") as log:
-            subprocess.run(
-                [
-                    sys.executable,
-                    "-I",
-                    "-c",
-                    "from setuptools.build_meta import build_wheel; import sys; build_wheel(sys.argv[1])",
-                    str(output),
-                ],
-                cwd=work,
-                env={**os.environ, "SOURCE_DATE_EPOCH": "1797500769"},
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                check=True,
-            )
-    (wheel,) = output.glob("*.whl")
+    with (output / "build.log").open("wb") as log:
+        wheel = from_checkout(output, root=ROOT, log=log)
     check(wheel)
     return wheel
 
