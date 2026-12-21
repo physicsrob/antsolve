@@ -102,6 +102,7 @@ def check(ground=False):
         load("first", ground=True)
     else:
         rows = volume.load()
+        volume.verify_bare(rows)
         volume.verify_controls(volume.HERE / "wall-controls.csv", rows["fine"])
         volume.check(rows)
         pilots = {t: load(t, ground=False) for t in PILOTS}

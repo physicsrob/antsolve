@@ -140,6 +140,14 @@ the power order alone leaves the solved antenna unchanged. Very close
 clearances and electrically large spans can exceed the quadrature
 budget. The solver reports this condition explicitly.
 
+Electrically small panels deserve a separate check. At fixed geometry,
+increase the surface integration `order` and compare the material
+response. In a [low-frequency control](../experiments/field/low/README.md)
+at 71 kHz, order 8 even gave the wrong sign for the material slope.
+The study tests a correction to the magnetic interaction. The installed
+solver still uses the original integral. At 7.1 MHz the dominant error
+for this wall came from the triangle layout.
+
 See the [independent comparisons](../experiments/field/README.md) for
 the test geometries, wire and material resolutions and limits on
 interpreting a small shift.

@@ -19,6 +19,7 @@ STUDIES = (
     "jacket.compare",
     "check_insulation",
     "wall.check",
+    "low.replay",
     "check_earth",
     "check_panel",
 )

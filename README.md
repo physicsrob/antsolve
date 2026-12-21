@@ -69,7 +69,9 @@ Modern integrates the field equation along the wire using Galerkin testing. It r
 
 How close can a metal support run alongside the feeder before it changes the feed impedance by 5%? For a [12 m floating tube in free space](docs/assemblies.md#a-ladder-line-beside-a-support), Modern predicted a **4.44 mm air gap**. A [separate calculation at that gap](experiments/assembly/README.md#below-50-mm) gave 5.001%.
 
-The same Python surface solver can estimate [how much power heats each copper wire](docs/assemblies.md), [place a dielectric block to add 4.50 Ω of reactance](docs/dielectrics.md) or show [how a second block changes the answer](docs/assemblies.md#what-does-a-second-block-change). These calculations require a C++17 compiler.
+In Python, you can put a [finite wall beside the ladder line](docs/feeder-site.md), follow the power into the ground, or [place a dielectric block to add 4.50 Ω of reactance](docs/dielectrics.md). These three-dimensional surface calculations require a C++17 compiler.
+
+**How much insulation should you strip?** On a [203 mm dipole](experiments/field/axial/README.md), exposing 4 mm at each tip raised the predicted resonance by **9.37 MHz**. For [straight, symmetric dipoles](docs/insulation.md) Modern resolves the plastic touching the metal and the fields across a physical feed gap.
 
 ## Status and limits
 
