@@ -90,3 +90,11 @@ the bare 101.6 mm element in the same way. Require agreement of complex
 equivalent admittance within 0.05 mS between these methods. This is a
 post-hoc diagnostic of the numerical method. It cannot turn an external
 miss into a successful comparison.
+
+The vacuum boundary calculation agreed well after treating the
+near-singular static field analytically. Extend the same independent
+calculation to the actual coated continuation at 0.40, 0.43 and 0.46.
+Resolve the dielectric interface on its side and top including both
+transmitted fields. First check the artificial interface at relative
+permittivity one. Retain 0.05 mS as the discrepancy limit for these
+post-hoc controls.

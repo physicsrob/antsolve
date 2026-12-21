@@ -8,6 +8,7 @@ from pathlib import Path
 import time
 
 from .fixture import Domain, ETA, Fixture
+from .curves import tracks
 
 BASE = Fixture()
 CASES = {
@@ -61,7 +62,7 @@ def record(name, domain, x, level, depth=0):
     )
 
 
-def generate(part):
+def generate(folder, part):
     if part == "reference":
         domain = Domain(REF, 1)
         for f in (2.08, 2.11, 2.133, 2.15, 2.18):
@@ -77,13 +78,38 @@ def generate(part):
             for x in GRID:
                 if x not in SCREEN:
                     yield record(name, domain, x, 1)
+    elif part == "extension":
+        for level in (1, 2):
+            domain = Domain(REF, level)
+            frequencies = (2.185, 2.19, 2.2, 2.23) if level == 1 else (2.133, 2.19)
+            for f in frequencies:
+                yield record("vacuum", domain, f * 1000 * 2 * REF.height / 299.8, level)
+    elif part == "controls":
+        curves = tracks(folder)
+        for name, g in CASES.items():
+            for level in (1, 2):
+                domain = Domain(g, level)
+                yield record(name, domain, curves[name].crossing(), level)
+                if name == "continuation":
+                    for shift in ("plane-6.35", "plane-12.7"):
+                        yield record(name, domain, curves[shift].crossing(), level)
+                    if level == 1:
+                        for x in (0.385, 0.405, 0.425, 0.445, 0.465, 0.485):
+                            yield record(name, domain, x, level)
+                    else:
+                        for x in (0.4, 0.43, 0.46):
+                            yield record(name, domain, x, level)
+                if name in ("continuation", "proud", "wide"):
+                    yield record(name, domain, 0.43, level, DEPTH)
+                    if level == 2 and name != "continuation":
+                        yield record(name, domain, 0.43, level)
 
 
 def save(folder, part):
     folder.mkdir(parents=True, exist_ok=True)
     with (folder / (part + ".csv")).open("x", newline="") as handle:
         writer = None
-        for item in generate(part):
+        for item in generate(folder, part):
             if writer is None:
                 writer = csv.DictWriter(handle, list(item), lineterminator="\n")
                 writer.writeheader()
@@ -92,7 +118,7 @@ def save(folder, part):
 
 
 if __name__ == "__main__":
-    parts = ("reference", "screen", "curves")
+    parts = ("reference", "screen", "curves", "extension", "controls")
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path)
     cli.add_argument("part", choices=(*parts, "all"))
