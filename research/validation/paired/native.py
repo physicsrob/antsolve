@@ -4,7 +4,6 @@ import csv
 from hashlib import sha256
 import json
 from pathlib import Path
-import re
 import sys
 from tempfile import TemporaryDirectory
 
@@ -12,7 +11,6 @@ from compatibility.fortran import driver
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-NUMBER = re.compile(r"[-+]?\d+(?:\.\d*)?(?:[ED][-+]\d+)?")
 PARAMETERS = "ANTENNA INPUT PARAMETERS"
 
 
@@ -53,21 +51,6 @@ def verify(build):
             != record["executables"][name]["sha256"]
         ):
             raise ValueError(f"expected the recorded native build of {name}")
-
-
-def feed_rows(output, count):
-    result = []
-    for block in output.split(PARAMETERS)[1:]:
-        found = []
-        for line in block.split("(WATTS)", 1)[1].strip().splitlines()[:count]:
-            values = [float(v.replace("D", "E")) for v in NUMBER.findall(line)]
-            if len(values) != 11:
-                raise ValueError(f"incomplete source row {line}")
-            found.append(values)
-        if len(found) != count:
-            raise ValueError("unexpected source count")
-        result.append(found)
-    return result
 
 
 def wire(tag, count, a, b, radius):
