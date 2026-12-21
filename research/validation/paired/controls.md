@@ -29,3 +29,16 @@ for each method. No mesh decision here is based on a fit to the measurements.
 This test follows inspection of the first comparison. Its purpose is to
 distinguish a persistent improvement in physical accuracy from better
 tolerance of segmentation choices.
+
+## Soil and liquid
+
+The first comparisons on the vertical and the calibration dipoles also
+favor Modern on the original mesh. Repeat them on both alternatives and
+with the extended kernel, using the same half-space in every case.
+Keep the original 100 mm drive on the vertical and 2 mm on the dipoles
+when grading. Grade both the vertical and all four radials from the hub.
+For the equal case, drive the first of 17 equal intervals up the vertical,
+use 16 equal cuts on each radial, and drive the center of 25 equal
+intervals on each dipole. Report all variants and the changes between
+heights and between liquids. Avoid interpreting the homogeneous-medium
+calculations as a test of the tank wall or soil profile.
