@@ -24,4 +24,4 @@ def study():
 
 
 if __name__ == "__main__":
-    save(Path(__file__).with_name("insulated") / "span.csv", study())
+    save(Path(__file__).with_name("insulated") / "span.csv", list(study()))
