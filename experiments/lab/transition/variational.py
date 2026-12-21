@@ -212,8 +212,12 @@ def _potential(r, z, epsilon, mode, q, seam):
     rhs = np.zeros((free.size, q.shape[1]))
     load = (z.w[:, None, :] @ z.v).transpose(0, 2, 1) * q[:, None, :]
     np.add.at(rhs, r.ids[seam, 0] * z.count + z.ids, load)
-    u = _solve(_index(r, z), cells, rhs, free)
-    energy = rhs.T @ u
+    ids = _index(r, z)
+    u = _solve(ids, cells, rhs, free)
+    # Use the full variational value so the lower bound applies even
+    # when the potential fails to solve its equations exactly.
+    local = u[ids]
+    energy = 2 * rhs.T @ u - np.einsum("...ia,...ib->ab", local, cells @ local, optimize=True)
     return (energy + energy.T) / 2, int(free.sum())
 
 
