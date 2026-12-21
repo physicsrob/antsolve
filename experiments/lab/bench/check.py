@@ -43,6 +43,8 @@ def predictions(path=HERE / "predictions.csv"):
         row = {k: float(v) for k, v in record.items()}
         if not all(isfinite(q) for q in row.values()):
             raise ValueError("nonfinite numerical record")
+        if min(row[k] for k in ("residual", "common_ratio", "fit_error")) < 0:
+            raise ValueError("negative diagnostic norm")
         key = (row["beta_h"], tag)
         if key in rows:
             raise ValueError("duplicate prediction")
@@ -123,6 +125,28 @@ def compare(rows, figure):
     return result
 
 
+def crosscheck(rows, records, second):
+    """Post-hoc checks only. Figure 2 converts the same measurement to impedance."""
+    axes = Axes(**second["axes"])
+    checks = []
+    for row in records:
+        x = row["station"]
+        r, x_ohm = (trace(axes, second[name], x, second["reading_px"]) for name in ("R", "X"))
+        via_z = reflection(1000 / complex(r.center, x_ohm.center))
+        measured = reflection(row["observed"])
+        predicted = rows[x, "nominal"]["gamma"]
+        checks.append(
+            dict(
+                station=x,
+                chart_difference=abs(measured - via_z),
+                error_via_Z=abs(predicted - via_z),
+                magnitude_difference=abs(abs(predicted) - abs(measured)),
+                min_G_mS=min(v["G_mS"] for (phase, _), v in rows.items() if phase == x),
+            )
+        )
+    return checks
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--predictions", type=Path, default=HERE / "predictions.csv")
@@ -152,6 +176,9 @@ def main():
         rms = (sum(r[key] ** 2 for r in records) / len(records)) ** 0.5
         peak = max(r[key] for r in records)
         print(f"{key}  rms {rms:.5g}  max {peak:.5g}")
+    print("Post-hoc checks on the same observations")
+    for item in crosscheck(rows, records, json.loads((HERE / "figure2.json").read_text())):
+        print("  ".join(f"{k}={v:.5g}" for k, v in item.items()))
 
 
 if __name__ == "__main__":

@@ -5,10 +5,20 @@ from math import pi
 
 import numpy as np
 
-from .model import BRIDGE_RADIUS, SPACING, STATIONS, TRIALS, WAVELENGTH, port, waves
+from .check import number, predictions
+from .model import BRIDGE_RADIUS, SPACING, STATIONS, TRIALS, WAVELENGTH, port, solve, waves
 
 
 class ModelTests(unittest.TestCase):
+    def test_standing_wave_from_public_solver(self):
+        """Recompute one coarse-grid control near the first resonance."""
+        expected = predictions()[1.5, "axial"]
+        actual = solve(1.5, TRIALS["axial"])
+        for name in ("gamma", "near", "far"):
+            self.assertLess(abs(number(actual, name) - number(expected, name)), 1e-6)
+        self.assertLess(actual["fit_error"], 0.02)
+        self.assertLess(abs(actual["radiated_W"] / actual["accepted_W"] - 1), 0.001)
+
     def test_geometry(self):
         for phase in STATIONS[::4]:
             for label, trial in TRIALS.items():
