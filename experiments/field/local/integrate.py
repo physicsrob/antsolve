@@ -26,20 +26,45 @@ def profile(order=128):
     return (w * jacobian) @ (pi * potential.real) ** 2
 
 
-def predictions(leg, panels):
-    """Panel mean squares from local charge coefficients. No field evaluation."""
+def indicators(leg, panels):
+    """Angular mean squares of both log amplitudes and of the predicted slope."""
     if leg.m > 2:
         raise ValueError("only the first three profile integrals are tabulated")
-    lengths = leg.lengths[panels]
     indices = panels[:, None] + np.arange(2)
     log_coeff = leg.log_amplitudes[indices]
     slope = leg.predict_hoop_slope(panels)
     # Real sines and cosines have half the mean square of the constant.
     mode = (np.arange(2 * leg.m + 1) + 1) // 2
     weight = np.where(mode == 0, 1.0, 0.5)
-    axial = leg.a / lengths * ((abs(log_coeff) ** 2).sum(1) @ (weight * profile()[mode]))
-    hoop = lengths**2 / 12 * (abs(slope) ** 2 @ weight)
-    return axial, hoop
+    by_mode = (abs(log_coeff) ** 2).sum(1) * weight
+    return by_mode @ np.eye(3)[mode], abs(slope) ** 2 @ weight
+
+
+def predictions(leg, panels):
+    """Panel mean squares from local charge coefficients. No new field evaluation."""
+    lengths = leg.lengths[panels]
+    jumps, slope = indicators(leg, panels)
+    return leg.a / lengths * (jumps @ profile()), lengths**2 / 12 * slope
+
+
+def unresolved(field, phi, m):
+    """Squared residual after projecting out all represented angular orders."""
+    f = basis(phi, m)
+    if len(phi) <= 2 * m + 1:
+        raise ValueError("no independent samples for the missing harmonics")
+    projection = f @ (f / np.sum(f**2, axis=0)).T
+    return (abs(field - projection @ field) ** 2).mean(axis=1)
+
+
+def missing_orders(trace, panels, *, samples=1, angles=12):
+    """Only the remote bodies and bends contribute beyond the leg's angular order."""
+    t, w = gauss(samples)
+    leg = trace.leg
+    z = leg.cuts[panels, None] + leg.lengths[panels, None] * t
+    phi = np.arange(angles) * (2 * pi / angles)
+    field = trace.off_leg(z.ravel(), phi)
+    residual = unresolved(field, phi, leg.m).reshape(len(panels), samples, 2)
+    return (residual * w[None, :, None]).sum(1)
 
 
 def _rule(a, half, n, subtract):

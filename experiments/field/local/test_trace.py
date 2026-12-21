@@ -9,6 +9,7 @@ import torch
 from necneo.solvers.joint import fields, round
 from necneo.solvers.joint.types import Currents, ETA
 
+from .integrate import missing_orders, unresolved
 from .trace import Trace, basis, cylinder, tangent
 
 
@@ -21,6 +22,17 @@ def prescribed(sign, m, *, first=(0.6, 0.8, 0), y=0.0, seed=412):
 
 
 class SurfaceTrace(unittest.TestCase):
+    def test_unrepresented_modes_need_only_the_off_leg_sources(self):
+        phi = np.arange(12) * 2 * pi / 12
+        for m in (0, 1, 2):
+            bodies = prescribed(1, m), prescribed(1, 2, y=0.041, seed=27)
+            trace = Trace(bodies, 2.9, 0.0)
+            full = trace.evaluate([0.215], phi)
+            expected = unresolved(full, phi, m)
+            observed = missing_orders(trace, np.array([1]))
+            self.assertGreater(expected[0, 1], 1e-14)
+            np.testing.assert_allclose(observed, expected, rtol=1e-9, atol=1e-22)
+
     def test_complex_fields_across_a_cut(self):
         # Compare both signs of the axis and an oblique angular frame.
         # The ordinary evaluator integrates a differentiated Green function.

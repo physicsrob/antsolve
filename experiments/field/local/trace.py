@@ -212,11 +212,15 @@ class Trace:
                 batch, h, order=order, terms=terms, finite_part=finite_part
             )
             values[i : i + 32] = angular @ coeff
-        if self.remote:
-            points = cylinder(z, self.y, self.leg.a + h, phi)
-            field = sum(r.exterior(self.leg.k, points, remote_order) for r in self.remote)
-            values += tangent(field, phi)
-        return values
+        return values + self.off_leg(z, phi, h=h, order=remote_order)
+
+    def off_leg(self, z, phi, *, h=0.0, order=12):
+        """Only contributions from outside the straight observation cylinder."""
+        if not self.remote:
+            return np.zeros((len(z), len(phi), 2), dtype=complex)
+        points = cylinder(z, self.y, self.leg.a + h, phi)
+        field = sum(r.exterior(self.leg.k, points, order) for r in self.remote)
+        return tangent(field, phi)
 
 
 def cylinder(z, y, radius, phi):
