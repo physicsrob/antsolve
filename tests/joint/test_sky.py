@@ -112,6 +112,20 @@ class Sky(unittest.TestCase):
 
 
 class GroundPower(unittest.TestCase):
+    def test_shared_horizontal_phase(self):
+        a = panel()
+        b = replace(a, shift=a.shift + a.shift.new_tensor([0, 0, 0.05]), j=0.6j * a.j)
+        reference = torch.stack(_sky.powers((a, b), K, SOIL, 8))
+        delta = torch.tensor([2.0**40, -(2.0**40), 0], dtype=torch.float64)
+        pair = tuple(replace(c, shift=c.shift + delta) for c in (a, b))
+        torch.testing.assert_close(torch.stack(_sky.powers(pair, K, SOIL, 8)), reference)
+        # The phase is still needed when requesting a complex field.
+        direction = torch.tensor([[0.6, 0, 0.8]], dtype=torch.float64)
+        dx = torch.tensor([0.03, 0.01, 0], dtype=torch.float64)
+        moved = _sky.far((replace(a, shift=a.shift + dx),), K, SOIL, direction)
+        expected = torch.exp(1j * K * (direction @ dx)) * _sky.far((a,), K, SOIL, direction)
+        torch.testing.assert_close(moved, expected, atol=1e-13, rtol=1e-12)
+
     def test_real_earth_and_limiting_media(self):
         body = panel()
         # Flat unit edge at 12 mm, from the independently integrated transforms
