@@ -32,10 +32,13 @@ def change(raw, fixed):
     )
 
 
-def illuminated(order):
-    hz = 71_000
+def illuminated(order, hz=71_000, refined=False):
     k = hz * K_PER_HZ
-    body = solid.box(control.CENTER, control.SIZE, (4, 1, 8))
+    body = (
+        study.wall((8, 1, 8), "center")
+        if refined
+        else solid.box(control.CENTER, control.SIZE, (4, 1, 8))
+    )
     v = loops(body)
     b = study.incident(body, k, 14)[:, 0]
     sign = np.repeat([1, -1], body.n)
@@ -73,7 +76,7 @@ def illuminated(order):
         )
 
     # This tests the finite-contrast solve path on both sides of air.
-    if order == 8:
+    if order == 8 and not refined:
 
         def displaced(h):
             z = solid.matrix(body, k, 1 + h, order=order, loop_correction=True)
@@ -162,6 +165,10 @@ CASES = {
     "ka1": (sphere, 1.0),
     "ka2": (sphere, 2.0),
     "ka3": (sphere, 3.0),
+    "refined8": (illuminated, 8, 71_000, True),
+    "refined12": (illuminated, 12, 71_000, True),
+    "wall50": (illuminated, 12, 50_000_000),
+    "wall160": (illuminated, 12, 160_000_000),
 }
 
 
