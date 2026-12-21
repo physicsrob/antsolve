@@ -359,14 +359,18 @@ rises by 9 MHz, almost exactly onto the crossing in a
 At 673 MHz the same change makes the error larger. A good fit
 at one frequency would have told us the wrong story about the tips.
 
-What happens when we bend the wire back on itself to make a feeder?
-Rotating a slice no longer works. Where the wires face each other
-the field pulls on the plastic much harder than it does on the far
-side. The two jackets affect each other. Even at a spacing of 50 mm,
-adding half a millimetre of insulation slows the wave on the line by
+### What if both wires of the feeder are insulated?
+
+Now bend the wire back on itself to make a feeder. Rotating a slice
+no longer works. Each wire feels the field of its neighbour. Charge
+in the insulation can vary both around a wire and along its length.
+With the wires 50 mm apart, adding half a millimetre of insulation
+to each one slows the wave on this line by
 **about 3%**. We checked that twice, by [solving across the width of
 the pair](line-parameters.md) and by [following the standing waves on
 two different lengths of line](../experiments/sleeve/line/README.md).
+
+![A continuous insulated doublet turns through four bends. One leg is closer to the wall than the other.](figures/insulated-doublet.svg)
 
 For the [whole doublet beside the wall](insulated-doublet.md), Modern
 follows the plastic around each bend. The electric field shifts charge
@@ -385,6 +389,12 @@ easiest to test on a straight wire, where we can [compare against the
 complete field inside the plastic](../experiments/sleeve/axial/README.md).
 The more difficult cases are tight turns, very close neighbours and
 the place where a real feed connects.
+
+It matters that the wall sees the insulated wires and the wires
+see the wall. On this doublet with copper conductors, the panel
+shifts the feed impedance by **0.55 Ω** with bare wire and by
+**0.37 Ω** with insulation. Applying the first correction to both
+antennas would overstate the wall's effect by nearly half.
 
 ## Which prediction would you build from?
 

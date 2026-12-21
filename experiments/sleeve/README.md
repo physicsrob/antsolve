@@ -19,6 +19,7 @@ in the whole impedance can hide a large error in the shift.
 | --- | --- | --- |
 | Is the model accurate on a driven tube? | [Three dipoles](axial/README.md) against a field solution through the plastic. Check the change in complex impedance, heat, broadside field and material derivative. | Physical geometry, metal and drive |
 | What moves the zero of reactance? | Resolve the [radial profiles](radial/README.md), [end charges](endfaces/README.md) and [wave effects](dynamic/README.md) separately. | A continuous voltage span and flush rims |
+| Why is a small error left? | [Separate the vector reactions](reaction/README.md) and let the polarization profile respond to the axial field. | Same wide dipole and current basis |
 | Can two insulated wires interact? | Compare [two very close conductors](close/README.md) with an independent transverse solution. Infer [propagation and line impedance](line/README.md) from standing waves on finite lines. | Circular cross section and constitutive law |
 | How much does the projection change the fields? | [Direct volume integration](projection/README.md) at the wall, in the sky and close to the wire. | The same solution for the metal and polarization currents |
 | Does the coating see the applied field? | Compare slopes as insulation replaces air with integrals of the uncoated fields [in free space](born/README.md) and [beside the wall over soil](siteborn/README.md). | Bare currents. This tests the first derivative at air. |

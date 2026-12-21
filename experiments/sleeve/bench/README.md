@@ -72,10 +72,19 @@ $|W_B|$ = 0.563 Ω, just **0.0000534** in complex reflection at a direct
 alone corresponds locally to about 0.0032 Ω in $|W_B|$. Check the inverse
 calibration sensitivity before building the antenna.
 
+The [full-size copper calculation](../site/README.md#the-wall-and-the-wire-together)
+predicts $D=0.149-j0.098$ Ω. With the screen below the total allowance
+for this contrast is just **59 mΩ**. The four mean impedances that
+enter the difference each contribute uncertainty even if the repeats
+agree exactly. A uniform 10 mΩ allowance per reading would use 40 mΩ
+of that budget before construction or fixture errors. Recalculate
+the budget at the pilot frequency using the actual stock and fixture.
+
 Remount in order **B J J B B J J B**. Per mount take four equally timed
 readings in wall order **0 1 1 0** to cancel linear drift. Save one CSV
-per configuration at the stated frequency, in acquisition order, with
-header `mount,stock,wall,R_ohm,X_ohm,u_ohm`. Pair adjacent mounts 1–2 through 7–8.
+per configuration at the stated frequency, in acquisition order.
+Copy the [blank worksheet](template.csv) to `pilot.csv` and fill the
+last three columns. Pair adjacent mounts 1–2 through 7–8.
 Use de-embedded R + jX and an absolute complex reading error radius u from
 calibration, drift and repeat sweeps. Retain timestamps and environmental
 records separately. Run from the checkout with Python's standard library.

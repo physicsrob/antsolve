@@ -386,6 +386,11 @@ def field_examples():
         base, loaded = env["base"], env["loaded"]
         expect(base.impedance.item(), copper, "base_Z", phasor=True)
         expect((loaded.impedance - base.impedance).item(), copper, "dZ", phasor=True)
+        expect(loaded.accepted_power.item(), copper, "feed_W")
+        expect(env["flow"].radiated.item(), copper, "sky_W")
+        expect(env["flow"].ground_propagating.item(), copper, "prop_W")
+        expect(env["flow"].ground_evanescent.item(), copper, "evan_W")
+        expect(env["wall_heat"].item(), copper, "wall_W")
         expect(loaded.jacket_losses.item(), copper, "jacket_W")
         expect(loaded.conductor_losses.item(), copper, "metal_W")
         expect(env["stock"].item(), tolerances, "dX_dcoat")

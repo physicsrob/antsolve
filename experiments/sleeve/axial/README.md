@@ -78,6 +78,15 @@ The residual of about 1.7 mΩ survives. On the lossless case the
 184-panel shift also differs by $-1.373+j1.686$ mΩ from the
 [600-panel two-medium integral calculation](../../lab/sheet/close.csv).
 
+We can [account for the small remainder](../reaction/README.md)
+on the lossy tube. On the same currents the approximate vector
+reaction contributes +6.38 mΩ to the error in reactance. Allowing
+the polarization to redistribute through the plastic cancels
+4.74 mΩ of it. Including the static control and the change in
+current along the tube leaves less than 0.004 mΩ unaccounted for
+on each mesh. This closes the comparison for this particular
+geometry. It does not set an accuracy limit for other antennas.
+
 The first approximation to the jacket gave the wrong sign with loss.
 It suppressed [charge at the annular ends](../endfaces/README.md)
 and omitted [propagation in the jacket](../dynamic/README.md).

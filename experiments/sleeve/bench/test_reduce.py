@@ -1,8 +1,11 @@
 """Synthetic checks of timing, sign, complex subtraction and uncertainty."""
 
+import csv
 import io
 import unittest
+from pathlib import Path
 
+from ..site import check
 from .reduce import contrasts
 
 
@@ -19,6 +22,29 @@ def synthetic():
 
 
 class Reduction(unittest.TestCase):
+    def test_template_with_simulated_copper_readings(self):
+        # Test the complete measurement order against the four unrounded
+        # input impedances. A blank worksheet must never count as data.
+        template = Path(__file__).with_name("template.csv").read_text()
+        with self.assertRaises(ValueError):
+            list(contrasts(io.StringIO(template)))
+        bare = check.read(check.HERE, "copper_bare")
+        jacketed = check.read(check.HERE, "copper")
+        rows = csv.reader(io.StringIO(template))
+        simulated = io.StringIO()
+        writer = csv.writer(simulated)
+        writer.writerow(next(rows))
+        for mount, stock, wall, r, x, u in rows:
+            self.assertEqual((r, x, u), ("", "", ""))
+            model = bare if stock == "B" else jacketed
+            z = check.number(model, "base_Z" if wall == "0" else "Z")
+            writer.writerow([mount, stock, wall, z.real, z.imag, 0.01])
+        simulated.seek(0)
+        expected = check.contrasts(jacketed, bare)
+        for (name, value, radius), z in zip(contrasts(simulated), expected, strict=True):
+            self.assertLess(abs(value - z), 1e-10)
+            self.assertAlmostEqual(radius, 0.04 if name == "D" else 0.02)
+
     def test_paired(self):
         self.assertEqual(
             list(contrasts(io.StringIO("\n".join(synthetic())))),

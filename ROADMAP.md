@@ -11,6 +11,9 @@ The [site and dipole checks](experiments/field/README.md) cover
 ground, dielectric walls and insulation touching a conductor.
 [Insulated lines and the dipole measurement](experiments/lab/README.md)
 separate numerical convergence from agreement with hardware.
+The [insulated doublet](docs/insulated-doublet.md) combines bends,
+insulation, soil and a nearby wall. Its [validation study](experiments/sleeve/README.md)
+checks each part of the calculation separately and then together.
 These studies add no cards to the compatibility profile and contribute
 no cases to the score below.
 

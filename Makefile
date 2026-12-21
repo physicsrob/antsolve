@@ -207,6 +207,7 @@ check-sleeve-evidence:
 		experiments.sleeve.feed.test_check experiments.sleeve.volume.test_check
 	$(PY) -S -m experiments.sleeve.axial.compare
 	$(PY) -S -m experiments.sleeve.dynamic.check
+	$(PY) -S -m experiments.sleeve.reaction.check
 	$(PY) -S -m experiments.sleeve.line.check
 	$(PY) -S -m experiments.sleeve.feed.check
 	$(PY) -S -m experiments.sleeve.born.check

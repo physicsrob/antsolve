@@ -90,6 +90,20 @@ changes both currents, including the little current that flows in the
 same direction on both wires. A single ideal transmission line with
 an assigned characteristic impedance cannot tell us that current.
 
+We can also ask whether the [bare-wire wall calculation](feeder-site.md)
+will still predict the wall's effect after we insulate the copper.
+On the finer mesh, compare the impedances with and without the wall
+for each wire stock, leaving everything else in place.
+
+| Copper doublet | Change from adding the wall | Magnitude |
+| --- | ---: | ---: |
+| Bare | −0.390 + j0.383 Ω | 0.546 Ω |
+| 0.50 mm insulation | −0.241 + j0.285 Ω | 0.373 Ω |
+
+The wall effect shrinks by **32%**. Simply adding the bare-wire
+correction to the insulated antenna would miss much of the change
+we set out to predict.
+
 ## Where does the power go?
 
 The source imposes a total of 1 V peak along 40 mm of continuous metal.
@@ -100,16 +114,36 @@ soil with relative permittivity 13 and conductivity 5 mS/m.
 ```python
 with torch.no_grad():
     flow = loaded.power_split(order=10)
+    wall_heat = loaded.absorbed_power(order=10)
     accounted = flow.total + loaded.dissipated_power(order=10)
     print("Feed and accounted power in watts", loaded.accepted_power.item(), accounted.item())
     print("Sky and soil", flow.radiated.item(), flow.ground.item())
     print("Copper and insulation", loaded.conductor_losses.item(), loaded.jacket_losses.item())
-    print("Wall", loaded.absorbed_power(order=10).item())
+    print("Wall", wall_heat.item())
 ```
 
 `flow.ground` includes energy carried into soil by fields that die away
 in air. `dissipated_power()` sums losses in metal, insulation and
 separate solids. `absorbed_power()` counts just the separate solids.
+
+Here is the [finer copper calculation](../experiments/sleeve/site/copper.csv)
+with the panel in place. The last column scales the source to deliver
+one watt to the antenna.
+
+| Destination | At 1 V peak | Per watt accepted |
+| --- | ---: | ---: |
+| Sky | 207.68 µW | 778 mW |
+| Soil | 50.76 µW | 190 mW |
+| Copper | 7.92 µW | 29.7 mW |
+| Insulation | 0.642 µW | 2.40 mW |
+| Wall | 11.52 nW | 43.1 µW |
+
+Which comparison answers the question “Does the wall get warmer?”
+At 1 V the insulated antenna accepts **267 µW** and the bare one
+accepts **219 µW**. The wall takes about 20% more power with the
+insulation. Deliver the same power to each antenna and the wall
+takes about 1.5% less with insulation.
+
 [Power balance](feeder-site.md#check-energy-and-resolution) can expose
 a missing loss channel. By itself it says little about a shift of
 a few tenths of an ohm.
