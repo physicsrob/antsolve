@@ -38,8 +38,8 @@ def _reflected(n, electric, eps):
     h, mu = n[..., :2], n[..., 2:]
     v = torch.sqrt((eps - 1) + mu.square().to(torch.complex128))
     rs = (mu - v) / (mu + v)
-    rp = (eps * mu - v) / (eps * mu + v)
-    c = (2 * (eps - 1) / (mu + v)) / (eps * mu + v)
+    rp = (mu - v / eps) / (mu + v / eps)
+    c = (2 * ((eps - 1) / eps) / (mu + v)) / (mu + v / eps)
     horizontal = electric[..., :2]
     radial = (h * horizontal).sum(-1, keepdim=True)
     return torch.cat((rs * horizontal + c * radial * h, rp * electric[..., 2:]), dim=-1)
