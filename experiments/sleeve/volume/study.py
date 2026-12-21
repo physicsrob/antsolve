@@ -85,6 +85,18 @@ def systems(*, bare, cache):
     yield "wire_axial", coarse, SoilSystem(feed, coupling, fine, reflection), jacket
 
 
+def cuts(feed, state):
+    from ...assembly.wirecheck.system import ring
+
+    data = dict(current_z_m=8.0, voltage_V=1.0)
+    for prefix, coeff in (("bare_", feed.j0), ("", state.current)):
+        current = feed.currents(coeff)
+        pos, neg = ring(current, 1, 8.0), ring(current, -1, 8.0)
+        for key, value in columns(Iplus=pos, Iminus=neg, C=(pos + neg) / 2, D=(pos - neg) / 2).items():
+            data[prefix + key] = value
+    return data
+
+
 def measure(system, jacket):
     """Recompute both power balances since the original slab budget assumes a bare PEC wire."""
     state = system.solve()
@@ -98,6 +110,7 @@ def measure(system, jacket):
     return dict(
         **columns(air_Z=z0, wall_Z=z, dZ=z - z0, dy_Z=system.slope(state)),
         **power,
+        **(cuts(system.feed, state) if jacket is not None else {}),
         iterations=state.iterations,
         residual=state.residual,
         reaction_error_ohm=abs(z - z0 - system.reaction(state)),
