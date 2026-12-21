@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from .partition.plot import draw
+from .screen.plot import figure
 
 ROOT = Path(__file__).resolve().parents[2]
 STUDIES = (
@@ -51,6 +52,11 @@ ARGUMENTS = {"cross.check": ("experiments/lab/transverse/results.csv",)}
 def run(studies, *, verbose=False):
     if (ROOT / "docs/figures/jacket-loading.svg").read_text(encoding="utf-8") != draw():
         raise ValueError("regenerate the figure with python -m experiments.lab.partition.plot")
+    if (
+        Path(__file__).with_name("screen").joinpath("edge.svg").read_text(encoding="utf-8")
+        != figure()
+    ):
+        raise ValueError("regenerate the figure with python -m experiments.lab.screen.plot")
     for name in studies:
         result = subprocess.run(
             [sys.executable, "-B", "-S", "-m", "experiments.lab." + name, *ARGUMENTS.get(name, ())],
