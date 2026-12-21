@@ -30,11 +30,13 @@ class Grid:
     def wall(self):
         return panel((self.nx, self.ny, self.nz), centered=self.centered)
 
-    def system(self):
+    def system(self, *, ground=None, ground_order=10):
         return Modern().prepare_surfaces(
             doublet(self.level, m=self.m),
             frequency_hz=7.1e6,
             solid=self.wall(),
+            ground=ground,
+            ground_order=ground_order,
             order=self.order,
             mutual_order=self.mutual,
             limit_bytes=8 * 2**30,
@@ -79,11 +81,9 @@ def columns(label, model):
     start = monotonic()
     print(label, model.unknowns, "unknowns", flush=True)
     bare = model.without_solid().solve()
-    baseline = far(bare)
     print(f"  bare {bare.impedance.item():.7f} Ω in {monotonic() - start:.1f} s", flush=True)
     loaded, slope = derivative(model, EPS, translate=True)
     delta = loaded.impedance - bare.impedance
-    change = far(loaded) - baseline
     heat, radiation = loaded.absorbed_power(), loaded.radiated_power()
     accepted = loaded.accepted_power
     balance = (radiation + heat - accepted) / accepted
@@ -94,11 +94,21 @@ def columns(label, model):
     )
     transparent, born = derivative(model, 1, translate=False)
     residual = transparent.impedance - bare.impedance
-    defect = far(transparent) - baseline
     print(
         f"  air ΔZ {residual.item():.7f} Ω, Born {born:.7f} Ω in {monotonic() - start:.1f} s",
         flush=True,
     )
+    return record(label, model, bare, loaded, transparent, slope, born, radiation, heat)
+
+
+def record(label, model, bare, loaded, transparent, slope, born, radiation, heat):
+    baseline = far(bare)
+    delta = loaded.impedance - bare.impedance
+    change = far(loaded) - baseline
+    accepted = loaded.accepted_power
+    balance = (radiation + heat - accepted) / accepted
+    residual = transparent.impedance - bare.impedance
+    defect = far(transparent) - baseline
     return dict(
         refinement=label,
         unknowns=model.unknowns,

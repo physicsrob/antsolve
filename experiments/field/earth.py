@@ -19,7 +19,7 @@ import torch
 from examples.feeder_clearance import doublet, support
 from necneo import Modern
 from necneo.design import Soil
-from necneo.solvers.joint import _ground_modes, _sky, _spectrum, mixed
+from necneo.solvers.joint import _equivalent, _ground_modes, _sky, _spectrum, mixed
 from necneo.solvers.joint._system import Operators
 from necneo.solvers.joint.types import ETA
 from ..assembly.records import cache, complex_columns, far, save
@@ -90,29 +90,41 @@ def reflection_slopes(states, order):
     if loaded._earth is None:
         return height, gap
     eps = loaded._earth.eps
-    currents = [c.j.numpy() for state in states for c in state.currents]
+    currents = [state.currents[0].j.numpy() for state in states]
+    passive = loaded.currents[1]
+    magnetic = passive.m is not None
+    source = torch.cat((passive.j, passive.m)) if magnetic else passive.j
     for b in _spectrum.batches(bodies, k, eps, shifts, order):
         wire = _ground_modes.transform(bodies[0], k, shifts[0], b, order)
-        bare, total = (wire @ np.stack(currents[:2], axis=-1)).transpose(2, 0, 1)
+        bare, total = (wire @ np.stack(currents, axis=-1)).transpose(2, 0, 1)
         del wire
-        mast = _ground_modes.transform(bodies[1], k, shifts[1], b, order) @ currents[2]
-        total += mast
+        block = _ground_modes.transform(bodies[1], k, shifts[1], b, order)
+        other = (_equivalent.downward(block) if magnetic else block) @ source.numpy()
+        del block
+        total += other
         v = np.stack((bare, total))
         r, _ = _spectrum.fresnel(eps, b.mu)
         scale = (ETA * k * k / (4 * pi)) * (1j if b.evanescent else 1.0)
         coefficients = scale * (b.weights[:, None] * r) * [-1, 1]
         receiver = v[:, b.opposite, :] * coefficients
         height += -2j * k * ((receiver * v).sum(-1) @ b.mu)
-        gap += 2j * k * ((receiver[1] * mast).sum(-1) @ (b.u * b.d[:, 1]))
+        gap += 2j * k * ((receiver[1] * other).sum(-1) @ (b.u * b.d[:, 1]))
     return height, gap
 
 
 def direct_slope(state, order):
     a, b = state.currents
+    test = b.j if b.m is None else torch.cat((b.j, -b.m))
     jac = mixed.mutual(
-        b.surface, a.surface, state.k, (b.shift - a.shift).numpy(), order=order, derivative=True
+        b.surface,
+        a.surface,
+        state.k,
+        (b.shift - a.shift).numpy(),
+        order=order,
+        derivative=True,
+        dielectric=b.m is not None,
     )
-    return 2 * (b.j @ torch.from_numpy(jac[1]) @ a.j).item()
+    return 2 * (test @ torch.from_numpy(jac[1]) @ a.j).item()
 
 
 def solve(system, lift):
@@ -222,6 +234,7 @@ def measure(label, rule, medium, lift, controls, *, vary_power=False):
         height, gap = reflection_slopes(states, rule.reflect)
         gap += direct_slope(states[1], rule.grid.mutual)
         log("slopes")
+
         def sample(name, options):
             return [
                 observe(name, options, i, state, lift, check, height[i], gap if i else 0.0)
@@ -255,7 +268,9 @@ def main():
         "--where", nargs="+", choices=("free", "nominal", "lifted"), default=("nominal",)
     )
     cli.add_argument("--controls", action="store_true")
-    cli.add_argument("--vary-power", action="store_true", help="also integrate the fine currents at order 14")
+    cli.add_argument(
+        "--vary-power", action="store_true", help="also integrate the fine currents at order 14"
+    )
     args = cli.parse_args()
     torch.set_num_threads(1)
     with cache(args.cache):
