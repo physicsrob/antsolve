@@ -180,6 +180,23 @@ struct Pair {
             std::sort(cuts,cuts+6);
             double gap = std::hypot(z,std::max(0.,lateral-x.b-y.b))/w;
             for (int i=1; i<6; ++i) segment(cuts[i-1],cuts[i],gap,gap,target);
+        } else if (!parallel && distance < x.b+y.b+w) {
+            // An oblique source rim can approach an interior target circle.
+            // Split at the radial projection of its nearest point to the
+            // target plane. Either outside edge may instead be closest.
+            Vec tx = x.frame.t, ty = y.frame.t;
+            double height = delta.dot(tx), sine = std::sqrt(tx.cross(ty).norm2());
+            double above = std::abs(height)-y.b*sine;
+            double gap = std::max({distance-x.b-y.b,above,std::abs(z)-x.b*sine,1e-8*w})/w;
+            double cut = 1.;
+            if (above > 0 && above < w) {
+                Vec u = (tx-ty*tx.dot(ty))*(std::copysign(y.b,height)/sine);
+                Vec d = u-delta;
+                double r = std::sqrt((d-tx*d.dot(tx)).norm2());
+                cut = std::clamp((r-x.a)/w,0.,1.);
+            }
+            segment(0.,cut,gap,gap,target);
+            segment(cut,1.,gap,gap,target);
         } else {
             segment(0.,1.,1.,1.,target);
         }
