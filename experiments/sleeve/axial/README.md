@@ -72,6 +72,7 @@ with PyTorch and NumPy in a fresh folder.
 python -S -m experiments.sleeve.axial.check
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m experiments.sleeve.axial.study long short --out .build/axial
+python -m experiments.sleeve.axial.regions --out .build/axial
 python -S -m experiments.sleeve.axial.check --folder .build/axial
 ~~~
 
@@ -84,3 +85,32 @@ annulus filled with air, and with both listed materials. Compare
 the complex change itself and the heat per accepted watt as well as
 the total impedances, watts and broadside field. Check the bare error
 and the mesh change alongside the discrepancy with the axial solver.
+
+## How much do the two ends of an arm matter?
+
+[Split the same fields](regions.py) into radial and axial electric
+components and into strips. On the short tube the last 1 mm of each arm
+accounts for **5.70% of the heat**. The 2 mm drive plus 1 mm either side
+accounts for **2.20%**. The [same regions](regions.csv) on the long tube
+give 0.274% and 0.00745%, respectively, with a 40 mm drive.
+
+Normalize the air and lossy magnetic fields to unit current, $u$ and $v$.
+For one region with meridian stiffness $K_i$, the
+[fixed-grid identity](../../lab/partition/method.md#a-check-using-only-the-endpoint-fields)
+gives the complex impedance change and its derivative at fixed loss,
+
+$$
+\Delta Z_i=\frac{2(1/\epsilon_r-1)}{c} u^T K_i v,\qquad
+\partial_{\epsilon_r} Z_i=-\frac{2}{c\epsilon_r^2}v^T K_i v.
+$$
+
+Use the identical material grid in air and dielectric. Sum the regions
+to recover the stationary change within 0.05 mΩ on both reference and
+alternate grids. Integrating squared magnitudes recovers total heat at
+1 V. Axial electric field accounts for 1.92% of heat on the short tube
+and 0.0264% on the long tube. On the short tube, the shift from all field
+components is $0.081-j0.247$ Ω over the drive and adjacent millimetre
+versus $0.341+j1.147$ Ω over the last millimetre. A small total error can
+therefore coexist with larger local errors. This decomposition uses
+fields from both complete tubes. Stripping any one region would require
+a fresh solution.

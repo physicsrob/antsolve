@@ -96,9 +96,69 @@ def reference(name, folder):
     return target
 
 
+ALTERNATE = {"long": "edge", "short": "middle"}
+BANDS = ("drive", "shoulder", "arm", "last5to1", "last1")
+
+
+def regional(folder):
+    data = {
+        (name, grid): {} for choices in (REFERENCE, ALTERNATE) for name, grid in choices.items()
+    }
+    with (folder / "regions.csv").open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            cells = data[row["name"], row["grid"]]
+            key = row["band"], row["part"]
+            require(key not in cells, "Duplicate regional contribution")
+            heat = float(row["heat_W"])
+            shift = complex(float(row["dR"]), float(row["dX"]))
+            derivative = complex(float(row["slope_re"]), float(row["slope_im"]))
+            require(
+                0 < heat and math.isfinite(heat + abs(shift) + abs(derivative)), "Invalid region"
+            )
+            cells[key] = heat, shift, derivative
+    for cells in data.values():
+        require(
+            set(cells) == {(b, p) for b in BANDS for p in ("radial", "axial")}, "Missing region"
+        )
+    return data
+
+
+def total(rows):
+    return tuple(map(sum, zip(*rows, strict=True)))
+
+
+def check_regions(name, folder):
+    data = regional(folder)
+    cases = read(folder / f"{name}.csv", GRIDS[name])
+    ref = data[name, REFERENCE[name]]
+    for grid in (REFERENCE[name], ALTERNATE[name]):
+        rows = data[name, grid]
+        heat, shift, deriv = total(rows.values())
+        coat, air = cases[grid]["lossy"], cases[grid]["transparent"]
+        require(abs(heat / coat["heat_W"] - 1) < 1e-9, f"{grid} regional heat")
+        require(abs(shift - (stationary(coat) - stationary(air))) < 5e-5, f"{grid} reaction")
+        require(abs(deriv) < 2 * abs(z(coat)) ** 2 * heat / 0.01, f"{grid} derivative bound")
+        for key, (power, delta, slope) in rows.items():
+            p0, d0, s0 = ref[key]
+            require(abs(power - p0) < 3e-5 * heat, f"{grid} {key} power change")
+            require(abs(delta - d0) < 5e-4, f"{grid} {key} shift change")
+            require(abs(slope - s0) < 2e-4, f"{grid} {key} slope change")
+    heat, shift, deriv = total(ref.values())
+    print(f"{name} change {shift:.6f} Ω, derivative {deriv:.6f} Ω per unit relative permittivity")
+    for label, values in (
+        ("drive ± 1 mm", [v for (b, _), v in ref.items() if b in ("drive", "shoulder")]),
+        ("last 1 mm", [v for (b, _), v in ref.items() if b == "last1"]),
+        ("axial E", [v for (_, p), v in ref.items() if p == "axial"]),
+    ):
+        power, delta, _ = total(values)
+        print(f"  {label} {100 * power / heat:.5f}% of heat, shift {delta:.6f} Ω")
+    return deriv
+
+
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--folder", type=Path, default=HERE)
     args = parser.parse_args()
     for name in REFERENCE:
         reference(name, args.folder)
+        check_regions(name, args.folder)

@@ -62,14 +62,14 @@ def stationary(field, epsilon):
     return 2 * field.current.item() - 2 * form / (2j * pi * k / ETA)
 
 
-def evaluate(name, grid, case):
+def solution(name, grid, case):
     length, span, hz = CASES[name]
     eps = EPS[case]
     feed = VoltageSpan(span)
     coat = None if eps is None else Jacket(0.0015, eps)
     rule = GRIDS[name][grid]
     if isinstance(rule, int):
-        ans = Modern().solve_dipole(
+        return Modern().solve_dipole(
             length=length,
             radius=0.001,
             frequency_hz=hz,
@@ -78,14 +78,17 @@ def evaluate(name, grid, case):
             level=rule,
             limit_bytes=LIMIT,
         )
-        field = ans._unit
-    else:
-        section, material = _section(length, 0.001, feed, coat)
-        field = _meridian._solve(section, K_PER_HZ * hz, material, rule, LIMIT, None)
-        ans = DipoleSolution(torch.ones((), dtype=torch.complex128), field)
 
+    section, material = _section(length, 0.001, feed, coat)
+    field = _meridian._solve(section, K_PER_HZ * hz, material, rule, LIMIT, None)
+    return DipoleSolution(torch.ones((), dtype=torch.complex128), field)
+
+
+def evaluate(name, grid, case):
+    ans = solution(name, grid, case)
+    field = ans._unit
     z = ans.impedance.item()
-    stable = 1 / stationary(field, eps)
+    stable = 1 / stationary(field, EPS[case])
     far = ans.far_field([[1, 0, 0]])[0, 2].item()
     accepted = ans.accepted_power.item()
     heat = ans.absorbed_power().item()
