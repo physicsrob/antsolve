@@ -112,3 +112,38 @@ power. A global check integrates the squared magnitude of the
 **combined** far field over the sphere, divides by $2\eta$, adds
 heat and compares the result with accepted power. Both use peak
 phasors. Neither check can establish mesh convergence alone.
+
+## Adding soil
+
+The [second protocol](soil-protocol.md) retains both loaded and bare
+systems above a lossy plane. The [spatial Sommerfeld reaction](../reference/method.md)
+is evaluated between current moments with the **impedance** sign.
+There is no singular field on reflection because even the lowest
+pieces of wire are separated from their images.
+
+Let $R_{mm}$ denote the reflected metal reaction in the original
+wire basis. Use $D$ for the reflected wall-by-wire impedance at a
+small set of wall interpolation nodes and $H$ for the node-by-node
+wall reaction through soil. If $T$ averages this interpolant onto the
+cells, the [ground-coupled equations](soil.py) use
+
+$$
+Z_m\leftarrow Z_m+R_{mm},\qquad
+B\leftarrow B-TD,\qquad
+G\leftarrow G-\alpha T H T^T .
+$$
+
+This includes the wall influencing itself via the ground. Both the
+volume material grid and its reflected interpolation nodes translate
+together. A horizontal displacement leaves $T$ and $H$ unchanged
+and replaces the free-space derivative of $B$ by $B_y-TD_y$.
+The reception calculation includes both the incident plane wave and
+its Fresnel reflection.
+
+For [sky and downward power](../reference/radiation.py), combine the
+metal and wall current moments before integrating. Separate the
+propagating and evanescent parts of power transmitted into the soil.
+Their sum plus sky radiation and the internal dielectric loss must
+account for all accepted work. The local work comparison likewise
+subtracts both upward and downward flux caused by the wall moments
+alone.
