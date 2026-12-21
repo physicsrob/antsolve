@@ -187,6 +187,43 @@ class Modern(Solver):
             raise ValueError("max_matrix_bytes must be a positive integer or None")
         self._max_matrix_bytes = int(max_matrix_bytes) if max_matrix_bytes is not None else None
 
+    def solve_dipole(
+        self,
+        *,
+        length,
+        radius,
+        frequency_hz,
+        feed,
+        jacket=None,
+        voltage=1.0,
+        level=1,
+        limit_bytes=4 * 2**30,
+    ):
+        """Solve one straight PEC dipole with an optional finite insulating jacket.
+
+        Give the full tip-to-tip length, metal radius in metres, and
+        AirGap or VoltageSpan from necneo.solvers.axial. The dipole is
+        centred at the origin along z in free space. The voltage in peak
+        volts drives positive z. Use level=2 or 3 to check convergence.
+
+        A separate axisymmetric Maxwell calculation resolves the source,
+        rims and material in contact with metal. Differentiate voltage
+        and jacket permittivity with geometry and frequency held fixed.
+        """
+        from .axial._solve import solve
+
+        return solve(
+            length=length,
+            radius=radius,
+            frequency_hz=frequency_hz,
+            feed=feed,
+            jacket=jacket,
+            voltage=voltage,
+            level=level,
+            limit_bytes=limit_bytes,
+            max_matrix_bytes=self._max_matrix_bytes,
+        )
+
     def prepare_surfaces(
         self,
         port,
