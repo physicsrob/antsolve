@@ -1,7 +1,7 @@
 """Replay terminal and material tests from stored results, standard library only."""
 
 import csv
-from math import isfinite, pi
+from math import exp, isfinite, log, pi
 from pathlib import Path
 
 from experiments.assembly.feed.compare import jinc, observations, read, slope
@@ -17,13 +17,15 @@ def pair(row, key):
 
 def transfer(z, b, target):
     """Move only the injection radius using the exact derivative in Ω/mm."""
-    h = (target - b) / 64
-    for i in range(64):
-        x = b + i * h
-        k1 = slope(x, z)
-        k2 = slope(x + h / 2, z + h * k1 / 2)
-        k3 = slope(x + h / 2, z + h * k2 / 2)
-        k4 = slope(x + h, z + h * k3)
+    # Use log radius as the independent variable. The leading 1/b
+    # slope then becomes constant even when varying b by many decades.
+    h = log(target / b) / 512
+    for i in range(512):
+        x, m, y = b * exp(i * h), b * exp((i + 0.5) * h), b * exp((i + 1) * h)
+        k1 = x * slope(x, z)
+        k2 = m * slope(m, z + h * k1 / 2)
+        k3 = m * slope(m, z + h * k2 / 2)
+        k4 = y * slope(y, z + h * k3)
         z += h * (k1 + 2 * k2 + 2 * k3 + k4) / 6
     return z
 
@@ -56,20 +58,37 @@ def from_rim(b, rim_z):
     ratio = jinc(b) / jinc(1.0)
     k = 2 * pi * 285e6 / 299.8e9
     area = 0.0
-    for start, end in ((0.0, b), (b, 1.0)):
-        h = (end - start) / 256
-        for i in range(257):
-            r = start + i * h
-            if not r or not h:
+    # Integrate in r/b inside the source and log(r/b) outside.
+    n = 1024
+    width = -log(b)
+    for i in range(n + 1):
+        t = i / n
+        weight = (1 if i in (0, n) else 2 + 2 * (i % 2)) / (3 * n)
+        for r, jac in ((b * t, b), (b * exp(width * t), width * b * exp(width * t))):
+            if not r or not jac:
                 continue
             x = k * r
             j0 = 1 - x * x / 4 + x**4 / 64 - x**6 / 2304
             s = min(r, b)
             test = (s / b) ** 2 * jinc(s)
             confined = test - ratio * r * r * jinc(r)
-            weight = h / 3 * (1 if i in (0, 256) else 2 + 2 * (i % 2))
-            area += weight * confined * test / (r * j0 * j0)
+            area += weight * jac * confined * test / (r * j0 * j0)
     return ratio * rim_z + 1j * 376.73 * k * 2 / (2 * pi) * area
+
+
+def conditioning(reference_z):
+    """Replay the unguarded first results, including two unresolved radii."""
+    with (HERE / "conditioning-1.csv").open() as f:
+        for row in csv.DictReader(f):
+            b = float(row["radius_mm"])
+            expected = transfer(reference_z["air", 0.25], 0.25, b)
+            direct = 1 / pair(row, "Y_S")
+            alternate = from_rim(b, pair(row, "rim"))
+            print(
+                f"{b:g} mm  direct {abs(direct / expected - 1):.5g}  "
+                f"rim {abs(alternate / expected - 1):.5g}  "
+                f"work disagreement {abs(alternate / direct - 1):.5g}"
+            )
 
 
 def work(level):
@@ -142,6 +161,7 @@ def main():
     for b in RADII:
         print(f"{b:.2f} mm  bare Z {z['air', b]:.7f} Ω  ΔY {1e6 * delta(z, b):.6f} µS")
     print(f"No direct term at 0.50 mm  ΔY {1e6 * delta(z, 0.5, omit=True):.9f} µS")
+    conditioning(reference_z)
     earlier = None
     for level in (1, 2):
         rows = material(level)
