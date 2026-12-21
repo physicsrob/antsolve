@@ -1,7 +1,7 @@
 # How much does the driven length matter?
 
 **Halving the driven length changes the input impedance by 1.73 Ω
-and the wall shift by 1.725 mΩ.** With a fixed 40 mm drive, changing
+and the wall shift by 1.723 mΩ.** With a fixed 40 mm drive, changing
 only the bridge panels moves those quantities by at most 1.03 mΩ
 and 1.06 µΩ respectively.
 
@@ -14,9 +14,18 @@ for $Z=1/I$. This models a change of the impressed field on continuous
 metal. The [proposed bench test](../bench/README.md) still needs to
 characterize the transformer and feedline.
 
+The [projected jacket](../../../necneo/solvers/joint/_jacket.py) retains
+polarization charge on both sleeve surfaces and both annular ends.
+The leading polarization current moments contribute to radiation and
+coupling with the wall and soil. The port and leg readings use the
+recovered metal current. Each voltage acts on that same metal current
+even where the jacket covers the drive.
+
 ## Controls
 
-Both excitations share one metal and one factorization per wall setting.
+The two overlapping `Port` arrays share one tube. Each row of
+`solve_drives` selects just one imposed field and both rows share
+one factorization per wall setting.
 Keep m = 1, ground order 10, and the wall centred at y = 301 mm.
 The split and graded meshes leave all 94 panels outside the bridge
 unchanged. On the graded mesh, divide **each** original 10 mm panel
@@ -38,35 +47,46 @@ before taking magnitudes.
 
 ## The 20 mm drive minus the 40 mm drive
 
-On the fine grid, $W$ moves from $-0.243758+0.295281j$ Ω to
-$-0.242225+0.294490j$ Ω, a change of about 0.45%.
+On the fine grid, $W$ moves from $-0.243582+0.295059j$ Ω to
+$-0.242051+0.294269j$ Ω, a change of about 0.45%.
 The fixed span is the largest distance between **40 mm** results on
 guide, split and graded. The paired span is the largest distance between
 **20 mm minus 40 mm** results across all five meshes.
 
 | Quantity | Fine at 40 mm | Fixed span | Fine change at 20 mm | Paired span |
 |---|---:|---:|---:|---:|
-| Z₀ | 295.9522 − 696.6086j Ω | 1.03 mΩ | −1.24170 + 1.20142j Ω | 6.37 mΩ |
-| Z₁ | 295.7084 − 696.3133j Ω | 1.03 mΩ | −1.24017 + 1.20063j Ω | 6.36 mΩ |
-| W | −243.758 + 295.281j mΩ | 1.06 µΩ | +1.533 − 0.791j mΩ | 6.42 µΩ |
-| C₁ | −0.44129 + 2.15002j µA | 0.884 pA | −8.27 − 70.09j pA | 0.053 pA |
-| D₀ | 0.244852 − 1.356254j mA | 109 pA | +0.218 − 1.212j nA | 0.121 pA |
-| D₁ | 0.244852 − 1.356349j mA | 109 pA | +0.218 − 1.213j nA | 0.121 pA |
-| J₀ | 637.785 nW | 1.95 pW | +0.604 nW | 17.3 pW |
-| J₁ | 638.002 nW | 1.95 pW | +0.604 nW | 17.3 pW |
-| H | 11.4886 nW | 0.448 fW | +1.153 pW | 3.18 fW |
+| Z₀ | 295.9438 − 696.5894j Ω | 1.03 mΩ | −1.24163 + 1.20135j Ω | 6.37 mΩ |
+| Z₁ | 295.7002 − 696.2943j Ω | 1.03 mΩ | −1.24010 + 1.20056j Ω | 6.36 mΩ |
+| W | −243.582 + 295.059j mΩ | 1.06 µΩ | +1.532 − 0.790j mΩ | 6.415 µΩ |
+| C₁ | −0.44114 + 2.14929j µA | 0.883 pA | −8.27 − 70.14j pA | 0.055 pA |
+| D₀ | 0.244859 − 1.356238j mA | 109 pA | +0.217 − 1.210j nA | 0.162 pA |
+| D₁ | 0.244859 − 1.356332j mA | 109 pA | +0.217 − 1.211j nA | 0.161 pA |
+| J₀ | 637.878 nW | 1.95 pW | +0.604 nW | 17.3 pW |
+| J₁ | 638.094 nW | 1.95 pW | +0.604 nW | 17.3 pW |
+| H | 11.4812 nW | 0.534 fW | +1.153 pW | 3.18 fW |
 
-**All nine changes resolve under these numerical controls.** Add the
-paired span to the change in the paired result when an air-filled
-boundary replaces empty space. Require that sum below one third of
-the smallest computed magnitude of the width effect. For W the air
-term is 4.56 µΩ, even though the spurious shift at 40 mm is 986 µΩ.
+**All nine changes resolve under these numerical controls.** The
+numerical allowance adds the paired span to the change in the paired
+result from inserting a wall surface filled with air. The replay
+requires this sum below one third of the smallest computed magnitude
+of the width effect. For W the air term is 4.555 µΩ, even though the
+spurious shift at 40 mm is 985 µΩ. The total allowance is 10.97 µΩ,
+or 0.64% of the smallest width effect on W. The largest relative
+allowance is 2.92% for jacket heat.
 Matching the meshes matters. Refining the wall alone moves H at 40 mm
 by 27 pW, more than the effect of the narrower drive.
 
+Compared with the earlier jacket calculation at `1651b62`, the fine
+40 mm wall shift moved by 283 µΩ. Its **width effect** moved by only
+1.34 µΩ, below the mesh span alone. The width effect on Z₀ changed by
+0.098 mΩ against a 6.37 mΩ span. For D₀ and D₁ the width effect moved
+by 2.14 pA, exceeding their 0.162 and 0.165 pA numerical allowances.
+This amounts to 0.17% of the 1.23 nA effect. These controls do not
+bound model error.
+
 At either width the successive mesh comparisons in the replay pass
 the site movement targets. The no-wall common current stays below
-0.60 fA. The replay also checks both cross admittances for reciprocity,
+1.28 fA. The replay also checks both cross admittances for reciprocity,
 the port current against a Simpson integral and power balance including
 both soil channels. The largest fractional imbalance is below
 $1.6 \times 10^{-12}$. These checks leave angular order, soil quadrature

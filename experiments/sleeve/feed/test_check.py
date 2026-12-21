@@ -30,6 +30,11 @@ class FeedTest(unittest.TestCase):
         air[20]["J1"] += 0.25
         self.assertEqual(check.air_error(air, "J1"), 0.25)
 
+    def test_allowance_combines_phase_movement_and_air_error(self):
+        values = [4 - 0.5j, 4, 4 + 0.5j]
+        self.assertEqual(check.allowance(values, 0.5), 1.5 / 4)
+        self.assertGreater(check.allowance([0, 1j], 0), 1 / 3)
+
     def test_reject_damaged_observations(self):
         check.read(check.HERE, "split")
         with (check.HERE / "split.csv").open(newline="") as f:

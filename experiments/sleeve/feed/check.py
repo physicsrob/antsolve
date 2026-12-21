@@ -108,6 +108,12 @@ def air_error(air, key):
     return abs(width_effect(air, key) - base)
 
 
+def allowance(effects, ghost):
+    """Mesh span plus the paired air-wall error, relative to the smallest effect."""
+    size = min(map(abs, effects))
+    return (spread(effects) + ghost) / size if size else math.inf
+
+
 def report(folder):
     data = {}
     for grid in GRIDS:
@@ -122,7 +128,7 @@ def report(folder):
             air = {w: observe(rows, w, placement=2) for w in (40, 20)}
             for w in (40, 20):
                 require(abs(air[w]["W"]) < 0.01 * abs(data[grid][w]["W"]), f"Transparent wall {w}")
-                print(f"  Transparent wall {w} mm shift {air[w]['W']:.7g} Ω")
+                print(f"  {w} mm shift {data[grid][w]['W']:.9g} Ω, with air {air[w]['W']:.7g} Ω")
 
     for width in (40, 20):
         for key in ("Z0", "D0", "J0"):
@@ -144,17 +150,17 @@ def report(folder):
     for key, unit in UNITS.items():
         effects = {grid: width_effect(pair, key) for grid, pair in data.items()}
         local = spread([data[grid][40][key] for grid in ("guide", "split", "graded")])
-        size = min(map(abs, effects.values()))
-        movement = spread(effects.values())
         ghost = air_error(air, key)
-        status = "resolved" if 3 * (movement + ghost) < size else "unresolved"
+        fraction = allowance(effects.values(), ghost)
+        status = "resolved" if fraction < 1 / 3 else "unresolved"
         print(
             key,
             unit,
             f"fixed-40 span {local:.5g}",
             *(f"{k} {v:+.7g}" for k, v in effects.items()),
-            f"span {movement:.4g}",
+            f"span {spread(effects.values()):.4g}",
             f"air {ghost:.4g}",
+            f"allowance {100 * fraction:.4g}%",
             status,
         )
 
