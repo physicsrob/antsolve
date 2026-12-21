@@ -199,6 +199,19 @@ check-field-evidence:
 		experiments.field.slab.test_check experiments.field.reference.test_check \
 		experiments.field.reference.test_records
 	$(PY) -S -m experiments.field.check
+.PHONY: test-sleeve check-sleeve-evidence
+test-sleeve:
+	$(PY) -m unittest discover -s experiments/sleeve -t . -p 'test_*.py'
+check-sleeve-evidence:
+	$(PY) -S -m unittest experiments.sleeve.bench.test_reduce experiments.sleeve.site.test_check \
+		experiments.sleeve.feed.test_check experiments.sleeve.volume.test_check
+	$(PY) -S -m experiments.sleeve.axial.compare
+	$(PY) -S -m experiments.sleeve.dynamic.check
+	$(PY) -S -m experiments.sleeve.line.check
+	$(PY) -S -m experiments.sleeve.feed.check
+	$(PY) -S -m experiments.sleeve.born.check
+	$(PY) -S -m experiments.sleeve.siteborn.check
+	$(PY) -S -m experiments.sleeve.site.check
 .PHONY: test-lab check-lab-evidence
 test-lab:
 	$(PY) -m unittest discover -s tests/coated -t . -p 'test_*.py'
