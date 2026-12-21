@@ -91,8 +91,13 @@ class CapPair(TestCase):
             self.assertLess(np.max(abs(actual - ref)), 2e-9 * np.max(abs(ref)))
 
     def test_facing_caps(self):
-        # At a short axial gap, integrate the relative angle directly.
-        a, b, length, k = 0.001, 0.0015, 0.0001, 26
+        # Integrate the relative angle directly across a short gap and
+        # on a long tube at the smallest supported relative thickness.
+        for b, length, k in ((0.0015, 0.0001, 26), (0.0010001, 0.05, 35)):
+            with self.subTest(b=b):
+                self._check_facing_caps(0.001, b, length, k)
+
+    def _check_facing_caps(self, a, b, length, k):
         tube = round.Path(0 * Z, Z).line(length, 1).tube(a, m=0)
         t, w = radial()
         u, v = t[:, None], t[None, :]
@@ -109,6 +114,19 @@ class CapPair(TestCase):
         for i, derivative in enumerate((False, True)):
             actual = _cap_pair.gram(tube, tube, b, b, 0 * X, local=True, k=k, derivative=derivative)
             self.assertLess(np.max(abs(actual - expected[i])), 2e-9 * np.max(abs(expected[i])))
+
+    def test_rim_facing_annulus_interior(self):
+        # The source plane is perpendicular to the target end. The nearest
+        # source point projects inside the target annulus at radius 1.34 a.
+        x = round.Path(0 * X, Z).line(0.02, 1).tube(0.001)
+        y = round.Path(0 * X, Y).line(0.015, 1).tube(0.0012)
+        b = 0.0015
+        offset = 0.00151 * Z - 0.00134 * Y
+        forward = _cap_pair.gram(x, y, b, b, offset, derivative=True, k=30)
+        reverse = _cap_pair.gram(y, x, b, b, -offset, derivative=True, k=30, order=10)
+        reverse = reverse[[0, 1, 2, 4, 3]].transpose(0, 2, 1)
+        reverse[:3] *= -1
+        self.assertLess(np.max(abs(forward - reverse)), 2e-9 * np.max(abs(forward)))
 
     def test_close_reciprocity_and_directional_derivative(self):
         x = round.Path(0 * X, Z, X + Y).line(0.01, 2).tube(0.001)
