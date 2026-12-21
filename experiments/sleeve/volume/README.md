@@ -16,28 +16,69 @@ no-wall solution. Both retain soil and the same wire. The separate
 
 The [volume calculation](../../field/slab/method.md) uses cubic
 polarization cells, its own wire-to-wall integrals and spatial Sommerfeld
-reflections including the wall's return to itself. It uses the earlier
-wire assembly and the same jacket matrix as the surface solver. The
-[study](study.py) checks both wire bases, frames and drives before adding
-this matrix to the wire impedance. Agreement tests the wall response
-under the shared wire model. It cannot establish the accuracy of the
-jacket treatment.
+reflections including the wall's return to itself. It shares the
+insulation model with the surface solver, including the projection of
+polarization current and charges on both annular ends. Agreement tests
+the wall and its coupling under this model. It cannot establish the
+accuracy of the projection or end treatment.
+
+## Which current enters the solve?
+
+The [study](study.py) first checks the wire frames, current bases and
+drive. Eliminating the jacket polarization changes both the impedance
+matrix and the excitation. The slab solver uses this reduced system
+for the no-wall solution and all feedback from the wall. Its current
+$H$ includes projected polarization. Free-space radiation, reflection
+and excitation of the wall all use $H$.
+
+Recover the metal current $J$ separately for each state. For the
+original tested unit drive $f$, the port current is $I=f^T J$. The
+same $J$ gives both leg currents. Compute jacket heat from the
+recovered internal field coefficients $y$ and the material mass matrix
+$M$ as $-\tfrac12 k\eta\,\mathrm{Im}(\epsilon_r)\,y^H M y$.
+
+Let $K H$ be the incident field at the wall, including ground reflection,
+and $m$ its solved current moments. The part of the recovered port
+current due directly to the fixed drive cancels in the wall difference.
+The reciprocal checks therefore use the external currents $H_0,H$ and
+the physical impedances $Z_0,Z$.
+
+$$
+\Delta Z=-Z Z_0\,m^T K H_0,\qquad
+\frac{dZ}{dy_{\rm wall}}=-2 Z^2\,m^T
+\frac{\partial K}{\partial y_{\rm wall}}H.
+$$
+
+A [small control](test_projection.py) solves a system with one
+polarization mode and one wall mode both explicitly and by elimination.
+It checks both currents, port work, heat, the 8 m cut, the reciprocal
+difference and a centered displacement derivative.
 
 ## Results
 
-The [coated calculation](volume.csv) gives $295.95219 - j696.60858$ Ω
-without the wall and $295.70916 - j696.31427$ Ω with it. Wall heat is
+The [coated calculation](volume.csv) gives $295.94379 - j696.58935$ Ω
+without the wall and $295.70093 - j696.29526$ Ω with it. Wall heat is
 about 1.8% of jacket heat. The powers balance to within
 $8.3\times10^{-11}$ of accepted work on all six meshes.
 
-| Observation with jacket | Fine volume result | Largest change | Control |
-| --- | ---: | ---: | --- |
-| Added impedance | −0.243033 + j0.294313 Ω | 0.243% | Wall cells |
-| Motion slope | 2.65738 − j3.37156 Ω/m | 0.363% | Wall cells |
-| Wall heat | 11.4932 nW | 0.326% | Wall cells |
-| Jacket heat with wall | 638.00 nW | 0.027% | Wire panels |
-| Common current with wall | −0.44005 + j2.14551 µA | 0.148% | Wall cells |
-| Differential current with wall | 0.24485 − j1.35635 mA | 0.0103% | Wire panels |
+The [surface calculation](../site/study.py) uses the same 196 wire panels
+and 10 × 1 × 20 centered wall divisions. With the wall removed, the two
+impedances agree within $1.7\times10^{-7}$ Ω. The surface differences
+below use each method's own no-wall solution to calculate $\Delta Z$.
+
+| Observation with jacket | Fine volume result | Largest volume change | Surface difference |
+| --- | ---: | ---: | ---: |
+| Added impedance | −0.242858 + j0.294091 Ω | 0.243% | 0.317% |
+| Motion slope | 2.65545 − j3.36911 Ω/m | 0.363% | 0.348% |
+| Wall heat | 11.4858 nW | 0.326% | 0.040% |
+| Jacket heat with wall | 638.09 nW | 0.0016% | 0.00013% |
+| Common current with wall | −0.43990 + j2.14478 µA | 0.148% | 0.214% |
+| Differential current with wall | 0.24486 − j1.35633 mA | 0.00874% | 0.00003% |
+
+Changing the wire mesh moves jacket heat and differential current most.
+Volume resolution dominates the other four measurements. The two wall
+heat predictions agree more closely than the change on volume refinement.
+The difference between methods alone cannot bound the numerical error.
 
 ## Resolution and limits
 
@@ -52,8 +93,10 @@ and wire panels to 98.
 Apply the [slab limits](../../field/slab/protocol.md) to each absolute
 difference divided by the larger of the fine volume magnitude and the
 stated floor. The [replay](check.py) checks the volume refinements and
-any supplied surface values. The [paired comparison](../site/README.md)
-checks surface refinement and the differences between the two methods.
+any supplied surface values. The [paired comparison](../site/check.py)
+checks surface refinement and the primary comparisons between methods.
+The jacket heat difference is a diagnostic because both calculations
+share the jacket field model.
 
 | Quantity | Floor | Between methods | Each refinement |
 | --- | ---: | ---: | ---: |
@@ -64,7 +107,7 @@ checks surface refinement and the differences between the two methods.
 For each coated solution require less than 0.1% movement in total
 impedance and 0.5% in jacket heat on each refinement.
 Accepted work must balance sky, soil, jacket and wall power to 0.1% for
-each solution. Jacket heat is $\tfrac12\Re(i^H Z_{\rm jacket}i)$.
+each solution.
 
 ## Uncoated control
 
@@ -73,6 +116,19 @@ The [bare run](bare.csv) repeats the angular order 1 observation in the
 impedance changes agree within $6\times10^{-12}$ Ω. From six to eight
 cells the change moves by 0.243%, its derivative by 0.363% and wall
 heat by 0.326%.
+
+At the same 1 V peak drive the jacket reduces $|\Delta Z|$ from
+0.56125 to 0.38140 Ω (32.0%). Wall heat increases from 9.576 to
+11.486 nW (19.9%). Subtracting the two **complex** shifts gives
+$\Delta Z_{\rm coated}-\Delta Z_{\rm uncoated}=0.152827-j0.103951$ Ω.
+Repeat that subtraction on the matching six- and seven-cell grids.
+The results differ from the eight-cell value by 0.243% and 0.096%.
+
+The earlier static jacket calculation in `7c5e29c` gave
+$-0.243033+j0.294313$ Ω on the same fine grid. Including propagation,
+projected polarization and annular end charges together moved
+$\Delta Z$ by 0.074% of its new magnitude. This comparison cannot
+separate the contributions of the individual changes.
 
 ## Currents at 8 m
 
@@ -85,7 +141,7 @@ as the impedance comparison. Symmetry should cancel the no-wall common
 current to within $10^{-10}$ A. Apply the [site limits](../site/protocol.md)
 to complex current differences with a 0.1 µA floor. Require less than 2%
 between methods and 1% on refinement for $C$, and less than 0.1% on both
-for $D$. Here $|C/D|=0.15891$% with the wall and $|C|$ stays below
+for $D$. Here $|C/D|=0.15885$% with the wall and $|C|$ stays below
 $10^{-15}$ A without it. A single cut does not locate a maximum along
 the line.
 
@@ -97,6 +153,7 @@ for regeneration. Replay needs only the standard library.
 ~~~sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 out=$(mktemp -d)
+python -m unittest experiments.sleeve.volume.test_projection
 python -m experiments.sleeve.volume.study "$out/bare.csv" --cache "$out/wire" --bare
 python -S -m experiments.sleeve.volume.check "$out/bare.csv" --bare
 python -m experiments.sleeve.volume.study "$out/volume.csv" --cache "$out/wire"
