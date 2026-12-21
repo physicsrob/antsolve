@@ -4,6 +4,8 @@ We’re building a free, open-source successor to NEC-2 that can **work backward
 
 Run a NEC-2 deck from your antenna editor, or describe the antenna in Python. Both use **Modern**, our differentiable wire solver. PyTorch can ask how a change to *every* length and spacing affects your design goal in one backward pass. Use **compatibility mode** when you want the historical NEC-2 calculation and report.
 
+[How does the transmitter know you shortened a director?](docs/how-it-works.md) Follow the signal from the feed to the beam and back to the cut list.
+
 ## Suppress the rear lobes of a 14-element Yagi
 
 [DK7ZB’s 70 cm Yagi](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm) already has a **1.07:1 SWR at 435 MHz** in our free-space model. Can we improve rear rejection across 430–440 MHz on the same 3 m boom?
