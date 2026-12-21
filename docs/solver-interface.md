@@ -6,7 +6,8 @@
 
 For [round conductors, several feeds and detached dielectrics](assemblies.md),
 Modern also offers `prepare_surfaces` and `solve_surfaces` in Python.
-One calculation can combine smooth tubes, open metal sheets and closed
+One calculation can combine smooth tubes with [thin insulation](insulated-doublet.md),
+open metal sheets and closed
 [dielectric boundaries](dielectrics.md) in air. The optional
 [ground interface](feeder-site.md) resolves reflection and transmitted
 power. These surface calculations require a C++17 compiler on first use.

@@ -68,6 +68,15 @@ or individual dielectric boundaries while reusing unchanged interactions.
   direction of each coupling. Reversing a reaction transposes it and
   changes the sign at each magnetic-current end. The complete system
   includes scattering between every pair of solids.
+* A [thin jacket](docs/insulated-doublet.md) follows its round metal body.
+  A [volume basis](necneo/solvers/joint/_polarization.py) represents
+  polarization inside the insulation. Its bound charges occupy the inner
+  and outer curved surfaces. A [joint elimination](necneo/solvers/joint/_jacket.py)
+  adds the static response of all jackets to the metal blocks before
+  solving for currents. This retains interactions between separate coated
+  conductors. The same response recovers dielectric heating per jacket.
+  Detached solids and ground interact with the coatings through the
+  changed metal currents. The jackets have no separate radiation basis.
 * A planar [ground interface](necneo/solvers/joint/_earth.py) adds
   reflected self and mutual reactions to the air calculation. The
   [angular spectrum](necneo/solvers/joint/_spectrum.py) includes both
@@ -82,8 +91,8 @@ or individual dielectric boundaries while reusing unchanged interactions.
   enter the preparation cache. [Memory checks](necneo/solvers/joint/budget.py)
   include the full system, port count, drive batch and gradient workspace.
 
-The [single-block](experiments/joint/README.md), [assembly](experiments/assembly/README.md)
-and [site studies](experiments/field/README.md)
+The [single-block](experiments/joint/README.md), [assembly](experiments/assembly/README.md),
+[site](experiments/field/README.md) and [routed insulation studies](experiments/sleeve/README.md)
 are outside the package. Existing wire and deck calls never select this
 interface automatically.
 

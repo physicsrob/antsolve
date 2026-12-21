@@ -4,6 +4,11 @@ Start with [How NEC-Neo models an antenna](how-it-works.md). A doublet
 with a two-wire feeder shows how the method of moments works, where the
 wire approximation breaks down and how to test a prediction.
 
+The [insulated doublet](insulated-doublet.md) puts a jacket on both arms
+and the whole feeder. The [numerical checks](../experiments/sleeve/README.md)
+compare the wall response with an independent volume calculation and
+trace a near-resonance error to two competing effects in the insulation.
+
 The [coated dipole study](coated-dipole.md) follows the charge at
 the tips and separates the calculated loading from an unresolved
 measurement discrepancy. The [research record](../experiments/lab/README.md)

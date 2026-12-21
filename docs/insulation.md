@@ -128,9 +128,9 @@ ends, source work, complex fields and material sensitivities. A
 shows why a check at resonance alone can miss a large discrepancy
 in the rest of the admittance curve.
 
-Rotational symmetry is essential here. This method cannot insulate
-individual segments of a NEC file, a bent feeder or an entire array.
-Use the [three-dimensional surface calculation](assemblies.md) for
-separate dielectric bodies with an air gap to the wire. Use the
+Rotational symmetry is essential here. For a [bent insulated feeder](insulated-doublet.md)
+use `Modern.solve_surfaces` with its thin-jacket approximation. It
+also supports [detached objects](assemblies.md) with an air gap to
+the wire. Neither method adds insulation to NEC cards. Use the
 [uniform line calculation](line-parameters.md) for two parallel
 insulated wires when you need differential line parameters.

@@ -7,7 +7,8 @@ Use round wires, one voltage source and optional series components. Choose free 
 For several feeds, current around a bent wire or detached dielectric
 objects, use [Modern's surface calculation](assemblies.md).
 It has its own geometry and lets you differentiate the response to
-changes in the drive, body positions and relative permittivities.
+changes in the drive, body positions, [jacket thickness](insulated-doublet.md)
+and relative permittivities.
 It also resolves [power transmitted into the ground](feeder-site.md).
 Use [the dipole calculation](insulation.md) for a finite jacket
 touching a straight conductor or a physical gap between rods.

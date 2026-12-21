@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* [An insulated doublet over soil](docs/insulated-doublet.md) combines a continuous round wire, both legs of its feeder and a detached dielectric wall. `Modern.solve_surfaces` and prepared systems accept a thin `Jacket` on each round conductor. Differentiate outer radius and permittivity, inspect `jacket_losses` per conductor and use `dissipated_power()` for heat in the entire assembly excluding soil.
 * [Two insulated wires](docs/line-parameters.md) can have different diameters, jacket thicknesses and materials. `Modern.line_parameters` computes differential propagation, impedance and dielectric heating per metre for a straight uniform pair in air.
 * [Refinement checks](docs/assemblies.md#compare-the-quantity-you-care-about) compare named quantities over successive resolutions. `SurfaceSolution.pec_residual` measures tangential electric field on eligible stretches of round perfect conductors.
 * Modern enforces a [static magnetic field identity](docs/assemblies.md#check-the-dielectric-response) on closed dielectric surfaces. This corrects a wrong sign in the predicted material response of a low-frequency test wall.

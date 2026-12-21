@@ -92,9 +92,10 @@ differed from the transverse prediction by only 0.11%, yet the sum
 of the two wire currents was 4.8% of their difference. Phase accuracy
 alone tells us little about common current.
 
-Use the [routed doublet](../examples/README.md#routed-doublet) for
-a finite **bare** line that can radiate. A [surface assembly](assemblies.md)
-can include a nearby wall. The uniform line calculation here excludes
-common current, radiation, bends, launches, metal loss, nearby objects
-and ground. It does not add insulation to a routed wire. A [symmetric
-dipole](insulation.md) has a separate finite-jacket solution.
+Use the [insulated doublet](insulated-doublet.md) for a finite line
+with a launch, bends, metal loss, radiation, common current or a nearby
+wall. [Standing waves on two finite lengths](../experiments/sleeve/line/README.md)
+give a useful cross-check. For the 50 mm pair at 7.1 MHz the two
+methods agree within 0.008% on the change in characteristic impedance
+when both wires are covered. A [straight symmetric dipole](insulation.md)
+has a separate solution that resolves the fields at the jacket ends.
