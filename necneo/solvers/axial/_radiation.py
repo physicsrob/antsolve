@@ -19,6 +19,7 @@ import numpy as np
 import torch
 
 from ..joint.types import ETA, _shape, _tensor
+from ._meridian import _basis
 from ._types import Field
 
 
@@ -52,18 +53,13 @@ def _axis(nodes, degree, start, stop, *, radial):
     h = nodes[first + degree, None] - left
     if not np.all(h > 0) or not (nodes[first] == start).any():
         raise ValueError("the exterior must start on an element boundary")
-    xi, w = np.polynomial.legendre.leggauss(degree + 6)
-    u = (1 + xi) / 2
-    ref = np.linspace(0, 1, degree + 1)
-    shape = np.empty((len(u), degree + 1))
-    for i, t in enumerate(ref):
-        other = np.delete(ref, i)
-        shape[:, i] = np.prod((u[:, None] - other) / (t - other), axis=1)
-    basis = h[:, :, None] * ((w / 2)[:, None] * shape)[None]
+    u, w, shape, _ = _basis(degree, degree + 6)
+    basis = h[:, :, None] * (w[:, None] * shape)[None]
     if radial:
         # The axis element enforces Q=O(r²). Its first coefficient is zero.
+        ref = np.arange(1, degree + 1) / degree
         basis[0, :, 0] = 0
-        basis[0, :, 1:] *= u[:, None] / ref[1:]
+        basis[0, :, 1:] *= u[:, None] / ref
     x = left + h * u
     width = stop - start
     t = np.clip((x - start) / width, 0.0, 1.0)
@@ -130,6 +126,15 @@ def _amplitude(field, sine, mu):
     return result
 
 
+def _fixed(directions):
+    n = _tensor(directions, "directions", real=True)
+    if n.requires_grad or torch.autograd.forward_ad.unpack_dual(n).tangent is not None:
+        raise ValueError("meridian radiation requires fixed observation directions")
+    if not torch.isfinite(n).all() or ((n.square().sum(-1) - 1).abs() > 1e-9).any():
+        raise ValueError("expected finite unit observation directions")
+    return n
+
+
 def far(field: Field, directions) -> torch.Tensor:
     """Cartesian r exp(+jkr) E in volts for fixed unit observation directions."""
     shape = _shape(directions, "directions")
@@ -137,11 +142,12 @@ def far(field: Field, directions) -> torch.Tensor:
         raise ValueError("expected a nonempty array of unit Cartesian directions")
     if shape[0] > 2**20:
         raise MemoryError("split the observation directions to limit allocation")
-    n = _tensor(directions, "directions", real=True)
-    if n.requires_grad or torch.autograd.forward_ad.unpack_dual(n).tangent is not None:
-        raise ValueError("meridian radiation requires fixed observation directions")
-    if not torch.isfinite(n).all() or ((n.square().sum(-1) - 1).abs() > 1e-9).any():
-        raise ValueError("expected finite unit observation directions")
+    if isinstance(directions, (list, tuple)) and len(directions) > 1024:
+        # Conversion preserves individual live scalar tensors. Limit the
+        # number of intermediate tensor objects when input is a long list.
+        n = torch.cat([_fixed(directions[i : i + 1024]) for i in range(0, len(directions), 1024)])
+    else:
+        n = _fixed(directions)
     transverse = n[:, :2].square().sum(1)
     mu = n[:, 2]
     scale = _amplitude(field, transverse.sqrt(), mu)

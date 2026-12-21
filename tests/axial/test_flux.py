@@ -99,6 +99,7 @@ class Flux(unittest.TestCase):
         repeated = views.repeat(256, 1)
         expected = _radiation.far(f, views).repeat(256, 1)
         torch.testing.assert_close(_radiation.far(f, repeated), expected)
+        torch.testing.assert_close(_radiation.far(f, repeated.tolist()), expected)
 
     def test_invalid_requests(self):
         f = _emit(cells=8)
@@ -112,6 +113,9 @@ class Flux(unittest.TestCase):
             )
         with self.assertRaises(MemoryError):
             _radiation.far(f, live.detach().expand(2**25, 3))
+        with self.assertRaises(MemoryError):
+            driven = replace(f, q=f.q.detach().requires_grad_())
+            _radiation.far(driven, live.detach().expand(2**16, 3))
         for order in (True, 1, 2.5, 129):
             with self.assertRaises(ValueError):
                 _radiation.radiated(f, order)
