@@ -17,40 +17,17 @@ def _kernel():
     fn = library("_mixed").shell_face_gram
 
     def buf(ndim=None):
-        return np.ctypeslib.ndpointer(
-            dtype=np.float64, ndim=ndim, flags="C_CONTIGUOUS,ALIGNED"
-        )
+        return np.ctypeslib.ndpointer(dtype=np.float64, ndim=ndim, flags="C_CONTIGUOUS,ALIGNED")
 
     table = buf(2)
-    fn.argtypes = [
-        c_int,
-        buf(3),
-        c_int,
-        table,
-        c_int,
-        table,
-        c_double,
-        c_int,
-        buf(1),
-        c_int,
-        c_int,
-        table,
-        c_int,
-        buf(),
-    ]
+    triangles = [c_int, buf(3), c_int, table]
+    sheet = [c_int, table, c_double, c_int]
+    fn.argtypes = [*triangles, *sheet, buf(1), c_int, c_int, table, c_int, buf()]
     fn.restype = c_int
     return fn
 
 
-def gram(
-    target: Surface,
-    source: round.RoundTube,
-    radius,
-    offset,
-    *,
-    order=8,
-    derivative=False,
-):
+def gram(target: Surface, source: round.RoundTube, radius, offset, *, order=8, derivative=False):
     """Average 1/(4 pi R) on each target triangle and integrate in ds dphi/(2 pi).
 
     Columns follow the source panel order, with real Fourier modes then
@@ -74,22 +51,9 @@ def gram(
     shape = (len(xyz), source.panels * (2 * source.m + 2))
     out = np.zeros((4, *shape) if derivative else shape, dtype=np.float64)
     n = order + 2
-    status = _kernel()(
-        len(xyz),
-        xyz,
-        len(rule),
-        rule,
-        source.panels,
-        curved._mesh(source),
-        b,
-        source.m,
-        shift,
-        order,
-        n,
-        curved._gauss(n),
-        derivative,
-        out,
-    )
+    triangles = (len(xyz), xyz, len(rule), rule)
+    sheet = (source.panels, curved._mesh(source), b, source.m)
+    status = _kernel()(*triangles, *sheet, shift, order, n, curved._gauss(n), derivative, out)
     if status == 1:
         raise ValueError(
             "cannot resolve sheet and triangle interaction. Check for contact or narrow gaps"
