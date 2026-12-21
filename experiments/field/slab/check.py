@@ -8,6 +8,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FLOORS = {"dZ": 0.01, "dy_Z": 0.1, "dF": 1e-6, "heat": 1e-9}
 LIMITS = {"dZ": 1.0, "dy_Z": 3.0, "dF": 2.0, "heat": 1.0}
+AXES = {
+    "wire_axial": ("wire_level",),
+    "wire_angular": ("wire_angular",),
+    "wire_quadrature": ("wire_order",),
+    "sampling": ("px", "py", "pz"),
+    "mutual": ("mutual_axial", "mutual_angular", "mutual_ratio"),
+    "voxel": ("n",),
+    "cell_quadrature": ("self_order",),
+}
 
 
 def number(row, key):
@@ -60,11 +69,57 @@ def load(path=HERE / "wall.csv"):
             if tag in result:
                 raise ValueError("duplicate row")
             validate(row)
+            dimensions = ("x_m", "y_m", "z_m", "width_m", "thickness_m", "height_m")
+            if tuple(float(row[k]) for k in dimensions) != (0, 0.301, 2.5, 1.2, 0.15, 2.4):
+                raise ValueError("wrong center or dimensions")
+            if number(row, "epsilon") != 4 - 0.2j:
+                raise ValueError("wrong dielectric")
             result[tag] = row
     return result
 
 
-def check(rows):
+def verify_axes(rows, *, pilot=False):
+    expected = {"fine", "voxel", "coarse"} if pilot else {"fine", *AXES}
+    if set(rows) != expected:
+        raise ValueError("missing or unexpected controls")
+    for name, row in rows.items():
+        if name == "fine":
+            continue
+        changed = {
+            group
+            for group, columns in AXES.items()
+            if any(row[k] != rows["fine"][k] for k in columns)
+        }
+        if changed != {"voxel" if pilot else name}:
+            raise ValueError(f"wrong axes changed on {name}")
+
+
+def verify_controls(path, fine, *, pilot=False):
+    tests = {("receive_P", 0.0), ("receive_Q", 0.0)}
+    if pilot:
+        tests.update((("shift", 1e-4), ("shift", 5e-5), ("epsilon", 1e-3), ("epsilon", 5e-4)))
+    with Path(path).open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            name, step = row["test"], float(row["step"])
+            if (name, step) not in tests or not 0 <= float(row["residual"]) < 1e-8:
+                raise ValueError("wrong control or large residual")
+            tests.remove((name, step))
+            if name.startswith("receive"):
+                expected = number(fine, "air_" + name[-1]) + number(fine, "d" + name[-1])
+            else:
+                expected = number(fine, "dy_Z" if name == "shift" else "born_cell_Z")
+            if not abs(number(row, "target") - expected) <= 1e-12:
+                raise ValueError("control does not match fine mesh")
+            err = abs(number(row, "value") - expected) / max(abs(expected), 1e-12)
+            print(f"{name} at step {step:.2g} relative discrepancy {err:.3g}")
+            if not err < (1e-7 if name.startswith("receive") else 5e-6):
+                raise AssertionError("control unresolved")
+    if tests:
+        raise ValueError("missing control")
+
+
+def check(rows, *, pilot=False):
+    verify_axes(rows, pilot=pilot)
     fine = rows["fine"]
     errors = {tag: compare(r, fine) for tag, r in rows.items() if tag != "fine"}
     passed = True
@@ -72,12 +127,19 @@ def check(rows):
         maximum, tag = max((e[name], tag) for tag, e in errors.items())
         print(f"{name} maximum change {maximum:.5f}% on {tag}, limit {limit / 2:.2f}%")
         passed &= maximum < limit / 2
-    if not passed:
+    if not passed and not pilot:
         raise AssertionError("one or more wall controls remain unresolved")
+    if pilot:
+        print("The pilot is a convergence diagnostic only.")
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("table", type=Path, nargs="?", default=HERE / "wall.csv")
+    cli.add_argument("--pilot", action="store_true")
     args = cli.parse_args()
-    check(load(args.table))
+    data = load(args.table)
+    verify_controls(
+        args.table.with_stem(args.table.stem + "-controls"), data["fine"], pilot=args.pilot
+    )
+    check(data, pilot=args.pilot)
