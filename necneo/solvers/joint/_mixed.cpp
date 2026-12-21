@@ -222,12 +222,9 @@ struct Row {
     }
 };
 
-template<bool magnetic, bool derivative>
-struct FaceTube {
-    static constexpr int count=derivative?3:1;
-    static constexpr int parts=magnetic?2:1;
-    const Vec *vertices;
-    const int *labels;
+// Subdivision and angular resolution are shared by the wave reaction
+// and the static charge moments. The latter use k=0 and no current lift.
+struct FaceRule {
     const Panel &p;
     double a;
     int m;
@@ -235,7 +232,6 @@ struct FaceTube {
     int order;
     Quadrature rule;
     Rule tri;
-    Row rows[count][parts][3]{};
     int leaves=0;
 
     // The closest point on a ring lies in the same meridian as x.
@@ -246,12 +242,61 @@ struct FaceTube {
         return std::hypot(rho-a,z);
     }
 
-    void sample(const Face &face, double s, double weight) {
+    template<class Test>
+    void sample(Test &test, const Face &face, double s, double weight) {
         Frame ring=p.at(s);
         double rho;
         double gap=distance(face.center,ring,a,rho)-face.radius;
         double alpha=2*std::asinh(gap/(2*std::sqrt(a*(rho+face.radius))));
         int n=ring_count(alpha,a,m,k,order);
+        test.sample(face,ring,s/p.length,weight,n);
+    }
+
+    template<class Test>
+    void evaluate(Test &test, const Face &face, double s, double ds, int depth=0, double mass=1.) {
+        if (depth>48 || leaves>32768)
+            throw std::domain_error("unresolved face and tube pair");
+        double rho;
+        double gap=distance(face.center,p.at(s+.5*ds),a,rho);
+        double u=ds*(1+a*p.bend());
+        if (face.radius>.29*gap || u>.78*gap || k*face.radius>.75 ||
+            k*u>2.5 || ds*p.bend()>.85) {
+            if (u>2.7*face.radius || ds*p.bend()>.85) {
+                evaluate(test,face,s,.5*ds,depth+1,mass);
+                evaluate(test,face,s+.5*ds,.5*ds,depth+1,mass);
+            } else {
+                Vec x=face.a,y=face.b,z=face.c;
+                double xy=(x-y).norm2(), yz=(y-z).norm2(), zx=(z-x).norm2();
+                double longest=std::max({xy,yz,zx})*(1-1e-12);
+                if (xy<longest) {
+                    if (yz>=longest) { x=face.b; y=face.c; z=face.a; }
+                    else { x=face.c; y=face.a; z=face.b; }
+                }
+                Vec mid=(x+y)*.5;
+                evaluate(test,Face(x,mid,z,mass*.5,tri),s,ds,depth+1,mass*.5);
+                evaluate(test,Face(mid,y,z,mass*.5,tri),s,ds,depth+1,mass*.5);
+            }
+            return;
+        }
+        ++leaves;
+        for (int i=0; i<rule.n; ++i)
+            sample(test,face,s+ds*rule.x[i],ds*rule.w[i]);
+    }
+};
+
+template<bool magnetic, bool derivative>
+struct FaceTube {
+    const FaceRule &rule;
+    static constexpr int count=derivative?3:1;
+    static constexpr int parts=magnetic?2:1;
+    const Vec *vertices;
+    const int *labels;
+    Row rows[count][parts][3]{};
+
+    void sample(const Face &face, const Frame &ring, double u, double weight, int n) {
+        const Panel &p=rule.p;
+        double a=rule.a, k=rule.k;
+        int m=rule.m;
         const auto *grid=ring_grid(n);
         for (int j=0; j<n; ++j) {
             const double *f=grid[j].data;
@@ -273,78 +318,110 @@ struct FaceTube {
                 for (int l=0; l<count; ++l) {
                     const Tested &t=sum[l];
                     rows[l][0][i].template add<true>(
-                        2*m+1,f,s/p.length,sign*t.current(edge,axial),
+                        2*m+1,f,u,sign*t.current(edge,axial),
                         sign*t.current(edge,hoop),2*sign*t.g/k);
                     // -H tested on (x-edge)/2 uses
                     // j dot (grad G cross (x-edge))/2.
                     if constexpr (magnetic)
                         rows[l][1][i].template add<false>(
-                            2*m+1,f,s/p.length,sign*t.magnetic(edge,axial),
+                            2*m+1,f,u,sign*t.magnetic(edge,axial),
                             sign*t.magnetic(edge,hoop),Z{});
                 }
             }
         }
     }
+};
 
-    void evaluate(const Face &face, double s, double ds, int depth=0, double mass=1.) {
-        if (depth>48 || leaves>32768)
-            throw std::domain_error("unresolved face and tube pair");
-        double rho;
-        double gap=distance(face.center,p.at(s+.5*ds),a,rho);
-        double u=ds*(1+a*p.bend());
-        if (face.radius>.29*gap || u>.78*gap || k*face.radius>.75 ||
-            k*u>2.5 || ds*p.bend()>.85) {
-            if (u>2.7*face.radius || ds*p.bend()>.85) {
-                evaluate(face,s,.5*ds,depth+1,mass);
-                evaluate(face,s+.5*ds,.5*ds,depth+1,mass);
-            } else {
-                Vec x=face.a,y=face.b,z=face.c;
-                double xy=(x-y).norm2(), yz=(y-z).norm2(), zx=(z-x).norm2();
-                double longest=std::max({xy,yz,zx})*(1-1e-12);
-                if (xy<longest) {
-                    if (yz>=longest) { x=face.b; y=face.c; z=face.a; }
-                    else { x=face.c; y=face.a; z=face.b; }
-                }
-                Vec mid=(x+y)*.5;
-                evaluate(Face(x,mid,z,mass*.5,tri),s,ds,depth+1,mass*.5);
-                evaluate(Face(mid,y,z,mass*.5,tri),s,ds,depth+1,mass*.5);
+// The triangle charge is constant. At fixed s and phi the source moves
+// along the outward normal as a varies. Thus dG/da = -normal dot grad_x G.
+template<bool derivative>
+struct FaceCharge {
+    const FaceRule &rule;
+    double *out;
+    size_t plane;
+
+    void sample(const Face &face, const Frame &ring, double u, double weight, int n) {
+        const auto *grid=ring_grid(n);
+        const int modes=2*rule.m+1;
+        for (int j=0; j<n; ++j) {
+            const double *f=grid[j].data;
+            Vec normal=ring.e*f[1]+ring.f*f[2];
+            Vec source=ring.p+normal*rule.a;
+            double value=0;
+            Vec gradient{};
+            for (auto node:face.nodes) {
+                Vec d=node.x-source;
+                double r2=d.norm2();
+                if (!(r2>0)) throw std::domain_error("coincident shell and triangle points");
+                double g=node.w/std::sqrt(r2);
+                if constexpr (derivative) gradient=gradient-d*(g/r2);
+                else value+=g;
             }
-            return;
+            auto add=[&](int axis, double g) {
+                double *dest=out+axis*plane;
+                g*=weight/(4*pi*n);
+                for (int l=0; l<modes; ++l) dest[l]+=f[l]*g;
+                dest[modes]+=(1-2*u)*g;
+            };
+            if constexpr (derivative) {
+                add(0,gradient.x);
+                add(1,gradient.y);
+                add(2,gradient.z);
+                add(3,-gradient.dot(normal));
+            } else add(0,value);
         }
-        ++leaves;
-        for (int i=0; i<rule.n; ++i)
-            sample(face,s+ds*rule.x[i],ds*rule.w[i]);
     }
 };
 
-template<bool magnetic, bool derivative>
-void face_tubes(int nx, const double *x, const int *labels, size_t nt,
-                int ny, const double *y, const Projection &source, double b,
-                double k, Vec shift, int order, Quadrature rule, Rule tri, Z *out) {
-    using Pair=FaceTube<magnetic,derivative>;
-    const size_t ns=source.unknowns;
+template<class Step>
+void face_panels(int nx, const double *x, int ny, const double *y, double b,
+                 int m, double k, Vec shift, int order, Quadrature rule, Rule tri, Step step) {
     for (int i=0; i<nx; ++i) {
         const double *v=x+size_t(i)*9;
-        const int *edges=labels+size_t(i)*3;
         Vec center=(read_vec(v)+read_vec(v+3)+read_vec(v+6))*(1./3);
         Vec a[]={read_vec(v)-center,read_vec(v+3)-center,read_vec(v+6)-center};
         Face face(a[0],a[1],a[2],1.,tri);
         for (int j=0; j<ny; ++j) {
             Panel p=unpack(y+16*j);
             p.start.p=p.start.p-center-shift;
-            Pair pair{a,edges,p,b,source.m,k,order,rule,tri};
-            pair.evaluate(face,0,p.length);
+            FaceRule pair{p,b,m,k,order,rule,tri};
+            step(i,j,a,face,pair);
+        }
+    }
+}
+
+template<bool magnetic, bool derivative>
+void face_tubes(int nx, const double *x, const int *labels, size_t nt,
+                int ny, const double *y, const Projection &source, double b,
+                double k, Vec shift, int order, Quadrature rule, Rule tri, Z *out) {
+    using Test=FaceTube<magnetic,derivative>;
+    const size_t ns=source.unknowns;
+    face_panels(nx,x,ny,y,b,source.m,k,shift,order,rule,tri,
+        [&](int i, int j, const Vec *a, const Face &face, FaceRule &pair) {
+            const int *edges=labels+size_t(i)*3;
+            Test test{pair,a,edges};
+            pair.evaluate(test,face,0,pair.p.length);
             for (int r=0; r<3; ++r) if (edges[r]) {
                 size_t index=std::abs(edges[r])-1;
-                for (int l=0; l<Pair::count; ++l)
-                    for (int part=0; part<Pair::parts; ++part) {
-                        const Row &row=pair.rows[l][part][r];
-                        Z *dest=out+((l*Pair::parts+part)*nt+index)*ns;
+                for (int l=0; l<Test::count; ++l)
+                    for (int part=0; part<Test::parts; ++part) {
+                        const Row &row=test.rows[l][part][r];
+                        Z *dest=out+((l*Test::parts+part)*nt+index)*ns;
                         project_row(source,j,row.v,row.d,dest);
                     }
             }
-        }
-    }
+        });
+}
+
+template<bool derivative>
+void face_charges(int nx, const double *x, int ny, const double *y, double b,
+                  int m, Vec shift, int order, Quadrature rule, Rule tri, double *out) {
+    const size_t stride=2*m+2, cols=ny*stride;
+    face_panels(nx,x,ny,y,b,m,0.,shift,order,rule,tri,
+        [&](int i, int j, const Vec *, const Face &face, FaceRule &pair) {
+            FaceCharge<derivative> test{pair,out+i*cols+j*stride,nx*cols};
+            pair.evaluate(test,face,0,pair.p.length);
+        });
 }
 } // namespace
 
@@ -362,6 +439,24 @@ extern "C" int faces(
             : (derivative ? face_tubes<false,true> : face_tubes<false,false>);
         fn(nx,x,labels,nt,ny,y,source,b,k,read_vec(offset),order,
            {n,gauss,gauss+n},{nq,quad},out);
+        return 0;
+    } catch (const std::domain_error &) {
+        return 1;
+    } catch (const std::bad_alloc &) {
+        return 2;
+    } catch (...) {
+        return 3;
+    }
+}
+
+extern "C" int shell_face_gram(
+    int nx, const double *x, int nq, const double *quad, int ny, const double *y,
+    double b, int m, const double *offset, int order, int n, const double *gauss,
+    int derivative, double *out) {
+    try {
+        if (!(nx>0 && ny>0 && b>0 && m>=0 && m<=max_order)) return 3;
+        auto fn=derivative ? face_charges<true> : face_charges<false>;
+        fn(nx,x,ny,y,b,m,read_vec(offset),order,{n,gauss,gauss+n},{nq,quad},out);
         return 0;
     } catch (const std::domain_error &) {
         return 1;
