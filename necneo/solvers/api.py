@@ -279,6 +279,8 @@ class Modern(Solver):
         Round wires carry their own angular orders. Use modes=(sides,
         highest angular order) to restrict the first faceted tube. Both
         dense memory limits apply before any such reduction.
+        Pass jacket= to the prepared system's solve method to vary
+        conformal insulation on round conductors.
         """
         from .joint.solve import SurfaceSystem
 
@@ -333,7 +335,8 @@ class Modern(Solver):
         in S/m per conductor, using None for perfect metal. For thin,
         continuous insulation give a Jacket or None per conductor.
         Differentiate translations, jacket radii, permittivities and voltage amplitudes
-        with fixed topology. For reception use voltage=0 and supply
+        with fixed topology. Jackets require driven ports. For reception
+        on bare conductors use voltage=0 and supply
         incident=(arrival direction, transverse electric field in V/m).
         Ground is optional for assemblies strictly above the plane.
         Use Soil or PerfectGround and inspect the power_split() result.

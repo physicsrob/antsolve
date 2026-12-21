@@ -153,6 +153,7 @@ def cache(folder):
                     "round.py",
                     "curved.py",
                     "_mixed.cpp",
+                    "_cap.hpp",
                     "_tube_pair.hpp",
                     "_curved.hpp",
                     "_separated.hpp",

@@ -54,6 +54,7 @@ def sources():
         "docs/figures/coated-dipole.svg",
         "docs/figures/jacket-loading.svg",
         "docs/figures/feeder-wall.svg",
+        "docs/figures/insulated-doublet.svg",
         "docs/figures/generate_dipole.py",
         "docs/figures/yagi.svg",
         "docs/figures/yagi-narrow.svg",

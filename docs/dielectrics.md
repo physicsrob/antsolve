@@ -185,7 +185,9 @@ derivatives of the operators are outside this path.
 The solver uses a dense complex128 matrix. `system.unknowns` counts
 one coefficient per shared metal triangle edge, two per dielectric edge
 and the angular and axial current coefficients on each round tube,
-before any faceted reduction. `limit_bytes` defaults to a 4 GiB estimate for
+before any faceted reduction. The separate polarization solve for
+wire jackets adds to the memory estimate while leaving this count
+unchanged. `limit_bytes` defaults to a 4 GiB estimate for
 one assembly and solve. Live derivatives require more workspace. The
 estimate excludes library memory, field sampling and other retained
 solutions. `Modern(max_matrix_bytes=...)` separately caps a single

@@ -191,7 +191,11 @@ class SurfaceSolution:
         return fields.far(self._sources, self.k, directions)
 
     def near_field(self, points):
-        """Exterior E and H of the induced and driven currents, at points in metres."""
+        """Exterior E and H at points in metres.
+
+        The field of insulation is approximated by its leading current
+        moments on the wire. Avoid sampling close to a jacket.
+        """
         if self._earth is not None:
             return self._earth.near(self._sources, self.k, points)
         return fields.near(self._sources, self.k, points)
@@ -201,7 +205,7 @@ class SurfaceSolution:
 
         Give a zero-based panel index or consecutive indices in path order.
         The panels and both immediate neighbors must be straight, undriven
-        parts of a round perfect conductor in a free-space transmitting solve.
+        parts of a bare round perfect conductor in a free-space transmitting solve.
         Use fixed inputs or torch.no_grad(). The calculation samples twice
         the requested rings and angles, then compares with each coarser rule.
         The default angular count is max(6, 2*m + 2) before doubling.

@@ -115,8 +115,8 @@ def assembly():
         if not all(v.isfinite().all() and v.norm() > 0 for v in fields):
             raise AssertionError("invalid exterior field")
     print("Verified multiple feeds, bends, conductivity and two separate dielectrics.")
-    # Exercise the three native charge integrations from the installed
-    # package, including interaction with the uncoated faceted reflector.
+    # Exercise the cylindrical and annular charge integrations from the
+    # installed package, including interaction with the faceted reflector.
     radius = torch.tensor(0.0015, dtype=torch.float64, requires_grad=True)
     coated = system.solve(
         voltage=(1, -0.3j),
