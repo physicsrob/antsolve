@@ -115,3 +115,25 @@ The four reflection-specific checks apply only above soil. The
 to the reference without ground. A bound on the last observed change
 is a resolution check for these placements. It cannot detect errors
 common to the doublet basis and its self interaction.
+
+## Independent controls
+
+* [Compare the spatial table](test_reflection.py) against direct
+  integration with an additional asymptotic subtraction. Check both
+  derivatives by centered differences and swap source and receiver for
+  reciprocity.
+* [Compare the compressed currents](test_projection.py) to direct
+  integration of random complex wire and support coefficients. Check
+  the ordinary transpose against the same test fields. An initial probe
+  used $-jx$ for the vertical component of the downward **direction**.
+  At large $x$ this grew exponentially above the plane and the check
+  failed. The downward direction has component $-\mu=+jx$, giving
+  decay $e^{-kxz}$ for $z>0$. Correcting the probe passed the original
+  $10^{-7}$ relative tolerance. The radiation integral already used
+  the decaying sign.
+* [Move five synthetic current modes](test_matrix.py) and compare
+  solved impedance differences with the reciprocal slope formulas.
+* [Check integrated power](test_radiation.py) first for a prescribed
+  vertical moment, then for a coherent group of complex dipole moments.
+  In the latter case the reflected work must equal the change in total
+  outgoing and transmitted flux on introducing soil.
