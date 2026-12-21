@@ -48,7 +48,44 @@ One matrix product for half the rays and a final sum with the transpose
 recover the full block. For different bodies the assembler computes every
 direction for the lower block and the solve uses reciprocity for the upper.
 
-## Translating conductors
+## Electric and magnetic surface currents
+
+For a detached solid the exterior currents are $J$ and $M/\eta$.
+The downward polarizations of the [equivalent source](../../../necneo/solvers/joint/_equivalent.py)
+are
+
+$$
+C = \begin{pmatrix} B_s & -B_p \\ B_p & B_s\end{pmatrix}.
+$$
+
+Use $C$ in place of $B$ on each solid. Then multiply the receiver
+rows by $S=\operatorname{diag}(I,-I)$ to test $[-E,-\eta H]$.
+For a metal $S=I$. With this convention $Z^r_{ji}=S_j (Z^r_{ij})^T S_i$.
+A self interaction must include its transpose **before** the receiver
+sign is applied. In reverse differentiation the same sign acts on the
+test transform before the seed contraction.
+
+An independent perfect-plane check uses four detached bodies, a curved
+tube, a sheet and two asymmetric tetrahedra. Let $R$ reflect the
+geometric coordinates across the plane. The electric image is $-R J$
+and the magnetic image is $+R M$. Free-space integration against these
+sources and their rigid-motion derivatives checks both polarizations.
+A separate soil test exchanges the two solids, compares the adjoint with
+a correlated tangent and compares that tangent with fresh displacements.
+
+These are the largest [relative Frobenius differences](images.csv) across
+all applicable pairs for a solid receiver, using angular order 10 and
+free-space image integration order 9. The slope uses different translation
+vectors for each body, so it probes horizontal and vertical motion together.
+
+| Receiver | Source | Reaction | Slope |
+| --- | --- | ---: | ---: |
+| Electric | Electric | 4.48e−10 | 2.85e−9 |
+| Electric | Magnetic | 1.83e−10 | 5.22e−10 |
+| Magnetic | Electric | 1.83e−10 | 9.05e−10 |
+| Magnetic | Magnetic | 4.48e−10 | 1.22e−9 |
+
+## Translating bodies
 
 Let $v$ denote a shift direction in metres. The product rule multiplies the
 integrand by
@@ -64,9 +101,9 @@ A fresh calculation may choose different integration intervals, so the
 [tests](../../../tests/joint/test_reflection.py) also compare a fresh
 centered displacement, including correlated shifts of a tube and a sheet.
 
-Reverse differentiation contracts a complex seed $S$ against the two
+Reverse differentiation contracts a complex seed $Q$ against the two
 transforms for each ray. For one polarization the contraction before
-weighting is $B_i(-d)\,\overline S\,B_j(d)^T$. Multiply by the phase
+weighting is $B_i(-d)\,\overline Q\,B_j(d)^T$. Multiply by the phase
 derivative and take the real part. Both opposite rays enter even on a
 self block, so the seed can be nonsymmetric.
 
@@ -87,10 +124,13 @@ Run from the repository root.
 python -m unittest tests.joint.test_reflection
 python -m experiments.field.reflection.study
 python -m experiments.field.reflection.replay
+python -m experiments.field.reflection.images --write
+python -m experiments.field.reflection.images
 ```
 
-The last command reads the recorded values with the standard library.
-It uses the [previous panel protocol](../../assembly/ground/protocol.md),
+The replay and the final command read the recorded values with the
+standard library. The metal checks use the
+[previous panel protocol](../../assembly/ground/protocol.md),
 including its magnitude floors for small entries. Compare the largest
 per-entry relative differences for the complex reactions and common
 height slopes. Use the archived spatial dyad on both 12 mm high panels.
@@ -105,9 +145,12 @@ power for every complex drive, down to the protocol's work floor.
 The integrated tests also include a curved tube and its exact PEC image,
 with independent signs for axial, hoop and charge coefficients.
 
-These checks apply to detached open conductors in air above a single
-homogeneous planar half-space. The angular calculation has finite
+These checks apply to detached open conductors and homogeneous solid
+boundaries in air above a single homogeneous planar half-space.
+The angular calculation has finite
 [work limits](../../../necneo/solvers/joint/_spectrum.py). Near contact,
 large spans relative to clearance can exceed them. The assembler reports
-that failure. Contact, buried conductors and dielectric objects beside
-a ground plane require additional models.
+that failure. Ground contact and buried conductors require additional
+models. These prescribed-current calculations isolate the exterior
+operator. A driven assembly also requires the interior response of each
+solid and a separate energy check.
