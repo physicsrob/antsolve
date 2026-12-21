@@ -38,7 +38,8 @@ class LineTest(unittest.TestCase):
 
         a = fixture(20, 0.8 - 0.2j)
         b = fixture(26, 0.3 + 0.4j)
-        g, z, residual, common = extract(a, b)
+        g, z, residual, common, condition = extract(a, b)
         np.testing.assert_allclose((g, z), (gamma, zc), rtol=1e-11)
         self.assertLess(residual, 1e-11)
         self.assertEqual(common, 0)
+        self.assertTrue(np.isfinite(condition))

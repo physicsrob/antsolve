@@ -105,7 +105,13 @@ def extract(first, second, inset=2):
         raise ArithmeticError("wave fit failed to converge")
 
     zc = (second.feed - first.feed) / (2 * np.linalg.det(amplitudes))
-    return gamma, zc, max(map(np.linalg.norm, residual)), max(d[-1] for d in data)
+    return (
+        gamma,
+        zc,
+        max(map(np.linalg.norm, residual)),
+        max(d[-1] for d in data),
+        np.linalg.cond(amplitudes),
+    )
 
 
 def reference(coated):

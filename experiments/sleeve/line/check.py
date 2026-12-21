@@ -10,7 +10,7 @@ PRIMARY = ("primary", 20, 26, 2)
 REFERENCE = ("transverse", 0, 0, 0)
 
 
-def record(material, case, gamma, zc, residual=0, common=0):
+def record(material, case, gamma, zc, residual=0, common=0, condition=0):
     mesh, a, b, inset = case
     return dict(
         material=material,
@@ -24,6 +24,7 @@ def record(material, case, gamma, zc, residual=0, common=0):
         Z_im=zc.imag,
         rms=residual,
         common_rms=common,
+        condition=condition,
     )
 
 
@@ -44,6 +45,7 @@ def check(rows, *, bare_only=False, controls=True):
             ("primary", a, b, d) for a, b in ((20, 26), (20, 35), (26, 35)) for d in (2, 4)
         )
     data = {m: {} for m in materials}
+    attenuation = {m: {} for m in materials}
     for row in rows:
         m = row["material"]
         key = (row["mesh"], *(int(row[k]) for k in ("first_m", "second_m", "inset_m")))
@@ -58,6 +60,7 @@ def check(rows, *, bare_only=False, controls=True):
         if beta <= 0 or zc.real <= 0:
             raise ValueError(f"unphysical line parameters for {m} {key}")
         data[m][key] = tau * FREQ / beta, zc
+        attenuation[m][key] = float(row["alpha_np_m"])
 
     for m, values in data.items():
         if set(values) != cases:
@@ -71,6 +74,8 @@ def check(rows, *, bare_only=False, controls=True):
             raise ValueError("bare reference disagrees with the analytic TEM solution")
         speed, zc = values[PRIMARY]
         print(f"{m:>6}  {speed / 1e6:.6f} Mm/s,  {zc:.6f} Ω")
+        alpha = attenuation[m]
+        print(f"        α fit {alpha[PRIMARY]:.5g} Np/m, transverse {alpha[REFERENCE]:.5g} Np/m")
         movement = [
             relative(pair, values[PRIMARY]) for key, pair in values.items() if key != REFERENCE
         ]
