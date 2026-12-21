@@ -53,6 +53,24 @@ each dimension for the operator.
 | 2 | 0.00150 | 2.35 | 14 | 12 |
 | 3 | 0.00035 | 2.05 | 18 | 16 |
 
+The nominal spacing uses the free-space wavelength. Check the actual
+largest radial or axial cell width $h$ occupied by the jacket and
+require $s=k h \sqrt{|\epsilon_r|}\le\pi/2$. The complex magnitude
+also accounts for attenuation. A long high-permittivity sleeve may
+need a higher level even when a short collar of identical material fits.
+Failing at level three means the available meshes cannot resolve that
+material and geometry. No automatic changes to the grid occur as
+permittivity varies.
+
+To calibrate this screen, consider interpolating one traveling or
+decaying plane wave along a cell. In the unit coordinate $u$ the
+maximum of $|u(u-1/3)(u-2/3)(u-1)|$ is $1/81$. With a wave number
+component no larger than $k\sqrt{|\epsilon_r|}$, the fourth derivative
+is bounded by $s^4$ times peak amplitude. The cubic interpolation
+remainder is therefore at most $s^4/(24\cdot81)$ times that peak,
+about 0.313% at the limit. Evanescent near fields, corner singularities
+and accumulated propagation errors still require refinement checks.
+
 Beyond the outermost physical boundary in each direction leave half a
 free-space wavelength of air, then stretch the next $w=0.6\lambda$.
 Within that layer, for fractional distance $t$, use
@@ -90,7 +108,14 @@ Pass $A_{bb}+A_{bi}T$ and $f_b-A_{bi}d$ to the parent. Recover
 $Q_i=d+TQ_b$ on descent. The uppermost group has no remaining interface.
 Evaluate the reported residual in the original uncondensed equations
 before the source voltage normalization. Its denominator is the norm of
-the original assembled load.
+the original assembled load. Reject a nonfinite ratio or one exceeding
+$10^{-4}$. The largest [recorded control](roots.csv) is
+$6.12\times10^{-7}$. In the lossy level-one dipole, moving the jacket
+start to just $10^{-13}$ m beyond the drive edge creates an axial sliver.
+Before this guard the solver returned plausible positive work with
+relative residual 0.02885. The [regression test](../../../tests/axial/test_axial.py)
+now requires rejection. A low algebraic residual still leaves the
+question of spatial convergence open.
 
 A first memory check precedes connectivity allocation. Count actual
 interface sizes before forming any dense block. The working estimate
@@ -114,6 +139,14 @@ nonnegative samples for passive media. PyTorch differentiates the local
 matrices, elimination, field recovery and voltage normalization. Even at
 $\epsilon_r=1$, a geometrically present annulus retains its derivative.
 An omitted annulus has no material cells.
+
+Before applying the requested drive voltage, require finite current,
+nonnegative supplied power $P=\operatorname{Re}(I)/2$ and finite
+nonnegative heat. Stop if heat exceeds $P$ by more than
+$0.001 P + 64\epsilon_{\rm mach}|I|/2$. This allows a 0.1% imbalance
+plus roundoff on the scale of apparent power for nearly reactive
+loads. The [flux study](../flux/) also measures radiated power
+independently.
 
 The study differentiates along $\epsilon_r(t)=2.3-0.1j+(1-0.3j)t$.
 Complex admittance is analytic in permittivity on this fixed mesh.
