@@ -24,6 +24,7 @@ def guard(
     columns=1,
     circular=0,
     resistive=0,
+    ground=False,
 ):
     """Estimate bytes before assembly and reject an oversized dense calculation.
 
@@ -83,6 +84,10 @@ def guard(
     if circular:
         estimate += 1024 * int(circular) + 4 * 2**20
     estimate += 16 * int(resistive)
+    if ground:
+        # Reflected self and mutual blocks, optional tangent, and five
+        # modal workspaces with two polarizations per 256-point batch.
+        estimate += (2 if gradients else 1) * matrix + 16 * 5 * 512 * n + 4 * 2**20
     if columns > 1:
         estimate += columns * (2 + bodies) * (6144 if gradients else 2048)
     if estimate > limit:

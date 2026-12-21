@@ -197,6 +197,8 @@ class Modern(Solver):
         solid=None,
         solids=(),
         conductivity=None,
+        ground=None,
+        ground_order=10,
         order=12,
         mutual_order=6,
         modes=None,
@@ -208,6 +210,10 @@ class Modern(Solver):
         a conductor use the same surface object. Add unconnected tubes
         and sheets through passive_metals and closed dielectric boundaries
         through solids. The earlier sheets and solid keywords remain valid.
+
+        For metal assemblies above z=0 use ground=Soil(...) or
+        PerfectGround(). Increase ground_order from 10 toward 24 to
+        check the reflected interaction.
 
         Round wires carry their own angular orders. Use modes=(sides,
         highest angular order) to restrict the first faceted tube. Both
@@ -226,6 +232,8 @@ class Modern(Solver):
             solid=solid,
             solids=solids,
             conductivity=conductivity,
+            ground=ground,
+            ground_order=ground_order,
             order=order,
             mutual_order=mutual_order,
             modes=modes,
@@ -243,6 +251,8 @@ class Modern(Solver):
         solid=None,
         solids=(),
         conductivity=None,
+        ground=None,
+        ground_order=10,
         epsilon_r=None,
         shifts=None,
         voltage=1.0,
@@ -262,6 +272,8 @@ class Modern(Solver):
         translations, permittivities and voltage amplitudes
         with fixed topology. For reception use voltage=0 and supply
         incident=(arrival direction, transverse electric field in V/m).
+        Ground is optional for conductors strictly above the plane.
+        Use Soil or PerfectGround and inspect the power_split() result.
 
         This opt-in CPU reference requires a C++17 compiler on first use.
         The ordinary wire solve and deck interface are independent.
@@ -274,6 +286,8 @@ class Modern(Solver):
             solid=solid,
             solids=solids,
             conductivity=conductivity,
+            ground=ground,
+            ground_order=ground_order,
             order=order,
             mutual_order=mutual_order,
             modes=modes,

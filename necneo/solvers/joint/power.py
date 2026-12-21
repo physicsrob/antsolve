@@ -1,4 +1,4 @@
-"""Independent power measurements in free space using peak phasors.
+"""Independent power measurements using peak phasors.
 
 Angular integration uses the coherent field of all supplied bodies.
 Local flux is positive into the box, so a radiating source by itself gives
@@ -150,6 +150,7 @@ def flux(
     *,
     order: int = 8,
     plane_wave=None,
+    earth=None,
 ) -> torch.Tensor:
     """Signed inward real power in W through a cube in air.
 
@@ -161,6 +162,8 @@ def flux(
     """
     n = _order(order)
     center, half = _box(currents, center, half)
+    if earth is not None and center[2] - half <= 0:
+        raise ValueError("a flux box must lie entirely above ground")
     x, weights = np.polynomial.legendre.leggauss(n)
     tile = np.stack(np.meshgrid([1.0], x, x, indexing="ij"), axis=-1).reshape(-1, 3)
     normals = np.eye(3)
@@ -171,12 +174,17 @@ def flux(
             points.append(center + sign * half * np.roll(tile, axis, axis=1))
             areas.append(sign * area * normals[axis])
     xyz = torch.from_numpy(np.vstack(points))
+    waves = ()
     if plane_wave is not None:
         direction, e0 = fields.wave(*plane_wave)
         if fields._live(direction) or fields._live(e0):
             raise ValueError("flux requires fixed wave inputs or torch.no_grad()")
-    electric, magnetic = fields.near(currents, k, xyz)
-    if plane_wave is not None:
+        waves = ((direction, e0),)
+        if earth is not None:
+            waves += (earth.reflect(waves[0]),)
+    near = fields.near if earth is None else earth.near
+    electric, magnetic = near(currents, k, xyz)
+    for direction, e0 in waves:
         h0 = torch.linalg.cross(-direction.to(e0.dtype), e0) / ETA
         phase = torch.exp(1j * k * (xyz @ direction))[:, None]
         electric = electric + phase * e0

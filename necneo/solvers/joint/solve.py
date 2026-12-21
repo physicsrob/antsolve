@@ -1,4 +1,4 @@
-"""Dense reciprocal surface solve at one frequency in free space."""
+"""Dense reciprocal surface solve at one frequency in air."""
 
 from copy import copy
 from dataclasses import dataclass
@@ -7,6 +7,7 @@ from numbers import Integral
 import torch
 
 from . import budget, fields, mesh, metal, modes as angular, ports, power, round as circular
+from ._earth import Earth
 from .assembly import Reactions, live
 from .types import K_PER_HZ, Currents, _shape, _tensor
 
@@ -78,6 +79,29 @@ def _drive(port):
 
 
 @dataclass(frozen=True, eq=False)
+class PowerSplit:
+    """Outgoing watts in air and through the ground interface.
+
+    In free space radiated covers the full sphere. Above an interface
+    it covers the sky. Ground terms refer to the incident spectrum in
+    air, including modes with no far-field radiation in air.
+    """
+
+    radiated: torch.Tensor
+    ground_propagating: torch.Tensor
+    ground_evanescent: torch.Tensor
+
+    @property
+    def ground(self):
+        return self.ground_propagating + self.ground_evanescent
+
+    @property
+    def total(self):
+        """Power leaving the sources, excluding heat in the modeled objects."""
+        return self.radiated + self.ground
+
+
+@dataclass(frozen=True, eq=False)
 class SurfaceSolution:
     """One peak-phasor solution, referred to the global coordinate origin.
 
@@ -93,6 +117,7 @@ class SurfaceSolution:
     conductor_losses: torch.Tensor
     _incident: tuple[torch.Tensor, ...]
     _plane_wave: tuple[torch.Tensor, torch.Tensor] | None
+    _earth: Earth | None = None
 
     @property
     def impedance(self):
@@ -112,15 +137,35 @@ class SurfaceSolution:
 
     def far_field(self, directions):
         """Complex Cartesian r exp(+jkr) E in volts from the outgoing currents."""
+        if self._earth is not None:
+            from ._sky import far
+
+            return far(self.currents, self.k, self._earth.eps, directions)
         return fields.far(self.currents, self.k, directions)
 
     def near_field(self, points):
         """Exterior E and H of the induced and driven currents, at points in metres."""
+        if self._earth is not None:
+            return self._earth.near(self.currents, self.k, points)
         return fields.near(self.currents, self.k, points)
 
     def radiated_power(self, *, order=16):
-        """Outgoing power in watts, integrated after summing complex fields."""
+        """Outgoing watts in air, over the sky only when ground is present."""
+        if self._earth is not None:
+            from ._sky import radiated
+
+            return radiated(self.currents, self.k, self._earth.eps, order)
         return power.radiated(self.currents, self.k, order=order)
+
+    def power_split(self, *, order=16):
+        """Integrate radiation and both transmitted components independently of port work."""
+        if self._earth is None:
+            radiation = self.radiated_power(order=order)
+            zero = radiation * 0
+            return PowerSplit(radiation, zero, zero)
+        from ._sky import powers
+
+        return PowerSplit(*powers(self.currents, self.k, self._earth.eps, order))
 
     def absorbed_powers(self, *, order=16):
         """Signed heat in watts for each solid, in preparation order."""
@@ -133,7 +178,13 @@ class SurfaceSolution:
     def inward_flux(self, center, half, *, order=8):
         """Net inward real power in watts across an axis-aligned cube in air."""
         return power.flux(
-            self.currents, self.k, center, half, order=order, plane_wave=self._plane_wave
+            self.currents,
+            self.k,
+            center,
+            half,
+            order=order,
+            plane_wave=self._plane_wave,
+            earth=self._earth,
         )
 
 
@@ -149,6 +200,8 @@ class SurfaceSystem:
         solid=None,
         solids=(),
         conductivity=None,
+        ground=None,
+        ground_order=10,
         order=12,
         mutual_order=6,
         modes=None,
@@ -159,6 +212,8 @@ class SurfaceSystem:
         if f.ndim != 0 or f <= 0 or f.item() * K_PER_HZ == 0:
             raise ValueError("frequency_hz must be a fixed positive scalar")
         self._k = f.item() * K_PER_HZ
+        n = _order(ground_order, 6, 24, "ground_order")
+        self._earth = None if ground is None else Earth.make(ground, f.item(), n)
         regions, driven, owners = ports.layout(port)
         self._ports = len(regions)
         self._driven_count = len(driven)
@@ -172,6 +227,8 @@ class SurfaceSystem:
             if solids:
                 raise ValueError("give either solid or solids")
             solids = (solid,)
+        if self._earth is not None and solids:
+            raise ValueError("surface ground currently supports conductors only")
         self._solids = tuple(mesh.snapshot(s, closed=True) for s in solids)
         self._limit = limit_bytes
         self._matrix_limit = max_matrix_bytes
@@ -207,6 +264,7 @@ class SurfaceSystem:
             limit_bytes=self._limit,
             max_matrix_bytes=self._matrix_limit,
             order=max(self._order, self._mutual_order),
+            ground=self._earth is not None,
             gradients=gradients,
         )
 
@@ -243,9 +301,14 @@ class SurfaceSystem:
         return other
 
     def _operators(self, shifts, epsilon):
-        return self._reactions.assemble(
+        if self._earth is not None:
+            self._earth.validate(self._metal, self._k, shifts)
+        direct = self._reactions.assemble(
             self._metal, self._solids, self._conductivity, shifts, epsilon
         )
+        if self._earth is None:
+            return direct
+        return self._earth.apply(direct, self._metal, self._k, shifts)
 
     def _excitation(self, shifts, voltage, incident):
         if incident is not None:
@@ -253,6 +316,13 @@ class SurfaceSystem:
                 raise ValueError("set voltage=0 when illuminating the antenna with a plane wave")
             if not isinstance(incident, tuple) or len(incident) != 2:
                 raise ValueError("incident must be a pair (direction, polarization)")
+            if self._earth is not None:
+                reflected = self._earth.reflect(fields.wave(*incident))
+                return tuple(
+                    fields.incident(s, self._k, t, *incident)
+                    + fields.incident(s, self._k, t, *reflected)
+                    for s, t in zip(self._metal, shifts, strict=True)
+                )
             return tuple(
                 fields.incident(s, self._k, t, *incident, dielectric=i >= len(self._metal))
                 for i, (s, t) in enumerate(zip(self._bodies, shifts, strict=True))
@@ -332,5 +402,5 @@ class SurfaceSystem:
         received = () if excitation is None else excitation.split([2 * s.n for s in self._solids])
         wave = None if incident is None else fields.wave(*incident)
         return SurfaceSolution(
-            self._k, tuple(bodies), voltage, current, residual, losses, received, wave
+            self._k, tuple(bodies), voltage, current, residual, losses, received, wave, self._earth
         )
