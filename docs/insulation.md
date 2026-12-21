@@ -50,7 +50,7 @@ The jacket absorbs **5.13 mW per accepted watt**. A separate surface
 integral calculation agreed within 0.001% on the impedance change,
 heating, radiation, broadside field and material sensitivity.
 
-Where you strip the wire matters. On a [second dipole](../experiments/field/axial/README.md),
+Where you strip the wire matters. On a [second dipole](coated-dipole.md),
 exposing the last 4 mm at each tip raised the predicted resonance by
 9.37 MHz. Removing 2 mm around the feed moved it by only −0.15 MHz.
 
@@ -124,10 +124,13 @@ a refinement comparison for the quantity you want.
 
 The [numerical checks](../experiments/field/README.md) include dielectric
 ends, source work, complex fields and material sensitivities. A
-[comparison with a measured coated dipole](../experiments/physics/jacket/README.md#what-shifts-the-dipole-resonance)
-also shows how much the physical fixture matters.
+[comparison with a measured coated dipole](coated-dipole.md)
+shows why a check at resonance alone can miss a large discrepancy
+in the rest of the admittance curve.
 
 Rotational symmetry is essential here. This method cannot insulate
 individual segments of a NEC file, a bent feeder or an entire array.
 Use the [three-dimensional surface calculation](assemblies.md) for
-separate dielectric bodies with an air gap to the wire.
+separate dielectric bodies with an air gap to the wire. Use the
+[uniform line calculation](line-parameters.md) for two parallel
+insulated wires when you need differential line parameters.

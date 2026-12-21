@@ -12,7 +12,9 @@ One calculation can combine smooth tubes, open metal sheets and closed
 power. These surface calculations require a C++17 compiler on first use.
 For straight dipoles with [insulation or a physical feed gap](insulation.md),
 `Modern.solve_dipole` uses rotational symmetry and needs no compiler.
-These Python extensions have no equivalent NEC-2 cards.
+For a [uniform pair of parallel wires](line-parameters.md),
+`Modern.line_parameters` computes differential line parameters with or
+without insulation. These Python extensions have no equivalent NEC-2 cards.
 
 ## Change one choice
 

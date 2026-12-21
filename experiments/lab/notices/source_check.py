@@ -33,9 +33,7 @@ def sources(directory, printed):
         }
     (wheel,) = (name for name in files if name.endswith(".whl"))
     pynec = wheel_files(BytesIO(files[wheel]))
-    reference = json.loads((ROOT / "benchmarks/environment.json").read_bytes())[
-        "reference"
-    ]
+    reference = json.loads((ROOT / "benchmarks/environment.json").read_bytes())["reference"]
     if sha256(pynec[reference["module"]]).hexdigest() != reference["sha256"]:
         raise ValueError("PyNEC binary differs from the measured engine")
     info = "pynec-2.4.1.dist-info/"
@@ -46,9 +44,7 @@ def sources(directory, printed):
         metadata["License-Expression"],
         licence.splitlines()[1].decode().strip(),
     )
-    texts = {
-        name: raw for name, raw in files.items() if name.endswith((".cpp", ".h", ".f"))
-    }
+    texts = {name: raw for name, raw in files.items() if name.endswith((".cpp", ".h", ".f"))}
     with tarfile.open(fileobj=BytesIO(files["pynec-2.4.1.tar.gz"])) as t:
         if licence != t.extractfile("pynec-2.4.1/LICENCE.txt").read():
             raise ValueError("different PyNEC licence texts")
@@ -87,9 +83,7 @@ def main():
     parser.add_argument("candidate", type=Path)
     parser.add_argument("sources", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument(
-        "--printed", type=Path, help="verified 1981 transcription directory"
-    )
+    parser.add_argument("--printed", type=Path, help="verified 1981 transcription directory")
     args = parser.parse_args()
     index = defaultdict(set)
     for source, raw in sources(args.sources, args.printed).items():

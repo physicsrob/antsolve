@@ -199,6 +199,19 @@ check-field-evidence:
 		experiments.field.slab.test_check experiments.field.reference.test_check \
 		experiments.field.reference.test_records
 	$(PY) -S -m experiments.field.check
+.PHONY: test-lab check-lab-evidence
+test-lab:
+	$(PY) -m unittest discover -s tests/coated -t . -p 'test_*.py'
+	$(PY) -m unittest tests.test_refinement experiments.lab.bench.test_model
+	$(PY) -m experiments.lab.reliability.study
+	$(SCI) -m unittest experiments.lab.causality.test_circuit \
+		experiments.lab.resistance.test_resistance experiments.lab.sheet.test_sheet \
+		experiments.lab.transition.test_transition
+check-lab-evidence:
+	$(PY) -S -m unittest experiments.lab.bench.test_trace experiments.lab.bench.test_records \
+		experiments.lab.cut.test_compare experiments.lab.registration.test_study \
+		experiments.lab.terminal.test_bounds
+	$(PY) -S -m experiments.lab.check
 .PHONY: test-bends
 test-bends:
 	$(PY) -m unittest experiments.bends.test_wire experiments.bends.test_fan_wire

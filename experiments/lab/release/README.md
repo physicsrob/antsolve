@@ -62,28 +62,17 @@ bounds, entry points, tags or version. Source cases change the generated
 package metadata and manifest. The replay checks reject a same-name wheel
 with a different digest, a failed or incomplete replay and a changed archive.
 
-## Next changes to the package
+## Changes following the review
 
-1. **Separate common physical conventions from the 3D mesh implementation.**
-   Four axial modules import from `joint`. The [dipole solve](../../../necneo/solvers/axial/_solve.py)
-   uses its coordinate, tensor, voltage, power and budget helpers.
-   [Feed](../../../necneo/solvers/axial/_feed.py), [field](../../../necneo/solvers/axial/_radiation.py)
-   and [assembly](../../../necneo/solvers/axial/_meridian.py) also use
-   its constants. Keep one copy of those conventions in a small internal
-   module that both solvers can import. Preserve their present numbers,
-   shape checks and gradient behavior. Extend the
-   [dependency test](../../../tests/test_solver_architecture.py) so the
-   compiler-free dipole can be imported with `joint` blocked.
-2. **Protect the two surface entry points.** In the
-   [Modern adapter](../../../necneo/solvers/api.py), `prepare_surfaces`
-   and `solve_surfaces` share twelve setup keywords. The direct solve adds
-   `epsilon_r`, `shifts`, `voltage` and `incident`. A signature test plus
-   a fake prepared system can check identical defaults and forwarding
-   without compiling or solving. Keep the public names and the four
-   shared wire operations stable.
-3. **Keep the first installation path self-contained.** At `b09e836`
-   two README links and one release-note link led into research trees
-   excluded from the source distribution. Point these to the matching
-   shipped guides. Label deeper evidence links as requiring a full
-   checkout. Test the installed CLI and Python adapter outside the
-   source tree so checkout imports cannot mask missing package files.
+* [Shared conventions](../../../necneo/solvers/_conventions.py) now
+  hold the constants, tensor conversions, drive and work checks. The
+  [dependency tests](../../../tests/test_solver_architecture.py) guard
+  the axial and coated-line packages against a dependency on the 3D
+  implementation.
+* The same tests compare setup keywords and defaults between
+  `prepare_surfaces` and `solve_surfaces`. A test preparation records
+  which arguments reach the setup and which reach the drive.
+* The [README](../../../README.md) and [release notes](../../../CHANGELOG.md)
+  now point to guides in the source distribution. Detailed experiments
+  linked from the guides require a full checkout. The installed CLI
+  and example checks run outside the source tree.

@@ -68,7 +68,9 @@ The [prescribed two-wire field](../../field/wall/README.md#an-exact-weak-contras
 gives an independent integral for the material slope of the reaction
 at unit permittivity. Keep the 4 × 1 × 8 wall grid fixed and refine only
 the [singular integration rule](../../field/low/README.md#what-changes-at-low-frequency).
-Use 1% or 0.5 nVA as the change tolerance.
+Use 1% or 0.5 nVA as the change tolerance. These saved runs predate the
+[static magnetic correction](../static/README.md). We keep the original
+records to exercise the sign and magnitude checks.
 
 * **71 kHz.** At orders 8, 12 and 16 the imaginary component is +28.38,
   −213.53 and −212.30 nVA. Its sign flips and only the last step passes.

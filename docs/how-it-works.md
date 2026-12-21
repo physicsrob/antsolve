@@ -350,19 +350,21 @@ and predicting a measurement. In [one 500 mm dipole test](../experiments/field/i
 two different numerical methods agreed to within two parts per million
 on seven quantities. They used the same ideal source and insulation.
 
-On a **different, 203 mm dipole**, our [reconstruction](../experiments/physics/jacket/README.md#what-shifts-the-dipole-resonance)
-used the continuous tube with insulation flush at both tips.
-It put resonance near **623 MHz**.
-We read about **643 MHz** from the [published measurement, figure 7](https://engineering.purdue.edu/~djiao/publications/RadioSci_characteristics.pdf#page=6),
-with several MHz of uncertainty in reading the graph. In the model,
-[exposing 4 mm at each tip](../experiments/field/axial/README.md)
-raises resonance by about 9 MHz. The plot doesn't tell us how the
-real tips were finished.
+On a [203 mm dipole](coated-dipole.md) we can follow the resonance
+as the plastic replaces air. It falls by **79 MHz**. The radial
+electric field in the outer half of the arms accounts for most of
+that change. Expose 4 mm at each tip and the predicted resonance
+rises by 9 MHz, almost exactly onto the crossing in a
+[1982 measurement plot](https://archive.org/download/DTIC_ADA124364/DTIC_ADA124364.pdf#page=43).
+At 673 MHz the same change makes the error larger. A good fit
+at one frequency would have told us the wrong story about the tips.
 
-Bend the wire or add a second leg alongside it and the rotational
-symmetry is gone. **An insulated ladder line beside a wall is still
-outside the solver's capabilities.** The 3D wall calculation requires
-separation between the material, the conductors and the ground.
+Put a second insulated wire alongside it and the rotational symmetry
+is gone. We can [solve a uniform pair across its width](line-parameters.md)
+for differential impedance, speed and loss. **An insulated ladder
+line beside a wall is still outside the solver's capabilities.**
+The 3D wall calculation requires separation between the material,
+the conductors and the ground.
 
 ## Which prediction would you build from?
 

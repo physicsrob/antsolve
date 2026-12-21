@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 from math import log10, pi
 from pathlib import Path
+import re
 import runpy
 import unittest
 
@@ -37,6 +38,20 @@ class ReleaseExamples(unittest.TestCase):
                 if frequency == 300:
                     self.assertAlmostEqual(float(field), 2.64, delta=0.02)
                     self.assertAlmostEqual(float(gain), 2.18, delta=0.01)
+
+    def test_line_parameters_guide(self):
+        guide = EXAMPLES.parent / "docs/line-parameters.md"
+        (snippet,) = re.findall(r"```python\n(.*?)\n```", guide.read_text("utf-8"), re.S)
+        env = {}
+        with redirect_stdout(StringIO()):
+            exec(compile(snippet, str(guide), "exec"), env)
+        z = env["z"].item()
+        self.assertAlmostEqual(z.real, 220.399, places=3)
+        self.assertAlmostEqual(z.imag, 0.364, places=3)
+        self.assertAlmostEqual(env["slope"].item(), 25.70, places=2)
+        left, right = env["line"].jacket_heat(2.0).tolist()
+        self.assertAlmostEqual(1e6 * left, 3.54, places=2)
+        self.assertAlmostEqual(1e6 * right, 3.47, places=2)
 
     def test_insulated_pair_gradient_and_heat(self):
         script, lines = _run("insulated_pair.py")

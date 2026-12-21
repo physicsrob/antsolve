@@ -87,6 +87,20 @@ and [site studies](experiments/field/README.md)
 are outside the package. Existing wire and deck calls never select this
 interface automatically.
 
+The [dielectric self reaction](necneo/solvers/joint/solid.py) collects
+static magnetic coupling between vertex loops in the same integration
+as the dynamic operator. [A graph Laplacian solve](necneo/solvers/joint/_loops.py)
+removes the spurious static term only on that subspace. This preserves
+reciprocity and periods around holes. Cached and live assembly both
+enable it. The material partial is unchanged because the removed
+term is independent of permittivity. The low-level matrix retains
+an uncorrected path to reproduce earlier experiments.
+
+The [PEC diagnostic](necneo/solvers/joint/_resolution.py) works on
+a solved current and a straight, undriven stretch of round metal.
+It reconstructs the exterior trace near seams and separates unresolved
+angular content from sensitivity to the field sampling rule.
+
 ## Insulated dipole
 
 The [dipole method](docs/insulation.md) uses rotational symmetry and
@@ -104,6 +118,22 @@ of the tube. Dielectric heat comes from the internal field. The
 [radiation calculation](necneo/solvers/axial/_radiation.py) projects
 the surrounding vacuum field onto outgoing waves. These independent
 measurements allow a power check. No external mesher or compiler is needed.
+
+## Uniform two-wire lines
+
+[Modern.line_parameters](docs/line-parameters.md) uses a two-dimensional
+electrostatic solve for the differential mode. The [cross section](necneo/solvers/coated/_section.py)
+combines an exact bipolar solution in air with the change in angular
+moments on two circular jackets. The result is a set of per-unit-length
+parameters. It cannot be substituted for the geometry of a radiating
+feed line. The full-wave [propagation study](experiments/lab/guided/README.md)
+is a separate test of this approximation.
+
+The surface, axial and line solvers share [physical constants and input
+checks](necneo/solvers/_conventions.py). Neither compiler-free solver
+imports the surface implementation. [Refinement comparisons](necneo/solvers/refinement.py)
+take scalar observations from any solver, detach them and compare
+successive resolutions. They do not change the mesh or re-run a solve.
 
 ## What ships
 

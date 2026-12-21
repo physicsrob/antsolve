@@ -67,11 +67,11 @@ Put that doublet in free space and widen the line by 1 mm. With NEC-2, the feed 
 
 Modern integrates the field equation along the wire using Galerkin testing. It resolves current near open ends and bends and accounts for the wire’s circular cross section in nearby interactions. We checked the answers against [independent cylinder solutions, measurements and local power conservation](docs/galerkin.md).
 
-How close can a metal support run alongside the feeder before it changes the feed impedance by 5%? For a [12 m floating tube in free space](docs/assemblies.md#a-ladder-line-beside-a-support), Modern predicted a **4.44 mm air gap**. A [separate calculation at that gap](experiments/assembly/README.md#below-50-mm) gave 5.001%.
+How close can a metal support run alongside the feeder before it changes the feed impedance by 5%? For a [12 m floating tube in free space](docs/assemblies.md#a-ladder-line-beside-a-support), Modern predicted a **4.44 mm air gap**. A [separate calculation at that gap](docs/assemblies.md#where-does-the-impedance-change-reach-5) gave 5.001%.
 
 In Python, you can put a [finite wall beside the ladder line](docs/feeder-site.md), follow the power into the ground, or [place a dielectric block to add 4.50 Ω of reactance](docs/dielectrics.md). These three-dimensional surface calculations require a C++17 compiler.
 
-**How much insulation should you strip?** On a [203 mm dipole](experiments/field/axial/README.md), exposing 4 mm at each tip raised the predicted resonance by **9.37 MHz**. For [straight, symmetric dipoles](docs/insulation.md) Modern resolves the plastic touching the metal and the fields across a physical feed gap.
+**How much insulation should you strip?** On a [203 mm dipole](docs/coated-dipole.md), exposing 4 mm at each tip raised the predicted resonance by **9.37 MHz**. For [straight, symmetric dipoles](docs/insulation.md) Modern resolves the plastic touching the metal and the fields across a physical feed gap. For a [uniform pair of insulated wires](docs/line-parameters.md), compute the impedance, propagation speed and heat in each jacket.
 
 ## Status and limits
 

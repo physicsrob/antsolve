@@ -211,3 +211,97 @@ in B. `absorbed_power()` sums only the dielectric heating.
   closed metal cavities and internal dielectric field samples are outside
   this interface. Use the [deck and wire interfaces](solver-interface.md)
   independently.
+
+## Compare the quantity you care about
+
+A mesh can give a stable feed impedance while the effect of adding
+a wall is still changing. On a [7.1 MHz doublet](../experiments/lab/reliability/README.md),
+the first refinement moved the total impedance by 0.0076% and the
+change due to the wall by **13.6%**. Compare loaded minus bare at
+every resolution if the wall is the question.
+
+Use `check_refinement` with measurements from the same physical setup.
+Here are three heat predictions from a separate sequence that places
+more cells near the line. The values are in nanowatts.
+
+```python
+from necneo.solvers.refinement import RefinementSample, Tolerance, check_refinement
+
+heat = [(1763, 9.80419), (2507, 9.85403), (2915, 9.87513)]
+samples = [
+    RefinementSample(n, setup="7.1 MHz doublet, 1 V, wall 200 mm away",
+                     values={"heat_nW": value})
+    for n, value in heat
+]
+report = check_refinement(samples, tolerances={
+    "heat_nW": Tolerance(absolute=0.005, relative=0.005)
+})
+print(report.unresolved)  # ('heat_nW',)
+```
+
+The two changes are 0.506% and 0.214%. Only the second falls within
+the requested 0.5% or 0.005 nW. Each named quantity needs two successive
+final steps within tolerance. A relative limit uses the larger of the
+two magnitudes. A nonfinite value anywhere leaves the quantity unresolved.
+Inspect `report.changes["heat_nW"]` for the individual changes and any
+sign reversals. For a complex number, supply an additional real component
+if its sign matters.
+
+The level must increase. The setup string records your assertion that
+geometry, materials, feed, frequencies, units and reference planes stayed
+fixed. The checker reads scalar results, detaches tensors and leaves
+the choice of the next mesh to you. Even two small changes can hide a
+bias shared by all three meshes.
+
+## Check the field on one stretch of wire
+
+An undriven perfect conductor requires zero tangential electric field.
+Measure the residual on a straight span of a round tube in a transmitting
+solution in free space.
+
+```python
+from necneo import Modern
+from necneo.solvers.joint import round_dipole
+
+port = round_dipole((0, 0, -0.5), (0, 0, 0.5), 0.0024, 0.04,
+                    m=0, arm=4, parts=1, grading=1)
+state = Modern().solve_surfaces(port, frequency_hz=145e6, order=6)
+field = state.pec_residual(1)
+print(field.total_v_m, field.ring_change_v_m, field.omitted_v_m)
+```
+
+Panel indices are zero based, in path order. Give one index or a
+consecutive sequence, and `body` to select a different conductor.
+The span and its immediate neighbours must be straight, perfectly
+conducting and undriven. The check needs clear air out to 1.02 times
+the wire radius. Use fixed inputs or `torch.no_grad()`.
+
+* `total_v_m` is the surface RMS of the peak tangential field,
+  combining `axial_v_m` and `hoop_v_m`. The estimator reconstructs
+  the field near panel seams. `omitted_v_m` is the part above the
+  retained angular orders, already included in the total.
+* `ring_change_v_m` and `angle_change_v_m` measure sensitivity to
+  doubling each sample count. Increase `rings` and `angles` if these
+  changes matter. `approach_change_v_m` compares two extrapolations
+  from the air to the surface.
+* Compare the same physical span on different meshes. In the
+  [ladder-line check](../experiments/lab/local/README.md) adding a
+  second angular harmonic reduced the omitted part from 30.63 to
+  0.59 mV/m while the feed impedance changed by only 0.000085 Ω.
+  This local diagnostic has no universal conversion to impedance error.
+
+## Check the dielectric response
+
+A body with the properties of air should have little effect. A stronger
+check asks what happens when its permittivity increases slightly.
+On a [71 kHz wall calculation](../experiments/lab/static/README.md)
+a small integration error reversed the sign of that change, even though
+the computed currents satisfied the matrix equations very closely.
+
+Modern now enforces the vanishing static magnetic coupling between
+currents that circulate around mesh vertices on a closed dielectric
+surface. In a [driven assembly with two lossy bodies](../experiments/lab/loops/README.md),
+increasing integration order changed resistance by 0.009% with this
+correction, down from 27%. The correction leaves genuine circulating
+paths around holes intact. It cannot remedy a coarse spatial mesh.
+Vary integration order and mesh spacing independently.

@@ -5,9 +5,9 @@ quadrature error in a dielectric's static magnetic coupling can reverse
 the sign of its material derivative. This study tests what a driven
 metal antenna sees when that body scatters back onto it.
 
-**Recommendation.** Enable the static correction in Modern's dielectric
-self reactions. At 71 kHz, changing integration order moved the resistance
-of a strip next to two lossy bodies by 27%. With the correction the
+**Outcome.** Modern now enforces the static identity in dielectric
+self reactions, and the live air comparison uses the same operator.
+At 71 kHz, changing integration order moved the resistance of a strip next to two lossy bodies by 27%. With the correction the
 same change moved it by 0.009%. Power balanced in both calculations.
 
 ## Setup

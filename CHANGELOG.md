@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* [Two insulated wires](docs/line-parameters.md) can have different diameters, jacket thicknesses and materials. `Modern.line_parameters` computes differential propagation, impedance and dielectric heating per metre for a straight uniform pair in air.
+* [Refinement checks](docs/assemblies.md#compare-the-quantity-you-care-about) compare named quantities over successive resolutions. `SurfaceSolution.pec_residual` measures tangential electric field on eligible stretches of round perfect conductors.
+* Modern enforces a [static magnetic field identity](docs/assemblies.md#check-the-dielectric-response) on closed dielectric surfaces. This corrects a wrong sign in the predicted material response of a low-frequency test wall.
+* [The coated dipole](docs/coated-dipole.md) traces a 79 MHz shift to the field inside the jacket and compares the prediction with 40 readings from the original authors' figures.
+* [Release checks](docs/release.md) compare metadata and file contents, normalize permissions and verify the wheel against the digest recorded by the compatibility run.
+
 * [Insulated dipoles](docs/insulation.md) support a finite jacket touching the metal and a physical source across an air gap. `Modern.solve_dipole` uses rotational symmetry, resolves the jacket ends and differentiates the response to changes in permittivity and drive voltage.
 * [Elevated assemblies](docs/feeder-site.md) can use a perfect ground plane or homogeneous soil. `power_split()` separates sky radiation from ground transmission, including power carried by fields that decay in air. `box` represents finite rectangular dielectrics with independent mesh counts along each axis.
 
@@ -22,7 +28,7 @@
 * Modern resolves open ends and sharp turns automatically. Its wire solver retains the analytical boundary terms, corrects the local potential for round conductors and preserves the radiating part of tiny wire interactions. [Validation and limits](docs/galerkin.md)
 * Modern integrates [elevated wire interactions over soil](docs/ground.md#modern-wire-reactions) with a plane-wave expansion for `GN 2`. The design API accepts `ground_model="sommerfeld"` with `Soil` at fixed frequencies. The historical wire calculation remains available in compatibility mode.
 * Modern projects ordinary [wire near fields](docs/near-axis.md) from current and charge, including the two ends of every wire interval. On the extended axis of a reflected wire, only the image contribution to the magnetic field vanishes. Compatibility mode preserves the historical result.
-* [Large wire grids](experiments/solvers/modern/README.md#large-wire-grids) can use block assembly to reduce peak memory. The final solve remains dense.
+* [Large wire grids](docs/solver-interface.md#how-modern-integrates-the-field) can use block assembly to reduce peak memory. The final solve remains dense.
 * `necneo.AccuracyWarning` identifies close parallel wires, surfaces that fail a closure check, wires attached to surface patches and unused trailing `FR` cards. `necneo.design.diagnostics.box_flux` measures local power in free space.
 * The [14-element Yagi](docs/yagi.md) now optimizes 26 dimensions with Modern. The original [cutting-tolerance study](docs/tolerances.md) selects NEC-2 explicitly.
 

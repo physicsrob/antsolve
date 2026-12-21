@@ -35,9 +35,7 @@ def sdist_files(path):
         root = path.name.removesuffix(".tar.gz") + "/"
         if not all(entry.name.startswith(root) for entry in entries):
             raise ValueError("unexpected sdist root")
-        files = {
-            entry.name[len(root) :]: t.extractfile(entry).read() for entry in entries
-        }
+        files = {entry.name[len(root) :]: t.extractfile(entry).read() for entry in entries}
     if len(files) != len(entries):
         raise ValueError("duplicate sdist entries")
     return files
@@ -49,9 +47,7 @@ def describe(path, files, metadata):
         "archive": path.name,
         "sha256": sha256(path.read_bytes()).hexdigest(),
         "members": len(files),
-        "file_types": dict(
-            Counter(Path(name).suffix or "(no extension)" for name in files)
-        ),
+        "file_types": dict(Counter(Path(name).suffix or "(no extension)" for name in files)),
         "metadata": {
             key: headers.get_all(key, [])
             for key in (
@@ -64,17 +60,13 @@ def describe(path, files, metadata):
                 "License-File",
             )
         },
-        "notice_names": sorted(
-            name for name in files if NOTICES.match(Path(name).name)
-        ),
+        "notice_names": sorted(name for name in files if NOTICES.match(Path(name).name)),
     }
 
 
 def revision_diff(revision, files):
     """Compare raw member bytes against the requested Git tree, without checking it out."""
-    names = subprocess.check_output(
-        ["git", "ls-tree", "-r", "--name-only", "-z", revision]
-    )
+    names = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", "-z", revision])
     tracked = set(names.decode().split("\0"))
     shared = sorted(tracked.intersection(files))
     query = "".join(f"{revision}:{name}\n" for name in shared)
@@ -93,9 +85,7 @@ def revision_diff(revision, files):
         if stream.read(1) != b"\n":
             raise ValueError("unexpected Git object boundary")
     return {
-        "revision": subprocess.check_output(
-            ["git", "rev-parse", revision], text=True
-        ).strip(),
+        "revision": subprocess.check_output(["git", "rev-parse", revision], text=True).strip(),
         "tracked_members": len(shared),
         "untracked_members": sorted(set(files) - tracked),
         "different_bytes": different,
@@ -106,9 +96,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument(
-        "--revision", help="optional Git tree to compare with the sdist"
-    )
+    parser.add_argument("--revision", help="optional Git tree to compare with the sdist")
     args = parser.parse_args()
     (wheel,) = args.directory.glob("nec_neo-*.whl")
     (sdist,) = args.directory.glob("nec_neo-*.tar.gz")

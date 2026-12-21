@@ -2,9 +2,9 @@
 
 A wall filled with air should disappear. Give it a little dielectric
 contrast and its scattered field has a calculable first derivative. At
-71 kHz one coarse model predicts the **wrong sign** despite solving
-its matrix to a relative residual of $1.3\times10^{-11}$. An optional
-correction restores the sign. With eight cells across the wall concentrated
+71 kHz one coarse model predicted the **wrong sign** despite solving
+its matrix to a relative residual of $1.3\times10^{-11}$. The correction
+now used in Modern restores the sign. With eight cells across the wall concentrated
 near the source, both the material and heat slopes come within 0.46% of
 the volume reference.
 
@@ -24,8 +24,10 @@ matrix = solid.matrix(wall, k, 1, order=8, loop_correction=True)
 
 For a live complex scalar permittivity, use
 `gradients.dielectric(wall, k, epsilon, order=8, loop_correction=True)`.
-The default is false. The public solve, deck handling and solver choices
-are unchanged. The option acts on the dielectric body's self interaction.
+The low-level default is false for reproducing the earlier studies.
+Following [the assembled tests](../loops/README.md), Modern now enables
+it in both the cached and differentiated surface solves. Deck handling
+is unchanged. The option acts on the dielectric body's self interaction.
 It requires an outward, connected, closed surface.
 
 ## Where the sign error enters
@@ -187,8 +189,7 @@ For a new geometry, compare quadrature orders at fixed mesh and then
 refine the mesh separately. A small solve residual or nearly vanishing
 air scattering can coexist with a bad material derivative. The
 [previous study](../../field/low/README.md#production-recommendation)
-shows how to compare the defect with the loop reactance. Keep the
-option internal pending checks on assembled antennas with conductors,
+shows how to compare the defect with the loop reactance. The subsequent [assembled checks](../loops/README.md) cover conductors,
 coupled bodies, strong material contrast and ground. All checks here are
 analytical comparisons or numerical consistency tests. No laboratory
 measurements were used.

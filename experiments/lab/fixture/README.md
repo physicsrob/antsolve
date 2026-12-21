@@ -6,6 +6,11 @@ The original instrument readings and reference plane remain unverified.
 Use these curves to challenge a prediction across resonance. They cannot
 establish one-percent accuracy for a specified physical feed.
 
+A [subsequent search](../paper/README.md) found the 1982 paper by
+Peters and Richmond. Its Figures 8 and 9 print the dimensions in inches
+alongside 40 measurement symbols. Use that earlier account as the
+primary geometric reference and keep the later readings below separate.
+
 ## The crossing depends on the plot
 
 Each row below uses its own axis calibration. We read input admittance
@@ -74,7 +79,7 @@ unverified. Label any choices for these as model assumptions.
   describes its own Figs. 10–11 as numerical examples without experimental
   confirmation. Those curves have a different coating ratio.
 * [Burke, AGARD LS-165 §4.4, pp. 3-14–3-15](https://archive.org/download/DTIC_ADA215345/DTIC_ADA215345.pdf#page=52)
-  is the earliest plot verified here. His reference 19 on p. 3-24 is
+  was the earliest plot found in this first search. His reference 19 on p. 3-24 is
   Richmond and Newman. Solid dots denote OSU measurements, crosses the NEC
   calculation, and a line the earlier calculation. His stated shift from
   about 0.47 to 0.42 concerns computed resonant length. The [1988 report

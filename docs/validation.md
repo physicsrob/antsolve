@@ -134,6 +134,28 @@ We ran each method on six existing Yagi reconstructions from [NBS Technical Note
 
 On [all six arrays](../compatibility/validation/nbs.md), the methods both predict too little forward gain. The mean absolute differences are **0.266 dB for NEC-2** and **0.293 dB for Modern**. Their predictions differ by less than 0.072 dB, well below the 0.2 dB repeatability estimated for gain on the range. This experiment gives no basis for ranking the solvers. The larger beamwidth and front-to-back discrepancies are good reasons to check the actual quantity you plan to use.
 
+### What the feed measurements tell us
+
+* In the [eight-inch coated dipole](coated-dipole.md), two independent
+  calculations agree near 623.5 MHz. An early printing of the measured
+  points puts the first resonance around 633 MHz. Eleven of 40 readings
+  fall outside the combined graph and numerical allowances. The largest
+  discrepancies near the upper side of resonance survive mesh refinement.
+* For a [dipole fed by a two-wire line](../experiments/lab/bench/README.md),
+  we fixed the geometry and predictions before reading the 1962 graphs.
+  Four of five complex reflection differences exceeded 0.05 at the
+  marker centres. The largest was 0.119. The feed junction and the
+  position at which voltage and current are inferred matter here.
+* On a [bare monopole over four disks](../experiments/lab/screen/bare.md),
+  a research calculation predicted the measured ordering of resistance
+  and reactance across all four disk sizes. The largest differences
+  were 1.81 Ω and 2.92 Ω at 599.6 MHz. The disk and coaxial aperture
+  model is available in the research checkout.
+
+These comparisons keep numerical variation separate from reading
+uncertainty and differences in the actual antenna. The disk experiment
+uses a separate dataset from the insulated dipole.
+
 ## Beyond NEC-2
 
 On the [routed doublet](../examples/README.md#routed-doublet), splitting each of 49 intervals in half changes impedance by 41.26 Ω with NEC-2 and 0.09 Ω with Modern. To tell whether a stable answer is also a good one, compare it with an independent calculation or a measurement.

@@ -167,7 +167,9 @@ def assembly_examples():
         return complex(float(row[key + "_re"]), float(row[key + "_im"]))
 
     guide = root / "docs/assemblies.md"
-    pair, bend = re.findall(r"```python\n(.*?)\n```", guide.read_text("utf-8"), re.S)
+    pair, bend, refinement, residual = re.findall(
+        r"```python\n(.*?)\n```", guide.read_text("utf-8"), re.S
+    )
     env = {}
     for snippet in (pair, bend):
         exec(compile(snippet, str(guide), "exec"), env)
@@ -182,6 +184,23 @@ def assembly_examples():
     expected = sum(float(cases["opposite"][f"dheat{n}_wm"]) for n in (1, 2)) / 1000
     compare(env["slope"].item(), expected)
     del solution, env
+
+    env = {}
+    exec(compile(refinement, str(guide), "exec"), env)
+    report = env["report"]
+    if report.unresolved != ("heat_nW",) or [s.met for s in report.changes["heat_nW"]] != [
+        False,
+        True,
+    ]:
+        raise AssertionError("refinement example should require another wall mesh")
+    env = {}
+    exec(compile(residual, str(guide), "exec"), env)
+    field = env["field"]
+    if not (
+        0 <= field.omitted_v_m < field.total_v_m and 0 <= field.ring_change_v_m < field.total_v_m
+    ):
+        raise AssertionError("inspect the PEC residual on the round dipole")
+    del env
 
     demo = runpy.run_path(str(root / "examples/feeder_clearance.py"))
     for file, gap, copper, order in (

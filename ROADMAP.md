@@ -9,8 +9,10 @@ The [coupled surface calculation](docs/assemblies.md) has its own checks for
 multiple drives and several materials](experiments/assembly/README.md).
 The [site and dipole checks](experiments/field/README.md) cover
 ground, dielectric walls and insulation touching a conductor.
-It adds no cards to the compatibility profile and contributes no cases
-to the score below.
+[Insulated lines and the dipole measurement](experiments/lab/README.md)
+separate numerical convergence from agreement with hardware.
+These studies add no cards to the compatibility profile and contribute
+no cases to the score below.
 
 Use the January 1981 [Part II listing](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf) and [Part III guide](https://lso.fe.uni-lj.si/literatura/ar/NEC/nec2prt3.pdf) as the baseline. The [reconstructed executable](compatibility/printed/README.md) is the fixed-column reference. Treat the [qualified NEC2DX build](compatibility/fortran/README.md) as a separate free-field target. Keep the [restored I3 reader](compatibility/lineage/README.md) as a diagnostic. Preserve both the expected and observed behavior when the guide, listing, host or port disagree. Document grammar, precision, constants, capacities and auxiliary-file format for every supported profile.
 

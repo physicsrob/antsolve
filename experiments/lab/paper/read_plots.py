@@ -125,13 +125,9 @@ def verify(path, component, plot):
         window = [[ink(u + i, v + j) for i in range(-13, 14)] for j in range(-13, 14)]
 
         def score(i, j, window=window):
-            return (
-                sum(t for di, dj, t in mask if window[13 + j + dj][13 + i + di]) / total
-            )
+            return sum(t for di, dj, t in mask if window[13 + j + dj][13 + i + di]) / total
 
-        best, di, dj = max(
-            (score(i, j), i, j) for i in range(-5, 6) for j in range(-5, 6)
-        )
+        best, di, dj = max((score(i, j), i, j) for i in range(-5, 6) for j in range(-5, 6))
         scores.append(best)
         shifts.append(max(abs(di), abs(dj)))
         if best < 0.5 or shifts[-1] > plot.px:

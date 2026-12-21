@@ -5,6 +5,7 @@ from hashlib import sha256
 from io import BytesIO
 import os
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -26,6 +27,17 @@ Guide
 """
 ENTRY = b"[console_scripts]\nnec-neo = necneo.__main__:main\n"
 PREFIX = "nec_neo-1.0"
+
+
+class ReleaseGuides(unittest.TestCase):
+    def test_overview_links_ship_in_the_source_archive(self):
+        files = check_release.sources()
+        for name in ("README.md", "CHANGELOG.md"):
+            overview = (check_release.ROOT / name).read_text(encoding="utf-8")
+            for link in re.findall(r'(?:\]\(|src(?:set)?=")([^\s)"]+)', overview):
+                path = link.split("#", 1)[0]
+                if path and "://" not in path:
+                    self.assertIn(path, files, f"{name} links outside the source archive")
 
 
 class ReleaseMetadata(unittest.TestCase):

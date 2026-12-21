@@ -129,6 +129,8 @@ recorded data independently of a live solve.
 | `make test-galerkin` | Wire integration, derivatives and an independent [scientific reference run](../tests/check_galerkin_references.py) |
 | `make test-joint` | Round and triangular elements, multiple drives and materials, gradients, fields, power, clearance and memory. Requires C++17 |
 | `make test-axial` | Air gap, voltage span, finite jacket, fields, power and material derivatives. Uses only the runtime dependencies |
+| `make test-lab` | Insulated lines, refinement, feeder model and independent dipole controls. Needs C++17 and a SciPy interpreter in `SCI` |
+| `make check-lab-evidence` | [Coatings, measured data and numerical resolution](../experiments/lab/README.md). Replays the saved comparisons and reports measurement misses |
 | `make check-field-evidence` | [Site and insulated dipole comparisons](../experiments/field/README.md) with the standard library |
 | `make check-joint-evidence` | [Independent surface and volume comparisons](../experiments/joint/README.md), replayed from saved records with the standard library |
 | `make check-assembly-evidence` | [Close wires, the doublet, two blocks and independent controls](../experiments/assembly/README.md), replayed with the standard library |
