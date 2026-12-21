@@ -35,6 +35,10 @@ def balance(row):
     return (row["radiated_W"] + row["heat_W"]) / row["accepted_W"] - 1
 
 
+def flux_balance(row):
+    return (row["radiated_W"] + row["flux_W"]) / row["accepted_W"] - 1
+
+
 def read(grid):
     data = json.loads((HERE / f"{grid}.json").read_text())
     output = values(data)
@@ -63,8 +67,10 @@ def check(grid, data, reference):
     limit = 2 * loaded["heat_W"] * abs(z(loaded)) ** 2 / 0.05
     controls = {
         "balance": balance(loaded),
+        "flux_balance": flux_balance(loaded),
         "flux_vs_heat": relative(loaded["flux_W"], loaded["heat_W"]),
         "transparent_Z": relative(z(same), prediction["bare_Z"]),
+        "transparent_flux": flux_balance(same),
         "transparent_heat": same["heat_W"] / loaded["heat_W"],
         "earlier_bare_Z": relative(prediction["bare_Z"], previous),
         "source_null": data["source_null_error"],
@@ -85,6 +91,17 @@ def check(grid, data, reference):
     return controls
 
 
+def junction_control(pilot):
+    pinned = json.loads((HERE / "junction.json").read_text())
+    for label, data in (("correct", pilot), ("pinned", pinned)):
+        loaded = data["coated"]
+        print(
+            f"Junction {label}, Z={z(loaded):.7g} Ω, balance={balance(loaded):.4g}, "
+            f"heat error from flux={relative(loaded['flux_W'], loaded['heat_W']):.5%}, "
+            f"transparent miss={abs(z(data['transparent']) - z(pilot['bare'])):.6g} Ω"
+        )
+
+
 def replay(names):
     records = {name: read(name) for name in names}
     final = names[-1]
@@ -99,6 +116,8 @@ def replay(names):
                 raise ValueError("power imbalance exceeds the protocol")
             if summary["slope_vs_bound"] > 1:
                 raise ValueError("predicted slope exceeds the loss bound")
+    if "pilot" in records:
+        junction_control(records["pilot"])
 
 
 if __name__ == "__main__":
