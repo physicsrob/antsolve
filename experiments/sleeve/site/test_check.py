@@ -60,3 +60,8 @@ class TestSite(TestCase):
         bare = example(5000, 3 + 4j)
         coated = example(5002 - 6j, 4 + 3j)
         self.assertEqual(check.contrasts(coated, bare), (2 - 6j, 3 + 4j, 4 + 3j, 1 - 1j))
+
+    def test_fixed_voltage_and_fixed_power(self):
+        bare = dict(dZ_re=0, dZ_im=2, wall_W=2, feed_W=8)
+        coated = dict(dZ_re=1, dZ_im=0, wall_W=3, feed_W=16)
+        self.assertEqual(check.relative_changes(coated, bare, "wall_W"), (-0.5, 0.5, -0.25))

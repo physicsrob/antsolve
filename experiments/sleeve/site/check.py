@@ -171,6 +171,16 @@ def contrasts(coated, bare):
     return k, wb, wj, wj - wb
 
 
+def relative_changes(coated, bare, heat):
+    """Sign and size of the shift and heating changes for two different sources."""
+    ratio = coated[heat] / bare[heat]
+    return (
+        abs(number(coated, "dZ") / number(bare, "dZ")) - 1,
+        ratio - 1,
+        ratio * bare["feed_W"] / coated["feed_W"] - 1,
+    )
+
+
 def interactions(rows, reference):
     vj = volume.load(reference / "volume.csv", bare=False)
     vb = volume.load(reference / "bare.csv", bare=True)
@@ -184,9 +194,19 @@ def interactions(rows, reference):
         require(abs(effect - coarse) < 0.01 * abs(effect), f"{metal} unresolved D")
         print(f"{metal} K {k:.9f}, W_B {wb:.9f}, W_J {wj:.9f}, D {effect:.9f} Ω")
         print(f"{metal} D mesh change {100 * abs((effect - coarse) / effect):.5g}%")
+        changes = relative_changes(*(rows[x] for x in pair), "wall_W")
+        print(
+            f"{metal} change due to insulation, |ΔZ| {changes[0]:+.4%}, "
+            f"wall heat at 1 V {changes[1]:+.4%}, per accepted watt {changes[2]:+.4%}"
+        )
+        controls = [relative_changes(*(rows[x] for x in trial), "wall_W")]
         if metal == "PEC":
             require(abs(effect - independent) < 0.01 * abs(independent), "volume D disagreement")
             print(f"Surface vs volume D {100 * abs((effect - independent) / independent):.5g}%")
+            controls.extend(relative_changes(vj[key], vb[key], "heat_W") for key in vb)
+        for sample in controls:
+            for value, test in zip(changes, sample, strict=True):
+                require(abs(value - test) < 0.01 * abs(value), f"{metal} relative wall effect")
 
 
 def check(folder=HERE, reference=volume.HERE):
