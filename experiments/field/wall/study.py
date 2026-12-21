@@ -27,6 +27,8 @@ CASES = {
     "center": ((6, 1, 12), "center", 1.0, 12, True),
     "graded": ((6, 1, 12), "graded", 1.0, 12, True),
     "thickness": ((6, 2, 12), "uniform", 1.0, 12, True),
+    "depth": ((6, 2, 12), "center", 1.0, 12, True),
+    "center8": ((8, 1, 8), "center", 1.0, 12, True),
 }
 
 
