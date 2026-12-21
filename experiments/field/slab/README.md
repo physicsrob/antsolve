@@ -55,6 +55,9 @@ last refinement.
 The wire-to-wall control also changes the maximum ratio of integration
 interval to clearance from 1.5 to 1.8. The cell quadrature control
 changes the more distant pair rules together with the near rule.
+The replay checks all eight bare free-space records against the
+[previous doublet](../../assembly/wirecheck/doublet.csv), restoring
+the original 1 V scale from its one-watt fields.
 
 ## Reproduction
 
