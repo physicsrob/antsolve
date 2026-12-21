@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 820 382" role="img" aria-labelledby="title description">
+  <title id="title">Two ways to feed a straight dipole</title>
+  <desc id="description">Cross sections along the wire axis. Above, solid metal rods face each other with air in between. A narrower cylinder of impressed current crosses the gap. The finite jacket on each arm ends short of the feed. Below, a hollow metal tube continues through a voltage span.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="4.7" refY="3" orient="auto"><path d="M0 0 L6 3 0 6Z" fill="#b63616"/></marker>
+    <g id="arm">
+      <rect x="44" y="91" width="300" height="58" fill="#566a7a"/>
+      <path d="M77 91 V66 H285 V91 M77 149 V174 H285 V149" fill="#a4ded0" stroke="#146958" stroke-width="1.2"/>
+    </g>
+  </defs>
+  <rect width="820" height="382" rx="12" fill="#f3f7fa"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#153448" font-size="15">
+    <text x="28" y="32" font-size="20" font-weight="bold">Air gap between solid rods</text>
+    <text x="792" y="31" text-anchor="end">Lengths and radii exaggerated</text>
+    <use xlink:href="#arm"/>
+    <use xlink:href="#arm" transform="translate(820) scale(-1 1)"/>
+    <text x="181" y="84" text-anchor="middle">Jacket</text>
+    <text x="181" y="126" text-anchor="middle" fill="white">Solid metal</text>
+    <text x="639" y="84" text-anchor="middle">Jacket</text>
+    <text x="639" y="126" text-anchor="middle" fill="white">Solid metal</text>
+    <rect x="344" y="105" width="132" height="30" fill="#ffe3c7"/>
+    <path d="M348 113 H471" stroke="#b63616" stroke-width="2" marker-end="url(#arrow)"/><path d="M348 127 H471" fill="none" stroke="#b63616" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M344 84 V59 M344 70 H476 M476 59 V84 M410 136 V167" stroke="#4e6a7e" fill="none" stroke-width="1.5"/>
+    <text x="410" y="60" text-anchor="middle" font-weight="bold">2 mm air gap</text>
+    <text x="410" y="194" text-anchor="middle" fill="#982b16">Impressed current within a radius of 0.5 mm</text>
+    <path d="M24 210 H796" stroke="#c0d0dd"/>
+    <text x="28" y="244" font-weight="bold" font-size="20">Voltage span on a continuous tube</text>
+    <g fill="#566a7a"><rect x="44" y="274" width="732" height="6"/><rect x="44" y="326" width="732" height="6"/></g>
+    <rect x="344" y="274" width="132" height="58" fill="#ffddba" fill-opacity=".34"/>
+    <path d="M348 266 H471" stroke="#b63616" stroke-width="2" marker-end="url(#arrow)"/><path d="M348 340 H471" fill="none" stroke="#b63616" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="190" y="309" text-anchor="middle">Air inside</text>
+    <text x="630" y="309" text-anchor="middle">Air inside</text>
+    <text x="410" y="365" text-anchor="middle" fill="#982b16">Voltage applied along 2 mm of unbroken metal</text>
+  </g>
+</svg>
