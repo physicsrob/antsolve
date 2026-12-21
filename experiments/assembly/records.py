@@ -19,7 +19,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo.solvers.joint import coupling, curved, metal, mixed, solid
+from necneo.solvers.joint import _shell, coupling, curved, metal, mixed, solid
 
 HERE = Path(__file__).resolve().parent
 N = torch.tensor([2.0, -1.0, 2.0], dtype=torch.float64) / 3
@@ -117,7 +117,27 @@ def cache(folder):
             (
                 curved,
                 "matrix",
-                ("round.py", "_curved.cpp", "_curved.hpp", "_separated.hpp", "_radial.hpp"),
+                (
+                    "round.py",
+                    "_curved.cpp",
+                    "_curved.hpp",
+                    "_swept.hpp",
+                    "_separated.hpp",
+                    "_radial.hpp",
+                ),
+            ),
+            (
+                _shell,
+                "gram",
+                (
+                    "round.py",
+                    "curved.py",
+                    "_shell.cpp",
+                    "_curved.hpp",
+                    "_swept.hpp",
+                    "_separated.hpp",
+                    "_radial.hpp",
+                ),
             ),
             (
                 coupling,
