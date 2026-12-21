@@ -7,10 +7,9 @@ import sys
 
 from experiments.physics.jacket.maxwell import Axisymmetric, LENGTH
 from .solid import Solid
+from .metrics import ANCHORS, GRID
 from .sweep import SPAN, EPS
 
-ANCHORS = [0.422578, 0.43222]
-GRID = sorted([i / 200 for i in range(79, 98)] + ANCHORS)
 VARIANTS = [
     ("linear", 1),
     ("linear", 2),
