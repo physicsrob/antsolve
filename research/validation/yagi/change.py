@@ -28,9 +28,10 @@ def model(count, length, gap):
             if card[:2] != ["GW", str(i - 1)]:
                 raise ValueError("unexpected folded driver")
             for j in (4, 7):
-                card[j] = str((1 if float(card[j]) > 0 else -1) * wave * length / 2)
+                y = (1 if float(card[j]) > 0 else -1) * wave * length / 2
+                card[j] = f"{y:.9f}"
                 sign = 1 if float(card[j + 1]) > 3 * wave else -1
-                card[j + 1] = str(wave * (3 + sign * gap / 2))
+                card[j + 1] = f"{wave * (3 + sign * gap / 2):.9f}"
             lines[i] = " ".join(card)
     if not lines[-2].startswith("RP "):
         raise ValueError("missing power pattern")
