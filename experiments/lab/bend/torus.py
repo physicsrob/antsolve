@@ -88,6 +88,16 @@ def element(start, radius, m, p, degree):
     return radial + product(u, other), sides
 
 
+def _density(radius, reaction):
+    """Infer physical sheet density from the work of virtual potential traces."""
+    n = len(reaction)
+    theta = (np.arange(2 * n) + 0.5) * pi / (2 * n)
+    c = np.cos(np.outer(theta, np.arange(n)))
+    weight = 1 + A / radius * np.cos(theta)
+    mass = c.T @ (weight[:, None] * c) / len(theta)
+    return solve(mass, reaction, assume_a="pos")
+
+
 @dataclass
 class Meridian:
     """Separate stiffnesses keep the derivative and energy comparisons explicit."""
@@ -111,7 +121,7 @@ class Meridian:
         outside, basis, normal = exterior(radius, m, degree, modes)
         return cls(radius, order, degree, core, coat, outside, basis, normal, sides)
 
-    def solve(self, eps):
+    def solve(self, eps, *, relaxed=False):
         if not eps > 0:
             raise ValueError("energy check requires positive real permittivity")
         p = self.order
@@ -126,6 +136,9 @@ class Meridian:
         source[p * n : p * n + 2] = [1.0, A / (2 * self.radius)]
         # At the section origin only the mean mode has a free value.
         free = np.r_[0, n:size]
+        if relaxed:
+            # Force a constant section potential, leaving its mean free.
+            free = free[(free <= p * n) | (free >= (p + 1) * n)]
         x = np.zeros_like(source)
         x[free] = solve(matrix[np.ix_(free, free)], source[free], assume_a="pos")
         u = x.reshape(-1, n)
@@ -135,7 +148,18 @@ class Meridian:
         exterior = u[-1] @ self.outside @ u[-1]
         d_core = self.sides[1] @ u[: p + 1]
         d_start, d_end = self.sides @ u[p:]
-        at_a = self.basis @ (d_core - eps * d_start) - 1 / A
+        flux = A * (d_core - eps * d_start)
+        extra = {}
+        if relaxed:
+            reaction = matrix[p * n : (p + 1) * n] @ x
+            density = _density(self.radius, reaction)
+            at_a = self.basis @ (flux - density)
+            extra = dict(
+                density=density,
+                conservation=abs(density[0] + A / (2 * self.radius) * density[1] - 1),
+            )
+        else:
+            at_a = self.basis @ flux - 1
         at_b = self.basis @ (eps * d_end) + self.normal @ u[-1]
         return dict(
             g=g,
@@ -147,6 +171,7 @@ class Meridian:
             outside=exterior,
             derivative=-shell,
             residual=np.linalg.norm((matrix @ x - source)[free]),
-            jump_a=np.max(np.abs(at_a)) * A,
+            jump_a=np.max(np.abs(at_a)),
             jump_b=np.max(np.abs(at_b)) * A,
+            **extra,
         )
