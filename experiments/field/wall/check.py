@@ -1,7 +1,7 @@
 """Recompute wall comparisons from the stored observations with the standard library."""
 
 import json
-from math import fsum, isfinite, sin
+from math import fsum, isclose, isfinite, sin
 from pathlib import Path
 
 from . import control as c, edge
@@ -115,8 +115,32 @@ def summarize_loops(rows):
         )
 
 
+def summarize_prisms(observations, sample):
+    first, *rows = sample
+    expected = observations[first["case"]]["heat_W"]
+    assert isclose(expected, first["work_W"], rel_tol=1e-8)
+    values = {(row["degree"], row["depth"]): row["heat_W"] for row in rows}
+    assert len(values) == len(rows) == 4
+    assert all(0 < value < float("inf") for value in values.values())
+    print("Prism integration, degree depth heat_nW mismatch_% change_vs_fine_%")
+    for (degree, depth), heat in sorted(values.items()):
+        print(
+            degree,
+            depth,
+            f"{1e9 * heat:.5f}",
+            f"{100 * (heat / expected - 1):+.5f}",
+            f"{100 * (heat / values[6, 8] - 1):+.5f}",
+        )
+    print("Maximum change with depth, degree [%]")
+    print(
+        100 * max(abs(values[d, 4] / values[d, 8] - 1) for d in (5, 6)),
+        100 * max(abs(values[5, n] / values[6, n] - 1) for n in (4, 8)),
+    )
+
+
 if __name__ == "__main__":
     edge.verify()
-    summarize(json.loads(Path(__file__).with_name("measurements.json").read_text()))
-    if (path := Path(__file__).with_name("loops.json")).exists():
-        summarize_loops(json.loads(path.read_text()))
+    rows = json.loads(Path(__file__).with_name("measurements.json").read_text())
+    summarize(rows)
+    summarize_loops(json.loads(Path(__file__).with_name("loops.json").read_text()))
+    summarize_prisms(rows, json.loads(Path(__file__).with_name("prisms.json").read_text()))
