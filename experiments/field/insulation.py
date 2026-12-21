@@ -74,12 +74,14 @@ def evaluate(level, controls):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("levels", type=int, choices=(1, 2, 3), nargs="+")
-    parser.add_argument("--controls", action="store_true")
+    parser.add_argument(
+        "--controls", action="store_true", help="check level 2 by finite differences"
+    )
     parser.add_argument("--out", type=Path, default=Path(__file__).with_name("insulated"))
     args = parser.parse_args()
     torch.set_num_threads(1)
     for level in args.levels:
-        rows, check = evaluate(level, args.controls)
+        rows, check = evaluate(level, args.controls and level == 2)
         save(args.out / f"level{level}.csv", rows)
         if check is not None:
             save(args.out / f"level{level}_difference.csv", [check])
