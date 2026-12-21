@@ -57,6 +57,18 @@ class Ground(TestCase):
 
 
 class Wall(TestCase):
+    def test_wall_and_soil_controls(self):
+        row = wall.load(wall.FINAL, ground=True)
+        for bad, message in (
+            ({"evan_W": 0}, "nonpositive"),
+            ({"bare_prop_W": row["prop_W"]}, "wrong split"),
+            ({"power_order": 14}, "independent"),
+            ({"common_A_re": float("nan")}, "nonfinite"),
+            ({"bare_common_A_im": 1e-6}, "exchange symmetry"),
+        ):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, message):
+                wall.validate(row | bad, ground=True)
+
     def test_balanced_coarse_mesh_fails_air_control(self):
         coarse = wall.load("first", ground=False)
         self.assertLess(abs(float(coarse["imbalance"])), 1e-9)

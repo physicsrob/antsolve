@@ -70,6 +70,14 @@ error against the size of the actual wall effect.
 Use `python feeder_wall.py --soil` to include ground under both the line
 and the wall. This uses the half-space described below and retains it
 when the wall is removed. The bottom of the wall is 1.3 m above ground.
+The impedance change becomes **−0.397 + j0.399 Ω**.
+
+Does the wall unbalance the line? Halfway up the feeder at 8 m, the
+common-mode current rises from essentially zero to **2.15 µA** at 1 V,
+about **0.153%** of the differential current. The
+[independent calculation](../experiments/field/panel_ground/README.md#does-the-wall-unbalance-the-line)
+puts it at 2.15 µA too. That comparison is for this one height.
+The current varies along the feeder.
 
 ## Follow the power into the ground
 

@@ -1,12 +1,12 @@
 """Test the small changes caused by the wall, separately in air and above soil."""
 
-from math import hypot, isclose
+from math import hypot, isclose, isfinite
 from pathlib import Path
 
 from ..assembly.wirecheck.audit import gap, unique
 from ..assembly.wirecheck.tables import number, read
 from .slab import check as volume
-from .slab import soil_check
+from .slab import currents, soil_check
 
 HERE = Path(__file__).resolve().parent
 PILOTS = ("first", "order", "medium", "long", "center")
@@ -25,6 +25,8 @@ def air_error(row):
 
 
 def validate(row, *, ground):
+    if not all(isfinite(float(v)) for k, v in row.items() if k != "refinement"):
+        raise ValueError("nonfinite wall record")
     z = number(row, "air_Z")
     loaded = z + number(row, "dZ")
     bare = (0.5 / z).real
@@ -40,6 +42,10 @@ def validate(row, *, ground):
         raise ValueError("unresolved equation or fictitious vacuum heating")
     if not ground:
         return
+    if abs(number(row, "bare_common_A")) >= 1e-10:
+        raise ValueError("bare feeder breaks exchange symmetry")
+    if any(abs(number(row, p + "differential_A")) == 0 for p in ("bare_", "")):
+        raise ValueError("zero differential current on the driven feeder")
     for prefix, expected in (("bare_", bare), ("", out)):
         parts = [float(row[prefix + k + "_W"]) for k in ("sky", "prop", "evan")]
         if min(parts) <= 0:
@@ -95,6 +101,24 @@ def report(fine, variations, reference):
         )
 
 
+def current_report(fine, variations):
+    """Compare the supplementary mid-line measurements outside the four primary tests."""
+    _, loaded = currents.verify(volume.HERE / "soil-currents.csv")
+    c, d = (number(fine, key + "_A") for key in ("common", "differential"))
+    ref_c, ref_d = (number(loaded, key) for key in ("C", "D"))
+    if not all(0 < abs(x) < float("inf") for x in (c, d, ref_c, ref_d)):
+        raise ValueError("expected finite nonzero loaded currents")
+    print(
+        f"at 8 m, |C/D| {100 * abs(c / d):.6g}% surface and {100 * abs(ref_c / ref_d):.6g}% volume"
+    )
+    for label, value, reference in (("common", c, ref_c), ("differential", d, ref_d)):
+        change = max(gap(number(row, label + "_A"), value, 1e-12) for row in variations.values())
+        print(
+            f"{label} phasor difference {gap(value, reference, 1e-12):.5g}%, "
+            f"surface refinement change {change:.5g}%"
+        )
+
+
 def check(ground=False):
     if ground:
         soil_check.replay(volume.HERE)
@@ -123,6 +147,8 @@ def check(ground=False):
         )
     if not (dz < 1 and df < 2 and all(r["resolved"] for r in results)):
         raise AssertionError("unresolved wall response")
+    if ground:
+        current_report(fine, variations)
 
 
 if __name__ == "__main__":

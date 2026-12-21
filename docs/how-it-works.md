@@ -102,6 +102,14 @@ Shorter segments leave that assumption in place.
 Modern’s optional [surface calculation in Python](assemblies.md)
 resolves current around a tube as well as along it. It can estimate
 copper heating and the effect of a [nearby dielectric block](dielectrics.md).
+
+Take a two-wire feeder. With equal and opposite currents, the magnetic
+fields of the two wires largely cancel at a distance. Put a
+[wall closer to one wire](feeder-site.md#place-a-wall-beside-the-line).
+The electric field polarizes the wall, and the wall acts back more
+strongly on one wire. Now some current flows in the **same direction**
+on both wires. This is common-mode current.
+
 A [feeder above soil](feeder-site.md) gives another reason to follow
 the power. Some of it enters the soil through fields that fade away
 within a short distance of the wire. An observer far away misses that

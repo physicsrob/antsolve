@@ -196,7 +196,8 @@ test-axial:
 	$(PY) -m unittest discover -s tests/axial -t . -p 'test_*.py'
 check-field-evidence:
 	$(PY) -S -m unittest experiments.field.test_evidence \
-		experiments.field.slab.test_check experiments.field.reference.test_check
+		experiments.field.slab.test_check experiments.field.reference.test_check \
+		experiments.field.reference.test_records
 	$(PY) -S -m experiments.field.check
 .PHONY: test-bends
 test-bends:
