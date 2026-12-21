@@ -30,9 +30,9 @@ def coordinate(row):
     return 1 + (u - x_one) * (1.4 if wide else 0.9), (zero - v) * (10 if wide else 25)
 
 
-def read():
+def read(file="markers.csv"):
     observations = {}
-    with (HERE / "markers.csv").open() as f:
+    with (HERE / file).open() as f:
         for row in csv.DictReader(f):
             data = observations.setdefault(row["load"], {"G": [], "B": []})
             data[row["plot"]].append(coordinate(row))
