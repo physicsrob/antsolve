@@ -37,6 +37,21 @@ meshes. Both the line and the site have other controls in this study.
   face coordinates. Finally include copper at 58 MS/m. Keep copper results
   separate from the independent wall comparison.
 
+For the [bench contrasts](../bench/README.md) take all four differences
+on matched meshes, including the difference of the two wall shifts.
+Check the latter to 1% between wall methods (PEC) and between guide
+and fine meshes for each conductor material. Compare complex differences
+directly, before taking magnitudes.
+
+For a local design check, differentiate loaded copper reactance with
+respect to insulation thickness and wall position in millimetres. Check
+the wall slope against the forward calculation in metres. Test the two
+linear predictions in separate solves, adding 0.05 mm of insulation or
+moving the wall 10 mm away. Use 5% and 10% of the respective *predicted*
+changes as practical linearization screens. Compare both slopes and both
+finite changes to 1% across the two discretizations. These are checks of
+the example's operating point, not general limits on finite steps.
+
 These numerical criteria apply at this test site. A thin dielectric
 correction does not represent all radiation or field feedback by the
 jacket. The air and mesh controls cannot detect that model error.

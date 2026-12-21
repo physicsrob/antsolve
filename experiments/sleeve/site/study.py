@@ -29,6 +29,9 @@ SITE = {
     "copper": FINE,
     "copper_guide": BASE,
     "bare": FINE,
+    "bare_guide": BASE,
+    "copper_bare": FINE,
+    "copper_bare_guide": BASE,
 }
 
 
@@ -70,7 +73,7 @@ def read(state, prefix, order):
 
 def measure(label):
     system = model(label)
-    jacket = None if label == "bare" else SLEEVE
+    jacket = None if "bare" in label else SLEEVE
     start = monotonic()
     print(f"{label} {system.unknowns} unknowns", flush=True)
     base = system.without_solid().solve(jacket=jacket)
