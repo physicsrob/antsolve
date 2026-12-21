@@ -68,7 +68,7 @@ regions partly cancel. A small total discrepancy can hide a local one.
 
 ## Does the jacket solver recover the slopes?
 
-With solver revision `d75fda2`, [differentiate](transparent.py) at exactly
+With solver revision `188fd5e`, [differentiate](transparent.py) at exactly
 $\epsilon_r=1$ in direction $-j$ using forward mode. Multiply the
 impedance tangent by $j$ to recover $Z_u$. Both solves recover the bare
 impedance and give zero jacket heat.
@@ -76,8 +76,16 @@ Compare each to its own bare mesh, using denser quadrature on 196 panels.
 
 | Panels | Jacket $Z_u$ (Ω) | Relative complex error | Jacket $P_\tau$ (µW) | Relative bias |
 |---|---:|---:|---:|---:|
-| 98 | −259.52657 + j457.92795 | 0.01602% | 268.21727 | −0.01576% |
-| 196 | −259.39121 + j457.77416 | 0.00910% | 268.24993 | −0.00895% |
+| 98 | −259.55624 + j457.98938 | 0.003066% | 268.25143 | −0.003026% |
+| 196 | −259.41039 + j457.81388 | 0.000712% | 268.27204 | −0.000706% |
+
+The earlier static charge model (`d75fda2`, data in `7d6a877`) gave
+0.009095% and −0.008947% on 196 panels. The new solver projects jacket
+current moments onto the radiating surface, treats the two annular end
+faces and adjusts the local vector potential. Together these changes
+bring both slopes within 8 parts per million of the field integral on
+this mesh. The change in the field integral under panel refinement is
+larger.
 
 The agreement tests the **total first variation**. It gives no bound on
 regional jacket errors, a finite contrast such as $2.3-j0.01$, or a wall

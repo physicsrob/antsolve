@@ -23,14 +23,21 @@ and both electric and magnetic wall currents ($w$). The reflected field
 ($s$) includes all those sources. Removing $E_w$ and $E_s$ **only in the
 integrals** leaves the metal current and port normalization unchanged.
 So the metal-only estimate still includes the change in current caused by
-the environment. It retains the dynamic field of that current. The
-jacket solver at `d75fda2` uses a static field from metal charge.
+the environment. It retains the dynamic field of that current.
 
-At $\epsilon_j=1$ the jacket reaction vanishes. [Differentiate](solve.py)
-the joint solve there in direction $-j$ with forward mode. Multiply the
-impedance tangent by $j$ to get $Z_u$. Save the metal and wall currents
-from the same solve, retaining the solver's magnetic-current normalization
-$M/\eta$. Restore those arrays as air sources for the field calculation.
+The [projected solver](../../../necneo/solvers/joint/_projected.py)
+at `188fd5e` adds the axial mean and first angular moments of jacket
+current to the surface currents that interact with the wall and ground.
+The port measures the physical metal current. At $\epsilon_j=1$ the
+polarization vanishes, so both currents coincide. Their derivatives
+can differ. This allows a response to the wall and reflected fields
+even in the limit of vanishing contrast.
+
+[Differentiate](solve.py) the joint solve at air in direction $-j$ with
+forward mode. Multiply the impedance tangent by $j$ to get $Z_u$.
+Use the metal and wall currents from the same solve as air sources
+for the field calculation, retaining the solver's magnetic-current
+normalization $M/\eta$.
 
 [Sample](integrate.py) both sides of the line without a symmetry assumption.
 The direct terms are recorded inside the regular ground field calculation.
@@ -51,6 +58,10 @@ nodes per half panel in graded arclength, log radius and azimuth.
 
 ## Results
 
+All five air solves reproduced the saved port impedances, gave zero
+jacket heat and matched each saved current array within $10^{-9}$
+in relative norm. This allowed us to reuse all field integrals.
+
 Compare the full integral with the jacket solver on each mesh separately.
 Report the magnitude of the relative complex difference in $\Delta Z_u$
 and the signed relative bias in $\Delta P_\tau$, both relative to the
@@ -58,10 +69,10 @@ full integral.
 
 | Grid and rule | Full $\Delta Z_u$ (Ω) | Jacket $\Delta Z_u$ (Ω) | Error | Full $\Delta P_\tau$ (nW) | Jacket $\Delta P_\tau$ (nW) | Bias |
 |---|---:|---:|---:|---:|---:|---:|
-| Guide, low | 0.368846 − j0.203640 | 0.368380 − j0.203170 | 0.157% | 85.2620 | 85.5446 | +0.331% |
-| Guide, high | 0.368846 − j0.203640 | 0.368380 − j0.203170 | 0.157% | 85.2627 | 85.5446 | +0.331% |
-| Wire, low | 0.368629 − j0.203570 | 0.368194 − j0.203124 | 0.148% | 85.3009 | 85.5844 | +0.332% |
-| Wall6, low | 0.368137 − j0.203112 | 0.367672 − j0.202643 | 0.157% | 85.1744 | 85.4566 | +0.331% |
+| Guide, low | 0.368846 − j0.203640 | 0.368831 − j0.203630 | 0.00409% | 85.2620 | 85.2622 | +0.00018% |
+| Guide, high | 0.368846 − j0.203640 | 0.368831 − j0.203630 | 0.00410% | 85.2627 | 85.2622 | −0.00067% |
+| Wire, low | 0.368629 − j0.203570 | 0.368627 − j0.203569 | 0.00067% | 85.3009 | 85.3007 | −0.00020% |
+| Wall6, low | 0.368137 − j0.203112 | 0.368122 − j0.203102 | 0.00415% | 85.1744 | 85.1747 | +0.00032% |
 
 On the high rule the metal contribution alone gives
 $0.368448-j0.203221$ Ω and $85.5490$ nW. Adding wall and reflected fields
@@ -71,8 +82,15 @@ mΩ and $-0.2869$ nW. The field of the wall alone contributes only
 $+0.00073$ nW. The negative cross term means that the fields partly
 cancel in the integrated jacket loss. All terms involving a reflected
 field together change the paired results by only $+0.13-j0.23$ µΩ and
-$-0.14$ pW. Relative to the metal terms alone, the jacket solver differs
-by 0.020% in impedance slope and −0.005% in heating slope.
+$-0.14$ pW.
+
+The earlier static charge model (`d75fda2`, data in `7d6a877`) gave
+$0.368380-j0.203170$ Ω and $85.5446$ nW on the guide, close to the
+metal-only integral. Its discrepancies against the full high rule were
+0.157% and +0.331%. The projected result differs by 0.133% and
+−0.335% from the metal term alone and by **0.0041% and −0.00067%**
+from the full integral. The revision also changed the end and
+near-field terms, so this comparison measures the combined effect.
 
 The following changes are relative to the guide with the low rule.
 The external contribution is the full integral minus the metal term.
@@ -85,9 +103,11 @@ The external contribution is the full integral minus the metal term.
 
 The wall mesh changes the full impedance slope by more than the
 discrepancy between methods on the same mesh. Pairing the calculations
-keeps this movement out of the comparison. These controls measure
-sensitivity to the selected meshes. They do not bound the continuum
-error or resolve a finite jacket contrast.
+keeps this movement out of the comparison. The two volume rules give
+opposite signs for the small remaining heating bias on the guide. Only
+the guide has a higher volume rule to test this sensitivity.
+These controls measure sensitivity to the selected meshes. They do
+not bound the continuum error or resolve a finite jacket contrast.
 
 ## Reproduce
 
