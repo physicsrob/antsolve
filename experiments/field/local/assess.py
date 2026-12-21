@@ -1,0 +1,223 @@
+"""Standard-library replay of the seam diagnostics and independent mesh controls."""
+
+from argparse import ArgumentParser
+from collections import defaultdict
+from math import hypot, isfinite, log, sqrt
+from pathlib import Path
+
+from experiments.assembly.route.local import assess as prior
+
+HERE = Path(__file__).resolve().parent
+RADIUS = 0.001
+
+
+def rms(values):
+    return sqrt(sum(abs(v) ** 2 for v in values) / len(values))
+
+
+def number(row, key):
+    x = float(row[key])
+    if not isfinite(x):
+        raise ValueError(f"invalid {key}")
+    return x
+
+
+def phasor(row, key):
+    return complex(number(row, key + "_re"), number(row, key + "_im"))
+
+
+def read_case(folder, label):
+    values = defaultdict(lambda: defaultdict(list))
+    rows = prior.read(folder / f"{label}.csv")
+    z = phasor(rows[0], "Z")
+    if label != "mean":
+        expected = prior.read(prior.TRACES / f"site-pec-{label}.csv")[0]
+        if number(expected, "gap_m") != 0.05 or abs(z / phasor(expected, "Z") - 1) > 1e-7:
+            raise ValueError("expected the saved 50 mm PEC case")
+    for r in rows:
+        if phasor(r, "Z") != z:
+            raise ValueError("different solved cases in the same table")
+        values[r["leg"], number(r, "start_m")][r["method"]].append(r)
+    return values
+
+
+def norms(rows):
+    def average(key):
+        if rows[0]["method"] == "stations":
+            return number(rows[0], key)
+        return sum(number(r, "length_m") * number(r, key) for r in rows) / prior.SPAN
+
+    axial, hoop = sqrt(average("axial2")), sqrt(average("hoop2"))
+    return axial, hoop, hypot(axial, hoop)
+
+
+def panel_estimates(row, weights):
+    length = number(row, "length_m")
+    jumps = [number(row, k) for k in ("jump_mean2", "jump_first2", "jump_second2")]
+    axial = RADIUS / length * sum(w * j for w, j in zip(weights, jumps, strict=True))
+    hoop = length**2 / 12 * number(row, "slope2")
+    return axial, hoop
+
+
+def scores(rows, weights):
+    def combine(quantity):
+        return sqrt(sum(number(r, "length_m") * quantity(r) for r in rows) / prior.SPAN)
+
+    axial = combine(lambda r: panel_estimates(r, weights)[0])
+    hoop = combine(lambda r: panel_estimates(r, weights)[1])
+    missing = combine(lambda r: number(r, "missing_axial2") + number(r, "missing_hoop2"))
+    pair = combine(lambda r: number(r, "pair_axial2") + number(r, "pair_hoop2"))
+    error = combine(lambda r: number(r, "hoop_error2"))
+    core = combine(lambda r: number(r, "core2"))
+    return axial, hoop, missing, pair, error, core
+
+
+def percent(actual, reference):
+    return [100 * (x / y - 1) for x, y in zip(actual, reference, strict=True)]
+
+
+def show(values, scale=1):
+    return " ".join(f"{scale * x:.6g}" for x in values)
+
+
+def inspect_areas(folder):
+    profiles = prior.read(folder / "profile.csv")
+    profile = {
+        int(r["order"]): [number(r, k) for k in ("mean", "first", "second")] for r in profiles
+    }
+    weights = profile[128]
+    print(
+        "Static profile weights",
+        show(weights),
+        "change at 256 points (%)",
+        show(percent(profile[256], weights)),
+    )
+    archived = prior.records(prior.HERE / "rings.csv")
+    previous = {}
+    maximum = {}
+    print("Span, leg, mesh. RMS in mV/m as axial, hoop, total. Changes in percent.")
+    for label, level in {**prior.GRIDS, "mean": 1, "wire_angular": 2}.items():
+        data = read_case(folder, label)
+        for side in prior.SIDES if label in prior.GRIDS else ("plus",):
+            for start in prior.STARTS:
+                groups = data.pop((side, start))
+                for name, rows in groups.items():
+                    if name == "stations":
+                        if len(rows) != 1:
+                            raise ValueError("duplicate old stations")
+                        continue
+                    if len(rows) != level:
+                        raise ValueError("incomplete panel record")
+                    position = start
+                    for i, r in enumerate(rows):
+                        if int(r["panel"]) != i or abs(number(r, "lo_m") - position) > 1e-12:
+                            raise ValueError("disjoint panels")
+                        position += number(r, "length_m")
+                    if abs(position - start - prior.SPAN) > 1e-12:
+                        raise ValueError("incomplete span")
+                key = "subtract" if label in prior.GRIDS else "angular_control"
+                base = groups.pop(key)
+                actual = norms(base)
+                axial, hoop, total = actual
+                az, ap, missing, pair, error, core = scores(base, weights)
+                raw = hypot(az, ap)
+                guarded = hypot(raw, missing)
+                print(
+                    f"{start} {side} {label}",
+                    show(actual, 1000),
+                    f"core share of axial²={100 * (core / axial) ** 2:.5g}%",
+                )
+                print(
+                    "  predicted",
+                    show((az, ap, raw), 1000),
+                    "missing center/pair",
+                    show((missing, pair), 1000),
+                    "unadjusted, guarded bias (%)",
+                    show(percent((raw, guarded), (total, total))),
+                    f"hoop mismatch={100 * error / hoop:.5g}%",
+                )
+                if label in prior.GRIDS:
+                    if (side, start) in previous:
+                        print("  mesh change", show(percent(actual, previous[side, start])))
+                    previous[side, start] = actual
+                    old, *_ = prior.summary(archived, label, side, start)
+                    old_values = tuple(old[k][2] for k in ("axial", "hoop", "both"))
+                    station = norms(groups["stations"])
+                    print(
+                        "  prior sampling bias",
+                        show(percent(station, actual)),
+                        "prior approach bias",
+                        show(percent(old_values, station)),
+                    )
+                    if "graded" not in groups:
+                        raise ValueError("missing independent rule")
+                for name, rows in groups.items():
+                    if name == "stations":
+                        continue
+                    errors = [abs(x) for x in percent(norms(rows), actual)]
+                    maximum[name] = list(map(max, maximum.get(name, errors), errors))
+        if data:
+            raise ValueError("unexpected records")
+    for name, errors in maximum.items():
+        print(f"  max {name} change (%)", show(errors))
+
+
+def inspect_limits(folder):
+    samples = defaultdict(list)
+    for row in prior.read(folder / "seam.csv"):
+        samples[round(number(row, "x_m"), 11), number(row, "h_m")].append(row)
+    for rows in samples.values():
+        if [int(r["angle"]) for r in rows] != list(range(6)):
+            raise ValueError("incomplete angular trace")
+    amplitude = rms([phasor(r, "A") for r in samples[0, 1e-4]])
+    print(f"Log amplitude RMS={amplitude * 1000:.7g} mV/m")
+    print(
+        "x, h (µm), axial and hoop RMS (mV/m), axial remainder / log amplitude, hoop change / log amplitude"
+    )
+    exterior = []
+    for (x, h), rows in samples.items():
+        if h:
+            for r in rows:
+                for key in ("axial", "hoop"):
+                    exterior.append(abs(phasor(r, key) - phasor(r, key + "_air")))
+        if abs(x) > 1e-3:
+            continue
+
+        def remainder(r):
+            d = hypot(number(r, "x_m"), h)
+            return phasor(r, "axial") - phasor(r, "A") * log(8 * RADIUS / d) - phasor(r, "B")
+
+        ez, ep = (rms([phasor(r, k) for r in rows]) for k in ("axial", "hoop"))
+        errz = rms([remainder(r) for r in rows]) / amplitude
+        errp = rms([phasor(r, "hoop") - phasor(r, "hoop_limit") for r in rows]) / amplitude
+        print(" ", show((1e6 * x, 1e6 * h, 1000 * ez, 1000 * ep, errz, errp)))
+    print("Maximum complex discrepancy with exterior integral (V/m)", max(exterior))
+    for h1, h2 in ((1e-4, 1e-5), (1e-5, 1e-6), (1e-6, 1e-7), (1e-7, 1e-8)):
+        slope_error = [
+            (phasor(b, "axial_air") - phasor(a, "axial_air")) / log(10) - phasor(a, "A")
+            for a, b in zip(samples[0, h1], samples[0, h2], strict=True)
+        ]
+        print(f"Exterior log slope to {h2:g} m, relative error {rms(slope_error) / amplitude:.7g}")
+    for key in ("axial", "hoop"):
+        rows = [samples[-0.005, h] for h in (1e-5, 5e-6, 2.5e-6, 0)]
+        difference = [
+            (phasor(a, key + "_air") - 6 * phasor(b, key + "_air") + 8 * phasor(c, key + "_air"))
+            / 3
+            - phasor(d, key)
+            for a, b, c, d in zip(*rows, strict=True)
+        ]
+        print(
+            f"At 5 mm from the cut, {key} quadratic extrapolation RMS error {rms(difference):.6g} V/m"
+        )
+
+
+def main():
+    p = ArgumentParser(description=__doc__)
+    p.add_argument("folder", type=Path, nargs="?", default=HERE / "evidence")
+    path = p.parse_args().folder
+    inspect_areas(path)
+    inspect_limits(path)
+
+
+if __name__ == "__main__":
+    main()

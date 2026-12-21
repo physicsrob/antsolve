@@ -218,3 +218,34 @@ $\pi/\sqrt{12}$ times the angular RMS of the nonzero harmonics of
 $A$. The approximation neglects angular charge variation beyond
 the represented order, rapid changes along the line, nonlocal
 effects and the vector term. These assumptions can fail.
+
+## A check on angular orders the solve left out
+
+Both displayed trace equations preserve each angular order $m$.
+In particular, projecting the vector current onto the observer's
+hoop direction changes the radial kernel to $K_m$, while preserving
+$m$ as a function of the observer angle. On this straight coaxial
+part of the model its own contribution contains only orders through
+the chosen maximum $M$. Higher orders of the residual are therefore
+entirely due to the rest of the assembly.
+
+Evaluate the fields from those remote panels at twelve angles on
+one ring at the panel midpoint. Drop the projection onto
+$1,\cos m\phi,\sin m\phi$ for $m\le M$ and take the angular RMS of
+what remains. The operation has no near-singular integration on
+the observed conductor. It measures an unrepresented part of the
+field directly. Finite angular sampling can still alias higher
+orders. A second estimate uses the two Gauss stations on the panel.
+
+In the angular mean square these components are orthogonal to the
+retained orders. Combine their squared residuals with the two
+current-only predictions to test whether a few off-leg observations
+help identify angular under-resolution. This also tests a deliberate
+negative control. With $M=0$, the predicted angular slope vanishes
+identically, however strong the transverse field from the other leg.
+
+The log coefficient, the local PEC violation, and these predictions
+are different quantities. The first is fixed by the solved basis.
+The second requires a field evaluation. The predictors estimate it
+under the approximations above, without bounding the error in a
+terminal current, gain or impedance.
