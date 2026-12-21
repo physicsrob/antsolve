@@ -162,6 +162,7 @@ void analytic_ring(Z p, Z q, int m, Z *g) {
 // Including center attenuation bounds the Taylor remainder by rho^n/n!
 // for n=d+1. The metric and hoop direction need one extra harmonic.
 int periodic_count(double rho, int m, double u) {
+    if (!(rho < max_ring_nodes)) throw std::domain_error("large ring phase");
     double tail=1., tolerance=1e-16/(1+2*u);
     for (int n=1; n+m+1<=max_ring_nodes; ++n) {
         tail *= rho/n;
@@ -264,6 +265,31 @@ void tube(const Wave &w, const std::vector<Panel> &panels, const double *height,
         local.write(projection.vector[i],projection.unknowns,out);
     }
 }
+// For real electric basis functions at opposite evanescent azimuths,
+// changing d to -d conjugates the phase. TE also reverses and the TM
+// polarization is conjugated. Check the actual pair, so isolated rays and
+// arbitrary orderings retain the direct evaluation.
+template<class Integrate>
+void sweep(int count, int n, const double *waves, double k, Z *out, Integrate integrate) {
+    const size_t size=n;
+    for (int i=0; i<count; ++i) {
+        Z *row=out+2*size*i;
+        const double *w=waves+size_t(i)*5;
+        if (i%2) {
+            const double *v=w-5;
+            if (w[0]==0 && v[0]==0 && w[1]==v[1] && w[2]==v[2] &&
+                w[3]==-v[3] && w[4]==-v[4]) {
+                const Z *prior=row-2*size;
+                for (size_t j=0; j<size; ++j) {
+                    row[j]=-std::conj(prior[j]);
+                    row[size+j]=std::conj(prior[size+j]);
+                }
+                continue;
+            }
+        }
+        integrate(Wave(w,k),row);
+    }
+}
 } // namespace
 
 extern "C" int tube_modes(int panels, const double *mesh, const double *height, double radius,
@@ -280,9 +306,9 @@ extern "C" int tube_modes(int panels, const double *mesh, const double *height, 
             panel.start.p=panel.start.p+point(shift);
             list.push_back(panel);
         }
-        for (int i=0; i<count; ++i)
-            tube(Wave(waves+size_t(i)*5,k),list,height,radius,k,rule,projection,
-                 out+size_t(i)*2*n);
+        sweep(count,n,waves,k,out,[&](const Wave &w,Z *target) {
+            tube(w,list,height,radius,k,rule,projection,target);
+        });
         return 0;
     } catch (const std::bad_alloc &) {
         return 1;
@@ -297,16 +323,15 @@ extern "C" int sheet_modes(int faces, const double *xyz, const int *labels, int 
                            const double *shift, int count, const double *waves, Z *out) noexcept {
     try {
         Vec offset=point(shift);
-        for (int j=0; j<faces; ++j) {
-            const double *x=xyz+size_t(j)*9;
-            Vec vertices[]={point(x),point(x+3),point(x+6)};
-            double low=std::min({x[2],x[5],x[8]})+offset.z;
-            for (int i=0; i<count; ++i) {
-                Wave wave(waves+size_t(i)*5,k);
-                if (!wave.negligible(low))
-                    triangle(wave,vertices,labels+size_t(j)*3,offset,n,out+size_t(i)*2*n);
+        sweep(count,n,waves,k,out,[&](const Wave &w,Z *target) {
+            for (int j=0; j<faces; ++j) {
+                const double *x=xyz+size_t(j)*9;
+                double low=std::min({x[2],x[5],x[8]})+offset.z;
+                if (w.negligible(low)) continue;
+                Vec vertices[]={point(x),point(x+3),point(x+6)};
+                triangle(w,vertices,labels+size_t(j)*3,offset,n,target);
             }
-        }
+        });
         return 0;
     } catch (const std::domain_error &) {
         return 2;
