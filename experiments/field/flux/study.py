@@ -42,7 +42,7 @@ def save(name, rows):
 
 def observe(g, eps, level):
     frequency = 285e6 if g.source_radius is not None else 0.435 * 299.8e6 / g.length
-    f = _meridian.solve(g, K_PER_HZ * frequency, eps, level, 2 << 30)
+    f = _meridian.solve(g, K_PER_HZ * frequency, eps, level, 4 << 30)
     far = (_radiation.far(f, VIEW) * THETA).sum(1)
     return f, far, _radiation.radiated(f)
 
