@@ -1,11 +1,11 @@
 # Can the far field resolve a tiny dielectric load?
 
-The [gap reference](../../assembly/feed/README.md) has a 4 mm lossy collar straddling the feed of a 500 mm dipole. At 285 MHz and 1 V peak, its broadside far coefficient is about 0.82 V. Fitting the collar changes the complex coefficient by just **25.75 µV**. Subtract two level 1 solutions with separately generated meshes and the change differs from the independent surface calculation by 2.91%. Keep the collar dimensions and substitute air in the unloaded calculation and this drops to **0.0046%**.
+The [gap reference](../../assembly/feed/README.md) has a 4 mm lossy collar straddling the feed of a 500 mm dipole. At 285 MHz and 1 V peak, its broadside far coefficient is about 0.82 V. Fitting the collar changes the complex coefficient by just **25.75 µV**. Subtract two level 1 solutions with separately generated meshes and the change differs from the independent surface calculation by 2.91%. Keep the collar dimensions and substitute air in the unloaded calculation and this drops to **0.0047%**.
 
 | Relative discrepancy in the collar signal | Level 1 | Level 2 | Level 3 |
 | --- | ---: | ---: | ---: |
 | Generate each mesh separately | 2.91% | 0.74% | 1.29% |
-| [Keep the same mesh](matched.csv) | 0.0046% | 0.0020% | 0.0120% |
+| [Keep the same mesh](matched.csv) | 0.0047% | 0.0013% | 0.0112% |
 
 The common grid also keeps the radiation integration cylinder and absorbing layer fixed. Use it for small material changes. Refinement alone gave a nonmonotone result. These figures compare complex values at three angles including phase.
 
@@ -25,7 +25,7 @@ Refining the [independent surface calculation](references.csv) from 208 to [318 
 
 At level 3, dropping the direct gap current from the [current transform](field3.csv) shifts the bare field by 0.696%. Omitting dielectric polarization in the lossy jacket shifts it by 0.032%. Doubling the angular order from 16 to 32 changes [integrated power](power3.csv) by less than one part in $10^{14}$.
 
-The [material derivatives](slopes.csv) of field and power agree with centred perturbations within 0.012% and 0.002% respectively. Vary the real permittivity by $\pm 0.001$ at fixed loss on level 1. The three starting materials include a transparent jacket, where the derivative is nonzero.
+The [material derivatives](slopes.csv) of field and power agree with centred perturbations within 0.035% and 0.0024% respectively. Vary the real permittivity by $\pm 0.001$ at fixed loss on level 1. The three starting materials include a transparent jacket, where the derivative is nonzero.
 
 ## Reproduce
 
