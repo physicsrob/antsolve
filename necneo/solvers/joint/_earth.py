@@ -65,17 +65,23 @@ class Earth:
         """Forward diagnostic. Include probes in the spectral sampling bounds."""
         from ._equivalent import downward
         from ._ground_modes import transform
-        from ._spectrum import batches, fresnel
+        from ._spectrum import batches, fresnel, validate
 
         obs = fields._vector(points, "points", batch=True)
         if (obs[:, 2] <= 0).any():
             raise ValueError("ground observations must be above z=0")
-        direct_e, direct_h = fields.near(currents, k, obs)
         if not len(obs):
-            return direct_e, direct_h
-        xyz = obs.detach().numpy()
+            return fields.near(currents, k, obs)
         bodies = tuple(c.surface for c in currents)
         shifts = np.array([c.shift.detach().numpy() for c in currents])
+        # An arbitrary map origin cannot affect the local field. Cancel
+        # the common horizontal phase before evaluating the exponentials.
+        origin = shifts[0].copy()
+        origin[2] = 0
+        shifts -= origin
+        xyz = obs.detach().numpy() - origin
+        validate(bodies, k, self.eps, shifts, self.order, points=xyz)
+        direct_e, direct_h = fields.near(currents, k, obs)
         values = np.zeros((len(xyz), 6), dtype=np.complex128)
         for batch in batches(bodies, k, self.eps, shifts, self.order, points=xyz):
             reflection, _ = fresnel(self.eps, batch.mu)

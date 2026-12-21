@@ -158,7 +158,11 @@ class SurfaceSolution:
         return power.radiated(self.currents, self.k, order=order)
 
     def power_split(self, *, order=16):
-        """Integrate radiation and both transmitted components independently of port work."""
+        """Integrate radiation and both transmitted components independently of port work.
+
+        In reception this measures only the scattered field. The shorted
+        ports accept zero power even when the scattered power is positive.
+        """
         if self._earth is None:
             radiation = self.radiated_power(order=order)
             zero = radiation * 0
@@ -315,8 +319,16 @@ class SurfaceSystem:
             if not isinstance(incident, tuple) or len(incident) != 2:
                 raise ValueError("incident must be a pair (direction, polarization)")
             waves = (fields.wave(*incident),)
+            n, p = waves[0]
+            if not p.any():
+                raise ValueError("the incident polarization must be nonzero")
             if self._earth is not None:
+                self._earth.validate(self._bodies, self._k, shifts)
                 waves += (self._earth.reflect(waves[0]),)
+                # At exact grazing, the two waves have identical phases.
+                eps = self._earth.eps
+                if n[2] == 0 and eps != 1 and (eps is not None or p[2] == 0):
+                    raise ValueError("reflection cancels the incident wave at grazing incidence")
             return tuple(
                 sum(
                     fields.incident(s, self._k, t, *wave, dielectric=i >= len(self._metal))
@@ -383,8 +395,8 @@ class SurfaceSystem:
         shifts = _translations(shifts, len(self._bodies))
         epsilon = _materials(epsilon_r, len(self._solids))
         voltage = ports.voltage(voltage, self._ports)
+        self._guard(live((shifts, voltage, incident, epsilon)))
         rhs = self._excitation(shifts, voltage, incident)
-        self._guard(live((shifts, rhs, epsilon)))
         parts, excitation, residual = self._operators(shifts, epsilon).solve(rhs, self._lift)
         return self._result(shifts, voltage, incident, parts, excitation, residual)
 

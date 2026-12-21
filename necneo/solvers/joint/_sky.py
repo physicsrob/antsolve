@@ -37,8 +37,13 @@ def _reflected(n, electric, eps):
         return electric * 0
     h, mu = n[..., :2], n[..., 2:]
     v = torch.sqrt((eps - 1) + mu.square().to(torch.complex128))
-    rs = (mu - v) / (mu + v)
-    rp = (mu - v / eps) / (mu + v / eps)
+    if _spectrum._weak_contrast(eps):
+        difference = (1 - eps) / (mu + v)
+        rs = difference / (mu + v)
+        rp = ((eps - 1) * mu + difference) / (eps * mu + v)
+    else:
+        rs = (mu - v) / (mu + v)
+        rp = (mu - v / eps) / (mu + v / eps)
     c = (2 * ((eps - 1) / eps) / (mu + v)) / (mu + v / eps)
     horizontal = electric[..., :2]
     radial = (h * horizontal).sum(-1, keepdim=True)
@@ -49,7 +54,13 @@ def reflect(direction, polarization, eps):
     """Arrival direction and transverse field of the reflected incident wave."""
     n, e = fields.wave(direction, polarization)
     _upper(n)
-    return _mirror(n), _reflected(n, e, _spectrum.permittivity(eps))
+    m = _mirror(n)
+    reflected = _reflected(n, e, _spectrum.permittivity(eps))
+    # Near a Brewster null, the longitudinal rounding error can exceed
+    # the surviving transverse field. Restore transversality before the
+    # reflected wave is passed to another relative polarization check.
+    reflected = reflected - m * ((m * reflected).sum() / m.square().sum())
+    return m, reflected
 
 
 def far(currents, k, eps, directions):

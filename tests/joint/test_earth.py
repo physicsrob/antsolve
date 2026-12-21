@@ -44,8 +44,49 @@ class Inputs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "limit_bytes"):
             solver.prepare_surfaces(antenna(), frequency_hz=HZ, ground=SOIL, limit_bytes=4 * 2**20)
 
+    def test_reject_before_illumination(self):
+        system = Modern().prepare_surfaces(antenna(), frequency_hz=HZ, ground=SOIL)
+        with patch.object(fields, "incident", side_effect=AssertionError):
+            with self.assertRaisesRegex(ValueError, "ground"):
+                system.solve(voltage=0, shifts=((0, 0, -1),), incident=((0, 0, 1), (0, 1, 0)))
+            with self.assertRaisesRegex(ValueError, "grazing"):
+                system.solve(voltage=0, incident=((1, 0, 0), (0, 1, 0)))
+            with self.assertRaisesRegex(ValueError, "nonzero"):
+                system.solve(voltage=0, incident=((0, 0, 1), (0, 0, 0)))
+
 
 class WholeSystem(unittest.TestCase):
+    def test_brewster_and_weak_contrast_reception(self):
+        n = torch.tensor([2.0, 0.0, 1.0], dtype=torch.float64) / 5**0.5
+        p = torch.tensor([1.0, 0.0, -2.0], dtype=torch.float64) / 5**0.5
+        for eps, direction, pol in (
+            (4, n, p),
+            (4, n * (1 + 1e-11), p),
+            (1 + 2**-52, (0.6, 0, 0.8), (0.8, 0, -0.6)),
+        ):
+            with self.subTest(eps=eps):
+                rx = Modern().solve_surfaces(
+                    antenna(),
+                    frequency_hz=HZ,
+                    ground=Soil(eps, 0),
+                    voltage=0,
+                    incident=(direction, pol),
+                )
+                self.assertGreater(abs(rx.current).item(), 0)
+
+    def test_reflected_near_fields_use_relative_horizontal_phase(self):
+        model = Modern().prepare_surfaces(antenna(), frequency_hz=HZ, ground=SURFACE)
+        points = torch.tensor([[0.125, 0.0625, 0.25]], dtype=torch.float64)
+        move = torch.tensor([2.0**40, -(2.0**40), 0.0], dtype=torch.float64)
+        original = model.solve()
+        shifted = model.solve(shifts=(move,))
+        before = original.near_field(points)
+        after = shifted.near_field(points + move)
+        torch.testing.assert_close(after, before, rtol=1e-10, atol=1e-12)
+        with patch.object(fields, "near", side_effect=AssertionError):
+            with self.assertRaises(ValueError):
+                original.near_field(points + move)
+
     def test_perfect_plane_image_both_fields_and_enclosing_flux(self):
         tx = Modern().solve_surfaces(antenna(), frequency_hz=HZ, ground=SURFACE, ground_order=12)
         image = Modern().solve_surfaces(
