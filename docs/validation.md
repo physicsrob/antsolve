@@ -152,9 +152,17 @@ Going from three elements to five increased the measured front-to-back
 ratio by 7 dB. Both solvers predicted a decrease. The
 [driver and mesh checks](../research/validation/yagi/README.md) with
 Modern gave decreases between 0.74 and 1.01 dB in all five versions.
-This ratio uses the direction directly
-behind the antenna. The [14-element design](yagi.md) tests the strongest
-lobe over the entire rear half of a horizontal cut.
+This ratio uses the direction directly behind the antenna. For the
+[14-element design](yagi.md) we ask about the strongest lobe over
+the entire rear half of a horizontal cut.
+
+We also checked that [rear sector on all six arrays](../research/validation/yagi/sector.md).
+For the plane perpendicular to the elements, Modern overestimated
+rejection on the three-element Yagi by about 7 dB and underestimated it
+on the five-element one by about 2 dB. On the four longer arrays
+the largest difference was about 1.4 dB. We read the printed curves
+to roughly 0.5 dB. The uncertainty of the measurements themselves is
+unknown. These comparisons all come from the same NBS report.
 
 On [all six arrays](../compatibility/validation/nbs.md), the methods both predict too little forward gain. The mean absolute differences are **0.266 dB for NEC-2** and **0.293 dB for Modern**. Their predictions differ by less than 0.072 dB, well below the 0.2 dB repeatability estimated for gain on the range. This experiment gives no basis for ranking the solvers. The larger beamwidth and front-to-back discrepancies are good reasons to check the actual quantity you plan to use.
 

@@ -19,4 +19,4 @@ sources,IEEE EMC TC-9,"5.3.1.2, test specification",https://ewh.ieee.org/cmte/tc
 liquid,IS/IEC 62209-1 (2005),"Sections D.2 and G and Table H.1, nominal geometry",https://law.resource.org/pub/in/bis/S04/is.iec.62209.1.2005.pdf,2911110,d61edee2740f68e3eade46f8dc8c33806f5b26e9d522ef6f13880c5e95fb12c4
 liquid,SPEAG (2013) and BVCPS (2014),"SE140626C38 Appendix C, three reference dipole calibration pairs",https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf,13638228,5ece02605431b6f753e515d6dca4a1302e9a899f1cc52a5b966b1576db3c7d73
 sources,UMR EMC Laboratory,"5.3.4.2, simulation report",https://ewh.ieee.org/cmte/tc9/Problems/P1597-problem5.3.4.2-REPORT-UMR.pdf,1843530,0dda40c86d52cd861a9f5b384214ea5a1db69fabd195731799bef60d5bc793e2
-yagi,Viezbicke 1976,"Table 1, Section 3.6 and Figs. 14 and 15",https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf,1750239,78ac6bf88302591dcc7ae9d03719f66adc5461cf05a43f0414fd1a03cbc85413
+yagi,Viezbicke 1976,"Table 1, Section 3.6 and Figs. 14–19",https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf,1750239,78ac6bf88302591dcc7ae9d03719f66adc5461cf05a43f0414fd1a03cbc85413

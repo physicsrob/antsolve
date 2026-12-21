@@ -8,7 +8,7 @@ include docs/figures/dipole.svg docs/figures/generate_dipole.py
 include docs/figures/place_block.svg
 include docs/figures/clearance.svg
 include docs/figures/how-it-works.svg
-include docs/figures/yagi-comparison.svg
+include docs/figures/yagi-comparison.svg docs/figures/yagi-sector.svg
 include docs/figures/dipole-section.svg
 include docs/figures/coated-dipole.svg docs/figures/jacket-loading.svg
 include docs/figures/feeder-wall.svg

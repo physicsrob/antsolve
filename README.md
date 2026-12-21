@@ -25,7 +25,7 @@ We rounded the [cut list](docs/yagi.md#cut-list) to whole millimetres, changed t
 
 **Which two cuts matter most for SWR?** In a [separate design study](docs/tolerances.md) using compatibility mode, gradients pointed to the first two directors. Tightening those lengths from ±1 to ±0.5 mm gave a predicted **50%** reduction in total SWR variance. Fortran simulations of 256 builds gave **49%**.
 
-**[Which predictions would I build from?](docs/accuracy.md)** Modern ranked six Yagis by forward gain in the same order as the National Bureau of Standards measurements. For front-to-back ratio, it picked the wrong winner of the two shortest designs.
+**[Which predictions would I build from?](docs/accuracy.md)** Modern ranked six Yagis by forward gain in the same order as the National Bureau of Standards measurements. It picked the wrong winner for front-to-back ratio on the two shortest booms. How well did it predict the strongest rear lobe on all six?
 
 ## Install and run the optimizer
 

@@ -17,13 +17,15 @@ front-to-back ratio, the model picks the wrong antenna.
 Changes are calculated before rounding. The front-to-back ratio compares
 the forward direction with **180°**. The [14-element redesign](../../../docs/yagi.md)
 compares forward gain with the largest lobe anywhere in the rear half
-of a horizontal cut. These two tests ask different questions.
+of a horizontal cut. [All six measured patterns](sector.md) let us
+check that question separately.
 
 ## What was measured
 
 Peter P. Viezbicke, [*Yagi Antenna Design*, NBS TN 688, Table 1](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17)
 gives parasitic element lengths, spacings and gains. See also
-[the pattern measurements, Figs. 14 and 15](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=22)
+[the three-element pattern](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=22),
+[the five-element pattern](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=23)
 and [the author's description in Section 3.6](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=26).
 We use the author's numbers for the patterns. We associate them with
 the table by element count and boom length. The report does not specify

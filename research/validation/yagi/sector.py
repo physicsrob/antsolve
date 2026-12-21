@@ -7,9 +7,11 @@ from pathlib import Path
 import sys
 
 from .change import ROOT
+from .figure import LINE, MEASURED, MUTED, PREDICTED, TEXT
 
 HERE = Path(__file__).resolve().parent
 ORDER = (3, 5, 6, 12, 17, 15)
+TARGET = ROOT / "docs/figures/yagi-sector.svg"
 
 
 def measurements():
@@ -82,7 +84,59 @@ def solve():
             sys.stdout.flush()
 
 
-def check():
+def draw(rows):
+    """A paired dot plot of the cut perpendicular to the elements."""
+    parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="368" viewBox="0 0 760 368" role="img" aria-labelledby="title desc">',
+        '<title id="title">Front-to-rear ratio at 400 MHz in the H plane</title>',
+        '<desc id="desc">Each row compares the highest rear lobe in the NBS plot to Modern, in increasing order of boom length. The three-element antenna has the largest disagreement.</desc>',
+        '<rect width="760" height="368" rx="18" fill="#0c2032"/>',
+        '<g font-family="DejaVu Sans, sans-serif" text-anchor="middle" font-size="22">',
+        f'<text x="24" y="39" fill="{TEXT}" font-size="25" font-weight="700" text-anchor="start">Front-to-rear ratio in the H plane</text>',
+        f'<text x="734" y="39" fill="{MUTED}" text-anchor="end">400 MHz</text>',
+    ]
+
+    def label(x, y, text, color=TEXT):
+        parts.append(f'<text x="{x}" y="{y}" fill="{color}">{text}</text>')
+
+    def position(db):
+        return 238 + 21.5 * (db - 8)
+
+    def circle(x, y):
+        parts.append(f'<circle cx="{x:.2f}" cy="{y}" r="6.5" fill="{MEASURED}"/>')
+
+    def square(x, y):
+        parts.append(
+            f'<rect x="{x - 6:.2f}" y="{y - 6}" width="12" height="12" fill="{PREDICTED}"/>'
+        )
+
+    label(54, 82, "Boom", MUTED)
+    label(150, 82, "Elements", MUTED)
+    circle(549, 74)
+    label(590, 82, "NBS", MEASURED)
+    square(644, 74)
+    label(702, 82, "Modern", PREDICTED)
+    for db in (8, 12, 16, 20):
+        x = position(db)
+        label(x, 82, f"{db} dB", MUTED)
+        parts.append(f'<path d="M{x} 96 V350" stroke="{LINE}" stroke-width="2"/>')
+    for i, (span, n, read, model) in enumerate(rows):
+        y = 116 + 43 * i
+        a, b = position(read), position(model)
+        label(54, y + 8, f"{span}λ")
+        label(150, y + 8, n)
+        parts.append(
+            f'<path d="M{a:.2f} {y - 5} L{b:.2f} {y + 5}" stroke="{MUTED}" stroke-width="3"/>'
+        )
+        circle(a, y - 5)
+        square(b, y + 5)
+        label(580, y + 8, f"{read:.1f}", MEASURED)
+        label(692, y + 8, f"{model:.1f}", PREDICTED)
+    parts.append("</g></svg>")
+    return "\n".join(parts) + "\n"
+
+
+def check(write=False):
     with (HERE / "sector.csv").open() as f:
         records = list(csv.DictReader(f))
     with (ROOT / "compatibility/validation/evidence/nbs.csv").open() as f:
@@ -91,6 +145,7 @@ def check():
         }
     back = {}
     step, polarization = [], []
+    h_plane = []
     for row, ((n, plane), peaks) in zip(records, measurements(), strict=True):
         if (n, plane) != (int(row["elements"]), row["plane"]):
             raise ValueError("expected both planes for each array")
@@ -104,18 +159,22 @@ def check():
                 "copolar_dB",
             )
         )
+        previous_back = back.setdefault(n, aft)
         if not (
             all(map(math.isfinite, (fwd, aft, level, fine, co)))
             and abs(fwd - float(nominal[n]["antenna_dBi"])) < 1e-6
-            and abs(aft - back.setdefault(n, aft)) < 1e-8
+            and abs(aft - previous_back) < 1e-8
             and 0 <= int(row["peak_offset_deg"]) <= 90
-            and 0 < fine <= level + 1e-9 <= fwd - aft + 1e-8
+            and 0 < fine <= level + 1e-9
+            and level <= fwd - aft + 1e-8
         ):
             raise ValueError(f"check {n} {plane} sector")
         if n in (3, 5) and abs(fwd - aft - float(nominal[n]["front_back_db"])) > 1e-6:
             raise ValueError("unexpected direct rear gain")
         step.append(abs(level - fine))
         polarization.append(abs(level - co))
+        if plane == "H":
+            h_plane.append((nominal[n]["boom"], n, min(peaks), level))
         print(
             f"Yagi {n:2} {plane}: peaks {peaks[0]:5.2f} {peaks[1]:5.2f}, "
             f"rejection read {min(peaks):5.2f}, modeled {level:5.2f} dB"
@@ -123,13 +182,22 @@ def check():
     print(
         f"Largest grid and polarization changes {max(step):.4f}, {max(polarization):.4f} dB"
     )
+    svg = draw(h_plane)
+    if write:
+        TARGET.write_text(svg, encoding="utf-8")
+    if TARGET.read_text(encoding="utf-8") != svg:
+        raise ValueError(
+            "regenerate with python -m research.validation.yagi.sector --write"
+        )
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--solve", action="store_true")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--solve", action="store_true")
+    action.add_argument("--write", action="store_true")
     args = parser.parse_args()
     if args.solve:
         solve()
     else:
-        check()
+        check(write=args.write)

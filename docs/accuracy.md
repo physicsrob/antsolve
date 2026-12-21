@@ -46,28 +46,42 @@ ground. We don't know what caused the discrepancy.
 
 ## So why optimize a Yagi with it?
 
-Because I can change 26 dimensions at once, then try quite hard to
-break the result before drilling a single hole.
+Because I can change 26 dimensions at once, then try to break the
+result before drilling a single hole.
 
-Take the [14-element Yagi](yagi.md) in the README. This time we cared
-about the **strongest lobe anywhere in the rear half of the horizontal
-pattern**. A deep null at 180° is little comfort if there's a big lobe
-at 160°. NEC-Neo told PyTorch how sensitive the pattern was to every
-cut and hole position. PyTorch used those gradients to find a better
-design.
+Take the [14-element Yagi](yagi.md) in the README. We wanted to
+suppress the **strongest lobe anywhere in the rear half of the
+horizontal pattern**. A deep null at 180° is little comfort if
+there's a big lobe at 160°.
 
-The optimizer saw three frequencies. We rounded the dimensions to
-whole millimetres, divided the wires into shorter segments and checked
-41 frequencies across 430–440 MHz. The worst front-to-rear ratio rose
-from 19.7 to 29.0 dB in Modern. We ran the same two designs in
-[Fortran NEC-2](validation.md#a-complete-report-comparison).
-It put the improvement at 18.9 to 25.8 dB.
+NEC-Neo gave PyTorch the sensitivity of the rear pattern to every cut
+and hole position. The optimizer used those gradients at just three
+frequencies. We rounded the dimensions to whole millimetres, divided
+the wires into shorter segments and checked 41 frequencies across
+430–440 MHz. The worst front-to-rear ratio rose from **19.7 to 29.0 dB**
+in Modern. [Fortran NEC-2](validation.md#a-complete-report-comparison)
+put it at **18.9 to 25.8 dB** on the same two designs.
 
-Then we gave both cut lists the same [32 sets of simulated cutting
-and drilling errors](yagi.md#cutting-and-drilling-errors) of up to
-1 mm. In Fortran the redesign still won all 32 comparisons. In one
-it won by just 0.92 dB. I'd pick the new cut list for a prototype.
-I wouldn't put 29 dB on its spec sheet. We haven't measured it.
+How much faith would I put in that 29 dB? We haven't measured the
+redesign. We can check the same quantity on the six NBS antennas.
+The README design has vertical elements, so its horizontal pattern
+is perpendicular to the elements. That's the **H plane**. NBS mounted
+its elements horizontally, so we want the dashed vertical pattern in
+[the published plots](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=22).
+
+![In order of increasing boom length, measured H-plane rejection was about 8, 14, 14, 17, 19 and 19 dB. Modern predicted 15, 11, 15, 18, 18 and 18 dB.](figures/yagi-sector.svg)
+
+On the four longest booms, the largest difference was about 1.4 dB.
+On the shortest it was nearly 7 dB. We can [read those plots](validation.md#how-close-is-the-prediction-to-a-real-antenna)
+to about half a dB. Six antennas at one frequency give us no guarantee
+for a seventh across a band.
+
+How easily could I lose the improvement by misplacing a hole? We gave
+both cut lists the same [32 sets of simulated cutting and drilling errors](yagi.md#cutting-and-drilling-errors)
+of up to 1 mm. In Fortran the redesign still won all 32 comparisons
+for rear rejection. Its median advantage was 5.9 dB. The smallest
+was 0.92 dB. I'd pick the new cut list for a prototype. I wouldn't
+put 29 dB on the spec sheet.
 
 What about that half millimetre? In a [separate Yagi study](tolerances.md)
 using NEC-2 compatibility mode, the gradients pointed to the first two
@@ -81,8 +95,8 @@ For straight, round wires with a well-defined feed we can solve the
 same electromagnetic problem two quite different ways. In [eight
 single-wire and paired-wire cases](galerkin.md#what-changed-the-decision),
 Modern and an independent calculation agreed on feed impedance to
-within 0.033% on the middle of three meshes. That's how closely we
-solved the idealized problem.
+within 0.033% on the middle of three meshes. Both assume that current
+flows lengthwise and spreads evenly around each wire.
 
 How close do we get on a real antenna? In an [NBS experiment](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=14)
 one dipole transmitted while a second moved up and down to find the
@@ -114,11 +128,11 @@ coefficient within 0.05. Four of five predictions missed it.
 
 If common mode matters, include the return path and try a slightly
 unbalanced drive. We replayed [Cambridge's measured signals](https://doi.org/10.17863/CAM.65674)
-with equal and opposite drive. Adding a third, terminated wire
-increased the median share of received power in common mode by 8.5 dB.
-With a +2° shift on one input, the increase shrank to 0.4 dB. That's a
-sensitivity we found in the measurements. We haven't reproduced the
-whole apparatus in NEC-Neo.
+with equal and opposite drive. The median share of received power in
+common mode was 8.5 dB higher in the fixture with a third, terminated
+wire. A +2° shift on one input shrank the difference to 0.4 dB.
+Those figures come from the measured transmissions. We haven't
+reproduced the whole apparatus in NEC-Neo.
 
 ## Which details deserve the effort?
 
@@ -132,8 +146,9 @@ and made the agreement worse higher in frequency.
 [dielectric block inside a wire loop](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=25)
 lowered the measured resonance by about 9.4%. Modern predicted 9.5%.
 Yet at one frequency near resonance the predicted conductance was
-28.9 mS against 23.5 mS on the graph. At a fixed voltage, that's
-about 23% too much input power.
+28.9 mS against 23.5 mS on the graph. At a fixed voltage that implies
+about 23% more input power at that point. The curve is steep enough
+that it matters exactly where you read the frequency.
 
 **Low wires.** Use [Sommerfeld ground](design.md#which-ground-calculation)
 and try plausible soils. Raising a [7.2 MHz vertical and its four radials](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2)
@@ -141,10 +156,16 @@ from 6 to 48 inches lowered feed resistance by 8.2 Ω in the field and
 5.7 Ω in our reconstruction.
 
 **Wires that almost touch.** Current can crowd onto the facing sides.
-At a centre spacing of 1.1 wire diameters the [ordinary wire model](galerkin.md#where-to-check-a-result)
-overestimated line impedance by 91%. More segments along the wire
-can't resolve current *around* it. Use the [uniform line calculation](line-parameters.md)
+With the centres two wire diameters apart, the [ordinary wire model](galerkin.md#where-to-check-a-result)
+overestimated line impedance by 6%. At 1.1 diameters the error grew
+to 91%. More segments along the wire can't resolve current *around*
+it. Use the [uniform line calculation](line-parameters.md)
 or model [round conducting surfaces](assemblies.md#two-feeds-on-close-wires).
+
+**Sheet metal.** The [patch equation in a NEC-2 deck](surfaces.md#which-surfaces-work)
+assumes a closed body. On an open reflector about 43% of the power
+went missing even after a ninefold increase in patches. For a thin
+reflector use a wire grid or [model the sheet in Python](assemblies.md).
 
 ## One check to do on your own design
 

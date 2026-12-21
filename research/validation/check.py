@@ -15,6 +15,7 @@ from .loop.components import EXTRA
 from .loop.width import report
 from .monopole.broadband import FREQUENCIES, target_level
 from .yagi.figure import check as yagi
+from .yagi.sector import check as rear_sector
 
 HERE = Path(__file__).resolve().parent
 
@@ -359,6 +360,17 @@ def lines():
 
 
 if __name__ == "__main__":
-    for run in (yagi, nbs, dipole, loop, ground, liquids, disks, york, lines):
+    for run in (
+        yagi,
+        rear_sector,
+        nbs,
+        dipole,
+        loop,
+        ground,
+        liquids,
+        disks,
+        york,
+        lines,
+    ):
         run()
     print("Saved comparison checks passed.")
