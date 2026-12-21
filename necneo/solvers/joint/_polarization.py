@@ -27,7 +27,7 @@ def sizes(tube):
 
 
 def _indices(tube):
-    """Local variables [u, v_nonuniform, u_linear, w_left, w_right, w_bubble]."""
+    """Mean radial flux, symmetric and antisymmetric traces, mean slope, axial fluxes."""
     p, n = 2 * tube.m + 1, tube.panels
     offset = 2 * p * n
     interior = offset + np.arange((n - 1) * p).reshape(n - 1, p)
@@ -44,8 +44,9 @@ def trace(tube):
     col = _indices(tube)
     x = np.zeros((2 * d, count), dtype=np.float64)
     x[rows[:, :p], col[:, :p]] = -1
+    x[rows[:, 1:p], col[:, p : 2 * p - 1]] = 1
     x[rows[:, p], col[:, 2 * p - 1]] = -1
-    x[d + rows[:, 0], col[:, 0]] = 1
+    x[d + rows[:, :p], col[:, :p]] = 1
     x[d + rows[:, 1:p], col[:, p : 2 * p - 1]] = 1
     x[d + rows[:, p], col[:, 2 * p - 1]] = 1
     factor = tube.a / tube.length
@@ -55,8 +56,7 @@ def trace(tube):
     return torch.from_numpy(x)
 
 
-def _fourier(m, curve, radius):
-    """Angular basis and curvature projected on each unit radial direction."""
+def _angles(m, curve, radius):
     # The trapezoidal error for 1/h decays as exp(−N acosh(1/(r |κ|))).
     bend = np.hypot(*curve) * radius
     if bend >= 1:
@@ -64,7 +64,26 @@ def _fourier(m, curve, radius):
     extra = max(3, ceil(36 / acosh(1 / bend))) if bend else 3
     if extra > 256:
         raise ValueError("inside of the jacket bend is too tight to resolve")
-    n = 2 * m + extra
+    return 2 * m + extra
+
+
+def workspace(tube, radius, order):
+    """Allow for transverse tables retained by the radius derivative."""
+    from .assembly import live
+
+    p = 2 * tube.m + 1
+    radii = max(12, 2 * tube.m + 4, order)
+    groups = np.unique(tube.curvature, axis=0)
+    counts = [_angles(tube.m, x, radius.item()) for x in groups]
+    angular = sum(counts) if live(radius) else max(counts)
+    sections = 8 * radii * angular * (3 * p - 1) * 8
+    panels = 8 * (4 * p + 1) ** 2 * tube.panels * 16
+    return sections + panels
+
+
+def _fourier(m, curve, radius):
+    """Angular basis and curvature projected on each unit radial direction."""
+    n = _angles(m, curve, radius)
     angle = np.arange(n) * (2 * pi / n)
     phase = angle[:, None] * np.arange(1, m + 1)
     pairs = np.stack((np.cos(phase), np.sin(phase)), axis=2).reshape(n, 2 * m)
@@ -74,7 +93,7 @@ def _fourier(m, curve, radius):
 
 
 def _section(tube, outer, curve, order):
-    """Grams for [u, v_nonuniform, a w'] and w at one axial station."""
+    """Grams for transverse traces and a w', then w at one axial station."""
     a, m = tube.a, tube.m
     basis, projected = _fourier(m, curve, outer.item())
     x, g = np.polynomial.legendre.leggauss(max(12, 2 * m + 4, order))
@@ -94,16 +113,18 @@ def _section(tube, outer, curve, order):
     shape = (len(rho), len(basis), 1)
     one = outer.new_ones(shape)
     n = torch.from_numpy(np.repeat(np.arange(1, m + 1, dtype=float), 2))
-    divisor = torch.sinh(n * thickness)
-    inner = n * (thickness - rho[:, None])
-    end = n * rho[:, None]
+    # Even and odd profiles in log radius have traces (1,1) and
+    # (−1,1). Separate them before integration. The conventional
+    # endpoint basis loses its smaller energy as O(log(b/a)²).
+    half = n * thickness * 0.5
+    x = n * rho[:, None] - half
     nonuniform = basis[None, :, 1:]
     primitive = torch.stack((-basis[:, 2::2], basis[:, 1::2]), -1).flatten(1)
     f = torch.cat(
         (
             one,
-            nonuniform * (torch.sinh(inner) / divisor)[:, None, :],
-            nonuniform * (torch.sinh(end) / divisor)[:, None, :],
+            nonuniform * (torch.cosh(x) / torch.cosh(half))[:, None, :],
+            nonuniform * (torch.sinh(x) / torch.sinh(half))[:, None, :],
             -eta[:, None, None] * basis,
         ),
         -1,
@@ -111,8 +132,8 @@ def _section(tube, outer, curve, order):
     hoop = torch.cat(
         (
             torch.zeros_like(one),
-            primitive * (-torch.cosh(inner) / divisor)[:, None, :],
-            primitive * (torch.cosh(end) / divisor)[:, None, :],
+            primitive * (torch.sinh(x) / torch.cosh(half))[:, None, :],
+            primitive * (torch.cosh(x) / torch.sinh(half))[:, None, :],
             torch.zeros_like(f[:, :, : 2 * m + 1]),
         ),
         -1,

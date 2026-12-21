@@ -366,7 +366,9 @@ class SurfaceSystem:
         self._guard(
             live((shifts, epsilon, inputs)) or _jacket.differentiable(layers),
             columns=columns,
-            jacket_bytes=_jacket.workspace(self._metal, layers, self._matrix_limit),
+            jacket_bytes=_jacket.workspace(
+                self._metal, layers, shifts, self._order, self._matrix_limit
+            ),
         )
         if any(layers):
             radii = tuple(None if j is None else j.outer_radius for j in layers)
@@ -375,25 +377,31 @@ class SurfaceSystem:
             )
         return shifts, epsilon, layers
 
-    def _operators(self, shifts, epsilon, layers):
+    def _operators(self, shifts, epsilon):
         if self._earth is not None:
             self._earth.validate(self._bodies, self._k, shifts)
         direct = self._reactions.assemble(
             self._metal, self._solids, self._conductivity, shifts, epsilon
         )
-        coatings = tuple(
-            _jacket.reaction(tube, self._k, layer, self._order, self._jacket_grams)
-            for tube, layer in zip(self._metal, layers, strict=True)
-        )
-        if any(coatings):
-            diagonal = list(direct.diagonal)
-            for i, coating in enumerate(coatings):
-                if coating is not None:
-                    diagonal[i] = diagonal[i] + coating.impedance
-            direct = replace(direct, diagonal=tuple(diagonal))
         if self._earth is not None:
             direct = self._earth.apply(direct, self._bodies, self._k, shifts)
-        return direct, coatings
+        return direct
+
+    def _solve(self, config, rhs):
+        shifts, epsilon, layers = config
+        operators = self._operators(shifts, epsilon)
+        jackets = _jacket.reaction(
+            self._metal,
+            self._k,
+            layers,
+            shifts,
+            self._order,
+            self._mutual_order,
+            self._jacket_grams,
+        )
+        if jackets is not None:
+            operators = jackets.apply(operators)
+        return operators.solve(rhs, self._lift), jackets
 
     def _excitation(self, shifts, voltage, incident):
         if incident is not None:
@@ -430,8 +438,7 @@ class SurfaceSystem:
         rhs = self._drives + tuple(
             self._drives[0].new_zeros((2 * s.n, self._ports)) for s in self._solids
         )
-        operators, _ = self._operators(*config)
-        parts, _, _ = operators.solve(rhs, self._lift)
+        (parts, _, _), _ = self._solve(config, rhs)
         return ports.measure(self._drives, parts)
 
     def solve_drives(self, voltages, *, epsilon_r=None, shifts=None, jacket=None):
@@ -450,8 +457,7 @@ class SurfaceSystem:
             raise ValueError(f"expected nonzero rows of {self._ports} finite port voltages")
         rhs = tuple(b @ v.T for b in self._drives)
         rhs += tuple(v.new_zeros((2 * s.n, len(v))) for s in self._solids)
-        operators, coatings = self._operators(*config)
-        parts, excitation, residual = operators.solve(rhs, self._lift)
+        (parts, excitation, residual), coatings = self._solve(config, rhs)
         return tuple(
             self._result(
                 config[0],
@@ -475,38 +481,37 @@ class SurfaceSystem:
         set voltage=0 and incident=(arrival direction, transverse E in V/m).
         For thin conformal insulation give one Jacket(outer_radius, epsilon_r)
         or None per conductor. The whole routed tube is covered, including
-        driven panels. The jacket responds to the tube's own charge.
+        driven panels. The jacket responds to all metal charges.
+        Use driven feeds for coated paths.
         """
         voltage = ports.voltage(voltage, self._ports)
-        shifts, epsilon, layers = self._configuration(shifts, epsilon_r, jacket, voltage, incident)
-        rhs = self._excitation(shifts, voltage, incident)
-        operators, coatings = self._operators(shifts, epsilon, layers)
-        parts, excitation, residual = operators.solve(rhs, self._lift)
-        return self._result(shifts, voltage, incident, parts, excitation, residual, coatings)
+        config = self._configuration(shifts, epsilon_r, jacket, voltage, incident)
+        if incident is not None and any(config[2]):
+            raise ValueError(
+                "a jacket requires driven feeds. Direct plane-wave illumination of the insulation is unsupported"
+            )
+        rhs = self._excitation(config[0], voltage, incident)
+        (parts, excitation, residual), coatings = self._solve(config, rhs)
+        return self._result(config[0], voltage, incident, parts, excitation, residual, coatings)
 
-    def _result(self, shifts, voltage, incident, parts, excitation, residual, coatings):
+    def _result(self, shifts, voltage, incident, parts, excitation, residual, coatings=None):
         current = ports.measure(self._drives, parts)
         bodies = []
         for i, (s, t, part) in enumerate(zip(self._bodies, shifts, parts, strict=True)):
-            layer = coatings[i] if i < len(coatings) else None
+            coated = coatings is not None and i < len(self._metal)
             bodies.append(
                 Currents(
                     s,
                     t,
                     part[: s.n],
                     part[s.n :] if len(part) > s.n else None,
-                    None if layer is None else layer.radius,
+                    coatings.radii[i] if coated else None,
                 )
             )
         losses = torch.stack(
             [self._reactions.heating(s, parts[i]) for i, s in enumerate(self._metal)]
         )
-        jackets = torch.stack(
-            [
-                losses.new_zeros(()) if layer is None else layer.heat(parts[i])
-                for i, layer in enumerate(coatings)
-            ]
-        )
+        jackets = torch.zeros_like(losses) if coatings is None else coatings.heat(parts)
         received = () if excitation is None else excitation.split([2 * s.n for s in self._solids])
         wave = None if incident is None else fields.wave(*incident)
         solution = SurfaceSolution(
