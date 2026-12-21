@@ -119,7 +119,9 @@ def main():
     cli.add_argument("--cache", type=Path)
     cli.add_argument("--out", type=Path, default=Path(__file__).with_name("panel_ground"))
     cli.add_argument("--controls", action="store_true")
-    cli.add_argument("--vary-power", action="store_true")
+    cli.add_argument(
+        "--vary-power", action="store_true", help="also integrate the center8 example at order 14"
+    )
     cli.add_argument("--spectrum", action="store_true")
     args = cli.parse_args()
     torch.set_num_threads(1)
@@ -130,7 +132,7 @@ def main():
                 GRIDS[label],
                 reflect=14 if args.spectrum else 10,
                 controls=args.controls,
-                vary_power=args.vary_power,
+                vary_power=args.vary_power and label == "center8",
             ):
                 save(args.out / (name + ".csv"), [row])
 
