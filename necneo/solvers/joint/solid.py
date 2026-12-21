@@ -5,13 +5,18 @@ from numbers import Integral
 
 import numpy as np
 
-from . import mesh
-from .integrals import self_matrix
+from . import _loops, integrals, mesh
 from .types import Surface
 
 
 def matrix(
-    surface: Surface, k: float, epsilon: complex, *, derivative: bool = False, order: int = 12
+    surface: Surface,
+    k: float,
+    epsilon: complex,
+    *,
+    derivative: bool = False,
+    order: int = 12,
+    loop_correction: bool = False,
 ) -> np.ndarray:
     """Tangential PMCHWT operator or its derivative with respect to relative permittivity.
 
@@ -19,9 +24,15 @@ def matrix(
     Each medium contributes [[L, K], [-K, N]] in these units. The jumps cancel.
     Even in air the interface carries currents, and its material derivative
     contains the interior term once.
+
+    On electrically small bodies, loop_correction removes quadrature error
+    in the static magnetic coupling of vertex loops. The correction is
+    independent of permittivity. The direct material partial is unchanged.
     """
     if not isinstance(derivative, (bool, np.bool_)):
         raise TypeError("derivative must be a boolean")
+    if not isinstance(loop_correction, (bool, np.bool_)):
+        raise TypeError("loop_correction must be a boolean")
     if getattr(epsilon, "requires_grad", False):
         raise ValueError("use gradients.dielectric for a live permittivity")
     eps = np.asarray(epsilon)
@@ -30,15 +41,25 @@ def matrix(
     value = complex(eps.item())
     if not np.isfinite(value) or value.real <= 0 or value.imag > 0:
         raise ValueError("expected passive relative permittivity with positive real part")
-    interior = self_matrix(
-        surface, k, epsilon=value, dielectric=True, derivative=bool(derivative), order=order
+    if loop_correction:
+        surface = mesh.snapshot(surface, closed=True)
+    interior, static = integrals._assemble(
+        surface,
+        k,
+        epsilon=value,
+        dielectric=True,
+        derivative=bool(derivative),
+        order=order,
+        loops=loop_correction and not derivative,
     )
     if derivative:
         return interior
     if value == 1:
         interior *= 2
     else:
-        interior += self_matrix(surface, k, epsilon=1.0, dielectric=True, order=order)
+        interior += integrals.self_matrix(surface, k, epsilon=1.0, dielectric=True, order=order)
+    if loop_correction:
+        _loops.correct(surface, interior, static)
     return interior
 
 

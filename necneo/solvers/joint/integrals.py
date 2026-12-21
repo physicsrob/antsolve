@@ -41,6 +41,9 @@ def _kernel():
         c_int,
         c_int,
         buf(np.complex128, 2),
+        c_int,
+        buf(np.int32, 2),
+        buf(np.float64, 2),
     ]
     fn.restype = c_int
     return fn
@@ -136,6 +139,22 @@ def self_matrix(
     conjugation within each block. No half-jump terms are included, since
     these cancel between the two sides of a transmission boundary.
     """
+    return _assemble(
+        surface,
+        k,
+        epsilon=epsilon,
+        dielectric=dielectric,
+        derivative=derivative,
+        order=order,
+        degree=degree,
+        cutoff=cutoff,
+    )[0]
+
+
+def _assemble(
+    surface, k, *, epsilon, dielectric, derivative, order, degree=6, cutoff=2.0, loops=False
+):
+    """Assemble one medium, optionally recording its static vertex-curl moments."""
     if (
         any(
             not isinstance(x, Real) or isinstance(x, bool) or not np.isfinite(x)
@@ -156,6 +175,15 @@ def self_matrix(
         raise ValueError("material parameters require a dielectric boundary")
     xyz, labels, n = _geometry(surface, dielectric)
     rule, outer = smooth_rule(degree), _outer(order)
+    if loops:
+        if not dielectric or derivative or len(surface.points) > len(xyz) + 2:
+            raise ValueError("static loop moments require a closed dielectric surface")
+        vertices = len(surface.points)
+        faces = np.array(surface.triangles, dtype=np.int32, order="C", copy=True)
+    else:
+        vertices = 0
+        faces = np.empty((0, 3), dtype=np.int32)
+    static = np.zeros((vertices, vertices))
     size = 2 * n if dielectric else n
     out = np.zeros((size, size), dtype=np.complex128)
     status = _kernel()(
@@ -174,12 +202,17 @@ def self_matrix(
         derivative,
         dielectric,
         out,
+        vertices,
+        faces,
+        static,
     )
     if status == 1:
         raise MemoryError("triangle quadrature allocation failed")
     if status:
         raise RuntimeError("triangle assembly failed")
     out *= ETA / (4 * pi)
-    if not np.isfinite(out).all():
+    if loops:
+        static *= ETA / (4 * pi)
+    if not np.isfinite(out).all() or not np.isfinite(static).all():
         raise ArithmeticError("nonfinite surface interaction")
-    return out
+    return out, static
