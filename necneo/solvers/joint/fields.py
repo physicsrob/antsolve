@@ -278,6 +278,10 @@ def near(currents: tuple[Currents, ...], k: float, points) -> tuple[torch.Tensor
             raise ValueError("near fields require fixed inputs or torch.no_grad()")
         obs = (observations - s).contiguous().detach().numpy()
         if isinstance(body.surface, RoundTube):
+            if body.jacket_radius is not None:
+                from ._envelope import check_points
+
+                check_points(body.surface, body.jacket_radius, obs)
             result += round_fields.exterior(body.surface, k, body.j, obs)
             continue
         if body.m is None:

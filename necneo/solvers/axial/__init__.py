@@ -30,8 +30,11 @@ class VoltageSpan:
 
 @dataclass(frozen=True, slots=True)
 class Jacket:
-    """One concentric dielectric layer, symmetric about the feed.
+    """One homogeneous, concentric dielectric layer.
 
+    A routed RoundTube uses outer_radius and epsilon_r. The jacket runs
+    along the entire path, including the driven span, flush at both ends.
+    On an axial dipole the additional parameters allow partial coverage.
     Cover start <= |z| <= end, measured from the dipole centre. Defaults
     cover all the metal up to each tip and leave a physical gap open.
     For a short collar spanning the gap, give start=0 and the half-length
@@ -39,7 +42,7 @@ class Jacket:
     imaginary relative permittivity represents passive loss.
     """
 
-    outer_radius: float
+    outer_radius: float | torch.Tensor
     epsilon_r: complex | torch.Tensor
     start: float | None = None
     end: float | None = None

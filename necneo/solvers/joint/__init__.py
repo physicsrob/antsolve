@@ -6,6 +6,7 @@ pairs a conductor with its physical unit drive. Closed surfaces describe
 homogeneous dielectric bodies.
 """
 
+from ..axial import Jacket
 from .mesh import surface
 from .metal import sheet
 from .round import Path as TubePath, RoundTube, current as ring_current, dipole as round_dipole
@@ -14,6 +15,7 @@ from .tube import dipole
 from .types import Port, Surface
 
 __all__ = [
+    "Jacket",
     "Port",
     "RoundTube",
     "Surface",

@@ -315,6 +315,7 @@ class Modern(Solver):
         ground=None,
         ground_order=10,
         epsilon_r=None,
+        jacket=None,
         shifts=None,
         voltage=1.0,
         incident=None,
@@ -329,8 +330,9 @@ class Modern(Solver):
         translation in metres per body in driven, passive, solids order.
         Give peak voltages per port and epsilon_r per solid, with negative
         imaginary part for loss. For round wires supply fixed conductivity
-        in S/m per conductor, using None for perfect metal. Differentiate
-        translations, permittivities and voltage amplitudes
+        in S/m per conductor, using None for perfect metal. For thin,
+        continuous insulation give a Jacket or None per conductor.
+        Differentiate translations, jacket radii, permittivities and voltage amplitudes
         with fixed topology. For reception use voltage=0 and supply
         incident=(arrival direction, transverse electric field in V/m).
         Ground is optional for assemblies strictly above the plane.
@@ -354,7 +356,9 @@ class Modern(Solver):
             modes=modes,
             limit_bytes=limit_bytes,
         )
-        return system.solve(epsilon_r=epsilon_r, shifts=shifts, voltage=voltage, incident=incident)
+        return system.solve(
+            epsilon_r=epsilon_r, jacket=jacket, shifts=shifts, voltage=voltage, incident=incident
+        )
 
     def prepare(
         self, wires, sampling, frequency_hz, *, conditions=Conditions(), reuse=None, retain=False

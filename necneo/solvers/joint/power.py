@@ -125,9 +125,10 @@ def _box(currents, center, half):
             raise ValueError("flux requires fixed shifts or torch.no_grad()")
         offset = body.shift.detach().numpy() - c
         if not isinstance(body.surface, Surface):
+            from ._envelope import outer
             from .clearance import check_box
 
-            check_box(body.surface, offset, h)
+            check_box(outer(body.surface, body.jacket_radius), offset, h)
             continue
         xyz = body.surface.points + offset
         tol = 32 * np.finfo(float).eps * max(h, abs(c).max(), abs(xyz).max(), abs(offset).max())

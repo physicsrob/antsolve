@@ -60,3 +60,4 @@ class Currents:
     shift: torch.Tensor  # float64 (3,), translation in metres
     j: torch.Tensor  # complex128 (n,), electric
     m: torch.Tensor | None = None  # complex128 (n,), magnetic divided by ETA
+    jacket_radius: float | None = None  # fixed boundary for sampling exterior fields

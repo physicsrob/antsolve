@@ -20,6 +20,7 @@ def guard(
     circular=0,
     resistive=0,
     ground=False,
+    jacket_bytes=0,
 ):
     """Estimate bytes before assembly and reject an oversized dense calculation.
 
@@ -36,7 +37,11 @@ def guard(
     bodies = _positive(bodies, "bodies")
     ports = _positive(ports, "ports")
     columns = _positive(columns, "columns")
-    for name, value in (("circular", circular), ("resistive", resistive)):
+    for name, value in (
+        ("circular", circular),
+        ("resistive", resistive),
+        ("jacket_bytes", jacket_bytes),
+    ):
         if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
             raise ValueError(f"{name} must be a nonnegative integer")
     if bodies > n:
@@ -78,7 +83,7 @@ def guard(
     # expanded to all pairs of angular moments on all panels.
     if circular:
         estimate += 1024 * int(circular) + 4 * 2**20
-    estimate += 16 * int(resistive)
+    estimate += 16 * int(resistive) + int(jacket_bytes)
     if ground:
         # Reflected self and mutual blocks, optional tangent, and five
         # modal workspaces with two polarizations per 256-point batch.

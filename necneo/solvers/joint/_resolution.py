@@ -48,6 +48,8 @@ def _span(solution, body, panels):
     if index >= len(solution._pec_panels) or not solution._pec_panels[index]:
         raise ValueError("body must be a round perfect conductor")
     target = solution.currents[index]
+    if target.jacket_radius is not None:
+        raise ValueError("the exterior PEC residual requires a bare conductor")
     tube = target.surface
     if isinstance(panels, Integral):
         panels = (panels,)
@@ -89,7 +91,9 @@ def _air(currents, index, ids):
             continue
         offset = other.shift.detach().numpy()
         if isinstance(other.surface, round.RoundTube):
-            round.check_separation(sleeve, other.surface, offset)
+            from ._envelope import outer
+
+            round.check_separation(sleeve, outer(other.surface, other.jacket_radius), offset)
         else:
             clearance.check_surface(sleeve, other.surface, offset, closed=other.m is not None)
 

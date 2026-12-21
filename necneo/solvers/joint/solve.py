@@ -7,6 +7,7 @@ from numbers import Integral
 import torch
 
 from . import budget, fields, mesh, metal, modes as angular, ports, power, round as circular
+from . import _envelope, _jacket
 from ._earth import Earth
 from .assembly import Reactions, live
 from .types import K_PER_HZ, Currents, _shape, _tensor
@@ -128,7 +129,8 @@ class SurfaceSolution:
     """One peak-phasor solution, referred to the global coordinate origin.
 
     Voltage and current are scalars for one feed and vectors in terminal
-    order for multiple feeds. Conductor losses are in watts per metal body.
+    order for multiple feeds. Conductor and jacket losses are separate
+    vectors in watts per metal body, including zero for uncoated metal.
     """
 
     k: float
@@ -137,6 +139,7 @@ class SurfaceSolution:
     current: torch.Tensor
     relative_residual: float
     conductor_losses: torch.Tensor
+    jacket_losses: torch.Tensor
     _incident: tuple[torch.Tensor, ...]
     _plane_wave: tuple[torch.Tensor, torch.Tensor] | None
     _earth: Earth | None = None
@@ -217,8 +220,16 @@ class SurfaceSolution:
         return power.absorbed_powers(self.currents, self.k, order=order, incident=self._incident)
 
     def absorbed_power(self, *, order=16):
-        """Total dielectric heat in watts, excluding conductor losses."""
+        """Heat in the detached dielectric solids in watts, excluding wire jackets."""
         return power.absorbed(self.currents, self.k, order=order, incident=self._incident)
+
+    def dissipated_power(self, *, order=16):
+        """Total heat in metal, jackets and dielectric solids in watts, excluding soil."""
+        return (
+            self.conductor_losses.sum()
+            + self.jacket_losses.sum()
+            + self.absorbed_power(order=order)
+        )
 
     def inward_flux(self, center, half, *, order=8):
         """Net inward real power in watts across an axis-aligned cube in air."""
@@ -289,12 +300,13 @@ class SurfaceSystem:
             if lift.shape[1] < lift.shape[0]:
                 self._lift = lift.to(torch.complex128)
         self._reactions = Reactions(self._k, self._order, self._mutual_order)
+        self._jacket_grams = {}
 
     @property
     def _bodies(self):
         return self._metal + self._solids
 
-    def _guard(self, gradients, *, columns=1):
+    def _guard(self, gradients, *, columns=1, jacket_bytes=0):
         return budget.guard(
             self.unknowns,
             bodies=len(self._bodies),
@@ -311,6 +323,7 @@ class SurfaceSystem:
             order=max(self._order, self._mutual_order),
             ground=self._earth is not None,
             gradients=gradients,
+            jacket_bytes=jacket_bytes,
         )
 
     @property
@@ -346,15 +359,41 @@ class SurfaceSystem:
         other._pec_panels = self._pec_panels[:n]
         return other
 
-    def _operators(self, shifts, epsilon):
+    def _configuration(self, shifts, epsilon_r, jacket, *inputs, columns=1):
+        shifts = _translations(shifts, len(self._bodies))
+        epsilon = _materials(epsilon_r, len(self._solids))
+        layers = _jacket.layers(self._metal, self._k, jacket)
+        self._guard(
+            live((shifts, epsilon, inputs)) or _jacket.differentiable(layers),
+            columns=columns,
+            jacket_bytes=_jacket.workspace(self._metal, layers, self._matrix_limit),
+        )
+        if any(layers):
+            radii = tuple(None if j is None else j.outer_radius for j in layers)
+            _envelope.check(
+                self._metal, self._solids, shifts, radii, ground=self._earth is not None
+            )
+        return shifts, epsilon, layers
+
+    def _operators(self, shifts, epsilon, layers):
         if self._earth is not None:
             self._earth.validate(self._bodies, self._k, shifts)
         direct = self._reactions.assemble(
             self._metal, self._solids, self._conductivity, shifts, epsilon
         )
-        if self._earth is None:
-            return direct
-        return self._earth.apply(direct, self._bodies, self._k, shifts)
+        coatings = tuple(
+            _jacket.reaction(tube, self._k, layer, self._order, self._jacket_grams)
+            for tube, layer in zip(self._metal, layers, strict=True)
+        )
+        if any(coatings):
+            diagonal = list(direct.diagonal)
+            for i, coating in enumerate(coatings):
+                if coating is not None:
+                    diagonal[i] = diagonal[i] + coating.impedance
+            direct = replace(direct, diagonal=tuple(diagonal))
+        if self._earth is not None:
+            direct = self._earth.apply(direct, self._bodies, self._k, shifts)
+        return direct, coatings
 
     def _excitation(self, shifts, voltage, incident):
         if incident is not None:
@@ -385,49 +424,48 @@ class SurfaceSystem:
         rhs = tuple(b @ voltage.reshape(-1) for b in self._drives)
         return rhs + tuple(voltage.new_zeros(2 * s.n) for s in self._solids)
 
-    def admittance_matrix(self, *, epsilon_r=None, shifts=None):
+    def admittance_matrix(self, *, epsilon_r=None, shifts=None, jacket=None):
         """Terminal admittance in siemens. Solve all unit drives in one factorization."""
-        shifts = _translations(shifts, len(self._bodies))
-        epsilon = _materials(epsilon_r, len(self._solids))
-        self._guard(live((shifts, epsilon)))
+        config = self._configuration(shifts, epsilon_r, jacket)
         rhs = self._drives + tuple(
             self._drives[0].new_zeros((2 * s.n, self._ports)) for s in self._solids
         )
-        parts, _, _ = self._operators(shifts, epsilon).solve(rhs, self._lift)
+        operators, _ = self._operators(*config)
+        parts, _, _ = operators.solve(rhs, self._lift)
         return ports.measure(self._drives, parts)
 
-    def solve_drives(self, voltages, *, epsilon_r=None, shifts=None):
+    def solve_drives(self, voltages, *, epsilon_r=None, shifts=None, jacket=None):
         """Solve several feed combinations at the same placement and frequency.
 
         Each row gives one peak voltage per port. Return the solutions
         in row order. They share a matrix factorization and report the
         largest relative residual among those drives.
         """
-        shifts = _translations(shifts, len(self._bodies))
-        epsilon = _materials(epsilon_r, len(self._solids))
         shape = _shape(voltages, "voltages")
         if len(shape) != 2 or shape[1] != self._ports or not shape[0]:
             raise ValueError(f"expected nonzero rows of {self._ports} finite port voltages")
-        self._guard(live((shifts, epsilon, voltages)), columns=shape[0])
+        config = self._configuration(shifts, epsilon_r, jacket, voltages, columns=shape[0])
         v = _tensor(voltages, "voltages")
         if not torch.isfinite(v).all() or not (v.abs().amax(dim=1) > 0).all():
             raise ValueError(f"expected nonzero rows of {self._ports} finite port voltages")
         rhs = tuple(b @ v.T for b in self._drives)
         rhs += tuple(v.new_zeros((2 * s.n, len(v))) for s in self._solids)
-        parts, excitation, residual = self._operators(shifts, epsilon).solve(rhs, self._lift)
+        operators, coatings = self._operators(*config)
+        parts, excitation, residual = operators.solve(rhs, self._lift)
         return tuple(
             self._result(
-                shifts,
+                config[0],
                 row[0] if self._ports == 1 else row,
                 None,
                 tuple(x[:, i] for x in parts),
                 None if excitation is None else excitation[:, i],
                 residual,
+                coatings,
             )
             for i, row in enumerate(v)
         )
 
-    def solve(self, *, epsilon_r=None, shifts=None, voltage=1.0, incident=None):
+    def solve(self, *, epsilon_r=None, shifts=None, jacket=None, voltage=1.0, incident=None):
         """Solve at one placement, holding connectivity and drive regions fixed.
 
         Give peak voltages in port order and one translation in metres per
@@ -435,27 +473,53 @@ class SurfaceSystem:
         metal, then solids. Give one complex permittivity per solid. Passive
         loss has negative imaginary part under exp(+jωt). For reception
         set voltage=0 and incident=(arrival direction, transverse E in V/m).
+        For thin conformal insulation give one Jacket(outer_radius, epsilon_r)
+        or None per conductor. The whole routed tube is covered, including
+        driven panels. The jacket responds to the tube's own charge.
         """
-        shifts = _translations(shifts, len(self._bodies))
-        epsilon = _materials(epsilon_r, len(self._solids))
         voltage = ports.voltage(voltage, self._ports)
-        self._guard(live((shifts, voltage, incident, epsilon)))
+        shifts, epsilon, layers = self._configuration(shifts, epsilon_r, jacket, voltage, incident)
         rhs = self._excitation(shifts, voltage, incident)
-        parts, excitation, residual = self._operators(shifts, epsilon).solve(rhs, self._lift)
-        return self._result(shifts, voltage, incident, parts, excitation, residual)
+        operators, coatings = self._operators(shifts, epsilon, layers)
+        parts, excitation, residual = operators.solve(rhs, self._lift)
+        return self._result(shifts, voltage, incident, parts, excitation, residual, coatings)
 
-    def _result(self, shifts, voltage, incident, parts, excitation, residual):
+    def _result(self, shifts, voltage, incident, parts, excitation, residual, coatings):
         current = ports.measure(self._drives, parts)
         bodies = []
-        for s, t, part in zip(self._bodies, shifts, parts, strict=True):
-            bodies.append(Currents(s, t, part[: s.n], part[s.n :] if len(part) > s.n else None))
+        for i, (s, t, part) in enumerate(zip(self._bodies, shifts, parts, strict=True)):
+            layer = coatings[i] if i < len(coatings) else None
+            bodies.append(
+                Currents(
+                    s,
+                    t,
+                    part[: s.n],
+                    part[s.n :] if len(part) > s.n else None,
+                    None if layer is None else layer.radius,
+                )
+            )
         losses = torch.stack(
             [self._reactions.heating(s, parts[i]) for i, s in enumerate(self._metal)]
+        )
+        jackets = torch.stack(
+            [
+                losses.new_zeros(()) if layer is None else layer.heat(parts[i])
+                for i, layer in enumerate(coatings)
+            ]
         )
         received = () if excitation is None else excitation.split([2 * s.n for s in self._solids])
         wave = None if incident is None else fields.wave(*incident)
         solution = SurfaceSolution(
-            self._k, tuple(bodies), voltage, current, residual, losses, received, wave, self._earth
+            self._k,
+            tuple(bodies),
+            voltage,
+            current,
+            residual,
+            losses,
+            jackets,
+            received,
+            wave,
+            self._earth,
         )
         # Direct construction and dataclasses.replace cannot inherit the
         # boundary conditions of a different solve.
