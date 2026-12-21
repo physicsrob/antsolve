@@ -111,6 +111,7 @@ def lower_end(state, label, folder):
     """Use the frozen predictions on an additional +y span crossing the support tip."""
     trace = Trace(state.currents, state.k, SIDES["plus"])
     rows = list(panel_rows(trace, 1.70, "lower_end", dict(n=12, angles=12)))
+    rows.extend(panel_rows(trace, 1.70, "graded", dict(n=64, angles=12, subtract=False)))
     save(folder / f"end-{label}.csv", rows)
 
 

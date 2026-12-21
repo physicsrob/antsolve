@@ -198,9 +198,11 @@ def inspect_areas(folder):
 def inspect_lower(folder, weights, reference):
     print("Independent +y span 1.70–2.96 m crossing the lower support tip")
     for label, level in prior.GRIDS.items():
-        rows = prior.read(folder / f"end-{label}.csv")
+        archive = prior.read(folder / f"end-{label}.csv")
+        rows = [r for r in archive if r["method"] == "lower_end"]
+        control = [r for r in archive if r["method"] == "graded"]
         reference[label, "plus", 1.7] = rows
-        if len(rows) != level:
+        if len(rows) != level or len(control) != level:
             raise ValueError("incomplete lower-end span")
         for i, row in enumerate(rows):
             if (
@@ -215,6 +217,8 @@ def inspect_lower(folder, weights, reference):
             label,
             "measured",
             show(actual, 1000),
+            "graded change (%)",
+            show(percent(norms(control), actual)),
             "predicted axial, hoop, guarded",
             show((az, ap, estimate), 1000),
             "bias (%)",
