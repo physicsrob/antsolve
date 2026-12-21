@@ -1,6 +1,6 @@
 # What a transition model must preserve
 
-Use the [published project controls](../../physics/jacket/transition.csv)
+Use the [archived controls](../../physics/jacket/transition.csv)
 unchanged. A unit-height triangular current extends from $-h$ to $h$,
 where all lengths are in metal radii. Its derivative prescribes two
 opposite surface charges. The jacket has radius $1.85/0.315$ and relative
