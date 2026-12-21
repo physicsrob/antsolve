@@ -4,7 +4,7 @@ We’re building a free, open-source successor to NEC-2 that can **work backward
 
 Run a NEC-2 deck from your antenna editor, or describe the antenna in Python. Both use **Modern**, our differentiable wire solver. PyTorch can ask how a change to *every* length and spacing affects your design goal in one backward pass. Use **compatibility mode** when you want the historical NEC-2 calculation and report.
 
-[How does the transmitter know you shortened a director?](docs/how-it-works.md) Follow the signal from the feed to the beam and back to the cut list.
+[How NEC-Neo models an antenna](docs/how-it-works.md) follows a doublet that appears to radiate 1.62 watts for every watt it accepts. Where does the extra power come from, and what would make you trust the answer?
 
 ## Suppress the rear lobes of a 14-element Yagi
 

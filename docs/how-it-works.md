@@ -1,123 +1,416 @@
-# How NEC-Neo finds the beam
+# How NEC-Neo models an antenna
 
-On a 14-element Yagi, only one of the parallel rods connects to the
-transmitter. Shorten one of the other thirteen and the reading on your
-SWR meter can change. How does the transmitter know?
+An antenna made of perfect wire, alone in free space with no loads,
+must radiate every watt it accepts.
+Here are two readings from the [same NEC-2 calculation](../compatibility/validation/log.md#ladder-line-on-a-doublet).
 
-**The other thirteen rods are antennas too.** The driven rod induces
-currents in them. They radiate back toward it, toward one another and
-out into the world.
+| Where we look | Power |
+| --- | ---: |
+| At the feed, from voltage and current | 114.62 µW |
+| Far away, adding up radiation in every direction | 185.76 µW |
 
-NEC-Neo is an antenna simulator. Give it a [NEC-2 file](cli.md) or
-[describe the antenna in Python](design.md). It finds the currents
-that make all those interactions consistent. In Python you can also
-work backwards from a desired pattern to a set of dimensions.
+The original Fortran report says **100% efficiency**. Its power budget
+subtracts the known losses from the input. We specified none.
+Independently integrating the radiation pattern gives **1.62 watts
+out for every watt in**.
 
-## How two wires can point a beam
+The [antenna](../compatibility/validation/evidence/doublet.nec) is a 7.1 MHz
+doublet. Two 10 m arms turn down into a 14 m parallel-wire feeder. The wires
+are 2 mm in diameter and their centres are 50 mm apart. A 1 V peak source
+drives the line at the bottom. Each leg connects to its own arm at the top.
 
-Imagine two identical short vertical wires a quarter wavelength apart
-in free space. Suppose their currents have equal amplitudes, with B
-peaking a quarter cycle after A.
+NEC-Neo reproduces both readings in [NEC-2 compatibility mode](solver-interface.md).
+Its default solver, **Modern**, finds 179.19 µW at the feed and 179.19 µW
+in the radiation. To see why the answers differ, follow the current around
+one of those bends.
 
-![Far to the left the electric fields arrive half a cycle apart and cancel. Far to the right they arrive together and add.](figures/how-it-works.svg)
+## What do we know about the current?
 
-**To the right**, the wave from A travels an extra quarter wavelength.
-That takes a quarter cycle, exactly the head start A had. The waves
-arrive together and the electric field doubles.
+We know the frequency and the voltage at the transmitter. We don't know
+how much current flows there, let alone ten metres up the line.
+Current near the tip of an arm produces an electric field back at the feed.
+The current at the feed helps determine what flows near the tip.
+We have to find both together.
 
-**To the left**, B starts later *and* has farther to go. The delays
-add up to half a cycle. Every crest meets a trough.
+We do have one powerful constraint. Away from the source, **the total
+electric field along the surface of a perfect conductor must vanish**.
+If we guess a current, we can calculate the field it produces and find out
+where our guess fails.
 
-This is why the solver adds the fields before calculating power.
-Adding the power of the wires would miss the beam entirely.
+At one frequency the current at a given point has an amplitude and a phase.
+Both fit into one complex number. Where more current flows into a short
+stretch of wire than flows out, charge builds up and then drains away as
+the cycle continues. The current and that charge both contribute to the
+electric field. The calculation includes the travel time from every
+part of the antenna to the point where we want the field.
 
-## Where the currents come from
+This gives us an *integral equation*. The unknown current appears inside
+an integral over the antenna. The field that comes out must cancel the
+applied field along the wire. The hard part is that there are infinitely
+many points where we could ask for that cancellation.
 
-On the Yagi we know the feed voltage. We need the current amplitude
-and timing, or *phase*, along every rod. At one frequency, a single
-complex number records both at a given point.
+NEC-2 makes a physical approximation before it makes any cuts. On a
+[thin round wire](https://www.nec2.org/part_1/section2.html) it assumes
+current flows lengthwise and is uniform around each cross section.
+The ordinary calculation puts that current on the wire axis and keeps
+the radius in the calculation of the field at the metal. We now have
+one unknown function of distance along a wire. We only test the field
+in that direction.
 
-The key constraint comes from the metal. On a perfect conductor, away
-from the feed, the electric fields along the surface must cancel.
+## How NEC-2 turns a continuous wire into 25 equations
 
-NEC-Neo divides each wire into segments and represents current as a
-sum of overlapping shapes spanning adjacent segments. Each column of
-a matrix describes the field one shape produces along every wire,
-including its own. Solving the equations together gives the amplitude
-and phase of each shape. This is the **method of moments**.
+The **method of moments** replaces that unknown function with a finite
+set of numbers. Its two choices are what shapes the current can take
+and how to test the field equation. Those choices determine the columns
+and rows of the matrix the computer solves.
 
-Now shorten one passive rod. Its field changes the current drawn at
-the same feed voltage. That changes the input impedance, voltage
-divided by current, and can move the SWR meter. To get the pattern,
-the solver reuses those currents for every direction.
+![The doublet has 25 centre samples. One NEC-2 current shape extends over three segments of the right arm, reaching 0.168 of its peak at each neighbouring centre.](figures/how-it-works.svg)
 
-## Which rod should I cut?
+### Each column describes the field from one current shape
 
-A deep null straight back can still leave a strong lobe off to one side.
-For our [70 cm Yagi](yagi.md), we scored designs on the strongest lobe
-anywhere in the rear half of the horizontal pattern, forward gain and
-how well the antenna matched a 50 Ω line.
+NEC-2 divides the wire into straight segments. Within each segment it
+writes current as a constant plus a sine and a cosine. Here $s$ is
+distance from the segment centre, $\lambda$ is the wavelength and
+$k = 2\pi/\lambda$.
 
-How would that score change if you lengthened the first director
-slightly? PyTorch traces the score back through the fields, currents
-and geometry. This is **backpropagation**. One backward pass gives
-slopes for all 14 lengths and 12 positions, including how moving one
-rod affects the currents in all the others.
+$$
+I(s) = A + B\sin(ks) + C\cos(ks).
+$$
 
-The optimizer uses those slopes to change the dimensions, then solves
-again. We optimized at three frequencies, rounded to millimetres and
-checked 41 frequencies with different wire divisions. At [435 MHz](yagi.md#what-changed-across-the-band)
-the predicted SWR got worse, from 1.07:1 to 1.38:1. Yet the strongest
-rear lobe fell **9.4 dB** relative to the forward beam.
+That looks like three unknowns per segment. But where two equal wires
+join, the current and line charge must be continuous. Charge depends
+on the slope of the current, so this constrains both the value of the
+curve and its slope. At a branch, current flowing in must equal current
+flowing out. Combining these [junction and end conditions](https://www.theremino.com/wp-content/uploads/files/nec2prt1.pdf)
+leaves **one independent coefficient per segment** in this problem.
 
-## How to catch an impossible answer
+The green curve is one of the resulting building blocks, called a *basis
+function*. Turn up that coefficient and the current changes on all three
+highlighted segments. Turn up its neighbour and a second, overlapping
+curve adds to the first. The solution is a sum of these shapes, each with
+its own amplitude and phase.
 
-A lossless antenna in free space must radiate every watt it accepts.
-On a [doublet with a two-wire feeder](solver-interface.md#change-one-choice),
-historical NEC-2 predicted **1.62 watts out for every watt in**.
+To build one column, give one shape unit amplitude. Integrate the field
+contributions from its entire length to each dot in the picture. Include
+the dots on the shape's own wire. This *self-interaction* depends
+strongly on the wire radius.
 
-Use [compatibility mode](solver-interface.md) (`--compat`) to reproduce NEC-2’s
-test of the wire equation at segment centres. **Modern**, the default
-for files and Python, integrates the equation along the wire, weighting
-it with the same shapes used for current. This is called Galerkin
-testing. Modern also adds resolution near bends and open ends and
-accounts for wire radius in nearby interactions.
+### Each NEC-2 row tests the field at one place
 
-Modern balanced the power on that doublet. We also checked the
-[power flowing through an imaginary box around the bends](galerkin.md#what-changed-the-decision).
-With no source or load inside, as much should enter as leave.
-The imbalance fell from 64% to 0.38% of input power.
+NEC-2 tests the field along the wire at the **centre of each segment**.
+This is called *point matching*, or *collocation*. In the picture there
+are ten test points on the arms, fourteen on the feeder and one on the
+short driven segment at the bottom.
 
-On [six measured Yagis](validation.md#how-close-is-the-prediction-to-a-real-antenna),
-both solvers missed forward gain by about 0.3 dB on average. On the
-three-element Yagi, both predicted about 15 dB front-to-back. The
-measured ratio was 8 dB. Check the quantity you plan to rely on.
+Take the first dot on the right arm. Its row contains 25 numbers, one
+field contribution from each possible current shape. The weighted sum
+must be zero. At the bottom dot, [the ordinary voltage source](https://www.nec2.org/part_3/cards/ex.html)
+applies 1 V across 0.05 m. There the currents must produce an opposing
+field of 20 V/m.
 
-## When the wire model runs out
+Solving the 25 equations gives 25 amplitudes and phases. Add the shapes
+together and we can read off the current anywhere along the wire.
 
-The wire calculation spreads current evenly around each cross section.
-Bring conductors close enough and current can crowd toward the gap.
-Shorter segments leave that assumption in place.
+## Where did the extra 71 µW come from?
 
-Modern’s optional [surface calculation in Python](assemblies.md)
-resolves current around a tube as well as along it. It can estimate
-copper heating and the effect of a [nearby dielectric block](dielectrics.md).
+We can now recover both numbers at the top of the page.
 
-Take a two-wire feeder. With equal and opposite currents, the magnetic
-fields of the two wires largely cancel at a distance. Put a
-[wall closer to one wire](feeder-site.md#place-a-wall-beside-the-line).
-The electric field polarizes the wall, and the wall acts back more
-strongly on one wire. Now some current flows in the **same direction**
-on both wires. This is common-mode current.
+* **At the feed**, 229.24 µA of the peak current is in phase with the
+  voltage. Multiply by 1 V and divide by two to get the cycle average,
+  **114.62 µW**. Dividing voltage by the full complex current gives the
+  impedance, 202.8 − j918.5 Ω.
+* **In the far field**, add the fields of all the currents in each
+  direction, keeping their phases. Where they reinforce we see a lobe.
+  Where they cancel we see a null. Integrate the resulting intensity
+  over a sphere and we get **185.76 µW**.
 
-A [feeder above soil](feeder-site.md) gives another reason to follow
-the power. Some of it enters the soil through fields that fade away
-within a short distance of the wire. An observer far away misses that
-energy entirely.
+The first segment of the right arm is 2 m long. Its test point is a metre
+from the bend. Keeping the solved currents fixed, we can evaluate the
+same thin-wire field at other places on that segment.
 
-An [insulated dipole](insulation.md) poses a different question. The
-plastic touches the metal. Where the insulation stops, the electric
-field has to turn around its edge. For a straight, symmetric antenna we
-can take a slice along the wire, solve for the field in the plastic
-and the air, and rotate that solution around the wire axis to recover
-the whole antenna.
+| Distance along the arm from the bend | Magnitude of the axial electric field | Target |
+| --- | ---: | ---: |
+| 1 m, the test point | Below 1 µV/m | 0 |
+| 10 cm | 0.111 V/m | 0 |
+
+The computer solved the row very accurately. The row said nothing about
+the value at 10 cm.
+
+Does that error matter? A field can be large but a quarter cycle out of
+phase with the current, in which case it does no average work. So we
+multiply the missed field by the current, account for phase, and integrate
+along the wire. This puts the error in **watts**.
+
+In this [calculation](../experiments/solvers/doublet_work.py),
+the two arm segments next to the bends contribute **+71.11 µW**.
+The other passive segments contribute +18.58 µW and the driven segment
+contributes −18.55 µW. All [remaining terms](../compatibility/validation/mesh/theory.md#an-accounting-identity-in-watts)
+together are below 0.001 µW. These numbers tell us where the calculation
+went wrong. There is no physical source at the top of the feeder.
+
+That suggests an experiment. Give NEC-2 just two more equations.
+Bisect one segment on each side. Keep the metal, frequency and source
+unchanged.
+
+| Where the two extra cuts go | Radiated power divided by accepted power |
+| --- | ---: |
+| Original 25 segments | 162.07% |
+| At the outer tips of the arms | 162.09% |
+| On the feeder just above the drive | 161.92% |
+| On the feeder just below the bends | 161.92% |
+| On the arms just beyond the bends | **144.89%** |
+
+Moving a cut from just below a bend to just beyond it makes a large
+difference. The best of these 27-segment models still violates
+conservation of energy.
+
+## How Modern tests a whole stretch of wire
+
+Keep the idea of overlapping current shapes. Now take one shape, use
+it to weight the remaining electric field error, and integrate over
+the whole stretch of wire that shape covers. Require the integral to
+vanish. Repeat for each shape. Using the same shapes to represent the
+current and to test the equation is called **Galerkin testing**.
+
+The green curve in the figure gives the idea. The field near the peak
+counts heavily, and the neighbouring segments count too. This weighted
+integral is the *moment* in the name of the method. A point test puts
+all the weight at a single spot.
+
+Here is why the choice matters for power. The solved current is a sum
+of the test shapes. If the field error has zero weighted integral
+against each one, it also has zero weighted integral against their sum
+with the right amplitudes and phases. That's the integral we need to
+calculate work.
+
+For this to help, the feed must use the same definition of work.
+For a voltage spread uniformly over a length of wire, Modern uses the
+**mean current over that length**. NEC-2 uses the current at the centre.
+Splitting the driven segment in Modern preserves the span of the voltage.
+
+### Why we put a box around the bends
+
+Our first integrated wire calculation balanced power over the whole
+antenna. Then we drew an imaginary one-metre cube around the two bends.
+It contains perfect metal, air and no source. Average power can flow in
+one face and out another. The net flow should be zero.
+
+We calculated the flow through each face from the electric and magnetic
+fields. This flow of energy per unit area is called the *Poynting
+vector*. We added up its outward component over the six faces,
+allowing for the places where wire passes through.
+
+| Calculation on the same doublet | Excess power over the whole antenna | Net power leaving the cube |
+| --- | ---: | ---: |
+| NEC-2 | +71.14 µW | +73.09 µW |
+| First Galerkin calculation | Less than 0.001 µW | **+60.78 µW** |
+| Modern today | Less than 0.001 µW | **−0.69 µW** |
+
+In the [first Galerkin calculation](../experiments/galerkin/flux.md),
+errors elsewhere almost exactly cancelled the surplus at the bends.
+A global power check had no way to tell us that.
+
+Modern [places extra cuts near bends, branches and open ends](../experiments/solvers/modern/README.md#feeder-and-bends).
+The original 25 segments become 72 internal intervals here. In a
+separate test with 97 intervals either way, concentrating cuts near
+the ends of the feeder brought a local imbalance down from 17% to 0.25%.
+
+The [wire equation](../experiments/solvers/modern/README.md#wire-equations)
+also changed. Modern lets current fall to zero at the open rim of a
+tube, corrects nearby interactions for the finite circumference and
+keeps the coupling reciprocal at steps in diameter. Each pair of
+intervals now involves two integrations, along the source and along
+the receiving wire. Modern [evaluates parts analytically](solver-interface.md#how-modern-integrates-the-field)
+to catch narrow peaks that can fall between numerical samples.
+
+The remaining flow through the cube is about 0.38% of input power.
+That measures a particular failure of energy conservation. It gives
+no percentage bound on the error in the feed impedance.
+
+## When the current needs another dimension
+
+Bring the two wires closer. Current flowing up one leg and back down
+the other tends to crowd onto their facing surfaces. The current on
+the inside of a wire can now be very different from the current on
+the outside **at the same distance along it**.
+
+NEC-2 and Modern's ordinary wire solver have only one current to assign
+at that distance. NEC-2's [extended thin-wire option](https://www.nec2.org/part_3/secii.html)
+and Modern's radius correction both improve the field of the assumed
+current. Neither gives the two sides independent currents.
+
+In a [separate experiment on two straight tubes](../experiments/physics/coupled/README.md#what-changes-on-a-10-m-line)
+we left just 0.2 mm of air between 2 mm conductors. We kept the same
+resolution along the line and changed what current was allowed to do
+around the circumference. We inferred the characteristic impedance of
+this 10 m open line from the way its input current changed with frequency.
+
+| Current allowed around each tube | Inferred line impedance |
+| --- | ---: |
+| Uniform | 94.89 Ω |
+| One extra shape, favouring one side | 63.56 Ω |
+| Enough shapes to resolve the crowding | 53.39 Ω |
+| Independent transmission-line calculation with the same drive width | 53.39 Ω |
+
+The first three rows isolate one assumption in a research calculation.
+The [ordinary Modern wire solver](../experiments/solvers/modern/README.md#closely-spaced-line)
+gave 101.90 Ω on this test. Even with 401 intervals along each wire,
+it has no way to represent current crowding.
+
+Modern's [3D surface calculation](assemblies.md) in Python gives the
+current both an axial component and a component flowing around the tube.
+Both can vary with angle. It can also estimate copper loss from the
+surface current when the metal is thick compared with the skin depth.
+A smooth bend now has a physical radius, so the way you bend the wire
+is part of the model.
+
+## What if the two legs see different surroundings?
+
+The original doublet has a useful symmetry. Swap the arms and reverse
+the source, and the same solution fits. Measured in the same upward
+direction, the currents on the two legs are equal and opposite.
+Their sum vanishes.
+
+An ideal [`TL` connection](https://www.nec2.org/part_3/cards/tl.html)
+describes a line by what happens at its terminals. It gives a nearby
+object no physical feeder wires to act on. NEC-2 can also model the
+two wires explicitly, as we did at the start. In that case their
+currents are free to become unbalanced.
+
+### Put a wall beside the line
+
+![Looking down the two wires, one is closer to the wall. The wall mesh has more triangles near the feeder.](figures/feeder-wall.svg)
+
+In [this version of the doublet](feeder-site.md), we round the turns,
+drive a 40 mm span and place a finite dielectric panel 200 mm from the
+nearer wire. The electric field polarizes the material. That polarization
+produces a field of its own, which affects one leg more strongly than
+the other.
+
+Modern represents the wall by equivalent electric and magnetic currents
+on its faces. These are a mathematical way to match the fields inside
+and outside the dielectric. We solve for them **together with** the
+currents on the metal, so the wall can change the current drawn from
+the transmitter.
+
+Over soil, halfway up the feeder, the two legs now carry a small current
+in the same direction. This *common-mode current* is half their sum,
+with both currents measured upwards. For a 1 V drive it is **2.15 µA**,
+or **0.153%** of the opposing component at that height. A second
+calculation that [fills the wall with 65,536 cells](../experiments/field/panel_ground/README.md)
+also gives 0.153% after rounding. This is one point on the line.
+The peak could be elsewhere.
+
+There is a useful way to challenge such a small prediction. Leave the
+mesh in place and give the wall the electrical properties of air. It
+should disappear. In [free space on our first mesh](../experiments/field/panel/README.md),
+the invisible wall shifted the impedance by 0.052 Ω. That was nearly
+a tenth of the real signal, even though total power balanced.
+
+### Follow the missing power into the soil
+
+NEC-2 offers two models of [lossy earth](https://www.nec2.org/part_3/cards/gn.html).
+The simpler one estimates reflection using the angle of a ray. The
+Sommerfeld/Norton method accounts for the field of a source near
+the interface. Modern honours the choice in the deck. With Sommerfeld
+ground it can [integrate a spectrum of waves](ground.md#modern-wire-reactions)
+to calculate coupling between elevated wires.
+
+On a [low horizontal dipole](../experiments/solvers/modern/README.md#horizontal-dipole-over-ground),
+the reflection approximation missed the impedance by 12%. Doubling
+the cuts changed the result by less than 0.01%. The largest impedance
+error with Modern and Sommerfeld ground over the three test heights
+was 0.056%.
+
+The 3D surface calculation can also separate the power that reaches the
+sky from the power entering flat, uniform soil. Some fields decay rapidly
+with height in air. They never reach a distant observer, yet they can
+drive currents in the soil and heat it. On a [doublet beside a metal
+support](../experiments/field/soil/README.md), about 20 mW of every
+accepted watt entered the soil this way. Counting only radiation into
+the sky and travelling waves into the soil would leave that power
+unexplained.
+
+### Wrap the dielectric around the wire
+
+A jacket touching the conductor creates a new boundary right where
+the field varies fastest. Modern can [solve that problem for a straight,
+symmetric dipole](insulation.md). Rotating a single lengthwise slice
+about the wire axis recovers the entire geometry. That lets us solve
+Maxwell's equations on the slice, including the ends of the insulation.
+
+![A lengthwise section shows an insulated pair of rods with a physical gap above a continuous tube with an applied voltage.](figures/dipole-section.svg)
+
+Even with the same voltage, feeding two rods across an air gap
+and applying a field to an unbroken tube are different experiments.
+The gap model specifies the radius over which current crosses the air.
+
+There is an important distinction between solving that model accurately
+and predicting a measurement. In [one 500 mm dipole test](../experiments/field/insulated/README.md)
+two different numerical methods agreed to within two parts per million
+on seven quantities. They used the same ideal source and insulation.
+
+On a **different, 203 mm dipole**, our [reconstruction](../experiments/physics/jacket/README.md#what-shifts-the-dipole-resonance)
+used the continuous tube with insulation flush at both tips.
+It put resonance near **623 MHz**.
+We read about **643 MHz** from the [published measurement, figure 7](https://engineering.purdue.edu/~djiao/publications/RadioSci_characteristics.pdf#page=6),
+with several MHz of uncertainty in reading the graph. In the model,
+[exposing 4 mm at each tip](../experiments/field/axial/README.md)
+raises resonance by about 9 MHz. The plot doesn't tell us how the
+real tips were finished.
+
+Bend the wire or add a second leg alongside it and the rotational
+symmetry is gone. **An insulated ladder line beside a wall is still
+outside the solver's capabilities.** The 3D wall calculation requires
+separation between the material, the conductors and the ground.
+
+## Which prediction would you build from?
+
+Our strongest numerical evidence is for the current, impedance and
+radiation of [straight circular wires with a well-defined feed](galerkin.md#what-changed-the-decision).
+For eight single and paired configurations the largest impedance difference
+between Modern and an independent solution was 0.033% on the middle mesh.
+Both calculations assumed the same ideal conductors and drive.
+
+Be more cautious where a wire joins a broad metal surface. NEC-2
+represents a closed conductor with patches and solves for two directions
+of current on each patch using the magnetic field. In our [wire-on-box
+tests](validation.md#beyond-nec-2), Modern's deck calculation still
+radiated 1.5–4.8% too much power. Using these patches for an
+[open sheet](surfaces.md#which-surfaces-work) left about 43% of the power
+unaccounted for even with nine times as many patches. For an open
+metal sheet, use the separate [Python surface formulation](assemblies.md).
+
+Even very good agreement between two solvers can tell us little about
+a particular measurement. We reconstructed six Yagis from [National
+Bureau of Standards measurements](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=26).
+Both solvers came within about 0.3 dB of forward gain on average. On the
+three-element antenna both predicted about 15 dB front-to-back.
+[The range measured 8 dB](validation.md#how-close-is-the-prediction-to-a-real-antenna).
+The models omitted the boom, supports and matching hardware. That
+comparison alone can't tell us which omission mattered.
+
+So start with the decision. Suppose you're deciding whether to widen a
+feeder to lower the resistance at the transmitter. It's the **change in
+resistance** that needs checking. On a [second doublet](galerkin.md#checking-a-change-in-a-design),
+widening the line from 100 to 101 mm lowered Modern's predicted resistance
+by 0.178 Ω. Integrating the radiation independently gave the same change.
+NEC-2 predicted an increase at the feed and a decrease from the radiation.
+
+PyTorch can follow a change in a dimension through the matrix, the
+solved currents and the fields. One backward pass can tell an optimizer
+which way to move [26 dimensions of a Yagi](yagi.md#what-gradients-bought-us).
+Either solver can give an accurate derivative of its own prediction.
+
+Before cutting wire, keep each proposed design fixed and move only the
+numerical cuts. Check that the direction of improvement survives. Look for a
+second way to test the change that matters, just as we checked the
+transmitter's reading by collecting the radiation.
+
+---
+
+[Run the doublet with either solver](solver-interface.md#change-one-choice) ·
+[Check power around a bend](solver-interface.md#shared-measurements-and-mesh-checks) ·
+[Reproduce the power and cut-placement tests](../experiments/solvers/doublet_work.py)
+
+From the checkout, run `python -m experiments.solvers.doublet_work`.

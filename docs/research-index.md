@@ -1,7 +1,8 @@
 # Research studies
 
-Start with [How NEC-Neo finds the beam](how-it-works.md) for an illustrated
-introduction to the solver and the checks behind these studies.
+Start with [How NEC-Neo models an antenna](how-it-works.md). A doublet
+with a two-wire feeder shows how the method of moments works, where the
+wire approximation breaks down and how to test a prediction.
 
 The [site and dipole study](../experiments/field/README.md) tests how
 much power reaches the soil, what a wall beside a ladder line changes

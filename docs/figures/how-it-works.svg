@@ -1,68 +1,87 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
-     viewBox="0 0 760 304" role="img" aria-labelledby="title description">
-  <title id="title">How two wires can point a beam</title>
-  <desc id="description">Two identical short wires A and B are a quarter wavelength apart. The current in B lags A by a quarter cycle. The plots show one cycle of the distant electric field. To the left the waves cancel. To the right they add to twice the amplitude of either wave alone.</desc>
+     viewBox="0 0 892 358" role="img" aria-labelledby="title desc">
+  <title id="title">One NEC-2 doublet, two views of the same segments</title>
+  <desc id="desc">On the left the two ten-metre arms have five field samples each. Each leg of
+    the line has seven. The segment across the bottom has one. Three adjacent segments of
+    the right arm are highlighted. On the right one basis function across those three segments
+    rises from zero to a peak in the middle and falls back to zero. Its value at each neighbouring
+    centre is 0.168 times the peak. The feeder spacing is exaggerated.</desc>
   <defs>
-    <path id="cycle" d="M0 0 C13.3 -10.5 26.7 -20 40 -20
-      S66.7 -10.5 80 0 S106.7 20 120 20 S146.7 10.5 160 0"
-      fill="none" stroke-width="3.4" stroke-linecap="round"/>
-    <g id="axes" stroke="#c0cdd5" stroke-width="1.25">
-      <path d="M0 0 H160 M0 61 H160 M0 148 H160"/>
-      <path d="M0 148 v-9 M160 148 v-9"/>
+    <g id="arm">
+      <path d="M0 0H150" stroke="#183f51" stroke-width="3"/>
+      <path d="M0 -6v12m30 -12v12m30 -12v12m30 -12v12m30 -12v12m30 -12v12" stroke="#183f51" stroke-width="1.5"/>
+      <g fill="#183f51">
+        <circle cx="15" r="4.4"/><circle cx="45" r="4.4"/><circle cx="75" r="4.4"/>
+        <circle cx="105" r="4.4"/><circle cx="135" r="4.4"/>
+      </g>
+    </g>
+    <g id="leg">
+      <path d="M0 0V196" stroke="#183f51" stroke-width="3"/>
+      <path d="M-6 28h12m-12 28h12m-12 28h12m-12 28h12m-12 28h12m-12 28h12" stroke="#183f51" stroke-width="1.5"/>
+      <g fill="#183f51">
+        <circle cy="14" r="4.4"/><circle cy="42" r="4.4"/><circle cy="70" r="4.4"/>
+        <circle cy="98" r="4.4"/><circle cy="126" r="4.4"/><circle cy="154" r="4.4"/><circle cy="182" r="4.4"/>
+      </g>
     </g>
   </defs>
-  <rect width="760" height="304" rx="14" fill="#f3f7fa"/>
-  <g fill="#16324a" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="17">
-    <rect x="8" y="8" width="242" height="288" rx="10" fill="white"/>
-    <rect x="510" y="8" width="242" height="288" rx="10" fill="white"/>
-    <g font-weight="bold" font-size="19">
-      <text x="129" y="40">Far to the left</text>
-      <text x="631" y="40">Far to the right</text>
+  <rect width="892" height="358" rx="12" fill="#f4f8fa"/>
+  <path d="M413 22V336" stroke="#c6d3da"/>
+  <g font-family="DejaVu Sans,sans-serif" font-size="16" fill="#163c4e" text-anchor="middle">
+    <g font-size="20" font-weight="bold">
+      <text x="200" y="34">25 places to test the field</text>
+      <text x="653" y="34">One possible current shape</text>
     </g>
-
-    <!-- A and B are identical. Distances are schematic. -->
-    <text x="380" y="56">¼ wavelength</text>
-    <path d="M308 72 H452 M308 65 v14 M452 65 v14" stroke="#587184" stroke-width="1.6"/>
-    <g fill="none" stroke-linecap="round">
-      <path d="M308 102 V160" stroke="#007879" stroke-width="8"/>
-      <path d="M452 102 V160" stroke="#b34d1a" stroke-width="8"/>
-      <path d="M348 131 H265 l10 -9 M265 131 l10 9
-               M412 131 H495 l-10 -9 M495 131 l-10 9"
-            stroke="#587184" stroke-width="2" stroke-linejoin="round"/>
+    <text x="100" y="73">10 m</text>
+    <text x="300" y="73">10 m</text>
+    <rect x="255" y="81" width="90" height="30" rx="4" fill="#a9e2dc"/>
+    <use xlink:href="#arm" x="25" y="96"/><use xlink:href="#arm" x="225" y="96"/>
+    <use xlink:href="#leg" x="175" y="96"/><use xlink:href="#leg" x="225" y="96"/>
+    <path d="M175 292H225" stroke="#b44d1b" stroke-width="5"/>
+    <circle cx="200" cy="292" r="5" fill="#b44d1b"/>
+    <g stroke="#547588" fill="none" stroke-width="1.3">
+      <path d="M135 106h12m-6 0v66m0 40v80m-6 0h12"/>
+      <path d="M183 180h34m-28 -4l-6 4 6 4m22 -8 6 4-6 4M200 180l18 -20M232 145h49M232 292h49"/>
     </g>
-    <text x="380" y="232">B peaks</text>
-    <text x="380" y="254">¼ cycle after A</text>
-
-    <!-- One period, using the arrival from A as the time origin on each side. -->
-    <use xlink:href="#axes" x="62" y="82"/>
-    <use xlink:href="#axes" x="564" y="82"/>
-    <g font-weight="bold">
-      <g fill="#007879">
-        <text x="36" y="88">A</text><text x="308" y="189">A</text><text x="538" y="88">A</text>
-      </g>
-      <g fill="#b34d1a">
-        <text x="36" y="149">B</text><text x="452" y="189">B</text><text x="538" y="149">B</text>
-      </g>
+    <text x="115" y="198">14 m</text>
+    <g text-anchor="start">
+      <text x="286" y="150">50 mm</text>
+      <text x="286" y="171" font-size="14">apart</text>
+      <text x="285" y="297" fill="#9e4219">1 V drive</text>
     </g>
-    <g stroke="#007879">
-      <use xlink:href="#cycle" x="62" y="82"/>
-      <use xlink:href="#cycle" x="564" y="82"/>
+    <text x="200" y="334" fill="#416173" font-size="15">Spacing enlarged for clarity</text>
+    <g stroke="#98afb9" stroke-width="1.3" stroke-dasharray="4 4">
+      <path d="M596 100V250 M724 100V250 M468 94H852 M468 172H852"/>
     </g>
-    <g stroke="#b34d1a">
-      <use xlink:href="#cycle" transform="translate(62 143) scale(1 -1)"/>
-      <use xlink:href="#cycle" x="564" y="143"/>
+    <!-- Normalised NEC-2 basis from experiments.solvers.doublet_work, sampled 20 times per segment. -->
+    <polyline id="shape" stroke="#08786f" stroke-width="3" fill="#b9e5df" stroke-linejoin="round"
+      points="468.0,250.00 474.4,249.74 480.8,248.95 487.2,247.64 493.6,245.80 500.0,243.44
+        506.4,240.56 512.8,237.15 519.2,233.23 525.6,228.78 532.0,223.81 538.4,218.32
+        544.8,212.31 551.2,205.79 557.6,198.75 564.0,191.20 570.4,183.14 576.8,174.57
+        583.2,165.49 589.6,155.90 596.0,145.81 602.4,135.98 608.8,127.18 615.2,119.41
+        621.6,112.67 628.0,106.97 634.4,102.30 640.8,98.67 647.2,96.08 653.6,94.52
+        660.0,94.00 666.4,94.52 672.8,96.08 679.2,98.67 685.6,102.30 692.0,106.97
+        698.4,112.67 704.8,119.41 711.2,127.18 717.6,135.98 724.0,145.81 730.4,155.90
+        736.8,165.49 743.2,174.57 749.6,183.14 756.0,191.20 762.4,198.75 768.8,205.79
+        775.2,212.31 781.6,218.32 788.0,223.81 794.4,228.78 800.8,233.23 807.2,237.15
+        813.6,240.56 820.0,243.44 826.4,245.80 832.8,247.64 839.2,248.95 845.6,249.74
+        852.0,250.00"/>
+    <path d="M468 94V250H852M468 244v12m128 -12v12m128 -12v12m128 -12v12" fill="none" stroke="#456979" stroke-width="1.5"/>
+    <path d="M532 224v26m128 -156v156m128 -26v26" stroke="#08786f" stroke-width="1.2" stroke-dasharray="3 3"/>
+    <g fill="#183f51">
+      <circle cx="532" cy="223.81" r="5"/><circle cx="660" cy="94" r="5"/><circle cx="788" cy="223.81" r="5"/>
     </g>
-    <path d="M25 180 H233 M527 180 H735" stroke="#dce6ed" stroke-width="1.6"/>
-    <g font-size="15" font-weight="bold">
-      <text x="36" y="235">A+B</text>
-      <text x="538" y="235">A+B</text>
+    <g font-size="15" text-anchor="end">
+      <text x="459" y="255">0</text><text x="459" y="177">½</text><text x="459" y="99">1</text>
     </g>
-    <g stroke="#16324a" fill="none" stroke-width="3.4" stroke-linecap="round">
-      <path d="M62 230 H222"/>
-      <path d="M564 230 C577.3 209 590.7 190 604 190
-        S630.7 209 644 230 S670.7 270 684 270 S710.7 251 724 230"/>
+    <g fill="#075c57" font-size="15" font-weight="bold">
+      <text x="508" y="207">0.168</text><text x="660" y="77">1.000</text><text x="812" y="207">0.168</text>
     </g>
-    <text x="129" y="288" font-weight="bold">Zero field</text>
-    <text x="631" y="288" font-weight="bold">Twice the field</text>
+    <path d="M468 277H852" stroke="#a9e2dc" stroke-width="20"/>
+    <path d="M468 277H852M468 267v20m128 -20v20m128 -20v20m128 -20v20" stroke="#183f51" stroke-width="2" fill="none"/>
+    <g fill="#183f51">
+      <circle cx="532" cy="277" r="4.4"/><circle cx="660" cy="277" r="4.4"/><circle cx="788" cy="277" r="4.4"/>
+    </g>
+    <text x="660" y="311">Three 2 m segments on the right arm</text>
+    <text x="660" y="334" fill="#416173" font-size="15">Height relative to the peak</text>
   </g>
 </svg>
