@@ -102,5 +102,14 @@ Shorter segments leave that assumption in place.
 Modern’s optional [surface calculation in Python](assemblies.md)
 resolves current around a tube as well as along it. It can estimate
 copper heating and the effect of a [nearby dielectric block](dielectrics.md).
-It handles separated objects in free space. For antennas over soil,
-use the [wire calculation](design.md#which-ground-calculation).
+A [feeder above soil](feeder-site.md) gives another reason to follow
+the power. Some of it enters the soil through fields that fade away
+within a short distance of the wire. An observer far away misses that
+energy entirely.
+
+An [insulated dipole](insulation.md) poses a different question. The
+plastic touches the metal. Where the insulation stops, the electric
+field has to turn around its edge. For a straight, symmetric antenna we
+can take a slice along the wire, solve for the field in the plastic
+and the air, and rotate that solution around the wire axis to recover
+the whole antenna.

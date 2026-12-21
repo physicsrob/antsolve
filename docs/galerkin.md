@@ -112,10 +112,11 @@ count doesn’t tell you the cost of reaching a given accuracy.
 
 ## Where to check a result
 
-For dielectrics in free space or current around a wire, use Modern’s
+For detached dielectrics or current around a wire, use Modern’s
 [surface calculation](assemblies.md). It combines circular tubes with
 triangle meshes and has its own drive definition and
-[validation tests](../experiments/assembly/README.md). The following
+[validation tests](../experiments/assembly/README.md). See also the
+[ground](feeder-site.md) and [insulation](insulation.md) guides. The following
 checks apply to the wire and patch methods used by decks.
 
 **Wire contacts in a deck.** To connect a branch, split the main wire

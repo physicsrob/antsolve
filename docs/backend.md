@@ -169,9 +169,11 @@ Local worker pools can return a complete `Run`, individual `Result` objects or j
 
 ## Current scope
 
-For **bent round conductors, open reflectors and dielectric objects** in
-free space, see the [surface calculation in Python](assemblies.md).
-It takes explicit geometry and uses its own source and field conventions.
+For **bent round conductors, open reflectors and dielectric objects**,
+see the [surface calculation in Python](assemblies.md) and its
+[ground options](feeder-site.md). A separate [straight dipole calculation](insulation.md)
+supports a physical gap and a finite insulating jacket.
+Both take explicit geometry and have their own source conventions.
 The card support below applies to the NEC-2 interface.
 
 These capabilities depend on options and combinations. See the [phase report](phase3.md) for measured coverage.

@@ -14,7 +14,9 @@ Use this part of the Python backend when cross sections, current
 crowding or nearby materials matter. It runs on the CPU in double
 precision. The first use compiles the packaged C++17 kernels on Linux
 or macOS. Set `CXX` to the compiler executable if needed. For ordinary
-wire designs, networks or ground, start with the [wire guide](design.md).
+wire designs and networks, start with the [wire guide](design.md).
+To place a wall beside the feeder or account for power entering the soil,
+see [the site examples](feeder-site.md).
 
 ## Two feeds on close wires
 
@@ -142,7 +144,9 @@ An arc takes the centerline radius, outgoing tangent and panel count.
 The shorter circular turn must have a well-defined plane. Split a
 half-circle into two quarter turns. Mark exactly one straight section
 for `.port`. This imposes a distributed voltage on continuous metal.
-A physical gap, connector or balun would require additional geometry.
+For a physical gap between two straight, flat-ended rods see
+[the dipole calculation](insulation.md). Neither source includes
+the geometry of an actual connector or balun.
 
 ## What does a second block change?
 
@@ -189,7 +193,7 @@ in B. `absorbed_power()` sums only the dielectric heating.
   `m`, up to 9. Refine along the tube, around it and in integration order
   separately. Compare the answer and its derivative. Narrow gaps can need
   more angular orders than the model supports. See [resolution and memory](dielectrics.md#check-resolution-before-trusting-a-gradient).
-- **Power.** Check that `accepted_power` agrees with `radiated_power()`
+- **Power.** Check that `accepted_power` agrees with `power_split().total`
   plus `conductor_losses.sum()` and `absorbed_power()` for a driven
   solution. Sum complex fields before forming radiation. There is no unique
   allocation of interference power to individual pieces of wire.
@@ -200,9 +204,10 @@ in B. `absorbed_power()` sums only the dielectric heating.
   currents, far fields and powers. Near fields and box flux are forward
   diagnostics. General shape changes, conductivity and frequency are fixed
   during differentiation.
-- **Geometry.** Bodies are separated in free space. Leave positive air gaps.
+- **Geometry.** Leave positive air gaps between bodies and above any
+  [ground interface](feeder-site.md#follow-the-power-into-the-ground).
   The solver reserves tube interiors and can reject a very close clearance
-  it cannot establish. Ground, bonded metal, touching or nested solids,
+  it cannot establish. Ground connections, bonded metal, touching or nested solids,
   closed metal cavities and internal dielectric field samples are outside
   this interface. Use the [deck and wire interfaces](solver-interface.md)
   independently.

@@ -8,7 +8,8 @@ both the block and the wire. Modern solves for all three together.
 ![The first gradient step overshoots. Two corrections reach the target after 6.55 mm of travel.](figures/place_block.svg)
 
 This is an **opt-in surface calculation in Python**. Use it for small,
-separated objects in free space. It requires NumPy, PyTorch and a C++17
+separated objects in air. For a [finite wall and ground options](feeder-site.md)
+see the ladder-line examples. It requires NumPy, PyTorch and a C++17
 compiler on Linux or macOS. The ordinary [wire interface](design.md) and
 [NEC-2 inputs](backend.md) have no compiler requirement.
 
@@ -115,7 +116,8 @@ the inferred heating is comparable to numerical error.
   `passive_metals`. The earlier `sheets` keyword works too.
   `cube(center, side, divisions)` or `sphere(center, radius, level)`
   gives the outward surface of one homogeneous, isotropic, nonmagnetic
-  dielectric.
+  dielectric. Use `box(center, size, divisions)` for a rectangular solid
+  with a separate length and number of mesh cuts along each axis.
 - For custom shapes, `surface(points, triangles, closed=False)` takes
   vertices and zero-based triangle indices. Give each connected piece
   its own surface. Orient triangles consistently and use `closed=True`
@@ -123,8 +125,10 @@ the inferred heating is comparable to numerical error.
   specifies a real three-component electric field per triangle, in V/m
   per volt. The same weights test the port current.
 - All bodies must stay apart. The surface solver rejects intersections,
-  metal inside a dielectric and invalid meshes. It has no ground,
-  bonded junctions, closed conductors or lumped networks. Use `solids`
+  metal inside a dielectric and invalid meshes. It excludes earth
+  connections, bonded junctions, closed conductors and lumped networks.
+  For insulation in contact with metal see [the straight dipole](insulation.md).
+  Use `solids`
   to give each separated dielectric its own boundary and `epsilon_r`
   to supply their relative permittivities in order.
   The ordinary deck's [patch model](surfaces.md) is separate.

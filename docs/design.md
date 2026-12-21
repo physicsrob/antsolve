@@ -4,10 +4,13 @@ Use `necneo.design` to describe the physical conductors and differentiate a meas
 
 Use round wires, one voltage source and optional series components. Choose free space, a perfect conductor or homogeneous soil. For soil, Python supports both the [reflection and Sommerfeld calculations](#which-ground-calculation). Use [decks](backend.md) for NEC patches, networks or incident waves.
 
-For several feeds, current around a bent wire or dielectric objects
-in free space, use [Modern's surface calculation](assemblies.md).
+For several feeds, current around a bent wire or detached dielectric
+objects, use [Modern's surface calculation](assemblies.md).
 It has its own geometry and lets you differentiate the response to
 changes in the drive, body positions and relative permittivities.
+It also resolves [power transmitted into the ground](feeder-site.md).
+Use [the dipole calculation](insulation.md) for a finite jacket
+touching a straight conductor or a physical gap between rods.
 
 `solve` runs [Modern](solver-interface.md) by default. To reproduce a historical calculation with the same geometry, call `necneo.compat.solve`. Both return a `Solution` with the solver name, requested mesh and internal subdivision setting.
 

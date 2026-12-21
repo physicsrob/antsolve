@@ -4,7 +4,7 @@ For the [14-element Yagi on the front page](../docs/yagi.md), run `python yagi_r
 
 The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `nec-neo vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../docs/worked-examples.md#read-a-nec-2-report-and-its-numerical-results) for access to the numerical results.
 
-Run these commands from this directory with an [installed copy of NEC-Neo](../README.md#install-and-run-the-optimizer). The [tolerance study](../docs/tolerances.md) reuses `yagi_rejection.py`. Keep the two scripts together if you copy them. The other scripts each contain their own antenna.
+Run these commands from this directory with an [installed copy of NEC-Neo](../README.md#install-and-run-the-optimizer). The [tolerance study](../docs/tolerances.md) reuses `yagi_rejection.py`. Both [site examples](../docs/feeder-site.md) use the antenna in `feeder_clearance.py`. Keep each group together when copying the scripts.
 
 | Question | Command |
 | --- | --- |
@@ -19,6 +19,9 @@ Run these commands from this directory with an [installed copy of NEC-Neo](../RE
 | Can I reverse an array's beam without rebuilding the antenna? | [`python restart_array.py`](restart_array.py) |
 | Where should I put a dielectric block to change the match? | [`python place_block.py`](place_block.py) |
 | How much does a metal support beside the ladder line change the match? | [`python feeder_clearance.py`](feeder_clearance.py) |
+| How much power enters the ground below the feeder? | [`python feeder_soil.py`](feeder_soil.py) |
+| How does a finite wall beside the ladder line affect the feed? | [`python feeder_wall.py`](feeder_wall.py) |
+| What does a contacting jacket change on a dipole with a real air gap? | [`python insulated_dipole.py`](insulated_dipole.py) |
 | Can I add the effects of two separate dielectric objects? | [`python two_blocks.py`](two_blocks.py) |
 
 Geometry uses metres. NEC frequency cards use MHz and the design API uses Hz. The examples use peak voltages and report time-averaged power.
