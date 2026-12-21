@@ -138,13 +138,14 @@ def mutual(target, source, k, offset, *, dielectric=False, source_dielectric=Fal
     return _Matrix.apply(evaluate, offset)
 
 
-def dielectric(surface: Surface, k, epsilon, *, order=12):
-    """Transmission matrix with live complex relative permittivity."""
+def dielectric(surface: Surface, k, epsilon, *, order=12, loop_correction=False):
+    """Transmission matrix with live material, optionally correcting static loop errors."""
     _check(k, epsilon, torch.complex128, ())
     surface = _snapshot(surface)
+    options = {} if loop_correction is False else {"loop_correction": loop_correction}
 
     def evaluate(x, derivative):
-        block = solid.matrix(surface, k, x.item(), derivative=derivative, order=order)
+        block = solid.matrix(surface, k, x.item(), derivative=derivative, order=order, **options)
         return torch.from_numpy(block)
 
     return _Matrix.apply(evaluate, epsilon)

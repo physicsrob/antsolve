@@ -58,14 +58,18 @@ void singular_terms(const Triangle &t, const Triangle &s, V dc, bool flat,
 
 // The two analytic subtractions G and dG/d(epsilon) must be consistent.
 // The latter has no 1/R singularity but still contains odd powers of R.
-template<bool dielectric, bool derivative>
+template<bool dielectric, bool derivative, bool loops = false>
 void smooth_terms(const Triangle &t, const Triangle &s, V dc, const Wave &wave,
-                  bool close, ComplexIntegrals &value, ComplexIntegrals &slope) {
+                  bool close, ComplexIntegrals &value, ComplexIntegrals &slope,
+                  V* static_gradient = nullptr) {
     const double scale = std::abs(wave.k);
     const Z a(wave.k.imag(), -wave.k.real());
     for (auto x : t.smooth) for (auto y : s.smooth) {
         V d = dc + x.offset - y.offset;
         double r = d.norm(), w = x.weight*y.weight;
+        if constexpr (loops) {
+            if (!close) *static_gradient = *static_gradient - d*(w/(r*r*r));
+        }
         Remainder g{}, dg{};
         if (close && scale*r < 0.12) {
             g = short_range(wave.k, r, wave.eps, derivative ? &dg : nullptr);
@@ -92,9 +96,9 @@ void smooth_terms(const Triangle &t, const Triangle &s, V dc, const Wave &wave,
     }
 }
 
-template<bool dielectric, bool derivative>
+template<bool dielectric, bool derivative, bool loops>
 void pair_block(const Triangle &t, const Triangle &s, const Wave &wave,
-                double cutoff, Z *l, Z *m, Z *n) {
+                double cutoff, Z *l, Z *m, Z *n, V &static_gradient) {
     V dc = t.center - s.center;
     bool close = dc.norm() < cutoff*(t.radius+s.radius);
     bool flat = t.normal.cross(s.normal).norm() < 4e-15 &&
@@ -102,7 +106,12 @@ void pair_block(const Triangle &t, const Triangle &s, const Wave &wave,
     Integrals singular[3]{};
     if (close) singular_terms(t, s, dc, flat, singular);
     ComplexIntegrals value{}, slope{};
-    smooth_terms<dielectric, derivative>(t, s, dc, wave, close, value, slope);
+    smooth_terms<dielectric, derivative, loops>(
+        t, s, dc, wave, close, value, slope, &static_gradient);
+    if constexpr (loops) {
+        if (close) static_gradient = singular[0].grad;
+        if (flat) static_gradient = V{};
+    }
     Z scalar(value.re.g.s, value.im.g.s), ds(slope.re.g.s, slope.im.g.s);
     if (close) for (int i = 0; i < 3; ++i) {
         scalar += wave.p[i]*singular[i].g.s;
@@ -139,15 +148,40 @@ void pair_block(const Triangle &t, const Triangle &s, const Wave &wave,
     }
 }
 
+// A vertex hat generates n cross grad(hat). Multiplying by triangle
+// area gives minus half the opposite cyclic edge vector. Only the
+// zeroth gradient moment contributes to the two constant currents.
+struct LoopMoments {
+    size_t vertices;
+    const int *faces;
+    double *block;
+
+    void add(const Triangle &t, const Triangle &s, size_t i, size_t j, V grad) const {
+        for (int a = 0; a < 3; ++a) for (int b = 0; b < 3; ++b) {
+            const V x = t.vertex[(a+2)%3] - t.vertex[(a+1)%3];
+            const V y = s.vertex[(b+2)%3] - s.vertex[(b+1)%3];
+            const double entry = grad.dot(y.cross(x))*0.25;
+            const size_t row = faces[3*i+a], col = faces[3*j+b];
+            block[row*vertices + col] += entry;
+            block[col*vertices + row] += entry;
+        }
+    }
+};
+
 // Transposition applies to each L, K, N block separately. Skip free
 // edges and symmetrize the diagonal pairs to roundoff.
-template<bool dielectric, bool derivative = false>
+template<bool dielectric, bool derivative = false, bool loops = false>
 void assemble(const std::vector<Triangle>& mesh, const int* map, int ne,
-              const Wave &wave, double cutoff, Z* output) {
+              const Wave &wave, double cutoff, Z* output, LoopMoments moments = {}) {
     const size_t width = size_t(ne)*(dielectric ? 2 : 1);
     for (size_t i = 0; i < mesh.size(); ++i) for (size_t j = 0; j <= i; ++j) {
         Z l[9], m[9], n[9];
-        pair_block<dielectric, derivative>(mesh[i], mesh[j], wave, cutoff, l, m, n);
+        V gradient{};
+        pair_block<dielectric, derivative, loops>(
+            mesh[i], mesh[j], wave, cutoff, l, m, n, gradient);
+        if constexpr (loops) {
+            if (i != j) moments.add(mesh[i], mesh[j], i, j, gradient);
+        }
         for (int a = 0; a < 3; ++a) for (int b = 0; b < 3; ++b) {
             int x = map[3*i+a], y = map[3*j+b], q = 3*a+b;
             if (!x || !y) continue;
@@ -174,7 +208,8 @@ void assemble(const std::vector<Triangle>& mesh, const int* map, int ne,
 extern "C" int self_matrix(int nt, const double* xyz, int ne, const int* map,
                            double k0, double eps_re, double eps_im, double cutoff,
                            int count, const double* quad, int ns, const double* smooth,
-                           int derivative, int dielectric, Z* output) noexcept {
+                           int derivative, int dielectric, Z* output, int vertices,
+                           const int* faces, double* static_block) noexcept {
     try {
         std::vector<Triangle> mesh;
         mesh.reserve(nt);
@@ -183,7 +218,12 @@ extern "C" int self_matrix(int nt, const double* xyz, int ne, const int* map,
         Wave wave(k0, {eps_re, eps_im});
         if (!dielectric) assemble<false>(mesh, map, ne, wave, cutoff, output);
         else if (derivative) assemble<true, true>(mesh, map, ne, wave, cutoff, output);
-        else assemble<true>(mesh, map, ne, wave, cutoff, output);
+        else if (vertices) {
+            for (size_t i = 0; i < 3*size_t(nt); ++i)
+                if (faces[i] < 0 || faces[i] >= vertices) return 2;
+            assemble<true, false, true>(mesh, map, ne, wave, cutoff, output,
+                                        {size_t(vertices), faces, static_block});
+        } else assemble<true>(mesh, map, ne, wave, cutoff, output);
         return 0;
     } catch (const std::bad_alloc&) {
         return 1;
