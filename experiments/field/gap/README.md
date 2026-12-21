@@ -1,8 +1,9 @@
 # Driving a real gap between flat-ended rods
 
 A gap width alone leaves the feed unspecified. On a 500 mm dipole,
-changing the radius of the current crossing a 2 mm gap changes the
-effect of a lossy dielectric collar on admittance by **2.17%**.
+changing the radius of the current crossing a 2 mm gap from 0.25 to
+0.75 mm changes the effect of a lossy dielectric collar on admittance
+by **2.17%**.
 The [independent surface calculation](../../assembly/feed/README.md)
 gave the same change.
 
@@ -84,3 +85,37 @@ the local checks find less than 0.25 µΩ disagreement between work
 measurements and a relative gap-averaged field profile error below
 $8\times10^{-10}$. These checks alone cannot measure the error from
 the rest of the antenna or the absorbing boundary.
+
+## Changing the dielectric
+
+Keep the 0.50 mm source, frequency and mesh fixed. Change the relative
+permittivity in the direction $0.6-j0.8$. At [level 2](material-2.csv)
+the admittance derivative was $26.142+j18.208$ µS starting from air
+and $18.560+j13.642$ µS starting from the lossy collar. The largest
+discrepancy against the [earlier meridian calculation](../../physics/feed/dynamic.csv)
+was 0.11 ppm, down from 37.2 ppm at [level 1](material-1.csv).
+
+Across both levels, the derivatives of terminal current, magnetic
+field at the outer collar corner and total heat agreed with finite
+differences to 0.080%. The forward and reverse derivatives of the
+[same scalar](protocol.md) agreed to $6.4\times10^{-8}$ relative.
+The [radiation study](../flux/README.md) checks how this small load
+changes the complex field away from the antenna.
+
+## Reproduce
+
+Run from a checkout with the package dependencies installed.
+The comparison uses only the standard library and the archived data.
+The guard checks that the three resolved thin sources still work and
+that any returned impedance agrees with the reference to 0.1%. It
+preserves the original unguarded records. The last two commands
+regenerate the work and material tables.
+
+~~~sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -B -S -m experiments.field.gap.compare
+python -m unittest tests.axial.test_gap
+python -m experiments.field.gap.guard
+python -m experiments.field.gap.study 1 2 3
+python -m experiments.field.gap.study --derivatives 1 2
+~~~

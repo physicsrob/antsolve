@@ -160,6 +160,7 @@ def main():
     report("work 2 to 3", discrepancy(previous, previous_heat, z, h), 0.5)
     for b in RADII:
         print(f"{b:.2f} mm  bare Z {z['air', b]:.7f} Ω  ΔY {1e6 * delta(z, b):.6f} µS")
+    print(f"0.25 to 0.75 mm  relative change in ΔY {abs(delta(z, 0.75) / delta(z, 0.25) - 1):.6%}")
     print(f"No direct term at 0.50 mm  ΔY {1e6 * delta(z, 0.5, omit=True):.9f} µS")
     conditioning(reference_z)
     earlier = None
