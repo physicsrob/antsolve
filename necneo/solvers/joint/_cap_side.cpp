@@ -28,8 +28,8 @@ struct CapSide {
         if (k*std::sqrt(d2+4*p)<=1) return cap::ring(d2,p,k);
         // At large electrical distance from this thin annulus the
         // periodic integrand is smooth. Include both sides of each chord.
-        double alpha=p>0 ? 2*std::asinh(std::sqrt(d2/(4*p))) : 1e100;
-        int n=ring_count(alpha,r,0,k,order);
+        int n=1;
+        if (p>0) n=ring_count(2*std::asinh(std::sqrt(d2/(4*p))),r,0,k,order);
         const auto *grid=ring_grid(n);
         cap::Ring sum{};
         for (int i=0; i<=n/2; ++i) {
@@ -188,7 +188,7 @@ void assemble(int nt, const double *target, double a, double b,
     for (int end=0; end<2; ++end) {
         Panel first=unpack(target+(end ? nt-1 : 0)*16);
         Frame rim=end ? first.at(first.length) : first.start;
-        Vec origin=rim.p+shift;
+        Vec origin=rim.p;
         rim.p={};
         int dir=local && end ? -1 : 1;
         Frame current=rim;
@@ -203,7 +203,7 @@ void assemble(int nt, const double *target, double a, double b,
                 // coordinates, including for very short graded panels.
                 p.start=current;
                 current=p.at(dir*p.length);
-            } else p.start.p=p.start.p-origin;
+            } else p.start.p=p.start.p-origin-shift;
             bend=std::max(bend,p.bend());
             double *block=out+end*7*cols+j*(2*m+2);
             CapSide pair{rim,a,b,s,k,m,order,rule,local,derivative,cols,block};

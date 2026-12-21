@@ -61,6 +61,27 @@ class CapSide(unittest.TestCase):
                         error = np.max(abs(actual[:7, ::3] - expected)) / np.max(abs(expected))
                         self.assertLess(error, 2e-8)
 
+    def test_graded_axial_restriction(self):
+        a, b = 0.000315, 0.00185
+        lengths = np.array([2e-7, 3.8e-6, 0.001, 0.2, 0.002, 4e-7])
+        path = round.Path(5 * Y, X + Z)
+        for length in lengths:
+            path.line(length, 1)
+        fine = path.tube(a, m=0)
+        coarse = round.Path(5 * Y, X + Z).line(lengths.sum(), 1).tube(a, m=0)
+        # Restrict the single linear mean to each subpanel. Both physical
+        # annuli stay fixed, including the reverse traversal from the end.
+        transfer = np.tile(np.eye(2), (len(lengths), 1))
+        transfer[::2, 1] = 1 - (2 * lengths.cumsum() - lengths) / lengths.sum()
+        transfer[1::2, 1] = lengths / lengths.sum()
+        for s in (a, b):
+            for slope in (False, True):
+                args = dict(local=True, k=12.5, derivative=slope)
+                value = _cap_side.gram(coarse, coarse, b, s, 0 * Z, order=8, **args)
+                parts = _cap_side.gram(fine, fine, b, s, 0 * Z, order=12, **args)
+                err = np.max(abs(value - parts @ transfer))
+                self.assertLess(err, 2e-10 * np.max(abs(value)))
+
     def test_curved_rim_and_return(self):
         a, b = 0.000315, 0.00185
         path = round.Path(0.2 * Z, X, Y + 2 * Z)
@@ -105,6 +126,53 @@ class CapSide(unittest.TestCase):
             scale = np.max(abs(reference), axis=(1, 2))
             error = np.max(abs(actual - reference), axis=(1, 2)) / scale
             self.assertLess(error.max(), 2e-9)
+
+    def test_close_disjoint_slope(self):
+        b = 0.0015
+        x = round.Path(0 * Z, Z, X + Y).line(0.04, 1).tube(0.001, m=4)
+        y = round.Path(0.04 * Z, -Z, X - 2 * Y).line(0.04, 1).tube(0.001, m=1)
+        direction = np.array([0.3, -0.4, 0.7, 0.8, -0.5])
+
+        def evaluate(step=0, derivative=False, order=8):
+            dx = step * direction
+            result = _cap_side.gram(
+                x,
+                y,
+                b + dx[3],
+                b + dx[4],
+                0.0031 * X + dx[:3],
+                k=20,
+                derivative=derivative,
+                order=order,
+            )
+            return np.einsum("i,ijk->jk", direction, result) if derivative else result
+
+        step = b * 1e-5
+        slope = evaluate(derivative=True)
+        fd = (evaluate(step) - evaluate(-step)) / (2 * step)
+        fine = evaluate(derivative=True, order=10)
+        self.assertLess(np.max(abs(slope - fd)), 2e-8 * np.max(abs(slope)))
+        self.assertLess(np.max(abs(slope - fine)), 1e-10 * np.max(abs(fine)))
+
+    def test_validation(self):
+        x = round.Path(0 * X, X).arc(0.01, Y, 1).tube(0.001)
+        y = round.Path(0 * X, X).line(0.01, 1).tube(0.001)
+        b = 0.0015
+        for options in (dict(derivative=1), dict(local=1)):
+            with self.assertRaises(TypeError):
+                _cap_side.gram(x, y, b, y.a, Z, **options)
+        for options in (dict(order=0), dict(k=-1), dict(k=np.nan), dict(local=True)):
+            with self.assertRaises(ValueError):
+                _cap_side.gram(x, y, b, y.a, Z, **options)
+        for invalid in (x.a, 0.01, np.inf, True):
+            with self.assertRaises(ValueError):
+                _cap_side.gram(x, y, invalid, y.a, Z)
+        with self.assertRaises(ValueError):
+            _cap_side.gram(x, x, b, 1.1 * x.a, 0 * Z, local=True)
+        with self.assertRaises(ValueError):
+            _cap_side.gram(x, x, b, b, Z, local=True)
+        with self.assertRaises(ValueError):
+            _cap_side.gram(x, y, b, y.a, [0.0, 1.0])
 
 
 def cartesian(x, y, b, s, shift, k, end, panel_index):
