@@ -78,6 +78,15 @@ expansion on the mast. The free-space control must recover the earlier
 [impedances and fields](../../assembly/predictions/site-pec-fine.csv).
 The older field columns were normalized to one accepted watt.
 
+All **62 comparisons** passed. The largest differences across the
+six configurations were 0.0032% in impedance, 0.055% in the mast's
+impedance effect, 0.0040% in the common height derivative and 0.141%
+in the gap derivative. The largest change in a field difference was
+0.083% at fixed voltage and 0.027% at fixed accepted power. Every
+individual power component agreed within 0.0025%. The biggest
+resolution effect in either calculation was 0.166%, for the gap
+derivative when changing the angular order on the mast.
+
 The primary mesh has 2,586 current coefficients. Use axial level 2 and
 angular order 2 on the doublet, 40 panels and order 2 on the support.
 The integration orders are 10 for self interactions, 7 for coupling,

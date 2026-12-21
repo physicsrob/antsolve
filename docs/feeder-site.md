@@ -54,6 +54,12 @@ sensitive the answer is to the wall and wire meshes. Test the *change*
 in impedance or field between bare and loaded configurations at each
 resolution. Total power can balance with an inadequate wall mesh.
 
+In free space, adding this wall changes the impedance by
+**−0.357 + j0.452 Ω**. Moving it away reduces the magnitude of
+that change by about **6.28 mΩ per mm** at this position. A second
+calculation that fills the wall with 65,536 volume cells agrees
+within 0.32% on all four comparisons, including the heat in the wall.
+
 Try filling the box with air by setting `epsilon_r=1`. A physically
 invisible wall should leave the impedance unchanged. Our first coarse
 mesh passed the total power check but this air test produced **0.052 Ω**
