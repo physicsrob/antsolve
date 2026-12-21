@@ -6,7 +6,7 @@ of the 78.66 MHz drop.** The outer half of each arm contributes
 the resonance by 9.37 MHz. Exposing the same length at the feed
 lowers it by 0.34 MHz.
 
-![Resonance falls from 702 to 623 MHz with rising permittivity. The last quarter of each arm contributes 45.33 MHz.](loading.svg)
+![Resonance falls from 702 to 623 MHz with rising permittivity. The last quarter of each arm contributes 45.33 MHz.](../../../docs/figures/jacket-loading.svg)
 
 This explains the [modeled shift](../delta/) on a 203.2 mm open PEC tube
 of radius 0.315 mm. The lossless jacket reaches radius 1.850 mm and ends

@@ -69,4 +69,4 @@ def draw():
 
 
 if __name__ == "__main__":
-    (HERE / "loading.svg").write_text(draw())
+    (HERE.parents[2] / "docs/figures/jacket-loading.svg").write_text(draw())
