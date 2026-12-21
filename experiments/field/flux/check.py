@@ -32,6 +32,10 @@ def relative(value, reference):
     return abs(value - reference) / abs(reference)
 
 
+def delta(fields, mu):
+    return fields["collar", mu] - fields["gap", mu]
+
+
 def compare(level, reference):
     fields = table(f"field{level}", CASES)
     powers = table(f"power{level}", CASES, angles=False)
@@ -43,9 +47,12 @@ def compare(level, reference):
         for key, row in fields.items()
     }
 
-    def delta(table, mu):
-        return table["collar", mu] - table["gap", mu]
-
+    air = table("matched", ("1", "2", "3"))
+    matched = max(
+        relative(far["collar", m] - component(air[str(level), m], "far"), delta(reference, m))
+        for m in ANGLES
+    )
+    print(f"Air on the same collar grid at level {level} gives error {matched:.6g} in the change")
     errors = dict(
         current=max(relative(far[key], total) for key, total in current.items()),
         spectral=max(relative(far["span", m], reference["span", m]) for m in ANGLES),
@@ -77,6 +84,19 @@ def main():
     reference = {key: complex(row["real_V"], row["imag_V"]) for key, row in data.items()}
     nested = max(relative(reference["span_96", m], reference["span", m]) for m in ANGLES)
     print(f"Changing from 96 to 192 spectral modes changes F by {nested:.8g}")
+    fine = {
+        key: complex(row["real_V"], row["imag_V"])
+        for key, row in table("fine", ("gap", "collar")).items()
+    }
+    surface_shift = max(relative(reference[key], value) for key, value in fine.items())
+    delta_shift = max(relative(delta(reference, m), delta(fine, m)) for m in ANGLES)
+    print(
+        f"Refining the independent surfaces changes F by {surface_shift:.8g} and the collar signal by {delta_shift:.8g}"
+    )
+    ref_signal = delta(reference, 0.0)
+    print(
+        f"Broadside collar change in microvolts {1e6 * ref_signal:.8g} with magnitude {1e6 * abs(ref_signal):.8g}"
+    )
     print("Maximum relative discrepancies")
     for level in (1, 2, 3):
         errors = compare(level, reference)
