@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
+from experiments.lab.release import check
 from tests import build_wheel, check_release, check_wheel
 
 
@@ -122,7 +123,7 @@ class ReleaseMetadata(unittest.TestCase):
 
         self.assertEqual(build(0o002), build(0o077))
 
-    def test_generated_source_metadata_must_agree(self):
+    def source_files(self):
         egg = "nec_neo.egg-info/"
         files = {
             "PKG-INFO": INFO,
@@ -135,6 +136,12 @@ class ReleaseMetadata(unittest.TestCase):
             egg + "SOURCES.txt": b"",
         }
         files[egg + "SOURCES.txt"] = "\n".join(key for key in files if key.startswith(egg)).encode()
+
+        return files
+
+    def test_generated_source_metadata_must_agree(self):
+        files = self.source_files()
+        egg = "nec_neo.egg-info/"
 
         def verify(changes):
             data = check_release.normalized_archive(files | changes, PREFIX, 0)
@@ -150,3 +157,43 @@ class ReleaseMetadata(unittest.TestCase):
         ):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, error):
                 verify({name: value})
+
+    def test_replay_covers_this_wheel_and_checksums_cover_both_files(self):
+        self.wheel({})
+        wheel = self.root / (PREFIX + "-py3-none-any.whl")
+        source = self.root / (PREFIX + ".tar.gz")
+        source.write_bytes(check_release.normalized_archive(self.source_files(), PREFIX, 0))
+        sidecar = self.root / (PREFIX + ".sha256")
+        sidecar.write_text(
+            "".join(f"{sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in (wheel, source))
+        )
+        suites = {
+            name: dict(models=n, passed=n, regressions=[]) for name, n in check.MODELS.items()
+        }
+        report = dict(
+            wheel=wheel.name,
+            wheel_sha256=sha256(wheel.read_bytes()).hexdigest(),
+            solver="nec2",
+            baseline="compatibility-dev6",
+            regressions=0,
+            suites=suites,
+        )
+        self.assertEqual(check.verify(wheel, report)["package"], 1)
+        for changes, error in (
+            ({"wheel_sha256": "0" * 64}, "did not test"),
+            ({"regressions": 1}, "successful NEC-2"),
+            ({"suites": {}}, "missing replay"),
+            (
+                {"suites": suites | {"first": dict(models=104, passed=104, regressions=[])}},
+                "suite first",
+            ),
+            (
+                {"suites": suites | {"spot": dict(models=5, passed=5, regressions=["changed"])}},
+                "suite spot",
+            ),
+        ):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, error):
+                check.verify(wheel, report | changes)
+        source.write_bytes(source.read_bytes() + b"changed")
+        with self.assertRaisesRegex(ValueError, "both artifacts"):
+            check.verify(wheel, report)
