@@ -23,9 +23,11 @@ tilted one with arbitrary relative magnitude and phase. The flux
 comparison uses [earlier angular transforms](../../assembly/ground/spectrum.py).
 The work comparison and height derivative use a separate
 [spatial field evaluation](../../assembly/ground/panels.py).
-The table reports worst relative errors over the entire space of
-complex drives. The last two columns are deliberate errors in the
-power calculation. The maximum permitted imbalance is 0.001.
+The flux and balance columns use the worst normalized power discrepancy
+over all complex drives. The signed height derivative uses the spectral
+norm of the difference divided by the floored reference norm. The last
+two columns are deliberate errors in the power calculation. The maximum
+permitted imbalance is 0.001.
 
 | Lower medium | Each flux | Work balance | Height derivative | Drop cross terms | Drop evanescent flux |
 | --- | ---: | ---: | ---: | ---: | ---: |
