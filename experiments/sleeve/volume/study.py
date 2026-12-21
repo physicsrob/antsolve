@@ -2,16 +2,17 @@
 
 import argparse
 import csv
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from resource import RUSAGE_SELF, getrusage
 from time import process_time
 
 import numpy as np
+import torch
 from scipy.sparse import csr_matrix
 
 from examples.feeder_clearance import doublet
-from necneo.solvers.joint import round as cylinder
+from necneo.solvers.joint import Jacket, _jacket, round as cylinder
 
 from ...assembly.wirecheck.system import Doublet, Feed, ring
 from ...bends import surface
@@ -20,6 +21,7 @@ from ...field.slab.coupling import Coupling, Sampler
 from ...field.slab.grid import CENTER, EPS, SIZE, Grid
 from ...field.slab.soil import GroundWire, Reflections, SoilSystem
 from ...field.slab.study import Setting, columns
+from ...field.slab.system import State
 from .check import validate
 
 FINE = Setting(8, Doublet(level=2, angular=1, order=10), angular=1)
@@ -45,54 +47,118 @@ def matched_port(wire):
     return port
 
 
+class Wire(Feed):
+    """Keep b as the physical drive and j0 as the no-wall *external* current H."""
+
+    def __init__(self, wire, matrix, jacket):
+        if jacket is not None:
+            matrix += jacket.impedance.numpy(force=True)
+        super().__init__(wire, matrix)
+        self.jacket = jacket
+        self.excitation = None
+        if jacket is not None:
+            self.excitation = jacket.excitation[:, 0].numpy(force=True)
+            self.j0 = self.admittance.solve(self.excitation)
+        self.metal0, self.heat0 = self.recover(self.j0)
+        self.z0 = 1 / (self.b @ self.metal0)
+
+    def recover(self, external):
+        if self.jacket is None:
+            return external, 0.0
+        metal, heat = self.jacket.recover(torch.from_numpy(external[:, None]))
+        return metal[:, 0].numpy(force=True), heat.item()
+
+
+@dataclass(frozen=True)
+class Solution(State):
+    """The slab state carries H in current. Keep the recovered J and loss alongside it."""
+
+    metal: np.ndarray
+    jacket_W: float
+
+
+class Wall(SoilSystem):
+    """Leave radiation, reflections, volume feedback and both reaction fields in H."""
+
+    def solve(self):
+        state = super().solve(drive=self.feed.excitation)
+        metal, heat = self.feed.recover(state.current)
+        return Solution(**vars(state), metal=metal, jacket_W=heat)
+
+    def impedance(self, state):
+        # The inherited slope and reciprocity checks need the physical port normalization.
+        return 1 / (self.feed.b @ state.metal)
+
+    def powers(self, state):
+        power = super().powers(state)
+        # Reuse the slab's field and flux integrals, replacing its PEC port and budget.
+        for prefix, metal, heat in (
+            ("bare_", self.feed.metal0, self.feed.heat0),
+            ("", state.metal, state.jacket_W),
+        ):
+            accepted = 0.5 * (self.feed.b @ metal).real
+            flux = sum(power[prefix + k] for k in ("sky_W", "ground_prop_W", "ground_evan_W"))
+            power[prefix + "feed_W"] = accepted
+            power[prefix + "jacket_W"] = heat
+            total = flux + heat + (0 if prefix else power["heat_W"])
+            power[prefix + "imbalance"] = (total - accepted) / accepted
+        return power
+
+
 def metal(wire, *, bare, cache):
     port = matched_port(wire)
+    drive = cylinder.drive(port)
     jacket = None
     if not bare:
-        from necneo.solvers.joint._jacket import correction
-
-        jacket = (
-            correction(port.surface, wire.tube.k, RADIUS, JACKET, order=wire.order).detach().numpy()
+        metals = (port.surface,)
+        k = wire.tube.k
+        layers = _jacket.layers(metals, k, Jacket(RADIUS, JACKET))
+        jacket = _jacket.eliminate(
+            metals,
+            k,
+            layers,
+            (),
+            wire.order,
+            wire.order,
+            {},
+            drive=torch.as_tensor(drive, dtype=torch.complex128).reshape(-1, 1),
         )
     ground = GroundWire.assemble(wire)
-    matrix = wire.matrix(cache) + ground.impedance
-    if jacket is not None:
-        matrix += jacket
-    feed = Feed(wire, matrix)
-    np.testing.assert_allclose(feed.b, cylinder.drive(port), atol=1e-15, rtol=0)
-    return feed, Reflections(ground), jacket
+    feed = Wire(wire, wire.matrix(cache) + ground.impedance, jacket)
+    np.testing.assert_allclose(feed.b, drive, atol=1e-15, rtol=0)
+    return feed, Reflections(ground)
 
 
 def systems(*, bare, cache):
     """Change one resolution at a time and discard the sample matrix before replacing it."""
     fine = Grid(FINE.n, FINE.order)
-    feed, reflection, jacket = metal(FINE.wire, bare=bare, cache=cache)
+    feed, reflection = metal(FINE.wire, bare=bare, cache=cache)
     coupling = Coupling.compute(FINE.wire, FINE.sampler, FINE.rule)
-    yield "fine", FINE, SoilSystem(feed, coupling, fine, reflection), jacket
+    yield "fine", FINE, Wall(feed, coupling, fine, reflection)
     for n in (6, 7):
         grid = Grid(n, FINE.order)
-        yield f"cells_{n}", replace(FINE, n=n), SoilSystem(feed, coupling, grid, reflection), jacket
+        yield f"cells_{n}", replace(FINE, n=n), Wall(feed, coupling, grid, reflection)
         del grid
     if bare:
         return
     grid = Grid(FINE.n, 7)
-    yield "cell_rule", replace(FINE, order=7), SoilSystem(feed, coupling, grid, reflection), jacket
+    yield "cell_rule", replace(FINE, order=7), Wall(feed, coupling, grid, reflection)
     del grid, coupling
     sample = replace(FINE, sampler=Sampler((10, 5, 8)))
     coupling = Coupling.compute(sample.wire, sample.sampler, sample.rule)
-    yield "sampling", sample, SoilSystem(feed, coupling, fine, reflection), jacket
-    del feed, reflection, jacket, coupling
+    yield "sampling", sample, Wall(feed, coupling, fine, reflection)
+    del feed, reflection, coupling
     coarse = replace(FINE, wire=replace(FINE.wire, level=1))
-    feed, reflection, jacket = metal(coarse.wire, bare=False, cache=cache)
+    feed, reflection = metal(coarse.wire, bare=False, cache=cache)
     coupling = Coupling.compute(coarse.wire, coarse.sampler, coarse.rule)
-    yield "wire_axial", coarse, SoilSystem(feed, coupling, fine, reflection), jacket
+    yield "wire_axial", coarse, Wall(feed, coupling, fine, reflection)
 
 
 def cuts(feed, state):
     """Signed axial ring current, with the same upward direction on both legs."""
 
     data = dict(current_z_m=8.0, voltage_V=1.0)
-    for prefix, coeff in (("bare_", feed.j0), ("", state.current)):
+    for prefix, coeff in (("bare_", feed.metal0), ("", state.metal)):
         current = feed.currents(coeff)
         pos, neg = ring(current, 1, 8.0), ring(current, -1, 8.0)
         for key, value in columns(
@@ -102,20 +168,15 @@ def cuts(feed, state):
     return data
 
 
-def measure(system, jacket):
-    """Recompute both power balances since the original slab budget assumes a bare PEC wire."""
+def measure(system):
     state = system.solve()
     z = system.impedance(state)
     z0 = system.feed.z0
     power = system.powers(state)
-    for prefix, current in (("bare_", system.feed.j0), ("", state.current)):
-        coating = 0.0 if jacket is None else 0.5 * np.vdot(current, jacket @ current).real
-        power[prefix + "jacket_W"] = coating
-        power[prefix + "imbalance"] += coating / power[prefix + "feed_W"]
     return dict(
         **columns(air_Z=z0, wall_Z=z, dZ=z - z0, dy_Z=system.slope(state)),
         **power,
-        **(cuts(system.feed, state) if jacket is not None else {}),
+        **(cuts(system.feed, state) if system.feed.jacket is not None else {}),
         iterations=state.iterations,
         residual=state.residual,
         reaction_error_ohm=abs(z - z0 - system.reaction(state)),
@@ -126,7 +187,7 @@ def run(out, *, bare, cache):
     start = process_time()
     with out.open("x", newline="") as stream:
         writer = None
-        for name, config, system, jacket in systems(bare=bare, cache=cache):
+        for name, config, system in systems(bare=bare, cache=cache):
             print(f"{name} ready in {process_time() - start:.2f} CPU s", flush=True)
             row = dict(
                 refinement=name,
@@ -141,7 +202,7 @@ def run(out, *, bare, cache):
                 thickness_m=SIZE[1],
                 height_m=SIZE[2],
                 **columns(epsilon=EPS, soil=dyad.EPS, jacket=1 if bare else JACKET),
-                **measure(system, jacket),
+                **measure(system),
             )
             if writer is None:
                 writer = csv.DictWriter(stream, list(row), lineterminator="\n")
@@ -154,7 +215,7 @@ def run(out, *, bare, cache):
                 f" in {process_time() - start:.2f} CPU s, peak RSS {getrusage(RUSAGE_SELF).ru_maxrss} KiB",
                 flush=True,
             )
-            del system, jacket
+            del system
 
 
 if __name__ == "__main__":
