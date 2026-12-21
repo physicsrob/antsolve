@@ -62,13 +62,42 @@ def difference(path, values):
         raise ValueError("material gradient disagrees with displacement in permittivity")
 
 
+def open_tube():
+    rows = read(HERE / "span.csv")
+    tests = {(str(w), str(n)) for w in (0.5 / 21, 0.002) for n in (256, 512, 1024)}
+    table = unique(rows, ("span_m", "modes"), tests)
+    for width in (0.5 / 21, 0.002):
+        z = [number(table[str(width), str(n)], "Z") for n in (256, 512, 1024)]
+        if not abs(z[2] - z[1]) < min(0.005, abs(z[1] - z[0])):
+            raise ValueError("unresolved open-rim spectral reference")
+    if abs(z[2] - (72.37128 + 1.16849j)) >= 1e-5:
+        raise ValueError("the open span no longer corresponds to the public control")
+
+
 def check():
+    open_tube()
     first, middle, fine = (
         observations(read(HERE / f"level{i}.csv"), refined=i > 1) for i in (1, 2, 3)
     )
     difference(HERE / "level2_difference.csv", middle)
+    for i, current in enumerate((first, middle, fine), 1):
+        initial = observations(read(HERE / "initial" / f"level{i}.csv"))
+        if i == 2:
+            difference(HERE / "initial/level2_difference.csv", initial)
+        if any(gap(current[k], initial[k], 0) >= 0.001 for k in LIMITS):
+            raise ValueError("direct material weighting altered the initial jacket calculation")
     study = compare.read("fine")
     reference = compare.values(study)
+    grids = [compare.read(tag) for tag in compare.ORDER]
+    for grid in grids:
+        loaded = grid["coated"]
+        if not (
+            abs(compare.balance(loaded)) < 1e-3
+            and abs(compare.flux_balance(loaded)) < 1e-3
+            and abs(loaded["flux_W"] / loaded["heat_W"] - 1) < 0.01
+            and abs(compare.z(grid["transparent"]) / compare.z(grid["bare"]) - 1) < 1e-3
+        ):
+            raise ValueError("unresolved independent jacket power or air comparison")
     failures = []
     for key, limit in LIMITS.items():
         error = gap(fine[key], reference[key], 0.0)
@@ -78,7 +107,8 @@ def check():
             f"{key:10} {fine[key]:.7g}   comparison {error:.6g}%, "
             f"last refinement {change:.6g}%, pilot {pilot:.6g}%"
         )
-        if error >= limit or change >= limit / 2:
+        shift = max(gap(compare.values(g)[key], reference[key], 0) for g in grids)
+        if error >= limit or max(change, shift) >= limit / 2:
             failures.append(key)
     if failures:
         raise AssertionError(f"unresolved insulation comparisons {failures}")

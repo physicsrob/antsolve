@@ -44,6 +44,16 @@ including the feed. `outer_radius` includes the metal. A loss of
 `0.05` enters as `-0.05j` under the positive-time convention. The example
 changes the real permittivity while holding this loss fixed.
 
+At 285 MHz, the [refined calculation](../experiments/field/insulated/README.md)
+gives **72.47 + j2.19 Ω bare** and **75.88 + j23.76 Ω insulated**.
+The jacket absorbs **5.13 mW per accepted watt**. A separate surface
+integral calculation agreed within 0.001% on the impedance change,
+heating, radiation, broadside field and material sensitivity.
+
+Where you strip the wire matters. On a [second dipole](../experiments/field/axial/README.md),
+exposing the last 4 mm at each tip raised the predicted resonance by
+9.37 MHz. Removing 2 mm around the feed moved it by only −0.15 MHz.
+
 Omit `start` and `end` to cover the entire length of each arm and
 leave a physical feed gap open. Both coordinates are distances from
 the midpoint. They specify the dielectric for `start <= abs(z) <= end`.
@@ -87,6 +97,12 @@ Compare the change you care about on successive meshes. If the jacket
 has little effect, comparing just the two *total* impedances can conceal
 a large error in the difference.
 
+For a very small load, keep the same geometry and replace just its
+permittivity with 1 for a second baseline. On a [short collar](../experiments/field/flux/README.md),
+this reduced the error in a small field change from 2.91% to 0.0046%
+on the first mesh. The uncoated antenna should also agree with
+this transparent control as you refine.
+
 * `current` is peak amperes. `impedance` is the complex voltage divided
   by current. `relative_residual` checks the numerical equation.
 * `far_field([[1, 0, 0]])[0]` gives the three Cartesian components
@@ -98,6 +114,13 @@ a large error in the difference.
 * Use a fixed level, geometry, frequency and observation directions
   when differentiating. Relative permittivity and peak voltage accept
   PyTorch tensors. Geometry and frequency sweeps require a fresh solve.
+
+The solver stops if the mesh is too coarse for the material, the
+algebraic residual is too large or the jacket draws more real power
+than the source supplies beyond the numerical allowance. A [local
+voltage check](../experiments/field/gap/README.md) can also catch an
+unresolved source smaller than the rod. A successful solve still needs
+a refinement comparison for the quantity you want.
 
 The [numerical checks](../experiments/field/README.md) include dielectric
 ends, source work, complex fields and material sensitivities. A

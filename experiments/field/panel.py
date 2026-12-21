@@ -59,6 +59,8 @@ GRIDS = {
     "center_y": Grid(8, 2, 16, centered=True),
     "center_z": Grid(8, 1, 20, centered=True),
     "center_q": Grid(8, 1, 16, order=12, mutual=9, centered=True),
+    "center_level": Grid(8, 1, 16, level=2, centered=True),
+    "center_m": Grid(8, 1, 16, m=2, centered=True),
     "center_wire": Grid(8, 1, 16, 2, 2, 10, 7, True),
 }
 

@@ -5,7 +5,8 @@ Lengths are in metres. Geometry and frequency are fixed for derivatives.
 """
 
 from dataclasses import dataclass
-from typing import Any
+
+import torch
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,7 +40,7 @@ class Jacket:
     """
 
     outer_radius: float
-    epsilon_r: Any
+    epsilon_r: complex | torch.Tensor
     start: float | None = None
     end: float | None = None
     inner_radius: float | None = None
