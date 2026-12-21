@@ -23,9 +23,11 @@ tilted one with arbitrary relative magnitude and phase. The flux
 comparison uses [earlier angular transforms](../../assembly/ground/spectrum.py).
 The work comparison and height derivative use a separate
 [spatial field evaluation](../../assembly/ground/panels.py).
-The table reports worst relative errors over the entire space of
-complex drives. The last two columns are deliberate errors in the
-power calculation. The maximum permitted imbalance is 0.001.
+The flux and balance columns use the worst normalized power discrepancy
+over all complex drives. The signed height derivative uses the spectral
+norm of the difference divided by the floored reference norm. The last
+two columns are deliberate errors in the power calculation. The maximum
+permitted imbalance is 0.001.
 
 | Lower medium | Each flux | Work balance | Height derivative | Drop cross terms | Drop evanescent flux |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -112,7 +114,51 @@ Recomputing bounded batches for the two-row Jacobian keeps the angular
 tables out of the PyTorch graph. The quadrature rule stays fixed during
 this first derivative.
 
+## Equivalent magnetic currents on a detached solid
+
+On a closed surface let $m=M/\eta$ in the same basis as $J$. On each
+downward ray, $n^-\times s=-p^-$ and $n^-\times p^-=s$. Thus the
+[two polarizations](../../../necneo/solvers/joint/_equivalent.py)
+of $J-n^-\times m$ have columns
+
+$$
+\begin{pmatrix}B_s & -B_p \\ B_p & B_s\end{pmatrix}
+\begin{pmatrix}J\\m\end{pmatrix}.
+$$
+
+The projections use ordinary products even for complex evanescent
+directions. Conjugation enters when evaluating flux. In the receive
+test the magnetic current pairs with $-\eta H$. When computing real
+work, electric and magnetic terms both enter with positive sign.
+
+Five [focused tests](../../../tests/joint/test_sky.py) passed on
+prescribed currents. They check the Cartesian cross product on real
+and complex rays, dual electric and magnetic sources, the perfect
+image, reception from a lossy interface, free-space power, and
+derivatives of the mixed power split. The gradient test compares
+forward and reverse modes with a centred perturbation of both
+position and complex coefficients. Two mixtures of sheet currents
+and equivalent currents on a tetrahedron also satisfied
+
+$$
+P_{\rm sky}+P_{\rm prop}+P_{\rm evan}
+=P_{\rm free}+\tfrac12\operatorname{Re}(c^H Z^r c)
+$$
+
+within a relative tolerance of 1e−5 and absolute tolerance of 0.1 nW.
+The reflected-work calculation shares the downward transforms and
+ground quadrature. These checks isolate signs and interference. They
+do not measure the accuracy of a particular wall mesh or the power
+absorbed inside a solid. The flux integrals include only fields from
+the supplied currents.
+
 ## Reproduce
+
+The recorded metal study used `46df419`, with angular spectrum
+`d11073e` and source transforms `0d1e60a`. The nine metal field and
+power tests passed. The additional magnetic controls used `b422f1f`
+with reflected reactions `b01ba1c` and the same spectrum and transforms.
+The [evidence file](evidence.json) records the metal study separately.
 
 Run from the repository root. The focused tests use the installed
 dependencies. Regeneration of the independent Bessel and adaptive
