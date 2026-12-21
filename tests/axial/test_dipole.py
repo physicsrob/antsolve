@@ -103,5 +103,9 @@ class Results(unittest.TestCase):
     def test_bare_open_span(self):
         tx = Modern().solve_dipole(**{**BASE, "feed": VoltageSpan(0.002)})
         self.assertEqual(tx.absorbed_power(), 0)
-        self.assertLess(abs(tx.impedance.item() - (72.4694 + 1.5184j)), 0.25)
+        # The archival "span" fixture has metal disks closing both tips.
+        # Use the 1024-mode open tube with this 2 mm span from
+        # experiments/field/insulated/span.csv. The 512-to-1024 shift
+        # was 4.9 mΩ. Closing the tips moves the result by 0.36 Ω.
+        self.assertLess(abs(tx.impedance.item() - (72.37128 + 1.16849j)), 0.025)
         self.assertLess(abs(tx.radiated_power() / tx.accepted_power - 1), 1e-3)
