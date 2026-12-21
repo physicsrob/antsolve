@@ -6,8 +6,16 @@ from functools import lru_cache
 
 import numpy as np
 
-from . import curved, round
+from . import curved, mesh, round
 from ._native import library
+
+
+def _wavenumber(k):
+    """Fixed free-space wavenumber in rad/m, including the static limit."""
+    value = mesh.coordinates(k, name="wavenumber")
+    if value.ndim or value < 0:
+        raise ValueError("wavenumber must be a nonnegative scalar")
+    return value.item()
 
 
 @lru_cache(maxsize=1)
