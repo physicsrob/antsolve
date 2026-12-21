@@ -36,7 +36,7 @@ class Half:
         p = rule.degree
         k = 2 * pi * 0.435 / (2 * geo.height)
         first = rule.corner * geo.rod
-        rs = [0, geo.rod, geo.jacket, geo.wall, radius] if top else [0, shield, radius]
+        rs = [0, geo.rod, geo.pin, geo.jacket, geo.wall, radius] if top else [0, shield, radius]
         zs = [0, first, geo.height] if top else [0, first]
         re, air_r = fem._edges(rs, geo.rod, k, rule)
         ze, air_z = fem._edges(zs, geo.rod, k, rule)
@@ -102,9 +102,11 @@ class Half:
 
 
 class Disk:
-    def __init__(self, radius, level=1, reach=1.0, shield=0.0, *, wall=None):
-        self.geo = geo = Fixture() if wall is None else Fixture(wall=wall)
-        if not geo.wall > geo.pin:
+    def __init__(self, radius, level=1, reach=1.0, shield=0.0, *, geometry=None):
+        self.geo = geo = Fixture() if geometry is None else geometry
+        if geo.start or geo.exposed or geo.step:
+            raise ValueError("the jacket and pin must be flush at the counterpoise")
+        if not geo.wall > geo.pin >= geo.rod:
             raise ValueError("wall must lie outside the pin")
         if not (radius > geo.wall and (shield == 0 or geo.wall <= shield < radius)):
             raise ValueError("the aperture and shield must fit inside the disk")

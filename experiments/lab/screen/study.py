@@ -48,7 +48,8 @@ def sweep():
 
 
 def group(test, radius, points, *, level=1, reach=1.0, shield=0, wall=None):
-    model = Disk(radius / 1000, level, reach, shield / 1000, wall=wall)
+    geometry = None if wall is None else Fixture(wall=wall)
+    model = Disk(radius / 1000, level, reach, shield / 1000, geometry=geometry)
     cases = ("shield",) if shield else ("image", "disk")
     for case in cases:
         for x in points:
