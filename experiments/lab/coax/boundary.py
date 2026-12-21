@@ -2,7 +2,7 @@
 
 This file uses only NumPy and SciPy. No meridian mesh, line eigenfunctions,
 PML or far-field machinery are shared with the finite element solution.
-The upper medium is vacuum and the rod is a continuation of the pin.
+The rod is a continuation of the pin in vacuum or in an annular jacket.
 """
 
 from math import log, pi, sqrt
@@ -37,6 +37,7 @@ def _ring(r, z, s, w, k, kind):
     else:
         value = i1
     result = value.astype(complex)
+    single = i1.astype(complex)
     x, wt = np.polynomial.legendre.leggauss(14)
     for theta, weight in zip(pi * (1 + x) / 2, pi * wt, strict=True):
         c = np.cos(theta)
@@ -46,13 +47,14 @@ def _ring(r, z, s, w, k, kind):
         if kind == "aperture":
             part = rest / rsep
         else:
+            single += weight * c * rest / rsep
             der = (arg + (arg - 1) * rest) / rsep**3
             if kind == "side":
                 part = der * (s - r * c) + rest / (rsep * s)
             else:
                 part = der * dz
         result += weight * c * part
-    return np.stack((result * r / (4 * pi), value * r / (4 * pi)), axis=0)
+    return result * r / (4 * pi), value * r / (4 * pi), single * r / (4 * pi)
 
 
 def _points(edges, order):
@@ -82,62 +84,121 @@ def _flux(edges, k, fill):
     return weights, modes * weights[None, :] / fill
 
 
-def solve(a, b, h, fill, x, n=12, order=8, degree=2):
-    """Piecewise polynomial rod boundary with a separate line discretization."""
+def _mid(edges):
+    return (edges[:-1] + edges[1:]) / 2
 
-    def grade(start, stop, size):
-        t = np.linspace(0, 1, size + 1)
-        return start + (stop - start) * np.sin(pi * t / 2) ** 2
 
-    def mid(edges):
-        return (edges[:-1] + edges[1:]) / 2
+def _grade(start, stop, size):
+    t = np.linspace(0, 1, size + 1)
+    return start + (stop - start) * np.sin(pi * t / 2) ** 2
 
-    k = pi * x / h
-    side = grade(0, h, 4 * n)
-    cap = grade(0, a, n)
-    slot = grade(a, b, n)
-    r = np.r_[np.full(4 * n, a), mid(cap), mid(slot)][:, None, None]
-    z = np.r_[mid(side), np.full(n, h), np.zeros(n)][:, None, None]
 
-    def ring(edges, kind):
-        nodes, weight = _points(edges, order)
+class Surface:
+    def __init__(self, r, z, k, order, degree):
+        self.r, self.z = r[:, None, None], z[:, None, None]
+        self.k, self.order, self.degree = k, order, degree
+
+    def aperture(self, slot):
+        pts, weights = _points(slot, self.order)
+        val = _ring(self.r, self.z, pts, 0, self.k, "aperture")
+        return (2 * val[0] * weights).sum(-1)
+
+    def layers(self, edges, kind, position):
+        """Single layer, inward-facing double layer, and static row sum."""
+        r, z, k = self.r, self.z, self.k
+        nodes, weight = _points(edges, self.order)
         if kind == "side":
-            val = _ring(r, z, a, nodes, k, kind) + _ring(r, z, a, -nodes, k, kind)
-        elif kind == "cap":
-            val = _ring(r, z, nodes, h, k, kind) - _ring(r, z, nodes, -h, k, kind)
+            ds, st, ss = _ring(r, z, position, nodes, k, kind)
+            di, si, ss_i = _ring(r, z, position, -nodes, k, kind)
+            sign = 1
         else:
-            val = 2 * _ring(r, z, nodes, 0, k, kind)
-        if kind == "aperture":
-            return (val[0] * weight).sum(-1)
-        # Locally interpolate rod current at the quadrature nodes.
-        centres = mid(edges)
+            ds, st, ss = _ring(r, z, nodes, position, k, kind)
+            di, si, ss_i = _ring(r, z, nodes, -position, k, kind)
+            sign = -1
+        val = np.stack((ss + ss_i, ds + sign * di))
+        static = ((st + sign * si) * weight).sum((-1, -2))
+
+        # Locally interpolate unknown boundary traces at quadrature nodes.
+        degree = self.degree
+        centres = _mid(edges)
         start = np.clip(np.arange(len(centres)) - degree // 2, 0, len(centres) - degree - 1)
         cols = start[:, None] + np.arange(degree + 1)
-        output = np.zeros(val.shape[1:3], complex)
+        output = np.zeros(val.shape[:-1], complex)
         for j in range(degree + 1):
             basis = weight.copy()
             for t in range(degree + 1):
                 if t != j:
                     other = centres[cols[:, t], None]
                     basis *= (nodes - other) / (centres[cols[:, j], None] - other)
-            np.add.at(output.T, cols[:, j], (val[0] * basis).sum(-1).T)
-        return output, (val[1].real * weight).sum((-1, -2))
+            np.add.at(output.T, cols[:, j], (val * basis).sum(-1).T)
+        return output[0], output[1], static
 
-    side_term, side_static = ring(side, "side")
-    cap_term, cap_static = ring(cap, "cap")
-    weak = np.hstack([side_term, cap_term])
-    single = ring(slot, "aperture")
+    def exterior(self, h):
+        # Exact static contribution of the axial line above the rod,
+        # including its image, for a constant target Q.
+        r, z = self.r, self.z
+        line = 0.5 * ((h - z) / np.hypot(r, h - z) + (h + z) / np.hypot(r, h + z))
+        return 1 - line.ravel()
+
+
+def solve(a, b, h, fill, x, n=12, order=8, degree=2, upper=None):
+    """If upper is supplied, solve the full dielectric transmission problem."""
+    k = pi * x / h
+    side = _grade(0, h, 4 * n)
+    cap = _grade(0, a, n)
+    slot = _grade(a, b, n)
     weights, modal = _flux(slot, k, fill)
     z0 = ETA * log(b / a) / (2 * pi * sqrt(fill))
-    rhs = single.sum(1) * (2j * k / (sqrt(fill) * z0))
-    # Smooth rod faces see the half jump. The Neumann image identity
-    # evaluated at the aperture has no double layer on the plane.
-    jumps = np.r_[np.full(5 * n, 0.5), np.ones(n)]
-    # Subtract target current times the exact static identity. A unit
-    # current in the rod has the magnetic field of a finite line segment.
-    line = 0.5 * ((h - z) / np.hypot(r, h - z) + (h + z) / np.hypot(r, h + z))
-    remainder = jumps - 1 + line.ravel() - side_static - cap_static
-    operator = np.diag(jumps - remainder) + np.hstack([-weak, single @ modal])
-    q = np.linalg.solve(operator, rhs)
-    current = weights @ q[-n:] / weights.sum()
+    drive = 2j * k / (sqrt(fill) * z0)
+
+    if upper is None:
+        r = np.r_[np.full(4 * n, a), _mid(cap), _mid(slot)]
+        z = np.r_[_mid(side), np.full(n, h), np.zeros(n)]
+        air = Surface(r, z, k, order, degree)
+        _, dc, ac = air.layers(cap, "cap", h)
+        _, ds, ass = air.layers(side, "side", a)
+        launch = air.aperture(slot)
+        # Half jump on metal, unit coefficient on the aperture. After
+        # static subtraction both use the same diagonal expression.
+        diag = air.exterior(h) + ac + ass
+        matrix = np.diag(diag) + np.hstack([-ds, -dc, launch @ modal])
+        q = np.linalg.solve(matrix, launch.sum(1) * drive)
+        trace = q[-n:]
+    else:
+        # Two regions share Q and F=(1/epsilon) dQ/dn, with n pointing
+        # out of the annulus into air. Scale F by h for conditioning.
+        r = np.r_[np.full(4 * n, a), np.full(4 * n, b), _mid(slot), _mid(slot)]
+        z = np.r_[_mid(side), _mid(side), np.full(n, h), np.zeros(n)]
+        inner = Surface(r, z, k * sqrt(upper), order, degree)
+        _, dm, am = inner.layers(side, "side", a)
+        ss, ds, ast = inner.layers(side, "side", b)
+        st, dt, at = inner.layers(slot, "cap", h)
+        launch = inner.aperture(slot)
+        # No axial line singularity inside the dielectric annulus.
+        inside = np.diag(am - ast - at) + np.hstack([-dm, ds, dt, upper * launch @ modal])
+        upper_rows = np.hstack([inside, np.zeros((10 * n, n)), -upper * np.hstack([ss, st]) / h])
+        rhs = np.r_[upper * drive * launch.sum(1), np.zeros(6 * n)]
+
+        r = np.r_[_mid(cap), np.full(4 * n, b), _mid(slot)]
+        z = np.r_[np.full(n, h), _mid(side), np.full(n, h)]
+        air = Surface(r, z, k, order, degree)
+        _, dc, ac = air.layers(cap, "cap", h)
+        ss, ds, ast = air.layers(side, "side", b)
+        st, dt, at = air.layers(slot, "cap", h)
+        outside = np.diag(air.exterior(h) + ac + ast + at) - np.hstack([dc, ds, dt])
+        lower_rows = np.hstack(
+            [
+                np.zeros((6 * n, 4 * n)),
+                outside[:, n:],
+                np.zeros((6 * n, n)),
+                outside[:, :n],
+                ss / h,
+                st / h,
+            ]
+        )
+        q = np.linalg.solve(np.vstack([upper_rows, lower_rows]), rhs)
+        trace = q[9 * n : 10 * n]
+    current = weights @ trace / weights.sum()
+    if not np.isfinite(current):
+        raise ArithmeticError("invalid integral solution")
     return current / (2 * (2 - z0 * current))
