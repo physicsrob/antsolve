@@ -34,7 +34,7 @@ def panel_rows(trace, start, name, options):
     indices = span(trace.leg, start)
     axial, hoop, core, error = measure(trace, indices, **options)
     jumps, slopes = indicators(trace.leg, indices)
-    guard = name in ("subtract", "angular_control")
+    guard = name in ("subtract", "angular_control", "lower_end")
     if guard:
         center = missing_orders(trace, indices)
         pair = missing_orders(trace, indices, samples=2)
@@ -106,6 +106,13 @@ def survey(state, label, folder):
             print(label, side, start, "finished", flush=True)
 
 
+def lower_end(state, label, folder):
+    """Use the frozen predictions on an additional +y span crossing the support tip."""
+    trace = Trace(state.currents, state.k, SIDES["plus"])
+    rows = list(panel_rows(trace, 1.70, "lower_end", dict(n=12, angles=12)))
+    save(folder / f"end-{label}.csv", rows)
+
+
 def probes(state, folder):
     """A finite-height approach to the interior cut at z=13.88 m, and its two sides."""
     y = SIDES["plus"]
@@ -167,6 +174,8 @@ def main():
     for label in [args.case] if args.case else CASES:
         state = solve(label)
         survey(state, label, args.folder)
+        if label in GRIDS:
+            lower_end(state, label, args.folder)
         if label == "wire_finer":
             probes(state, args.folder)
         del state
