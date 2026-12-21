@@ -13,6 +13,8 @@ from numbers import Complex, Integral, Real
 
 import numpy as np
 
+_MAX_MU = np.sqrt(np.finfo(float).max) / 2
+
 
 @dataclass(frozen=True, eq=False)
 class Batch:
@@ -30,10 +32,17 @@ def permittivity(eps):
         return None
     if isinstance(eps, bool) or not isinstance(eps, Complex):
         raise ValueError("ground permittivity must be a fixed number")
-    eps = complex(eps)
+    try:
+        eps = complex(eps)
+    except OverflowError as error:
+        raise ValueError("ground permittivity is outside numerical range") from error
     if not np.isfinite(eps) or eps.real < 1 or eps.imag > 0:
         raise ValueError("ground permittivity needs finite real part >= 1 and imaginary part <= 0")
     return eps
+
+
+def _weak_contrast(eps):
+    return eps is not None and eps != 1 and max(eps.real - 1, -eps.imag) < 0.05
 
 
 def fresnel(eps, mu):
@@ -52,6 +61,8 @@ def fresnel(eps, mu):
         ((mu.real == 0) & (mu.imag <= 0)) | ((mu.imag == 0) & (mu.real >= 0) & (mu.real <= 1))
     ):
         raise ValueError("mu must lie in [0,1] or on the negative imaginary axis")
+    if np.any(mu.imag < -_MAX_MU):
+        raise ValueError("vertical wave number outside numerical range")
     reflection = np.empty((len(mu), 2), dtype=np.complex128)
     transmission = np.empty((len(mu), 2), dtype=np.float64)
     if eps is None:
@@ -65,10 +76,19 @@ def fresnel(eps, mu):
         # downward-decaying root. Do not rely on a signed zero in sqrt.
         root = np.sqrt((eps - 1) + mu * mu)
         v = root.real - 1j * abs(root.imag)
-        for pol, y in enumerate((v, v / eps)):
-            denom = mu + y
-            reflection[:, pol] = (mu - y) / denom
-            transmission[:, pol] = 4 * (abs(mu) / abs(denom)) * (y.real / abs(denom))
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            for pol, y in enumerate((v, v / eps)):
+                denom = mu + y
+                reflection[:, pol] = (mu - y) / denom
+                transmission[:, pol] = 4 * (abs(mu) / abs(denom)) * (y.real / abs(denom))
+            if _weak_contrast(eps):
+                # mu - v = (1 - eps)/(mu + v). Avoid losing the entire
+                # coefficient far from grazing when eps is near air.
+                difference = (1 - eps) / (mu + v)
+                reflection[:, 0] = difference / (mu + v)
+                reflection[:, 1] = ((eps - 1) * mu + difference) / (eps * mu + v)
+        if not (np.isfinite(reflection).all() and np.isfinite(transmission).all()):
+            raise ValueError("ground Fresnel coefficients outside numerical range")
     return reflection, transmission
 
 
@@ -138,8 +158,11 @@ def _extent(bodies, shifts, k, points):
     from .types import Surface
 
     shifts = _coordinates(shifts, "shifts", len(bodies))
+    # Common horizontal translations cancel from all phases in the
+    # interaction. Remove them before adding the local geometry.
+    anchor = np.array([*shifts[0, :2], 0.0])
     boxes = []
-    for body, shift in zip(bodies, shifts, strict=True):
+    for body, shift in zip(bodies, shifts - anchor, strict=True):
         if isinstance(body, RoundTube):
             low, high = _tube_bounds(body)
             scale = max(body.a, body.length.max())
@@ -159,7 +182,7 @@ def _extent(bodies, shifts, k, points):
         xyz = _coordinates(points, "probes")
         if xyz[:, 2].min() <= 0:
             raise ValueError("ground observation points must lie above z=0")
-        boxes.append((xyz.min(0, keepdims=True), xyz.max(0, keepdims=True)))
+        boxes.append((xyz.min(0, keepdims=True) - anchor, xyz.max(0, keepdims=True) - anchor))
     low, high = (np.concatenate(rows) for rows in zip(*boxes, strict=True))
     idx = np.argsort(low[:, 2])
     heights = low[idx, 2] * k
@@ -180,23 +203,40 @@ def _edges(eps, stop, first, evanescent):
     if eps is not None and eps != 1:
         # The TM Fresnel transition is often much narrower than the TE one.
         first = min(first, abs(np.sqrt(eps - 1) / eps))
+    # In weak contrast, contributions of order sqrt(|eps - 1|) from
+    # opposite sides of grazing cancel to give a field of order |eps - 1|.
+    weak = _weak_contrast(eps)
+    if weak:
+        first *= 0.5
     ends = {0.0, stop}
     if not first > 0:
         raise ValueError("unresolved Fresnel transition")
     while first < stop:
         ends.add(first)
-        first *= 4
-    if evanescent and eps is not None and eps.real > 1 and -eps.imag < 0.2 * (eps.real - 1):
+        first *= 2 if weak else 4
+    if (
+        evanescent
+        and eps is not None
+        and eps.real > 1
+        and (weak or -eps.imag < 0.2 * (eps.real - 1))
+    ):
         branch = np.sqrt(eps.real - 1)
+        width = -eps.imag / (2 * branch)
+        if weak:
+            root = np.sqrt(eps - 1)
+            branch, width = root.real, -root.imag
         if branch <= stop:
+            # A nearby geometric cut can leave the square-root map on
+            # a sliver and the adjoining Gauss panel effectively singular.
+            # Keep the branch and the loss-dependent cuts in charge here.
+            ends = {q for q in ends if q == stop or abs(q - branch) >= branch / 8}
             ends.add(branch)
         # Small loss rounds the branch at width |Im eps|/(2*branch).
-        width = -eps.imag / (2 * branch)
         while _TOL * branch < width < branch / 2:
             for t in (branch - width, branch + width):
                 if 0 < t < stop:
                     ends.add(t)
-            width *= 8
+            width *= 4 if weak else 8
     return sorted(ends), branch
 
 
@@ -224,7 +264,7 @@ def _rule(extent, eps, order, *, evanescent, budget):
         first = min(1, 1 / extent.top)
     else:
         stop, first = pi / 2, pi / 2
-    if not (0 < stop < np.inf):
+    if not (0 < stop <= _MAX_MU):
         raise ValueError("ground integration outside numerical range")
     ends, branch = _edges(eps, stop, first, evanescent)
     t, w = _gauss(order)
@@ -240,7 +280,9 @@ def _rule(extent, eps, order, *, evanescent, budget):
             # only shrink as x grows. Stretch cells next to a branch root.
             factor = 0.5 if branch in (lo, hi) else 1
             step = min(hi - lo, 0.75 * order * factor / phase) if phase else hi - lo
-            upper = min(hi, lo + step)
+            if hi == branch and step < hi - lo < 1.5 * step:
+                step = (hi - lo) / 2
+            upper = hi if step == hi - lo else min(hi, lo + step)
             if not upper > lo:
                 _too_large()
             h = upper - lo
@@ -270,6 +312,8 @@ def _rule(extent, eps, order, *, evanescent, budget):
 
 
 def _rules(bodies, k, eps, shifts, order, points, propagating_only):
+    if not isinstance(propagating_only, (bool, np.bool_)):
+        raise ValueError("propagating_only must be a boolean")
     if isinstance(order, bool) or not isinstance(order, Integral) or not 6 <= order <= 24:
         raise ValueError("ground order must be an integer from 6 through 24")
     if isinstance(k, bool) or not isinstance(k, Real) or not 0 < k < np.inf:
