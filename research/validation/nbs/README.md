@@ -25,6 +25,8 @@ too little received signal.
 | Vertical | 18 | −0.07 dB | 0.75 dB | 1.80 dB |
 | Both | 36 | −0.13 dB | 0.50 dB | 1.80 dB |
 
+![All 36 differences by polarization and separation. Two vertical readings at 30 m fall outside the measurement budget.](error.png)
+
 [Every selected height and loss](scan.csv) is saved. [Section 4, p. 6](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=12)
 gives a worst-case measurement error budget of ±1.47 dB, dominated by the
 receiver. It is a sum of allowances. It gives neither a statistical
