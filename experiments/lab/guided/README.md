@@ -23,7 +23,7 @@ and take metal radius $0.12D$ and jacket
 radius $0.24D$ on each side. With relative permittivities 2.3 and 4,
 the transverse approximation gives $p=1.13876$ at every frequency.
 
-| $k_0 D$ | Full phase index | Increase over transverse | $|I_1+I_2|/|I_1-I_2|$ |
+| $k_0 D$ | Full phase index | Increase over transverse | Metal current imbalance |
 | ---: | ---: | ---: | ---: |
 | 0.00001 | 1.13898 | 0.019% | 1.06% |
 | 0.001 | 1.13911 | 0.031% | 1.70% |

@@ -38,6 +38,8 @@ class Half:
         first = rule.corner * geo.rod
         rs = [0, geo.rod, geo.pin, geo.jacket, geo.wall, radius] if top else [0, shield, radius]
         zs = [0, first, geo.height] if top else [0, first]
+        if top and geo.exposed:
+            zs.append(geo.end)
         re, air_r = fem._edges(rs, geo.rod, k, rule)
         ze, air_z = fem._edges(zs, geo.rod, k, rule)
         r, z = fem._nodes(re, p), fem._nodes(ze, p)
@@ -48,11 +50,13 @@ class Half:
         stiffness, mass = sparse.csr_matrix(shape), sparse.csr_matrix(shape)
         # The PEC boundary enforces zero normal derivative naturally.
         if top:
-            parts = (
-                (geo.rod, geo.jacket, 0, geo.height, geo.eps),
+            parts = [
+                (geo.rod, geo.jacket, 0, geo.end, geo.eps),
                 (0, geo.jacket, geo.height, ze[-1], 1.0),
                 (geo.jacket, re[-1], 0, ze[-1], 1.0),
-            )
+            ]
+            if geo.exposed:
+                parts.append((geo.rod, geo.jacket, geo.end, geo.height, 1.0))
         else:
             parts = ((shield, re[-1], 0, ze[-1], 1.0),)
         for left, right, bottom, upper, eps in parts:
@@ -104,7 +108,9 @@ class Half:
 class Disk:
     def __init__(self, radius, level=1, reach=1.0, shield=0.0, *, geometry=None):
         self.geo = geo = Fixture() if geometry is None else geometry
-        if geo.start or geo.exposed or geo.step:
+        if not 0 <= geo.exposed < geo.height:
+            raise ValueError("tip exposure must leave some jacket above the disk")
+        if geo.start or geo.step:
             raise ValueError("the jacket and pin must be flush at the counterpoise")
         if not 0 < geo.rod <= geo.pin < geo.wall:
             raise ValueError("wall must lie outside the pin")
