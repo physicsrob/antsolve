@@ -11,6 +11,34 @@ the bare antenna in its own environment. This isolates the effect of
 adding the wall. In particular, $\Delta F$ includes the change in
 wire currents and the radiation from the wall at fixed voltage.
 
+## Free space
+
+The [fine volume solution](wall.csv) predicts a change from
+$357.793-j932.737$ Ω to $357.437-j932.286$ Ω. The wall absorbs
+9.885 nW out of 179.271 µW accepted. That is about 55 parts per
+million, small enough for a global power check alone to miss the
+entire loss.
+
+| Observation at 1 V peak | Volume result | Largest change on refinement |
+| --- | ---: | ---: |
+| Added impedance | −0.35623 + j0.45124 Ω | 0.237% |
+| Slope away from the wire | 3.68083 − j5.08716 Ω/m | 0.363% |
+| Field changes in $p$, $q$ | 99.66 + j168.76 µV, −19.46 + j2.40 µV | 0.154% together |
+| Internal heat | 9.885 nW | 0.320% |
+
+The [first grid study](pilot.csv) with two to four cells across the
+thickness left the result unresolved. At six to eight cells all four
+quantities pass their refinement checks. This last volume change is
+the largest for every row. Changing the wire mesh moves each by less
+than 0.04%. Power imbalance stays below $2\times10^{-13}$ of feed work.
+
+The impedance derivative at zero contrast is $-0.27152+j0.33116$ Ω
+per unit of real relative permittivity using the integrated bare field.
+The [centered tests](pilot-controls.csv) check the discrete counterpart
+and the translation derivative separately. The [fine receive checks](wall-controls.csv)
+recover both transmitted field components to better than $10^{-11}$
+relative. The four files match the [digest](free.sha256) in `53ef2e5`.
+
 ## What this checks
 
 The [volume calculation](method.md) solves for the mean electric field
@@ -67,6 +95,8 @@ Start in the repository root with a fresh output directory.
 The optional cache stores wire matrices keyed by geometry and source.
 
 ~~~sh
+(cd experiments/field/slab && sha256sum -c free.sha256)
+python -m experiments.field.slab.check
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 out=$(mktemp -d)
 python -m unittest discover -s experiments/field/slab -t .
