@@ -154,7 +154,20 @@ def radiated(field: Field, order: int = 16) -> torch.Tensor:
     if isinstance(order, bool) or not isinstance(order, Integral) or not 2 <= order <= 128:
         raise ValueError("power quadrature needs an integer order from 2 through 128")
     x, w = np.polynomial.legendre.leggauss(int(order))
-    mu = torch.from_numpy((1 + x) / 2)
+    mu = (1 + x) / 2
+    # Intensity includes exp(j k n·(x1-x2)). Bound the phase change for
+    # every pair of physical sources by half a cycle per angular interval.
+    edges = np.r_[0, mu, 1]
+    g = field.section
+    axial = g.length * np.diff(edges)
+    radial = -2 * max(g.outer, g.radius) * np.diff(np.sqrt(1 - edges**2))
+    if np.max(field.k * (axial + radial)) > pi:
+        if order == 128:
+            raise ValueError("radiation pattern too large electrically for order 128")
+        raise ValueError(
+            "increase the radiation quadrature order (up to 128) for this electrical size"
+        )
+    mu = torch.from_numpy(mu)
     s2 = 1 - mu.square()
     strength = _amplitude(field, s2.sqrt(), mu).abs().square() * s2
     power = (pi / ETA) * (torch.from_numpy(w) @ strength)
