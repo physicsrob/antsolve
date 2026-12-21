@@ -54,7 +54,7 @@ def closure(case, row):
         require(math.isfinite(row[key]) and row[key] >= 0, f"{case} invalid {key}")
     for key in ("charge_error", "residual"):
         require(row[key] <= 1e-8, f"{case} {key}")
-    for key in ("G", "H1", "H2", "deps1"):
+    for key in ZEROS:
         zero = {
             "G": ("bare", "equal"),
             "H1": ("bare", "equal"),
@@ -113,7 +113,8 @@ def replay(directory=HERE):
     print("Maximum relative changes from medium to fine over nonzero values")
     print("  ".join(f"{name} {value:.3g}" for name, value in maxima.items()))
     controls = rows(directory / "controls.csv")
-    require(len(controls) > 0, "no independent controls")
+    names = {item["control"] for item in controls}
+    require(len(names) == len(controls) == 17, "expected 17 distinct controls")
     for item in controls:
         expected = complex(float(item["expected_re"]), float(item["expected_im"]))
         actual = complex(float(item["actual_re"]), float(item["actual_im"]))
