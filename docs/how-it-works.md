@@ -359,12 +359,32 @@ rises by 9 MHz, almost exactly onto the crossing in a
 At 673 MHz the same change makes the error larger. A good fit
 at one frequency would have told us the wrong story about the tips.
 
-Put a second insulated wire alongside it and the rotational symmetry
-is gone. We can [solve a uniform pair across its width](line-parameters.md)
-for differential impedance, speed and loss. **An insulated ladder
-line beside a wall is still outside the solver's capabilities.**
-The 3D wall calculation requires separation between the material,
-the conductors and the ground.
+What happens when we bend the wire back on itself to make a feeder?
+Rotating a slice no longer works. Where the wires face each other
+the field pulls on the plastic much harder than it does on the far
+side. The two jackets affect each other. Even at a spacing of 50 mm,
+adding half a millimetre of insulation slows the wave on the line by
+**about 3%**. We checked that twice, by [solving across the width of
+the pair](line-parameters.md) and by [following the standing waves on
+two different lengths of line](../experiments/sleeve/line/README.md).
+
+For the [whole doublet beside the wall](insulated-doublet.md), Modern
+follows the plastic around each bend. The electric field shifts charge
+within the plastic. Where the plastic ends, some of that charge collects
+on the tiny ring around the cut wire. On the 203 mm dipole, [blocking
+charge on those rings](../experiments/sleeve/endfaces/README.md) changed
+the predicted reactance by nearly half an ohm. A second approximation,
+ignoring [propagation in the coating](../experiments/sleeve/dynamic/README.md),
+moved it about as far the other way. Testing only the final answer
+would have hidden how much each effect mattered.
+
+The 3D calculation keeps those rings. For radiation and coupling to
+the wall and soil, it represents the moving charge in a thin jacket
+by an equivalent current on the wire surface. That approximation is
+easiest to test on a straight wire, where we can [compare against the
+complete field inside the plastic](../experiments/sleeve/axial/README.md).
+The more difficult cases are tight turns, very close neighbours and
+the place where a real feed connects.
 
 ## Which prediction would you build from?
 

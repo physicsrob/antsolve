@@ -70,13 +70,15 @@ or individual dielectric boundaries while reusing unchanged interactions.
   includes scattering between every pair of solids.
 * A [thin jacket](docs/insulated-doublet.md) follows its round metal body.
   A [volume basis](necneo/solvers/joint/_polarization.py) represents
-  polarization inside the insulation. Its bound charges occupy the inner
-  and outer curved surfaces. A [joint elimination](necneo/solvers/joint/_jacket.py)
-  adds the static response of all jackets to the metal blocks before
-  solving for currents. This retains interactions between separate coated
-  conductors. The same response recovers dielectric heating per jacket.
-  Detached solids and ground interact with the coatings through the
-  changed metal currents. The jackets have no separate radiation basis.
+  polarization inside the insulation. Bound charges on the two curved
+  surfaces and both annular ends interact with one another and with
+  charge on all the conductors. A [projection](necneo/solvers/joint/_projected.py)
+  carries the leading polarization currents into the existing radiation,
+  ground and solid operators. The [joint elimination](necneo/solvers/joint/_jacket.py)
+  corrects the reactive near interactions and the right-hand side for each
+  drive. It recovers physical metal currents for terminals and conductor
+  loss, and the polarization field for heat in each jacket. Field
+  evaluation uses the projected sources stored separately in the solution.
 * A planar [ground interface](necneo/solvers/joint/_earth.py) adds
   reflected self and mutual reactions to the air calculation. The
   [angular spectrum](necneo/solvers/joint/_spectrum.py) includes both

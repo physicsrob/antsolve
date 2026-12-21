@@ -4,7 +4,7 @@ For the [14-element Yagi on the front page](../docs/yagi.md), run `python yagi_r
 
 The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `nec-neo vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../docs/worked-examples.md#read-a-nec-2-report-and-its-numerical-results) for access to the numerical results.
 
-Run these commands from this directory with an [installed copy of NEC-Neo](../README.md#install-and-run-the-optimizer). The [tolerance study](../docs/tolerances.md) reuses `yagi_rejection.py`. Both [site examples](../docs/feeder-site.md) use the antenna in `feeder_clearance.py`. Keep each group together when copying the scripts.
+Run these commands from this directory with an [installed copy of NEC-Neo](../README.md#install-and-run-the-optimizer). The [tolerance study](../docs/tolerances.md) reuses `yagi_rejection.py`. The [site examples](../docs/feeder-site.md) share the antenna in `feeder_clearance.py`. Keep each group together when copying the scripts.
 
 | Question | Command |
 | --- | --- |
@@ -21,6 +21,7 @@ Run these commands from this directory with an [installed copy of NEC-Neo](../RE
 | How much does a metal support beside the ladder line change the match? | [`python feeder_clearance.py`](feeder_clearance.py) |
 | How much power enters the ground below the feeder? | [`python feeder_soil.py`](feeder_soil.py) |
 | How does a finite wall beside the ladder line affect the feed? | [`python feeder_wall.py`](feeder_wall.py) |
+| Which matters more, insulation thickness or distance to the wall? | [`python insulated_doublet.py`](insulated_doublet.py) |
 | What does a contacting jacket change on a dipole with a real air gap? | [`python insulated_dipole.py`](insulated_dipole.py) |
 | How does spacing change impedance and heat on a pair of insulated wires? | [`python insulated_pair.py`](insulated_pair.py) |
 | Can I add the effects of two separate dielectric objects? | [`python two_blocks.py`](two_blocks.py) |
@@ -57,6 +58,12 @@ effect of adding a second dielectric beside a dipole, with and without
 the first block in place. Both examples use the same compiler as
 `place_block.py`. Use `--refine` to run the larger meshes in the
 [comparison](../docs/assemblies.md).
+
+[`insulated_doublet.py`](insulated_doublet.py) puts a 0.5 mm jacket on
+the copper arms, both sides of the line and the feed. It needs
+`feeder_clearance.py` and `feeder_wall.py`. One backward pass gives
+the change in reactance per millimetre of extra plastic and per millimetre
+of wall motion. [Compare the predictions with two fresh solutions](../docs/insulated-doublet.md).
 
 ## Trim a 70 cm Yagi
 

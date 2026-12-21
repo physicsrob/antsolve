@@ -134,6 +134,20 @@ We ran each method on six existing Yagi reconstructions from [NBS Technical Note
 
 On [all six arrays](../compatibility/validation/nbs.md), the methods both predict too little forward gain. The mean absolute differences are **0.266 dB for NEC-2** and **0.293 dB for Modern**. Their predictions differ by less than 0.072 dB, well below the 0.2 dB repeatability estimated for gain on the range. This experiment gives no basis for ranking the solvers. The larger beamwidth and front-to-back discrepancies are good reasons to check the actual quantity you plan to use.
 
+### Can a bent, insulated line share a calculation with a wall and soil?
+
+The [insulated doublet](insulated-doublet.md) has three distinct checks.
+On [straight wires](../experiments/sleeve/axial/README.md), a Maxwell
+solution through the plastic checks the thin-jacket approximation.
+The largest difference in complex impedance change across three lossy
+dipoles was 0.0021% or less. A [uniform cross section](../experiments/sleeve/line/README.md)
+checks the line impedance and propagation speed inferred from standing
+waves on two finite lengths. A [volume calculation](../experiments/sleeve/volume/README.md)
+checks the wall's effect on the complete antenna, including its small
+common-mode current. The volume and surface calculations share the wire
+and jacket model. The [physical comparison](../experiments/sleeve/bench/README.md)
+still needs measured data.
+
 ### What the feed measurements tell us
 
 * In the [eight-inch coated dipole](coated-dipole.md), two independent

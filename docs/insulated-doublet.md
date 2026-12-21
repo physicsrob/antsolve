@@ -1,0 +1,154 @@
+# Which matters more, the insulation or the wall?
+
+Suppose you have a 7.1 MHz doublet fed with ladder line. The wire you
+can buy has 0.55 mm of insulation instead of 0.50 mm. You can also
+move a nearby wall panel 10 mm farther away. Which change will you see
+at the tuner?
+
+For this installation, the extra plastic adds **14.6 Ω** of reactance.
+Moving the panel takes away **0.030 Ω**. Even removing the panel
+altogether takes away only **0.285 Ω**. These are predictions at the
+foot of the feeder. The tuner itself is outside the model.
+
+![The copper surface and insulation run around all four bends. The line has 50 mm centres, with 199.5 mm of air between the jacket and wall.](figures/insulated-doublet.svg)
+
+## Make the comparison
+
+From the `examples` directory after [installation](../README.md#install-and-run-the-optimizer),
+run `python insulated_doublet.py`. The [example](../examples/insulated_doublet.py)
+uses the antenna in [feeder_clearance.py](../examples/feeder_clearance.py)
+and the panel in [feeder_wall.py](../examples/feeder_wall.py).
+Keep all three files together. This surface calculation needs a C++17
+compiler on Linux or macOS. Use `--refine` for a second wire and wall mesh.
+
+Give `solve` the **outside radius**, measured from the metal axis.
+`Jacket` belongs to the tube. `epsilon_r` on the solve describes the
+separate panel. Each position in `shifts` is a displacement in metres
+from the original geometry. Here is the calculation with the two
+adjustable dimensions exposed in millimetres.
+
+```python
+import torch
+from insulated_doublet import installation
+from necneo.solvers.joint import Jacket
+
+model = installation()
+thickness = torch.tensor(0.50, dtype=torch.float64, requires_grad=True)
+motion = torch.tensor(0.0, dtype=torch.float64, requires_grad=True)
+cover = Jacket(outer_radius=0.001 + thickness / 1000, epsilon_r=2.3 - 0.01j)
+with torch.no_grad():
+    base = model.without_solid().solve(jacket=cover)
+loaded = model.solve(
+    jacket=cover,
+    epsilon_r=4 - 0.2j,
+    shifts=((0, 0, 0), (0, motion / 1000, 0)),
+)
+stock, wall = torch.autograd.grad(loaded.impedance.imag, (thickness, motion))
+print("Wall contribution in ohms", (loaded.impedance - base.impedance).item())
+print("Estimated changes in reactance", 0.05 * stock.item(), 10 * wall.item())
+```
+
+The two solutions keep the insulation, copper and soil in place.
+`base` removes just the panel. On the example mesh the result goes
+from 297.75 − j684.92 Ω to 297.51 − j684.63 Ω. The changes we care
+about are small compared with either impedance.
+
+### What did PyTorch differentiate?
+
+Increasing thickness keeps the metal axes fixed. It adds plastic
+everywhere and slightly reduces the air space to the panel. Increasing
+motion moves only the panel. Both derivatives come from one backward
+pass through the solution at the original dimensions.
+
+| Change from the same starting point | Local slope | First prediction | Separate solve |
+| --- | ---: | ---: | ---: |
+| Insulation 0.50 → 0.55 mm | +299.6 Ω/mm | +14.98 Ω | +14.60 Ω |
+| Panel 10 mm farther away | −0.00326 Ω/mm | −0.0326 Ω | −0.0304 Ω |
+
+The final column changes one dimension at a time and solves again.
+The slopes describe the start of the move. A longer move follows
+a curve. The [paired checks](../experiments/sleeve/site/README.md)
+repeat both changes on a finer mesh.
+
+## Why does so little plastic matter?
+
+The strongest electric field on a long straight wire is often in the
+first fraction of a millimetre outside the metal. Adding insulation
+puts polarizable material there, over the full length of both arms
+and both legs of the line. The two wires store more electric energy
+at a given voltage. The wave on the line slows down.
+
+In [two separate lengths of this line in free space](../experiments/sleeve/line/README.md),
+the plastic lowers the predicted differential line impedance from
+469 to 455 Ω and the wave speed by about 3%. The impedance looking
+into the complete antenna also depends on the lengths, bends, load
+at the top of the line and surrounding fields. That is why the
+reading at the tuner can be so different from 455 Ω.
+
+The panel is 1.3 m above the soil and closer to one leg. Its field
+changes both currents, including the little current that flows in the
+same direction on both wires. A single ideal transmission line with
+an assigned characteristic impedance cannot tell us that current.
+
+## Where does the power go?
+
+The source imposes a total of 1 V peak along 40 mm of continuous metal.
+Current can flow through the driven span under the plastic. The
+model uses a copper surface with conductivity 58 MS/m and homogeneous
+soil with relative permittivity 13 and conductivity 5 mS/m.
+
+```python
+with torch.no_grad():
+    flow = loaded.power_split(order=10)
+    accounted = flow.total + loaded.dissipated_power(order=10)
+    print("Feed and accounted power in watts", loaded.accepted_power.item(), accounted.item())
+    print("Sky and soil", flow.radiated.item(), flow.ground.item())
+    print("Copper and insulation", loaded.conductor_losses.item(), loaded.jacket_losses.item())
+    print("Wall", loaded.absorbed_power(order=10).item())
+```
+
+`flow.ground` includes energy carried into soil by fields that die away
+in air. `dissipated_power()` sums losses in metal, insulation and
+separate solids. `absorbed_power()` counts just the separate solids.
+[Power balance](feeder-site.md#check-energy-and-resolution) can expose
+a missing loss channel. By itself it says little about a shift of
+a few tenths of an ohm.
+
+## When to trust the approximation
+
+Modern solves for polarization inside the jacket and charge on both
+cylindrical faces and both annular ends. The wall and ground see
+the leading moments of the polarization current combined with the
+current on the metal. Feed current and copper loss use only the metal
+current. [The derivation and tests](../experiments/sleeve/README.md)
+show where this approximation enters.
+
+* Use a uniform jacket in contact with a round tube all the way to
+  both open ends. A straight, rotationally symmetric dipole can also
+  use [partial coverage, an air layer or a physical feed gap](insulation.md).
+  On a bent wire the applied voltage is an idealization. The model
+  omits the connector, winding, balun and supporting hardware.
+* Use passive, homogeneous, nonmagnetic insulation. With the
+  $e^{j\omega t}$ convention, $\Re(\epsilon_r)\ge1$ and
+  $\Im(\epsilon_r)\le0$. Metal radius $a$ and outer radius $b$ must
+  satisfy $b/a\ge1.0001$ and $k_0 b\sqrt{|\epsilon_r|}\le0.05$.
+  Omit `jacket` for bare wire. For several conductors supply one
+  jacket or `None` per metal in [body order](assemblies.md#keep-the-physical-and-numerical-choices-separate).
+* Leave clear air outside the plastic, including at bends and above
+  ground. Refine angular as well as axial resolution. Closely spaced
+  jackets can require [more harmonics than the model retains](../experiments/sleeve/close/README.md).
+  Fields right against the jacket are sensitive to the projection.
+  The solver supports driven ports here. Plane-wave reception,
+  fields inside the insulation and a metal surface residual beneath it
+  are unavailable.
+* Outer radius, material properties of the jacket and wall, body
+  translations and voltages can carry PyTorch gradients. The path,
+  metal radius, conductivity, soil, frequency and mesh are fixed for
+  each derivative.
+
+The [wall comparison](../experiments/sleeve/volume/README.md) uses a
+second method for the panel and shares the jacket model. The
+[straight dipoles](../experiments/sleeve/axial/README.md) check the
+jacket separately. Neither test measures this antenna. The
+[bench protocol](../experiments/sleeve/bench/README.md) specifies how
+to isolate the effect of the stock, the wall and their interaction.

@@ -127,9 +127,9 @@ the inferred heating is comparable to numerical error.
 - All bodies must stay apart. The surface solver rejects intersections,
   metal inside a dielectric and invalid meshes. It excludes earth
   connections, bonded junctions, closed conductors and lumped networks.
-  For insulation in contact with metal see [the straight dipole](insulation.md).
-  Use `solids`
-  to give each separated dielectric its own boundary and `epsilon_r`
+  Use a [thin jacket on a round tube](insulated-doublet.md) or
+  [the straight dipole](insulation.md) for insulation touching metal.
+  Use `solids` to give each separated dielectric its own boundary and `epsilon_r`
   to supply their relative permittivities in order.
   The ordinary deck's [patch model](surfaces.md) is separate.
 

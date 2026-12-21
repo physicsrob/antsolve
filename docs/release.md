@@ -78,12 +78,14 @@ Linux or macOS and a C++17 compiler. Set `CXX` to the compiler executable
 if it is not `c++`. The [isolated check](../tests/joint/check_installed.py)
 tests the missing-compiler diagnostic, compiles from the wheel and
 exercises drives, coupling, fields, heating and derivatives. It includes
-a small assembly over soil and a compiler-free insulated dipole.
+a small assembly over soil, a pair of jacketed wires near a sheet
+and a compiler-free insulated dipole.
 
 For just those checks, run `make check-joint-wheel PY="$PY"` after
 `make check-release`. For a candidate, the following single command
 also runs the [placement](dielectrics.md), [close pair and clearance](assemblies.md),
-[feeder site](feeder-site.md) and [insulated dipole](insulation.md) examples.
+[feeder site](feeder-site.md), [insulated dipole](insulation.md)
+and [insulated doublet](insulated-doublet.md) examples.
 
 ```sh
 "$PY" -I tests/joint/check_installed.py "$wheel" --placement --assemblies --fields
@@ -130,6 +132,8 @@ recorded data independently of a live solve.
 | `make test-joint` | Round and triangular elements, multiple drives and materials, gradients, fields, power, clearance and memory. Requires C++17 |
 | `make test-axial` | Air gap, voltage span, finite jacket, fields, power and material derivatives. Uses only the runtime dependencies |
 | `make test-lab` | Insulated lines, refinement, feeder model and independent dipole controls. Needs C++17 and a SciPy interpreter in `SCI` |
+| `make test-sleeve` | Contacting insulation, end charges, standing waves and field comparisons. Needs C++17, PyTorch and SciPy together in `PY` |
+| `make check-sleeve-evidence` | Replay the [jacket, line, feed, site and tolerance comparisons](../experiments/sleeve/README.md) with the standard library |
 | `make check-lab-evidence` | [Coatings, measured data and numerical resolution](../experiments/lab/README.md). Replays the saved comparisons and reports measurement misses |
 | `make check-field-evidence` | [Site and insulated dipole comparisons](../experiments/field/README.md) with the standard library |
 | `make check-joint-evidence` | [Independent surface and volume comparisons](../experiments/joint/README.md), replayed from saved records with the standard library |

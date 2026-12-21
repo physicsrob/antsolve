@@ -14,7 +14,9 @@ sides of the feeder, participates in the solution.
 These examples use [Modern's Python surface solver](assemblies.md). It
 needs a C++17 compiler on Linux or macOS. The scripts share the geometry
 in [feeder_clearance.py](../examples/feeder_clearance.py). Keep that file
-in the same directory if you copy the examples.
+in the same directory if you copy the examples. The wires here are bare.
+For the same installation with continuous insulation see the
+[jacketed doublet](insulated-doublet.md).
 
 ## Place a wall beside the line
 
@@ -137,7 +139,7 @@ For a driven assembly, compare `accepted_power` against
 
 ```python
 outgoing = tx.power_split(order=10).total
-loss = tx.conductor_losses.sum() + tx.absorbed_power()
+loss = tx.dissipated_power()
 print("Power discrepancy", ((outgoing + loss) / tx.accepted_power - 1).item())
 ```
 
@@ -163,9 +165,8 @@ Electrically small panels deserve a separate check. At fixed geometry,
 increase the surface integration `order` and compare the material
 response. In a [low-frequency control](../experiments/field/low/README.md)
 at 71 kHz, order 8 even gave the wrong sign for the material slope.
-The study tests a correction to the magnetic interaction. The installed
-solver still uses the original integral. At 7.1 MHz the dominant error
-for this wall came from the triangle layout.
+Modern now [corrects the static magnetic interaction](assemblies.md#check-the-dielectric-response).
+At 7.1 MHz the dominant error for this wall came from the triangle layout.
 
 See the [independent comparisons](../experiments/field/README.md) for
 the test geometries, wire and material resolutions and limits on

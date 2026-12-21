@@ -148,6 +148,20 @@ For a physical gap between two straight, flat-ended rods see
 [the dipole calculation](insulation.md). Neither source includes
 the geometry of an actual connector or balun.
 
+## Put insulation on a round conductor
+
+Import `Jacket` from `necneo.solvers.joint` and pass
+`jacket=Jacket(outer_radius=0.0015, epsilon_r=2.3-0.01j)` to `solve`.
+The plastic follows the entire tube, including bends and the driven
+span. For several metal bodies give one entry per body in metal order.
+For instance, `jacket=(cover, None)` leaves the second conductor bare.
+The jacket moves with its metal. Do not add a translation for it.
+
+The [insulated doublet](insulated-doublet.md) shows how to vary thickness
+and wall clearance together. This calculation uses a thin-layer model
+for driven antennas. The [straight dipole](insulation.md) also supports
+partial coverage and an air layer under the plastic.
+
 ## What does a second block change?
 
 A half-metre dipole faces a square reflector. There is room for two
@@ -170,7 +184,7 @@ With no index, `without_solid()` removes both boundaries.
 An independent calculation using fields **inside** the materials
 [reproduced the interaction within 0.20%](../experiments/assembly/README.md#two-blocks).
 At 1 V peak, `state.absorbed_powers()` gives 27.19 µW in A and 1.96 µW
-in B. `absorbed_power()` sums only the dielectric heating.
+in B. `absorbed_power()` sums the heat in the detached solids.
 
 ## Keep the physical and numerical choices separate
 
@@ -180,8 +194,9 @@ in B. `absorbed_power()` sums only the dielectric heating.
   V/m per peak volt, with one axial value per tube panel or three Cartesian
   components per triangle. Give `shifts` in metres, one row per distinct
   driven conductor in order of first appearance, then each passive metal,
-  then each solid. Conductivity and conductor losses follow the metal order.
-  Relative permittivity and dielectric heat follow the solid order.
+  then each solid. Conductivity, jackets, `conductor_losses` and
+  `jacket_losses` follow the metal order. `epsilon_r` and
+  `absorbed_powers()` follow the solid order.
 - **Materials.** Use `None` for perfect metal or a fixed conductivity in
   S/m for a nonmagnetic round wire. A mixture can use `(58e6, None)`.
   Both wire radius and inner bend radius must span at least 20 skin depths,
@@ -194,13 +209,13 @@ in B. `absorbed_power()` sums only the dielectric heating.
   separately. Compare the answer and its derivative. Narrow gaps can need
   more angular orders than the model supports. See [resolution and memory](dielectrics.md#check-resolution-before-trusting-a-gradient).
 - **Power.** Check that `accepted_power` agrees with `power_split().total`
-  plus `conductor_losses.sum()` and `absorbed_power()` for a driven
+  plus `dissipated_power()` for a driven
   solution. Sum complex fields before forming radiation. There is no unique
   allocation of interference power to individual pieces of wire.
   For [local flux](dielectrics.md#account-for-the-power), increase the
   integration order independently, especially near a conductor.
-- **Derivatives.** Change rigid placement, complex peak voltages and
-  relative permittivities on a fixed mesh. PyTorch differentiates the
+- **Derivatives.** Change rigid placement, complex peak voltages,
+  jacket outer radii and relative permittivities on a fixed mesh. PyTorch differentiates the
   currents, far fields and powers. Near fields and box flux are forward
   diagnostics. General shape changes, conductivity and frequency are fixed
   during differentiation.

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 420" role="img" aria-labelledby="title desc">
+  <title id="title">An insulated doublet with the wall on one side of its ladder line</title>
+  <desc id="desc">A jacket covers both ten metre arms and both sides of the feeder, including a continuous bridge one metre over soil. In plan the nearer wire has 199.5 mm of air between the plastic and the wall. Detail shows the 1 mm metal radius, air bore and 0.5 mm layer of insulation.</desc>
+  <defs>
+    <pattern id="earth" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 9L9 0" stroke="#b1bcb3" fill="none"/>
+    </pattern>
+    <pattern id="face" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M3 3h.7M9 9h.7" stroke="#7894ab" stroke-width="1.8" stroke-linecap="round"/>
+    </pattern>
+    <path id="line" d="M32 88H201Q213 88 213 100V317Q213 325 221 325H246Q254 325 254 317V100Q254 88 266 88H435"/>
+    <path id="panel" d="M519 61h392v47H519z"/>
+  </defs>
+  <rect width="940" height="420" rx="13" fill="#f4f8fa"/>
+  <g font-family="DejaVu Sans, sans-serif" font-size="16" fill="#14374b">
+    <path d="M468 25V390M504 250H911" stroke="#c0d3dd" fill="none"/>
+    <g font-weight="bold" font-size="19">
+      <text x="29" y="37">One continuous wire</text>
+      <text x="505" y="37">Looking down the feeder</text>
+    </g>
+    <rect x="33" y="345" width="399" height="23" fill="url(#earth)"/>
+    <path d="M32 345H433" stroke="#7e9386" stroke-width="2"/>
+    <g stroke="#637f90" stroke-width="1.5" fill="none">
+      <path d="M54 99V344M48 99H60M48 344H60"/>
+      <path d="M282 325H403M389 324V345"/>
+    </g>
+    <text x="67" y="205">15 m</text>
+    <text x="96" y="73">10 m</text>
+    <text x="321" y="73">10 m</text>
+    <path d="M195 266L277 251V302L195 318Z" fill="#c8dce9" stroke="#7894ab"/>
+    <path d="M195 266L277 251V302L195 318Z" fill="url(#face)"/>
+    <path d="M277 251L283 255V306L277 302Z" fill="#9bbaca"/>
+    <use href="#line" fill="none" stroke="#087d79" stroke-width="10"/>
+    <use href="#line" fill="none" stroke="#ffe2a4" stroke-width="3.4"/>
+    <path d="M221 325H246" stroke-width="7" stroke="#c3411b"/>
+    <path d="M219 328L187 305H151" stroke="#c3411b" stroke-width="1.7" fill="none"/>
+    <text x="76" y="296" fill="#a83716">40 mm drive</text>
+    <text x="300" y="273">Finite wall</text>
+    <text x="300" y="294" font-size="14">2.4 m high</text>
+    <text x="384" y="318" text-anchor="middle">1 m</text>
+    <text x="32" y="393">Soil</text>
+    <text x="433" y="393" font-size="14" text-anchor="end" fill="#4c6373">Spacing and bends enlarged</text>
+    <use href="#panel" fill="#c8dce9" stroke="#7894ab"/>
+    <use href="#panel" opacity="0.45" fill="url(#face)"/>
+    <text x="715" y="90" text-anchor="middle" font-weight="bold">1.2 m wide  ×  150 mm thick</text>
+    <g stroke="#637f90" stroke-width="1.5" fill="none">
+      <path d="M718 163H854M718 206H854M846 163V206"/>
+      <path d="M707 156H559M566 108V156"/>
+    </g>
+    <text x="577" y="139">199.5 mm air</text>
+    <text x="777" y="190" text-anchor="middle">50 mm</text>
+    <g stroke="#087d79" stroke-width="5" fill="#ffe2a4">
+      <circle cx="715" cy="163" r="6"/>
+      <circle cx="715" cy="206" r="6"/>
+    </g>
+    <text x="505" y="231" font-size="14" fill="#4c6373">Clearances shown schematically</text>
+    <circle cx="599" cy="332" r="60" fill="#087d79"/>
+    <circle cx="599" cy="332" r="40" fill="#f4f8fa" stroke="#c85f26" stroke-width="4"/>
+    <text x="599" y="337" text-anchor="middle" font-size="15">Air</text>
+    <path d="M629 291H684" stroke="#087d79" stroke-width="2" fill="none"/>
+    <path d="M634 351H684" stroke="#bc5325" stroke-width="2" fill="none"/>
+    <text x="696" y="297" fill="#076663" font-weight="bold">0.5 mm insulation</text>
+    <text x="696" y="321">εᵣ = 2.3 − j0.01</text>
+    <text x="696" y="357" fill="#a23e17" font-weight="bold">1 mm metal radius</text>
+    <text x="696" y="381">Copper surface</text>
+  </g>
+</svg>
