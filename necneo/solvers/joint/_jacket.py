@@ -83,7 +83,7 @@ def workspace(metals, layers, shifts, order, matrix_limit):
         q, size = _polarization.sizes(tube)
         w += size
         coated += q
-        tables += _polarization.workspace(tube, layer.outer_radius, order)
+        tables += _polarization.workspace(tube, layer.outer_radius, order, matrix_limit)
     largest = max(8 * (2 * coated) ** 2, 16 * w**2, 16 * d**2, 16 * n**2)
     if matrix_limit is not None and largest > matrix_limit:
         raise ValueError(

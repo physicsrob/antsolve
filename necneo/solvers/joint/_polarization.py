@@ -12,12 +12,24 @@ axial flux w vanishes at the two open rims. Its derivative transfers
 charge between rings. There are no volume charges or annular end charges
 in this trial space. The only bound charges, in ds dphi/(2π), are −u
 and F(b). In particular they have zero net integral on the whole tube.
+
+Additional mean axial fluxes use the same construction with profiles
+that vanish on both cylinders. They resolve the rapid radial variation
+near rims and feeds without changing either sheet. Minimize their real
+material energy before solving for the dielectric response.
 """
 
 from math import acosh, ceil, pi
 
 import numpy as np
 import torch
+
+
+# Each rational profile vanishes on both sheets. A positive pole
+# concentrates variation near the metal, a negative one near the
+# outer surface. See experiments/sleeve/radial for the radial limit.
+_POLES = (0, 2, -3, 12, 64, -20)
+_EXTRA = len(_POLES)
 
 
 def sizes(tube):
@@ -67,18 +79,24 @@ def _angles(m, curve, radius):
     return 2 * m + extra
 
 
-def workspace(tube, radius, order):
+def workspace(tube, radius, order, matrix_limit):
     """Allow for transverse tables retained by the radius derivative."""
     from .assembly import live
 
     p = 2 * tube.m + 1
-    radii = max(12, 2 * tube.m + 4, order)
+    radii = 2 * max(24, order + 8)
     groups = np.unique(tube.curvature, axis=0)
     counts = [_angles(tube.m, x, radius.item()) for x in groups]
     angular = sum(counts) if live(radius) else max(counts)
-    sections = 8 * radii * angular * (3 * p - 1) * 8
-    panels = 8 * (4 * p + 1) ** 2 * tube.panels * 16
-    return sections + panels
+    sections = 8 * radii * angular * (3 * p - 1 + _EXTRA) * 8
+    panels = 8 * (4 * p + 1 + 3 * _EXTRA) ** 2 * tube.panels * 16
+    width = sizes(tube)[1] + _EXTRA * (tube.panels - 1)
+    matrix = 8 * width**2
+    if matrix_limit is not None and matrix > matrix_limit:
+        raise ValueError(
+            f"jacket material matrix needs {matrix} bytes, exceeding max_matrix_bytes={matrix_limit}"
+        )
+    return sections + panels + matrix * (6 if live(radius) else 3)
 
 
 def _fourier(m, curve, radius):
@@ -92,20 +110,34 @@ def _fourier(m, curve, radius):
     return torch.from_numpy(harmonics), torch.from_numpy(curvature)
 
 
+def _profiles(delta, order):
+    """Integrate in log radius with a graded half-interval at each face."""
+    x, w = np.polynomial.legendre.leggauss(max(24, order + 8))
+    span = np.log1p(64 / 2)
+    u = np.expm1(span * (x + 1) / 2) / 64
+    weights = (u + 1 / 64) * (w * span / 2)
+    t = torch.from_numpy(np.r_[u, 1 - u])
+    x = 1 + delta * t  # r/a
+    # dr/r divided by 2π. The azimuthal average is applied separately.
+    scale = torch.from_numpy(np.tile(weights, 2)) * delta / (2 * pi * x)
+    eta = t * (1 + x) / (2 + delta)
+    slope = 2 * x / (delta * (2 + delta))
+    c = np.asarray(_POLES, dtype=float)
+    h = 1 + t[:, None] * torch.from_numpy(c) - torch.from_numpy(np.minimum(c, 0))
+    g = (t * (1 - t))[:, None] / h.square()
+    dg = ((1 - 2 * t)[:, None] / h.square() - 2 * torch.from_numpy(c) * g / h) / delta
+    return x, scale, eta, slope, g, dg
+
+
 def _section(tube, outer, curve, order):
     """Grams for transverse traces and a w', then w at one axial station."""
     a, m = tube.a, tube.m
     basis, projected = _fourier(m, curve, outer.item())
-    x, g = np.polynomial.legendre.leggauss(max(12, 2 * m + 4, order))
     thickness = torch.log1p((outer - a) / a)
-    rho = torch.from_numpy((1 + x) * 0.5) * thickness
-    scale = torch.from_numpy(g) * (thickness / (4 * pi * len(basis)))
-    exp = torch.exp(rho)
-    h = 1 - (a * exp)[:, None] * projected
-    denom = torch.expm1(2 * thickness)
-    eta = torch.expm1(2 * rho) / denom
-    # a * dη/dr is dimensionless. The physical w carries one factor of a.
-    axial = 2 * exp / denom
+    radius, scale, eta, axial, extra, slopes = _profiles((outer - a) / a, order)
+    rho = torch.log(radius)
+    scale = scale / len(basis)
+    h = 1 - (a * radius)[:, None] * projected
 
     # Construct columns giving the actual radial and hoop components at
     # every integration point. For cos(nφ) the primitive of -cos(nφ) is
@@ -126,6 +158,7 @@ def _section(tube, outer, curve, order):
             nonuniform * (torch.cosh(x) / torch.cosh(half))[:, None, :],
             nonuniform * (torch.sinh(x) / torch.sinh(half))[:, None, :],
             -eta[:, None, None] * basis,
+            -extra[:, None, :] * one,
         ),
         -1,
     )
@@ -134,7 +167,7 @@ def _section(tube, outer, curve, order):
             torch.zeros_like(one),
             primitive * (torch.sinh(x) / torch.cosh(half))[:, None, :],
             primitive * (torch.cosh(x) / torch.sinh(half))[:, None, :],
-            torch.zeros_like(f[:, :, : 2 * m + 1]),
+            torch.zeros_like(f[:, :, : 2 * m + 1 + _EXTRA]),
         ),
         -1,
     )
@@ -143,24 +176,44 @@ def _section(tube, outer, curve, order):
     def gram(values):
         return values.flatten(0, 1).T @ (weight * values).flatten(0, 1)
 
-    longitudinal = (scale * axial.square()) @ h
-    return gram(f) + gram(hoop), basis.T @ (longitudinal[:, None] * basis)
+    velocity = torch.cat((axial[:, None, None] * basis, slopes[:, None, :] * one), -1)
+    longitudinal = velocity.flatten(0, 1).T @ ((scale[:, None] * h)[:, :, None] * velocity).flatten(
+        0, 1
+    )
+    return gram(f) + gram(hoop), longitudinal
 
 
 def _station(p, scale, t):
     """Maps from panel coefficients at a fixed normalized axial coordinate."""
-    cross = np.zeros((len(scale), 3 * p - 1, 4 * p + 1))
+    size = 4 * p + 1
+    cross = np.zeros((len(scale), 3 * p - 1 + _EXTRA, size + 3 * _EXTRA))
     cross[:, : 2 * p - 1, : 2 * p - 1] = np.eye(2 * p - 1)
     cross[:, 0, 2 * p - 1] = 1 - 2 * t
     change = scale[:, None, None] * np.eye(p)
-    cross[:, -p:, 2 * p : 3 * p] = -change
-    cross[:, -p:, 3 * p : 4 * p] = change
-    cross[:, -p, -1] = 4 * (1 - 2 * t) * scale
-    axial = np.zeros((p, 4 * p + 1))
-    axial[:, 2 * p : 3 * p] = (1 - t) * np.eye(p)
-    axial[:, 3 * p : 4 * p] = t * np.eye(p)
-    axial[0, -1] = 4 * t * (1 - t)
+    cross[:, 2 * p - 1 : 3 * p - 1, 2 * p : 3 * p] = -change
+    cross[:, 2 * p - 1 : 3 * p - 1, 3 * p : 4 * p] = change
+    cross[:, 2 * p - 1, 4 * p] = 4 * (1 - 2 * t) * scale
+    axial = np.zeros((p + _EXTRA, size + 3 * _EXTRA))
+    axial[:p, 2 * p : 3 * p] = (1 - t) * np.eye(p)
+    axial[:p, 3 * p : 4 * p] = t * np.eye(p)
+    axial[0, 4 * p] = 4 * t * (1 - t)
+    for j, (value, slope) in enumerate(((1 - t, -1), (t, 1), (4 * t * (1 - t), 4 * (1 - 2 * t)))):
+        cols = slice(size + j * _EXTRA, size + (j + 1) * _EXTRA)
+        axial[p:, cols] = value * np.eye(_EXTRA)
+        cross[:, -_EXTRA:, cols] = scale[:, None, None] * (slope * np.eye(_EXTRA))
     return torch.from_numpy(cross), torch.from_numpy(axial)
+
+
+def _eliminate(gram, extra):
+    """Minimize the positive quadratic form over its last variables."""
+    if extra == 0:
+        return gram
+    block = gram[..., -extra:, -extra:]
+    off = gram[..., -extra:, :-extra]
+    scale = block.diagonal(dim1=-2, dim2=-1).rsqrt()
+    factor = torch.linalg.cholesky(scale[..., :, None] * block * scale[..., None, :])
+    response = torch.linalg.solve_triangular(factor, scale[..., :, None] * off, upper=False)
+    return gram[..., :-extra, :-extra] - response.mT @ response
 
 
 def material(tube, outer, *, order=10):
@@ -178,11 +231,18 @@ def material(tube, outer, *, order=10):
         tr, ax = _station(p, tube.a / tube.length, t)
         block = block + weight * (tr.mT @ transverse @ tr + ax.T @ axial @ ax)
     block = block * torch.from_numpy(tube.length.copy())[:, None, None]
-    col = _indices(tube)
+    # Eliminate each quadratic bubble before joining adjacent panels.
+    # Only interior nodal fluxes are shared. Both end values are zero.
+    block = _eliminate(block, _EXTRA)
+    extra = (tube.panels - 1) * _EXTRA
+    interior = count + np.arange(extra).reshape(-1, _EXTRA)
+    nodes = np.pad(interior, ((1, 1), (0, 0)), constant_values=-1)
+    col = np.column_stack((_indices(tube), nodes[:-1], nodes[1:]))
+    count += extra
     row, col = np.broadcast_arrays(col[:, :, None], col[:, None, :])
     inside = (row >= 0) & (col >= 0)
     indices = torch.from_numpy((row * count + col)[inside])
     values = block.flatten()[torch.from_numpy(np.flatnonzero(inside))]
     result = outer.new_zeros(count * count).index_add(0, indices, values)
     result = result.reshape(count, count)
-    return (result + result.T) * 0.5
+    return _eliminate((result + result.T) * 0.5, extra)
