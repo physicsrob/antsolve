@@ -68,9 +68,10 @@ regions partly cancel. A small total discrepancy can hide a local one.
 
 ## Does the jacket solver recover the slopes?
 
-[Differentiate](transparent.py) at exactly $\epsilon_r=1$ in direction
-$-j$ using forward mode. Multiply the impedance tangent by $j$ to recover
-$Z_u$. Both solves recover the bare impedance and give zero jacket heat.
+With solver revision `d75fda2`, [differentiate](transparent.py) at exactly
+$\epsilon_r=1$ in direction $-j$ using forward mode. Multiply the
+impedance tangent by $j$ to recover $Z_u$. Both solves recover the bare
+impedance and give zero jacket heat.
 Compare each to its own bare mesh, using denser quadrature on 196 panels.
 
 | Panels | Jacket $Z_u$ (Ω) | Relative complex error | Jacket $P_\tau$ (µW) | Relative bias |
@@ -80,7 +81,8 @@ Compare each to its own bare mesh, using denser quadrature on 196 panels.
 
 The agreement tests the **total first variation**. It gives no bound on
 regional jacket errors, a finite contrast such as $2.3-j0.01$, or a wall
-interaction. See also the [straight finite-contrast checks](../axial/README.md).
+interaction. See also the [straight finite-contrast checks](../axial/README.md)
+and the [paired wall and soil calculation](../siteborn/README.md).
 
 ## Reproduce
 
