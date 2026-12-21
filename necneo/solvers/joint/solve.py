@@ -1,7 +1,7 @@
 """Dense reciprocal surface solve at one frequency in air."""
 
 from copy import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from numbers import Integral
 
 import torch
@@ -78,6 +78,28 @@ def _drive(port):
     )
 
 
+def _prepare_drives(regions, owners, metals, conductivity):
+    # Remember the support of every port before projecting to the current
+    # basis. Tested weights can mask small or cancelling impressed fields.
+    # Snapshot the gradient once so both checks see exactly the same values.
+    regions = tuple(
+        replace(p, drive=mesh.coordinates(p.drive, name="drive").copy())
+        if isinstance(p.surface, circular.RoundTube)
+        else p
+        for p in regions
+    )
+    drives = ports.drives(regions, owners, metals, test=_drive)
+    free = [
+        [True] * body.panels if sigma is None and isinstance(body, circular.RoundTube) else []
+        for body, sigma in zip(metals, conductivity, strict=True)
+    ]
+    for region, owner in zip(regions, owners, strict=True):
+        if free[owner]:
+            for panel in region.drive.nonzero()[0]:
+                free[owner][panel] = False
+    return drives, tuple(map(tuple, free))
+
+
 @dataclass(frozen=True, eq=False)
 class PowerSplit:
     """Outgoing watts in air and through the ground interface.
@@ -118,6 +140,7 @@ class SurfaceSolution:
     _incident: tuple[torch.Tensor, ...]
     _plane_wave: tuple[torch.Tensor, torch.Tensor] | None
     _earth: Earth | None = None
+    _pec_panels: tuple[tuple[bool, ...], ...] | None = field(default=None, init=False, repr=False)
 
     @property
     def impedance(self):
@@ -148,6 +171,24 @@ class SurfaceSolution:
         if self._earth is not None:
             return self._earth.near(self.currents, self.k, points)
         return fields.near(self.currents, self.k, points)
+
+    def pec_residual(self, panels, *, body=0, rings=2, angles=None):
+        """Estimate surface RMS tangential electric field in V/m on a straight PEC span.
+
+        Give a zero-based panel index or consecutive indices in path order.
+        The panels and both immediate neighbors must be straight, undriven
+        parts of a round perfect conductor in a free-space transmitting solve.
+        Use fixed inputs or torch.no_grad(). The calculation samples twice
+        the requested rings and angles, then compares with each coarser rule.
+        The default angular count is max(6, 2*m + 2) before doubling.
+
+        The result models both axial and hoop variation near panel seams.
+        Compare the same physical span across mesh refinements. Neither the
+        residual nor its sampling changes bound the error in any observable.
+        """
+        from ._resolution import pec_residual
+
+        return pec_residual(self, panels, body=body, rings=rings, angles=angles)
 
     def radiated_power(self, *, order=16):
         """Outgoing watts in air, over the sky only when ground is present."""
@@ -235,7 +276,9 @@ class SurfaceSystem:
         self._limit = limit_bytes
         self._matrix_limit = max_matrix_bytes
         self._guard(False)
-        self._drives = ports.drives(regions, owners, self._metal, test=_drive)
+        self._drives, self._pec_panels = _prepare_drives(
+            regions, owners, self._metal, self._conductivity
+        )
         self._lift = None
         if modes is not None:
             if isinstance(self._metal[0], circular.RoundTube):
@@ -300,6 +343,7 @@ class SurfaceSystem:
         other._metal = self._metal[:n]
         other._drives = self._drives[:n]
         other._conductivity = self._conductivity[:n]
+        other._pec_panels = self._pec_panels[:n]
         return other
 
     def _operators(self, shifts, epsilon):
@@ -410,6 +454,10 @@ class SurfaceSystem:
         )
         received = () if excitation is None else excitation.split([2 * s.n for s in self._solids])
         wave = None if incident is None else fields.wave(*incident)
-        return SurfaceSolution(
+        solution = SurfaceSolution(
             self._k, tuple(bodies), voltage, current, residual, losses, received, wave, self._earth
         )
+        # Direct construction and dataclasses.replace cannot inherit the
+        # boundary conditions of a different solve.
+        object.__setattr__(solution, "_pec_panels", self._pec_panels)
+        return solution
