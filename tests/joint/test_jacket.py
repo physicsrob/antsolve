@@ -1,6 +1,6 @@
 """Insulated paths. Material energy, reciprocal reactions and public observables."""
 
-from math import log, pi
+from math import log, pi, tanh
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -38,6 +38,21 @@ def wire(x=0.0):
 
 
 class ChargeAndEnergy(TestCase):
+    def test_bore_resolution_in_a_wide_jacket(self):
+        # Equal traces of cos(nϕ) on both circles give a cosh profile
+        # in log radius. The energy is a boundary term at either face.
+        tube = round_dipole((0, 0, 0), (0, 0, 0.3), 1e-6, 0.01, m=9).surface
+        for ratio in (64, 100, 1000, 10000):
+            b = torch.tensor(tube.a * ratio, dtype=torch.float64, requires_grad=True)
+            cross, _ = _polarization._section(tube, b, np.zeros(2), 8)
+            self.assertAlmostEqual(cross[0, 0].item(), log(ratio) / (2 * pi), places=12)
+            for n in (1, 9):
+                energy = cross[2 * n - 1, 2 * n - 1]
+                expected = tanh(n * log(ratio) / 2) / (2 * pi * n)
+                self.assertAlmostEqual(energy.item() / expected, 1, places=10)
+            (slope,) = torch.autograd.grad(cross[0, 0], b)
+            self.assertAlmostEqual(slope.item() * b.item(), 1 / (2 * pi), places=11)
+
     def test_straight_radial_and_axial_cost(self):
         # A constant radial flux costs log(b/a)/(2π) per metre. The
         # associated trial for constant longitudinal flux is uniform
@@ -100,7 +115,9 @@ class CoatedSolve(TestCase):
         slope = torch.autograd.grad(varied.impedance.imag, eps)[0].item()
         self.assertGreater(slope, 1)
         other = system.solve(jacket=Jacket(B * 1.2, EPS))
-        original = system.solve(jacket=LAYER)
+        with torch.device("meta"):
+            original = system.solve(jacket=LAYER)
+        torch.testing.assert_close(original.current, system.solve(jacket=LAYER).current)
         self.assertGreater(abs(original.impedance - other.impedance), 1)
         torch.testing.assert_close(bare.current, system.solve().current, atol=0, rtol=0)
         self.assertEqual(system.solve(jacket=Jacket(B, 2.3)).jacket_losses.item(), 0)

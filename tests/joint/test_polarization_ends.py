@@ -28,7 +28,8 @@ class EndFlux(TestCase):
             d, old = _polarization.sizes(tube)
             self.assertEqual(_polarization.sizes(tube, ends=True), (d, old + 14))
             b = 5.875 * tube.a
-            trace = _polarization.trace(tube, b, ends=True)
+            with torch.device("meta"):
+                trace = _polarization.trace(tube, b, ends=True)
             self.assertEqual(trace.shape, (2 * d + 14, old + 14))
             torch.testing.assert_close(
                 trace[: 2 * d, :old], _polarization.trace(tube), rtol=0, atol=0

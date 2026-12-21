@@ -87,7 +87,7 @@ def trace(tube, outer=None, *, ends=False):
     x[d + rows[0, 0], rims[0, 0]] = factor[0]
     x[d + rows[-1, 0], rims[1, 0]] = -factor[-1]
     x[caps, rims] = np.array([[-1.0], [1.0]])
-    b = torch.as_tensor(outer, dtype=torch.float64)
+    b = torch.as_tensor(outer, dtype=torch.float64, device="cpu")
     ratio = (b - tube.a) / (b + tube.a)
     at = (torch.from_numpy(caps[:, 1]), torch.from_numpy(rims[:, 0]))
     return torch.from_numpy(x).index_put(at, torch.stack((ratio, -ratio)))
@@ -104,12 +104,21 @@ def _angles(m, curve, radius):
     return 2 * m + extra
 
 
+def _inner_rule(delta):
+    # Resolve the first rational pole and the scale of the metal bore.
+    # Subdivide on a logarithmic scale for very wide annuli.
+    grade = max(64.0, delta)
+    width = np.log1p(grade / 2)
+    return grade, width, ceil(width / 3.5)
+
+
 def workspace(tube, radius, order, matrix_limit, *, ends=False):
     """Allow for transverse tables retained by the radius derivative."""
     from .assembly import live
 
     p = 2 * tube.m + 1
-    radii = 2 * max(24, order + 8)
+    _, _, spans = _inner_rule((radius.item() - tube.a) / tube.a)
+    radii = (1 + spans) * max(24, order + 8)
     groups = np.unique(tube.curvature, axis=0)
     counts = [_angles(tube.m, x, radius.item()) for x in groups]
     angular = sum(counts) if live(radius) else max(counts)
@@ -138,13 +147,22 @@ def _fourier(m, curve, radius):
 def _profiles(delta, order):
     """Integrate in log radius with a graded half-interval at each face."""
     x, w = np.polynomial.legendre.leggauss(max(24, order + 8))
-    span = np.log1p(64 / 2)
-    u = np.expm1(span * (x + 1) / 2) / 64
-    weights = (u + 1 / 64) * (w * span / 2)
-    t = torch.from_numpy(np.r_[u, 1 - u])
+
+    def half(thickness):
+        grade, width, spans = _inner_rule(thickness)
+        step = width / spans
+        u = np.expm1(step * (np.arange(spans)[:, None] + (x + 1) / 2)) / grade
+        weights = (u + 1 / grade) * (w * step / 2)
+        return u.ravel(), weights.ravel()
+
+    # The adaptive choice only selects the quadrature nodes. At fixed t
+    # the geometry and all factors in the integral remain differentiable.
+    inner, wi = half(delta.item())
+    outer, wo = half(0)
+    t = torch.from_numpy(np.r_[inner, 1 - outer])
     x = 1 + delta * t  # r/a
     # dr/r divided by 2π. The azimuthal average is applied separately.
-    scale = torch.from_numpy(np.tile(weights, 2)) * delta / (2 * pi * x)
+    scale = torch.from_numpy(np.r_[wi, wo]) * delta / (2 * pi * x)
     eta = t * (1 + x) / (2 + delta)
     slope = 2 * x / (delta * (2 + delta))
     c = np.asarray(_POLES, dtype=float)
