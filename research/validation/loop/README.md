@@ -119,17 +119,36 @@ It does not establish a 23% error in the true peak or the underlying solver.
 As a control, changing only the assumed drive span from 1.59 to 6.35 mm
 on the medium HiK mesh changed the last estimated crossing by less than
 0.0002 and G there by less than 0.04 mS ([all trials](spans.csv)).
-That control cannot substitute for the actual coax. Next extract matched
-points on both flanks to compare bandwidth and the complex admittance
-trajectory. A horizontal shift may change the apparent peak at a single
-sample without explaining the whole trajectory.
+That control cannot substitute for the actual coax.
+
+### Does the shape also agree?
+
+After seeing the amplitude discrepancy we compared the two sides at a
+fixed conductance of **10 mS**, a labeled level bracketed by visible dots
+on both sides of the peak. This is an exploratory shape check. It is not
+a half-power bandwidth. [Four more measured markers](flanks.csv) give
+the following linear crossing estimates. The model uses [solves at the
+same four abscissas](side_samples.csv) and adjacent points from the
+original bracket. [Additional evaluations](width.csv) resolve both model
+crossings to within 0.05 mS of the target.
+
+| Result | Rising through 10 mS | Falling through 10 mS | Width in x |
+|---|---:|---:|---:|
+| Measured graph | 0.9535 | 1.0242 | 0.0707 |
+| Modern | 0.9644 | 1.0241 | 0.0596 |
+
+The difference appears mainly on the low side. The width discrepancy
+of 0.0111 in x is comparable to the reading allowance of **one** dot.
+These data cannot establish a narrower physical bandwidth. An independent
+calculation with a round loop and the coaxial aperture could separate the
+geometry approximation from the dielectric response.
 
 ## Reproduce
 
 Run from the checkout with the project Python environment. The first
 command only reads the marker file. The remaining commands perform full
 surface solves, which take minutes on one CPU. Each writes a CSV header.
-The final two commands give the additional drive controls.
+The span controls and the additional shape check follow the main run.
 
 ~~~sh
 python -S -m research.validation.loop.read
@@ -141,4 +160,7 @@ python -m research.validation.loop.sweep fine --load high
 python -m research.validation.loop.sample
 python -m research.validation.loop.sweep medium --load high --span-mm 1.5875
 python -m research.validation.loop.sweep medium --load high --span-mm 6.35
+python -m research.validation.loop.sample --flanks
+python -m research.validation.loop.width --solve
+python -S -m research.validation.loop.width
 ~~~
