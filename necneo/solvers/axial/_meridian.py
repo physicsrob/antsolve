@@ -252,7 +252,7 @@ def _solve(section, k, epsilon, rule, limit_bytes, max_matrix_bytes):
         residual = elements.residual(cells, u.detach(), rhs)
     if not isfinite(residual):
         raise ArithmeticError("nonfinite meridian residual")
-    field, current = _feed.normalize(section, k, u[dofs], original)
+    field, current = _feed.normalize(section, k, u[dofs], original, r=r)
     energy = _energy(elements.coat, p, re, ze, cells, field.ravel())
     heat = (1 / epsilon).imag * energy * (ETA / (2 * pi * k))
     return Field(section, k, p, r, z, air_r, air_z, field, current, heat, residual)
