@@ -1,4 +1,4 @@
-// Direct Coulomb moments of the two charge sheets. The measure is
+// Real Green function moments of the two charge sheets. The measure is
 // ds dphi/(2 pi), so only the separation changes with the outer radius.
 #include "_swept.hpp"
 #include <new>
@@ -19,7 +19,14 @@ struct Charge {
     // radial = d dot (d' wrt the outer radius), d = test - source.
     double green(double d2, double radial) const {
         if (!(d2 > 0)) throw std::domain_error("coincident shell points");
-        double value = 1 / (4*pi*std::sqrt(d2));
+        double d = std::sqrt(d2);
+        double value = 1 / (4*pi*d);
+        if (r.k > 0) {
+            // d[cos(kR)/R]/dR = -(cos(kR) + kR sin(kR))/R².
+            double u = r.k*d;
+            if constexpr (derivative) value *= std::cos(u) + u*std::sin(u);
+            else value *= std::cos(u);
+        }
         if constexpr (derivative) value *= -radial/d2;
         return value;
     }
@@ -50,8 +57,8 @@ struct Charge {
     // Disjoint rings can have unrelated azimuths at their closest points.
     // Use the same periodic grids as the free-space tube interactions.
     void separated(const Frame &x, const Frame &y, Moments &g) const {
-        int nt = ring_nodes(x,y,r.test,r.source,r.m,0.,r.q.n);
-        int ns = ring_nodes(y,x,r.source,r.test,r.m,0.,r.q.n);
+        int nt = ring_nodes(x,y,r.test,r.source,r.m,r.k,r.q.n);
+        int ns = ring_nodes(y,x,r.source,r.test,r.m,r.k,r.q.n);
         const Fourier *t = ring_grid(nt), *s = ring_grid(ns);
         Vec source[max_ring_nodes], motion[max_ring_nodes];
         for (int j = 0; j < ns; ++j) {
@@ -102,16 +109,16 @@ struct Charge {
 };
 
 template<bool derivative>
-void assemble(int n, const double *panels, double a, double b, int m,
+void assemble(int n, const double *panels, double a, double b, int m, double k,
               Quadrature base, Quadrature fine, double *out) {
     const int stride = 2*m+2;
     const size_t size = 2*size_t(n)*stride;
-    swept_pairs(n, panels, b, 0., [&](int i, int j, const Panel &p, const Panel &q,
-                                      double gap, bool straight) {
+    swept_pairs(n, panels, b, k, [&](int i, int j, const Panel &p, const Panel &q,
+                                     double gap, bool straight) {
         for (int x = 0; x < 2; ++x) for (int y = 0; y < 2; ++y) {
             if (derivative && !x && !y) continue;
             if (i == j && x > y) continue;
-            TubeRule rule(m,x ? b : a,y ? b : a,0.,base,fine);
+            TubeRule rule(m,x ? b : a,y ? b : a,k,base,fine);
             double block[width*width] = {};
             SweptPair<Charge<derivative>>{{rule,p,q,block},gap,straight}.run();
             size_t row = (x*n+i)*stride, col = (y*n+j)*stride;
@@ -125,15 +132,16 @@ void assemble(int n, const double *panels, double a, double b, int m,
 }
 }  // namespace
 
-extern "C" int shell_gram(int n, const double *panels, double a, double b, int m,
+extern "C" int shell_gram(int n, const double *panels, double a, double b, int m, double k,
                           int order, const double *gauss, const double *fine,
                           int derivative, double *out) noexcept {
     try {
         if (!(n > 0 && a > 0 && b > a && m >= 0 && m <= max_order &&
-              order >= 4 && order <= 20)) return 3;
+              k >= 0 && order >= 4 && order <= 20)) return 3;
+        if (!(2*k*b < max_ring_nodes - 40)) return 2;
         int high = order+6;
         auto fn = derivative ? assemble<true> : assemble<false>;
-        fn(n, panels, a, b, m, {order,gauss,gauss+order}, {high,fine,fine+high}, out);
+        fn(n, panels, a, b, m, k, {order,gauss,gauss+order}, {high,fine,fine+high}, out);
         return 0;
     } catch (const std::bad_alloc &) {
         return 1;

@@ -1,4 +1,4 @@
-"""Direct Coulomb integrals on two open sheets following one circular tube."""
+"""Real Green function integrals on two open sheets following one circular tube."""
 
 from ctypes import c_double, c_int
 from dataclasses import replace
@@ -22,13 +22,25 @@ def _wavenumber(k):
 def _kernel():
     fn = library("_shell").shell_gram
     table = np.ctypeslib.ndpointer(dtype=np.float64, ndim=2, flags="C_CONTIGUOUS,ALIGNED")
-    fn.argtypes = [c_int, table, c_double, c_double, c_int, c_int, table, table, c_int, table]
+    fn.argtypes = [
+        c_int,
+        table,
+        c_double,
+        c_double,
+        c_int,
+        c_double,
+        c_int,
+        table,
+        table,
+        c_int,
+        table,
+    ]
     fn.restype = c_int
     return fn
 
 
-def gram(tube: round.RoundTube, outer_radius, *, order=10, derivative=False):
-    """Return the symmetric Gram matrix of 1/(4 pi R), in metres.
+def gram(tube: round.RoundTube, outer_radius, *, order=10, derivative=False, k=0.0):
+    """Return the symmetric Gram matrix of cos(kR)/(4 pi R), in metres.
 
     Integrate in ds dphi/(2 pi) on each sheet. Order the inner sheet
     first, then the outer, each with the panel-major charge shapes from
@@ -36,11 +48,12 @@ def gram(tube: round.RoundTube, outer_radius, *, order=10, derivative=False):
     lift or material factors enter this calculation.
 
     With derivative=True return its derivative with respect to outer_radius
-    at fixed inner radius, centerline, frames and panel cuts. Both points
-    move in an outer-outer interaction.
+    at fixed wavenumber k (rad/m), inner radius, centerline, frames and
+    panel cuts. Both points move in an outer-outer interaction.
     """
     if not isinstance(derivative, bool):
         raise TypeError("derivative must be a boolean")
+    k = _wavenumber(k)
     order = round._count(order, "shell quadrature order", 4, 20)
     b = round._number(outer_radius, "outer radius")
     tube = round.snapshot(tube)
@@ -55,6 +68,7 @@ def gram(tube: round.RoundTube, outer_radius, *, order=10, derivative=False):
         tube.a,
         b,
         tube.m,
+        k,
         order,
         curved._gauss(order),
         curved._gauss(order + 6),
