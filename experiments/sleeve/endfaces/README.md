@@ -2,21 +2,21 @@
 
 Allowing charge on the annular dielectric ends raises the wide
 dipole's reactance by **0.4745 Ω** at $L/\lambda=0.422578$.
-With both ends blocked the routed prediction is +0.0254 Ω. Resolving
+With both ends blocked the static prediction is +0.0254 Ω. Resolving
 the radial profiles and allowing the ends to polarize gives +0.5002 Ω.
-Full Maxwell gives −0.0494 Ω. The small routed error
+Full Maxwell gives −0.0494 Ω. The smaller error with the ends blocked
 comes from cancellation. Neglecting propagation raises reactance,
 while suppressing the end charges lowers it.
 
 Use $\epsilon_r=2.3-j0.01$. Each shift is the difference between
 coated and bare impedance at the same frequency. Start with the
-[routed solver](../../../necneo/solvers/joint/_polarization.py) and
+[static control](../static.py) on the routed mesh and
 subtract the [axial Maxwell shift](../axial/). Then refine the radial
 space with the ends still blocked, and finally enable both end faces.
 The first three numerical columns sum to the last, up to rounding. Entries
 are in **mΩ** on 324 axial panels with 48 radial panels after refinement.
 
-| Dipole | Routed shift error | Radial refinement | Allow end charges | Final static shift error |
+| Dipole | Blocked shift error | Radial refinement | Allow end charges | Final static shift error |
 |---|---:|---:|---:|---:|
 | Wide 203.2 mm | −53.532 + j74.424 | +0.092 + j0.372 | +116.002 + j474.482 | +62.563 + j549.278 |
 | Short 500 mm | −16.139 − j22.098 | +0.015 + j0.043 | +24.365 + j78.778 | +8.241 + j56.723 |
@@ -158,6 +158,10 @@ less than 0.004 mΩ. At 324 panels, changing radial panels from 32 to
 checks on the end correction. They do not bound the total impedance.
 
 ## Replay
+
+`--routed` selects the blocked electrostatic control with the six extra
+radial profiles on the routed metal. The [driven 3D solver](../axial/README.md)
+also retains annular charge and propagation.
 
 Run from the checkout with NumPy, SciPy, PyTorch and a C++17
 compiler. The radial argument counts panels **per half thickness**.

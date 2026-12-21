@@ -1,10 +1,9 @@
 # Straight open tubes with insulation across the feed
 
-At 7.1 MHz the routed model predicts a jacket-induced impedance change
-within 0.016% of a full field calculation for a straight 20 m tube.
-On a shorter tube with a thicker jacket, the error in that change is
-0.076%. Near resonance this small discrepancy puts the two values of
-reactance on **opposite sides of zero**.
+At 7.1 MHz the thin-jacket model predicts the impedance change of a
+straight 20 m tube within **0.0016%** of an independent field calculation.
+On a shorter dipole very near resonance the two methods also agree on
+the sign of the reactance, even when a small material loss reverses it.
 
 ## Fixed reference cases
 
@@ -47,35 +46,46 @@ rim and the feed edge. Use 12, 24 and 40 panels per half arm, with
 104-panel mesh.
 
 The [comparison](compare.py) uses the 184-panel results for the
-lossy jacket at revision `87a102e`. For complex quantities take the magnitude of the
+lossy jacket at revision `188fd5e`. For complex quantities take the magnitude of the
 difference divided by the reference magnitude. For heat retain
 the sign of the relative error. The last column compares the
 impedance derivative with respect to real permittivity at fixed loss.
 
 | Case | Routed change (Ω) | Change error | Heat error | Heat per accepted watt error | Broadside error | Derivative error |
 |---|---:|---:|---:|---:|---:|---:|
-| [Long](routed_long.csv) | 1.361 + j22.878 | 0.015% | −0.020% | −0.019% | 0.004% | 0.020% |
-| [Short](routed_short.csv) | 4.071 + j24.000 | 0.142% | +0.115% | +0.071% | 0.037% | 0.141% |
-| [Wide](routed_wide.csv) | 9.549 + j107.181 | 0.076% | +0.759% | +0.649% | 0.056% | 0.666% |
+| [Long](routed_long.csv) | 1.361 + j22.882 | 0.00155% | +0.00216% | +0.00135% | 0.00158% | 0.00140% |
+| [Short](routed_short.csv) | 4.091 + j24.027 | 0.00106% | +0.00089% | +0.00089% | 0.00027% | 0.00098% |
+| [Wide](routed_wide.csv) | 9.612 + j107.132 | 0.00201% | +0.00306% | +0.00079% | 0.00402% | 0.00281% |
 
 The largest change in coated impedance from 104 to 184 panels is
-1.56 mΩ. Increasing quadrature order moves it less than 0.001 mΩ.
-Mesh refinement can improve total impedance while moving the jacket
-change away from the reference. On the long tube, increasing from
-52 to 184 panels reduces the bare error from 20.09 to 0.55 mΩ.
-The error in the lossy change grows from 1.25 to 3.54 mΩ.
+1.08 mΩ. Increasing quadrature order moves it less than 0.001 mΩ.
+The table compares shifts. Each method subtracts its own bare control.
 
-The wide tube uses $L/\lambda_0=0.422578$. Its lossy reactance is
-+0.00084 Ω routed and −0.04940 Ω axial. A follow-up with 64 panels
-per half arm, 40 across the drive and order 12 gives +0.00097 Ω.
-The corresponding bare impedance on 296 panels is within 0.061 mΩ of
-the integral reference. The 184-panel lossless routed result differs
-by $-0.0673+j0.0497$ Ω from the
-[600-panel integral calculation](../../lab/sheet/close.csv). The
-axial and integral results for bare and lossless tubes agree within
-0.35 mΩ. The routed static polarization approximation omits independent
-radiation from the dielectric and charge on its annular ends. Agreement
-on these cases cannot isolate either effect or predict the error on a bend.
+## How close is the wide dipole to resonance?
+
+At $L/\lambda_0=0.422578$ the coating cancels almost all of the bare
+reactance of −107.18 Ω. A relative error in the tiny remainder can
+mislead. Compare the values directly in **milliohms**.
+
+| Material | 184 panels | 296 panels | Axial Maxwell |
+|---|---:|---:|---:|
+| Lossless | +3.330 | +3.375 | +1.633 |
+| Lossy | −47.700 | −47.655 | −49.402 |
+
+The 296-panel check uses 64 panels per half arm, 40 across the drive
+and order 12. Refinement changes the lossy reactance by 0.045 mΩ.
+The residual of about 1.7 mΩ survives. On the lossless case the
+184-panel shift also differs by $-1.373+j1.686$ mΩ from the
+[600-panel two-medium integral calculation](../../lab/sheet/close.csv).
+
+The first approximation to the jacket gave the wrong sign with loss.
+It suppressed [charge at the annular ends](../endfaces/README.md)
+and omitted [propagation in the jacket](../dynamic/README.md).
+Each change separately moves the reactance by roughly half an ohm,
+in opposite directions. The [current calculation](../README.md)
+retains the annuli and includes the leading radiating moments and
+local magnetic reactions. The comparison on a straight wire does
+not establish accuracy on a bend.
 
 ## Numerical checks
 

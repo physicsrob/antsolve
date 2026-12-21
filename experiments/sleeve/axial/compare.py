@@ -85,6 +85,17 @@ def compare(name, folder, targets):
     require(abs(fraction(row) / fraction(target) - 1) < 0.01, f"{name} fraction")
     derivative = complex(row["slope_re"], row["slope_im"])
     require(abs(derivative / slope - 1) < 0.01, f"{name} derivative")
+    # A separate regression check on the projected model. Keep the
+    # original acceptance criteria above, including the broadside test.
+    observables = {
+        "lossy shift": (z(row) - z(last["bare"])) / (stationary(target) - bare),
+        "field": far(row) / far(target),
+        "heat": row["heat_W"] / target["heat_W"],
+        "fraction": fraction(row) / fraction(target),
+        "derivative": derivative / slope,
+    }
+    for key, ratio in observables.items():
+        require(abs(ratio - 1) < 1e-4, f"{name} projected {key} regression")
     for case in ("bare", "lossless", "lossy"):
         fine = z(rows["fine"][case])
         order = abs(z(rows["order"][case]) - fine)
@@ -93,6 +104,11 @@ def compare(name, folder, targets):
         require(order < 0.001, f"{name}/{case} quadrature change")
     require(abs(z(rows["edge"]["bare"]) - bare) < 0.002, f"{name} bare reference")
     if name == "wide":
+        for case in ("lossless", "lossy"):
+            expected = stationary(ref[case]).imag
+            x = z(last[case]).imag
+            require(abs(x - expected) < 0.003 and x * expected > 0, f"{case} near resonance")
+            print(f"  {case} X {x * 1000:.5f} mΩ, Maxwell {expected * 1000:.5f} mΩ")
         close = z(rows["close"]["lossy"])
         drift = abs(close - z(last["lossy"]))
         print(f"  Reactance {close.imag * 1000:.5f} mΩ, 184 to 296 panels {drift * 1000:.5f} mΩ")

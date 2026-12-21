@@ -64,7 +64,7 @@ $\pi|E_0|^2(b^2-a^2)$ and $\pi|E_0|^2(a^2-a^4/b^2)$ respectively.
 Driving the jacket only by the metal charge captures the fraction
 $a^2/(a^2+b^2)$ of this heat slope, just $4/13$ for $b=1.5a$.
 
-In transmission the static correction has no separate outgoing field.
+In transmission the [static control](../static.py) has no separate outgoing field.
 Global power balance alone cannot validate local flux around one
 conductor when the correction couples several. For example, a lossless
 correction $\Delta Z$ equal to $j\alpha$ times a two-by-two matrix of
@@ -72,3 +72,11 @@ ones acts on peak currents $I=(1,j)$. For real $\alpha$, the work
 $\Re[I_i^*(\Delta Z I)_i]/2$ is $-\alpha/2$ on one conductor and
 $+\alpha/2$ on the other. Total work and both heats vanish. The
 exterior field from the metal currents alone omits this exchange.
+
+The [routed model](../README.md) feeds the leading polarization currents
+into the same exterior operator as the wire. Coupling to a wall uses
+both equivalent surface currents. Their electric and magnetic fields
+can cancel even when each is large. This fixes the mechanism above
+for the moments retained in the projection. A global power sum still
+cannot certify the near field of a single jacket. Plane-wave illumination
+of a jacket is outside the current interface.

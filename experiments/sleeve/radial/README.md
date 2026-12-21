@@ -7,6 +7,10 @@ This comparison holds the zero end charge condition fixed. The effect
 on driven antennas is much smaller. Even exact radial elimination
 leaves errors in the change in impedance and in dielectric heating.
 
+This is the [static, blocked-end control](../static.py). For the model
+including the ends and time-dependent polarization see the
+[straight tube comparison](../axial/README.md).
+
 ## What changes at a tip?
 
 On a straight open tube of length $64a$, spread a unit free charge over
