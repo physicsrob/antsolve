@@ -29,3 +29,31 @@ def potential(radius, m, order):
         kernel = ((1 + q) * kernel - 2 * ellipe(1 - q)) / (1 - q)
     trace = (kernel / np.sqrt(length2) * source) @ jac / pi
     return np.mean(trace * r) / radius, 2 * np.mean(trace * np.cos(theta))
+
+
+def equipotential(radius, modes, order):
+    """Bare torus, m=0. Normalize a unit Dirichlet solution by its monopole at infinity."""
+    # Use toroidal coordinates adapted to the unit sheet itself. Evaluate
+    # the P functions by Laplace's integral instead of logarithmic derivatives.
+    x = radius
+    focal = np.sqrt(x * x - 1)
+    t, w = roots_legendre(order)
+    angle = (1 + t) * pi / 2
+    n = np.arange(modes + 1)
+    p = w @ (x + focal * np.cos(angle[:, None])) ** (n - 0.5) / 2
+    trace = 1 / np.sqrt(x - np.cos(angle))
+    coef = (w * trace) @ np.cos(np.outer(angle, n))
+    coef[0] /= 2
+    return pi * radius / (np.sqrt(2) * focal * np.sum(coef / p))
+
+
+if __name__ == "__main__":
+    import csv
+    from pathlib import Path
+
+    with Path(__file__).with_name("monopole.csv").open("w", newline="") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow(["R", "modes", "order", "g"])
+        for R in (4, 8, 16, 32):
+            for n, k in ((8, 96), (16, 192)):
+                writer.writerow([R, n, k, equipotential(R, n, k)])
