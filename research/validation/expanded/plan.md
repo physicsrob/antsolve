@@ -53,3 +53,27 @@ These rules precede the new sweeps. We will keep the failures.
    an identifiable additional solver or option. Use the same samples,
    geometry and error definitions. For the wire on a metal box look
    for published NEC-5 curves sampled at the same frequencies.
+
+## Additional isolated material check
+
+The solid-loop reconstruction uses a metal strip in place of the round
+wire. Keep it labeled as an approximation. To isolate the dielectric,
+use Eyraud et al., *Radio Science* 43 (2008), RS4018, Table 1 and
+[Figs. 6–8](https://www.fresnel.fr/perso/chaumet/articlepdf/Eyraud_RS_08.pdf#page=6).
+Read the **published** solid measurement strokes every 10° from −130° to
++130° on all three 2 GHz magnitude plots. Keep the dashed numerical curves
+separate. We have seen these plots. No files from a protected database.
+
+The cube side is 79.90 mm. Use the independently measured εᵣ = 2.30.
+The authors' scattering fit of 2.35 is useful for a secondary comparison.
+Also check the stated measurement range, 2.18–2.42. Do not shift the nulls,
+scale the response or fit material parameters. Report absolute bistatic
+cross section in dBsm, mean absolute error in those units, and the largest
+miss. Compare the power pattern and check mesh sensitivity. Neither phase
+nor the full complex-field error in the paper follows from magnitude alone.
+
+Use the installed dielectric matrix, plane-wave drive and radiated field
+directly. This is a component check. The public assembly API requires a
+metal port and the wire engines have no input for a finite dielectric cube.
+Do not insert a dummy wire. The cube alone tests neither a feed nor the
+back-reaction on a nearby conductor.
