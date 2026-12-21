@@ -215,6 +215,31 @@ class GroundModes(unittest.TestCase):
         with self.assertRaises(ArithmeticError):
             transform(low, 1.0, np.zeros(3), rays(-1e6j, 0.0), 10)
 
+    def test_snapshot_reuse(self):
+        # A user can directly construct a RoundTube wrapping a read-only
+        # view of mutable coordinates. Reuse only unchanged geometry.
+        fixed = turn()
+        origin = fixed.origin.copy()
+        view = origin.view()
+        view.flags.writeable = False
+        body = replace(fixed, origin=view)
+        b = rays(-1j * np.array([0.1, 2.0]), [0.1, 0.8])
+        shift = np.zeros(3)
+        start = transform(body, 35.0, shift, b, 10)
+        np.testing.assert_equal(start, transform(body, 35.0, shift, b, 10))
+        origin[:, 2] += 0.03
+        moved = transform(body, 35.0, shift, b, 10)
+        np.testing.assert_allclose(
+            moved, start * np.exp(35.0 * b.mu.imag * 0.03)[:, None, None], atol=1e-15
+        )
+        changed = transform(body, 11.0, shift, b, 10)
+        np.testing.assert_allclose(
+            changed, direct_tube(body, 11.0, shift, b), atol=1e-14, rtol=1e-11
+        )
+        origin[0, 1] = np.nan
+        with self.assertRaises(ValueError):
+            transform(body, 11.0, shift, b, 10)
+
     def test_unsupported_modes(self):
         shift = np.zeros(3)
         b = rays(-1j, 0.0)

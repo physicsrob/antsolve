@@ -8,6 +8,7 @@ mu = -j x the height factor is exp(-k x z). No conjugation is applied.
 
 from ctypes import c_double, c_int
 from functools import lru_cache
+from weakref import WeakKeyDictionary
 
 import numpy as np
 
@@ -77,6 +78,45 @@ def _directions(batch):
     return waves
 
 
+# Every spectral ring uses the same sparse lifts and local height bounds.
+# A weak key lets one prepared body expire as soon as its caller releases
+# it. Even a read-only view may alias mutable storage. Compare against the
+# private snapshot before reuse and pass only its tables to native code.
+_tubes = WeakKeyDictionary()
+
+
+def _tube_data(body, k):
+    entry = _tubes.get(body)
+    if entry is not None:
+        round._storage(body)
+        prior_k, fixed, *_ = entry
+        if (
+            prior_k == k
+            and fixed.a == body.a
+            and fixed.m == body.m
+            and all(
+                np.array_equal(getattr(fixed, name), getattr(body, name))
+                for name in (
+                    "origin",
+                    "tangent",
+                    "e1",
+                    "e2",
+                    "curvature",
+                    "length",
+                    "section",
+                    "joint",
+                )
+            )
+        ):
+            return entry
+    fixed = round.snapshot(body)
+    mesh, row, col, values, *_ = curved._pack(fixed, k)
+    low = _tube_bounds(fixed)[0][:, 2].copy()
+    entry = (k, fixed, low, mesh, row, col, values)
+    _tubes[body] = entry
+    return entry
+
+
 def transform(body, k, shift, batch, order):
     """Downward transforms B^- with shape (directions, 2, electric unknowns).
 
@@ -91,9 +131,8 @@ def transform(body, k, shift, batch, order):
     order = round._count(order, "ground quadrature order", 6, 24)
     waves = _directions(batch)
     if isinstance(body, round.RoundTube):
-        tube = round.snapshot(body)
-        mesh, row, col, values, *_ = curved._pack(tube, k)
-        low = _tube_bounds(tube)[0][:, 2] + shift[2]
+        _, tube, minimum, mesh, row, col, values = _tube_data(body, k)
+        low = minimum + shift[2]
         args = (
             tube.panels,
             mesh,
