@@ -88,3 +88,47 @@ It provides a second way to check the small difference $1-Q(b)$.
 At full aperture the correction vanishes and the two voltage tests
 coincide. Both identities assume ideal conducting disks with air between
 them and $ka$ well below the first zero of $J_0$.
+
+## An inexpensive check in the solver
+
+The [installed check](../../../necneo/solvers/axial/_feed.py) obtains the
+same local work by propagating $\overline Q$ in radius. It needs one
+additional trace of the existing solution and no extra field solve.
+
+Set $x=kr$, $B=kb$, $A=ka$, $\gamma(x)=2J_1(x)/x$ and
+$H_m=\sum_{i=1}^m 1/i$. The axial average satisfies
+$Q''-Q'/x+Q=0$ on either side of the source boundary. The right-hand
+side of the weak equation gives the jump $[Q']=-2/B$ at $B$ for 1 A.
+Here primes mean derivatives in $x$. Two solutions with Wronskian
+$-x$ are
+
+$$
+P(x)=x^2\gamma(x)/2,\qquad
+R(x)=1+x^2 v(x)-P(x)\log x,\qquad
+v(x)=\sum_{m\ge1}\frac{(-1/4)^m(1-2mH_m)x^{2m-2}}{(m!)^2}.
+$$
+
+Inside the source only $P$ is regular on the axis. The jump fixes the
+outer solution to $C P(x)+\gamma(B)R(x)$. Eliminate $C$ between $B$ and
+$A$ and substitute the voltage from Ampère's law. Write $d=b/a$,
+$t=\gamma(B)/\gamma(A)$ and $u(x)=(1-\gamma(x))/x^2$. The result is
+
+$$
+Z_{bb}=tZ_{ab}+\frac{j\eta kg}{\pi}
+\left[-\tfrac12\gamma(B)^2\log d
+-u(B)(1-td^2)+\gamma(B)(v(B)-t v(A))\right].
+$$
+
+Compute $u,v$ directly by 15 terms of their series. Use the widest
+available grid circle with $b<a\le$ the rod radius and $ka\le2$.
+This keeps the series short and the voltage ratio well conditioned.
+When no such circle exists, as for a full-face drive, only the
+floating-point check applies.
+
+The solver stops if the extra trace changes the voltage by more than
+0.1%. It also stops if one machine epsilon in $Q$ near unity could
+move the voltage that much, estimated as
+$\epsilon_{\rm mach}|2g/(fb^2)|$. This allocates one tenth of the
+1% comparison budget to local work. Passing still leaves exterior
+mesh, absorption and material errors to check separately. Increasing
+the physical source radius changes the model.

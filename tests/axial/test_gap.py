@@ -95,3 +95,27 @@ class SourceWork(unittest.TestCase):
             _feed.source(GAP, K, r, z[z != GAP.span / 2], p)
         with self.assertRaisesRegex(ValueError, "both traces"):
             _feed.source(replace(GAP, source_radius=None), K, np.unique(r), z, p)
+        with self.assertRaisesRegex(ValueError, "source radius"):
+            _feed.source(replace(GAP, source_radius=1e-170), K, np.insert(r, 1, 1e-170), z, p)
+        with self.assertRaisesRegex(ValueError, "frequency"):
+            _feed.source(GAP, 1e-320, r, z, p)
+
+    def test_reactive_work_recovered_from_a_larger_test_disk(self):
+        # Separate integration of the confined-current work in
+        # experiments/field/gap/method.md, near the series limit.
+        self.assertAlmostEqual(_feed._recovered(1.9, 2.0, 0.55, 1.0, 0j), 128.08722054j, places=7)
+
+    def test_loaded_rods_and_independent_rim_voltage(self):
+        collar = replace(GAP, inner=0.00105, outer=0.0015, end=0.002)
+        epsilon = torch.tensor(2 - 0.1j, dtype=torch.complex128)
+        f = _meridian.solve(collar, K, epsilon, 1, 2 << 30)
+        # Direct cylinder work and boundary integral control, 1 V peak.
+        self.assertLess(abs(1 / f.current.item() - (72.462700 + 2.051815j)), 0.01)
+        self.assertLess(abs(f.heat.item() / 1.151939e-6 - 1), 0.001)
+        # Corrupt only the aperture field. Work integrated at the actual
+        # source is unchanged, so this must fail the wider-disk check.
+        raw = f.q / f.current
+        raw[f.r == GAP.radius] += 1e-5j
+        rhs = torch.from_numpy(_feed.source(collar, K, f.r, f.z, f.degree))
+        with self.assertRaisesRegex(ArithmeticError, "test disk"):
+            _feed.normalize(collar, K, raw, rhs, r=f.r)
