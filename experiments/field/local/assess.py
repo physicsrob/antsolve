@@ -272,6 +272,8 @@ def inspect_sampling(folder, reference):
     for group, v in differences.items():
         print(group, "two vs four rings, min/max (%)", show([min(v), max(v)]))
     print("Maximum omitted-mode RMS change on including straight body (V/m)", max(off_leg_check))
+    if max(off_leg_check) > 1e-11:
+        raise ValueError("the collinear panels contributed an unrepresented angular order")
 
 
 def inspect_limits(folder):
@@ -283,6 +285,7 @@ def inspect_limits(folder):
             raise ValueError("incomplete angular trace")
     amplitude = rms([phasor(r, "A") for r in samples[0, 1e-4]])
     print(f"Log amplitude RMS={amplitude * 1000:.7g} mV/m")
+    print(f"Leading term per decade={amplitude * 1000 * log(10):.7g} mV/m")
     print(
         "x, h (µm), axial and hoop RMS (mV/m), axial remainder / log amplitude, hoop change / log amplitude"
     )
@@ -294,14 +297,17 @@ def inspect_limits(folder):
                     exterior.append(abs(phasor(r, key) - phasor(r, key + "_air")))
         if abs(x) > 1e-3:
             continue
+        suffix = "_air" if h else ""
 
         def remainder(r):
             d = hypot(number(r, "x_m"), h)
-            return phasor(r, "axial") - phasor(r, "A") * log(8 * RADIUS / d) - phasor(r, "B")
+            return (
+                phasor(r, "axial" + suffix) - phasor(r, "A") * log(8 * RADIUS / d) - phasor(r, "B")
+            )
 
-        ez, ep = (rms([phasor(r, k) for r in rows]) for k in ("axial", "hoop"))
+        ez, ep = (rms([phasor(r, k + suffix) for r in rows]) for k in ("axial", "hoop"))
         errz = rms([remainder(r) for r in rows]) / amplitude
-        errp = rms([phasor(r, "hoop") - phasor(r, "hoop_limit") for r in rows]) / amplitude
+        errp = rms([phasor(r, "hoop" + suffix) - phasor(r, "hoop_limit") for r in rows]) / amplitude
         print(" ", show((1e6 * x, 1e6 * h, 1000 * ez, 1000 * ep, errz, errp)))
     print("Maximum complex discrepancy with exterior integral (V/m)", max(exterior))
     for h1, h2 in ((1e-4, 1e-5), (1e-5, 1e-6), (1e-6, 1e-7), (1e-7, 1e-8)):

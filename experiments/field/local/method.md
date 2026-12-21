@@ -116,6 +116,8 @@ The finite part $B$ includes every other ring, all smooth terms
 and the two finite terms of $G_m$ above. At an angle with $A\ne0$
 the discrete axial trace has **no finite point value at the cut**.
 A radial extrapolation there cannot converge to a finite answer.
+Changing the length inside the logarithm would shift $B$ by a constant
+times $A$ while leaving the field unchanged. We use $8a$ throughout.
 At fixed nonzero $x$ the limit as $h\to0$ exists. A finite probe
 distance and a seam value are different observables.
 
@@ -175,10 +177,10 @@ This follows from the first two moments of $\log(a/d)$, 1 and 2.
 Integrate the remainder at $d=at^2$ and the next interval at
 $d=a\,32^t$ for $0<t<1$. From $32a$ to $D$ use equal subintervals
 of at most 150 mm with linear maps. Each interval uses twelve
-Gauss points. This extra split resolves variation near the top of
-the neighboring support. A single logarithmic tail gave 6.1053 mV/m
-for the coarse upper positive leg at order 16, moving to 6.0910 mV/m
-at order 40. The split rule gives 6.0907 mV/m already at order 8.
+Gauss points. A single logarithmic tail was sensitive to the order
+near the neighboring support. With the extra split the positive
+leg of the upper span gives 6.0907 mV/m for the coarse axial
+residual at orders 8, 12 and 16.
 
 A second rule integrates the original squared field directly on
 $d=Dt^3$ with 64 Gauss points per half-panel. The two rules share
@@ -280,3 +282,35 @@ are different quantities. The first is fixed by the solved basis.
 The second requires a field evaluation. The predictors estimate it
 under the approximations above, without bounding the error in a
 terminal current, gain or impedance.
+
+## A check that samples the full field
+
+The [sparse experiment](sampling.py) evaluates both tangential
+components at 2, 4 or 8 open Gauss rings per panel, using twelve
+angles on each. The same field evaluation supports both the
+angular projection check and direct measurement of the represented
+modes. A pair of stations integrates the square of a linear residual
+exactly. It misses much of the near-cut axial field.
+
+Correct this by replacing the sampled contribution of each squared
+static ring profile with its actual integral. For a normalized Gauss
+rule $Q_n$ on $0<u<1$, with $\lambda=\ell/a$, add the following
+quantity to the sampled axial mean square.
+
+$$
+\sum_{c,m}\langle|A_{c,m}|^2\rangle_\phi
+\left[
+\lambda^{-1}\int_0^\lambda P_m(t)^2\,dt
+ - Q_n\!\left(P_m(\lambda u)^2\right)
+\right].
+$$
+
+The correction is identical for the two ends by symmetry. Compute
+the bracket once per aspect ratio, mode and rule. Subtract the
+unused tail from $W_m$ by changing variables to $t=\lambda/u$.
+The subtraction avoids counting the ring profile twice.
+Only the isolated squared static contributions receive this
+correction. Interference with the smooth field, overlap between
+cuts and rapid variation due to other bodies still depend on where
+the rings land. Comparing different sample counts tests the
+sensitivity of that estimate.
