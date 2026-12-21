@@ -130,6 +130,10 @@ The [example](../../../examples/insulated_doublet.py) uses 58 MS/m
 copper with a [surface impedance](../../assembly/loss/README.md).
 Compare the [guide](copper_guide.csv) and [fine](copper.csv) meshes
 and their [bare](copper_bare_guide.csv) [controls](copper_bare.csv).
+The [copper volume calculation](../volume/copper.md) keeps both
+currents as separate unknowns. The two methods differ by 0.317%
+on $W_J$ and 0.299% on $D$, relative to the fine volume result.
+
 With the wall present, differentiate the feed reactance in reverse mode
 with respect to thickness and wall position in millimetres. The
 wall slope must also agree with forward mode in metres.

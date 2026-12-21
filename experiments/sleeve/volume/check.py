@@ -39,7 +39,7 @@ CONTROLS = dict(
 )
 
 
-def validate(row, bare):
+def validate(row, bare, *, copper=False):
     """Check both solutions, including jacket dissipation with and without the wall."""
     z0, z = slab.number(row, "air_Z"), slab.number(row, "wall_Z")
     if abs(z - z0 - slab.number(row, "dZ")) > 1e-10:
@@ -59,7 +59,10 @@ def validate(row, bare):
         flux = [row[prefix + key] for key in ("sky_W", "ground_prop_W", "ground_evan_W")]
         if min(flux) <= 0 or (not prefix and not isclose(sum(flux), row["radiated_W"])):
             raise ValueError("check upward and downward power")
-        balance = (sum(flux) + jacket + (0 if prefix else heat) - accepted) / accepted
+        metal = row[prefix + "metal_W"] if copper else 0
+        if copper and (metal <= 0 or not 0 <= row[prefix + "work_error"] < 1e-9):
+            raise ValueError("check copper heat and sampled work")
+        balance = (sum(flux) + jacket + metal + (0 if prefix else heat) - accepted) / accepted
         if abs(balance) >= 1e-3 or not isclose(balance, row[prefix + "imbalance"], abs_tol=1e-12):
             raise ValueError("unbalanced power")
 

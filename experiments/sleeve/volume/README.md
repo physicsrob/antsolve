@@ -22,6 +22,9 @@ polarization current and charges on both annular ends. Agreement tests
 the wall and its coupling under this model. It cannot establish the
 accuracy of the projection or end treatment.
 
+For the [copper doublet](copper.md) we also kept the metal and
+polarization currents separate during the entire wire solve.
+
 ## Which current enters the solve?
 
 The [study](study.py) first checks the wire frames, current bases and

@@ -36,6 +36,22 @@ class TestReplay(unittest.TestCase):
         with self.assertRaises(ValueError):
             check.load(check.HERE / "bare.csv", bare=False)
 
+    def test_sampled_and_integrated_copper_work(self):
+        from . import check_copper
+
+        rows = check_copper.read(check.HERE / "copper.csv")
+        row = rows["copper"]["fine"]
+        for change in (
+            {"metal_W": row["metal_W"] * 0.99},
+            {"bare_work_error": 1e-5},
+            {"bare_metal_W": 0},
+            {"work_error": -1},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check.validate(row | change, bare=False, copper=True)
+        with self.assertRaises(ValueError):
+            check.validate(row, bare=False)
+
     def test_legs(self):
         from . import currents
 

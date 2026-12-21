@@ -25,6 +25,7 @@ in the whole impedance can hide a large error in the shift.
 | Does the coating see the applied field? | Compare slopes as insulation replaces air with integrals of the uncoated fields [in free space](born/README.md) and [beside the wall over soil](siteborn/README.md). | Bare currents. This tests the first derivative at air. |
 | How much does the drive matter? | [Halve the driven length](feed/README.md) and independently change the panels on the bridge. | Ideal impressed field |
 | What changed when we added the wall? | [Compare the full site](site/README.md) with a [volume calculation](volume/README.md). Resolve the shift, heat, motion derivative and leg currents. | Wire, jacket and soil properties |
+| Do the right currents heat the copper? | [Solve directly for both currents](volume/copper.md) with the volume wall and integrate conductor work on the metal. | The local surface impedance model and jacket basis |
 | Could a bench experiment falsify this? | [Measure four configurations](bench/README.md) to separate insulation, wall and their interaction. | Proposed experiment. No data yet. |
 
 The [straight dipole](../../docs/insulation.md) and

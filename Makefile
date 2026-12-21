@@ -214,6 +214,7 @@ check-sleeve-evidence:
 	$(PY) -S -m experiments.sleeve.siteborn.check
 	$(PY) -S -m experiments.sleeve.projection.check
 	$(PY) -S -m experiments.sleeve.site.check
+	$(PY) -S -m experiments.sleeve.volume.check_copper
 .PHONY: test-lab check-lab-evidence
 test-lab:
 	$(PY) -m unittest discover -s tests/coated -t . -p 'test_*.py'
