@@ -123,6 +123,9 @@ def source(folder):
         x = compare(mode, low)
         if LOW <= x <= HIGH:
             shell.append(mode)
+            low_g, high_g = envelope(low, PEAK)
+            print(mode, "near-peak G interval", low_g, high_g, "mS")
+            require(low_g > PEAK.y + PEAK.dy, "revisit dielectric assignment")
     print("Shell variants in crossing interval", shell)
     print("All solid H readings (MHz)", min(rods) * MHZ_PER_UNIT, max(rods) * MHZ_PER_UNIT)
     print("Maximum degree step (mS)", step)
