@@ -94,9 +94,9 @@ def dipole(mhz):
     )
 
 
-def hertel(build, smoke):
+def hertel(build, smoke, *, runner=run):
     for mhz in [950] if smoke else range(500, 3751, 50):
-        r = run(build, [dipole(mhz)])
+        r = runner(build, [dipole(mhz)])
         z = impedance(r, [(3, 20, 0.5), (3, 21, 0.5)])
         db = pattern(r, [(90, 90)])[90, 90]
         yield dict(MHz=mhz, R_ohm=z.real, X_ohm=z.imag, G_y_dBi=db)
@@ -178,16 +178,16 @@ def radials(build, smoke):
             break
 
 
-def yagi(build, smoke):
+def yagi(build, smoke, *, runner=run):
     folder = ROOT / "benchmarks/nbs/free"
     ref = (folder / "reference.nec").read_text().splitlines()
     ref[-2] = "RP 0 1 1 0 90 0"
-    base = pattern(run(build, ["\n".join(ref) + "\n"]), [(90, 0)])[90, 0]
+    base = pattern(runner(build, ["\n".join(ref) + "\n"]), [(90, 0)])[90, 0]
     for n in (3, 5, 6, 12, 17, 15):
         cards = (folder / f"yagi_{n:02}.nec").read_text().splitlines()
         # Both cuts include the back direction.
         cards[-2:-1] = ["RP 0 1 271 0 90 0 0 1", "RP 0 181 1 0 0 180 1 0"]
-        report = run(build, ["\n".join(cards) + "\n"])
+        report = runner(build, ["\n".join(cards) + "\n"])
         e = [(90, p) for p in range(271)]
         h = [(t, 180) for t in range(181)]
         data = pattern(report, e + h)

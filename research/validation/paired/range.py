@@ -107,10 +107,10 @@ def loaded(pair, cm, mesh, extended):
     )
 
 
-def observations(build, pair, heights, mesh, extended):
+def observations(build, pair, heights, mesh, extended, runner=run):
     for i in range(0, len(heights), 12):
         cms = heights[i : i + 12]
-        report = run(build, [loaded(pair, cm, mesh, extended) for cm in cms])
+        report = runner(build, [loaded(pair, cm, mesh, extended) for cm in cms])
         blocks = report.split("CURRENTS AND LOCATION")[1:]
         for cm, block in zip(cms, blocks, strict=True):
             (line,) = re.findall(r"^ +26 +5 +[^\n]+", block, re.M)
@@ -129,7 +129,7 @@ def observations(build, pair, heights, mesh, extended):
 
 
 @torch.no_grad()
-def scan(pair, *, build, mesh, extended, smoke):
+def scan(pair, *, build, mesh, extended, smoke, runner=run):
     torch.set_num_threads(1)
     heights = [200] if smoke else pair.scan_cm
     gap, _ = spacing(pair.half_m, mesh)
@@ -139,7 +139,7 @@ def scan(pair, *, build, mesh, extended, smoke):
         )
         values = [(cm, sample(cm)[0]) for cm in heights]
     else:
-        values = list(observations(build, pair, heights, mesh, extended))
+        values = list(observations(build, pair, heights, mesh, extended, runner))
     if len(values) != len(heights):
         raise ValueError("incomplete scan")
     height, loss = min(values, key=lambda p: p[1])
