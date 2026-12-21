@@ -39,7 +39,7 @@ def check(folder):
         if len(rows) != count or len(data) != count:
             raise ValueError(f"missing or duplicate rows in {part}")
         for row in rows:
-            if not y(row).real > 2 * heat(row) >= 0 or not isfinite(float(row["residual"])):
+            if not y(row).real > 2 * heat(row) >= 0 or not 0 <= float(row["residual"]) <= 1e-4:
                 raise ValueError(f"invalid energy or residual in {row}")
         print(part, "maximum linear residual", max(float(r["residual"]) for r in rows))
         return data
@@ -108,6 +108,23 @@ def check(folder):
         fd = (4 * slope("central_0.003") - slope("central_0.006")) / 3
         for mode in ("forward_2", "reverse"):
             rel(name + " derivative, " + mode + " vs differences", slope(mode), fd, 0.001)
+    # Compare direct assembly with the archived contrast formulation,
+    # preserving the early level-one records for both excitation types.
+    spot = cases("spot", 3)
+    old = {r["case"]: r for r in read(HERE, "levels") if r["level"] == "1"}
+    for label in ("transparent", "lossy"):
+        rel(label + " direct assembly, Y", y(spot[label, 1]), y(old[label]), 1e-6)
+    test("Transparent heat (mW)", abs(heat(spot["transparent", 1])), 0)
+    rel("Lossy direct assembly, heat", heat(spot["lossy", 1]), heat(old["lossy"]), 1e-6)
+    (rod,) = [
+        r
+        for r in read(HERE.parent / "gap", "work-1")
+        if r["case"] == "collar" and float(r["radius_mm"]) == 0.5
+    ]
+    collar = spot["collar", 1]
+    ref = complex(float(rod["Y_S_re"]), float(rod["Y_S_im"])) * 1000
+    rel("Collar direct assembly, Y", y(collar), ref, 1e-6)
+    rel("Collar direct assembly, heat", heat(collar), float(rod["heat_W"]) * 1000, 1e-6)
     if failures:
         raise AssertionError(failures)
 

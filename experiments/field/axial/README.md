@@ -68,6 +68,14 @@ differences by less than 0.84 parts per million for admittance and
 permittivity differs from the [archived control](../../physics/jacket/power.csv)
 by 0.0051%.
 
+The original tables used the vacuum operator plus a correction
+$(1/\epsilon_r-1)K$ to the stiffness. The current solver assembles
+$K/\epsilon_r-k^2M$ directly to avoid cancellation at high contrast.
+[Three level-one checks](spot.csv) retain this change separately.
+Transparent results are identical. Relative changes in admittance
+and heat stay below $1.5\times10^{-8}$ for the lossy wire and
+$5.2\times10^{-11}$ for the [285 MHz collar](../gap/work-1.csv).
+
 ## Scope and reproduction
 
 The [meridian solve](method.md) assumes rotational and midplane symmetry.
@@ -75,6 +83,11 @@ It resolves the air inside an open wire, or can instead model capped rods
 and a [physical feed gap](../gap/). See the [radiation checks](../flux/)
 for far fields. A nearby object breaking the symmetry, bends and a
 physical connector need other models.
+
+The mesh stays fixed as permittivity varies. The solver checks material
+wavelength against actual jacket cells, the residual of the original
+equations and passive power bounds. See the [resolution limits](method.md#mesh-and-exterior)
+before using high-permittivity or strongly absorbing jackets.
 
 The [protocol](protocol.md) sets the comparisons. The first command
 uses saved data and the Python standard library. For the other checks

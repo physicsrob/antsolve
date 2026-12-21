@@ -59,6 +59,17 @@ def levels():
         yield row(label, 2, evaluate(FLUSH, LOSSY, 2, rule=rule))
 
 
+def spot():
+    """Check the direct inverse-permittivity assembly against earlier records."""
+    from ..gap.study import LOSSY as collar
+    from ..gap.study import RODS, WAVE
+
+    for label, eps in (("transparent", 1), ("lossy", LOSSY)):
+        yield row(label, 1, evaluate(FLUSH, eps, 1))
+    epsilon = torch.tensor(collar, dtype=torch.complex128)
+    yield row("collar", 1, fem.solve(RODS, WAVE, epsilon, 1, LIMIT))
+
+
 def crossings():
     with (JACKET / "resonance.csv").open(newline="") as handle:
         for entry in csv.DictReader(handle):
@@ -142,7 +153,7 @@ def save(folder, generate):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    runs = {task.__name__: task for task in (levels, roots, gradients)}
+    runs = {task.__name__: task for task in (levels, roots, gradients, spot)}
     parser.add_argument("part", choices=[*runs, "all"])
     args = parser.parse_args()
     args.folder.mkdir(parents=True, exist_ok=True)
