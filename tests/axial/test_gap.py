@@ -54,20 +54,22 @@ class SourceWork(unittest.TestCase):
         # Prescribe an exact E_z(r,z) integrated through the disk using
         # Ampere's law Q(b,z) = 1 + j k pi b² E_z(z)/eta for the raw ampere.
         b = GAP.source_radius
-        _, z, rhs = stations(GAP)
+        r, z, rhs = stations(GAP)
+        trace = np.searchsorted(r, b)
+        support = torch.from_numpy((r[:, None] == b) & (z <= GAP.span / 2))
         profile = torch.from_numpy(3 * (2 * z / GAP.span) ** 2)
         admittance = 1 / (72 + 3j)
 
         def response(x):
             e = -torch.complex(x[0], x[1]) * profile / GAP.span
-            raw = (1 + 1j * K * pi * b * b / ETA * e).expand_as(rhs)
+            raw = (1 + 1j * K * pi * b * b / ETA * e) * support
             q, i = _feed.normalize(GAP, K, raw, rhs)
-            return torch.view_as_real(i), q[0, 0]
+            return torch.view_as_real(i), q[trace, 0]
 
         x = torch.tensor([72.0, 3.0], dtype=torch.float64, requires_grad=True)
-        value, axis = response(x)
+        value, midpoint = response(x)
         self.assertAlmostEqual(complex(*value.detach().tolist()), admittance, places=13)
-        self.assertAlmostEqual(axis.item(), admittance, places=13)
+        self.assertAlmostEqual(midpoint.item(), admittance, places=13)
         expected = -(admittance**2)
         reverse = torch.autograd.grad(value[0], x)[0]
         torch.testing.assert_close(
