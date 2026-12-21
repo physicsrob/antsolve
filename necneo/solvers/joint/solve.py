@@ -1,4 +1,4 @@
-"""Dense reciprocal surface solve at one frequency in air."""
+"""Dense reciprocal surface solve at one frequency, optionally over a half-space."""
 
 from copy import copy
 from dataclasses import dataclass, field, replace
@@ -124,6 +124,16 @@ class PowerSplit:
         return self.radiated + self.ground
 
 
+@dataclass(frozen=True)
+class _JacketState:
+    radii: tuple
+    sources: tuple
+    heat: torch.Tensor
+
+    def column(self, i):
+        return _JacketState(self.radii, tuple(x[:, i] for x in self.sources), self.heat[:, i])
+
+
 @dataclass(frozen=True, eq=False)
 class SurfaceSolution:
     """One peak-phasor solution, referred to the global coordinate origin.
@@ -143,7 +153,18 @@ class SurfaceSolution:
     _incident: tuple[torch.Tensor, ...]
     _plane_wave: tuple[torch.Tensor, torch.Tensor] | None
     _earth: Earth | None = None
+    _projected: tuple | None = field(default=None, repr=False)
     _pec_panels: tuple[tuple[bool, ...], ...] | None = field(default=None, init=False, repr=False)
+
+    @property
+    def _sources(self):
+        """Currents that radiate, including the projected jacket moments."""
+        if self._projected is None:
+            return self.currents
+        return tuple(
+            replace(c, j=self._projected[i]) if c.jacket_radius is not None else c
+            for i, c in enumerate(self.currents)
+        )
 
     @property
     def impedance(self):
@@ -166,14 +187,14 @@ class SurfaceSolution:
         if self._earth is not None:
             from ._sky import far
 
-            return far(self.currents, self.k, self._earth.eps, directions)
-        return fields.far(self.currents, self.k, directions)
+            return far(self._sources, self.k, self._earth.eps, directions)
+        return fields.far(self._sources, self.k, directions)
 
     def near_field(self, points):
         """Exterior E and H of the induced and driven currents, at points in metres."""
         if self._earth is not None:
-            return self._earth.near(self.currents, self.k, points)
-        return fields.near(self.currents, self.k, points)
+            return self._earth.near(self._sources, self.k, points)
+        return fields.near(self._sources, self.k, points)
 
     def pec_residual(self, panels, *, body=0, rings=2, angles=None):
         """Estimate surface RMS tangential electric field in V/m on a straight PEC span.
@@ -198,8 +219,8 @@ class SurfaceSolution:
         if self._earth is not None:
             from ._sky import radiated
 
-            return radiated(self.currents, self.k, self._earth.eps, order)
-        return power.radiated(self.currents, self.k, order=order)
+            return radiated(self._sources, self.k, self._earth.eps, order)
+        return power.radiated(self._sources, self.k, order=order)
 
     def power_split(self, *, order=16):
         """Integrate radiation and both transmitted components independently of port work.
@@ -213,15 +234,15 @@ class SurfaceSolution:
             return PowerSplit(radiation, zero, zero)
         from ._sky import powers
 
-        return PowerSplit(*powers(self.currents, self.k, self._earth.eps, order))
+        return PowerSplit(*powers(self._sources, self.k, self._earth.eps, order))
 
     def absorbed_powers(self, *, order=16):
         """Signed heat in watts for each solid, in preparation order."""
-        return power.absorbed_powers(self.currents, self.k, order=order, incident=self._incident)
+        return power.absorbed_powers(self._sources, self.k, order=order, incident=self._incident)
 
     def absorbed_power(self, *, order=16):
         """Heat in the detached dielectric solids in watts, excluding wire jackets."""
-        return power.absorbed(self.currents, self.k, order=order, incident=self._incident)
+        return power.absorbed(self._sources, self.k, order=order, incident=self._incident)
 
     def dissipated_power(self, *, order=16):
         """Total heat in metal, jackets and dielectric solids in watts, excluding soil."""
@@ -234,7 +255,7 @@ class SurfaceSolution:
     def inward_flux(self, center, half, *, order=8):
         """Net inward real power in watts across an axis-aligned cube in air."""
         return power.flux(
-            self.currents,
+            self._sources,
             self.k,
             center,
             half,
@@ -367,7 +388,12 @@ class SurfaceSystem:
             live((shifts, epsilon, inputs)) or _jacket.differentiable(layers),
             columns=columns,
             jacket_bytes=_jacket.workspace(
-                self._metal, layers, shifts, self._order, self._matrix_limit
+                self._metal,
+                layers,
+                shifts,
+                self._order,
+                self._matrix_limit,
+                columns=max(self._ports, columns),
             ),
         )
         if any(layers):
@@ -390,7 +416,14 @@ class SurfaceSystem:
     def _solve(self, config, rhs):
         shifts, epsilon, layers = config
         operators = self._operators(shifts, epsilon)
-        jackets = _jacket.reaction(
+        if not any(layers):
+            return operators.solve(rhs, self._lift), None
+
+        count = len(self._metal)
+        sizes = [s.n for s in self._metal]
+        multiple = rhs[0].ndim == 2
+        drive = torch.cat(rhs[:count])
+        jackets = _jacket.eliminate(
             self._metal,
             self._k,
             layers,
@@ -398,10 +431,20 @@ class SurfaceSystem:
             self._order,
             self._mutual_order,
             self._jacket_grams,
+            drive=drive if multiple else drive[:, None],
+            resistance=tuple(self._reactions.series(s) for s in self._metal),
         )
-        if jackets is not None:
-            operators = jackets.apply(operators)
-        return operators.solve(rhs, self._lift), jackets
+        b = jackets.excitation if multiple else jackets.excitation[:, 0]
+        parts, illumination, residual = jackets.apply(operators).solve(
+            (*b.split(sizes), *rhs[count:]), self._lift
+        )
+        equivalent = torch.cat(parts[:count])
+        current, heat = jackets.recover(equivalent if multiple else equivalent[:, None])
+        if not multiple:
+            current, heat = current[:, 0], heat[:, 0]
+        state = _JacketState(jackets.radii, parts[:count], heat)
+        physical = (*current.split(sizes), *parts[count:])
+        return (physical, illumination, residual), state
 
     def _excitation(self, shifts, voltage, incident):
         if incident is not None:
@@ -466,7 +509,7 @@ class SurfaceSystem:
                 tuple(x[:, i] for x in parts),
                 None if excitation is None else excitation[:, i],
                 residual,
-                coatings,
+                None if coatings is None else coatings.column(i),
             )
             for i, row in enumerate(v)
         )
@@ -511,7 +554,7 @@ class SurfaceSystem:
         losses = torch.stack(
             [self._reactions.heating(s, parts[i]) for i, s in enumerate(self._metal)]
         )
-        jackets = torch.zeros_like(losses) if coatings is None else coatings.heat(parts)
+        jackets = torch.zeros_like(losses) if coatings is None else coatings.heat
         received = () if excitation is None else excitation.split([2 * s.n for s in self._solids])
         wave = None if incident is None else fields.wave(*incident)
         solution = SurfaceSolution(
@@ -525,6 +568,7 @@ class SurfaceSystem:
             received,
             wave,
             self._earth,
+            None if coatings is None else coatings.sources,
         )
         # Direct construction and dataclasses.replace cannot inherit the
         # boundary conditions of a different solve.

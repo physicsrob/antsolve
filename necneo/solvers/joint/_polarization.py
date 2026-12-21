@@ -7,16 +7,18 @@ the interior use coordinates s, phi, l=log(r/a) and h=1−r κ·n. Write
     F = f − a η w',      η = (r²−a²)/(b²−a²),   ∂_phi H = −∂_l f.
 
 The mean of f is u. For higher harmonics f interpolates u and v on the
-two cylinders with the exact transverse Laplace profiles. The continuous
-axial flux w vanishes at the two open rims. Its derivative transfers
-charge between rings. There are no volume charges or annular end charges
-in this trial space. The only bound charges, in ds dphi/(2π), are −u
-and F(b). In particular they have zero net integral on the whole tube.
+two cylinders with the exact transverse Laplace profiles. The derivative
+of the continuous axial flux w transfers charge between rings. There is
+no volume charge. The bound charges on the two cylinders, in ds dphi/(2π),
+are −u and F(b).
 
 Additional mean axial fluxes use the same construction with profiles
 that vanish on both cylinders. They resolve the rapid radial variation
-near rims and feeds without changing either sheet. Minimize their real
-material energy before solving for the dielectric response.
+near rims and feeds without changing either sheet. With ends=True, retain
+the mean axial flux of every profile at each rim. Its outward component
+gives annular end charge. Otherwise the end fluxes vanish. Both spaces
+give zero net charge on the whole tube. Minimize the material energy
+over the interior extra fluxes before solving for the dielectric response.
 """
 
 from math import acosh, ceil, pi
@@ -30,12 +32,19 @@ import torch
 # outer surface. See experiments/sleeve/radial for the radial limit.
 _POLES = (0, 2, -3, 12, 64, -20)
 _EXTRA = len(_POLES)
+_RIM = 1 + _EXTRA
 
 
-def sizes(tube):
-    """Number of charge shapes on one sheet and polarization variables."""
+def sizes(tube, *, ends=False):
+    """Number of charge shapes on one cylinder and retained polarization variables."""
     p, n = 2 * tube.m + 1, tube.panels
-    return (p + 1) * n, 2 * p * n + (n - 1) * p + n
+    count = 2 * p * n + (n - 1) * p + n
+    return (p + 1) * n, count + (2 * _RIM if ends else 0)
+
+
+def _rims(count):
+    """Last two blocks, in physical flux order [w₀, ..., w₆] at start then end."""
+    return np.arange(count - 2 * _RIM, count).reshape(2, _RIM)
 
 
 def _indices(tube):
@@ -48,13 +57,15 @@ def _indices(tube):
     return np.column_stack((np.arange(offset).reshape(n, 2 * p), nodes[:-1], nodes[1:], bubbles))
 
 
-def trace(tube):
-    """Bound charge lift. Use the same through-current on both sides of a cut."""
-    d, count = sizes(tube)
+def trace(tube, outer=None, *, ends=False):
+    """Bound charge lift onto the two cylinders and optional annular ends."""
+    if ends and outer is None:
+        raise ValueError("the jacket outer radius is needed for the rim charge")
+    d, count = sizes(tube, ends=ends)
     p = 2 * tube.m + 1
     rows = np.arange(d).reshape(-1, p + 1)
     col = _indices(tube)
-    x = np.zeros((2 * d, count), dtype=np.float64)
+    x = np.zeros((2 * d + (2 * _RIM if ends else 0), count), dtype=np.float64)
     x[rows[:, :p], col[:, :p]] = -1
     x[rows[:, 1:p], col[:, p : 2 * p - 1]] = 1
     x[rows[:, p], col[:, 2 * p - 1]] = -1
@@ -65,7 +76,21 @@ def trace(tube):
     x[d + rows[1:, :p], col[1:, 2 * p : 3 * p]] = factor[1:, None]
     x[d + rows[:-1, :p], col[:-1, 3 * p : 4 * p]] = -factor[:-1, None]
     x[d + rows[:, p], col[:, -1]] = -4 * factor
-    return torch.from_numpy(x)
+    if not ends:
+        return torch.from_numpy(x)
+
+    # Only w₀ transfers mean charge to the outer cylinder. On a rim the
+    # measure is a dt dphi/(2π), t=(r-a)/(b-a). The shapes are 1 and
+    # dg_j/dt, with dg_1/dt = 1-2t. Thus dη/dt = 1-(b-a)/(b+a) dg_1/dt.
+    rims = _rims(count)
+    caps = _rims(len(x))
+    x[d + rows[0, 0], rims[0, 0]] = factor[0]
+    x[d + rows[-1, 0], rims[1, 0]] = -factor[-1]
+    x[caps, rims] = np.array([[-1.0], [1.0]])
+    b = torch.as_tensor(outer, dtype=torch.float64)
+    ratio = (b - tube.a) / (b + tube.a)
+    at = (torch.from_numpy(caps[:, 1]), torch.from_numpy(rims[:, 0]))
+    return torch.from_numpy(x).index_put(at, torch.stack((ratio, -ratio)))
 
 
 def _angles(m, curve, radius):
@@ -79,7 +104,7 @@ def _angles(m, curve, radius):
     return 2 * m + extra
 
 
-def workspace(tube, radius, order, matrix_limit):
+def workspace(tube, radius, order, matrix_limit, *, ends=False):
     """Allow for transverse tables retained by the radius derivative."""
     from .assembly import live
 
@@ -90,7 +115,7 @@ def workspace(tube, radius, order, matrix_limit):
     angular = sum(counts) if live(radius) else max(counts)
     sections = 8 * radii * angular * (3 * p - 1 + _EXTRA) * 8
     panels = 8 * (4 * p + 1 + 3 * _EXTRA) ** 2 * tube.panels * 16
-    width = sizes(tube)[1] + _EXTRA * (tube.panels - 1)
+    width = sizes(tube, ends=ends)[1] + _EXTRA * (tube.panels - 1)
     matrix = 8 * width**2
     if matrix_limit is not None and matrix > matrix_limit:
         raise ValueError(
@@ -216,9 +241,9 @@ def _eliminate(gram, extra):
     return gram[..., :-extra, :-extra] - response.mT @ response
 
 
-def material(tube, outer, *, order=10):
+def material(tube, outer, *, order=10, ends=False):
     """Integral of P·P over jacket volume. The permittivity factor is separate."""
-    _, count = sizes(tube)
+    _, count = sizes(tube, ends=ends)
     p = 2 * tube.m + 1
     curves, inverse = np.unique(tube.curvature, axis=0, return_inverse=True)
     sections = [_section(tube, outer, curve, order) for curve in curves]
@@ -232,12 +257,18 @@ def material(tube, outer, *, order=10):
         block = block + weight * (tr.mT @ transverse @ tr + ax.T @ axial @ ax)
     block = block * torch.from_numpy(tube.length.copy())[:, None, None]
     # Eliminate each quadratic bubble before joining adjacent panels.
-    # Only interior nodal fluxes are shared. Both end values are zero.
+    # The interior extra nodes will be eliminated after assembly. The
+    # mean end nodes, if retained, belong to the leading block instead.
     block = _eliminate(block, _EXTRA)
     extra = (tube.panels - 1) * _EXTRA
     interior = count + np.arange(extra).reshape(-1, _EXTRA)
     nodes = np.pad(interior, ((1, 1), (0, 0)), constant_values=-1)
-    col = np.column_stack((_indices(tube), nodes[:-1], nodes[1:]))
+    main = _indices(tube)
+    if ends:
+        rims = _rims(count)
+        main[0, 2 * p], main[-1, 3 * p] = rims[:, 0]
+        nodes[[0, -1]] = rims[:, 1:]
+    col = np.column_stack((main, nodes[:-1], nodes[1:]))
     count += extra
     row, col = np.broadcast_arrays(col[:, :, None], col[:, None, :])
     inside = (row >= 0) & (col >= 0)

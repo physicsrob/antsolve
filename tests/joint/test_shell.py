@@ -1,4 +1,4 @@
-"""Coulomb charge moments on a pair of nested open tube surfaces."""
+"""Static and wave interactions on two nested open tube surfaces."""
 
 from dataclasses import replace
 from math import pi
@@ -64,19 +64,58 @@ def panel(tube, i, radius):
     return points.reshape(-1, 3), normal.reshape(-1, 3), weights.reshape(-1, basis.shape[-1])
 
 
-def direct(tube, b, i, j, outer_i, outer_j):
+def kernel(r2, k):
+    """Real parts of the outgoing Green function and its gradient coefficient."""
+    r = np.sqrt(r2)
+    phase = -1j * k * r
+    value = np.exp(phase) / (4 * pi * r)
+    return value.real, ((phase - 1) * value / r2).real
+
+
+def direct(tube, b, i, j, outer_i, outer_j, k):
     """Four-dimensional Cartesian control for separated pairs of panels."""
     x, u, a = panel(tube, i, b if outer_i else tube.a)
     y, v, c = panel(tube, j, b if outer_j else tube.a)
     delta = x[:, None] - y
     velocity = outer_i * u[:, None] - outer_j * v
     r2 = np.einsum("ijk,ijk->ij", delta, delta)
-    g = 1 / (4 * pi * np.sqrt(r2))
-    slope = -g * np.einsum("ijk,ijk->ij", delta, velocity) / r2
+    g, gradient = kernel(r2, k)
+    slope = gradient * np.einsum("ijk,ijk->ij", delta, velocity)
     return a.T @ g @ c, a.T @ slope @ c
 
 
 class Shell(unittest.TestCase):
+    def test_wave_on_long_straight_panel(self):
+        # At fixed relative angle integrate the axial overlap as a function
+        # of separation. Subtract the static term to remove the singularity.
+        a, b, length, k = 0.001, 0.0015, 0.8, 30.0
+        tube = round.Path(0 * X, X).line(length, 1).tube(a, m=1)
+        t, w = gauss(96)
+        u = t[:, None] ** 4
+        phi = pi * t**4
+        angular = 2 * np.sin(phi / 2) ** 2
+        weight = np.outer(4 * t**3 * w, 4 * t**3 * w) * (2 * length**2)
+        for derivative in (False, True):
+            wave = _shell.gram(tube, b, k=k, order=12, derivative=derivative)
+            static = _shell.gram(tube, b, k=0.0, order=12, derivative=derivative)
+            change = wave - static
+            for i, j in ((0, 0), (0, 1), (1, 1)):
+                r, s = (b if i else a), (b if j else a)
+                d2 = (length * u) ** 2 + (r - s) ** 2 + 2 * r * s * angular
+                distance = np.sqrt(d2)
+                z = k * distance
+                numerator = -2 * np.sin(z / 2) ** 2
+                if derivative:
+                    radial = (r - s) * (i - j) + (r * j + s * i) * angular
+                    numerator = -(numerator + z * np.sin(z)) * radial / d2
+                field = weight * numerator / (4 * pi * distance)
+                mean = field * (1 - u)
+                harmonic = np.sum(mean * np.cos(phi)) / 2
+                linear = np.sum(field * (1 / 3 - u + 2 * u**3 / 3))
+                expected = np.diag([mean.sum(), harmonic, harmonic, linear])
+                block = change[4 * i : 4 * i + 4, 4 * j : 4 * j + 4]
+                np.testing.assert_allclose(block, expected, rtol=1e-8, atol=2e-11)
+
     def test_straight_panel_chords(self):
         a = 0.001
         for m, ratio, aspect in [(0, 1.5, 1e-4), (1, 3.0, 1600), (2, 1.05, 1), (9, 1.5, 3)]:
@@ -153,22 +192,24 @@ class Shell(unittest.TestCase):
             .line(0.004, 1)
             .tube(0.001, m=1)
         )
-        g = _shell.gram(tube, b)
-        slope = _shell.gram(tube, b, derivative=True)
-        self.assertGreater(np.linalg.eigvalsh(g)[0], 0)
-        for out in (g, slope):
-            np.testing.assert_array_equal(out, out.T)
-        scale = np.sqrt(np.outer(g.diagonal(), g.diagonal()))
         p = 2 * tube.m + 2
-        for i, j, x, y in [(0, 1, 0, 1), (0, 1, 1, 0), (0, 3, 1, 1)]:
-            start, end = (i + x * tube.panels) * p, (j + y * tube.panels) * p
-            block = np.s_[start : start + p, end : end + p]
-            ref, dr = direct(tube, b, i, j, x, y)
-            self.assertLess(np.max(abs(g[block] - ref) / scale[block]), 1e-9)
-            self.assertLess(np.max(abs(slope[block] - dr) * b / scale[block]), 1e-8)
-        step = b * 1e-5
-        fd = (_shell.gram(tube, b + step) - _shell.gram(tube, b - step)) / (2 * step)
-        self.assertLess(np.max(abs(slope - fd) * b / scale), 1e-8)
+        for k in (0.0, 16.0):
+            g = _shell.gram(tube, b, k=k)
+            slope = _shell.gram(tube, b, derivative=True, k=k)
+            if k == 0:
+                self.assertGreater(np.linalg.eigvalsh(g)[0], 0)
+            for out in (g, slope):
+                np.testing.assert_array_equal(out, out.T)
+            scale = np.sqrt(np.outer(g.diagonal(), g.diagonal()))
+            for i, j, x, y in [(0, 1, 0, 1), (0, 1, 1, 0), (0, 3, 1, 1)]:
+                start, end = (i + x * tube.panels) * p, (j + y * tube.panels) * p
+                block = np.s_[start : start + p, end : end + p]
+                ref, dr = direct(tube, b, i, j, x, y, k)
+                self.assertLess(np.max(abs(g[block] - ref) / scale[block]), 1e-9)
+                self.assertLess(np.max(abs(slope[block] - dr) * b / scale[block]), 1e-8)
+            step = b * 1e-5
+            fd = (_shell.gram(tube, b + step, k=k) - _shell.gram(tube, b - step, k=k)) / (2 * step)
+            self.assertLess(np.max(abs(slope - fd) * b / scale), 1e-8)
 
     def test_arc_refinement(self):
         tube = round.Path(-Y, X, Y + Z).arc(0.005, Y, 1).tube(0.001, m=2)
@@ -192,5 +233,8 @@ class Shell(unittest.TestCase):
         for order in (3, 4.5, 21):
             with self.assertRaises(ValueError):
                 _shell.gram(tube, 0.002, order=order)
+        for k in (-1, [1.0], 1j, True, np.inf, np.nan, torch.tensor(1.0, requires_grad=True)):
+            with self.assertRaises(ValueError):
+                _shell.gram(tube, 0.002, k=k)
         with self.assertRaises(ValueError):
             _shell.gram(replace(tube, m=10), 0.002)

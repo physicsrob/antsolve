@@ -1,4 +1,4 @@
-// Direct Coulomb interactions between sheets on two disjoint paths.
+// Real part of the scalar Green function between sheets on two disjoint paths.
 #include "_separated.hpp"
 #include "_tube_pair.hpp"
 
@@ -50,7 +50,7 @@ struct Block {
 template<bool derivative>
 void assemble(int nx, const double *x, double a, int mt,
               int ny, const double *y, double b, int ms,
-              Vec shift, int order, Quadrature rule, double *out) {
+              Vec shift, double k, int order, Quadrature rule, double *out) {
     const int nt=2*mt+2, ns=2*ms+2;
     const size_t cols=size_t(ny)*ns, plane=nx*nt*cols;
     for (int i=0; i<nx; ++i) {
@@ -59,10 +59,10 @@ void assemble(int nx, const double *x, double a, int mt,
         for (int j=0; j<ny; ++j) {
             Panel q=unpack(y+16*j);
             Block block{nt-1,ns-1,cols,plane,out+i*nt*cols+j*ns};
-            TubePair{p,q,a,b,0.,rule}.integrate([&](const Frame &t, const Frame &s,
-                                                     const Weights &w) {
+            TubePair{p,q,a,b,k,rule}.integrate([&](const Frame &t, const Frame &s,
+                                                    const Weights &w) {
                 Angular g[derivative?3:1]={};
-                separated<derivative>(t,s,a,b,mt,ms,0.,order,g);
+                separated<derivative>(t,s,a,b,mt,ms,k,order,g);
                 block.accumulate<derivative>(t,s,w,g);
             });
         }
@@ -72,13 +72,13 @@ void assemble(int nx, const double *x, double a, int mt,
 
 extern "C" int shell_pair(int nx, const double *x, double a, int mt,
                           int ny, const double *y, double b, int ms,
-                          const double *offset, int order, const double *gauss,
+                          const double *offset, double k, int order, const double *gauss,
                           int derivative, double *out) noexcept {
     try {
         if (!(nx>0 && ny>0 && a>0 && b>0 && mt>=0 && mt<=max_order &&
-              ms>=0 && ms<=max_order && order>=4 && order<=20)) return 3;
+              ms>=0 && ms<=max_order && k>=0 && order>=4 && order<=20)) return 3;
         auto fn=derivative ? assemble<true> : assemble<false>;
-        fn(nx,x,a,mt,ny,y,b,ms,{offset[0],offset[1],offset[2]},order,
+        fn(nx,x,a,mt,ny,y,b,ms,{offset[0],offset[1],offset[2]},k,order,
            {order+2,gauss,gauss+order+2},out);
         return 0;
     } catch (const std::bad_alloc &) {

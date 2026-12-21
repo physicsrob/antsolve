@@ -1,4 +1,4 @@
-"""Direct Coulomb averages on triangles due to circular charge sheets."""
+"""Real wave averages on triangles due to circular sheets and annuli."""
 
 from dataclasses import replace
 import unittest
@@ -6,29 +6,49 @@ import unittest
 import numpy as np
 
 from necneo.solvers.joint import mixed, round
-from necneo.solvers.joint._shell_face import gram
+from necneo.solvers.joint._shell_face import caps, gram
 from necneo.solvers.joint.types import ETA
 from tests.joint.fixtures import tetrahedron, tile
 from tests.joint.test_mutual import bend
 from tests.joint.test_shell import gauss, panel
 
 
-def direct(target, source, radius, offset):
-    """Cartesian product of independent triangle, axial and angular grids."""
+def annulus(source, end, radius):
+    """Independent fixed Gauss rule across the annulus at either endpoint."""
+    center, _, e, f = source.frame(-1 if end else 0, end)
+    phi = (2 * np.pi / 32) * np.arange(32)
+    radial = np.cos(phi[:, None]) * e + np.sin(phi[:, None]) * f
+    u, w = gauss(96)
+    t = u[:, None]
+    r = source.a + (radius - source.a) * t
+    points = center + r[:, None] * radial
+    velocity = t[:, None] * radial
+    c = np.array([0, 2, -3, 12, 64, -20])
+    h = 1 + t * c - np.minimum(c, 0)
+    shapes = np.column_stack((np.ones_like(t), (1 - 2 * t) / h**2 - 2 * c * t * (1 - t) / h**3))
+    weights = source.a * w[:, None] * shapes / len(phi)
+    return points.reshape(-1, 3), velocity.reshape(-1, 3), weights.repeat(len(phi), axis=0)
+
+
+def direct(target, source, radius, offset, *, k=0.0, ends=False):
+    """Cartesian product of independent triangle, axial or radial, and angular grids."""
     t, w = gauss(14)
     a, b = np.meshgrid(t, t)
     nodes = np.stack((1 - a, a * (1 - b), a * b), axis=-1).reshape(-1, 3)
     weights = (2 * a * np.outer(w, w)).ravel()
+    samples = annulus if ends else panel
+    grids = [samples(source, j, radius) for j in range(2 if ends else source.panels)]
     rows = []
     for x in nodes @ target.xyz:
         row = []
-        for j in range(source.panels):
-            y, normal, basis = panel(source, j, radius)
+        for y, velocity, basis in grids:
             d = (x + offset)[:, None] - y
             r2 = np.einsum("ijk,ijk->ij", d, d)
-            g = weights[:, None] / (4 * np.pi * np.sqrt(r2))
-            gradient = -np.einsum("ij,ijk->kj", g / r2, d)
-            slope = -np.einsum("ij,ji->j", gradient, normal)
+            r = np.sqrt(r2)
+            wave = weights[:, None] * np.exp(-1j * k * r) / (4 * np.pi * r)
+            g = wave.real
+            gradient = -np.einsum("ij,ijk->kj", ((1 + 1j * k * r) * wave).real / r2, d)
+            slope = -np.einsum("ij,ji->j", gradient, velocity)
             row.append(np.vstack((g.sum(axis=0), gradient, slope)) @ basis)
         rows.append(np.hstack(row))
     return np.stack(rows, axis=1)
@@ -54,6 +74,44 @@ class ShellFace(unittest.TestCase):
             ref = direct(target, source, radius, offset)
             scale = np.max(abs(ref), axis=(1, 2))
             np.testing.assert_array_less(np.max(abs(actual - ref), axis=(1, 2)), 2e-9 * scale)
+
+    def test_wave_and_both_annuli(self):
+        # The second end follows a quarter turn. Test all seven profiles
+        # on each end, including a thin jacket near the static limit.
+        source = bend()
+        t = tile()
+        target = replace(t, points=t.points * [0.053, 0.041, 0])
+        offset = np.array([0.097, -0.067, 0.24])
+        for fn, radius, k in (
+            (gram, 0.023, 2.0),
+            (caps, 0.023, 2.0),
+            (caps, source.a * 1.0001, 0.0),
+        ):
+            with self.subTest(annuli=fn is caps, radius=radius):
+                g = fn(target, source, radius, offset, k=k)
+                slope = fn(target, source, radius, offset, k=k, derivative=True)
+                ref = direct(target, source, radius, offset, k=k, ends=fn is caps)
+                scale = np.max(abs(ref), axis=(1, 2), keepdims=True)
+                np.testing.assert_allclose(
+                    np.stack((g, *slope)) / scale, ref / scale, rtol=2e-7, atol=1e-10
+                )
+
+    def test_cap_close_to_tile(self):
+        # A tile faces the first annulus of a single straight panel.
+        source = round.Path([0, 0, 0], [0, 0, 1]).line(0.011, 1).tube(0.003, m=0)
+        t = tile()
+        target = replace(t, points=t.points * 0.0005)
+        x = np.array([0.0034, -0.0001, -0.001, 0.004])
+
+        def evaluate(x, **kwargs):
+            return caps(target, source, x[3], x[:3], k=12.0, **kwargs)
+
+        slope = evaluate(x, derivative=True)
+        h = 4e-8
+        fd = np.stack([(evaluate(x + d) - evaluate(x - d)) / (2 * h) for d in h * np.eye(4)])
+        np.testing.assert_allclose(slope, fd, rtol=2e-6, atol=2e-8)
+        fine = evaluate(x, derivative=True, order=12)
+        self.assertLess(np.max(abs(slope - fine)), 2e-9 * np.max(abs(fine)))
 
     def test_narrow_gap_and_fresh_differences(self):
         # A tilted tile almost tangent to a straight source. The closest
@@ -108,6 +166,12 @@ class ShellFace(unittest.TestCase):
                 gram(t, s, radius, offset)
         with self.assertRaises(TypeError):
             gram(t, s, s.a, offset, derivative=1)
+        for fn in (gram, caps):
+            for k in (-1, True, np.nan, np.inf, [1]):
+                with self.assertRaises(ValueError):
+                    fn(t, s, 0.023, offset, k=k)
+        with self.assertRaisesRegex(ValueError, "outer radius"):
+            caps(t, s, s.a, offset)
         with self.assertRaises(ValueError):
             gram(t, s, s.a, offset, order=4)
         with self.assertRaises(ValueError):

@@ -36,7 +36,8 @@ class Coupled(TestCase):
         spec = (Jacket(0.0015, 50),) * 2
         layers = _jacket.layers(pair, k, spec)
         shifts = (torch.zeros_like(x), x)
-        rx = _jacket.reaction(pair, k, layers, shifts, 10, 8, {})
+        drive = torch.zeros((2 * wire.n, 1), dtype=torch.complex128)
+        rx = _jacket.eliminate(pair, k, layers, shifts, 10, 8, {}, drive=drive)
         bare = (
             curved.matrix(wire, k, order=10)[1, 1] + mixed.mutual(wire, wire, k, x, order=8)[1, 1]
         )

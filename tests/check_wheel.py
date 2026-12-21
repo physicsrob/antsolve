@@ -17,6 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 # The optional surface solver ships source code only. Keep an explicit
 # inventory so a stale shared library or stray prototype fails verification.
 SURFACE_SOURCES = (
+    "necneo/solvers/joint/_cap.hpp",
+    "necneo/solvers/joint/_cap_pair.cpp",
+    "necneo/solvers/joint/_cap_ring.hpp",
+    "necneo/solvers/joint/_cap_self.cpp",
+    "necneo/solvers/joint/_cap_side.cpp",
     "necneo/solvers/joint/_coupling.cpp",
     "necneo/solvers/joint/_curved.cpp",
     "necneo/solvers/joint/_curved.hpp",

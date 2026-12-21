@@ -3,13 +3,14 @@
 import csv
 from argparse import ArgumentParser
 from pathlib import Path
-from unittest.mock import patch
 
 import numpy as np
 import torch
 
 from necneo import Modern
 from necneo.solvers.joint import Jacket, TubePath, _polarization, _shell
+
+from .. import static
 
 from .profiles import condensed, exact
 
@@ -98,8 +99,7 @@ def driven(name, folder):
         print(f"{name} {port.surface.panels} panels, bare error {1000 * (bare - metal):.5f} mΩ")
         for key, metric in metrics(port.surface, b, n == 40):
             # Swap only the material matrix for the duration of one solve.
-            with patch.object(_polarization, "material", return_value=torch.from_numpy(metric)):
-                ans = problem.solve(jacket=Jacket(b, eps))
+            ans = static.solve(problem, Jacket(b, eps), metric=metric)
             z = ans.impedance.item()
             heat = ans.jacket_losses[0].item()
             accepted = ans.accepted_power.item()
