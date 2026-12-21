@@ -6,7 +6,7 @@ radius 609.6 mm to represent a four-foot-wide conductor. Take independently
 specified radii of 457.2 and 762 mm to test whether the sign is robust.
 None of these dimensions or shapes is assigned to the historical antenna.
 
-[Hynes et al.](https://doi.org/10.1029/2024RS008068) studied bare
+[Hynes and Vaughan](https://doi.org/10.1029/2024RS008068) studied bare
 cylindrical monopoles on finite circular planes experimentally and by FEM.
 [FitzGerrell's measurements](https://usncursi.org/archive/PDFs/1987-01-12.pdf#page=25)
 show that even the resistive part can vary nonmonotonically with disk
@@ -21,7 +21,7 @@ height 101.6 mm. The jacket reaches the top and fills the coax aperture.
 All dielectrics are lossless with relative permittivity 2.3. All
 conductors are perfect. Use the same modal aperture at the disk center
 and the same TEM reference plane as the infinite-plane calculation.
-Report half the measured monopole admittance for comparison to the
+Report half the simulated monopole admittance for comparison to the
 dipole plot. Only the infinite plane gives an exact image interpretation.
 
 Use a zero-thickness disk. The isolated edge experiment has a continuous
@@ -43,8 +43,19 @@ absorbing layer, keeping the interior port and wall unchanged.
   conductance at the crossing and both shoulders. Compare with the
   separate graph readings at x = 0.42975 and 0.43707 without fitting.
 * Test mesh refinement and greater absorbing-boundary distance on
-  representative points. Check against the independent-in-geometry
+  representative points. Check against the separately meshed
   infinite solution in the aperture study. Seek agreement within
   0.05 mS for discriminating changes on the order of a millisiemens.
   Report unresolved differences explicitly. Convergence of the disk
   model cannot identify historical hardware.
+
+## Additional feed controls specified after the pilot
+
+The 609.6 mm pilot showed substantial changes at x = 0.42 and 0.43.
+At those x values test coax wall radii giving 50 Ω and twice the
+original radius, holding every other dimension and material fixed.
+These are the [narrow and wide cases](../coax/study.py). Compare
+the disk and infinite-plane responses at each aperture size.
+In the straight cable control record the exterior current at the
+disk normalized by the TEM current. Refine the mesh and increase
+the absorbing-boundary distance separately at x = 0.42.
