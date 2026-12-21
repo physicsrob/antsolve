@@ -8,30 +8,34 @@ import sys
 import torch
 
 from necneo import Modern
-from necneo.design import Point, Soil, Voltage, mesh_for, wire
+from necneo.design import Soil
+from necneo.kernels import somnec
+from necneo.solvers.problem import Conditions, Sampling, Voltage, Wires
 
 
-def dipole(row, refine):
-    length = float(row["length_mm"]) / 1000
+def dipole(row, refine, table):
+    """One continuous tube with a 2 mm impressed field on the middle interval."""
+    mhz = float(row["MHz"])
+    half = float(row["length_mm"]) / 2000
     height = float(row["axis_to_liquid_mm"]) / 1000
-    half = length / 2
-    ends = [Point(x, 0, height) for x in (-half, -0.001, 0.001, half)]
-    metal = {
-        "left": wire(*ends[:2], radius=0.0018),
-        "right": wire(*ends[2:], radius=0.0018),
-    }
-    source = Voltage(ends[1], ends[2], radius=0.0018)
-    mesh = mesh_for(metal, source, max_length_m=length / 24)
-    result = Modern().solve(
-        metal,
-        source,
-        mesh=mesh,
-        frequency_hz=float(row["MHz"]) * 1e6,
-        subdivisions=refine,
-        ground=Soil(float(row["permittivity"]), float(row["conductivity_S_m"])),
-        ground_model="sommerfeld",
+    radius = torch.tensor(0.0018, dtype=torch.float64)
+    positions = tuple(
+        torch.tensor([x, 0, height], dtype=torch.float64)
+        for x in (-half, -0.001, 0.001, half)
     )
-    return complex(result.impedance_ohm)
+    metal = Wires(positions, ((0, 1), (1, 2), (2, 3)), (radius,) * 3)
+    cuts = Sampling.from_counts((12, 1, 12), refine)
+    eps, sigma = float(row["permittivity"]), float(row["conductivity_S_m"])
+    conditions = Conditions(
+        ground=Soil(eps, sigma),
+        sommerfeld_table=table,
+        jump_positions=(),
+    )
+    system = Modern().prepare(metal, cuts, mhz * 1e6, conditions=conditions)
+    y = system.multiport((Voltage(1, 1),)).admittance_s[0, 0]
+    if not torch.isfinite(y) or y.real <= 0:
+        raise ValueError("invalid port admittance")
+    return 1 / complex(y)
 
 
 @torch.no_grad()
@@ -44,8 +48,13 @@ def main():
     out.writerow(["MHz", "liquid", "refine", "R_ohm", "X_ohm"])
     with Path(__file__).with_name("measurements.csv").open() as src:
         for row in csv.DictReader(src):
+            table = somnec.generate(
+                float(row["permittivity"]),
+                float(row["conductivity_S_m"]),
+                float(row["MHz"]),
+            )
             for refine in (1, 2):
-                z = dipole(row, refine)
+                z = dipole(row, refine, table)
                 out.writerow([row["MHz"], row["liquid"], refine, z.real, z.imag])
                 sys.stdout.flush()
                 if args.smoke:
