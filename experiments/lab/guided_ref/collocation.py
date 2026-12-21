@@ -110,7 +110,7 @@ class Pair:
         ]
 
     def system(self, p):
-        """Two impressed E_z amplitudes drive independent unit circumferential currents."""
+        """Two impressed E_z amplitudes drive independent normalized axial currents."""
         n = self.count
         m = 4 * n
         size = 3 * m + 2
