@@ -4,6 +4,8 @@ The [accuracy guide](../../docs/accuracy.md) compares NEC-2 and Modern
 against published measurements. The [side-by-side calculations](paired/README.md)
 give the Fortran runs, the same cases with Modern, the effects of mesh
 and feed choices and the differences that survive reading the old graphs.
+You can [download the measurements alongside the predictions](paired/comparisons.csv)
+and check each error directly.
 
 **We can test the solver against real antennas now.** Start with two
 dipoles on a measured range. Then change one thing on an otherwise

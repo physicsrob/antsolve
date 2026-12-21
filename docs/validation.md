@@ -132,6 +132,8 @@ at the same frequencies, feeds and reference planes. It gives the
 raw observations, assumptions, numerical controls and reproduction
 commands behind the [accuracy guide](accuracy.md). All of these are
 published measurements. We did the reconstructions and calculations.
+The [comparison CSV](../research/validation/paired/comparisons.csv)
+puts each measured value alongside the predictions and their errors.
 
 The guide uses gradual changes of segment length around the feed on
 the dipoles and vertical. The earlier studies below use one short feed

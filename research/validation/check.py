@@ -14,6 +14,7 @@ from .loop.read import landmark, read
 from .loop.components import EXTRA
 from .loop.width import report
 from .monopole.broadband import FREQUENCIES, target_level
+from .paired.dataset import check as dataset
 from .paired.figures import render as paired_figures
 from .paired.report import check as paired
 from .yagi.figure import check as yagi
@@ -374,6 +375,7 @@ if __name__ == "__main__":
         york,
         lines,
         paired,
+        dataset,
         paired_figures,
     ):
         run()

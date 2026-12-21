@@ -1,6 +1,19 @@
 # NEC-2 and Modern on the same measurements
 
 The [accuracy guide](../../../docs/accuracy.md) gives the main results.
+The [comparison CSV](comparisons.csv) puts the readings and the predictions
+used in the guide side by side. Each row identifies its study, case,
+quantity, units and Modern model. The 278 rows include multiple
+observables, lengths and model variants from the same experiments.
+
+For a scalar use the `_re` column. For a complex number use both `_re`
+and `_im`. Blank cells mean the value does not apply. `G` and `B` are
+conductance and susceptance. In the loop data `high` is the block with
+relative permittivity 10. Filter to a single study, quantity and model
+before averaging the `_abs_error` columns. For the feeder take the
+square root of the mean squared error. The extra digits let a reader
+repeat the arithmetic and carry no claim about measurement precision.
+
 This page shows which results depend on the feed, mesh or interpretation
 of a graph. [Check the comparisons offline](#reproduce-the-comparison)
 using the saved numerical rows.
@@ -276,6 +289,7 @@ only the standard library.
 ```sh
 python3 -S -m research.validation.check
 python3 -S -m research.validation.paired.report
+python3 -S -m research.validation.paired.dataset
 python3 -S -m research.validation.paired.figures
 ```
 
@@ -326,5 +340,5 @@ and tube commands by key against the combined tables. To regenerate
 the original Modern predictions follow the individual studies linked
 above. `--smoke` selects a small check in `wires`, `feeder` and `box`.
 For `range` it samples one height per selected case. It cannot replace
-a full scan. `python3 -S -m research.validation.paired.figures --write`
-regenerates both sizes of each figure from the saved rows.
+a full scan. Append `--write` to the `dataset` or `figures` command
+above to regenerate the joined data or both sizes of each figure.

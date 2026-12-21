@@ -5,7 +5,7 @@ On six Yagis measured by the US National Bureau of Standards (NBS), its
 average error was **0.27 dB**. Modern, NEC-Neo's default solver, gave
 **0.29 dB**. Both ranked all six antennas correctly.
 
-**Modern gains the most where current has to spread out or crowd together.**
+**Modern made the biggest difference where current spreads out or crowds together.**
 On a monopole attached to a metal box, it cut the average error in feed
 admittance by about two thirds. On a two-wire feeder we could isolate
 the benefit of letting the current move around each conductor. Modern can
@@ -34,23 +34,24 @@ point before averaging.
 | [Feed admittance on a metal box](https://doi.org/10.1109/TAP.1987.1144172), 16 points | ≈14.1 mS | ≈4.4 mS |
 
 NBS estimated its [gain accuracy at 0.5 dB](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=11).
-The small difference in forward gain gives us no reason to prefer either
-solver. And close agreement can hide a shared error. On a [Georgia Tech dipole](https://www.hertel.us/publications/thesis.pdf#page=191)
+The 0.02 dB difference in average error is too small for that experiment
+to distinguish the solvers. Close agreement can also hide a shared error.
+On a [Georgia Tech dipole](https://www.hertel.us/publications/thesis.pdf#page=191)
 the feed reactance crossed zero near 948 MHz. Both put it near 930 MHz.
 
 ## What Modern changes on the same antenna
 
 ### Less sensitivity to where the segments fall
 
-NEC-2 checks the electric field at the center of each wire segment.
+NEC-2 checks the electric field along the wire at the center of each segment.
 Modern [integrates it along the wire](how-it-works.md) and adds detail
 near bends and open ends. That matters when a short feed joins a long wire.
 
 For the dipoles and the vertical in the table, we let the segments
 grow gradually away from the feed. On the NBS range, one dipole
 transmitted while the other moved up and down to find the strongest
-signal. With eight *equal* segments on each arm and the same 10 mm
-feed, NEC-2's average error rose from
+signal. Switching from eight graded segments per arm to eight *equal*
+segments with the same 10 mm feed raised NEC-2's average error from
 **0.56 to 1.12 dB**. Modern stayed at **0.50 dB**. The largest change
 in any one prediction was 2.71 dB with NEC-2 and under 0.005 dB with Modern.
 
@@ -58,6 +59,11 @@ Change the *feed itself* and the comparison can reverse. Widening the
 driven section on the vertical from 10 to 60 cm to make all vertical
 segments equal gave **1.82 Ω** error for NEC-2 and **2.32 Ω** for Modern.
 The actual feed hardware and soil profile are incompletely specified.
+
+There is a separate check we can do without a range. A lossless antenna
+must radiate all the power it accepts. On a [7.1 MHz doublet with ladder
+line](galerkin.md#what-changed-the-decision), integrating the NEC-2
+pattern gave 1.62 W per watt accepted. Modern gave 1.00 W.
 
 ### A wire attached to a metal box
 
@@ -90,12 +96,14 @@ around each wire. The [Python surface model](assemblies.md) lets it vary
 around the circumference. It can also represent open sheets of metal.
 
 [Iizuka and King](https://nvlpubs.nist.gov/nistpubs/jres/66D/jresv66Dn6p775_A1b.pdf#page=3)
-measured admittance where two parallel tubes feed a dipole. We converted
-it to the fraction of the incident voltage wave reflected back down the
-line, including phase. Across five lengths the root mean square error
-in this complex reflection coefficient was
+measured admittance where two parallel brass tubes feed a dipole.
+The tubes were 6.36 mm in diameter and 12.70 mm apart on center.
+We converted the readings to the fraction of the voltage wave reflected
+back down the line, including phase. Across five dipole lengths the
+root mean square error in this complex reflection coefficient was
 **0.147 with NEC-2**, **0.112 with Modern wires** and **0.089 with
-Modern tubes**. Zero would be perfect.
+Modern tubes**. An error of 0.05 means a 50 mV error in the reflected
+wave for a 1 V incident wave.
 
 The tube model also rounds the bends. To isolate the effect of current
 crowding, we kept the tubes and bends identical and changed only the
@@ -114,21 +122,26 @@ with a 1 V drive and 86 mm from the center to each tip. The dots show
 the error against the measured curve at each length. Smaller is better.*
 
 **Solid dielectrics.** An [Ohio State loop](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=25)
-resonated about **9.4% lower** with a dielectric block inside it.
+resonated about **9.4% lower** with a block of relative permittivity 10
+inside it.
 Modern solved for the polarization of the block and its effect on the
 loop, giving **9.5%**. With PTFE, the smaller shifts were about 1.5%
 measured and 2.5% calculated.
 
 **Insulated wire.** For a [203 mm coated dipole](https://archive.org/download/DTIC_ADA124364/DTIC_ADA124364.pdf#page=43),
 the first resonance was near **633 MHz** on the graph and **624 MHz** in
-Modern's [cylindrical model](coated-dipole.md). NEC-2 has no direct
-material model for either the block or the jacket. These capabilities
-use explicit Python models. Running an existing deck keeps its geometry.
+Modern's [cylindrical model](coated-dipole.md). The two overlap within
+the uncertainty of reading that marker. Across the full curve, 11 of 40
+readings fell outside the combined plotting and numerical allowances.
+
+NEC-2 has no direct material model for either the block or the jacket.
+Both require an explicit Python model in Modern. An existing deck
+keeps its specified geometry and materials.
 
 ## The biggest remaining limitations
 
-1. **Feeds and metal contacts.** The best tube model still missed our
-   0.05 reflection target at four of five lengths. Moving the reporting
+1. **Feeds and metal contacts.** The round-tube model missed our
+   0.05 reflection target at four of five central readings. Moving the reporting
    plane one tube radius changed the prediction by as much as 0.099.
    On the box, a separate [power check](validation.md#beyond-nec-2)
    found up to 4.7% more radiation than input power. Treat efficiency
