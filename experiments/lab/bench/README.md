@@ -79,7 +79,12 @@ Even with an arbitrary rotation the magnitude differences at 1, 2.5
 and 3 rad alone exceed 0.05 on the central readings. A better test
 would document the exact plane, tubing joints, spacers and launch
 and supply the complex observations with calibration uncertainties.
-These results concern one bare antenna and its feeder.
+A [fixed passive network check](passive.md) extends that test beyond
+a rotation. Even allowing an arbitrary passive matching circuit between
+the model and the observer, two pairs of lengths cannot both be
+brought into their reading intervals on either plot. The margins are
+small and both pairs involve the shortest antenna. These results
+concern one bare antenna and its feeder.
 
 ## Reading the graphs
 

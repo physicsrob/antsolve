@@ -36,6 +36,7 @@ STUDIES = (
     "screen.holdout",
     "cut.compare",
     "bench.check",
+    "bench.passive",
     "transverse.check",
     "cross.check",
     "guided.compare",
