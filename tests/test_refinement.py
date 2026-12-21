@@ -155,3 +155,35 @@ class RefinementTests(TestCase):
         for values in (None, {}, {"": 1}, {1: 2}):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 RefinementSample(1, setup="A", values=values)
+
+    def test_fixed_feed_wire_readings_agree_with_design_diagnostics(self):
+        from necneo.design import Point, Voltage, mesh_for, solve, wire
+        from necneo.design.diagnostics import mesh_change
+
+        a, b = Point(0, 0, -0.015), Point(0, 0, 0.015)
+        wires = {
+            "lower": wire(Point(0, 0, -5), a, radius=0.0015),
+            "upper": wire(b, Point(0, 0, 5), radius=0.0015),
+        }
+        drive = Voltage(a, b)
+        seed = mesh_for(wires, drive, max_length_m=1.5)
+        samples, solutions = [], []
+        for level in (1, 2, 3):
+            mesh = seed.subdivide(wire_factor=level)
+            s = solve(wires, drive, mesh=mesh, frequency_hz=14.2e6)
+            solutions.append(s)
+            samples.append(
+                RefinementSample(
+                    level,
+                    setup="10 m dipole, 1 V across 30 mm, 14.2 MHz, free space",
+                    values={"Z": s.impedance_ohm, "W": s.accepted_power_w},
+                )
+            )
+        report = check_refinement(
+            samples, tolerances={"Z": Tolerance(relative=0.01), "W": Tolerance(absolute=1e-4)}
+        )
+        for i, (before, after) in enumerate(zip(solutions, solutions[1:])):
+            direct = mesh_change(before, after, azimuth_deg=0, elevation_deg=0)
+            self.assertEqual(direct.drive_parts, (1, 1))
+            self.assertEqual(report.changes["Z"][i].delta, direct.delta_impedance_ohm.item())
+            self.assertEqual(report.changes["W"][i].delta, direct.delta_accepted_power_w.item())
