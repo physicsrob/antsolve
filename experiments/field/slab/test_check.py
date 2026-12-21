@@ -41,6 +41,16 @@ class TestMetrics(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check.validate(row | change)
 
+    def test_axes(self):
+        full = {k: 8 for fields in check.AXES.values() for k in fields}
+        rows = {"fine": full}
+        for tag, keys in check.AXES.items():
+            rows[tag] = full | {keys[0]: 6}
+        check.verify_axes(rows)
+        rows["voxel"]["wire_level"] = 4
+        with self.assertRaises(ValueError):
+            check.verify_axes(rows)
+
 
 if __name__ == "__main__":
     unittest.main()
