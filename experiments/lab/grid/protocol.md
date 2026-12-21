@@ -49,3 +49,22 @@ check round both radii to the nearest x coordinate and separately to
 the nearest y coordinate. The actual cross section on a Cartesian grid
 need not behave like either of these circles. Report both coordinates.
 No diameter or length may be fitted to the article.
+
+## A control with no excitation or propagation
+
+The first local comparison moved the minimum by +45.20 MHz near
+the tip and +0.82 MHz in the middle. Test the end effect in a different
+problem. Hold an isolated metal cylinder of twice the height at 1 V
+in a grounded box of revolution. Use the mirror plane halfway along it
+and retain the same radial grid as in the radiation problem. Compare
+the charge on the half-cylinder at 10 and 160 cells. Check a box of
+radius and half length 3 and 6 times the pin length. Double radial
+resolution on the smaller box. Check the charge by summing the
+electrostatic energy.
+
+If the coarse representation increases the apparent end capacitance,
+translate the excess into an approximate end extension. Use a central
+difference in half length of ±0.25 mm on the fine grid. Estimate the
+frequency effect by inverse length scaling. This is only a test of
+sign and scale. The static model has a different boundary condition,
+charge distribution and source. Keep the correction out of the solver.
