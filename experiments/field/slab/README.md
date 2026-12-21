@@ -39,6 +39,56 @@ and the translation derivative separately. The [fine receive checks](wall-contro
 recover both transmitted field components to better than $10^{-11}$
 relative. The four files match the [digest](free.sha256) in `53ef2e5`.
 
+## Over soil
+
+The [second calculation](soil.csv) places **both** the bare and loaded
+doublet over the same soil. The wall changes the input impedance from
+$428.204-j908.888$ Ω to $427.809-j908.490$ Ω.
+
+| Observation at 1 V peak | Volume result | Largest change on refinement |
+| --- | ---: | ---: |
+| Added impedance | −0.39568 + j0.39804 Ω | 0.243% |
+| Slope away from the wire | 4.35029 − j4.57519 Ω/m | 0.363% |
+| Field changes in $p$, $q$ | 152.81 + j96.21 µV, −54.94 − j2.94 µV | 0.151% together |
+| Internal heat | 9.576 nW | 0.326% |
+
+The soil changes the partition of accepted work. The downward flux
+includes an evanescent contribution in addition to propagating waves.
+
+| Power in µW | Bare wire | With wall |
+| --- | ---: | ---: |
+| Accepted | 212.10064 | 212.12784 |
+| Sky | 170.44379 | 170.45295 |
+| Soil, propagating | 37.33806 | 37.34660 |
+| Soil, evanescent | 4.31878 | 4.31872 |
+| Wall | 0 | 0.00958 |
+
+All ten refinement checks pass. The change in volume resolution
+again dominates each primary observation. The additional checks vary
+interpolation of the reflected field in the wall, the wire projection
+and the Sommerfeld table separately. None moves a primary observation
+by more than 0.00006%. The [power quadrature check](soil-power.csv)
+changes the sky and ground terms by less than 0.000001%. The absolute
+imbalance stays below $3\times10^{-9}$ of accepted work for both
+systems. The [receive check](soil-controls.csv) includes the reflected
+plane wave. These records match the [digest](soil.sha256) in `1308aa8`.
+
+### Does the wall unbalance the feed line?
+
+At 8 m height in the soil case, integrate the axial current around
+each conductor, taking **upward** as positive on both sides. Call the
+positive-$y$ leg current $I_+$ and the other $I_-$. Their half-sum
+$C=(I_++I_-)/2$ measures common current. The half-difference
+$D=(I_+-I_-)/2$ measures differential current.
+
+The bare doublet cancels $C$ to about $10^{-15}$ A. With the wall,
+$C=-0.4795+j2.0910$ µA, a magnitude of 2.145 µA, or 0.153% of
+$|D|$. This [follow-up measurement](soil-currents.csv) used only the
+fine soil mesh after the primary comparison was fixed. It has its
+own [digest](soil-currents.sha256) in `0b5500a`. It has no separate
+current refinement study. One cut cannot measure the peak common
+current or assign radiation to the feed line.
+
 ## What this checks
 
 The [volume calculation](method.md) solves for the mean electric field
@@ -95,8 +145,10 @@ Start in the repository root with a fresh output directory.
 The optional cache stores wire matrices keyed by geometry and source.
 
 ~~~sh
-(cd experiments/field/slab && sha256sum -c free.sha256)
+(cd experiments/field/slab && sha256sum -c free.sha256 soil.sha256 soil-currents.sha256)
 python -m experiments.field.slab.check
+python -m experiments.field.slab.soil_check
+python -m experiments.field.slab.currents
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 out=$(mktemp -d)
 python -m unittest discover -s experiments/field/slab -t .
@@ -106,4 +158,6 @@ python -m experiments.field.slab.study "$out" --cache "$out/wire"
 python -m experiments.field.slab.check "$out/wall.csv"
 python -m experiments.field.slab.soil_study "$out" --cache "$out/wire"
 python -m experiments.field.slab.soil_check --folder "$out"
+python -m experiments.field.slab.currents --measure --folder "$out" --cache "$out/wire"
+python -m experiments.field.slab.currents --folder "$out"
 ~~~
