@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from ..site import check
+from . import readings
 from .reduce import contrasts
 
 
@@ -22,6 +23,24 @@ def synthetic():
 
 
 class Reduction(unittest.TestCase):
+    def test_reference_plane_and_equal_drive(self):
+        records = {(stock, model): r for stock, model, r in readings.readings()}
+        for model in ("guide", "surface", "cells_7", "fine"):
+            a, b = (records[stock, model] for stock in ("copper_bare", "copper"))
+            for key in ("impedance", "current", "power"):
+                self.assertLess(abs(b[key]), abs(a[key]))
+            for key in ("admittance", "reflection", "voltage"):
+                self.assertGreater(abs(b[key]), abs(a[key]))
+            self.assertLess(b["magnitude_change"], 0)
+            self.assertGreater(abs(b["reflection"]), 8 * abs(b["magnitude_change"]))
+        # A 0.1 nW error disappears in the full power budget. It is
+        # appreciable compared with the change in power from the panel.
+        row = check.read(check.HERE, "copper")
+        wrong = row | {"metal_W": row["metal_W"] + 1e-10}
+        check.validate("copper", wrong)
+        with self.assertRaisesRegex(ValueError, "incremental power"):
+            readings.compare(wrong, cells=False)
+
     def test_template_with_simulated_copper_readings(self):
         # Test the complete measurement order against the four unrounded
         # input impedances. A blank worksheet must never count as data.

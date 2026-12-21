@@ -64,6 +64,10 @@ simulate a narrower centred drive. The transformer can load the antenna
 directly. [A fixed network](../../lab/cut/README.md) need not describe
 this effect. A cut and balun would require a different feed model.
 
+Save the complex readings. On the [full-size copper model](readings.md)
+insulation reduces the panel's impedance shift by 32% yet increases
+the distance between reflection points on a 50 Ω Smith chart by 18.5%.
+
 ## Decide what the data resolve
 
 The [bare calculation](../../field/panel_ground/README.md) gives
