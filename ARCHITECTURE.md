@@ -68,6 +68,12 @@ or individual dielectric boundaries while reusing unchanged interactions.
   direction of each coupling. Reversing a reaction transposes it and
   changes the sign at each magnetic-current end. The complete system
   includes scattering between every pair of solids.
+* A planar [ground interface](necneo/solvers/joint/_earth.py) adds
+  reflected self and mutual reactions to the air calculation. The
+  [angular spectrum](necneo/solvers/joint/_spectrum.py) includes both
+  travelling and evanescent waves. Each has two polarizations. Reflection
+  and transmission share the downward projections of each body's
+  currents. The sky integral uses the separate far-field evaluator.
 * PyTorch solves one or more excitation columns together. The same drive
   weights measure terminal current. [Power](necneo/solvers/joint/power.py)
   uses coherent radiation, conductor work and the incident field on each
@@ -76,9 +82,28 @@ or individual dielectric boundaries while reusing unchanged interactions.
   enter the preparation cache. [Memory checks](necneo/solvers/joint/budget.py)
   include the full system, port count, drive batch and gradient workspace.
 
-The [single-block](experiments/joint/README.md) and [assembly studies](experiments/assembly/README.md)
+The [single-block](experiments/joint/README.md), [assembly](experiments/assembly/README.md)
+and [site studies](experiments/field/README.md)
 are outside the package. Existing wire and deck calls never select this
 interface automatically.
+
+## Insulated dipole
+
+The [dipole method](docs/insulation.md) uses rotational symmetry and
+reflection across the feed. It solves for the azimuthal magnetic field
+in a plane through the axis. [Finite elements](necneo/solvers/axial/_meridian.py)
+fill both the air and the sleeve, with a region of complex coordinate
+stretching outside the physical model. Local elimination passes each
+group of cells' boundary response to its parent. The first solve and
+the reverse pass use the same [ordering](necneo/solvers/axial/_fronts.py).
+
+The [feed](necneo/solvers/axial/_feed.py) pairs current and voltage by
+work, including the source's own field for an air gap. A continuous
+voltage span uses the difference between the fields on the two faces
+of the tube. Dielectric heat comes from the internal field. The
+[radiation calculation](necneo/solvers/axial/_radiation.py) projects
+the surrounding vacuum field onto outgoing waves. These independent
+measurements allow a power check. No external mesher or compiler is needed.
 
 ## What ships
 

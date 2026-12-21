@@ -191,6 +191,13 @@ check-assembly-evidence:
 	$(PY) -S -m experiments.assembly.check
 check-joint-wheel:
 	$(PY) -I tests/joint/check_installed.py "$(WHEEL)"
+.PHONY: test-axial check-field-evidence
+test-axial:
+	$(PY) -m unittest discover -s tests/axial -t . -p 'test_*.py'
+check-field-evidence:
+	$(PY) -S -m unittest experiments.field.test_evidence \
+		experiments.field.slab.test_check experiments.field.reference.test_check
+	$(PY) -S -m experiments.field.check
 .PHONY: test-bends
 test-bends:
 	$(PY) -m unittest experiments.bends.test_wire experiments.bends.test_fan_wire

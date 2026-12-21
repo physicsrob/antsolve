@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* [Insulated dipoles](docs/insulation.md) support a finite jacket touching the metal and a physical source across an air gap. `Modern.solve_dipole` uses rotational symmetry, resolves the jacket ends and differentiates the response to changes in permittivity and drive voltage.
+* [Elevated assemblies](docs/feeder-site.md) can use a perfect ground plane or homogeneous soil. `power_split()` separates sky radiation from ground transmission, including power carried by fields that decay in air. `box` represents finite rectangular dielectrics with independent mesh counts along each axis.
+
 * [Modern's surface solver](docs/assemblies.md) couples round wires with smooth bends, open metal sheets and separate [dielectric objects](docs/dielectrics.md) in free space. Drive several ports in one factorization, measure heat in each body and differentiate position, voltage or permittivity. Finite conductivity on round wires uses a skin-effect approximation. The optional kernels require a C++17 compiler on Linux or macOS. Existing deck, wire and compatibility calls are unchanged.
 
 * Modern rejects overlapping wire spans before assembly. It reports unconnected taps and crossings with their location, warns about slightly tilted close wires and handles turns at 45° consistently under translation.

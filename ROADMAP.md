@@ -7,6 +7,8 @@
 The [coupled surface calculation](docs/assemblies.md) has its own checks for
 [a single block](experiments/joint/README.md) and for [bent conductors,
 multiple drives and several materials](experiments/assembly/README.md).
+The [site and dipole checks](experiments/field/README.md) cover
+ground, dielectric walls and insulation touching a conductor.
 It adds no cards to the compatibility profile and contributes no cases
 to the score below.
 

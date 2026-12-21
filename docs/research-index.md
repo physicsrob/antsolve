@@ -3,6 +3,11 @@
 Start with [How NEC-Neo finds the beam](how-it-works.md) for an illustrated
 introduction to the solver and the checks behind these studies.
 
+The [site and dipole study](../experiments/field/README.md) tests how
+much power reaches the soil, what a wall beside a ladder line changes
+and how insulation affects two rods driven across a physical gap.
+Try the [site models](feeder-site.md) or [insulated dipole](insulation.md).
+
 The [antenna assembly study](../experiments/assembly/README.md) moves
 a metal support beside a ladder line and places two lossy blocks between
 a dipole and a reflector. It checks the predicted impedance changes,

@@ -15,7 +15,9 @@ For a restart, keep the solver, dialect and subdivisions fixed. Modern writes ve
 
 For large decks use `--max-actions` to limit the total scheduled work and `--max-matrix-mib` to limit the size of a main dense matrix in Modern. These limits leave other allocations, including stored results, to the caller.
 
-In free space, Modern can solve for current around a bent wire, coupling to a metal reflector and scattering between separate dielectric objects. Build the geometry with `necneo.solvers.joint` and call `Modern().prepare_surfaces` to vary the drives, positions and permittivities. You can measure the heat in each body and differentiate the result with PyTorch. See `docs/assemblies.md`, `examples/feeder_clearance.py` and `examples/two_blocks.py` in the source archive. Only these surface calculations need a C++17 compiler on Linux or macOS.
+Modern can solve for current around a bent wire, coupling to a metal reflector and scattering between separate dielectric objects. Build the geometry with `necneo.solvers.joint` and call `Modern().prepare_surfaces` to vary the drives, positions and permittivities. Measure heat in each body and differentiate the result with PyTorch. For an elevated assembly over soil use `ground=Soil(...)` and `power_split()` to follow the energy into the sky and into the soil. See `docs/assemblies.md` and `docs/feeder-site.md` in the source archive. Only these surface calculations need a C++17 compiler on Linux or macOS.
+
+For one straight symmetric dipole in free space, `Modern().solve_dipole` resolves a finite dielectric jacket in contact with the metal. Specify either a physical air gap with a circular current source or a voltage span on a continuous tube. See `docs/insulation.md` and `examples/insulated_dipole.py` in the source archive.
 
 ## Run a NEC-2 file
 

@@ -43,7 +43,9 @@ Add `--assemblies` to run the [close-pair guide](assemblies.md)
 and both refined examples with the installed solver. This checks the
 support at 50 and 4.44 mm and compares reverse-mode derivatives of
 detuning and copper heating with the archived forward derivatives.
-Both options include the smaller isolated check.
+Use `--fields` for [power over soil, a wall beside a feeder](feeder-site.md)
+and [the insulated dipole](insulation.md). The isolated check always
+includes a small assembly above soil and a compiler-free jacket solve.
 
 ## Check numerical behavior
 
@@ -53,6 +55,8 @@ Both options include the smaller isolated check.
 | `make test-solvers` | Both solver interfaces, continuation, derivatives and the 113-case replay |
 | `make test-galerkin` | Wire integration, derivatives and an independent [scientific reference run](../tests/check_galerkin_references.py) |
 | `make test-joint` | Round and triangular elements, multiple drives and materials, gradients, fields, power, clearance and memory. Requires C++17 |
+| `make test-axial` | Air gap, voltage span, finite jacket, fields, power and material derivatives. Uses only the runtime dependencies |
+| `make check-field-evidence` | [Site and insulated dipole comparisons](../experiments/field/README.md) with the standard library |
 | `make check-joint-evidence` | [Independent surface and volume comparisons](../experiments/joint/README.md), replayed from saved records with the standard library |
 | `make check-assembly-evidence` | [Close wires, the doublet, two blocks and independent controls](../experiments/assembly/README.md), replayed with the standard library |
 | `make test-solver-coverage` | All 87 programs on the requested intervals |
