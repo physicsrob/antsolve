@@ -122,25 +122,41 @@ class CoatedSolve(TestCase):
             torch.testing.assert_close(forward[:, j], diff, rtol=2e-5, atol=1e-6)
 
     def test_bent_wire_wall_and_soil(self):
-        tx = Modern().solve_surfaces(
+        model = Modern().prepare_surfaces(
             bent(),
             frequency_hz=F,
-            jacket=LAYER,
             conductivity=58e6,
             solid=cube((0.02, 0.14, 0.3), 0.07, 1),
-            epsilon_r=4 - 0.2j,
             ground=Soil(13, 0.005),
             order=8,
         )
-        self.assertGreater(tx.absorbed_power().item(), 0)
-        self.assertGreater(tx.conductor_losses.item(), 0)
-        self.assertGreater(tx.jacket_losses.item(), 0)
-        split = tx.power_split(order=10)
-        self.assertGreater(split.ground.item(), 0)
-        self.assertGreater(split.radiated.item(), 0)
-        torch.testing.assert_close(
-            tx.accepted_power, split.total + tx.dissipated_power(), rtol=5e-5, atol=1e-13
-        )
+
+        def power(t):
+            # Change the insulation and move the wall in the same solve.
+            tx = model.solve(
+                jacket=Jacket(B + 0.0001 * t, EPS),
+                epsilon_r=4 - 0.2j,
+                shifts=((0, 0, 0), (0, 0.01 * t, 0)),
+            )
+            split = tx.power_split(order=10)
+            return torch.stack(
+                (
+                    tx.accepted_power,
+                    tx.absorbed_power(),
+                    tx.conductor_losses.sum(),
+                    tx.jacket_losses.sum(),
+                    split.ground,
+                    split.radiated,
+                )
+            )
+
+        t = torch.zeros((), dtype=torch.float64)
+        values, slopes = torch.func.jvp(power, (t,), (torch.ones_like(t),))
+        self.assertTrue((values > 0).all())
+        torch.testing.assert_close(values[0], values[1:].sum(), rtol=5e-5, atol=1e-13)
+        step = 1e-4
+        centered = (power(t + step) - power(t - step)) / (2 * step)
+        torch.testing.assert_close(slopes / values, centered / values, atol=2e-7, rtol=2e-5)
 
     def test_frame_invariance(self):
         def solve(first):
