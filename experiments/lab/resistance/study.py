@@ -15,7 +15,7 @@ BASE = ("sheet", "rod", "copper", "double", "loss", "debye", "both", "low", "hig
 EXTRA = ("sheet_cu", "ccs", "thin", "tip_stress")
 
 
-def frequencies(x):
+def frequency(x):
     return x * 299.8e6 / LENGTH
 
 
@@ -47,7 +47,7 @@ def sweep(target):
     for sheet in (True, False):
         model = Antenna(not sheet, **settings)
         for x in grid:
-            f = frequencies(x)
+            f = frequency(x)
             picks = BASE
             if target == "probes":
                 picks = BASE + EXTRA if x == PROBE else EXTRA[:3]
@@ -109,7 +109,7 @@ def metal():
     if A != METAL:
         raise ValueError("mismatched wire radii")
     for x in (0.36, PROBE, 0.51):
-        f = frequencies(x)
+        f = frequency(x)
         z = copper(f)
         for t in (1, 0.06, 0.03):
             impedance, bound = (z, 0) if t == 1 else clad(f, t)
@@ -131,6 +131,23 @@ def metal():
         print(f / 1e6, "MHz cable loss as R / Cu", cable(f, loss))
 
 
+def inputs():
+    for x in sorted([i / 100 for i in range(36, 52)] + [PROBE]):
+        f = frequency(x)
+        side = copper(f) / (2 * pi * A)
+        cap = planar(f) / (2 * pi * A)
+        eps = debye(f)
+        yield dict(
+            x=x,
+            MHz=f / 1e6,
+            R_ohm_per_m=side.real,
+            X_ohm_per_m=side.imag,
+            planar_R_ohm_per_m=cap.real,
+            epsilon_real=eps.real,
+            loss=-eps.imag / eps.real,
+        )
+
+
 def write(label, rows):
     with (HERE / (label + ".csv")).open("w", newline="") as stream:
         for i, row in enumerate(rows):
@@ -145,4 +162,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tables", choices=["metal", "sweep", "probes", "refined"], nargs="+")
     for table in parser.parse_args().tables:
+        if table == "sweep":
+            write("inputs", inputs())
         write(table, metal() if table == "metal" else sweep(table))
