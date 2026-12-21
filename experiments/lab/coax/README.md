@@ -114,8 +114,10 @@ One external numerical check **failed**. The
 [Ansys vacuum monopole example](https://optics.synopsys.com/hc/en-us/articles/360042050134-Coaxial-fed-quarter-wavelength-monopole-antenna)
 puts the reflection minimum at 2.133 GHz. We get 2.18747 GHz, 2.55%
 higher than published, outside the preset 2% tolerance. The two field
-methods agree closely on our idealized geometry. The discrepancy remains
-unresolved. Neither calculation establishes how the historical coated
+methods agree closely on our idealized geometry. A [follow-up on the published axial grid](../grid/README.md)
+found that refining only four cells near the tip of the bare pin
+moved the minimum by 45 MHz. This explains much of the difference
+in a controlled calculation. Neither study establishes how the historical coated
 dipole was built. Recovering a paired complex sweep and its calibration
 record, or repeating a measurement with a characterized launch and tip
 geometry, would provide a stronger test.

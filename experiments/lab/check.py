@@ -31,6 +31,7 @@ STUDIES = (
     "terminal.bounds",
     "coax.check",
     "coax.plot",
+    "grid.check",
     "screen.assess",
     "screen.holdout",
     "cut.compare",

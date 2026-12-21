@@ -71,7 +71,7 @@ def outgoing(cosine):
     c = np.asarray(cosine)
     return np.where(
         c > 1,
-        1 / (c + np.sqrt(np.maximum(c * c - 1, 0))),
+        1 / (np.maximum(c, 1) + np.sqrt(np.maximum(c * c - 1, 0))),
         c - 1j * np.sqrt(np.maximum(1 - c * c, 0)),
     )
 

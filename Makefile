@@ -204,7 +204,7 @@ test-lab:
 	$(PY) -m unittest discover -s tests/coated -t . -p 'test_*.py'
 	$(PY) -m unittest tests.test_refinement experiments.lab.bench.test_model
 	$(PY) -m experiments.lab.reliability.study
-	$(SCI) -m unittest experiments.lab.causality.test_circuit \
+	$(SCI) -m unittest experiments.lab.causality.test_circuit experiments.lab.grid.test_grid \
 		experiments.lab.resistance.test_resistance experiments.lab.sheet.test_sheet \
 		experiments.lab.transition.test_transition
 check-lab-evidence:

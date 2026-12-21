@@ -41,6 +41,8 @@ the calibration of the instrument.
   [include the edge of a ground plane](screen/README.md). An apparent
   shift can change sign. The coax model also missed a separate
   published frequency minimum by 2.55% against a 2% target.
+  [Refining four cells at the tip](grid/README.md) moved that
+  frequency by 45 MHz in a separate field calculation.
 * [Bound the effect of a simple passive feed network](terminal/README.md).
   [Test what passivity and dispersion alone imply](causality/README.md).
   These calculations distinguish ruling out a specified circuit from

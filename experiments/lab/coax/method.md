@@ -193,8 +193,8 @@ magnitude. Cubic impedance interpolation yields 2.187469 GHz,
 0.1 dB. Frequency misses the preset 2% check. This test uses the
 reflection minimum, distinct from the coated dipole's B zero.
 At 2.133 and 2.190 GHz the independent integral results at $n=24$
-are within 0.00060 mS of the level 1 meridian. That agreement leaves
-the external discrepancy open.
+are within 0.00060 mS of the level 1 meridian. The [axial grid check](../grid/README.md)
+is a separate diagnosis of the external discrepancy.
 
 As a diagnostic, sample the interpolant on the part of the article's
 301-point 1–3.5 GHz grid inside our sweep. Refer the result once to
