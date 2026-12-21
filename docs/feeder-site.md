@@ -1,0 +1,127 @@
+# A ladder line, a wall and the ground under them
+
+The two sides of a balanced line can be close together yet see very
+different surroundings. Put the line beside a wall. One wire is now
+nearer the dielectric. Both wires drive fields inside the wall, and
+those fields act back on the wires.
+
+Start with a [7.1 MHz doublet](assemblies.md#a-ladder-line-beside-a-support).
+Its two 10 m arms are 15 m high. Two 2 mm wires, 50 mm apart on centre,
+run 14 m down to the feed. The turns are smooth and the drive is 1 V
+peak over 40 mm of continuous metal. The entire antenna, including both
+sides of the feeder, participates in the solution.
+
+These examples use [Modern's Python surface solver](assemblies.md). It
+needs a C++17 compiler on Linux or macOS. The scripts share the geometry
+in [feeder_clearance.py](../examples/feeder_clearance.py). Keep that file
+in the same directory if you copy the examples.
+
+## Place a wall beside the line
+
+[feeder_wall.py](../examples/feeder_wall.py) places a 1.2 m wide,
+150 mm thick and 2.4 m high panel beside the lower end of the feeder.
+Its front face is 200 mm from the nearer wire surface. This first
+comparison isolates the effect of the wall in free space.
+
+Run the snippet from the `examples` directory after installing the package.
+
+```python
+from feeder_clearance import doublet
+from necneo import Modern
+from necneo.solvers.joint import box
+
+wall = box(center=(0, 0.301, 2.5), size=(1.2, 0.15, 2.4), divisions=(4, 1, 8))
+system = Modern().prepare_surfaces(doublet(), frequency_hz=7.1e6, solid=wall,
+                                    order=8, mutual_order=6)
+bare = system.without_solid().solve()
+loaded = system.solve(epsilon_r=4 - 0.2j)
+print("Impedance change in ohms", (loaded.impedance - bare.impedance).item())
+print("Heat in the wall in watts", loaded.absorbed_power().item())
+```
+
+The sizes are full side lengths in x, y and z. The last three numbers
+specify the mesh cuts in those same directions. `epsilon_r` is the
+complex relative permittivity of the whole panel. Negative imaginary
+part gives loss. This model represents a uniform finite wall with
+air on all sides. It omits studs, cavities, reinforcement and a
+connection to earth.
+
+Move the panel along +y with `shifts=((0, 0, 0), (0, dy, 0))` on the
+solve. A tensor `dy` in metres lets PyTorch estimate the effect of
+moving the wall. Use `python feeder_wall.py --refine` to check how
+sensitive the answer is to the wall and wire meshes. Test the *change*
+in impedance or field between bare and loaded configurations at each
+resolution. Total power can balance with an inadequate wall mesh.
+
+## Follow the power into the ground
+
+[feeder_soil.py](../examples/feeder_soil.py) puts a floating metal
+support alongside the feeder. The support ends 2 m above the soil.
+Both conductors can radiate and the ground can take up energy.
+
+```python
+from feeder_soil import antenna
+
+model = antenna()
+tx = model.solve()
+split = tx.power_split(order=10)
+print("Watts into the sky", split.radiated.item())
+print("Watts into the ground", split.ground.item())
+print("Power imbalance in watts", (split.total - tx.accepted_power).item())
+```
+
+`ground=Soil(epsilon_r=13, conductivity_s_per_m=0.005)` selects a
+uniform half-space below z=0. `PerfectGround()` selects an ideal
+reflecting plane. Both types come from `necneo.design`. With no
+`ground` argument the entire space is air. Keep every body strictly
+above the plane when using ground. An elevated support is electrically
+isolated. A grounded mast, ground rods and buried wires would require
+a different model.
+
+The solver resolves each contribution to the ground power separately.
+
+* `ground_propagating` measures energy transmitted by waves that can
+  travel through air to great distances.
+* `ground_evanescent` measures energy transferred by fields that decay
+  away from the conductors in air. These fields can deliver power to
+  the ground without appearing in a far-field pattern in air.
+
+The split refers to the waves **in air**. Both contributions can reach
+the lower medium even if it is lossless. In that case power entering
+the lower region continues to propagate there.
+
+Run `python feeder_soil.py --lift-m 1.25 --sensitivity` to raise both
+the antenna and the support by 1.25 m and differentiate the feed
+resistance. `--gap-mm` moves just the support. `--copper` includes an
+approximation for resistive loss in both conductors.
+
+## Check energy and resolution
+
+For a driven assembly, compare `accepted_power` against
+
+```python
+outgoing = tx.power_split(order=10).total
+loss = tx.conductor_losses.sum() + tx.absorbed_power()
+print("Power discrepancy", ((outgoing + loss) / tx.accepted_power - 1).item())
+```
+
+`radiated_power()` and `power_split().radiated` include only the
+upper hemisphere over ground. In free space both cover the whole
+sphere. `near_field` includes the reflected fields of the solved
+currents. `inward_flux` measures power entering a cube above the
+interface. On reception the flux also includes the incident wave and
+its reflection. The scattered fields by themselves exclude this
+illumination.
+
+Refine the wire and wall separately from the ground integration.
+`ground_order` sets the reflected interaction at preparation, including
+the field returned to each body by its own image. `order` in
+`power_split` controls the separate radiation and transmission
+integrals. Use integers from 6 to 24 for both, starting at 10. Increasing
+the power order alone leaves the solved antenna unchanged. Very close
+clearances and electrically large spans can exceed the quadrature
+budget. The solver reports this condition explicitly.
+
+See the [independent comparisons](../experiments/field/README.md) for
+the test geometries, wire and material resolutions and limits on
+interpreting a small shift.
