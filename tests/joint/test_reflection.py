@@ -170,15 +170,34 @@ class Reflection(unittest.TestCase):
             return torch.view_as_real(pair[0, 0])
 
         p = torch.zeros((2, 3), dtype=torch.float64)
-        torch.testing.assert_close(
-            torch.func.jacrev(measure)(p), torch.func.jacfwd(measure)(p), rtol=2e-11, atol=1e-10
-        )
+        with patch.object(
+            reflect._ground_modes, "transform", wraps=reflect._ground_modes.transform
+        ) as modes:
+            forward = torch.func.jacfwd(measure)(p)
+            count = modes.call_count
+            modes.reset_mock()
+            reverse = torch.func.jacrev(measure)(p)
+            self.assertEqual(modes.call_count, count)
+        torch.testing.assert_close(reverse, forward, rtol=2e-11, atol=1e-10)
         x = p.clone().requires_grad_()
         (grad,) = torch.autograd.grad(measure(x).sum(), x, create_graph=True)
         with self.assertRaisesRegex(NotImplementedError, "first derivatives only"):
             torch.autograd.grad(grad.sum(), x)
+        with self.assertRaisesRegex(NotImplementedError, "first derivatives only"):
+            torch.func.hessian(lambda s: measure(s)[1])(p)
         with self.assertRaisesRegex(NotImplementedError, "one surface"):
             torch.vmap(measure)(torch.stack([p, p]))
+
+    def test_common_horizontal_origin_cancels_before_phases(self):
+        def matrix(x):
+            return dense(reflect.blocks(panels(), K, SOIL, tuple(x), 6))
+
+        origin = torch.zeros((2, 3), dtype=torch.float64)
+        away = origin + torch.tensor([2.0**31, -(2.0**32), 0.0], dtype=torch.float64)
+        step = torch.tensor([[0.15, 0.3, 0.7], [-0.2, 0.0, 0.2]], dtype=torch.float64)
+        here = torch.func.jvp(matrix, (origin,), (step,))
+        there = torch.func.jvp(matrix, (away,), (step,))
+        torch.testing.assert_close(here, there, rtol=0, atol=0)
 
     def test_air_and_clearance(self):
         x = torch.zeros(3, dtype=torch.float64, requires_grad=True)
@@ -193,6 +212,11 @@ class Reflection(unittest.TestCase):
             self.assertEqual(torch.count_nonzero(torch.autograd.grad(air(x).real.sum(), x)[0]), 0)
             with self.assertRaises(ValueError):
                 air(x - 0.02)
+            base = panels()[0]
+            mapping = base.mapping.copy()
+            mapping[0, 1] = np.iinfo(np.int32).max
+            with self.assertRaisesRegex(ValueError, "edge label"):
+                reflect.blocks((replace(base, mapping=mapping),), K, 1 + 0j, (x,), 10)
 
     def test_cropped_evanescent_columns_and_row_strips(self):
         rng = np.random.default_rng(31)
@@ -212,4 +236,18 @@ class Reflection(unittest.TestCase):
         with patch.object(reflect, "_ROWS", 9):
             reflect._pair([(b, rows)], batch, weight, reflect._phase(batch, K), 0, 0, result=output)
             reflect._complete_self(output)
+            seed = rng.normal(size=output.shape) + 1j * rng.normal(size=output.shape)
+            adjoint = reflect._pair(
+                [(b, rows)],
+                batch,
+                weight,
+                reflect._phase(batch, K),
+                0,
+                0,
+                seed=torch.from_numpy(seed),
+            )
+        # All rays have mu=-i/2. Translating both ends gives -k times the value.
+        np.testing.assert_allclose(
+            2 * adjoint[2].item(), np.vdot(seed, -K * expected).real, rtol=1e-11
+        )
         np.testing.assert_allclose(output.numpy(), expected, rtol=2e-12, atol=2e-10)
