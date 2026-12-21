@@ -4,7 +4,9 @@ import unittest
 
 import numpy as np
 
-from .integrate import measure
+from .integrate import measure, profile
+from .modal import gauss
+from .sampling import correction
 from .trace import basis
 
 
@@ -53,11 +55,26 @@ class Integration(unittest.TestCase):
                 self.assertLess(abs(core[0] * half / (trace.a * axial(trace.a)) - 1), tolerance)
 
     def test_quadrature_weighted_profile(self):
-        from .integrate import profile
-
         coarse, fine = profile(64), profile(128)
         self.assertTrue(np.all(fine > 0) and np.all(np.diff(fine) < 0))
         np.testing.assert_allclose(coarse, fine, rtol=2e-6, atol=0)
+
+    def test_correction_removes_sampled_fraction_and_finite_panel_tail(self):
+        # Integrate the rings directly on uniform angles. At large t the
+        # static mean profile is pi/t * (1 - 1/t² + ...), with all other
+        # harmonics O(t^-3). Use this expansion only for the discarded tail.
+        angle = np.arange(64) * 2 * np.pi / 64
+        modes = np.cos(angle[:, None] * np.arange(3))
+        for width in (420, 630, 1260):
+            expected = profile() / width
+            expected[0] -= (np.pi / width) ** 2 * (1 - 2 / (3 * width**2))
+            for n in (2, 4, 8):
+                t, w = gauss(n)
+                r = np.hypot(width * t[:, None], 2 * np.sin(angle / 2))
+                sampled = w @ ((np.pi / 64 / r) @ modes) ** 2
+                np.testing.assert_allclose(
+                    sampled + correction(width, n), expected, rtol=0, atol=1e-13
+                )
 
 
 if __name__ == "__main__":

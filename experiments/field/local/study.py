@@ -12,6 +12,7 @@ from experiments.assembly.records import save
 from experiments.assembly.route.local.rule import GRIDS, STARTS, SIDES, nodes
 
 from .integrate import indicators, measure, missing_orders, profile, span
+from .sampling import observations
 from .trace import Trace, basis, cylinder, tangent
 
 CASES = {label: site.GRIDS[label] for label in (*GRIDS, "wire_angular")}
@@ -178,6 +179,7 @@ def main():
             lower_end(state, label, args.folder)
         if label == "wire_finer":
             probes(state, args.folder)
+        save(args.folder / f"sample-{label}.csv", list(observations(state, label)))
         del state
 
 

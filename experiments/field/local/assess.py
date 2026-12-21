@@ -72,6 +72,13 @@ def scores(rows, weights):
     return axial, hoop, missing, pair, error, core
 
 
+def guarded_bias(row, weights):
+    retained = sum(panel_estimates(row, weights))
+    omitted = number(row, "pair_axial2") + number(row, "pair_hoop2")
+    measured = number(row, "axial2") + number(row, "hoop2")
+    return 100 * (sqrt((retained + omitted) / measured) - 1)
+
+
 def percent(actual, reference):
     return [100 * (x / y - 1) for x, y in zip(actual, reference, strict=True)]
 
@@ -95,6 +102,9 @@ def inspect_areas(folder):
     archived = prior.records(prior.HERE / "rings.csv")
     previous = {}
     maximum = {}
+    estimates = defaultdict(list)
+    impedances = {}
+    reference = {}
     print("Span, leg, mesh. RMS in mV/m as axial, hoop, total. Changes in percent.")
     for label, level in {**prior.GRIDS, "mean": 1, "wire_angular": 2}.items():
         data = read_case(folder, label)
@@ -126,10 +136,15 @@ def inspect_areas(folder):
                                 number(row, component) + number(shifted, component)
                             ) / 2
                 actual = norms(base)
+                reference[label, side, start] = base
                 axial, hoop, total = actual
+                impedances[label] = phasor(base[0], "Z")
                 az, ap, missing, pair, error, core = scores(base, weights)
                 raw = hypot(az, ap)
-                guarded = hypot(raw, missing)
+                center, guarded = hypot(raw, missing), hypot(raw, pair)
+                group = "m=2" if label in prior.GRIDS else label
+                estimates[group, "span"].append(100 * (guarded / total - 1))
+                estimates[group, "panel"].extend(guarded_bias(row, weights) for row in base)
                 print(
                     f"{start} {side} {label}",
                     show(actual, 1000),
@@ -140,8 +155,10 @@ def inspect_areas(folder):
                     show((az, ap, raw), 1000),
                     "missing center/pair",
                     show((missing, pair), 1000),
-                    "unadjusted, guarded bias (%)",
-                    show(percent((raw, guarded), (total, total))),
+                    "with pair",
+                    show([guarded], 1000),
+                    "bias without, center, pair (%)",
+                    show(percent((raw, center, guarded), (total, total, total))),
                     f"hoop mismatch={100 * error / hoop:.5g}%",
                 )
                 if label in prior.GRIDS:
@@ -170,6 +187,87 @@ def inspect_areas(folder):
             raise ValueError("unexpected records")
     for name, errors in maximum.items():
         print(f"  max {name} change (%)", show(errors))
+    for (group, key), values in estimates.items():
+        print(f"  {group} {len(values)} {key} biases (%)", show([min(values), max(values)]))
+    for low, high in (("mean", "wire_axial"), ("wire_angular", "fine")):
+        print(f"  {low} to {high}, |ΔZ|={abs(impedances[high] - impedances[low]):.7g} Ω")
+    inspect_lower(folder, weights, reference)
+    inspect_sampling(folder, reference)
+
+
+def inspect_lower(folder, weights, reference):
+    print("Independent +y span 1.70–2.96 m crossing the lower support tip")
+    for label, level in prior.GRIDS.items():
+        rows = prior.read(folder / f"end-{label}.csv")
+        reference[label, "plus", 1.7] = rows
+        if len(rows) != level:
+            raise ValueError("incomplete lower-end span")
+        for i, row in enumerate(rows):
+            if (
+                abs(number(row, "lo_m") - 1.7 - i * prior.SPAN / level) > 1e-12
+                or abs(number(row, "length_m") - prior.SPAN / level) > 1e-12
+            ):
+                raise ValueError("wrong lower-end panel")
+        az, ap, _, pair, error, _ = scores(rows, weights)
+        actual = norms(rows)
+        estimate = hypot(az, ap, pair)
+        print(
+            label,
+            "measured",
+            show(actual, 1000),
+            "predicted axial, hoop, guarded",
+            show((az, ap, estimate), 1000),
+            "bias (%)",
+            show(percent([estimate], [actual[2]])),
+            "panel biases (%)",
+            show([guarded_bias(r, weights) for r in rows]),
+            f"hoop mismatch={100 * error / actual[1]:.5g}%",
+        )
+
+
+def inspect_sampling(folder, reference):
+    """Restore the missed squared ring profiles from the stored correction."""
+    sampled = defaultdict(list)
+    for label in (*prior.GRIDS, "mean", "wire_angular"):
+        for r in prior.read(folder / f"sample-{label}.csv"):
+            sampled[label, r["leg"], number(r, "start_m"), int(r["rings"])].append(r)
+    maxima = {}
+    differences = defaultdict(list)
+    off_leg_check = []
+    print("Sparse maximum absolute biases (%). Axial raw and corrected, hoop, total corrected.")
+    for (label, side, start), base in reference.items():
+        actual = norms(base)
+        group = "lower" if start == 1.7 else "main" if label in prior.GRIDS else "omissions"
+        totals = []
+        for n in (2, 4, 8):
+            rows = sampled.pop((label, side, start, n))
+            values = [0.0] * 3
+            for i, (r, b) in enumerate(zip(rows, base, strict=True)):
+                if int(r["panel"]) != i:
+                    raise ValueError("mismatched sparse comparison")
+                for j, key in enumerate(("axial2", "hoop2", "add_axial2")):
+                    values[j] += number(b, "length_m") / prior.SPAN * number(r, key)
+                if n == 2:
+                    for key in ("axial2", "hoop2"):
+                        off_leg_check.append(
+                            abs(sqrt(number(b, "pair_" + key)) - sqrt(number(r, "missing_" + key)))
+                        )
+            ez, ep, correction = values
+            result = [sqrt(ez), sqrt(ez + correction), sqrt(ep), sqrt(ez + ep + correction)]
+            errors = percent(result, [actual[0], *actual])
+            totals.append(result[-1])
+            absolute = [abs(v) for v in errors]
+            maxima[group, n] = list(map(max, maxima.get((group, n), absolute), absolute))
+        differences[group].append(100 * abs(totals[0] / totals[1] - 1))
+        if group == "lower":
+            print(label, "lower total biases (%)", show(percent(totals, [actual[2]] * 3)))
+    if sampled:
+        raise ValueError("unexpected sampling record")
+    for (group, n), values in maxima.items():
+        print(group, n, show(values))
+    for group, v in differences.items():
+        print(group, "two vs four rings, min/max (%)", show([min(v), max(v)]))
+    print("Maximum omitted-mode RMS change on including straight body (V/m)", max(off_leg_check))
 
 
 def inspect_limits(folder):
