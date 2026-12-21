@@ -31,10 +31,12 @@ class Inputs(unittest.TestCase):
         for order in (True, 8.0, 5, 25):
             with self.assertRaisesRegex(ValueError, "ground_order"):
                 solver.prepare_surfaces(antenna(), frequency_hz=HZ, ground=SOIL, ground_order=order)
-        with self.assertRaisesRegex(ValueError, "conductors"):
-            solver.prepare_surfaces(
-                antenna(), frequency_hz=HZ, ground=SOIL, solid=box((1, 1, 1), (1, 1, 1), (1, 1, 1))
-            )
+        assembly = solver.prepare_surfaces(
+            antenna(), frequency_hz=HZ, ground=SOIL, solid=box((1, 1, 0.5), (1, 1, 1), (1, 1, 1))
+        )
+        with patch.object(assembly._reactions, "assemble", side_effect=AssertionError):
+            with self.assertRaisesRegex(ValueError, "ground"):
+                assembly.solve(epsilon_r=4)
         system = solver.prepare_surfaces(antenna(), frequency_hz=HZ, ground=SOIL)
         with patch.object(system._reactions, "assemble", side_effect=AssertionError):
             with self.assertRaises(ValueError):

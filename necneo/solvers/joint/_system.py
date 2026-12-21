@@ -32,6 +32,7 @@ class Operators:
     diagonal: tuple[torch.Tensor, ...]
     lower: dict[tuple[int, int], torch.Tensor]
     solids: int
+    reflected_self: tuple[torch.Tensor, ...] = ()
 
     @property
     def metals(self):
@@ -56,7 +57,7 @@ class Operators:
         """Restrict the driven tube in every interaction using one real map."""
         diagonal = (lift.T @ self.diagonal[0] @ lift, *self.diagonal[1:])
         lower = {(i, j): block @ lift if j == 0 else block for (i, j), block in self.lower.items()}
-        return Operators(diagonal, lower, self.solids)
+        return Operators(diagonal, lower, self.solids, self.reflected_self)
 
     def solve(self, rhs, lift=None):
         """Solve one or more columns with one factorization, returning full currents.
@@ -87,6 +88,11 @@ class Operators:
         incident = []
         for i in range(self.metals, len(parts)):
             field = rhs[i]
+            # The exterior field coming back from the ground illuminates
+            # this boundary too. Its contribution lives on the diagonal.
+            # Only the direct self radiation is subtracted in local heat.
+            if self.reflected_self:
+                field = field - self.reflected_self[i - self.metals] @ parts[i]
             for j, current in enumerate(parts):
                 if i != j:
                     field = field - self.block(i, j) @ current
