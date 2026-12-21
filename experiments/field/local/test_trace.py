@@ -70,10 +70,18 @@ class SurfaceTrace(unittest.TestCase):
             trace.evaluate([0.0], phi)
         constant = trace.evaluate([0.0], phi, finite_part=True)[0]
         for sign in (1, -1):
-            d = a * np.array([1e-3, 1e-5, 1e-7])
+            d = a * np.array([1e-3, 1e-5, 1e-7, 1e-8])
             regular = trace.evaluate(sign * d, phi)
             regular[..., 0] -= np.log(8 * a / d)[:, None] * amp
             err = np.max(abs(regular - constant), axis=(1, 2))
+            # The hoop field has a d log(d) cusp even though it is finite.
+            # Integrating the m=2 static ring kernel once gives the factor
+            # log(8/t)+1-2(1+1/3). The small vector term scales as (ka/m)^2.
+            t = d[-2] / a
+            leading = sign * 2 * t * (np.log(8 / t) + 1 - 8 / 3) * expected[4] * np.cos(2 * phi)
+            np.testing.assert_allclose(
+                regular[-2, :, 1] - constant[:, 1], leading, rtol=1e-4, atol=1e-13
+            )
             self.assertLess(err[-1] / err[0], 1e-3)
             self.assertLess(err[-1] / np.max(abs(amp)), 3e-6)
 
