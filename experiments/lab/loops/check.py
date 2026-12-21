@@ -128,7 +128,7 @@ def weak(hz, order, ground=None):
                 dY=pair(1j * tangent),
                 heat=heat.item(),
                 dP=derivative.item(),
-                residual=tx.relative_residual.item(),
+                residual=tx.relative_residual,
             )
     return result
 
@@ -158,7 +158,7 @@ def coupled(hz, order, eps, ground=None, grad=False):
                 Z=pair(tx.impedance),
                 heat=heat.detach().tolist(),
                 input=tx.accepted_power.item(),
-                residual=tx.relative_residual.item(),
+                residual=tx.relative_residual,
             )
             if grad:
                 row["slope"] = torch.autograd.grad(heat.sum(), x)[0].item()
