@@ -14,6 +14,7 @@ from .loop.read import landmark, read
 from .loop.components import EXTRA
 from .loop.width import report
 from .monopole.broadband import FREQUENCIES, target_level
+from .paired.report import check as paired
 from .yagi.figure import check as yagi
 from .yagi.sector import check as rear_sector
 
@@ -371,6 +372,7 @@ if __name__ == "__main__":
         disks,
         york,
         lines,
+        paired,
     ):
         run()
     print("Saved comparison checks passed.")
