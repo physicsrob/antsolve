@@ -96,6 +96,7 @@ $4.2\times10^{-12}$ on this scale. Both calculations use the same
 surface integration for the metal.
 
 ~~~sh
+python -S -m experiments.sleeve.projection.check
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m unittest experiments.sleeve.projection.test_projection
 python -m experiments.sleeve.projection.study

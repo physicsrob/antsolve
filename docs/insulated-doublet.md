@@ -137,7 +137,10 @@ show where this approximation enters.
 * Leave clear air outside the plastic, including at bends and above
   ground. Refine angular as well as axial resolution. Closely spaced
   jackets can require [more harmonics than the model retains](../experiments/sleeve/close/README.md).
-  Fields right against the jacket are sensitive to the projection.
+  In a [direct field check](../experiments/sleeve/projection/README.md)
+  the projection changed the electric field by less than one part per
+  million at nine points on this wall and by nearly 6% close to one
+  dipole tip. The check holds the solved currents fixed.
   The solver supports driven ports here. Plane-wave reception,
   fields inside the insulation and a metal surface residual beneath it
   are unavailable.

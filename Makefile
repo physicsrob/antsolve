@@ -211,6 +211,7 @@ check-sleeve-evidence:
 	$(PY) -S -m experiments.sleeve.feed.check
 	$(PY) -S -m experiments.sleeve.born.check
 	$(PY) -S -m experiments.sleeve.siteborn.check
+	$(PY) -S -m experiments.sleeve.projection.check
 	$(PY) -S -m experiments.sleeve.site.check
 .PHONY: test-lab check-lab-evidence
 test-lab:
