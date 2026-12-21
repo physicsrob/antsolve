@@ -95,6 +95,7 @@ class Mesh:
 
     def material(self, sleeves):
         coefficient = np.ones((len(self.r) - 1, len(self.z) - 1))
+        occupied = np.zeros_like(coefficient, dtype=bool)
         for s in sleeves:
             if not (1 < s.outer < self.r[-1] and s.start < s.end and 1 <= s.epsilon < np.inf):
                 raise ValueError("invalid material")
@@ -105,8 +106,9 @@ class Mesh:
             mask = ((self.r[:-1] >= 1) & (self.r[1:] <= s.outer))[:, None] & (
                 (self.z[:-1] >= s.start) & (self.z[1:] <= s.end)
             )
-            if np.any(coefficient[mask] != 1):
+            if np.any(occupied & mask):
                 raise ValueError("overlapping sleeves")
+            occupied |= mask
             coefficient[mask] = s.epsilon
         return coefficient
 
@@ -209,8 +211,11 @@ def _potential(r, z, epsilon, mode, q, seam):
         free[0] = False
         cells += mode**2 * _product(r.form(r.inv), z.form())
     cells *= epsilon[:, :, None, None]
-    rhs = np.zeros((free.size, q.shape[1]))
-    load = (z.w[:, None, :] @ z.v).transpose(0, 2, 1) * q[:, None, :]
+    rhs = np.zeros((free.size, q.shape[-1]))
+    if q.ndim == 2:  # Piecewise-constant charge
+        load = (z.w[:, None, :] @ z.v).transpose(0, 2, 1) * q[:, None, :]
+    else:
+        load = z.v.transpose(0, 2, 1) @ (z.w[:, :, None] * q)
     np.add.at(rhs, r.ids[seam, 0] * z.count + z.ids, load)
     ids = _index(r, z)
     u = _solve(ids, cells, rhs, free)
@@ -223,7 +228,11 @@ def _potential(r, z, epsilon, mode, q, seam):
 
 def _meridional(r, z, v, nodes):
     """Axisymmetric displacement given by a scalar streamfunction."""
-    lift = (1 - nodes[:, None]) * v[:-1, None, :] + nodes[:, None] * v[1:, None, :]
+    lift = (
+        v
+        if v.ndim == 3
+        else ((1 - nodes[:, None]) * v[:-1, None, :] + nodes[:, None] * v[1:, None, :])
+    )
     free = np.ones((r.count, z.count), dtype=bool)
     free[[0, -1]] = False
     free[:, [0, -1]] = False
@@ -269,8 +278,13 @@ def _displacement(cells, ids, lift, free, epsilon, seam):
     return (energy + energy.T) / 2, int(free.sum())
 
 
-def bounds(mesh, sleeves, *, degree=3, mode=0, order=None):
-    """Bracket the complete energy matrix for one real, positive material."""
+def bounds(mesh, sleeves, *, degree=3, mode=0, order=None, trace=None):
+    """Bracket the complete energy matrix for one real, positive material.
+
+    The default columns are piecewise-linear currents on mesh.knots.
+    For axisymmetry, trace can instead supply currents of degree p,
+    one column per basis, sampled at the shared equidistant element nodes.
+    """
     if degree < 2 or mode < 0 or int(mode) != mode:
         raise ValueError("need degree >= 2 and an integer angular order >= 0")
     if order is None:
@@ -279,11 +293,24 @@ def bounds(mesh, sleeves, *, degree=3, mode=0, order=None):
         raise ValueError("insufficient integration order")
     eps = mesh.material(sleeves)
     seam = np.searchsorted(mesh.r, 1.0)
-    v, q = mesh.hats()
     x, w = _lobatto(order)
     nodes = np.linspace(0.0, 1.0, degree + 1)
     r = _Axis(mesh.r, nodes, x, w)
     z = _Axis(mesh.z, nodes, x, w)
+    if trace is None:
+        v, q = mesh.hats()
+    else:
+        trace = np.asarray(trace, dtype=float)
+        if (
+            mode
+            or trace.ndim != 2
+            or len(trace) != z.count
+            or not np.isfinite(trace).all()
+            or trace[[0, -1]].any()
+        ):
+            raise ValueError("expected real nodal currents vanishing at both ends, m=0")
+        v = trace[z.ids]
+        q = z.d @ v
     lower, npot = _potential(r, z, eps, mode, q, seam)
     if mode:
         first = _angular(mesh, r, z, q, mode, degree, x, w)
@@ -304,6 +331,8 @@ def calibrated(bare, empty, loaded):
     estimate = bare + (loaded.lower - empty.lower)
     if linalg.eigvalsh(empty.lower, bare)[-1] > 1 + 1e-10:
         raise ArithmeticError("the bare operator is below its variational lower bound")
+    if linalg.eigvalsh(loaded.lower, loaded.upper)[-1] > 1 + 1e-10:
+        raise ArithmeticError("the complementary energy bounds crossed")
     if linalg.eigvalsh(loaded.lower, empty.lower)[-1] > 1 + 1e-10:
         raise ArithmeticError("material increased the fixed-charge energy")
     # For L <= W <= U, (x'Ax)/(x'Wx) is bracketed by the
