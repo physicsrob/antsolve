@@ -32,12 +32,16 @@ def weak(data):
     print("Transparent volume relative errors (%) and residual scales")
     for name in ("low8", "low12", "hf", "vhf", "soil"):
         row = data[name]
+        assert row["n"] == 129 and row["quadrature"] < 0.002
         print(name, row["n"], "volume quadrature", row["quadrature"])
         for mode in ("raw", "fixed"):
             r = row[mode]
             slope = relative(z(r, "dY"), z(row, "dY"))
             heat = relative(r["dP"], row["dP"])
             air = abs((z(r, "Y") - z(row, "bare")) / z(row, "dY"))
+            assert r["residual"] < 1e-8
+            if mode == "fixed":
+                assert max(slope, heat) < 0.03
             print(f"  {mode} slope={100 * slope:.6g} heat={100 * heat:.6g} air/S={100 * air:.5g}")
         a, b = row["raw"], row["fixed"]
         print(
@@ -45,19 +49,32 @@ def weak(data):
             100 * relative(z(b, "dY"), z(a, "dY")),
             100 * relative(b["dP"], a["dP"]),
         )
+    for mode in ("raw", "fixed"):
+        a, b = data["low8"][mode], data["low12"][mode]
+        material = relative(z(a, "dY"), z(b, "dY"))
+        heat = relative(a["dP"], b["dP"])
+        print(mode, "order movement (%) in dY, dP", material * 100, heat * 100)
+        if mode == "fixed":
+            assert max(material, heat) < 1e-4
 
 
 def finite(data):
     print("Finite contrast controls")
     for name in ("two8", "two12", "strong", "earth"):
         row = data[name]
+        assert row["n"] == 273
         for mode in ("raw", "fixed"):
             r = row[mode]
             balance = (r["radiated"] + r["earth"] + sum(r["heat"])) / r["input"] - 1
+            assert len(r["heat"]) == 2 and min(r["heat"]) > 0 and r["input"] > 0
+            assert abs(balance) < 1e-8 and r["reciprocity"] < 1e-7
+            assert r["residual"] < 1e-8
             print(
-                f"{name} {mode} Z={z(r, 'Z'):.8g} heat={r['heat']} balance={balance:.4g} reciprocity={r['reciprocity']:.4g} residual={r['residual']:.3g}"
+                f"{name} {mode} Z={z(r, 'Z'):.8g} heat={r['heat']} balance={balance:.4g}"
+                f" reciprocity={r['reciprocity']:.4g} residual={r['residual']:.3g}"
             )
-            if "slope" in r:
+            if name == "earth":
+                assert relative(r["slope"], r["centered"]) < 1e-6
                 print(
                     "  heat slope",
                     r["slope"],
@@ -66,24 +83,40 @@ def finite(data):
                     "relative",
                     relative(r["slope"], r["centered"]),
                 )
-        difference(row["fixed"], row["raw"])
+        impedance, _, *heats = difference(row["fixed"], row["raw"])
+        if name in ("strong", "earth"):
+            assert impedance < 1e-6 and max(heats) < 2e-5
     for mode in ("raw", "fixed"):
         print("order sensitivity", mode)
-        difference(data["two8"][mode], data["two12"][mode])
+        changes = difference(data["two8"][mode], data["two12"][mode])
+        if mode == "fixed":
+            assert max(changes) < 2e-4
+    print(
+        "ground heat derivative change",
+        relative(data["earth"]["fixed"]["slope"], data["earth"]["raw"]["slope"]),
+    )
 
 
 def difference(a, b):
-    changes = [relative(x, y) for x, y in zip(a["heat"], b["heat"], strict=True)]
+    changes = [
+        relative(z(a, "Z"), z(b, "Z")),
+        relative(z(a, "Z").real, z(b, "Z").real),
+        *(relative(x, y) for x, y in zip(a["heat"], b["heat"], strict=True)),
+    ]
     print(
-        "  relative change (%) in impedance and both heats",
-        100 * relative(z(a, "Z"), z(b, "Z")),
+        "  relative change (%) in complex impedance, resistance and both heats",
         *(100 * v for v in changes),
     )
+    return changes
 
 
 def legacy():
     print("Existing air check margins, fraction of original tolerance")
-    for row in read("legacy.json"):
+    rows = read("legacy.json")
+    assert {(r["plate"], r["key"]) for r in rows} == {
+        (p, k) for p in (False, True) for k in ("Z", "S", "Zx")
+    }
+    for row in rows:
 
         def fraction(mode):
             val = z(row, mode)
@@ -93,6 +126,9 @@ def legacy():
             "plate" if row["plate"] else "bare", row["key"], fraction("raw"), fraction("corrected")
         )
         assert fraction("raw") < 1
+        assert (fraction("corrected") > 1) == (row["key"] == "Zx")
+        if row["key"] == "Zx":
+            print("  absolute change", abs(z(row, "raw") - z(row, "corrected")))
 
 
 if __name__ == "__main__":

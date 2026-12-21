@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -26,7 +27,13 @@ def closed_form(system, plate, d):
 def measure():
     # Match AirTest.test_direct_solve at the final mesh. The block used
     # for the comparison is recomputed only once per option.
-    system = System(Mesh(5, 1, 5, 2, 8, 6)).assemble()
+    original = solid.matrix
+
+    def prior(*args, **kwargs):
+        return original(*args, **(kwargs | {"loop_correction": False}))
+
+    with patch.object(solid, "matrix", prior):
+        system = System(Mesh(5, 1, 5, 2, 8, 6)).assemble()
     fixed = solid.matrix(system.block, K, 1, order=8, loop_correction=True)
     for plate in (False, True):
         expected = system.evaluate(plate)
