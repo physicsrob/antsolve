@@ -39,6 +39,7 @@ def _cases():
         ("lossless81", 81, 0.1, 0.3),
         ("small_loss", 13 - 1e-9j, 0.5, 1.25),
         ("near_air", 1 + 1e-6 - 1e-6j, 1, 1),
+        ("near_real", 1 + 1e-6, 1, 1),
     ):
         source = [0, 0, a / 2]
         target = [0.6 * b, 0.8 * b, a / 2]
@@ -77,7 +78,7 @@ def rows():
         delta = k * (np.array(target[:2]) - source[:2])
         b = np.linalg.norm(delta)
         direction = delta / b if b else np.array([1.0, 0.0])
-        for n in (28, 36):
+        for n in (112, 160) if name.startswith("near_") else (28, 36):
             if eps is None:
                 ref = kernel.image(a, b)
             else:

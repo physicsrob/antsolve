@@ -102,3 +102,24 @@ class AngularGrid(unittest.TestCase):
         for order in (5, 10.0, True, 25):
             with self.assertRaises(ValueError):
                 spectrum.validate(*args[:4], order)
+
+    def test_shift_invariant_span(self):
+        sheet = metal.sheet((0, 0, 0.2), 0.25, 1)
+        centered = spectrum.counts((sheet,), 11, None, [[0, 0, 0]], 10)
+        translated = spectrum.counts((sheet,), 11, None, [[1e20, -1e20, 0]], 10)
+        self.assertEqual(centered, translated)
+
+    def test_perfect_vertical_image(self):
+        # zz entry on the vertical axis, normalized by eta k^2 / (4 pi).
+        # The explicit image has a regular value at this positive height.
+        sheet = metal.sheet((0, 0, 0.25), 0.1, 1)
+        a = 0.5  # k (z + z') at k = 1
+        value = slope = 0j
+        for batch in spectrum.batches((sheet,), 1, None, [[0, 0, 0]], 10):
+            weight = batch.weights * (1j if batch.evanescent else 1)
+            terms = weight * batch.u**2 * np.exp(-1j * a * batch.mu)
+            value += terms.sum()
+            slope += terms @ (-1j * batch.mu)
+        image = 2j * (1 + 1j * a) * np.exp(-1j * a) / a**3
+        derivative = 2j * np.exp(-1j * a) / a**2 - 3 * image / a
+        np.testing.assert_allclose([value, slope], [image, derivative], rtol=2e-6)

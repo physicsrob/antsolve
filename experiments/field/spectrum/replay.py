@@ -16,6 +16,23 @@ def _errors(x, y):
         yield max(abs(a - b) for a, b in zip(x[i : i + 4], ref)) / max(1e-7, *map(abs, ref))
 
 
+def first_attempt():
+    """Show the initial near-air miss and both refinement errors."""
+    with DATA.with_name("first.csv").open() as stream:
+        reader = csv.reader(stream)
+        if next(reader) != HEADER:
+            raise ValueError("wrong initial point columns")
+        data = {row[1]: tuple(map(complex, row[4:])) for row in reader}
+    pairs = (("order10", "ref36"), ("order10", "order16"), ("ref28", "ref36"))
+    errors = [next(_errors(data[a], data[b])) for a, b in pairs]
+    print(
+        "Initial near-air value, angular refinement, contour refinement",
+        *(f"{e:.3g}" for e in errors),
+    )
+    if min(errors) < 1e-4:
+        raise ValueError("initial near-air miss is missing")
+
+
 def check(rows):
     data, counts = {}, {}
     for name, method, prop, evan, *raw in rows:
@@ -26,7 +43,7 @@ def check(rows):
         methods[method] = value
         if method == "order10":
             counts[name] = (int(prop), int(evan))
-    if len(data) != 15 or any(any(row) for row in data["air"].values()):
+    if len(data) != 16 or any(any(row) for row in data["air"].values()):
         raise ValueError("incomplete observations or matched reflection")
     failed = []
     print(
@@ -37,10 +54,11 @@ def check(rows):
         def compare(a, b):
             return tuple(_errors(cases[a], cases[b]))
 
-        test = compare("order10", "ref36")
+        before, ref = ("ref112", "ref160") if name.startswith("near_") else ("ref28", "ref36")
+        test = compare("order10", ref)
         fine = compare("order10", "order16")
-        contour = compare("ref28", "ref36")
-        coarse = compare("order6", "ref36")
+        contour = compare(before, ref)
+        coarse = compare("order6", ref)
         for i, bound in enumerate((1e-4, 3e-4, 3e-4)):
             if test[i] > bound or max(fine[i], contour[i]) > 0.5 * bound:
                 failed.append((name, i))
@@ -54,6 +72,7 @@ def check(rows):
 
 
 if __name__ == "__main__":
+    first_attempt()
     with DATA.open() as stream:
         reader = csv.reader(stream)
         if next(reader) != HEADER:
