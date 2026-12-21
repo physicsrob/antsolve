@@ -20,12 +20,15 @@ def pack(tube: round.RoundTube, k):
     return _pack(round.snapshot(tube), k)
 
 
-def _pack(tube, k):
-    mesh = np.column_stack(
+def _mesh(tube):
+    return np.column_stack(
         (tube.origin, tube.tangent, tube.e1, tube.e2, tube.curvature, tube.length, tube.section)
     )
+
+
+def _pack(tube, k):
     v, d = round.triplets(tube, k)
-    return (mesh, *v, *d)
+    return (_mesh(tube), *v, *d)
 
 
 def _gauss(n):
