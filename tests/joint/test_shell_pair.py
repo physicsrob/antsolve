@@ -1,4 +1,4 @@
-"""Independent checks on Coulomb moments between disjoint circular paths."""
+"""Static and wave interactions between disjoint circular paths."""
 
 from math import pi
 import unittest
@@ -7,17 +7,17 @@ import numpy as np
 
 from necneo.solvers.joint import _shell_pair, mixed, round
 from necneo.solvers.joint.types import ETA
-from tests.joint.test_shell import X, Y, Z, panel
+from tests.joint.test_shell import X, Y, Z, kernel, panel
 
 
-def cartesian(target, source, a, b, offset, i, j):
+def cartesian(target, source, a, b, offset, i, j, k=0.0):
     """Sample both surface coordinates and both unit normals explicitly."""
     x, u, t = panel(target, i, a)
     y, v, s = panel(source, j, b)
     d = (x + offset)[:, None] - y
     r2 = np.einsum("ijk,ijk->ij", d, d)
-    value = 1 / (4 * pi * np.sqrt(r2))
-    gradient = (-value / r2)[..., None] * d
+    value, radial = kernel(r2, k)
+    gradient = radial[..., None] * d
     slopes = [
         *gradient.transpose(2, 0, 1),
         np.einsum("ijk,ik->ij", gradient, u),
@@ -27,24 +27,38 @@ def cartesian(target, source, a, b, offset, i, j):
 
 
 class ShellPair(unittest.TestCase):
+    def test_wave_between_long_parallel_panels(self):
+        # The radii are electrically small. Each axis spans several periods.
+        x = round.Path(0 * X, X, Y + Z).line(1.1, 1).tube(0.001, m=1)
+        y = round.Path(0 * X, -X, Y).line(0.85, 1).tube(0.001, m=2)
+        a, b, k = 0.0015, 0.0012, 30.0
+        shift = np.array([0.5, -0.75, 0.3])
+        value = _shell_pair.gram(x, y, a, b, shift, k=k)
+        slopes = _shell_pair.gram(x, y, a, b, shift, derivative=True, k=k)
+        direct = cartesian(x, y, a, b, shift, 0, 0, k=k)
+        actual = np.stack([value, *slopes])
+        error = np.max(abs(actual - direct), axis=(1, 2)) / np.max(abs(direct), axis=(1, 2))
+        self.assertLess(error.max(), 2e-9)
+
     def test_cartesian_with_bend(self):
         target = round.Path(-0.01 * X, X, 3 * Y + 4 * Z).arc(0.012, Y, 2).tube(0.001, m=2)
         source = round.Path(0 * X, Z, X - Y).line(0.015, 2).tube(0.002, m=1)
         a, b = 0.003, source.a
         shift = np.array([0.025, -0.012, 0.018])
-        value = _shell_pair.gram(target, source, a, b, shift)
-        slopes = _shell_pair.gram(target, source, a, b, shift, derivative=True)
-        self.assertEqual(value.shape, (12, 8))
-        self.assertEqual(slopes.shape, (5, 12, 8))
-        for out in (value, slopes):
-            self.assertEqual(out.dtype, np.float64)
-            self.assertTrue(out.flags.c_contiguous)
-        combined = np.stack([value, *slopes])
-        for i, j in ((0, 1), (1, 0)):
-            direct = cartesian(target, source, a, b, shift, i, j)
-            block = combined[:, 6 * i : 6 * (i + 1), 4 * j : 4 * (j + 1)]
-            error = np.max(abs(block - direct), axis=(1, 2)) / np.max(abs(direct), axis=(1, 2))
-            self.assertLess(error.max(), 2e-9)
+        for k in (0.0, 16.0):
+            value = _shell_pair.gram(target, source, a, b, shift, k=k)
+            slopes = _shell_pair.gram(target, source, a, b, shift, derivative=True, k=k)
+            self.assertEqual(value.shape, (12, 8))
+            self.assertEqual(slopes.shape, (5, 12, 8))
+            for out in (value, slopes):
+                self.assertEqual(out.dtype, np.float64)
+                self.assertTrue(out.flags.c_contiguous)
+            combined = np.stack([value, *slopes])
+            for i, j in ((0, 1), (1, 0)):
+                direct = cartesian(target, source, a, b, shift, i, j, k=k)
+                block = combined[:, 6 * i : 6 * (i + 1), 4 * j : 4 * (j + 1)]
+                error = np.max(abs(block - direct), axis=(1, 2)) / np.max(abs(direct), axis=(1, 2))
+                self.assertLess(error.max(), 2e-9)
 
     def test_close_antiparallel_sheets(self):
         length = 0.04
@@ -92,14 +106,15 @@ class ShellPair(unittest.TestCase):
         y = round.Path(0 * X, X, Y + 0.2 * Z).line(0.021, 2).tube(0.001, m=2)
         args = np.array([0.002, -0.003, 0.004, 0.0015, 0.0011])
 
-        def gram(point, derivative=False):
-            return _shell_pair.gram(x, y, *point[3:], point[:3], derivative=derivative)
+        def gram(point, k, derivative=False):
+            return _shell_pair.gram(x, y, *point[3:], point[:3], derivative=derivative, k=k)
 
-        slopes = gram(args, True)
         step = 1e-8
-        for direction, slope in zip(step * np.eye(5), slopes, strict=True):
-            fd = (gram(args + direction) - gram(args - direction)) / (2 * step)
-            self.assertLess(np.max(abs(slope - fd)), 2e-8 * np.max(abs(slope)))
+        for k in (0.0, 30.0):
+            slopes = gram(args, k, derivative=True)
+            for direction, slope in zip(step * np.eye(5), slopes, strict=True):
+                fd = (gram(args + direction, k) - gram(args - direction, k)) / (2 * step)
+                self.assertLess(np.max(abs(slope - fd)), 2e-8 * np.max(abs(slope)))
 
     def test_static_limit_of_bare_mutual(self):
         x = round.Path(0 * X, X).line(0.025, 2).tube(0.001, m=2)
@@ -115,7 +130,7 @@ class ShellPair(unittest.TestCase):
         dy = round.maps(y, 1)[1][:, sy]
         for derivative in (False, True):
             bare = mixed.mutual(x, y, k, shift, order=8, derivative=derivative)
-            g = _shell_pair.gram(x, y, x.a, y.a, shift, derivative=derivative)
+            g = _shell_pair.gram(x, y, x.a, y.a, shift, derivative=derivative, k=0.0)
             reference = dx.T @ (g[:3] if derivative else g) @ dy
             scaled = -k / ETA * bare.imag[..., sx, :][..., sy]
             np.testing.assert_allclose(scaled, reference, rtol=2e-9, atol=1e-11)
@@ -129,6 +144,9 @@ class ShellPair(unittest.TestCase):
         for shift in ([0.0, 1.0], [np.inf, 0.0, 1.0]):
             with self.assertRaises(ValueError):
                 _shell_pair.gram(x, y, x.a, y.a, shift)
+        for k in (-1, [1.0], 1j, True, np.inf, np.nan):
+            with self.assertRaises(ValueError):
+                _shell_pair.gram(x, y, x.a, y.a, Z, k=k)
         with self.assertRaises(TypeError):
             _shell_pair.gram(x, y, x.a, y.a, Z, derivative=1)
         with self.assertRaises(ValueError):
