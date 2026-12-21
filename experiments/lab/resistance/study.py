@@ -148,6 +148,29 @@ def inputs():
         )
 
 
+def crossings():
+    """Check interpolated crossings on a finer mesh, plus two marker abscissas."""
+    from ..delta.curves import Curve, admittance, read
+
+    data = read(HERE / "sweep.csv")
+    for sheet in (True, False):
+        model = Antenna(not sheet, degree=3, scale=1.25)
+        for name in BASE:
+            if (name == "sheet") != sheet:
+                continue
+            curve = Curve({float(r["x"]): admittance(r) for r in data if r["case"] == name})
+            xs = [curve.crossing()]
+            if name == "both":
+                xs.extend([0.42923, 0.44825])
+            for x in xs:
+                y = 1000 * model.solve(x, *cases(frequency(x))[name]).y
+                yield dict(case=name, x=x, G_mS=y.real, B_mS=y.imag)
+    # Transfer the entire NPL broad-band example to the probe as a
+    # conservative scale test. Keep conductor and loss tangent zero.
+    y = 1000 * model.solve(PROBE, 2.3 - 0.006).y
+    yield dict(case="wide_drop", x=PROBE, G_mS=y.real, B_mS=y.imag)
+
+
 def write(label, rows):
     with (HERE / (label + ".csv")).open("w", newline="") as stream:
         for i, row in enumerate(rows):
@@ -160,8 +183,15 @@ def write(label, rows):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tables", choices=["metal", "sweep", "probes", "refined"], nargs="+")
+    parser.add_argument(
+        "tables", choices=["metal", "sweep", "probes", "refined", "crossings"], nargs="+"
+    )
     for table in parser.parse_args().tables:
         if table == "sweep":
             write("inputs", inputs())
-        write(table, metal() if table == "metal" else sweep(table))
+        if table == "crossings":
+            write(table, crossings())
+        elif table == "metal":
+            write(table, metal())
+        else:
+            write(table, sweep(table))

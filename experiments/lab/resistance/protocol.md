@@ -43,3 +43,15 @@ same voltage span throughout. This is a defined feed assumption.
    0.05 mS on the absolute response and 0.01 mS on conductor changes.
    Resolve smaller contributions separately from any graph-reading
    or fixture uncertainty.
+
+## Checks selected after the sweeps
+
+The first sweep suggested shifts of just a few kilohertz for ordinary
+dielectric loss. At each predicted crossing evaluate the field on the
+finer grid, convert the small remaining B to an equivalent frequency
+change with the local interpolated slope, and compare those changes
+against the solid PEC control. Check the combined case directly at
+Jiao's $B$ reading near 0.429 and $G$ reading near 0.448. Also impose
+the entire 0.006 real-permittivity drop from the NPL broad-band example
+at $x=0.422578$ on perfect metal. This last case deliberately exaggerates
+dispersion across the narrow sweep. Leave the original cases unchanged.

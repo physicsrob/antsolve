@@ -129,7 +129,14 @@ def checks(curves, medium, fine, probes):
     def y(name, x):
         return admittance(medium[name, x])
 
-    power = max(abs(float(r["relative_residual"])) for r in [*medium.values(), *fine.values()])
+    power = 0.0
+    for r in [*medium.values(), *fine.values()]:
+        outputs = [float(r[k]) for k in ("metal_uW", "tip_uW", "dielectric_uW", "radiated_uW")]
+        accepted = 500 * admittance(r).real
+        require(accepted > 0 and min(outputs) >= 0, "negative power")
+        residual = 1 - sum(outputs) / accepted
+        require(abs(residual - float(r["relative_residual"])) < 1e-12, "stored power terms")
+        power = max(power, abs(residual))
     require(power < 1e-4, "power closure")
     baseline = max(
         abs(y("sheet", float(r["x"])) - admittance(r)) for r in read(HERE.parent / "delta/base.csv")
@@ -149,6 +156,11 @@ def checks(curves, medium, fine, probes):
             change.append(abs(a - b))
         print(f"Refinement in {name} change {max(change):.4g} mS")
         require(max(change) < 0.01, "metal refinement")
+    difference = max(
+        abs(y("copper", x) - y("rod", x) - y("sheet_cu", x) + y("sheet", x))
+        for x in (0.4, PROBE, 0.44, 0.46)
+    )
+    print(f"Change due to copper on rod vs sheet {difference:.5g} mS")
     for name in ("ccs", "thin", "tip_stress"):
         changes = [abs(admittance(r) - y("copper", x)) for (n, x), r in probes.items() if n == name]
         print(f"{name} vs copper {max(changes):.4g} mS")
@@ -157,6 +169,32 @@ def checks(curves, medium, fine, probes):
         print(f"{name} max change {diff:.5f} mS")
     for x in (0.39385, 0.42923, 0.44825):
         print(f"x={x:g}  sheet {curves['sheet'](x):.4f}  both {curves['both'](x):.4f} mS")
+
+
+def roots(curves, fine):
+    data = collection("crossings")
+    require(len(data) == 12, "missing additional probes")
+    roots = {}
+    for name, c in curves.items():
+        target = c.crossing()
+        x = min((p for n, p in data if n == name), key=lambda p: abs(p - target))
+        require(abs(x - target) < 1e-12, "missing crossing probe")
+        r = admittance(data[name, x])
+        roots[name] = -r.imag / c.slope(x).imag * MHZ * 1000
+    all_change = max(map(abs, roots.values()))
+    change = max(abs(k - roots["rod"]) for name, k in roots.items() if name != "sheet")
+    print(
+        f"Refined B residual equivalent to {all_change:.4f} kHz absolute, "
+        f"{change:.4f} kHz on relative rod shifts"
+    )
+    require(all_change < 2 and change < 0.1, "near-resonance resolution")
+    for x in (0.42923, 0.44825):
+        err = abs(admittance(data["both", x]) - curves["both"](x))
+        print(f"At marker x={x:g}  direct vs interpolated {err:.5g} mS")
+        require(err < 0.05, "marker check")
+    diff = admittance(data["wide_drop", PROBE]) - admittance(fine["rod", PROBE])
+    implied = -diff.imag / curves["rod"].slope(PROBE).imag * MHZ
+    print(f"Δε = −0.006  ΔY {diff:.5f} mS  local equivalent {implied:.4f} MHz")
 
 
 def records(path, rows, write):
@@ -187,6 +225,7 @@ if __name__ == "__main__":
     }
     first_order(data | probes)
     checks(curves, data | probes, fine, probes)
+    roots(curves, fine)
     scores, errors = compare(curves)
     records(HERE / "scores.csv", scores, args.write)
     records(HERE / "residuals.csv", errors, args.write)
