@@ -10,13 +10,13 @@ the fields on a uniform cross section.
 |---|---:|---:|
 | Bare, finite | 299.799933 | 469.07092 − j0.00131 |
 | Bare, transverse | 299.800000 | 469.06961 |
-| Covered, finite | 290.875298 | 455.10630 + j0.04618 |
+| Covered, finite | 290.875305 | 455.10634 + j0.04618 |
 | Covered, transverse | 290.875336 | 455.10600 + j0.04743 |
-| Change, finite | −8.924635 | −13.96463 + j0.04749 |
+| Change, finite | −8.924629 | −13.96459 + j0.04749 |
 | Change, transverse | −8.924664 | −13.96361 + j0.04743 |
 
-The differences between predicted **changes** are 0.00032% for speed
-and 0.00729% for complex impedance. The extra digits show numerical
+The differences between predicted **changes** are 0.00040% for speed
+and 0.00701% for complex impedance. The extra digits show numerical
 differences on one idealized cross section. They cannot establish the
 accuracy of a physical installation or the feed impedance of the
 complete antenna.
@@ -46,7 +46,7 @@ to the primary finite result in parts per million.
 
 | Control | Bare speed | Bare impedance | Covered speed | Covered impedance |
 |---|---:|---:|---:|---:|
-| Include 35 m line or move inset to 4 m, largest change | 1.78 | 1.18 | 1.85 | 1.43 |
+| Include 35 m line or move inset to 4 m, largest change | 1.78 | 1.18 | 1.85 | 1.44 |
 | Double axial panel counts | 1.73 | 2.63 | 1.89 | 3.02 |
 | Raise highest angular order from 1 to 2 | <0.001 | 0.020 | 0.020 | 0.040 |
 | Raise integration order from 8 to 10 | <0.001 | 0.0012 | <0.001 | 0.0012 |
