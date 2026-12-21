@@ -9,7 +9,16 @@ import numpy as np
 import torch
 
 from necneo.solvers.axial import _fronts
-from necneo.solvers.axial._meridian import _Elements, _basis, _connect, _energy, _line, grid, solve
+from necneo.solvers.axial._meridian import (
+    _Elements,
+    _basis,
+    _check_power,
+    _connect,
+    _energy,
+    _line,
+    grid,
+    solve,
+)
 from necneo.solvers.axial._types import Section
 
 
@@ -173,6 +182,44 @@ class Meridian(unittest.TestCase):
             self.assertGreater(abs(current.item()), 0.001)
             self.assertEqual(zero.item(), 0)
             self.assertGreater(heat.item(), 0)
+
+    def test_material_sampling_uses_occupied_cells(self):
+        long = replace(_metal(None), end=0.25)
+        short = replace(long, end=0.003)
+        for value in (100 + 0j, 2 - 100j):
+            eps = torch.tensor(value, dtype=torch.complex128)
+            with self.assertRaisesRegex(ValueError, "jacket cell width"):
+                solve(long, 6.0, eps, 1, LIMIT)
+            r, z, p, ar, az = grid(short, 6.0, 1)
+            re, ze, _, _ = _connect(short, r, z, p)
+            layers = _Elements(short, 6.0, re, ze, p, ar, az, eps)
+            self.assertTrue(layers.coat.any())
+
+    def test_nearly_coincident_jacket_and_feed_edges(self):
+        # The stations are distinct in double precision, but the axial
+        # sliver destroys accuracy in the uncondensed equations.
+        sliver = replace(DIPOLE, start=DIPOLE.span / 2 + 1e-13)
+        eps = torch.tensor(2.3 - 0.1j, dtype=torch.complex128)
+        with self.assertRaisesRegex(ArithmeticError, "residual"):
+            solve(sliver, K, eps, 1, LIMIT)
+
+    def test_power_limits_before_voltage_scaling(self):
+        def check(current, heat):
+            _check_power(
+                torch.tensor(current, dtype=torch.complex128),
+                torch.tensor(heat, dtype=torch.float64),
+            )
+
+        check(1 + 100j, 0.50045)
+        for current, heat in (
+            (1 + 100j, 0.50055),
+            (-1e-12 + 1j, 0),
+            (0.1, -1e-12),
+            (0.1, np.nan),
+            (np.inf, 0),
+        ):
+            with self.subTest(current=current, heat=heat), self.assertRaises(ArithmeticError):
+                check(current, heat)
 
     def test_invalid_mesh_or_budget(self):
         eps = torch.tensor(1 + 0j, dtype=torch.complex128)
