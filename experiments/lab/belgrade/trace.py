@@ -167,9 +167,7 @@ def check_mask(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify the committed CSV")
-    parser.add_argument(
-        "--mask", type=Path, help="check ink against the page-002.pbm mask"
-    )
+    parser.add_argument("--mask", type=Path, help="check ink against the page-002.pbm mask")
     args = parser.parse_args()
     if args.mask:
         check_mask(args.mask)

@@ -47,6 +47,9 @@ the calibration of the instrument.
   [Test what passivity and dispersion alone imply](causality/README.md).
   These calculations distinguish ruling out a specified circuit from
   identifying the physical fixture.
+* [Predict an independent laboratory's bare and sleeved monopole](belgrade/README.md).
+  Repeating the sparse sampling moves the predicted drop from 27.17
+  to 19.30 MHz. The largest discrepancy is on the bare rod.
 * [Strip one wire in stages](cut/README.md). At each frequency compare
   two groups of four readings to cancel a fixed linear network. The
   predictions and comparison program are ready for a new measurement.
