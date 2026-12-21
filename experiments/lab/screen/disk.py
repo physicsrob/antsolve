@@ -106,8 +106,10 @@ class Disk:
         self.geo = geo = Fixture() if geometry is None else geometry
         if geo.start or geo.exposed or geo.step:
             raise ValueError("the jacket and pin must be flush at the counterpoise")
-        if not geo.wall > geo.pin >= geo.rod:
+        if not 0 < geo.rod <= geo.pin < geo.wall:
             raise ValueError("wall must lie outside the pin")
+        if not (geo.rod < geo.jacket < radius and min(geo.height, geo.eps, geo.fill, reach) > 0):
+            raise ValueError("invalid jacket or meridian")
         if not (radius > geo.wall and (shield == 0 or geo.wall <= shield < radius)):
             raise ValueError("the aperture and shield must fit inside the disk")
         rule = replace(fem._rule(level), reach=reach)
@@ -123,6 +125,8 @@ class Disk:
         self.mapping = mapping
 
     def solve(self, x, *, infinite=False, observe_shield=False):
+        if observe_shield and (infinite or not hasattr(self.bottom, "outer")):
+            raise ValueError("exterior current needs a shield below a finite disk")
         k = 2 * pi * x / (2 * self.geo.height)
         a, b = self.top, self.bottom
         port, drive = a.port.matched(k)
