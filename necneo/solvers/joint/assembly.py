@@ -72,12 +72,16 @@ class Reactions:
         return torch.vdot(current, torch.from_numpy(drop) @ current).real / 2
 
     def _solid(self, body, epsilon):
+        # Static magnetic coupling vanishes between surface curls of
+        # vertex potentials. Enforce the same identity for live and cached
+        # materials, even when the material itself matches the exterior.
+        options = dict(order=self.order, loop_correction=True)
         if live(epsilon):
-            return gradients.dielectric(body, self.k, epsilon, order=self.order)
+            return gradients.dielectric(body, self.k, epsilon, **options)
         key = epsilon.item()
         entry = self.media.get(body)
         if entry is None or entry[0] != key:
-            entry = key, solid.matrix(body, self.k, key, order=self.order)
+            entry = key, solid.matrix(body, self.k, key, **options)
             self.media[body] = entry
         return torch.from_numpy(entry[1])
 

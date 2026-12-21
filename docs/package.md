@@ -19,6 +19,10 @@ Modern can solve for current around a bent wire, coupling to a metal reflector a
 
 For one straight symmetric dipole in free space, `Modern().solve_dipole` resolves a finite dielectric jacket in contact with the metal. Specify either a physical air gap with a circular current source or a voltage span on a continuous tube. See `docs/insulation.md` and `examples/insulated_dipole.py` in the source archive.
 
+For a uniform pair of parallel round wires, `Modern().line_parameters` returns differential impedance, propagation and the heat in each jacket per metre. This quasi-TEM model accepts a different concentric jacket on each wire. Use the surface solver for a finite bare line with bends, radiation or common current. See `docs/line-parameters.md` and `examples/insulated_pair.py` in the source archive.
+
+Check individual predictions as you refine a mesh with `necneo.solvers.refinement.check_refinement`. On eligible straight sections of a round perfect conductor in free space, `SurfaceSolution.pec_residual` measures how much tangential electric field remains. See `docs/assemblies.md` for the scope of this local check.
+
 ## Run a NEC-2 file
 
 This 49 cm vertical (`GW`) stands on perfect ground (`GN`). The program drives its base (`EX`) and requests a pattern (`RP`) at three frequencies (`FR`).

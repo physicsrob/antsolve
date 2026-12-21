@@ -30,15 +30,20 @@ class Mesh:
 class System:
     """Cache only unchanged blocks, leaving the wire and plate unrestricted."""
 
-    def __init__(self, grid, base=None, log=False):
+    def __init__(self, grid, base=None, log=False, *, loop_correction=False):
+        # Retain the original operator for the archived air-limit study.
+        # The live cross-check uses the same static identity as Modern.
+        self.loop_correction = loop_correction
         self.grid, self.base, self.log = grid, base, log
         self.entries = {}
         self._metal = {}
 
     def get(self, name, fields, create):
         if name not in self.entries:
-            if self.base is not None and all(
-                getattr(self.base.grid, key) == getattr(self.grid, key) for key in fields
+            if (
+                self.base is not None
+                and name in self.base.entries
+                and all(getattr(self.base.grid, key) == getattr(self.grid, key) for key in fields)
             ):
                 self.entries[name] = self.base.entries[name]
             else:
@@ -74,7 +79,11 @@ class System:
             sections + reflection + mutual,
             lambda: coupling.mutual(s, w, K, (0.0, 0.0, 0.0), order=r.mutual),
         )
-        self.d = self.get("D", size + order, lambda: solid.matrix(b, K, 1.0, order=r.order))
+        self.d = self.get(
+            "D_corrected" if self.loop_correction else "D",
+            size + order,
+            lambda: solid.matrix(b, K, 1.0, order=r.order, loop_correction=self.loop_correction),
+        )
         self.de = self.get(
             "De", size + order, lambda: solid.matrix(b, K, 1.0, order=r.order, derivative=True)
         )

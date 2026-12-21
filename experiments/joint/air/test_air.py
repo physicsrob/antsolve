@@ -21,7 +21,7 @@ class AirTest(unittest.TestCase):
         # Exercise the same block reuse as the cube refinement. The direct
         # check below has no cached interactions and starts from the new mesh.
         coarse = System(Mesh(5, 1, 5, 1, 8, 6)).assemble()
-        s = System(Mesh(5, 1, 5, 2, 8, 6), coarse).assemble()
+        s = System(Mesh(5, 1, 5, 2, 8, 6), coarse, loop_correction=True).assemble()
         h = 0.00025
         shifted = {(mode, move): row["S"] for mode, move, row in s.displacements([h])}
         for plate, mode in ((False, "bare"), (True, "plate")):

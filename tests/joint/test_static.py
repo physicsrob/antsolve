@@ -7,6 +7,7 @@ import numpy as np
 import torch
 
 from necneo.solvers.joint import gradients, mesh, solid
+from necneo.solvers.joint.assembly import Reactions
 from necneo.solvers.joint.types import ETA, K_PER_HZ
 from .fixtures import tetrahedron
 
@@ -78,6 +79,22 @@ class StaticLoops(unittest.TestCase):
         self.assertAlmostEqual(response[0, 1].real, ETA, delta=0.3)
         np.testing.assert_allclose(period.T @ fixed @ period, response, rtol=0, atol=1e-11)
         self.assertLess(np.linalg.norm(x.T @ fixed @ x), 1e-9)
+
+    def test_prepared_solid_uses_the_identity_for_both_material_paths(self):
+        body = solid.box((0, 0, 0), (0.53, 0.17, 0.83), (1, 1, 2))
+        k = 0.001
+        cache = Reactions(k, order=8, mutual_order=6)
+        for value in (1.0, 3.3 - 0.1j):
+            eps = torch.tensor(value, dtype=torch.complex128)
+            raw = solid.matrix(body, k, value, order=8)
+            expected = solid.matrix(body, k, value, order=8, loop_correction=True)
+            self.assertGreater(np.linalg.norm(expected - raw), 1e-3)
+            fixed = cache._solid(body, eps)
+            live = cache._solid(body, eps.clone().requires_grad_())
+            self.assertTrue(live.requires_grad)
+            self.assertEqual(fixed.data_ptr(), cache._solid(body, eps).data_ptr())
+            np.testing.assert_array_equal(fixed, expected)
+            torch.testing.assert_close(fixed, live, rtol=0, atol=0)
 
     def test_live_material_through_solve(self):
         m = tetrahedron()
