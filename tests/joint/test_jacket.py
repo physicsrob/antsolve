@@ -183,6 +183,17 @@ class CoatedSolve(TestCase):
         with self.assertRaisesRegex(ValueError, "clearance|contact|intersect"):
             pair.solve(jacket=(LAYER, LAYER), shifts=((0, 0, 0), (-0.0002, 0, 0)), voltage=(1, 0))
 
+    def test_preflight_counts_drives_on_uncoated_conductors(self):
+        ports = tuple(
+            round_dipole((x, 0, 0), (x, 0, 0.3), A, 0.01, arm=2, parts=1, m=1) for x in range(4)
+        )
+        size = sum(port.surface.n for port in ports)
+        system = Modern(max_matrix_bytes=16 * size**2).prepare_surfaces(ports, frequency_hz=F)
+        drives = torch.ones((size, 4), dtype=torch.complex128)
+        with patch.object(system, "_operators", side_effect=AssertionError):
+            with self.assertRaisesRegex(ValueError, f"jacket matrix needs {32 * size**2} bytes"):
+                system.solve_drives(drives, jacket=(LAYER, None, None, None))
+
     def test_preflight(self):
         port = bent()
         model = Modern().prepare_surfaces(port, frequency_hz=F)

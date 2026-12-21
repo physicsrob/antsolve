@@ -77,7 +77,9 @@ def workspace(metals, layers, shifts, order, matrix_limit, *, columns):
         coated += q
         sheets += 2 * q + 2 * _polarization._RIM
         tables += _polarization.workspace(tube, layer.outer_radius, order, matrix_limit, ends=True)
-    largest = max(8 * sheets**2, 16 * w**2, 16 * d**2, 16 * n**2, 16 * w * (n + columns))
+    # The full response and the metal reaction concatenate the operator
+    # and applied-drive columns, including uncoated metal bodies.
+    largest = max(8 * sheets**2, 16 * w**2, 16 * d**2, 16 * max(w, n) * (n + columns))
     if matrix_limit is not None and largest > matrix_limit:
         raise ValueError(
             f"jacket matrix needs {largest} bytes, exceeding max_matrix_bytes={matrix_limit}"
