@@ -9,6 +9,7 @@ import sys
 from .curves import CENTRE, Curve, HERE, MHZ, RESOLUTION, admittance, read, tracks
 
 FULL = ("sheet", "inch", "gap", "tips4", "tips8", "eps20", "film")
+OLD = HERE.parents[1] / "physics" / "jacket" / "jiao.csv"
 
 
 def wide(folder, sheet):
@@ -63,6 +64,11 @@ def check(folder):
             steps.append(abs(y.imag / local.slope(x).imag))
     if len(steps) != 16:
         raise ValueError("missing crossing controls")
+    archived = []
+    for row in read(OLD):
+        value = curves["sheet"](float(row["length_over_lambda"]))
+        part = value.real if row["component"] == "G" else value.imag
+        archived.append(abs(part - float(row["finite_fem_mS"])))
     residual = []
     for part in ("base", "curves", "inch", "screen", "wings", "controls"):
         for r in read(folder / f"{part}.csv"):
@@ -79,6 +85,7 @@ def check(folder):
         "crossing shift (L/lambda)": (steps, 0.0002),
         "power imbalance (fraction)": (power, 0.001),
         "equation residual": (residual, 1e-4),
+        "earlier finite-element code (mS)": (archived, RESOLUTION),
     }
     for key, (values, limit) in limits.items():
         print(f"{key:35s} {len(values):3d}  max {max(values):.5g}  limit {limit:.2g}")

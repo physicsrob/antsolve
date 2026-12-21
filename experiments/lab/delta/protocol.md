@@ -32,7 +32,7 @@ The ranges below are sensitivity probes, without statistical weights.
 | Leave 2 bare across the feed on continuous metal, or set the voltage span to 10.16 with no stripping | Separate missing plastic at the source from a wide excitation. The latter is L/20, specified for another dipole on p. 5 |
 | Leave 4 or 8 bare at *each* end with unchanged metal, or repeat 8 on the capped rods | Previously studied end exposures should matter much more than feed stripping. No evidence the specimen had exposed tips |
 | Total length 201.2 or 205.2 on the sheet | A generous ±2 allowance, far wider than last-place rounding |
-| Metal and jacket radii 0.3175 and 1.8542 together | Check the alternate inch-based ratios L/a = 640, b/a = 5.84 reported for an 8 inch example. Treat as a second description, not specimen data |
+| Metal and jacket radii 0.3175 and 1.8542 together | Check the alternate inch-based ratios L/a = 640, b/a = 5.84 reported for an 8 inch example. Treat as a second description with unknown specimen tolerances |
 | Real permittivity 2.2 or 2.4, with 2.0 as an additional large change. Separately use 2.3 with loss tangent 0.01 | Check material sensitivity beyond simple rounding. Loss should suppress the peak |
 | Insert a 0.050 radial air layer under the jacket, holding both outside radii | Stress the perfect-contact assumption near the strongly weighted metal surface |
 | Remove the jacket | Isolate the dielectric shift against the air reference |

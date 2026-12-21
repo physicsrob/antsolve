@@ -1,0 +1,4 @@
+plot,source,n,n_G,shunt_misses,miss_50,max_50_mS,miss_75,max_75_mS,miss_100,max_100_mS,miss_150,max_150_mS
+archive,measurement,12,6,5,2,0.504743,1,0.074606,0,0.000000,0,0.000000
+jiao,measurement,14,7,6,2,0.873660,2,0.295813,0,0.000000,0,0.000000
+miller_burke,measurement,16,8,5,0,0.000000,0,0.000000,0,0.000000,0,0.000000
