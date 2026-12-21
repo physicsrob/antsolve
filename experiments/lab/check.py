@@ -48,6 +48,7 @@ STUDIES = (
     "local.assess",
     "static.replay",
     "loops.replay",
+    "loops.guides",
 )
 ARGUMENTS = {"cross.check": ("experiments/lab/transverse/results.csv",)}
 

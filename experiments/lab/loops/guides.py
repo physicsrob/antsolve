@@ -1,7 +1,7 @@
 """Verify the updated guide controls without invoking a solver."""
 
 import csv
-from math import isclose
+from math import isclose, isfinite
 from pathlib import Path
 
 from ...assembly.volume.check import METRICS, number
@@ -19,6 +19,8 @@ def read(name):
 def placement():
     rows = read("projected.csv")
     baseline = read(EXPERIMENTS / "joint/rotation/surface/design.csv")
+    if len(rows) != 4 or len(baseline) != 4:
+        raise ValueError("expected four evaluations in each placement search")
     for old, raw in zip(baseline, read("previous.csv"), strict=True):
         if not all(
             isclose(float(old[k]), float(raw[k]), abs_tol=1e-10, rel_tol=1e-10) for k in old
@@ -28,7 +30,10 @@ def placement():
     for row in rows:
         position, added, slope = (float(row[k]) for k in ("mm", "dX_ohm", "slope_ohm_per_mm"))
         if not (
-            isclose(mm, position, rel_tol=0, abs_tol=1e-10) and 0 <= position <= 10 and slope > 0
+            isclose(mm, position, rel_tol=0, abs_tol=1e-10)
+            and 0 <= position <= 10
+            and isfinite(added)
+            and 0 < slope < float("inf")
         ):
             raise ValueError("invalid Newton step")
         mm += (4.5 - added) / slope
@@ -45,12 +50,12 @@ def placement():
             and complex(float(record["eps_re"]), float(record["eps_im"])) == 2
         ):
             raise ValueError("different volume check")
+        power(record, "radiated_W", "heat_W", lossless=True)
     shift = (position - float(baseline[-1]["mm"])) * 1e6
     if not (
-        len(rows) == 4
-        and abs(added - 4.5) < 0.001
+        abs(added - 4.5) < 0.001
         and 23 < shift < 24
-        and float(fine["mm"]) == position
+        and isclose(float(fine["mm"]), position, rel_tol=0, abs_tol=1e-12)
         and abs(refined - 4.5) < 0.05
         and abs(independent - 4.5) < 0.05
         and abs(independent - float(coarse["dZ_im"])) < 0.02
@@ -61,10 +66,17 @@ def placement():
     )
 
 
-def power(record, output, *heats):
+def power(record, output, *heats, lossless=False):
     feed = float(record["feed_W"])
     terms = [float(record[k]) for k in (output, *heats)]
-    if not (feed > 0 and min(terms) > 0 and abs(sum(terms) / feed - 1) < 1e-3):
+    if lossless and abs(terms[-1]) > 1e-8 * feed:
+        raise ValueError("heat on a lossless body")
+    if not (
+        feed > 0
+        and terms[0] > 0
+        and (lossless or min(terms) > 0)
+        and abs(sum(terms) / feed - 1) < 1e-3
+    ):
         raise ValueError("guide power imbalance")
 
 

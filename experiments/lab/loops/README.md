@@ -7,8 +7,11 @@ metal antenna sees when that body scatters back onto it.
 
 **Outcome.** Modern now enforces the static identity in dielectric
 self reactions, and the live air comparison uses the same operator.
-At 71 kHz, changing integration order moved the resistance of a strip next to two lossy bodies by 27%. With the correction the
-same change moved it by 0.009%. Power balanced in both calculations.
+At 71 kHz, changing integration order moved the resistance of a strip
+next to two lossy bodies by 27%. With the correction the same change
+moved it by 0.009%. Power balanced in both calculations. A
+[second projection and volume check](installed/README.md) follows the
+correction through the installed placement, two-block and feeder examples.
 
 ## Setup
 
