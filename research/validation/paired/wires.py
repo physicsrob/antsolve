@@ -11,6 +11,31 @@ from experiments.check_reports import input_rows
 from .native import HERE, ROOT, emit, rows, run, verify, wire
 
 
+def leg(tag, count, a, b, radius, step=None):
+    """From junction to end, distribute lengths as step*r, step*r², …"""
+    if step is None:
+        return [wire(tag, count, a, b, radius)]
+    length = math.dist(a, b)
+    low, high = 0.0, 2.0
+    for _ in range(60):
+        ratio = (low + high) / 2
+        lengths = [step * ratio**k for k in range(1, count + 1)]
+        if sum(lengths) < length:
+            low = ratio
+        else:
+            high = ratio
+    if not (0.6 < ratio < 1.6 and math.isclose(sum(lengths), length)):
+        raise ValueError("expected gradual grading")
+    points = [a]
+    for k in range(1, count):
+        frac = sum(lengths[:k]) / length
+        points.append(tuple(x + frac * (y - x) for x, y in zip(a, b, strict=True)))
+    points.append(b)
+    if tag == 1:  # Reverse the left dipole arm to point toward the source.
+        points.reverse()
+    return [wire(tag, 1, u, v, radius) for u, v in pairwise(points)]
+
+
 def pattern(report, angles):
     """Ordinary RP 0 total power gain, rounded to hundredths of a dB."""
     blocks = report.split("RADIATION PATTERNS")[1:]
@@ -77,8 +102,10 @@ def hertel(build, smoke):
         yield dict(MHz=mhz, R_ohm=z.real, X_ohm=z.imag, G_y_dBi=db)
 
 
-def soil(row, height, gap, half, radius, segments):
+def soil(row, height, gap, half, radius, segments, *, mesh="original"):
     """Calibration dipole above the homogeneous liquid. Use the reported properties."""
+    if mesh == "equal":
+        gap = 2 * half / (2 * segments + 1)
     x = [-half, -gap / 2, gap / 2, half]
     ends = [(s, 0, height) for s in x]
     wires = [
@@ -87,6 +114,13 @@ def soil(row, height, gap, half, radius, segments):
             zip((segments, 1, segments), pairwise(ends), strict=True), 1
         )
     ]
+    if mesh == "graded":
+        a, b, c, d = ends
+        wires = [
+            *leg(1, segments, b, a, radius, gap),
+            wires[1],
+            *leg(3, segments, c, d, radius, gap),
+        ]
     eps, sigma, mhz = row["permittivity"], row["conductivity_S_m"], row["MHz"]
     return program(
         [
@@ -116,14 +150,21 @@ def liquid(build, smoke):
             break
 
 
-def vertical(height):
+def vertical(height, mesh="original"):
     foot = 0.3048
     z = height * foot / 12
     r = foot / 24
-    base, pin = (0, 0, z), (0, 0, z + 0.1)
-    tubes = [wire(1, 1, base, pin, r), wire(2, 16, pin, (0, 0, z + 33.5 * foot), r)]
+    gap = 33.5 * foot / 17 if mesh == "equal" else 0.1
+    step = gap if mesh == "graded" else None
+    base, pin = (0, 0, z), (0, 0, z + gap)
+    tubes = [
+        wire(1, 1, base, pin, r),
+        *leg(2, 16, pin, (0, 0, z + 33.5 * foot), r, step),
+    ]
     for i, (x, y) in enumerate(((1, 0), (0, 1), (-1, 0), (0, -1)), 3):
-        tubes.append(wire(i, 16, base, (33 * foot * x, 33 * foot * y, z), 0.000512))
+        tubes.extend(
+            leg(i, 16, base, (33 * foot * x, 33 * foot * y, z), 0.000512, step)
+        )
     return program(
         [*tubes, "GE 1", "FR 0 1 0 0 7.2", "GN 2 0 0 0 30 .015", "EX 0 1 1 0 1", "XQ"]
     )
