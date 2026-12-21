@@ -1,0 +1,33 @@
+"""Synthetic checks of timing, sign, complex subtraction and uncertainty."""
+
+import io
+import unittest
+
+from .reduce import contrasts
+
+
+def synthetic():
+    lines = ["mount,stock,wall,R_ohm,X_ohm,u_ohm"]
+    for mount, stock in enumerate("BJJBBJJB", 1):
+        for i, wall in enumerate([0, 1, 1, 0]):
+            # Linear drift within mounts. One jacketed wall shift differs by 4 Ω.
+            jacket = stock == "J"
+            r = 10 + 2 * i + jacket * 7 + wall * (-2 + jacket + 4 * (mount == 2))
+            x = 4 * jacket + wall * (2 - 3 * jacket)
+            lines.append(f"{mount},{stock},{wall},{r},{x},0.125")
+    return lines
+
+
+class Reduction(unittest.TestCase):
+    def test_paired(self):
+        self.assertEqual(
+            list(contrasts(io.StringIO("\n".join(synthetic())))),
+            [("K", 7 + 4j, 0.25), ("W_B", -2 + 2j, 0.25), ("W_J", -1j, 3.25), ("D", 2 - 3j, 3.5)],
+        )
+
+    def test_bad_record(self):
+        lines = synthetic()
+        for record in ("1,B,1,0,0,1", "1,B,0,0,nan,1", "1,B,0,0,0,-1", None):
+            bad = lines[:1] + ([record] if record else []) + lines[2:]
+            with self.assertRaises(ValueError):
+                list(contrasts(io.StringIO("\n".join(bad))))
