@@ -52,6 +52,8 @@ def sources():
         "docs/figures/how-it-works.svg",
         "docs/figures/yagi-comparison.svg",
         "docs/figures/yagi-sector.svg",
+        "docs/figures/monopole-box.svg",
+        "docs/figures/feeder-current.svg",
         "docs/figures/dipole-section.svg",
         "docs/figures/coated-dipole.svg",
         "docs/figures/jacket-loading.svg",

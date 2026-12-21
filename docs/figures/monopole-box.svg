@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="382" viewBox="0 0 900 382" role="img" aria-labelledby="title desc">
+<title id="title">A 60 mm monopole at the center of a metal cube</title>
+<desc id="desc">Measurements at eight frequencies. Modern follows the conductance peak more closely. Both predict positive susceptance at the measured zero near 1140 MHz.</desc>
+<rect width="900" height="382" rx="16" fill="#f6f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<circle cx="218.00" cy="30.00" r="7" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<text x="236.00" y="37.00" font-size="20" fill="#10293b" text-anchor="start" font-weight="700">Measured</text>
+<path d="M392.00 30.00 L436.00 30.00" stroke="#ac4215" fill="none" stroke-width="4" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<text x="447.00" y="37.00" font-size="20" fill="#ac4215" text-anchor="start" font-weight="700">NEC-2</text>
+<path d="M553.00 30.00 L597.00 30.00" stroke="#006d67" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<text x="608.00" y="37.00" font-size="20" fill="#006d67" text-anchor="start" font-weight="700">Modern</text>
+<text x="62.00" y="81.00" font-size="21" fill="#10293b" text-anchor="start" font-weight="700">Conductance  (mS)</text>
+<path d="M62.00 309.00 L403.60 309.00" stroke="#859eaa" fill="none" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="50.00" y="315.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">0</text>
+<path d="M62.00 268.00 L403.60 268.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="50.00" y="274.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">10</text>
+<path d="M62.00 227.00 L403.60 227.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="50.00" y="233.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">20</text>
+<path d="M62.00 186.00 L403.60 186.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="50.00" y="192.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">30</text>
+<path d="M62.00 145.00 L403.60 145.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="50.00" y="151.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">40</text>
+<path d="M62.00 104.00 L403.60 104.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="50.00" y="110.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">50</text>
+<path d="M62.00 309.00 L62.00 314.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="62.00" y="335.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1060</text>
+<path d="M159.60 309.00 L159.60 314.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="159.60" y="335.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1140</text>
+<path d="M232.80 309.00 L232.80 314.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="232.80" y="335.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1200</text>
+<path d="M330.40 309.00 L330.40 314.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="330.40" y="335.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1280</text>
+<path d="M403.60 309.00 L403.60 314.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="403.60" y="335.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1340</text>
+<text x="232.80" y="363.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Frequency (MHz)</text>
+<path d="M62.00 289.78 L135.20 250.06 L159.60 224.76 L184.00 196.05 L208.40 173.89 L232.80 168.41 L330.40 227.85 L403.60 255.76" stroke="#ac4215" fill="none" stroke-width="3.8" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M62.00 261.94 L135.20 151.32 L159.60 123.12 L184.00 130.35 L208.40 158.85 L232.80 188.65 L330.40 252.00 L403.60 268.88" stroke="#006d67" fill="none" stroke-width="3.8" stroke-linejoin="round"/>
+<circle cx="62.00" cy="235.20" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="135.20" cy="124.50" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="159.60" cy="126.55" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="184.00" cy="151.15" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="208.40" cy="181.90" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="232.80" cy="206.50" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="330.40" cy="259.80" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="403.60" cy="270.46" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<text x="512.00" y="81.00" font-size="21" fill="#10293b" text-anchor="start" font-weight="700">Susceptance  (mS)</text>
+<path d="M512.00 309.00 L853.60 309.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="500.00" y="315.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">−20</text>
+<path d="M512.00 268.00 L853.60 268.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="500.00" y="274.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">−10</text>
+<path d="M512.00 227.00 L853.60 227.00" stroke="#859eaa" fill="none" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="500.00" y="233.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">0</text>
+<path d="M512.00 186.00 L853.60 186.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="500.00" y="192.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">10</text>
+<path d="M512.00 145.00 L853.60 145.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="500.00" y="151.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">20</text>
+<path d="M512.00 104.00 L853.60 104.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="500.00" y="110.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">30</text>
+<path d="M512.00 309.00 L512.00 314.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="512.00" y="335.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1060</text>
+<path d="M609.60 309.00 L609.60 314.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="609.60" y="335.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1140</text>
+<path d="M682.80 309.00 L682.80 314.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="682.80" y="335.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1200</text>
+<path d="M780.40 309.00 L780.40 314.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="780.40" y="335.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1280</text>
+<path d="M853.60 309.00 L853.60 314.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="853.60" y="335.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1340</text>
+<text x="682.80" y="363.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Frequency (MHz)</text>
+<path d="M512.00 154.77 L585.20 132.15 L609.60 132.12 L634.00 144.58 L658.40 172.31 L682.80 207.43 L780.40 268.69 L853.60 266.98" stroke="#ac4215" fill="none" stroke-width="3.8" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M512.00 117.97 L585.20 129.02 L609.60 180.39 L634.00 235.76 L658.40 270.59 L682.80 285.19 L780.40 280.16 L853.60 270.24" stroke="#006d67" fill="none" stroke-width="3.8" stroke-linejoin="round"/>
+<circle cx="512.00" cy="108.10" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="585.20" cy="161.40" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="609.60" cy="227.00" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="634.00" cy="265.95" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="658.40" cy="288.50" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="682.80" cy="290.55" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="780.40" cy="277.02" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="853.60" cy="259.80" r="6.5" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+</g>
+</svg>
