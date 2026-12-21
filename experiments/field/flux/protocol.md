@@ -7,7 +7,7 @@ Use the fixed study cases below with 1 V peak, $\exp(+j\omega t)$ and $F_\theta 
 
 Retain all three meridian levels. For the finest aim for the following numerical agreements. These are engineering checks for these models only.
 
-1. Within 0.05% of the transform of physical currents in the same solution. Also compare to the separately solved [surface currents](../../assembly/feed/solve.py) on the nominal grid for both gap cases within 0.1%, and within 2% of the complex field *change* on fitting the collar.
+1. Within 0.05% of the transform of physical currents in the same solution. Compare the bare span against the [spectral solution](../../physics/jacket/spectral.py) within 0.1%. Also compare to the separately solved [surface currents](../../assembly/feed/solve.py) on the nominal grid for both gap cases within 0.1%, and within 2% of the complex field *change* on fitting the collar.
 2. Within 0.05% of accepted power less heating. Within 0.2% of each independent real Poynting flux across finite cylinders. Use cylinders extending 32%, 53% and 71% into each air margin in both coordinates. Keep the worst error across these three. Require the change from angular order 16 to 32 below one part per million.
 3. Check sensitivity of the complex field and radiated power with respect to the real part of relative permittivity at fixed loss. Compare an infinitesimal change with a centred pair of perturbed solves on level 1, within 0.1%. Include a nominally transparent jacket so the derivative at zero contrast must survive.
 4. Report the change on omitting the source current in the physical gap, or the polarization current in the lossy span model, while keeping all solved currents fixed.
