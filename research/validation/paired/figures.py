@@ -13,13 +13,14 @@ OUTPUT = ROOT / "docs/figures"
 
 
 class Figure:
-    def __init__(self, height, title, description):
+    def __init__(self, size, title, description):
+        width, height = size
         self.parts = [
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="900" height="{height}" '
-            f'viewBox="0 0 900 {height}" role="img" aria-labelledby="title desc">',
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+            f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
             f'<title id="title">{escape(title)}</title>',
             f'<desc id="desc">{escape(description)}</desc>',
-            f'<rect width="900" height="{height}" rx="16" fill="{PAPER}"/>',
+            f'<rect width="{width}" height="{height}" rx="16" fill="{PAPER}"/>',
             '<g font-family="Liberation Sans, Arial, sans-serif">',
         ]
 
@@ -48,16 +49,18 @@ class Figure:
         return "\n".join([*self.parts, "</g>", "</svg>", ""])
 
 
-def box():
+def box(narrow):
     obs, dx, variants = box_data()
     modern = variants["11", "8", "7.5"]["modern"]
     freq = sorted(int(f) for pos, f in obs if pos == "center")
     a = Figure(
-        382,
+        (494, 707) if narrow else (900, 382),
         "A 60 mm monopole at the center of a metal cube",
         "Measurements at eight frequencies. Modern follows the conductance peak "
         "more closely. Both predict positive susceptance at the measured zero near 1140 MHz.",
     )
+    if narrow:
+        a.parts.append('<g transform="translate(-204 0)">')
     a.dot(218, 30, 7)
     a.label(236, 37, "Measured", 20, INK, "start", True)
     for name, x, color, dash in (
@@ -66,10 +69,16 @@ def box():
     ):
         a.path([(x, 30), (x + 44, 30)], color, 4, dotted=dash)
         a.label(x + 55, 37, name, 20, color, "start", True)
+    if narrow:
+        a.parts.append("</g>")
     for left, name, part, low in (
         (62, "Conductance", "real", 0),
         (512, "Susceptance", "imag", -20),
     ):
+        if narrow:
+            a.parts.append(
+                f'<g transform="translate({87 - left} {0 if part == "real" else 322})">'
+            )
 
         def x(f):
             return left + (f - 1060) * 1.22
@@ -102,10 +111,12 @@ def box():
                     a.dot(u, v, 6.5)
             else:
                 a.path(points, color, 3.8, dotted=dashed)
+        if narrow:
+            a.parts.append("</g>")
     return a.finish()
 
 
-def feeder():
+def feeder(narrow):
     samples = {
         int(r["deg_from_facing"]): float(r["axial_A_m"])
         for r in rows(HERE / "ring.csv")
@@ -116,13 +127,17 @@ def feeder():
     )
     ratio = samples[0] / samples[180]
     a = Figure(
-        346,
+        (554, 687) if narrow else (900, 346),
         "Current around the two tubes and error at the antenna terminals",
         f"Predicted axial current density is {ratio:.1f} times as high on the facing sides "
         "at the midpoint of the feed line. Resolving current around the tubes reduces "
         "the reflection error at four of the five measured lengths.",
     )
-    a.path([(344, 22), (344, 324)], GRID, 1.5)
+    if narrow:
+        a.path([(24, 341), (530, 341)], GRID, 1.5)
+        a.parts.append('<g transform="translate(105 0)">')
+    else:
+        a.path([(344, 22), (344, 324)], GRID, 1.5)
     a.label(172, 39, "Current on the tubes", 22, INK, bold=True)
     a.label(172, 68, "Simulated cross-section", 18)
     for side in (-1, 1):
@@ -153,6 +168,8 @@ def feeder():
     a.label(172, 291, "The facing sides carry", 20, TEAL, bold=True)
     a.label(172, 316, f"{ratio:.1f}× as much per mm", 20, TEAL, bold=True)
 
+    if narrow:
+        a.parts.append('</g><g transform="translate(-344 341)">')
     a.label(373, 39, "Reflection error by half-length", 22, INK, "start", True)
     for x, caption, solid in [
         (381, "Uniform current", False),
@@ -177,16 +194,19 @@ def feeder():
         a.path([(x0, y), (x3, y)], "#8ca6ae", 3)
         a.dot(x0, y, 6, PAPER, INK, 2.5)
         a.dot(x3, y, 7.2, TEAL, PAPER, 1.5)
+    if narrow:
+        a.parts.append("</g>")
     return a.finish()
 
 
 def render(write=False):
     for name, draw in (("monopole-box", box), ("feeder-current", feeder)):
-        path = OUTPUT / f"{name}.svg"
-        svg = draw()
-        if write:
-            path.write_text(svg, encoding="utf-8")
-        require(path.read_text(encoding="utf-8") == svg, f"stale figure {path}")
+        for suffix in ("", "-narrow"):
+            path = OUTPUT / f"{name}{suffix}.svg"
+            svg = draw(bool(suffix))
+            if write:
+                path.write_text(svg, encoding="utf-8")
+            require(path.read_text(encoding="utf-8") == svg, f"stale figure {path}")
 
 
 if __name__ == "__main__":

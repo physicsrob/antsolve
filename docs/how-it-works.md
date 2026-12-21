@@ -418,7 +418,7 @@ a particular measurement. We reconstructed six Yagis from [National
 Bureau of Standards measurements](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=26).
 Both solvers came within about 0.3 dB of forward gain on average. On the
 three-element antenna both predicted about 15 dB front-to-back.
-[The range measured 8 dB](accuracy.md#what-did-the-longer-boom-buy).
+[The range measured 8 dB](accuracy.md#the-biggest-remaining-limitations).
 The models omitted the boom, supports and matching hardware. That
 comparison alone can't tell us which omission mattered.
 

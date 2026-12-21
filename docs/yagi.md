@@ -49,9 +49,8 @@ The [figure](../README.md#suppress-the-rear-lobes-of-a-14-element-yagi) uses unr
 
 **Does another solver agree?** The [Fortran NEC2DX comparison](validation.md#a-complete-report-comparison) used the same two files. Its lowest front-to-rear ratio rose from 18.93 to 25.79 dB, both at 440 MHz. Modern puts the new minimum at 430 MHz. Fortran predicts a minimum realized gain of 16.27 dBi and a maximum SWR of 1.44:1 for the new geometry. Both solvers clear the three search targets on this mesh. We have no measurement that decides between their predictions.
 
-For a [comparison with antennas measured on a range](accuracy.md),
-see what happened when we used Modern to choose between a three-element
-and a five-element Yagi at 400 MHz.
+For a check against real antennas, compare the [rear lobes of six
+measured Yagis](#rear-lobes-on-the-range) with the same prediction.
 
 ## What gradients bought us
 
@@ -104,3 +103,27 @@ We applied the same 32 sets of random errors to both cut lists. Each length and 
 | ±1.0 mm | 5.89 dB | 0.92 dB |
 
 The worst SWR in the ±1 mm sample was 2.36:1 for the redesign. A particular build can fall outside the sample. Mounts and feed arrangements can shift the pattern too. The [research checkout](../experiments/design/README.md#rear-rejection-on-a-14-element-yagi) includes the [individual checks](../experiments/design/evidence/yagi-modern.csv).
+
+## Rear lobes on the range
+
+The National Bureau of Standards [measured six Yagis at 400 MHz](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17).
+The two shortest booms illustrate how much the answer depends on
+which part of the pattern we ask about. Modern came within 0.14 dB of
+the improvement in forward gain and got the direction of the change
+in front-to-back ratio wrong.
+
+![From three to five elements, forward gain rose 2.1 dB on the range and 2.24 dB in Modern. Front-to-back ratio improved by 7 dB on the range and fell by 0.77 dB in Modern.](figures/yagi-comparison.svg)
+
+The optimization above targets the strongest lobe anywhere in the rear
+half of the horizontal cut. Our elements are vertical, so that cut is
+perpendicular to them, the H plane. NBS mounted its elements horizontally.
+The dashed vertical pattern in [Figures 14–19](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=22)
+gives the corresponding cut.
+
+![Approximate H-plane rear rejection was 8, 14, 14, 17, 19 and 19 dB in order of boom length. Modern predicted 15, 11, 15, 18, 18 and 18 dB.](figures/yagi-sector.svg)
+
+On the four longest booms the largest difference was about 1.4 dB.
+On the shortest it was nearly 7 dB. We can read those curves to
+roughly half a dB. The [comparison with Fortran NEC-2](accuracy.md)
+shows a similar spread. The 29 dB figure for the optimized design
+remains a prediction.

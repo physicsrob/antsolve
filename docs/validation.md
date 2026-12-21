@@ -1,7 +1,7 @@
 # What has been validated?
 
-Start with [Which NEC-Neo predictions would I build from?](accuracy.md)
-for the design decisions. This page gives the results behind them.
+Start with [How accurate are NEC-2 and Modern?](accuracy.md)
+for the measured comparisons. This page gives the results behind them.
 A historical calculation, a second numerical method and a real antenna
 give us three different comparisons. The distinction matters most when
 the methods agree with each other and both miss a measurement.
@@ -126,6 +126,20 @@ The [backend scope](backend.md#current-scope) describes other input and executio
 
 ## How close is the prediction to a real antenna?
 
+The [side-by-side study](../research/validation/paired/README.md)
+matches original Fortran NEC2DX calculations to Modern predictions
+at the same frequencies, feeds and reference planes. It gives the
+raw observations, assumptions, numerical controls and reproduction
+commands behind the [accuracy guide](accuracy.md). All of these are
+published measurements. We did the reconstructions and calculations.
+
+The guide uses gradual changes of segment length around the feed on
+the dipoles and vertical. The earlier studies below use one short feed
+and equal cuts along each arm. We also checked uniform cuts including
+the feed and NEC-2's extended thin-wire kernel. For the [box](../research/validation/paired/README.md#monopole-on-a-box)
+the guide uses 11 cells across the top and eight wire intervals.
+The finer comparison [below](#beyond-nec-2) uses 21 and 16.
+
 On the [NBS dipole range](../research/validation/nbs/README.md), Modern's
 mean absolute error in minimum path loss was **0.26 dB horizontal and
 0.75 dB vertical** across 36 measurements. Both discrepancies larger than
@@ -136,6 +150,9 @@ check a [vertical over real soil](../research/validation/radials/README.md)
 and test the loading of a [loop by a solid dielectric](../research/validation/loop/README.md).
 [Paired measurements](../research/validation/liquid/README.md) show
 how the impedance changes when the liquid beside a dipole is replaced.
+Both solvers approximate the liquid as a homogeneous half-space. A
+separate layered-medium calculation puts the effect of the omitted
+2 mm wall at 6.89–8.32 Ω.
 
 We ran each method on six existing Yagi reconstructions from [NBS Technical Note 688](https://doi.org/10.6028/NBS.TN.688). The measured and simulated gains are relative to a matched folded dipole at 400 MHz. Each simulation uses the same method for the array and its reference. The nominal decks assume free space and omit the boom, supporting structures and matching hardware. Some driver dimensions are reconstruction choices.
 
@@ -188,7 +205,9 @@ still needs measured data.
   fall outside the combined graph and numerical allowances. The largest
   discrepancies near the upper side of resonance survive mesh refinement.
 * For a [dipole fed by a two-wire line](../experiments/lab/bench/README.md),
-  we fixed the geometry and predictions before reading the 1962 graphs.
+  we fixed the rounded tube geometry and original surface predictions
+  before reading the 1962 graphs. The [subsequent comparison](../research/validation/paired/README.md#two-wire-feed)
+  added both wire models and varied current around the same tubes.
   Four of five complex reflection differences exceeded 0.05 at the
   marker centres. The largest was 0.119. The feed junction and the
   position at which voltage and current are inferred matter here.

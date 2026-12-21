@@ -25,7 +25,7 @@ We rounded the [cut list](docs/yagi.md#cut-list) to whole millimetres, changed t
 
 **Which two cuts matter most for SWR?** In a [separate design study](docs/tolerances.md) using compatibility mode, gradients pointed to the first two directors. Tightening those lengths from ±1 to ±0.5 mm gave a predicted **50%** reduction in total SWR variance. Fortran simulations of 256 builds gave **49%**.
 
-**[Which predictions would I build from?](docs/accuracy.md)** Modern ranked six Yagis by forward gain in the same order as the National Bureau of Standards measurements. It picked the wrong winner for front-to-back ratio on the two shortest booms. How well did it predict the strongest rear lobe on all six?
+**[How accurate are NEC-2 and Modern?](docs/accuracy.md)** Both came within 0.3 dB of measured forward gain on average across six NBS Yagis. On a monopole mounted on a metal box, Modern cut the average error in feed admittance by about two thirds. See where the new physics helps, from current crowding in a two-wire line to dielectric loading, and where both solvers still struggle.
 
 ## Install and run the optimizer
 

@@ -1,7 +1,7 @@
 # Research studies
 
-For design decisions, start with [Which NEC-Neo predictions would I
-build from?](accuracy.md). For the physics, [How NEC-Neo models an
+For measured performance, start with [How accurate are NEC-2 and
+Modern?](accuracy.md). For the physics, [How NEC-Neo models an
 antenna](how-it-works.md) uses a doublet with a two-wire feeder to show
 how the method of moments works and where the wire approximation breaks down.
 
