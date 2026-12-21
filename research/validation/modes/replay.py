@@ -68,7 +68,10 @@ def residual(h, vectors):
     """Norm of the part of each H v not parallel to v, divided by norm of H."""
     out = h @ vectors
     along = np.sum(vectors.conj() * out, axis=1, keepdims=True)
-    return np.linalg.norm(out - along * vectors, axis=1) / np.linalg.norm(h, axis=(1, 2))[:, None]
+    return (
+        np.linalg.norm(out - along * vectors, axis=1)
+        / np.linalg.norm(h, axis=(1, 2))[:, None]
+    )
 
 
 def leakage(h):

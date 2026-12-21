@@ -1,0 +1,19 @@
+study,source,locator,url,bytes,sha256
+nbs,FitzGerrell 1985,"Table 1, appendix I and ZMM1",https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf,2777645,c8712b5c9e18c72373837888758b1e009d38a9523261496ca1aaab67a5fc6292
+dipole,Hertel 2001,Figs. 7.28 to 7.32,https://www.hertel.us/publications/thesis.pdf,7024762,181a82436553b1960183cbefd26eb8d13fd443b99ac0df1630f5ce9815a8e38e
+loop,Tulyathan 1976,Figs. 3-1 to 3-6,https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline,8329803,86bd8cadb61de8dddfdce6243d0cc48159bdcd3170c2f74911403544eb5ac85b
+loop,Ellingson 1990,"Figs. 5 to 11, repeated measurements",https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1752665096835511&disposition=inline,18824833,dd1abca66a8d83234ec6da3836adb1e0623d89913f7bb8c657d8fc430f69b989
+loop,Keyrouz 2014,"Sec. 4.2.1, strip width assumption",https://pure.tue.nl/ws/portalfiles/portal/3922928/774472.pdf,4433147,831c261281db7af966d4bd978f4eaa904ca2fea6b3d47f3cb7f1ed94c5f0672b
+radials,Severns 2009 part 3,Tables 1 and 2,https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf,400757,2e05de4ed899a0c88c432c8971176237821e41996e94e42f05a32be45c7780b8
+radials,Severns 2009 part 1,Calibration and feed,https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Jan-Feb%202009%20ground%20systems%20part%201.pdf,808189,8f24219b6a70f9ee879a7ac0e020ddb16a83ea99eb6217eabb9b10f81669bef6
+radials,Severns 2009 part 2,Tube and ground probe,https://antennasbyn6lf.com/ARRL_articles/QEX%20Jan-Feb%202009%20Ground%20systems%20part-2.pdf,767362,5f683dfe1cb513b80468aa8c7e55ce1b5c21d8fb58bbed65616f70ed207cbd8c
+radials,Severns 2016,"Example 2, inverse problem",https://antennasbyn6lf.com/ARRL_articles/QEX%20Nov-Dec%202016%20Soil%20characteristics%20using%20low%20dipole.pdf,1150039,a16146c1d132a576df3131e47c176794994bf7cd0ffd73cd5a8b57bed1578868
+radials,NBS Handbook 100,AWG diameters,https://nvlpubs.nist.gov/nistpubs/Legacy/HB/nbshandbook100.pdf,4767745,3128aaa9fac5688c4e2c4ea9e1b0bb9e20aead7c71039772790859c7fa571af0
+modes,Schaich et al. 2021,Figs. 2 and 3 and 5,https://arxiv.org/pdf/2103.10821,588847,ec16abecfa37d8da3a47c69351b66f6ae461a82c1b4de6da8ae184bb66c895e8
+cutback,Schaich 2022,Figs. 3.13 and 4.10,https://api.repository.cam.ac.uk/server/api/core/bitstreams/79081e96-df7b-4172-9fac-924f4e24e8f1/content,21157213,95ce702ee05dad16095ea68f6a8e89329ce2f7651d87db194e6f374781318763
+york,Mann 1993,Table 2.3 and chapters 4 to 6,https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf,51890650,5a6cf17b96a1988162e74668202e2efcd3c0b268b3e37d2cb1b55cd5f8c92017
+sources,Lansink Rotgerink et al. 2021,Figs. 2 and 5 and 8,https://pure.tue.nl/ws/files/182519725/Multiconductor_Transmission_Line_Modeling_of_Crosstalk_Between_Cables_in_the_Presence_of_Composite_Ground_Planes.pdf,3669445,866b487f463b8b70f327846754020ec1a15e065843c3f41ebe5100f53317820b
+sources,Maley and King 1962 part I,Figs. 5 and 6,https://nvlpubs.nist.gov/nistpubs/jres/66D/jresv66Dn2p175_A1b.pdf,5471397,2dd992f86c29156ad2c87a8d1d2f538731f0f410d3a1ea35f7624bf48ae8cbd4
+sources,IEEE EMC TC-9,"5.3.1.1, test specification",https://ewh.ieee.org/cmte/tc9/Problems/Problem-5-3-1-1-AntennaCalibration-PROBLEM-DESCRIPTION.pdf,92153,0e8e413d8c902b5c581b4c47d9f68ed4dc92dda14b1209752cdf0c01b0fd93ab
+sources,IEEE EMC TC-9,"5.3.1.2, test specification",https://ewh.ieee.org/cmte/tc9/Problems/Problem-5-3-1-2-AntennaCouplingToTransmissionLine-PROBLEM-DESCRIPTION.pdf,80071,d71eda48ab02627b230ef3c33cfac60534eb426cb9ddf87376149b0d5fbd41bd
+sources,UMR EMC Laboratory,"5.3.4.2, simulation report",https://ewh.ieee.org/cmte/tc9/Problems/P1597-problem5.3.4.2-REPORT-UMR.pdf,1843530,0dda40c86d52cd861a9f5b384214ea5a1db69fabd195731799bef60d5bc793e2

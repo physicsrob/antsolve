@@ -56,7 +56,9 @@ def main():
     args = parser.parse_args()
     torch.set_num_threads(1)
     writer = csv.writer(sys.stdout, lineterminator="\n")
-    writer.writerow(["load", "mesh", "span_mm", "perimeter_over_wavelength", "G_mS", "B_mS"])
+    writer.writerow(
+        ["load", "mesh", "span_mm", "perimeter_over_wavelength", "G_mS", "B_mS"]
+    )
 
     def save(values):
         writer.writerow(values)

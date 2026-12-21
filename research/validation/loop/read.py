@@ -12,7 +12,9 @@ def coordinate(row):
         x, y = row[key].split()
         return int(x), int(y)
 
-    lt, rt, lb, rb = map(corner, ("left_top", "right_top", "left_bottom", "right_bottom"))
+    lt, rt, lb, rb = map(
+        corner, ("left_top", "right_top", "left_bottom", "right_bottom")
+    )
     x, y = (int(row[key]) for key in ("x_marker", "y_marker"))
     u = v = 0.5
     for _ in range(6):
@@ -44,7 +46,9 @@ def landmark(data):
     if len(points) == 1:
         ((x, y),) = points
         if abs(y) > 0.25:
-            raise ValueError("selected point is too far from zero to call a near-zero marker")
+            raise ValueError(
+                "selected point is too far from zero to call a near-zero marker"
+            )
         return x
     (x0, b0), (x1, b1) = points
     if not (x0 < x1 and b0 > 0 > b1):

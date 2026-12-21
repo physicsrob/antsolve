@@ -58,7 +58,7 @@ checks every reported center against the blue curve to within 0.000005.
 The two panels' digitized frequencies differ by less than 1 MHz at matched
 bars. Pair them by position. The [bar readings](bars.csv) are our extraction
 from the figure. The number of digits records the plotting geometry.
-They are not original instrument exports.
+We had no raw phase exports for this experiment.
 
 [reference.py](reference.py) matches the azimuthally symmetric TM wave
 across cylindrical interfaces, extending the [coated-wire derivation,

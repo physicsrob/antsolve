@@ -125,8 +125,8 @@ That control cannot substitute for the actual coax.
 
 After seeing the amplitude discrepancy we compared the two sides at a
 fixed conductance of **10 mS**, a labeled level bracketed by visible dots
-on both sides of the peak. This is an exploratory shape check. It is not
-a half-power bandwidth. [Four more measured markers](flanks.csv) give
+on both sides of the peak. This gives a width at a fixed level regardless
+of peak height. [Four more measured markers](flanks.csv) give
 the following linear crossing estimates. The model uses [solves at the
 same four abscissas](side_samples.csv) and adjacent points from the
 original bracket. [Additional evaluations](width.csv) resolve both model
@@ -145,9 +145,9 @@ geometry approximation from the dielectric response.
 
 ## Reproduce
 
-Run from the checkout with the project Python environment. The first
-command only reads the marker file. The remaining commands perform full
-surface solves, which take minutes on one CPU. Each writes a CSV header.
+Run from the checkout with the project Python environment. The first and last
+commands only read the saved records. The others perform full surface solves
+and write CSV with a header. Allow several minutes per sweep on one CPU.
 The span controls and the additional shape check follow the main run.
 
 ~~~sh

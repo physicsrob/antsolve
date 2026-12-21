@@ -45,7 +45,10 @@ class Pair:
 def pairs():
     with (HERE / "site.csv").open() as source:
         for row in csv.DictReader(source):
-            if not row["half_length_mm"] or row["tip_radius_mm"] != row["base_radius_mm"]:
+            if (
+                not row["half_length_mm"]
+                or row["tip_radius_mm"] != row["base_radius_mm"]
+            ):
                 continue
             for pol in ("h", "v"):
                 for d in (3, 10, 30):
@@ -77,7 +80,9 @@ def model(pair, factor=1, span_mm=10, radius_mm=None):
 
     def dipole(x, z):
         half_span = span_mm / 2000
-        return tuple(point(x, z, s) for s in (-pair.half_m, -half_span, half_span, pair.half_m))
+        return tuple(
+            point(x, z, s) for s in (-pair.half_m, -half_span, half_span, pair.half_m)
+        )
 
     tx = dipole(0, 2)
     ends = tuple((i, i + 1) for i in (0, 1, 2, 4, 5, 6))
@@ -119,10 +124,14 @@ def probe(pair, cm):
     """Vary one input at a time at the frozen nominal optimum, without rescanning."""
     torch.set_num_threads(1)
     base = model(pair)(cm)[0]
-    variants = dict(refined=dict(factor=2), span5=dict(span_mm=5), span15=dict(span_mm=15))
+    variants = dict(
+        refined=dict(factor=2), span5=dict(span_mm=5), span15=dict(span_mm=15)
+    )
     if pair.mhz > 97:
         variants["radius2p4"] = dict(radius_mm=2.4)
-    delta = {key: model(pair, **kwargs)(cm)[0] - base for key, kwargs in variants.items()}
+    delta = {
+        key: model(pair, **kwargs)(cm)[0] - base for key, kwargs in variants.items()
+    }
     return dict(
         mhz=pair.mhz,
         pol=pair.pol,
@@ -140,7 +149,9 @@ def output(rows):
     writer = None
     for row in rows:
         if writer is None:
-            writer = csv.DictWriter(sys.stdout, fieldnames=list(row), lineterminator="\n")
+            writer = csv.DictWriter(
+                sys.stdout, fieldnames=list(row), lineterminator="\n"
+            )
             writer.writeheader()
         writer.writerow(row)
         sys.stdout.flush()
@@ -151,7 +162,9 @@ def main():
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--mhz", type=int, choices=sorted({p.mhz for p in pairs()}))
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--smoke", action="store_true", help="one height, for checking installation")
+    group.add_argument(
+        "--smoke", action="store_true", help="one height, for checking installation"
+    )
     group.add_argument("--probe", type=Path, help="use rx_cm from a saved full sweep")
     args = parser.parse_args()
     selection = [p for p in pairs() if args.mhz in (None, p.mhz)]

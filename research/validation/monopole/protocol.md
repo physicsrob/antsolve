@@ -54,5 +54,5 @@ fourteen files were left unopened in preparing this record.
 4. Report even a poor result. If mesh, feed or reference-plane spread is
    comparable with a discrepancy, that observable has weak power to
    distinguish models. Treat each geometry as one test. Samples from the
-   same lab and feed design share systematic errors. A tiny numerical
-   residual or power defect is not an experimental uncertainty.
+   same lab and feed design share systematic errors. Keep numerical residuals
+   and power defects separate from experimental uncertainty.

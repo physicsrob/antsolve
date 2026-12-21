@@ -122,6 +122,14 @@ The [backend scope](backend.md#current-scope) describes other input and executio
 
 ## How close is the prediction to a real antenna?
 
+On the [NBS dipole range](../research/validation/nbs/README.md), Modern's
+mean absolute error in minimum path loss was **0.26 dB horizontal and
+0.75 dB vertical** across 36 measurements. Both discrepancies larger than
+the facility's ±1.47 dB worst-case budget occurred with vertical dipoles
+30 m apart. The [measurement studies](../research/validation/README.md)
+also compare a dipole's gain with its impedance, check a vertical over
+real soil and test the loading of a loop by a solid dielectric.
+
 We ran each method on six existing Yagi reconstructions from [NBS Technical Note 688](https://doi.org/10.6028/NBS.TN.688). The measured and simulated gains are relative to a matched folded dipole at 400 MHz. Each simulation uses the same method for the array and its reference. The nominal decks assume free space and omit the boom, supporting structures and matching hardware. Some driver dimensions are reconstruction choices.
 
 | Measurement | Range | NEC-2 | Modern |

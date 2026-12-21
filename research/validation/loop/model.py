@@ -41,7 +41,9 @@ def square(metal, span=SPAN, width=4 * RADIUS):
                 indices.setdefault(pt, len(indices))
                 for pt in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
             ]
-            faces.extend(((a, b, c), (a, c, d)) if (i + j) % 2 else ((a, b, d), (b, c, d)))
+            faces.extend(
+                ((a, b, c), (a, c, d)) if (i + j) % 2 else ((a, b, d), (b, c, d))
+            )
             on = i >= n - metal and 10 * metal <= j < 11 * metal
             field.extend([(0.0, 0.0, 1 / span if on else 0.0)] * 2)
     points = [(grid[i], 0.0, grid[j]) for i, j in indices]

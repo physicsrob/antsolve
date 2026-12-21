@@ -14,14 +14,18 @@ FOOT = 0.3048
 
 
 @torch.no_grad()
-def predict(height, *, radial_ft=33, diameter_in=1, gap_m=0.10, ground=(30, 0.015), refine=1):
+def predict(
+    height, *, radial_ft=33, diameter_in=1, gap_m=0.10, ground=(30, 0.015), refine=1
+):
     z = height * FOOT / 12
     base, pin = Point(0, 0, z), Point(0, 0, z + gap_m)
     length = radial_ft * FOOT
     radius = diameter_in * FOOT / 24
     metal = {"vertical": wire(pin, Point(0, 0, z + 33.5 * FOOT), radius=radius)}
     for i, (x, y) in enumerate(((1, 0), (0, 1), (-1, 0), (0, -1))):
-        metal[f"radial_{i}"] = wire(base, Point(x * length, y * length, z), radius=0.000512)
+        metal[f"radial_{i}"] = wire(
+            base, Point(x * length, y * length, z), radius=0.000512
+        )
     source = Voltage(base, pin, radius=radius)
     mesh = mesh_for(metal, source, max_length_m=0.65)
     result = solve(
@@ -56,7 +60,9 @@ def main():
             if args.height_in is not None and h != args.height_in:
                 continue
             z = predict(h, **kwargs)
-            writer.writerow([case, h, f"{z.real:.6f}", f"{z.imag:.6f}", reading.real, reading.imag])
+            writer.writerow(
+                [case, h, f"{z.real:.6f}", f"{z.imag:.6f}", reading.real, reading.imag]
+            )
             sys.stdout.flush()
             if args.smoke:
                 return

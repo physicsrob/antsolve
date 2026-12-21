@@ -18,7 +18,9 @@ def main():
     args = parser.parse_args()
     torch.set_num_threads(1)
     writer = csv.writer(sys.stdout, lineterminator="\n")
-    writer.writerow(["load", "plot", "perimeter_over_wavelength", "read_mS", "G_mS", "B_mS"])
+    writer.writerow(
+        ["load", "plot", "perimeter_over_wavelength", "read_mS", "G_mS", "B_mS"]
+    )
     observations = read("flanks.csv") if args.flanks else read()
     for name in [args.load] if args.load else EPSILON:
         if name not in observations:

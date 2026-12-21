@@ -1,0 +1,100 @@
+# Antenna measurements we can use without a lab
+
+**We can test the solver against real antennas now.** Start with two
+dipoles on a measured range. Then change one thing on an otherwise
+unchanged antenna, such as its height, a dielectric block or a wire
+jacket. The change often tells us more about the physics than a single
+impedance reading.
+
+The most instructive result came from a wire loop. A dielectric block
+lowered the measured resonant frequency by about **9.4%**. Our model
+predicted **9.5%**. At a measured frequency near resonance it also
+predicted **28.9 mS** conductance where the graph reads about **23.5 mS**.
+This is why every comparison below names the quantity we tested.
+
+## What we tested with Modern
+
+| Experiment | What we learned | Evidence |
+|---|---|---|
+| [NBS dipole range](nbs/README.md) | Across 36 measured losses, Modern's mean absolute error was 0.26 dB horizontal and 0.75 dB vertical. Two vertical readings missed the facility's worst-case measurement budget. | [FitzGerrell, Table 1](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=14). Direct numerical table, specified scan limits and port impedance. |
+| [Georgia Tech dipole](dipole/README.md) | The broadside gain shape tracks the measurement. The first reactance zero is about 930 MHz predicted versus 948 MHz measured. Feed mismatch matters more than gain alone suggests. | [Hertel, Figs. 7.28–32](https://www.hertel.us/publications/thesis.pdf#page=188). Digitized vector plots. The plotted gain, impedance and realized gain do not fully reconcile. |
+| [HF vertical with four radials](radials/README.md) | Raising the base and radials from 6 to 48 inches reduced resistance by 8.2 Ω measured and 5.7 Ω modeled. | [Severns, Table 1](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2). The soil estimate comes from a probe. Radial insulation and the exact base are unresolved. |
+| [Loop around a dielectric block](loop/README.md) | Strong loading shifts the resonance substantially. The conductance and bandwidth deserve separate tests. | [Tulyathan, Section III](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=18). Five physical cases. Modern's surface solver ran three of them with a flat strip and image-plane approximation. |
+
+![Differences between predicted and measured loss at each frequency, polarization and distance. Both large discrepancies are at 30 m.](nbs/error.png)
+
+The NBS comparison is the best starting point for a repeatable antenna
+benchmark. We calculated 12,036 receiver positions to get **36**
+minimum losses. The shaded region represents the authors' instrument
+and setup budget. The [two largest
+misses](nbs/README.md#what-happened) survive mesh checks. NBS's own
+calculation misses in the same direction on each of those two rows.
+
+## What the independent checks add
+
+| Question | Result and scope |
+|---|---|
+| Can a finite sheet explain an apparent error in wire resistance? | [York's twelve rods](york/README.md) show that a circular approximation to a square sheet helps on the four longest rods and hurts on the six shortest. The research finite-element model exposes sensitivity to the edges. |
+| Can we score a measured antenna without guessing its reference-plane delay? | [The Hynes and Vaughan sweep](monopole/README.md) gives raw complex reflection. The largest difference in magnitude on 13 widely spaced samples was 0.0097 for the research disk model. [Fourteen further configurations](monopole/protocol.md) have frozen predictions and unopened traces. |
+| Can we separate wire coating from the feed? | [Cambridge cutback measurements](cutback/README.md) on three wire lengths isolate phase velocity. A cylindrical Maxwell solution reproduces the change in phase index to 0.00145 mean absolute difference. Both bare and coated predictions are systematically low. |
+| Can we measure conversion from balanced to common mode? | [Cambridge's two- and three-wire measurements](modes/README.md) let us reconstruct the received common power fraction. The medians below 1 GHz differ by 8.55 dB. These are fixture measurements. We have not compared a simulated ladder line with them. |
+
+The [source review](sources.md) covers more measured cases, reasons
+to exclude some tempting comparisons and methods for testing the equations
+without a laboratory. The [document list](documents.csv) gives links,
+locators and hashes. These experiments use published designs throughout.
+
+## What I would do next
+
+1. **Keep two small checks in regular development.** Use one complete
+   143 MHz NBS height scan and the first Georgia Tech dipole resonance.
+   Preserve the full sweeps as periodic comparisons. Record changes
+   in the predicted observables and in the disagreement with measurement
+   separately. A regression tolerance on a calculation answers a different
+   question from an experimental uncertainty.
+2. **Make the next coating test differential.** Compare phase changes
+   on several lengths before returning to the
+   [Ohio State coated dipole](../../experiments/lab/paper/README.md).
+   Keep the [Belgrade sleeve data](../../experiments/lab/belgrade/README.md)
+   sampled at their actual frequencies. Then check whether one model can
+   explain both the propagation and the finite antenna with unchanged
+   material assumptions.
+3. **Reconstruct a terminated feeder before claiming common-mode accuracy.**
+   Start with the [measured two-wire dipole](../../experiments/lab/bench/README.md)
+   and the Cambridge launcher geometry. Use the Ohio State block as the
+   separate check of feedback from a solid dielectric. We found no
+   sufficiently specified public measurement of the entire
+   [insulated doublet, feed line, wall and soil](../../docs/insulated-doublet.md).
+   Keep the [independent volume calculation](../../experiments/field/panel/README.md)
+   and power checks for the combined system.
+
+These are open comparisons unless explicitly reserved. Count papers
+that reuse the same measurements as one experimental campaign.
+For a new test, save the dimensions, source plane, material ranges, sample
+frequencies, scoring rule and predictions before reading the response.
+Report the misses. Separate experimental uncertainty, digitization, geometry
+assumptions and numerical convergence.
+
+## Reproduce
+
+From the checkout, the first command checks the saved records in under
+a second with standard Python. It prints the main comparisons without
+running solvers or downloading data. The second runs the [short Modern
+comparison](quick.py) from step 1 above. It took 22 seconds on one local
+CPU and reports both the measurement difference and the change since
+the saved run. Each linked study gives its full replay, assumptions
+and limitations.
+
+~~~sh
+python -S -m research.validation.check
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m research.validation.quick
+~~~
+
+Use the project Python environment for Modern, NumPy for the measured
+wire matrices and SciPy for the independent cylinder and disk comparisons.
+The plots can be regenerated with Matplotlib via
+`python -m research.validation.figures`. Only the explicit `--fetch`
+options on the two measured-data readers use the network. The original
+papers and instrument exports stay outside the repository. No solver
+defaults or release thresholds change as a result of this study.
