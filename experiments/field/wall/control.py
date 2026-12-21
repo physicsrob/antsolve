@@ -2,7 +2,6 @@
 
 from math import asinh, atan, degrees, fsum, log, pi, sin, sinh, sqrt, tan
 
-
 from .edge import end_cuts
 
 
