@@ -12,7 +12,9 @@ from tempfile import TemporaryDirectory
 import zipfile
 
 
-# The optional reference solver ships source code only. Keep an explicit
+ROOT = Path(__file__).resolve().parents[1]
+
+# The optional surface solver ships source code only. Keep an explicit
 # inventory so a stale shared library or stray prototype fails verification.
 SURFACE_SOURCES = (
     "necneo/solvers/joint/_coupling.cpp",
@@ -29,10 +31,58 @@ SURFACE_SOURCES = (
 )
 
 
+def verify_requirements(requirements):
+    """Check the supported versions independently of the packaging configuration."""
+    # Setuptools can reorder comma-separated constraints and add spaces.
+    actual = []
+    for requirement in requirements:
+        match = re.fullmatch(r"(numpy|torch) *(.+)", requirement.strip(), re.IGNORECASE)
+        if not match:
+            raise ValueError(f"unexpected dependency {requirement!r}")
+        bounds = sorted(part.strip() for part in match[2].split(","))
+        actual.append((match[1].lower(), bounds))
+    if sorted(actual) != [("numpy", ["<3", ">=2.2"]), ("torch", ["<3", ">=2.6"])]:
+        raise ValueError(f"unexpected dependency bounds {requirements}")
+
+
+def verify_metadata(data):
+    """Compare the wheel and both source metadata records to the same release contract."""
+    version_file = (ROOT / "necneo/_version.py").read_text("utf-8")
+    (version,) = re.findall(r'^__version__ = "([^"]+)"$', version_file, re.MULTILINE)
+    headers = BytesParser().parsebytes(data)
+    for key, expected in (
+        ("Name", "nec-neo"),
+        ("Version", version),
+        ("Requires-Python", ">=3.10"),
+        ("Description-Content-Type", "text/markdown"),
+    ):
+        if headers.get_all(key) != [expected]:
+            raise ValueError(f"expected {key} {expected!r}, got {headers.get_all(key)!r}")
+    verify_requirements(headers.get_all("Requires-Dist", []))
+    description = (ROOT / "docs/package.md").read_text("utf-8")
+    if headers.get_payload(decode=True).decode("utf-8").strip() != description.strip():
+        raise ValueError("distribution description differs from the standalone guide")
+    return version, description
+
+
+def verify_entry_points(data):
+    if not re.fullmatch(rb"\s*\[console_scripts\]\s+nec-neo\s*=\s*necneo\.__main__:main\s*", data):
+        raise ValueError("unexpected console entry points")
+
+
+def verify_tracked(source):
+    """Catch local files swept into a package by a wildcard in a Git checkout."""
+    if (ROOT / ".git").exists():
+        paths = subprocess.check_output(["git", "ls-files", "-z", "--", *sorted(source)], cwd=ROOT)
+        untracked = set(source) - set(paths.decode("utf-8").split("\0"))
+        if untracked:
+            raise ValueError(f"untracked release inputs {sorted(untracked)}")
+
+
 def verify_contents(path):
-    root = Path(__file__).resolve().parents[1]
-    source = {p.relative_to(root).as_posix() for p in (root / "necneo").rglob("*.py")}
+    source = {p.relative_to(ROOT).as_posix() for p in (ROOT / "necneo").rglob("*.py")}
     source.update(SURFACE_SOURCES)
+    verify_tracked(source)
     with zipfile.ZipFile(path) as wheel:
         paths = set(wheel.namelist())
         if len(paths) != len(wheel.namelist()):
@@ -40,16 +90,23 @@ def verify_contents(path):
         (metadata,) = (p for p in paths if p.endswith(".dist-info/METADATA"))
         info = metadata.rsplit("/", 1)[0] + "/"
         package = {p for p in paths if not p.startswith(info)}
-        if package != source or any(wheel.read(p) != (root / p).read_bytes() for p in source):
+        if package != source or any(wheel.read(p) != (ROOT / p).read_bytes() for p in source):
             raise ValueError("wheel does not match the package source")
-        headers = BytesParser().parsebytes(wheel.read(metadata))
-        version = headers["Version"]
+        version, description = verify_metadata(wheel.read(metadata))
         if (
-            headers["Name"] != "nec-neo"
-            or path.name != f"nec_neo-{version}-py3-none-any.whl"
+            path.name != f"nec_neo-{version}-py3-none-any.whl"
             or info != f"nec_neo-{version}.dist-info/"
         ):
             raise ValueError("wheel name and distribution metadata disagree")
+        expected = {"METADATA", "WHEEL", "entry_points.txt", "top_level.txt", "RECORD"}
+        if paths - package != {info + name for name in expected}:
+            raise ValueError("unexpected wheel metadata files")
+        tags = BytesParser().parsebytes(wheel.read(info + "WHEEL"))
+        if tags.get_all("Root-Is-Purelib") != ["true"] or tags.get_all("Tag") != ["py3-none-any"]:
+            raise ValueError("expected a pure Python wheel tagged py3-none-any")
+        if wheel.read(info + "top_level.txt").strip() != b"necneo":
+            raise ValueError("unexpected top-level package")
+        verify_entry_points(wheel.read(info + "entry_points.txt"))
         record = info + "RECORD"
         rows = list(csv.reader(wheel.read(record).decode("utf-8").splitlines()))
         if len(rows) != len(paths) or {p for p, _, _ in rows} != paths:
@@ -60,18 +117,6 @@ def verify_contents(path):
             expected = ("", "") if name == record else ("sha256=" + fingerprint, str(len(data)))
             if (digest, size) != expected:
                 raise ValueError(f"wheel RECORD mismatch for {name}")
-        deps = headers.get_all("Requires-Dist", [])
-        if len(deps) != 2 or {re.split(r"[<>=!~ ]", s, 1)[0].lower() for s in deps} != {
-            "torch",
-            "numpy",
-        }:
-            raise ValueError(f"unexpected wheel dependencies {deps}")
-        if "nec-neo = necneo.__main__:main" not in wheel.read(info + "entry_points.txt").decode():
-            raise ValueError("missing console script")
-
-        description = (root / "docs/package.md").read_text("utf-8")
-        if headers.get_payload(decode=True).decode("utf-8").strip() != description.strip():
-            raise ValueError("wheel description differs from the standalone guide")
     return len(source), description
 
 

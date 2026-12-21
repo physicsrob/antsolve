@@ -11,7 +11,15 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 
-from .check_wheel import SURFACE_SOURCES, verify_contents
+from .build_wheel import from_source
+from .check_wheel import (
+    SURFACE_SOURCES,
+    verify_contents,
+    verify_entry_points,
+    verify_metadata,
+    verify_requirements,
+    verify_tracked,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED = {
@@ -78,6 +86,7 @@ def sources():
         if not paths:
             raise ValueError(f"missing release content {pattern}")
         names.update(p.relative_to(ROOT).as_posix() for p in paths)
+    verify_tracked(names)
     return names
 
 
@@ -98,6 +107,21 @@ def verified_files(archive, prefix):
             files[name] = data
     if missing := allowed - files.keys():
         raise ValueError(f"missing archive entries {sorted(missing)}")
+    egg = "nec_neo.egg-info/"
+    for name in ("PKG-INFO", egg + "PKG-INFO"):
+        version, _ = verify_metadata(files[name])
+        if prefix != f"nec_neo-{version}":
+            raise ValueError(f"archive prefix differs from {name}")
+    verify_entry_points(files[egg + "entry_points.txt"])
+    verify_requirements(files[egg + "requires.txt"].decode("utf-8").splitlines())
+    if (
+        files[egg + "top_level.txt"].strip() != b"necneo"
+        or files[egg + "dependency_links.txt"].strip()
+    ):
+        raise ValueError("unexpected package or dependency links in source metadata")
+    manifest = files[egg + "SOURCES.txt"].decode("utf-8").splitlines()
+    if sorted(manifest) != sorted(allowed - {"PKG-INFO", "setup.cfg"}):
+        raise ValueError("source archive manifest does not match its members")
     return files
 
 
@@ -191,13 +215,17 @@ def check(wheel):
             path = source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-        build = "from setuptools.build_meta import build_wheel; build_wheel('dist')"
-        result = subprocess.run(
-            [sys.executable, "-I", "-c", build], cwd=source, capture_output=True
-        )
-        if result.returncode:
-            raise RuntimeError((result.stdout + result.stderr).decode(errors="replace"))
-        if (source / "dist" / wheel.name).read_bytes() != wheel.read_bytes():
+            path.chmod(0o644)
+        with (scratch / "build.log").open("w+b") as log:
+            try:
+                rebuilt = from_source(
+                    source, timestamp=int(os.environ["SOURCE_DATE_EPOCH"]), log=log
+                )
+            except subprocess.CalledProcessError:
+                log.seek(0)
+                print(log.read().decode(errors="replace"), file=sys.stderr)
+                raise
+        if rebuilt.name != wheel.name or rebuilt.read_bytes() != wheel.read_bytes():
             raise ValueError("wheel rebuilt from the source distribution differs")
         verify_install(wheel, source, scratch)
     archive.write_bytes(normalized)
