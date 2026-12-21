@@ -203,7 +203,9 @@ def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
     w = w.to(torch.complex128)
     link = link.to(torch.complex128)
     if any(x is not None for x in resistance):
-        metal = torch.block_diag(*series)
+        # A bare copper body beside a coated PEC one has only real
+        # zero blocks in series. The current lift remains complex.
+        metal = torch.block_diag(*series).to(w.dtype)
         link = link - metal
         bound = bound - w.T @ metal
     return (bound + bound.T) * 0.5, link, w, tuple(metrics)

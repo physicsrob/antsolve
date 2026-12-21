@@ -91,11 +91,23 @@ class Coupled(TestCase):
             torch.testing.assert_close(reverse[:, j], fd, rtol=1e-4, atol=1e-8)
 
     def test_transparent_layer_supplies_no_artificial_mutual(self):
-        model = Modern().prepare_surfaces((tube(0.0), tube(0.008)), frequency_hz=F, order=8)
+        model = Modern().prepare_surfaces(
+            (tube(0.0), tube(0.008)), frequency_hz=F, order=8, conductivity=(58e6, None)
+        )
         jacket = Jacket(0.0012, 2.2 - 0.02j)
         args = dict(voltage=(1, -0.3j))
         first = model.solve(**args, jacket=(None, jacket))
         second = model.solve(**args, jacket=(Jacket(0.002, 1), jacket))
+        self.assertGreater(first.conductor_losses[0], 0)
+        self.assertEqual(first.conductor_losses[1], 0)
+        self.assertEqual(first.jacket_losses[0], 0)
+        self.assertGreater(first.jacket_losses[1], 0)
+        torch.testing.assert_close(
+            first.radiated_power() + first.dissipated_power(),
+            first.accepted_power,
+            rtol=3e-6,
+            atol=1e-13,
+        )
         torch.testing.assert_close(first.current, second.current, rtol=1e-10, atol=1e-14)
         torch.testing.assert_close(
             first.jacket_losses, second.jacket_losses, rtol=1e-10, atol=1e-16
