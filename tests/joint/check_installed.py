@@ -118,14 +118,14 @@ def assembly():
 
 
 def placement():
-    """Check the guide and search against the replay with symmetric panel quadrature."""
+    """Compare reverse AD with a forward tangent and an independent static projection."""
     import torch
 
     torch.set_num_threads(1)
     root = Path(__file__).resolve().parents[2]
     guide = root / "docs/dielectrics.md"
     demo = root / "examples/place_block.py"
-    with (root / "experiments/joint/rotation/surface/design.csv").open(newline="") as f:
+    with (root / "experiments/lab/loops/installed/projected.csv").open(newline="") as f:
         reference = list(csv.DictReader(f))
     steps = runpy.run_path(str(demo))["steps"]
     for row, actual in zip(reference, steps(), strict=True):
@@ -222,7 +222,8 @@ def assembly_examples():
         del model, bare, loaded
 
     demo = runpy.run_path(str(root / "examples/two_blocks.py"))
-    r = record("nominal-fine.csv")
+    with (root / "experiments/lab/loops/installed/blocks.csv").open(newline="") as f:
+        (r,) = csv.DictReader(f)
     alone, added, both = demo["measure"](demo["antenna"](refine=True))
     compare(alone.item(), z(r, "B_Z") - z(r, "air_Z"))
     compare(added.item(), z(r, "air_Z") + z(r, "dZ") - z(r, "A_Z"))
@@ -310,6 +311,13 @@ def field_examples():
         if not abs(value - expected) <= 1e-6 * abs(expected) + 1e-11:
             raise AssertionError(f"field guide differs for {column}, {value} vs {expected}")
 
+    # These two positions use the projected dielectric operator. Preserve
+    # the original panel records for their pre-correction comparisons.
+    with (root / "experiments/lab/loops/installed/wall.csv").open(newline="") as f:
+        wall_air, wall_soil = csv.DictReader(f)
+    if (wall_air["case"], wall_soil["case"]) != ("air", "soil"):
+        raise AssertionError("unexpected guide wall records")
+
     sys.path.insert(0, str(examples))
     try:
         env = guide("insulation.md")
@@ -319,7 +327,7 @@ def field_examples():
         expect(env["coated"].absorbed_power().item(), rows["coated"], "heat_W")
         del env
         env = guide("feeder-site.md")
-        (wall,) = table("panel/center8.csv")
+        wall = wall_air
         change = (env["loaded"].impedance - env["bare"].impedance).item()
         expect(change, wall, "dZ", phasor=True)
         expect(env["loaded"].absorbed_power().item(), wall, "heat_W")
@@ -334,11 +342,11 @@ def field_examples():
         del env
 
         # Compare the example's scalar reverse derivative against the
-        # unconjugated reaction of the two components of the complex slope.
+        # forward tangent of both components of the complex slope.
         from feeder_wall import antenna, measure
         from necneo.design import Soil
 
-        (wall,) = table("panel_ground/center8.csv")
+        wall = wall_soil
         model = antenna(ground=Soil(13, 0.005))
         bare, loaded, slope = measure(model, 200)
         target = complex_value(wall, "dZ")
