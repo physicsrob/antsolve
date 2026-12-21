@@ -15,9 +15,9 @@ _MOMENT = 0.021 - 0.043j  # peak amperes times metres
 _VIEW = np.array([[1.0, 0, 0], [0, 0.8, -0.6], [0.48, 0.64, 0.6], [0, 0, 1], [0, 0, -1]])
 
 
-def _emit(offset=0.0, cells=16):
+def _emit(offset=0.0, cells=16, k=6.25):
     """Two identical point dipoles, half the total moment at ±offset."""
-    p, k = 4, 6.25
+    p = 4
     g = Section(0.8, 0.2, 0.04, inner=0.2, outer=0.3, end=0.4)
 
     def span(start, end, n):
@@ -52,9 +52,18 @@ class Flux(unittest.TestCase):
                 np.testing.assert_allclose(
                     _radiation.far(f, _VIEW), expected, rtol=2e-7, atol=1e-14
                 )
-        f = _emit()
-        power = f.k**2 * ETA * abs(_MOMENT) ** 2 / (12 * pi)
-        self.assertAlmostEqual(_radiation.radiated(f).item() / power, 1.0, delta=3e-7)
+                # Integrate (1-mu²) cos²(k d mu) analytically on 0..1.
+                x = 2 * f.k * d
+                weight = 1 / 3 + (np.sin(x) - x * np.cos(x)) / x**3 if d else 2 / 3
+                power = f.k**2 * ETA * abs(_MOMENT) ** 2 * weight / (8 * pi)
+                self.assertAlmostEqual(_radiation.radiated(f).item() / power, 1.0, delta=3e-7)
+
+    def test_angular_resolution(self):
+        self.assertGreater(_radiation.radiated(_emit(k=2.5), 2).item(), 0.0)
+        with self.assertRaisesRegex(ValueError, "increase"):
+            _radiation.radiated(_emit(k=85))
+        with self.assertRaisesRegex(ValueError, "128"):
+            _radiation.radiated(_emit(k=1000), 128)
 
     def test_vacuum_only(self):
         f = _emit(0.07)
