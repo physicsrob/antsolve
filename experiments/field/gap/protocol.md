@@ -34,6 +34,8 @@ the last refinement with half the external comparison budget.
 | Change of that complex difference between 0.25 and 0.75 mm | 3% |
 | Heat at 1 V peak with a 0.50 mm source | 1% |
 | Work recovered with separate Gauss integration | 1e−8 |
+| Gap-averaged flux profile inside the driven cylinder | 1e−4 |
+| Source impedance recovered by integrating on the rim | 0.001 Ω |
 | Material derivative of admittance at air and finite contrast | 1% |
 | Current, magnetic flux variable and heat derivatives vs finite changes | 1% |
 | Reverse vs forward directional derivative of the same scalar | 1e−7 |
