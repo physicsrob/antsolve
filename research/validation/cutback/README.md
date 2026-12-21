@@ -62,7 +62,7 @@ We had no raw phase exports for this experiment.
 
 [reference.py](reference.py) matches the azimuthally symmetric TM wave
 across cylindrical interfaces, extending the [coated-wire derivation,
-`3.2.3](https://api.repository.cam.ac.uk/server/api/core/bitstreams/79081e96-df7b-4172-9fac-924f4e24e8f1/content#page=53)
+Section 3.2.3](https://api.repository.cam.ac.uk/server/api/core/bitstreams/79081e96-df7b-4172-9fac-924f4e24e8f1/content#page=53)
 to finite conductivity. Take copper conductivity 58 MS/m and
 $\epsilon_\mathrm{PVC}=3(1-0.01j)$, independent of frequency as in the
 study. With $s=k_0 r$ and $n=\beta/k_0$, the continuous quantities

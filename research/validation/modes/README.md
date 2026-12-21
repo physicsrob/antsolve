@@ -103,14 +103,14 @@ The [Dryad archive](https://doi.org/10.5061/dryad.nzs7h44qq) lists
 [versioned file inventory](https://datadryad.org/api/v2/versions/97623/files).
 Unauthenticated downloads were unavailable during this survey.
 Only the inventory and paper were checked. The corresponding experiment
-in [Schaich, `4.2, Fig. 4.10](https://api.repository.cam.ac.uk/server/api/core/bitstreams/79081e96-df7b-4172-9fac-924f4e24e8f1/content#page=113)
+in [Schaich, Section 4.2, Fig. 4.10](https://api.repository.cam.ac.uk/server/api/core/bitstreams/79081e96-df7b-4172-9fac-924f4e24e8f1/content#page=113)
 uses a similar apparatus. Treat it as related evidence. The material
 models differ substantially.
 
 | Calculation | εᵣ | Loss tangent | Copper conductivity |
 |---|---:|---:|---:|
-| Molnar et al. `2 | 2.54 | 0.0001 | 55.7 MS/m |
-| Schaich `4.2 | 3 | 0.01 | 58 MS/m |
+| Molnar et al. Section 2 | 2.54 | 0.0001 | 55.7 MS/m |
+| Schaich Section 4.2 | 3 | 0.01 | 58 MS/m |
 
 Resolve the actual cable batch and source of the properties before
 interpreting loss. The [single-wire cutback](../cutback/README.md)

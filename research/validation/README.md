@@ -98,3 +98,24 @@ The plots can be regenerated with Matplotlib via
 options on the two measured-data readers use the network. The original
 papers and instrument exports stay outside the repository. No solver
 defaults or release thresholds change as a result of this study.
+
+### Cost of repeating the calculations
+
+The December 21, 2026 comparisons used the solver at `9a86a4a` with
+Python 3.12.3 and PyTorch 2.13.0 on CPU. The separate cylindrical
+calculation used Python 3.13.12 and SciPy 1.18.0. The following times
+are for planning reruns. Independent studies overlapped on this host.
+Each worker used one BLAS and OpenMP thread.
+
+| Workload | Workers | Elapsed |
+|---|---:|---:|
+| NBS, 36 complete height scans | 3 | 3 min 56 s |
+| Georgia Tech dipole, 66 frequencies | 1 | 2 min 01 s |
+| HF vertical, all height and soil variants | 3 | 4 min 54 s |
+| Ohio State loop, medium mesh, three loads | 1 | 9 min 00 s |
+| Cambridge, 15 frequencies, both cylindrical solutions | 1 | 2 s |
+| Hynes and Vaughan, 93 disk calculations | 1 | 2 min 16 s |
+
+The costs exclude initial paper and data retrieval, plot extraction and
+separate sensitivity runs. The Ohio State study needs several further
+solves to reproduce the fine meshes and conductance checks.

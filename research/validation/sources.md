@@ -70,7 +70,7 @@ fiber. In Fig. 8 use the **dotted** lines. Start with air versus aluminium.
 
 ### Dipole height and finite ground
 
-[Mann (1993), `6.3, Table 6.1 and Figs. 6.8–19](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=268)
+[Mann (1993), Section 6.3, Table 6.1 and Figs. 6.8–19](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=268)
 varied the height of a horizontal dipole from 0.60 to 4.00 m in 2 cm
 increments. There are 171 heights at each of 12 frequencies from 20 to
 100 MHz. The thesis describes the sweep. It supplies graphs in place
@@ -82,12 +82,12 @@ Use 6.35 mm diameter brass elements, center-to-tip lengths from Table
 as-built 3,519 mm half-length in the text instead of the calculated
 3,609 mm in the table. Account for the 18 mm feed gap, the author's
 0.5 pF support correction and height setting uncertainty of ±4 cm.
-Check positions of extrema before their exact magnitudes. In `5.4,
+Check positions of extrema before their exact magnitudes. In Section 5.4,
 Tables 5.3–6 also give minimum insertion losses at 3 and 9 m. Source
 and load mismatch corrections enter that experiment. The NBS matched
 transmission calculation alone would not reproduce it.
 
-[Maley and King (1962), Part I, ``3–4, Figs. 5–6](https://nvlpubs.nist.gov/nistpubs/jres/66D/jresv66Dn2p175_A1b.pdf#page=3)
+[Maley and King (1962), Part I, Sections 3 and 4, Figs. 5–6](https://nvlpubs.nist.gov/nistpubs/jres/66D/jresv66Dn2p175_A1b.pdf#page=3)
 used a quarter-wave monopole above a water tank roughly 3.7 m square
 and 5–8 cm full. At 4.2 GHz the quoted complex relative permittivity is
 72 − j15. Compare the change in R and X when adding radial wires to the

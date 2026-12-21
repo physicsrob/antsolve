@@ -83,7 +83,7 @@ tolerances.
   flat square strip and, where applicable, a solid box. The open-tube
   model cannot make a closed round loop and the sheet solver requires
   a free edge. For wire radius $a$ take strip width $4a = 1.6256$ mm.
-  This is a quasi-static approximation. [Keyrouz, `4.2.1](https://pure.tue.nl/ws/portalfiles/portal/3922928/774472.pdf#page=76)
+  This is a quasi-static approximation. [Keyrouz, Section 4.2.1](https://pure.tue.nl/ws/portalfiles/portal/3922928/774472.pdf#page=76)
   discusses its limits for a straight dipole. Its accuracy for this
   square and the nearby dielectric is unknown. A uniform drive directed
   up the middle of the right leg integrates to 1 V. The 3.175 mm span

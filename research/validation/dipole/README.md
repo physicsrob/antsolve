@@ -1,6 +1,6 @@
 # A dipole measured two ways
 
-Thorsten W. Hertel, [Georgia Tech, 2001, `7.2.6](https://www.hertel.us/publications/thesis.pdf#page=188),
+Thorsten W. Hertel, [Georgia Tech, 2001, Section 7.2.6](https://www.hertel.us/publications/thesis.pdf#page=188),
 measured a dipole's input impedance and used two nominally identical
 dipoles to infer gain from transmission. This lets us ask two different
 questions. Where does the radiated power go? How much power gets into

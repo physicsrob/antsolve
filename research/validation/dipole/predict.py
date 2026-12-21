@@ -1,4 +1,4 @@
-"""Broadside dipole and two-antenna experiment from Hertel `7.2.6."""
+"""Broadside dipole and two-antenna experiment from Hertel Section 7.2.6."""
 
 from argparse import ArgumentParser
 import csv

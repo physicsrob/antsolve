@@ -9,7 +9,7 @@ shows where the circular approximation needs checking.
 
 ## What was measured
 
-[University of York, Mann (1993), `2.5, Fig. 2.13](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=95)
+[University of York, Mann (1993), Section 2.5, Fig. 2.13](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=95)
 describes a 6.35 mm diameter monopole in the middle of a 1.22 m square
 aluminium sheet. The BNC bulkhead sits below the sheet. The analyzer
 was calibrated at the base using open, short and matched loads.
@@ -85,7 +85,7 @@ future calculation with a square sheet and a resolved feed.
 ## A second use for this apparatus
 
 Mann also measured the same kind of monopole **with and without a
-nylon sleeve at the base**. [`4.6.2 and Table 4.4](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=198)
+nylon sleeve at the base**. [Section 4.6.2 and Table 4.4](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=198)
 specify 50 mm of sleeve, 25 mm outer diameter and the nominal rod
 lengths. [Figs. 4.21–24](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=200)
 report the phase of the added parallel impedance and the parasitic

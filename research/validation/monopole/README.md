@@ -1,6 +1,6 @@
 # An open sweep and fourteen reserved configurations
 
-[Hynes and Vaughan (2024), ``3.2.1–2](https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2024RS008068)
+[Hynes and Vaughan (2024), Sections 3.2.1 and 3.2.2](https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2024RS008068)
 give unusually complete dimensions for copper monopoles over finite disks.
 Their [OSF archive](https://doi.org/10.17605/OSF.IO/PKE4B) contains complex
 network analyzer exports. The folder numbering differs from the final paper.
@@ -89,9 +89,10 @@ for the 855.6 versus 857 MHz group.
 
 ## Replay
 
-Run from the checkout. The first command needs only Python, fetches
-two [sweep](https://osf.io/download/66750dfb993d1500f50496ec/) and
-note files, and verifies their hashes. Omit `--fetch` to work offline.
+Run from the checkout. The first command uses standard Python to fetch
+[measurementSweep.csv](https://osf.io/download/66750dfb993d1500f50496ec/)
+and the [authors' note](https://osf.io/download/66750dfc7a556800d607c7a8/).
+It verifies both hashes. Omit `--fetch` to work offline.
 The second scores the saved calculations. Neither command opens the
 fourteen reserved files. To reproduce the calculations themselves,
 use the last two commands with the project environment plus SciPy.
