@@ -11,7 +11,7 @@ import numpy as np
 import torch
 
 from . import _spectrum, fields, gradients
-from .types import ETA
+from .types import ETA, Currents
 
 
 def _upper(n):
@@ -70,16 +70,26 @@ def far(currents, k, eps, directions):
     return direct + _reflected(n, down, eps)
 
 
-def radiated(currents, k, eps, order):
-    """Outgoing watts in the upper hemisphere from the coherent Cartesian field."""
+def _relative(currents):
+    """A shared horizontal phase cancels from power, even in the evanescent band."""
     _metals(currents)
-    k = fields._wave_number(k)
+    shifts = [fields._vector(c.shift, "shift") for c in currents]
+    origin = torch.cat((shifts[0][:2], shifts[0].new_zeros(1)))
+    return tuple(
+        Currents(c.surface, s - origin, c.j) for c, s in zip(currents, shifts, strict=True)
+    )
+
+
+def _radiation(currents, k, eps, order, *, sky_only):
     bodies = tuple(c.surface for c in currents)
-    shifts = np.array([[x.item() for x in fields._vector(c.shift, "shift")] for c in currents])
+    shifts = np.array([[x.item() for x in c.shift] for c in currents])
     # The spectrum caps the propagating grid. Share one geometry sampling
     # across all directions. fields.far streams its Fourier phase tables.
     n, w = [], []
-    for batch in _spectrum.batches(bodies, k, eps, shifts, order, propagating_only=True):
+    # Preflight the full requested spectrum before starting the field work.
+    for batch in _spectrum.batches(bodies, k, eps, shifts, order, propagating_only=sky_only):
+        if batch.evanescent:
+            break
         n.append(np.column_stack((batch.u[:, None] * batch.d, batch.mu.real)))
         w.append(batch.weights)
     field = far(currents, k, eps, np.concatenate(n))
@@ -88,6 +98,11 @@ def radiated(currents, k, eps, order):
     if not torch.isfinite(power):
         raise ArithmeticError("nonfinite radiated power")
     return power
+
+
+def radiated(currents, k, eps, order):
+    """Outgoing watts in the upper hemisphere from the coherent Cartesian field."""
+    return _radiation(_relative(currents), fields._wave_number(k), eps, order, sky_only=True)
 
 
 def _transmitted(bodies, k, eps, order, packed, derivative):
@@ -160,11 +175,12 @@ def powers(currents, k, eps, order):
     """Sky, propagating transmission and evanescent transmission in watts."""
     k = fields._wave_number(k)
     eps = _spectrum.permittivity(eps)
-    sky = radiated(currents, k, eps, order)
+    currents = _relative(currents)
+    sky = _radiation(currents, k, eps, order, sky_only=eps is None)
     if eps is None:
         return sky, 0 * sky, 0 * sky
     bodies = tuple(c.surface for c in currents)
-    shifts = [fields._vector(c.shift, "shift") for c in currents]
+    shifts = [c.shift for c in currents]
     j = torch.cat([c.j for c in currents])
     packed = torch.cat([*shifts, torch.view_as_real(j).reshape(-1)])
 
