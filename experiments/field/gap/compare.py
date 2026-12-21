@@ -1,0 +1,136 @@
+"""Replay terminal and material tests from stored results, standard library only."""
+
+import csv
+from math import isfinite, pi
+from pathlib import Path
+
+from experiments.assembly.feed.compare import observations, read, slope
+
+
+HERE = Path(__file__).resolve().parent
+RADII = (0.25, 0.5, 0.75, 1.0)
+
+
+def pair(row, key):
+    return complex(float(row[key + "_re"]), float(row[key + "_im"]))
+
+
+def transfer(z, b, target):
+    """Move only the injection radius using the exact derivative in Ω/mm."""
+    h = (target - b) / 64
+    for i in range(64):
+        x = b + i * h
+        k1 = slope(x, z)
+        k2 = slope(x + h / 2, z + h * k1 / 2)
+        k3 = slope(x + h / 2, z + h * k2 / 2)
+        k4 = slope(x + h, z + h * k3)
+        z += h * (k1 + 2 * k2 + 2 * k3 + k4) / 6
+    return z
+
+
+def reference():
+    direct, heat, _ = observations(read("fine"))
+    z = {(case, b): direct[i, b] for i, case in enumerate(("air", "collar")) for b in RADII[:3]}
+    for case in ("air", "collar"):
+        z[case, 1.0] = transfer(z[case, 0.75], 0.75, 1.0)
+    z["bare", 0.5] = z["air", 0.5]
+    derivative = {}
+    with (HERE.parents[1] / "physics/feed/dynamic.csv").open() as f:
+        for row in csv.DictReader(f):
+            if row["grid"] != "base":
+                continue
+            if row["kind"] == "open" and row["mhz"] == "299.792458":
+                z["span", 0.0] = pair(row, "Z_ohm")
+            if row["kind"] == "rods" and row["gap"] == "2" and row["mhz"] == "285":
+                derivative[int(row["collar"])] = pair(row, "dY_dcollar_S") * (0.6 - 0.8j)
+    return z, heat, derivative
+
+
+def work(level):
+    z, heat, errors = {}, None, []
+    with (HERE / f"work-{level}.csv").open() as f:
+        for row in csv.DictReader(f):
+            case, b = row["case"], float(row["radius_mm"])
+            z[case, b] = 1 / pair(row, "Y_S")
+            if case == "collar" and b == 0.5:
+                heat = float(row["heat_W"])
+            errors.append(float(row["work_error"]))
+    return z, heat, max(errors)
+
+
+def delta(z, b, omit=False):
+    # In the Q equation the direct term is purely reactive. Dropping
+    # it leaves the real input power for an imposed ampere unchanged.
+    factor = 2j * pi * (6.283185308 * 285 / 299.8) / 376.73
+    direct = 2 * 0.002 / ((b * 0.001) ** 2 * factor) if omit else 0j
+    return 1 / (z["collar", b] - direct) - 1 / (z["air", b] - direct)
+
+
+def discrepancy(z, heat, ref, heat_ref):
+    def swing(data):
+        return delta(data, 0.75) - delta(data, 0.25)
+
+    return dict(
+        Z=max(abs(z[key] / value - 1) for key, value in ref.items()),
+        dY=max(abs(delta(z, b) / delta(ref, b) - 1) for b in RADII),
+        swing=abs(swing(z) / swing(ref) - 1),
+        heat=abs(heat / heat_ref - 1),
+    )
+
+
+def material(level):
+    with (HERE / f"material-{level}.csv").open() as f:
+        return {int(row["loaded"]): row for row in csv.DictReader(f)}
+
+
+def main():
+    reference_z, reference_heat, slopes = reference()
+    limits = dict(
+        Z=0.01, dY=0.01, swing=0.03, heat=0.01, work=1e-8, slope=0.01, fd=0.01, reverse=1e-7
+    )
+    failed = []
+
+    def report(label, values, multiplier=1):
+        print(f"{label:22}", " ".join(f"{key} {x:.4g}" for key, x in values.items()))
+        for key, x in values.items():
+            if not isfinite(x) or x > multiplier * limits[key]:
+                failed.append(label + " " + key)
+
+    for level in (1, 2, 3):
+        z, h, w = work(level)
+        report(f"work {level}", dict(**discrepancy(z, h, reference_z, reference_heat), work=w))
+    previous, previous_heat, _ = work(2)
+    report("work 2 to 3", discrepancy(previous, previous_heat, z, h), 0.5)
+    for b in RADII:
+        print(f"{b:.2f} mm  bare Z {z['air', b]:.7f} Ω  ΔY {1e6 * delta(z, b):.6f} µS")
+    print(f"No direct term at 0.50 mm  ΔY {1e6 * delta(z, 0.5, omit=True):.9f} µS")
+    earlier = None
+    for level in (1, 2):
+        rows = material(level)
+        values = {}
+        for loaded in (0, 1):
+            row = rows[loaded]
+            values[loaded] = pair(row, "Y_jvp")
+            ratios = [pair(row, name + "_jvp") / pair(row, name + "_fd") for name in ("Y", "probe")]
+            ratios.append(float(row["heat_jvp"]) / float(row["heat_fd"]))
+            report(
+                f"material {level} loaded {loaded}",
+                dict(
+                    slope=abs(values[loaded] / slopes[loaded] - 1),
+                    fd=max(abs(v - 1) for v in ratios),
+                    reverse=abs(float(row["reverse"]) / float(row["forward"]) - 1),
+                ),
+            )
+        if earlier is not None:
+            report(
+                "material 1 to 2",
+                dict(slope=max(abs(earlier[i] / values[i] - 1) for i in (0, 1))),
+                0.5,
+            )
+        earlier = values
+    if failed:
+        raise SystemExit("Outside comparison limits: " + ", ".join(failed))
+
+
+if __name__ == "__main__":
+    main()
