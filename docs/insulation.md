@@ -99,7 +99,7 @@ a large error in the difference.
 
 For a very small load, keep the same geometry and replace just its
 permittivity with 1 for a second baseline. On a [short collar](../experiments/field/flux/README.md),
-this reduced the error in a small field change from 2.91% to 0.0046%
+this reduced the error in a small field change from 2.91% to 0.0047%
 on the first mesh. The uncoated antenna should also agree with
 this transparent control as you refine.
 

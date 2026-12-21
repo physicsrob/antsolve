@@ -26,21 +26,20 @@ comparison isolates the effect of the wall in free space.
 Run the snippet from the `examples` directory after installing the package.
 
 ```python
-from feeder_clearance import doublet
-from necneo import Modern
-from necneo.solvers.joint import box
+from feeder_wall import antenna
 
-wall = box(center=(0, 0.301, 2.5), size=(1.2, 0.15, 2.4), divisions=(4, 1, 8))
-system = Modern().prepare_surfaces(doublet(), frequency_hz=7.1e6, solid=wall,
-                                    order=8, mutual_order=6)
+system = antenna(divisions=(8, 1, 16))
 bare = system.without_solid().solve()
 loaded = system.solve(epsilon_r=4 - 0.2j)
 print("Impedance change in ohms", (loaded.impedance - bare.impedance).item())
 print("Heat in the wall in watts", loaded.absorbed_power().item())
 ```
 
-The sizes are full side lengths in x, y and z. The last three numbers
-specify the mesh cuts in those same directions. `epsilon_r` is the
+The three numbers specify the mesh divisions along x, y and z.
+The example starts with a `box` centred at (0, 0.301, 2.5) m with
+full dimensions (1.2, 0.15, 2.4) m. Its `panel` function puts more of
+the x divisions directly in front of the feeder, where the field
+varies most rapidly. `epsilon_r` is the
 complex relative permittivity of the whole panel. Negative imaginary
 part gives loss. This model represents a uniform finite wall with
 air on all sides. It omits studs, cavities, reinforcement and a
@@ -52,6 +51,17 @@ moving the wall. Use `python feeder_wall.py --refine` to check how
 sensitive the answer is to the wall and wire meshes. Test the *change*
 in impedance or field between bare and loaded configurations at each
 resolution. Total power can balance with an inadequate wall mesh.
+
+Try filling the box with air by setting `epsilon_r=1`. A physically
+invisible wall should leave the impedance unchanged. Our first coarse
+mesh passed the total power check but this air test produced **0.052 Ω**
+of spurious change. On the example mesh it fell to **0.0023 Ω**.
+The [wall study](../experiments/field/panel/README.md) checks this
+error against the size of the actual wall effect.
+
+Use `python feeder_wall.py --soil` to include ground under both the line
+and the wall. This uses the half-space described below and retains it
+when the wall is removed. The bottom of the wall is 1.3 m above ground.
 
 ## Follow the power into the ground
 
@@ -90,6 +100,13 @@ The split refers to the waves **in air**. Both contributions can reach
 the lower medium even if it is lossless. In that case power entering
 the lower region continues to propagate there.
 
+For the [refined assembly](../experiments/field/soil/README.md) with a
+50 mm gap and perfect metal, about **804 mW** per accepted watt go
+into the sky and **196 mW** enter the soil. The evanescent component
+accounts for **20 mW** of that second figure. Raising both conductors
+by 1.25 m reduces this component to **18 mW**. The division of power
+depends on the antenna and soil.
+
 Run `python feeder_soil.py --lift-m 1.25 --sensitivity` to raise both
 the antenna and the support by 1.25 m and differentiate the feed
 resistance. `--gap-mm` moves just the support. `--copper` includes an
@@ -111,7 +128,8 @@ sphere. `near_field` includes the reflected fields of the solved
 currents. `inward_flux` measures power entering a cube above the
 interface. On reception the flux also includes the incident wave and
 its reflection. The scattered fields by themselves exclude this
-illumination.
+illumination. In particular, `power_split()` in reception measures
+scattered power. The shorted ports accept zero power.
 
 Refine the wire and wall separately from the ground integration.
 `ground_order` sets the reflected interaction at preparation, including

@@ -16,7 +16,8 @@ from torch.autograd import forward_ad as ad
 
 from examples.feeder_wall import EPS
 from necneo.solvers.joint._system import Operators
-from ..assembly.records import cache, save
+from ..assembly.records import cache, complex_columns, save
+from ..assembly.site import leg
 from .earth import EARTH, direct_slope, reflection_slopes
 from .panel import GRIDS, derivative, record
 
@@ -63,6 +64,15 @@ def powers(split, prefix):
     }
 
 
+def line(state, prefix):
+    """Secondary diagnostic at z=8 m. Orient both currents upwards."""
+    a, b = [leg(state.currents[0], side, z=8.0) for side in (True, False)]
+    return {
+        **complex_columns(prefix + "common_A", (a + b) / 2),
+        **complex_columns(prefix + "differential_A", (a - b) / 2),
+    }
+
+
 def measure(name, grid, *, reflect, controls, vary_power):
     system = grid.system(ground=EARTH, ground_order=reflect)
     start = monotonic()
@@ -84,6 +94,7 @@ def measure(name, grid, *, reflect, controls, vary_power):
         row = record(tag, system, bare, loaded, vacuum, slope, born, g.total, heat)
         row["outgoing_W"] = row.pop("radiated_W")
         row.update(powers(f, "bare_"), **powers(g, ""))
+        row.update(line(bare, "bare_"), **line(loaded, ""))
         row.update(
             reaction_error_ohm=error,
             bare_imbalance=(f.total / bare.accepted_power).item() - 1,

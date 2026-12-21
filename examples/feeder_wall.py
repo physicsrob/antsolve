@@ -1,7 +1,8 @@
 """What does a finite wall beside a ladder line change at 7.1 MHz?
 
 Keep the bottom 40 mm drive and the 1 V peak feed fixed. The nearest wire
-surface is 200 mm in front of the wall. No ground or metal support is present.
+surface is 200 mm in front of the wall. Use --soil to put a lossy half-space
+under the entire assembly. The baseline always keeps the same ground.
 """
 
 from argparse import ArgumentParser
@@ -10,6 +11,7 @@ import numpy as np
 import torch
 
 from necneo import Modern
+from necneo.design import Soil
 from necneo.solvers.joint import box, surface
 
 if __package__:
@@ -37,12 +39,24 @@ def panel(divisions, *, centered=False):
     return surface(points, body.triangles, closed=True)
 
 
-def antenna(*, divisions=(4, 1, 8), level=1, m=1, order=8, mutual_order=6, centered=False):
-    """A continuous PEC doublet and one detached, homogeneous panel in air."""
+def antenna(
+    *,
+    divisions=(8, 1, 16),
+    level=1,
+    m=1,
+    order=8,
+    mutual_order=6,
+    centered=True,
+    ground=None,
+    ground_order=10,
+):
+    """A continuous PEC doublet and one detached, homogeneous panel."""
     return Modern().prepare_surfaces(
         doublet(level, m=m),
         frequency_hz=7.1e6,
         solid=panel(divisions, centered=centered),
+        ground=ground,
+        ground_order=ground_order,
         order=order,
         mutual_order=mutual_order,
     )
@@ -62,24 +76,29 @@ def measure(model, gap_mm):
 if __name__ == "__main__":
     cli = ArgumentParser(description=__doc__)
     cli.add_argument("--gap-mm", type=float, default=200, help="clearance from the nearest wire")
-    cli.add_argument("--refine", action="store_true", help="use more wall panels and wire modes")
+    cli.add_argument("--refine", action="store_true", help="increase wall and wire resolution")
+    cli.add_argument("--soil", action="store_true", help="include soil beneath the wire and wall")
     args = cli.parse_args()
     if not args.gap_mm > 0:
         cli.error("the panel must be separated from the wire")
     torch.set_num_threads(1)
+    ground = Soil(epsilon_r=13, conductivity_s_per_m=0.005) if args.soil else None
     model = (
-        antenna(divisions=(8, 1, 16), level=2, m=2, order=10, mutual_order=7)
+        antenna(divisions=(10, 1, 20), level=2, order=10, mutual_order=7, ground=ground)
         if args.refine
-        else antenna()
+        else antenna(ground=ground)
     )
     bare, loaded, slope = measure(model, args.gap_mm)
     with torch.no_grad():
         heat = loaded.absorbed_power()
-        error = loaded.radiated_power() + heat - loaded.accepted_power
+        split = loaded.power_split(order=10)
+        error = split.total + heat - loaded.accepted_power
     print(f"Without wall       {bare.impedance.item():.6f} Ω")
     print(f"With wall          {loaded.impedance.item():.6f} Ω")
     print(f"Change             {(loaded.impedance - bare.impedance).item():.6f} Ω")
     print(f"Slope of |change|  {slope * 1e3:+.6f} mΩ/mm")
-    print(f"Wall heat          {heat.item() * 1e6:.5f} µW at 1 V peak")
+    print(f"Wall heat          {heat.item() * 1e9:.4f} nW at 1 V peak")
+    if args.soil:
+        print(f"Power into soil    {split.ground.item() * 1e6:.4f} µW at 1 V peak")
     print(f"Power imbalance    {abs(error.item() / loaded.accepted_power.item()):.3%}")
-    print("Check the small impedance change and wall heating under refinement.")
+    print("Compare the change in impedance and wall heating as you refine the mesh.")

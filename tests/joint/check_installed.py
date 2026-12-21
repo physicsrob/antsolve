@@ -300,7 +300,7 @@ def field_examples():
         expect(env["coated"].absorbed_power().item(), rows["coated"], "heat_W")
         del env
         env = guide("feeder-site.md")
-        (wall,) = table("panel/first.csv")
+        (wall,) = table("panel/center8.csv")
         change = (env["loaded"].impedance - env["bare"].impedance).item()
         expect(change, wall, "dZ", phasor=True)
         expect(env["loaded"].absorbed_power().item(), wall, "heat_W")
