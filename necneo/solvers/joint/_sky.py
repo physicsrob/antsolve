@@ -10,7 +10,7 @@ from math import pi
 import numpy as np
 import torch
 
-from . import _spectrum, fields, gradients
+from . import _equivalent, _spectrum, fields, gradients
 from .types import ETA, Currents
 
 
@@ -52,14 +52,8 @@ def reflect(direction, polarization, eps):
     return _mirror(n), _reflected(n, e, _spectrum.permittivity(eps))
 
 
-def _metals(currents):
-    if not currents or any(c.m is not None for c in currents):
-        raise ValueError("ground radiation requires electric currents on metal bodies")
-
-
 def far(currents, k, eps, directions):
     """Outgoing Cartesian r exp(+jkr) E in V, for upper-hemisphere directions."""
-    _metals(currents)
     n = fields._vector(directions, "directions", batch=True, unit=True)
     _upper(n)
     eps = _spectrum.permittivity(eps)
@@ -72,11 +66,12 @@ def far(currents, k, eps, directions):
 
 def _relative(currents):
     """A shared horizontal phase cancels from power, even in the evanescent band."""
-    _metals(currents)
+    if not currents:
+        raise ValueError("ground power requires at least one body")
     shifts = [fields._vector(c.shift, "shift") for c in currents]
     origin = torch.cat((shifts[0][:2], shifts[0].new_zeros(1)))
     return tuple(
-        Currents(c.surface, s - origin, c.j) for c, s in zip(currents, shifts, strict=True)
+        Currents(c.surface, s - origin, c.j, c.m) for c, s in zip(currents, shifts, strict=True)
     )
 
 
@@ -105,14 +100,15 @@ def radiated(currents, k, eps, order):
     return _radiation(_relative(currents), fields._wave_number(k), eps, order, sky_only=True)
 
 
-def _transmitted(bodies, k, eps, order, packed, derivative):
+def _transmitted(bodies, magnetic, k, eps, order, packed, derivative):
     """Integrate the two transmitted powers or their real Jacobian in batches."""
     from ._ground_modes import transform
 
     size = 3 * len(bodies)
     shifts = packed[:size].reshape(-1, 3)
     j = packed[size:].view(np.complex128)
-    offsets = np.cumsum([0, *(body.n for body in bodies)])
+    counts = [b.n * (2 if m else 1) for b, m in zip(bodies, magnetic, strict=True)]
+    offsets = np.cumsum([0, *counts])
     slices = [slice(a, b) for a, b in zip(offsets[:-1], offsets[1:], strict=True)]
     result = np.zeros((2, len(packed)) if derivative else 2)
     if derivative:
@@ -123,8 +119,10 @@ def _transmitted(bodies, k, eps, order, packed, derivative):
         channel = int(batch.evanescent)
         field = np.zeros_like(transmission, dtype=np.complex128)
         terms = []
-        for body, shift, sl in zip(bodies, shifts, slices, strict=True):
+        for body, m, shift, sl in zip(bodies, magnetic, shifts, slices, strict=True):
             matrix = transform(body, k, shift, batch, order)
+            if m:
+                matrix = _equivalent.downward(matrix)
             wave = matrix @ j[sl]
             field += wave
             if derivative:
@@ -181,11 +179,12 @@ def powers(currents, k, eps, order):
         return sky, 0 * sky, 0 * sky
     bodies = tuple(c.surface for c in currents)
     shifts = [c.shift for c in currents]
-    j = torch.cat([c.j for c in currents])
-    packed = torch.cat([*shifts, torch.view_as_real(j).reshape(-1)])
+    magnetic = tuple(c.m is not None for c in currents)
+    coefficients = torch.cat([v for c in currents for v in fields._coefficients(c, c.surface.n)])
+    packed = torch.cat([*shifts, torch.view_as_real(coefficients).reshape(-1)])
 
     def evaluate(value, derivative):
-        return _transmitted(bodies, k, eps, order, value.numpy(force=True), derivative)
+        return _transmitted(bodies, magnetic, k, eps, order, value.numpy(force=True), derivative)
 
     prop, evan = _Transmission.apply(evaluate, packed).unbind()
     return sky, prop, evan

@@ -248,7 +248,7 @@ class Modern(Solver):
         and sheets through passive_metals and closed dielectric boundaries
         through solids. The earlier sheets and solid keywords remain valid.
 
-        For metal assemblies above z=0 use ground=Soil(...) or
+        For assemblies above z=0 use ground=Soil(...) or
         PerfectGround(). Increase ground_order from 10 toward 24 to
         check the reflected interaction.
 
@@ -309,7 +309,7 @@ class Modern(Solver):
         translations, permittivities and voltage amplitudes
         with fixed topology. For reception use voltage=0 and supply
         incident=(arrival direction, transverse electric field in V/m).
-        Ground is optional for conductors strictly above the plane.
+        Ground is optional for assemblies strictly above the plane.
         Use Soil or PerfectGround and inspect the power_split() result.
 
         This opt-in CPU reference requires a C++17 compiler on first use.

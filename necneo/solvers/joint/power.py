@@ -57,7 +57,8 @@ def absorbed_powers(
 
     Supply metals first. For each solid, incident contains the tested
     [E, ETA H] of the external wave and every other body, including other
-    solids. With u = [J, M/ETA], local extinction is Re(u^H incident)/2.
+    solids, and fields reflected back onto the same solid by the ground.
+    With u = [J, M/ETA], local extinction is Re(u^H incident)/2.
     Subtract only that body's own scattered power. Interference with
     other bodies already enters through the local incident field.
 

@@ -1,4 +1,4 @@
-"""Reflected electric reactions above a homogeneous half-space.
+"""Reflected surface reactions above a homogeneous half-space.
 
 The lower body blocks include self interactions. The only live parameters
 are rigid translations in metres. The angular spectrum is streamed once
@@ -9,11 +9,12 @@ matrix of partial derivatives for each body and coordinate.
 
 from dataclasses import dataclass
 from math import pi
+from numbers import Integral
 
 import numpy as np
 import torch
 
-from . import _ground_modes, _spectrum, gradients
+from . import _equivalent, _ground_modes, _spectrum, gradients
 from .integrals import _geometry
 from .types import ETA, Surface
 
@@ -94,7 +95,9 @@ def _weights(batch, k, eps):
     return weight
 
 
-def _pair(modes, batch, weight, phase, i, j, *, result=None, tangent=None, seed=None):
+def _pair(
+    modes, batch, weight, phase, i, j, *, result=None, tangent=None, seed=None, magnetic_test=False
+):
     """Return the shift contraction for a VJP or accumulate a primal or tangent."""
     x, rows = modes[i]
     y, cols = modes[j]
@@ -115,6 +118,10 @@ def _pair(modes, batch, weight, phase, i, j, *, result=None, tangent=None, seed=
         y, weight, opposite = y[keep], weight[keep], opposite[keep]
     receiver = x[opposite]
     receiver *= weight[:, :, None]
+    if magnetic_test:
+        # In a cotangent contraction apply the receiving sign directly to
+        # the test transform, avoiding a signed copy of the dense seed.
+        receiver[:, :, x.shape[-1] // 2 :] *= -1
     test = torch.from_numpy(receiver.reshape(-1, x.shape[-1]))
     trial = torch.from_numpy(y.reshape(-1, y.shape[-1]))
     if seed is None:
@@ -133,6 +140,7 @@ class _Problem:
     eps: complex | None
     order: int
     pairs: tuple
+    metals: int
 
     def _shifts(self, positions):
         shifts = positions.numpy(force=True).copy()
@@ -151,6 +159,8 @@ class _Problem:
             modes = []
             for body, shift in zip(self.bodies, shifts, strict=True):
                 b = _ground_modes.transform(body, self.k, shift, batch, self.order)
+                if len(modes) >= self.metals:
+                    b = _equivalent.downward(b)
                 modes.append((b, _runs(b, batch.evanescent)))
             for p, (i, j) in enumerate(self.pairs):
                 yield p, (modes, batch, weight, phase, i, j)
@@ -161,8 +171,9 @@ class _Problem:
         lanes = len(direction) if batched else 1
         if direction is not None:
             direction = direction.numpy(force=True).reshape(lanes, len(shifts), 3)
+        widths = tuple(b.n if i < self.metals else 2 * b.n for i, b in enumerate(self.bodies))
         matrices = tuple(
-            positions.new_zeros((lanes, self.bodies[i].n, self.bodies[j].n), dtype=torch.complex128)
+            positions.new_zeros((lanes, widths[i], widths[j]), dtype=torch.complex128)
             for i, j in self.pairs
         )
         for p, args in self._products(shifts):
@@ -173,6 +184,11 @@ class _Problem:
             for matrix in block:
                 if i == j:
                     _complete_self(matrix)
+                if i >= self.metals:
+                    # Before S=diag(+1,-1) acts on the receiver the self
+                    # product is symmetric. Flipping M rows earlier would
+                    # instead negate the source columns of opposite rays.
+                    matrix[self.bodies[i].n :].neg_()
                 _check_output(matrix)
         return matrices if batched else tuple(block[0] for block in matrices)
 
@@ -188,7 +204,7 @@ class _Problem:
             i, j = self.pairs[p]
             for lane in range(lanes):
                 seed = seeds[p][lane] if batched else seeds[p]
-                grad = _pair(*args, seed=seed)
+                grad = _pair(*args, seed=seed, magnetic_test=i >= self.metals)
                 if grad is None:
                     continue
                 if i != j:
@@ -266,24 +282,36 @@ class _Reactions(torch.autograd.Function):
         return result, (None,) * len(result)
 
 
-def blocks(bodies, k, eps, shifts, order):
-    """Lower-triangular reflected PEC reactions in ohms, including self blocks.
+def blocks(bodies, k, eps, shifts, order, *, solids=0):
+    """Lower-triangular reflected reactions in ohms, including self blocks.
 
     eps is the fixed relative permittivity of the lower half-space, or
     None for a perfect plane. All bodies must lie strictly above z=0.
     Each live rigid translation in shifts is a CPU float64 three-vector.
+    The final solids entries are closed surfaces with currents [J,M/ETA]
+    and tests [-E,-ETA H]. Material properties inside the solids enter
+    only their direct interior operators.
     """
     if not bodies or len(shifts) != len(bodies):
         raise ValueError("expected one translation for each reflecting body")
+    if (
+        isinstance(solids, bool)
+        or not isinstance(solids, Integral)
+        or not 0 <= solids <= len(bodies)
+    ):
+        raise ValueError("invalid number of solids in ground assembly")
+    metals = len(bodies) - int(solids)
     for shift in shifts:
         gradients._check(k, shift, torch.float64, (3,))
     fixed = tuple(gradients._snapshot(body) for body in bodies)
-    for body in fixed:
+    for i, body in enumerate(fixed):
         if isinstance(body, Surface):
             # Bound native indices before allocating even the air case,
             # which never evaluates any mode transforms.
-            _geometry(body, False)
+            _geometry(body, i >= metals)
+        elif i >= metals:
+            raise ValueError("ground assembly requires a closed surface for each solid")
     pairs = tuple((i, j) for i in range(len(fixed)) for j in range(i + 1))
-    problem = _Problem(fixed, k, eps, order, pairs)
+    problem = _Problem(fixed, k, eps, order, pairs, metals)
     matrices = _Reactions.apply(problem, torch.stack(tuple(shifts)))
     return dict(zip(pairs, matrices, strict=True))

@@ -11,7 +11,7 @@ from necneo.solvers.joint import fields, mesh, round
 from necneo.solvers.joint._ground_modes import transform
 from necneo.solvers.joint._spectrum import Batch
 from necneo.solvers.joint.types import Currents, ETA
-from tests.joint.fixtures import tile
+from tests.joint.fixtures import tetrahedron, tile
 
 
 def rays(mu, phi):
@@ -171,6 +171,21 @@ class GroundModes(unittest.TestCase):
             np.testing.assert_allclose(scaled / 1000, z, atol=2e-14, rtol=1e-11)
             sign = np.array([-1, 1])[:, None]
             np.testing.assert_allclose(reversed_, z.conj() * sign, atol=2e-14, rtol=1e-11)
+
+    def test_opposite_pairs_on_open_and_closed_metal(self):
+        # A paired batch may reuse one azimuth by symmetry. Compare with
+        # separate direct area integrals including an ordinary closed RWG
+        # space, as used for both currents on a dielectric boundary.
+        tet = tetrahedron()
+        closed = mesh.surface(0.03 * tet.points, tet.triangles, closed=True)
+        b = rays(-1j * np.array([0.3, 0.3, 7.0, 7.0]), [0.3, 0.3, 1.2, 1.2])
+        b.d[1::2] *= -1
+        b = replace(b, opposite=np.arange(4) ^ 1)
+        shift = np.array([0.004, -0.003, 0.002])
+        for body, direct in ((closed, direct_sheet), (turn(), direct_tube)):
+            expected = direct(body, 30.0, shift, b)
+            result = transform(body, 30.0, shift, b, 10)
+            np.testing.assert_allclose(result, expected, atol=2e-14, rtol=2e-11)
 
     def test_far_field(self):
         b = rays([1.0, 0.0, 0.6, -0.6, -1.0], [1.0, 2.0, 1.7, 2.1, 0.0])

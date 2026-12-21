@@ -48,11 +48,12 @@ class Earth:
         """Add reflections to all self and mutual blocks, including passive metals."""
         from ._reflection import blocks
 
-        image = blocks(bodies, k, self.eps, shifts, self.order)
+        image = blocks(bodies, k, self.eps, shifts, self.order, solids=direct.solids)
         return Operators(
             tuple(z + image[i, i] for i, z in enumerate(direct.diagonal)),
             {pair: z + image[pair] for pair, z in direct.lower.items()},
-            0,
+            direct.solids,
+            tuple(image[i, i] for i in range(direct.metals, len(bodies))),
         )
 
     def reflect(self, wave):
@@ -62,6 +63,7 @@ class Earth:
 
     def near(self, currents, k, points):
         """Forward diagnostic. Include probes in the spectral sampling bounds."""
+        from ._equivalent import downward
         from ._ground_modes import transform
         from ._spectrum import batches, fresnel
 
@@ -80,7 +82,11 @@ class Earth:
             incoming = np.zeros_like(reflection)
             for current, shift in zip(currents, shifts, strict=True):
                 projection = transform(current.surface, k, shift, batch, self.order)
-                incoming += projection @ current.j.detach().resolve_conj().numpy()
+                coefficients = current.j
+                if current.m is not None:
+                    projection = downward(projection)
+                    coefficients = torch.cat((current.j, current.m))
+                incoming += projection @ coefficients.numpy(force=True)
                 del projection
             # Outgoing unit vector n = (u*d,mu); s = z cross d, p = s cross n.
             # For exp(+jwt), n cross s = -p and n cross p = s, also on

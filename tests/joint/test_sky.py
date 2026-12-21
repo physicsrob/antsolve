@@ -8,10 +8,10 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import _sky, fields, mesh, power, round
+from necneo.solvers.joint import _equivalent, _sky, fields, mesh, power, round
 from necneo.solvers.joint.types import Currents, ETA, K_PER_HZ
 
-from .fixtures import tile
+from .fixtures import tetrahedron, tile
 
 K = K_PER_HZ * 300e6
 SOIL = 13 - 1j * 59.96 * (299.8 / 300) * 0.005
@@ -170,3 +170,101 @@ class GroundPower(unittest.TestCase):
             _sky.powers((replace(c, shift=c.shift * 0),), K, SOIL, 10)
         with self.assertRaises(ValueError):
             _sky.radiated((c,), K, SOIL, 5)
+
+
+def solid():
+    a = tetrahedron()
+    boundary = mesh.surface(0.022 * a.points, a.triangles, closed=True)
+    shift = torch.tensor([0.021, 0.005, 0.06], dtype=torch.float64)
+    j = torch.tensor([0.2, 0.1j, -0.4, -0.2j, 0.5j, 0.22], dtype=torch.complex128)
+    return Currents(boundary, shift, j, (0.3 - 0.9j) * j.flip(0))
+
+
+class EquivalentRadiation(unittest.TestCase):
+    def test_evanescent_and_propagating_cartesian_signs(self):
+        # Check projection of arbitrary vector moments without any wave kernel.
+        d = np.array([0.6, -0.8, 0])
+        z = np.array([0, 0, 1])
+        j = np.array([1, 2j, 0.3j])
+        m = np.array([1j, -2.5, -0.2 + 0.1j])
+        for mu in (1.0, 0.25, -1.3j):
+            u = cmath.sqrt(1 - mu**2).real
+            n = u * d - mu * z
+            basis = np.stack((np.cross(z, d), -mu * d - u * z))
+            measured = _equivalent.downward(basis[None])[0] @ np.r_[j, m]
+            np.testing.assert_allclose(measured, basis @ (j - np.cross(n, m)), atol=1e-14)
+
+    def test_magnetic_duality_and_perfect_image(self):
+        c = solid()
+        magnetic = (replace(c, j=torch.zeros_like(c.j)),)
+        electric = (replace(c, j=c.m, m=None),)
+        n = torch.tensor([[0.0, 0.0, 1.0], [2 / 3, -1 / 3, 2 / 3]], dtype=torch.float64)
+        mirror = n.new_tensor([1, 1, -1])
+
+        def magnetic_field(direction):
+            f = fields.far(electric, K, direction)
+            return -torch.linalg.cross(direction.to(f.dtype), f)
+
+        direct = magnetic_field(n)
+        expected = direct - mirror * magnetic_field(n * mirror)
+        torch.testing.assert_close(_sky.far(magnetic, K, None, n), expected, atol=1e-13, rtol=2e-11)
+        torch.testing.assert_close(
+            _sky.powers(magnetic, K, 1, 10), _sky.powers(electric, K, 1, 10), atol=1e-13, rtol=1e-9
+        )
+
+    def test_mixed_reciprocity_and_air(self):
+        a, b = panel(), solid()
+        n, p = fields.wave([2 / 3, -1 / 3, 2 / 3], [1 + 1j, 2, -1j])
+        response = 0
+        for wave in ((n, p), _sky.reflect(n, p, SEA)):
+            response += a.j @ fields.incident(a.surface, K, a.shift, *wave)
+            e, h = fields.incident(b.surface, K, b.shift, *wave, dielectric=True).chunk(2)
+            response += b.j @ e - b.m @ h
+        observed = p @ _sky.far((a, b), K, SEA, n[None])[0]
+        torch.testing.assert_close(
+            observed, (-1j * K * ETA / (4 * pi)) * response, atol=1e-13, rtol=1e-10
+        )
+        air = sum(_sky.powers((a, b), K, 1, 10))
+        torch.testing.assert_close(air, power.radiated((a, b), K), atol=1e-11, rtol=3e-8)
+
+    def test_mixed_coefficients_and_shift(self):
+        a, b = panel(), solid()
+        move = b.shift.new_tensor([0.3, -0.5, 1.0])
+
+        def split(x):
+            mixed = replace(
+                b,
+                shift=b.shift + x[0] * move,
+                j=(1 + x[1]) * b.j,
+                m=torch.complex(x[2], x[3]) * b.m,
+            )
+            return torch.stack(_sky.powers((a, mixed), K, SOIL, 10))
+
+        x = b.shift.new_tensor([0.01, 0.2, -0.4, 0.9])
+        jac = torch.func.jacrev(split)(x)
+        torch.testing.assert_close(jac, torch.func.jacfwd(split)(x), atol=1e-11, rtol=1e-9)
+        direction = x.new_tensor([0.08, -0.6, 0.5, -0.2])
+        h = 2e-6
+        centered = (split(x + h * direction) - split(x - h * direction)) / (2 * h)
+        torch.testing.assert_close(jac @ direction, centered, atol=1e-8, rtol=2e-5)
+
+    def test_reflected_work_with_both_current_kinds(self):
+        from necneo.solvers.joint import _reflection
+        from necneo.solvers.joint._system import Operators
+
+        a, b = panel(), solid()
+        shifts = (a.shift, b.shift)
+        blocks = _reflection.blocks((a.surface, b.surface), K, SOIL, shifts, 10, solids=1)
+        reactions = Operators((blocks[0, 0], blocks[1, 1]), {(1, 0): blocks[1, 0]}, 1)
+        matrix = reactions.matrix()
+        for currents in (
+            (a, b),
+            (replace(a, j=0.2j * a.j), replace(b, j=-0.4 * b.j, m=1.2j * b.m)),
+        ):
+            left, right = currents
+            x = torch.cat((left.j, right.j, right.m))
+            reflected = torch.vdot(x, matrix @ x).real / 2
+            work = power.radiated(currents, K) + reflected
+            outgoing = sum(_sky.powers(currents, K, SOIL, 10))
+            self.assertGreater(work.item(), 0)
+            torch.testing.assert_close(work, outgoing, atol=1e-10, rtol=1e-5)

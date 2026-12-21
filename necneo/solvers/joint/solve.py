@@ -227,8 +227,6 @@ class SurfaceSystem:
             if solids:
                 raise ValueError("give either solid or solids")
             solids = (solid,)
-        if self._earth is not None and solids:
-            raise ValueError("surface ground currently supports conductors only")
         self._solids = tuple(mesh.snapshot(s, closed=True) for s in solids)
         self._limit = limit_bytes
         self._matrix_limit = max_matrix_bytes
@@ -302,13 +300,13 @@ class SurfaceSystem:
 
     def _operators(self, shifts, epsilon):
         if self._earth is not None:
-            self._earth.validate(self._metal, self._k, shifts)
+            self._earth.validate(self._bodies, self._k, shifts)
         direct = self._reactions.assemble(
             self._metal, self._solids, self._conductivity, shifts, epsilon
         )
         if self._earth is None:
             return direct
-        return self._earth.apply(direct, self._metal, self._k, shifts)
+        return self._earth.apply(direct, self._bodies, self._k, shifts)
 
     def _excitation(self, shifts, voltage, incident):
         if incident is not None:
@@ -316,15 +314,14 @@ class SurfaceSystem:
                 raise ValueError("set voltage=0 when illuminating the antenna with a plane wave")
             if not isinstance(incident, tuple) or len(incident) != 2:
                 raise ValueError("incident must be a pair (direction, polarization)")
+            waves = (fields.wave(*incident),)
             if self._earth is not None:
-                reflected = self._earth.reflect(fields.wave(*incident))
-                return tuple(
-                    fields.incident(s, self._k, t, *incident)
-                    + fields.incident(s, self._k, t, *reflected)
-                    for s, t in zip(self._metal, shifts, strict=True)
-                )
+                waves += (self._earth.reflect(waves[0]),)
             return tuple(
-                fields.incident(s, self._k, t, *incident, dielectric=i >= len(self._metal))
+                sum(
+                    fields.incident(s, self._k, t, *wave, dielectric=i >= len(self._metal))
+                    for wave in waves
+                )
                 for i, (s, t) in enumerate(zip(self._bodies, shifts, strict=True))
             )
         if not voltage.any():
