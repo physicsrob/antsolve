@@ -35,3 +35,17 @@ cell shape, curved surfaces and port processing are potential differences.
    vicinity of the tip and the feed separately and compare with
    refining the middle of the same pin. Check whether propagation
    error alone has the required magnitude.
+
+## Follow-up to the five-frequency screen
+
+The first ten-cell trial gave reflection magnitude 0.01625 at 2.13333
+GHz and 0.07420 at 2.18747 GHz. Forty cells gave 0.07841 and 0.01902.
+Locate the minima with direct solves on either side. Use 10 to 160
+cells. For local refinement divide each selected cell in eight,
+including the first two cells above the plane, four surrounding the
+tip, four in the middle, and both ends. Keep the straight coax below
+the aperture at the spacing of the first cell. For a lateral sensitivity
+check round both radii to the nearest x coordinate and separately to
+the nearest y coordinate. The actual cross section on a Cartesian grid
+need not behave like either of these circles. Report both coordinates.
+No diameter or length may be fitted to the article.
