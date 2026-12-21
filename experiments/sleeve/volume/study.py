@@ -13,8 +13,9 @@ from scipy.sparse import csr_matrix
 from examples.feeder_clearance import doublet
 from necneo.solvers.joint import round as cylinder
 
-from ...assembly.wirecheck.system import Doublet, Feed
+from ...assembly.wirecheck.system import Doublet, Feed, ring
 from ...bends import surface
+from ...field.reference import dyad
 from ...field.slab.coupling import Coupling, Sampler
 from ...field.slab.grid import CENTER, EPS, SIZE, Grid
 from ...field.slab.soil import GroundWire, Reflections, SoilSystem
@@ -50,7 +51,9 @@ def metal(wire, *, bare, cache):
     if not bare:
         from necneo.solvers.joint._jacket import correction
 
-        jacket = correction(port.surface, wire.tube.k, RADIUS, JACKET).detach().numpy()
+        jacket = (
+            correction(port.surface, wire.tube.k, RADIUS, JACKET, order=wire.order).detach().numpy()
+        )
     ground = GroundWire.assemble(wire)
     matrix = wire.matrix(cache) + ground.impedance
     if jacket is not None:
@@ -86,13 +89,15 @@ def systems(*, bare, cache):
 
 
 def cuts(feed, state):
-    from ...assembly.wirecheck.system import ring
+    """Signed axial ring current, with the same upward direction on both legs."""
 
     data = dict(current_z_m=8.0, voltage_V=1.0)
     for prefix, coeff in (("bare_", feed.j0), ("", state.current)):
         current = feed.currents(coeff)
         pos, neg = ring(current, 1, 8.0), ring(current, -1, 8.0)
-        for key, value in columns(Iplus=pos, Iminus=neg, C=(pos + neg) / 2, D=(pos - neg) / 2).items():
+        for key, value in columns(
+            Iplus=pos, Iminus=neg, C=(pos + neg) / 2, D=(pos - neg) / 2
+        ).items():
             data[prefix + key] = value
     return data
 
@@ -118,8 +123,6 @@ def measure(system, jacket):
 
 
 def run(out, *, bare, cache):
-    from ...field.reference import dyad
-
     start = process_time()
     with out.open("x", newline="") as stream:
         writer = None

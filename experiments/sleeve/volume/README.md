@@ -23,6 +23,22 @@ this matrix to the wire impedance. Agreement tests the wall response
 under the shared wire model. It cannot establish the accuracy of the
 jacket treatment.
 
+## Results
+
+The [coated calculation](volume.csv) gives $295.95242 - j696.60908$ Ω
+without the wall and $295.70939 - j696.31477$ Ω with it. Wall heat is
+about 1.8% of jacket heat. The powers balance to within
+$8.3\times10^{-11}$ of accepted work on all six meshes.
+
+| Observation with jacket | Fine volume result | Largest change | Control |
+| --- | ---: | ---: | --- |
+| Added impedance | −0.243033 + j0.294313 Ω | 0.243% | Wall cells |
+| Motion slope | 2.65739 − j3.37157 Ω/m | 0.363% | Wall cells |
+| Wall heat | 11.4932 nW | 0.326% | Wall cells |
+| Jacket heat with wall | 638.00 nW | 0.027% | Wire panels |
+| Common current with wall | −0.44005 + j2.14551 µA | 0.148% | Wall cells |
+| Differential current with wall | 0.24485 − j1.35635 mA | 0.0103% | Wire panels |
+
 ## Resolution and limits
 
 Use 196 wire panels, angular order 1, wire quadrature 10 and 64 × 8 × 128
@@ -44,6 +60,8 @@ any supplied surface values. Surface refinement needs its own check.
 | Complex $d\Delta Z/dy$ | 0.1 Ω/m | <3% | <1.5% |
 | Wall heat | 1 nW | <1% | <0.5% |
 
+For each coated solution require less than 0.1% movement in total
+impedance and 0.5% in jacket heat on each refinement.
 Accepted work must balance sky, soil, jacket and wall power to 0.1% for
 each solution. Jacket heat is $\tfrac12\Re(i^H Z_{\rm jacket}i)$.
 
@@ -54,6 +72,21 @@ The [bare run](bare.csv) repeats the angular order 1 observation in the
 impedance changes agree within $6\times10^{-12}$ Ω. From six to eight
 cells the change moves by 0.243%, its derivative by 0.363% and wall
 heat by 0.326%.
+
+## Currents at 8 m
+
+The [optional current comparison](currents.py) integrates the metal
+current around each leg with **upward positive** on both sides. The
+subscripts indicate the sign of the leg's $y$ coordinate. The half-sum
+$C=(I_++I_-)/2$ and half-difference $D=(I_+-I_-)/2$ are the common
+and differential currents at this cut. Both use the same solved states
+as the impedance comparison. Symmetry should cancel the no-wall common
+current to within $10^{-10}$ A. Apply the [site limits](../site/protocol.md)
+to complex current differences with a 0.1 µA floor. Require less than 2%
+between methods and 1% on refinement for $C$, and less than 0.1% on both
+for $D$. Here $|C/D|=0.15891$% with the wall and $|C|$ stays below
+$10^{-15}$ A without it. A single cut does not locate a maximum along
+the line.
 
 ## Reproduce
 
@@ -67,9 +100,12 @@ python -m experiments.sleeve.volume.study "$out/bare.csv" --cache "$out/wire" --
 python -S -m experiments.sleeve.volume.check "$out/bare.csv" --bare
 python -m experiments.sleeve.volume.study "$out/volume.csv" --cache "$out/wire"
 python -S -m experiments.sleeve.volume.check "$out/volume.csv"
+python -S -m experiments.sleeve.volume.currents "$out/volume.csv"
 ~~~
 
-To compare fine values from a separate surface solve, append
+For comparison with a separate surface solve, append
 `--surface="$delta_z" --surface-slope="$dy_z" --surface-heat="$heat_w"`
-to the replay. Use Python complex syntax for the impedance and slope,
+to the impedance replay. Use Python complex syntax for the impedance and slope,
 and watts at 1 V peak for the wall heat.
+The current replay accepts `--common="$c"` and `--differential="$d"`
+for the complex surface predictions with the wall, in amperes.

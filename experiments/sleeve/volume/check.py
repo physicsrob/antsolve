@@ -90,18 +90,25 @@ def load(path, *, bare):
     return rows
 
 
-def compare(rows, key, trial=None):
+def compare(rows, key, trial=None, *, step=None, floor=0, limit=None):
+    """Apply the mesh and cross-method thresholds to the same signed quantity."""
+    if step is None:
+        limit = slab.LIMITS[key]
+        step = limit / 2
+        floor = slab.FLOORS[key]
+
     def value(row):
-        return row["heat_W"] if key == "heat" else slab.number(row, key)
+        if key == "heat":
+            return row["heat_W"]
+        return row[key] if key.endswith("_W") else slab.number(row, key)
 
     reference = value(rows["fine"])
-    scale = max(abs(reference), slab.FLOORS[key])
-    limit = slab.LIMITS[key]
+    scale = max(abs(reference), floor)
     shift, cause = max(
         (100 * abs(value(row) - reference) / scale, name) for name, row in rows.items()
     )
     print(f"Volume {key} = {reference:.10g}, largest change {shift:.5f}% on {cause}")
-    if not shift < limit / 2:
+    if not shift < step:
         raise AssertionError(f"unresolved {key} on the volume calculation")
     if trial is not None:
         error = 100 * abs(trial - reference) / scale
@@ -122,6 +129,11 @@ def check(path, *, bare=False, surface=None, surface_heat=None, surface_slope=No
     compare(rows, "dZ", surface)
     compare(rows, "heat", surface_heat)
     compare(rows, "dy_Z", surface_slope)
+    if not bare:
+        for key in ("air_Z", "wall_Z"):
+            compare(rows, key, step=0.1)
+        for key in ("bare_jacket_W", "jacket_W"):
+            compare(rows, key, step=0.5)
 
 
 if __name__ == "__main__":
