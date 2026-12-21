@@ -79,6 +79,23 @@ def jiao():
     return Plot((1160, 1850), x, y, tilt_x, tilt_y, 2)
 
 
+def burke(component):
+    # Figure 14 in AGARD-LS-165. The B frame leans to the left at the top.
+    if component == "G":
+        origin = (490, 440)
+        bottom = (47, 117, 188, 259, 330, 400, 472, 543, 613)
+        left = (113, 187, 258, 330, 400, 474, 547, 617, 688)
+        high, tilt_x = 16, -1 / 651
+    else:
+        origin = (1280, 440)
+        bottom = (41, 111, 184, 254, 329, 398, 469, 542, 611)
+        left = (74, 147, 218, 290, 363, 434, 508, 581, 653)
+        high, tilt_x = 10, -2 / 651
+    x = scale([(i + tilt_x * 688, k / 10) for k, i in enumerate(bottom)])
+    y = scale([(j, high - 2 * k) for k, j in enumerate(left)])
+    return Plot(origin, x, y, tilt_x, 0, 2)
+
+
 def miller_burke(component):
     # Figure 10. The bottom and left edges have ticks. Use the two parallel
     # frames for the inclination of each axis, independently in the two plots.
@@ -133,6 +150,38 @@ JIAO = {
 
 # Solid dots only. The NEC results are crosses. A possible dot directly on
 # the top cross in G cannot be assigned unambiguously at this resolution.
+BURKE = {
+    "G": [
+        (285, 664),
+        (312, 606),
+        (323, 521),
+        (334, 326),
+        (344, 126),
+        (352, 159),
+        (359, 232),
+        (370, 415),
+        (383, 500),
+        (407, 592),
+    ],
+    "B": [
+        (211, 362),
+        (236, 337),
+        (261, 300),
+        (283, 251),
+        (309, 158),
+        (319, 97),
+        (331, 70),
+        (341, 253),
+        (347, 435),
+        (357, 564),
+        (369, 608),
+        (382, 593),
+        (406, 565),
+        (431, 514),
+        (456, 495),
+    ],
+}
+
 MILLER_BURKE = {
     "G": [
         (469, 1172),
@@ -201,6 +250,12 @@ def check_scan(filename, plots, points):
                 for i in range(-9, 10)
                 for j in range(-9, 10)
             ]
+        elif width == 2560:
+            template = [
+                (i, j, 1 if i * i + j * j <= 49 else -0.6)
+                for i in range(-9, 10)
+                for j in range(-9, 10)
+            ]
         else:
             template = [
                 (i, j, 1 if i * i * 1.2 + j * j <= 155 else -0.65)
@@ -250,13 +305,18 @@ def main():
     args = parser.parse_args()
     for name, plots, points in [
         ("jiao", {c: jiao() for c in "GB"}, JIAO),
+        ("burke", {c: burke(c) for c in "GB"}, BURKE),
         ("miller_burke", {c: miller_burke(c) for c in "GB"}, MILLER_BURKE),
         ("trace", {c: jiao() for c in "GB"}, TIME_DOMAIN),
     ]:
         source = "time domain" if points is TIME_DOMAIN else "measurement"
         data = table(plots, points, source)
         if args.scans and points is not TIME_DOMAIN:
-            filename = "jiao-000.pbm" if points is JIAO else "6257171-000.pbm"
+            filename = {
+                "jiao": "jiao-000.pbm",
+                "burke": "agard-000.pbm",
+                "miller_burke": "6257171-000.pbm",
+            }[name]
             check_scan(args.scans / filename, plots, points)
         path = HERE / (name + ".csv")
         if args.write:
