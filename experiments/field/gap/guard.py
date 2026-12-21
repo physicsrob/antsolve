@@ -20,6 +20,8 @@ def check():
                 if "gap voltage" not in str(exc):
                     raise
                 print(f"{b:g} mm  {exc}")
+                if abs(1 / pair(row, "Y_S") / expected - 1) < 0.001:
+                    raise SystemExit("The guard rejected a previously resolved source") from exc
             else:
                 relative = abs(1 / pair(result, "Y_S") / expected - 1)
                 print(f"{b:g} mm  relative discrepancy {relative:.5g}")
