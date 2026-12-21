@@ -80,3 +80,14 @@ of a possible length error without refitting the admittance curve.
 
 This tests defined geometries and calibration hypotheses. Identifying
 a historical cause would require independent fixture information.
+
+## Additional cross-checks after the screen
+
+[Miller and Burke, figure 10](https://www.osti.gov/servlets/purl/6257171#page=62)
+give the alternate inch ratios and show a second plot of OSU data.
+Extend that case to the same central grid before scoring the figure.
+At the level-1 interpolated crossings for all full curves, the alternate
+radii and the lossy example, check the direct response on levels 1 and
+2. Also check ten baseline midpoints from 0.125 to 0.725 and refine
+the two flanks at 0.385 and 0.465. These checks follow the screening
+runs. Leave the original plots separate even if their origins overlap.

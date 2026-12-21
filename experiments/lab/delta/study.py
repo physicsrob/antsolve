@@ -8,6 +8,8 @@ from pathlib import Path
 from necneo import Modern
 from necneo.solvers.axial import AirGap, Jacket, VoltageSpan
 
+from .curves import tracks
+
 
 @dataclass(frozen=True)
 class Geometry:
@@ -97,7 +99,7 @@ def sweep(which):
             yield evaluate(name, x, 1, False)
 
 
-def generate(part):
+def generate(folder, part):
     if part == "base":
         yield from sweep(["sheet"])
     if part == "wings":
@@ -107,13 +109,27 @@ def generate(part):
         yield from sweep(FULL[1:])
     if part == "screen":
         yield from sweep(name for name in CASES if name not in FULL)
+    if part == "inch":
+        for x in CENTRE:
+            if x not in LOCAL:
+                yield evaluate("inch", x, 1, False)
+    if part == "controls":
+        curves = tracks(folder)
+        for name in (*FULL, "inch", "loss"):
+            x = curves[name].crossing()
+            for level in (1, 2):
+                yield evaluate(name, x, level, True)
+        for x in (0.125, 0.275, 0.385, 0.405, 0.425, 0.445, 0.465, 0.485, 0.575, 0.725):
+            yield evaluate("sheet", x, 1, True)
+            if x in (0.385, 0.465):
+                yield evaluate("sheet", x, 2, True)
 
 
 def save(folder, part):
     folder.mkdir(parents=True, exist_ok=True)
     with (folder / (part + ".csv")).open("x", newline="") as handle:
         out = None
-        for record in generate(part):
+        for record in generate(folder, part):
             if out is None:
                 out = csv.DictWriter(handle, list(record), lineterminator="\n")
                 out.writeheader()
@@ -122,7 +138,7 @@ def save(folder, part):
 
 
 if __name__ == "__main__":
-    parts = ("base", "wings", "curves", "screen")
+    parts = ("base", "wings", "curves", "screen", "inch", "controls")
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path)
     cli.add_argument("part", choices=(*parts, "all"))

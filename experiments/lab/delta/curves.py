@@ -22,7 +22,7 @@ def admittance(row):
 
 def tracks(folder):
     data = {}
-    for part in ("base", "curves", "screen"):
+    for part in ("base", "curves", "screen", "inch"):
         for row in read(folder / f"{part}.csv"):
             series = data.setdefault(row["case"], {})
             x = float(row["x"])
