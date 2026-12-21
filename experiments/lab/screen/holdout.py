@@ -112,6 +112,7 @@ def compare(data, predictions):
 def main():
     p = ArgumentParser(description=__doc__)
     p.add_argument("--sources", type=Path)
+    p.add_argument("--predictions", type=Path, default=HERE / "bare.csv")
     p.add_argument("--write", type=Path)
     args = p.parse_args()
     if args.sources is None and args.write is not None:
@@ -122,7 +123,7 @@ def main():
             writer = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
-    compare(rows, read(HERE / "bare.csv"))
+    compare(rows, read(args.predictions))
 
 
 if __name__ == "__main__":
