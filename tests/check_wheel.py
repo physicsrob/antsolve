@@ -27,7 +27,11 @@ SURFACE_SOURCES = (
     "necneo/solvers/joint/_radial.hpp",
     "necneo/solvers/joint/_round_fields.cpp",
     "necneo/solvers/joint/_separated.hpp",
+    "necneo/solvers/joint/_shell.cpp",
+    "necneo/solvers/joint/_shell_pair.cpp",
+    "necneo/solvers/joint/_swept.hpp",
     "necneo/solvers/joint/_triangles.hpp",
+    "necneo/solvers/joint/_tube_pair.hpp",
 )
 
 

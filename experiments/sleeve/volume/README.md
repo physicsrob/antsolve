@@ -25,15 +25,15 @@ jacket treatment.
 
 ## Results
 
-The [coated calculation](volume.csv) gives $295.95242 - j696.60908$ Ω
-without the wall and $295.70939 - j696.31477$ Ω with it. Wall heat is
+The [coated calculation](volume.csv) gives $295.95219 - j696.60858$ Ω
+without the wall and $295.70916 - j696.31427$ Ω with it. Wall heat is
 about 1.8% of jacket heat. The powers balance to within
 $8.3\times10^{-11}$ of accepted work on all six meshes.
 
 | Observation with jacket | Fine volume result | Largest change | Control |
 | --- | ---: | ---: | --- |
 | Added impedance | −0.243033 + j0.294313 Ω | 0.243% | Wall cells |
-| Motion slope | 2.65739 − j3.37157 Ω/m | 0.363% | Wall cells |
+| Motion slope | 2.65738 − j3.37156 Ω/m | 0.363% | Wall cells |
 | Wall heat | 11.4932 nW | 0.326% | Wall cells |
 | Jacket heat with wall | 638.00 nW | 0.027% | Wire panels |
 | Common current with wall | −0.44005 + j2.14551 µA | 0.148% | Wall cells |
@@ -52,7 +52,8 @@ and wire panels to 98.
 Apply the [slab limits](../../field/slab/protocol.md) to each absolute
 difference divided by the larger of the fine volume magnitude and the
 stated floor. The [replay](check.py) checks the volume refinements and
-any supplied surface values. Surface refinement needs its own check.
+any supplied surface values. The [paired comparison](../site/README.md)
+checks surface refinement and the differences between the two methods.
 
 | Quantity | Floor | Between methods | Each refinement |
 | --- | ---: | ---: | ---: |

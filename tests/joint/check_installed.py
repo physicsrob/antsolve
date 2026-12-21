@@ -77,7 +77,7 @@ def assembly():
     """Compile all remaining kernels from the archive and couple both body types."""
     import torch
     from necneo import Modern
-    from necneo.solvers.joint import TubePath, cube, ring_current, round_dipole, sheet
+    from necneo.solvers.joint import Jacket, TubePath, cube, ring_current, round_dipole, sheet
 
     path = TubePath((0, 0, -0.16), (0, 0, 1))
     path.line(0.15, 4).line(0.02, 2, drive=True).line(0.07, 3)
@@ -115,6 +115,24 @@ def assembly():
         if not all(v.isfinite().all() and v.norm() > 0 for v in fields):
             raise AssertionError("invalid exterior field")
     print("Verified multiple feeds, bends, conductivity and two separate dielectrics.")
+    # Exercise the three native charge integrations from the installed
+    # package, including interaction with the uncoated faceted reflector.
+    radius = torch.tensor(0.0015, dtype=torch.float64, requires_grad=True)
+    coated = system.solve(
+        voltage=(1, -0.3j),
+        epsilon_r=eps,
+        jacket=(Jacket(radius, 2.3 - 0.01j), Jacket(0.0014, 3 - 0.02j), None),
+    )
+    watts = coated.jacket_losses
+    if watts.shape != (3,) or not (watts[:2] > 0).all() or watts[2] != 0:
+        raise AssertionError("invalid heating on the insulated conductors")
+    with torch.no_grad():
+        total = coated.dissipated_power(order=8) + coated.radiated_power(order=10)
+        torch.testing.assert_close(total, coated.accepted_power, rtol=1e-4, atol=1e-12)
+    (slope,) = torch.autograd.grad(watts.sum(), radius)
+    if not slope.isfinite() or slope == 0:
+        raise AssertionError("invalid sensitivity to insulation thickness")
+    print("Verified coupled jackets, heat and a live radius.")
 
 
 def placement():
@@ -358,6 +376,21 @@ def field_examples():
             expect((loaded.impedance - bare.impedance).item(), wall, "dZ", phasor=True)
             expect(loaded.absorbed_power().item(), wall, "heat_W")
             expect(loaded.power_split(order=10).total.item(), wall, "outgoing_W")
+        del loaded, bare, model
+        site = root / "experiments/sleeve/site"
+        with (site / "copper_guide.csv").open(newline="") as f:
+            (copper,) = csv.DictReader(f)
+        with (site / "tolerances-guide.csv").open(newline="") as f:
+            (tolerances,) = csv.DictReader(f)
+        env = guide("insulated-doublet.md")
+        base, loaded = env["base"], env["loaded"]
+        expect(base.impedance.item(), copper, "base_Z", phasor=True)
+        expect((loaded.impedance - base.impedance).item(), copper, "dZ", phasor=True)
+        expect(loaded.jacket_losses.item(), copper, "jacket_W")
+        expect(loaded.conductor_losses.item(), copper, "metal_W")
+        expect(env["stock"].item(), tolerances, "dX_dcoat")
+        expect(env["wall"].item() * 1000, copper, "dy_Z_im")
+        torch.testing.assert_close(env["accounted"], loaded.accepted_power, rtol=1e-4, atol=0)
     finally:
         sys.path.pop(0)
     print("Verified the insulated dipole, feeder, and wall in air and over soil.")
