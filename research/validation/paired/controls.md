@@ -42,3 +42,28 @@ use 16 equal cuts on each radial, and drive the center of 25 equal
 intervals on each dipole. Report all variants and the changes between
 heights and between liquids. Avoid interpreting the homogeneous-medium
 calculations as a test of the tank wall or soil profile.
+
+## The terminal of a two-wire line
+
+Compare the same five [Iizuka and King measurements](../../../experiments/lab/bench/protocol.md)
+already used for the rounded-tube surface model. We know the experimental
+readings and the surface predictions. The new question is how well two
+ordinary wire solvers predict that same complex reflection.
+
+* Keep tip reach, radius, spacing, 450 mm depth, 833.33 MHz and the arm
+  plane. Use square bends on both wire models. Excite one 12.70 mm wire
+  across the bottom. The surface model has rounded bends and a 3.50 mm
+  bridge, so give it a separate column.
+* Start with 36 equal segments on each leg. Use 24 and 45 as controls.
+  Choose the nearest integer count for the same spacing on each arm.
+  Run NEC2DX with the standard and extended kernels. These are difficult
+  conditions for the thin-wire assumption. Centers are only two diameters
+  apart. Making segments shorter also moves their lengths closer to a radius.
+* Use the two-wave least squares fit on all actual segment centers in
+  90–360 mm and the overlapping 90–270 and 180–360 mm windows. Use the
+  solver wavelength. The surface study used 61 samples over the same
+  interval. Report the RMS and maximum distance in complex reflection
+  and the effect of the fit windows. A large fit residual challenges
+  the interpretation of the inferred reflection.
+* This uses one line with five different arm lengths. It cannot estimate
+  performance across balanced feeders or validate common-mode currents.
