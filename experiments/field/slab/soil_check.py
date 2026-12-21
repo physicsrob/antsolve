@@ -69,7 +69,7 @@ def replay(folder):
         for key in FLUX:
             tag = prefix + key
             error = abs(float(power[tag]) / float(fine[tag]) - 1)
-            print(f"{tag} power quadrature change {100 * error:.5f}%")
+            print(f"{tag} power quadrature change {100 * error:.4g}%")
 
 
 if __name__ == "__main__":

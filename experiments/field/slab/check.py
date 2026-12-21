@@ -2,7 +2,7 @@
 
 import argparse
 import csv
-from math import hypot, isclose, isfinite
+from math import hypot, isclose, isfinite, sqrt
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -118,6 +118,36 @@ def verify_controls(path, fine, *, pilot=False):
         raise ValueError("missing control")
 
 
+def verify_bare(rows):
+    """Undo the old one-watt normalization before comparing the bare 1 V solution."""
+    previous = HERE.parents[1] / "assembly/wirecheck/doublet.csv"
+    axes = ("level", "angular", "order")
+    with previous.open(newline="") as stream:
+        controls = {
+            tuple(int(row[k]) for k in axes): row
+            for row in csv.DictReader(stream)
+            if int(row["exchange"]) == 0
+        }
+    errors = []
+    for row in rows.values():
+        key = tuple(int(row["wire_" + k]) for k in axes)
+        if key not in controls:
+            continue
+        ref = controls[key]
+        voltage = sqrt(float(ref["accepted_w"]))
+        dz = abs(number(row, "air_Z") - number(ref, "Z"))
+        df = max(
+            abs(number(row, "air_" + p) - voltage * number(ref, "F" + p.lower()))
+            for p in ("P", "Q")
+        )
+        if dz > 1e-8 or df > 1e-10:
+            raise AssertionError("bare wire response differs from the archived wire calculation")
+        errors.append((dz, df))
+    if errors:
+        dz, df = map(max, zip(*errors, strict=True))
+        print(f"{len(errors)} bare controls, maximum movement {dz:.3g} Ω and {df:.3g} V")
+
+
 def check(rows, *, pilot=False):
     verify_axes(rows, pilot=pilot)
     fine = rows["fine"]
@@ -139,6 +169,8 @@ if __name__ == "__main__":
     cli.add_argument("--pilot", action="store_true")
     args = cli.parse_args()
     data = load(args.table)
+    if not args.pilot:
+        verify_bare(data)
     verify_controls(
         args.table.with_stem(args.table.stem + "-controls"), data["fine"], pilot=args.pilot
     )
