@@ -24,7 +24,7 @@ class Earth:
 
     @classmethod
     def make(cls, ground, frequency_hz, order):
-        from ...design import PerfectGround, Soil
+        from ...design.physical import PerfectGround, Soil
 
         if isinstance(ground, PerfectGround):
             return cls(None, order)

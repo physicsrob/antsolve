@@ -2,8 +2,9 @@
 
 import torch
 
+from .._conventions import accepted as accepted, voltage as voltage
 from . import metal
-from .types import Port, _shape, _tensor
+from .types import Port, _shape as _shape, _tensor
 
 
 def layout(port):
@@ -44,26 +45,6 @@ def drives(regions, owners, metals, *, test=metal.drive):
     return blocks
 
 
-def voltage(value, count):
-    """One scalar drive or one complex amplitude per region, in peak volts.
-
-    A scalar zero shorts all ports for reception. For nonzero excitation
-    ask for each port amplitude explicitly, even if all drives are equal.
-    """
-    if _shape(value, "voltage") not in ((), (count,)):
-        raise ValueError(f"expected {count} peak voltage values in port order")
-    v = _tensor(value, "voltage")
-    if not torch.isfinite(v).all():
-        raise ValueError("voltage must be finite")
-    if count == 1 and v.shape in ((), (1,)):
-        return v.reshape(())
-    if v.ndim == 0 and v == 0:
-        return v.expand(count)
-    if v.shape != (count,):
-        raise ValueError(f"expected {count} peak voltage values in port order")
-    return v
-
-
 def measure(drives, parts):
     """Return Bᵀi for one solve, or BᵀX for multiple right hand sides.
 
@@ -75,11 +56,3 @@ def measure(drives, parts):
         block.T @ current for block, current in zip(drives, parts[: len(drives)], strict=True)
     )
     return measured[0] if measured.shape == (1,) else measured
-
-
-def accepted(voltage, current):
-    """Time-average work in watts, summed over the driven regions."""
-    work = 0.5 * (voltage.conj() * current).sum().real
-    if not torch.isfinite(work):
-        raise ArithmeticError("nonfinite accepted power, rescale the excitation")
-    return work

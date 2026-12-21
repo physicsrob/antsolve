@@ -7,7 +7,7 @@ from numbers import Integral
 import numpy as np
 import torch
 
-from ..joint.types import ETA
+from .._conventions import ETA
 from . import _fronts
 from ._types import Field, Section
 
