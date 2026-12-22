@@ -92,18 +92,36 @@ class FixtureTests(TestCase):
         self.assertAlmostEqual(y, 4.40949, places=5)
         self.assertAlmostEqual(z, 5.52816, places=5)
         self.assertAlmostEqual(g, 0.07200, places=5)
-        for width, counts in ((0.05, (16, 7)), (0.5, (13, 1)), (1.0, (10, 0))):
+        for width, counts in ((0.05, (16, 5, 7)), (0.5, (13, 4, 1)), (1.0, (10, 2, 0))):
             delay, lossy, passive = check.tests(meas, pred, width)
-            self.assertEqual((len(delay), len(passive)), counts)
+            self.assertEqual((len(delay), len(lossy), len(passive)), counts)
             self.assertTrue(set(lossy).issubset(delay))
         self.assertAlmostEqual(pred["center", 1140].imag, 12.17575, places=4)
         self.assertAlmostEqual(pred["corner", 1140].real, 19.23922, places=4)
         self.assertEqual(len(controls), 10)
+        pair = [pred[p, 1140] for p in check.PLACES]
+        pin = [check.admittance(controls[p, 1140, "step"]) for p in check.PLACES]
+        for base, step, expected in zip(
+            pair, pin, (0.02176 + 1.58220j, 0.02613 + 1.54639j), strict=True
+        ):
+            delta = 1000 / step - 1000 / base
+            self.assertAlmostEqual(delta, expected, delta=1e-5)
+        self.assertAlmostEqual(
+            check.margins([meas[p, 1140] for p in check.PLACES], pair)[2], 0.41966, places=5
+        )
+        self.assertAlmostEqual(
+            check.admittance(controls["disk", 1140, "mesh"]).imag, 27.87983, places=5
+        )
         self.assertEqual(len(york), 8)
         self.assertAlmostEqual(york[74, "coax"]["X_ohm"], -16.41139, places=5)
         self.assertAlmostEqual(york[74, "disk"]["R_ohm"], 68.97763, places=5)
         self.assertAlmostEqual(york[295, "coax"]["X_ohm"], -3.95167, places=5)
         self.assertAlmostEqual(york[295, "disk"]["R_ohm"], 94.46946, places=5)
+        pins = check.records(
+            check.HERE / "pins.csv", ("height_mm", "case"), [(74, "pin1"), (74, "pin2")]
+        )
+        self.assertAlmostEqual(pins[74, "pin1"]["X_ohm"], -7.83154, places=5)
+        self.assertAlmostEqual(pins[74, "pin2"]["X_ohm"], 2.92089, places=5)
 
     def test_corrupt_replay(self):
         with TemporaryDirectory() as d:
@@ -122,6 +140,8 @@ class FixtureTests(TestCase):
                 ("G_mS", "41.609"),
                 ("line", "0.1"),
                 ("balance", "0.3"),
+                ("exchange_S", "0.002"),
+                ("min_G_mS", "-1"),
                 ("window_mS", "0.5"),
             ):
                 row = lines[1].split(",")

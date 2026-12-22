@@ -53,10 +53,12 @@ def _maximum(r, name, limit):
         raise ValueError(f"unexpected {name} = {r[name]}")
 
 
-def _energy(r):
+def _energy(r, *, matrix=True):
+    if r["unknowns"] <= 0 or not r["unknowns"].is_integer():
+        raise ValueError("expected a positive count of edge currents")
     _maximum(r, "balance", 1e-5)
     _maximum(r, "residual", 1e-9)
-    if "min_G_mS" in r:
+    if matrix:
         # The two internal voltage bands couple to the same TEM wave.
         # The nearly dark combination may straddle zero at roundoff.
         if r["min_G_mS"] < -1e-8:
@@ -64,8 +66,8 @@ def _energy(r):
         _maximum(r, "exchange_S", 1e-10)
 
 
-def _line(r, drive):
-    _energy(r)
+def _line(r, drive, *, matrix=True):
+    _energy(r, matrix=matrix)
     _maximum(r, "line", 0.002)
     _maximum(r, "fit", 1e-4)
     _maximum(r, "window_mS", 0.01)
@@ -81,7 +83,7 @@ def line_records(path, expected):
         ("unknowns", "G_mS", "B_mS", "narrow_G_mS", "narrow_B_mS"),
     )
     for key, r in data.items():
-        if min(r["unknowns"], r["accepted_mW"]) <= 0 or not 49.9 < r["z0"] < 50.0:
+        if r["accepted_mW"] <= 0 or not 49.9 < r["z0"] < 50.0:
             raise ValueError(f"unexpected power or TEM impedance at {key}")
         _line(r, abs(admittance(r) - admittance(r, "narrow_")))
         place, _, test = key
@@ -322,12 +324,12 @@ def york(folder):
             ):
                 raise ValueError("unexpected York frequency, width or resistance")
             if case == "band":
-                _energy(r)
+                _energy(r, matrix=False)
                 _maximum(r, "reciprocity", 1e-6)
                 if r["unknowns"] != int(old[h]["unknowns"]):
                     raise ValueError("unexpected square mesh")
             else:
-                _line(r, r["drive_mS"])
+                _line(r, r["drive_mS"], matrix=False)
         values = [origin, *map(z, stations), 2 * z(axial[h])]
         print(h, "mm, prior, band, coax, cap, disk, axial", *[f"{v:.4f}" for v in values])
         print("successive changes", *[f"{b - a:.4f}" for a, b in zip(values, values[1:])])
@@ -340,9 +342,10 @@ def york(folder):
     pins = records(
         folder / "pins.csv", ("height_mm", "case"), [(74, "pin1"), (74, "pin2")], compare
     )
+    pins.update(records(folder / "refined.csv", ("height_mm", "case"), [(74, "refined")], compare))
     flush = archive[74, "coax"]
-    for n in (1, 2):
-        r = pins[74, f"pin{n}"]
+    for name, n, cuts in (("pin1", 1, 40), ("pin2", 2, 40), ("refined", 2, 80)):
+        r = pins[74, name]
         if not (
             r["mhz"] == flush["mhz"]
             and r["span_mm"] == flush["span_mm"]
@@ -350,7 +353,7 @@ def york(folder):
             and r["pin_mm"] == 3.175 / 4
             and abs(r["wall_mm"] - r["pin_mm"] * exp(50 / 60)) < 1e-9
             and r["shoulder_mm"] == n * 3.175
-            and r["line_cuts"] == 40
+            and r["line_cuts"] == cuts
         ):
             raise ValueError("unexpected 74 mm transition")
         _line(r, r["drive_mS"])
@@ -359,6 +362,7 @@ def york(folder):
             2 * magnetic_step(r["mhz"], r["shoulder_mm"], 4),
         )
         print(
+            name,
             "shoulder",
             r["shoulder_mm"],
             "mm",
@@ -368,6 +372,8 @@ def york(folder):
             "possible R under matched delay",
             *zero_resistances(z(r)),
         )
+    change = z(pins[74, "refined"]) - z(pins[74, "pin2"])
+    print("local refinement change, equivalent ohms", change, "magnitude", abs(change))
     return archive
 
 

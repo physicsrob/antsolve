@@ -10,6 +10,13 @@ The [existing extractor](../../../compatibility/validation/box_points.py)
 calibrates four axes in the supplied PDF and selects graph vertices
 within 0.5 MHz of each station.
 
+On re-extracting the measurements and the four additional transcription
+checks, the largest horizontal offset from a nominal frequency is below
+0.207 MHz. At 1,140 MHz the four offsets are −0.081, −0.116, +0.016
+and −0.041 MHz in order of center G, center B, offset G and offset B.
+These are coordinates on the redrawn graph. They provide no estimate
+of the original analyzer frequency error.
+
 A second transcription appears in Carlos R. Molina T,
 [*Numerical Electromagnetic Models of Cube-Shaped Boxes*](https://upload.wikimedia.org/wikipedia/commons/0/04/Numerical_electromagnetic_models_of_cube-shaped_boxes_an_initial_investigation_for_near-field_prediction_of_HF_shipboard_environments_%28IA_numericalelectro00moli%29.pdf#page=31),
 Naval Postgraduate School, NPS-62-88-006 (December 1987),
@@ -78,6 +85,9 @@ $z=(Y_0-Y_1)/(Y_0+Y_1)$ and $w=(Y_0-Y_2)/(Y_0+Y_2)$ for real
 $Y_0>0$. For a disconnected device the two outputs coincide. This
 argument assumes the **same** two-port at each mounting at one frequency.
 It allows the unknown device to change arbitrarily with frequency.
+We take the calculated mouth as the load and look through the device
+from the measurement side. Applying an inverse calibration correction
+to an already measured value could reverse the direction of the test.
 Radiation from the cable that interacts with the radiator itself,
 different connections or calibration errors need not obey that model.
 

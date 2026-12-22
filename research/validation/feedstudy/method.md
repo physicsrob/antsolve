@@ -98,6 +98,8 @@ admittance by 0.01 mS. These are numerical consistency tests.
 In [controls.py](controls.py), remove the line and fill the aperture
 with conductor, retaining the same triangles outside it. Drive four
 axial bands, 1.875, 3.75, 7.5 and 15 mm wide, on that one mesh.
+The numerical suffixes on the G and B columns of [band.csv](band.csv)
+give the widths in units of 1.875 mm.
 Integrate each linear current basis exactly over the part inside the
 band. At 15 mm the drive ends on a ring, allowing a direct comparison
 to the public voltage testing rule. Run both the capped and open tube.
@@ -125,6 +127,18 @@ intervals and 16 rings. The circular solver uses an unbroken PEC
 underside and a modal boundary at the mouth. This control checks the
 method and the plane convention across different idealizations.
 
+| 50 mm radius disk, 1,140 MHz | Input admittance at the mouth, mS |
+|---|---:|
+| [3D line](controls.csv), 16 facets | 26.687 + j27.927 |
+| 3D line, finer mesh with 24 facets | 26.928 + j27.880 |
+| [Axial aperture](axis.csv), level 1 | 27.133 + j28.087 |
+| Axial aperture, level 2 | 27.134 + j28.087 |
+
+Relative to the finer axial result, the complex difference falls from
+0.474 to 0.292 mS. The change between axial results is 0.00094 mS.
+The residual between the two methods includes the treatment of the
+shield exterior. Power agreement alone cannot establish mesh accuracy.
+
 ## The two York stations
 
 For the [paired screen models](york.py) carry over Mann's
@@ -149,6 +163,12 @@ the sheet. Keep the remaining 28 intervals and tip position.
 The `span_mm` column records the original band width used to
 construct this mesh. The axial field driving the pin stays inside
 the shield.
+
+For the taller shoulder, [repeat with local refinement](refined.csv).
+Subdivide the line, short, exposed pin, shoulder, base of the tube
+and new portion of the sheet as specified in the
+[protocol](protocol.md#local-numerical-check). The tip position and
+sheet outline remain unchanged.
 
 For a 50 Ω line the measured resistance at a zero of reactance
 gives an independent check on whether a delay could explain the
@@ -188,5 +208,10 @@ python -m "$m.controls" band "$out/band.csv"
 python -m "$m.controls" controls "$out/controls.csv"
 python -m "$m.york" "$out/york.csv"
 python -m "$m.york" --pins "$out/pins.csv"
+python -m "$m.york" --refined "$out/refined.csv"
 python -S -m "$m.check" "$out"
 ~~~
+
+The 43 saved calculations took 50 min 05 s elapsed, including thermal
+pauses, and 20 min 39 s of CPU time with other studies running. We used
+one thread and excluded time in the job queue.
