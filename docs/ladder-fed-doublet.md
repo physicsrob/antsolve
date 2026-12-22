@@ -137,3 +137,44 @@ positive feed wire first. Their half sum is the common current.
 `legs(body=...)` selects the conductor by its zero-based index in a
 larger assembly. Use [several planes or the spatial RMS](feeder-site.md#read-the-currents-on-both-wires)
 to describe the rest of the line.
+
+### Refine the wire beside the wall
+
+The wall extends from 1.3 to 3.7 m above ground. Split the wire panels
+whose centers lie from 1.3 to 4.2 m, including half a metre above
+the wall. Keep the bends, drive, wall and soil unchanged.
+
+```python
+import numpy as np
+from necneo.solvers.joint import subdivide_tube
+
+tube = antenna.surface
+z = tube.frame(np.arange(tube.panels), 0.5)[0][:, 2]
+near = (1.3 <= z) & (z <= 4.2)
+local = subdivide_tube(antenna, np.where(near, 4, 1))
+```
+
+Prepare the new geometry in place of `antenna`, or run the example
+with `--wire-factor 4`. A factor of 1 leaves a panel alone. Each
+factor of 4 makes four equal lengths. Choose the panels once on the
+original mesh and reuse that selection as you change the factors.
+This changes resolution independently of `--refine`, which also changes
+the wall and integration orders.
+
+With 1 V peak at the tuner the results are as follows. The last
+column compares the complex currents on successive meshes at
+25 heights, every 0.5 m from 2 to 14 m. It reports the largest
+change relative to the local current on the finer mesh.
+
+| Factor | Wire panels | Common per wire at 3 m | At 8 m | Largest change |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 100 | 0.20985 µA | 2.16701 µA | — |
+| 2 | 110 | 0.21118 µA | 2.16721 µA | 1.10% |
+| 4 | 130 | 0.21134 µA | 2.16722 µA | 0.14% |
+
+The largest change is at 3 m both times. It includes phase as well
+as magnitude. On the first split the feed impedance moves by just
+0.00017 Ω. Even perfect agreement there would say little about a
+small current beside the wall. See the [separate comparison with a
+volume model](validation.md#how-much-common-current-does-the-wall-induce)
+at 199.5 mm clearance.

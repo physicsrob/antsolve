@@ -150,6 +150,13 @@ a few tenths of an ohm.
 
 ## When to trust the approximation
 
+The [current along both wires](validation.md#how-much-common-current-does-the-wall-induce)
+has a separate numerical check. A second model changes the conductor,
+insulation, wall and ground calculation together. The two methods
+agree more closely on the 25-height profile than at some individual
+heights near the top of the wall. [Refining the wire locally](ladder-fed-doublet.md#refine-the-wire-beside-the-wall)
+helps distinguish a mesh effect from a change in the installation.
+
 Modern solves for polarization inside the jacket and charge on both
 cylindrical faces and any annular ends. The wall and ground see
 the leading moments of the polarization current combined with the

@@ -9,6 +9,7 @@ homogeneous bodies. LayeredBox adds internal dielectric interfaces.
 
 from ..axial import Jacket
 from ._coverage import align_jacket
+from ._subdivide import subdivide_tube
 from .bond import BondedRod, bonded_rod
 from .composite import LayeredBox
 from .doublet import LadderFedDoublet, ladder_fed_doublet
@@ -44,6 +45,7 @@ __all__ = [
     "round_dipole",
     "sheet",
     "sphere",
+    "subdivide_tube",
     "surface",
     "tube_hub",
     "welded_tubes",

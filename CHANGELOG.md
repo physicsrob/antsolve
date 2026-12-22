@@ -3,6 +3,7 @@
 ## 0.1.0rc3
 
 * [Build a ladder-fed doublet](docs/ladder-fed-doublet.md) from the arm tips, two feeder wires and bend radii. Set the drive span independently of wire spacing. Use `legs()` to identify both sides when measuring current.
+* [Subdivide a round wire locally](docs/ladder-fed-doublet.md#refine-the-wire-beside-the-wall) with `subdivide_tube`. Change the resolution near a wall or bend while keeping all port voltages, radii and existing cuts fixed.
 * [Check power independently](docs/diagnostics.md) from a complete deck pattern or a live wire, axial or surface solution. `necneo.diagnostics` also checks reciprocity, passivity, symmetry and changes under refinement.
 * Compare [common and differential currents](docs/accuracy.md#current-on-parallel-rods) with published probe readings. Both components use the complex currents at matching heights.
 

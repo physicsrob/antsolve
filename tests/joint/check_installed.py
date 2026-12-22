@@ -231,9 +231,10 @@ def interfaces():
 
 def feeder_currents():
     """Build the guide installation and reproduce the five measured-pair stations."""
+    import numpy as np
     import torch
     from necneo import Modern, diagnostics
-    from necneo.solvers.joint import TubePath
+    from necneo.solvers.joint import TubePath, subdivide_tube
     from necneo.solvers.joint.feeder import pair_currents
 
     root = Path(__file__).resolve().parents[2]
@@ -242,6 +243,16 @@ def feeder_currents():
     first, second = antenna.legs()
     if first == second or site.unknowns != 2521 or jacket.outer_radius != 0.0015:
         raise AssertionError("the insulated doublet differs from the documented installation")
+    tube = antenna.surface
+    z = tube.frame(np.arange(tube.panels), 0.5)[0][:, 2]
+    local = subdivide_tube(antenna, np.where((1.3 <= z) & (z <= 4.2), 4, 1))
+    if local.surface.panels <= tube.panels or local.legs() != antenna.legs():
+        raise AssertionError("the local mesh lost a feeder leg")
+    if not isclose(local.drive @ local.surface.length, 1, abs_tol=1e-14):
+        raise AssertionError("subdivision changed the applied voltage")
+    same, _, _ = demo["installation"](wire_factor=4)
+    np.testing.assert_array_equal(same.surface.origin, local.surface.origin)
+    np.testing.assert_array_equal(same.drive, local.drive)
 
     # Images of the 250 mm rods, driven with 1 V above the plane. Build the
     # test independently so a checkout import cannot provide a missing kernel.

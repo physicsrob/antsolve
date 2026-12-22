@@ -154,6 +154,7 @@ check the recorded data independently of a live solve.
 | `make test-lab` | Insulated lines, refinement, feeder model and independent dipole controls. Needs C++17 and a SciPy interpreter in `SCI` |
 | `make test-sleeve` | Contacting insulation, end charges, standing waves and field comparisons. Needs C++17, PyTorch and SciPy together in `PY` |
 | `make check-reconstruction-evidence` | [Measurement comparisons and numerical controls](../research/validation/reconstruction/README.md) for the antenna reports. Requires NumPy |
+| `make test-measurement-models` | Geometry, current interpolation and terminal checks on the [parallel wires](../research/validation/ladder/README.md) and [coaxial feed](../research/validation/feedstudy/README.md). Set `PY` to the package interpreter and `SCI` to one with SciPy and NumPy |
 | `make check-sleeve-evidence` | Replay the [jacket, line, feed, site and tolerance comparisons](../experiments/sleeve/README.md) with the standard library |
 | `make check-lab-evidence` | [Coatings, measured data and numerical resolution](../experiments/lab/README.md). Replays the saved comparisons and reports measurement misses |
 | `make check-field-evidence` | [Site and insulated dipole comparisons](../experiments/field/README.md) with the standard library |

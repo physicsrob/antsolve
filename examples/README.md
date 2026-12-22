@@ -49,7 +49,8 @@ requires a C++17 compiler on Linux or macOS.
 Start with [`ladder_fed_doublet.py`](ladder_fed_doublet.py). It puts
 the feeder beside a dielectric wall and calculates the change in
 impedance at the tuner. Use `--clearance-mm 300` to move the wall or
-`--refine` for a second mesh. See [the drawing dimensions and two
+`--refine` for a second mesh. Use `--wire-factor 4` to split only the
+wire panels near the wall. See [the drawing dimensions and two
 solutions](../docs/ladder-fed-doublet.md). The example requires a
 C++17 compiler.
 

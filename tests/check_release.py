@@ -57,6 +57,8 @@ def sources():
         "docs/figures/feeder-current.svg",
         "docs/figures/monopole-box-narrow.svg",
         "docs/figures/feeder-current-narrow.svg",
+        "docs/figures/wall-current.svg",
+        "docs/figures/wall-current-narrow.svg",
         "docs/figures/jacket-comparison.svg",
         "docs/figures/jacket-comparison-narrow.svg",
         "docs/figures/cylinder-feed.svg",

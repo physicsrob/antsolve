@@ -9,6 +9,7 @@ from .site_check import (
     comparisons,
     controls,
     monitor_average,
+    norm,
     profiles,
     read,
     subtract,
@@ -42,6 +43,27 @@ class ArchivedSite(unittest.TestCase):
         for arm in ("equal", "offset"):
             self.assertGreater(worst(arm, "fine", "line"), 0.02)
             self.assertLess(worst(arm, "edge", "local"), worst(arm, "guide", "line"))
+
+    def test_example_refines_only_the_wire_next_to_the_wall(self):
+        # The installation in the shorter example has a 200 mm clearance.
+        keys = [(f"wire_{n}", "wall") for n in (1, 2, 4)]
+        data = profiles(read(HERE / "example.csv"), expected=keys)
+        measurements = [data[key] for key in keys]
+        for state, at_three, at_eight in zip(
+            measurements,
+            (0.209854, 0.211181, 0.211338),
+            (2.167014, 2.167213, 2.167215),
+            strict=True,
+        ):
+            self.assertAlmostEqual(1e6 * abs(state.C[2]), at_three, places=6)
+            self.assertAlmostEqual(1e6 * abs(state.C[12]), at_eight, places=6)
+        for a, b, worst, overall in zip(
+            measurements[:-1], measurements[1:], (1.102, 0.136), (0.04186, 0.00301), strict=True
+        ):
+            errors = [abs(x / y - 1) for x, y in zip(a.C, b.C, strict=True)]
+            self.assertEqual(errors.index(max(errors)), 2)
+            self.assertAlmostEqual(max(errors) * 100, worst, places=3)
+            self.assertAlmostEqual(100 * norm(subtract(a.C, b.C)) / norm(b.C), overall, places=5)
 
     def test_phasors_before_magnitudes(self):
         modes = channels(self.data, "fine_offset")

@@ -27,4 +27,26 @@ and the committed raw data.
 python -S -m unittest research.validation.ladder.test_rods research.validation.ladder.test_site
 python -S -m research.validation.ladder.rod_check
 python -S -m research.validation.ladder.site_check
+python -S -m research.validation.ladder.figure
+python -S -m research.validation.ladder.response
+```
+
+The [local mesh study](edge.py) uses `subdivide_tube` on the surface
+model and a separate straight-line subdivision on the other model.
+Both retain every original wire cut. The [figure](figure.py) reads
+the saved complex currents directly. Use `--write` to regenerate
+both widths of the plot.
+
+## Short Python example
+
+The [standalone doublet](../../../docs/ladder-fed-doublet.md) starts with
+100 wire panels and 200 mm of air between plastic and wall. The
+[three saved solutions](example.csv) use wire factors 1, 2 and 4 on
+the same ten original panels. They are separate from the 199.5 mm
+clearance study. `test_site` checks the power budget and complex
+current changes at the published cuts. To recompute the three rows
+use the full checkout, package dependencies and a C++17 compiler.
+
+```sh
+python -m research.validation.ladder.guide "$(mktemp -d)"
 ```

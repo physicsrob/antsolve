@@ -7,7 +7,8 @@ import torch
 
 from ..axial import Jacket
 from . import mesh, round
-from .types import Port, _shape
+from ._subdivide import split
+from .types import _shape
 
 
 def _distance(x, default, name):
@@ -78,47 +79,23 @@ def align_jacket(body, jacket):
     """
     if not isinstance(jacket, Jacket):
         raise TypeError("give a Jacket to align the metal mesh")
-    multiple = isinstance(body, (tuple, list))
-    ports = tuple(body) if multiple else (body,) if isinstance(body, Port) else ()
-    if multiple and (not ports or not all(isinstance(p, Port) for p in ports)):
-        raise TypeError("expected a nonempty sequence of Ports")
-    if any(p.surface is not ports[0].surface for p in ports):
-        raise ValueError("all ports must share a single RoundTube")
-    tube = round.snapshot(ports[0].surface if ports else body)
+    return split(body, lambda tube: _jacket_children(tube, jacket))
+
+
+def _jacket_children(tube, jacket):
     edges, _, missing = _cuts(tube, jacket)
-    if missing:
-        round._count(tube.panels + len(missing), "panels after jacket cuts")
-        # Work within each parent panel. Never reconstruct a short graded
-        # panel by subtracting two cumulative path lengths.
-        insert = np.searchsorted(edges, missing) - 1
-        index = np.repeat(np.arange(tube.panels), 1 + np.bincount(insert, minlength=tube.panels))
-        offset = np.zeros(len(index))
-        offset[insert + np.arange(1, len(insert) + 1)] = missing - edges[insert]
-        stop = tube.length[index].copy()
-        stop[insert + np.arange(len(insert))] = offset[insert + np.arange(1, len(insert) + 1)]
-        frames = tube.frame(index, offset / tube.length[index])
-        refined = round.RoundTube(
-            tube.a,
-            tube.m,
-            *frames,
-            tube.curvature[index],
-            stop - offset,
-            tube.section[index],
-            round._nodes(len(index), tube.closed),
-        )
-        refined = round.snapshot(refined)
-    else:
-        refined = tube
-        index = np.arange(tube.panels)
-    if not ports:
-        return refined
-    result = []
-    for port in ports:
-        drive = mesh.coordinates(port.drive, name="drive")
-        if drive.shape != (tube.panels,):
-            raise ValueError("expected an axial voltage gradient on each panel")
-        result.append(replace(port, surface=refined, drive=mesh._readonly(drive[index])))
-    return tuple(result) if multiple else result[0]
+    if not missing:
+        return None
+    round._count(tube.panels + len(missing), "panels after jacket cuts")
+    # Work within each parent panel. Never reconstruct a short graded
+    # panel by subtracting two cumulative path lengths.
+    insert = np.searchsorted(edges, missing) - 1
+    index = np.repeat(np.arange(tube.panels), 1 + np.bincount(insert, minlength=tube.panels))
+    offset = np.zeros(len(index))
+    offset[insert + np.arange(1, len(insert) + 1)] = missing - edges[insert]
+    stop = tube.length[index].copy()
+    stop[insert + np.arange(len(insert))] = offset[insert + np.arange(1, len(insert) + 1)]
+    return index, offset / tube.length[index], stop - offset
 
 
 @dataclass(frozen=True)

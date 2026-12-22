@@ -18,6 +18,7 @@ include docs/figures/sphere-beam.svg docs/figures/sphere-beam-narrow.svg
 include docs/figures/dipole-section.svg
 include docs/figures/coated-dipole.svg docs/figures/jacket-loading.svg
 include docs/figures/feeder-wall.svg
+include docs/figures/wall-current.svg docs/figures/wall-current-narrow.svg
 include docs/figures/insulated-doublet.svg
 include docs/figures/yagi.svg docs/figures/yagi-narrow.svg docs/figures/generate_yagi.py
 include docs/figures/rejection.svg docs/figures/rejection-narrow.svg docs/figures/generate_rejection.py

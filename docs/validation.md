@@ -288,7 +288,7 @@ the measured reflection at five lengths.
 
 ### Can a bent, insulated line share a calculation with a wall and soil?
 
-The [insulated doublet](insulated-doublet.md) has three distinct checks.
+The [insulated doublet](insulated-doublet.md) has several distinct checks.
 On [straight wires](../experiments/sleeve/axial/README.md), a Maxwell
 solution through the plastic checks the thin-jacket approximation.
 The largest difference in complex impedance change across three lossy
@@ -299,6 +299,36 @@ checks the wall's effect on the complete antenna, including its small
 common-mode current. The volume and surface calculations share the wire
 and jacket model. The [physical comparison](../experiments/sleeve/bench/README.md)
 still needs measured data.
+
+### How much common current does the wall induce?
+
+We placed a dielectric wall beside the insulated feeder and calculated
+both upward wire currents at 25 heights. At each height we took the
+half-sum and subtracted the corresponding result without the wall.
+Keeping complex phase matters. On unequal arms at 8 m the current
+changes from −21.70 + j411.22 to −20.60 + j407.23 µA per volt.
+The change is about 4.15 µA/V.
+
+The [independent calculation](../research/validation/ladder/installation-method.md)
+uses straight line currents, a static correction for insulation,
+a volume mesh inside the wall and its own ground integration. Modern
+models the tube surfaces and the faces of the wall. For arms of 10 m
+each the two complex profiles differ by **0.12%**. For 9 m and 11 m
+arms the difference is **0.06%**. Both percentages use the norm of
+the difference divided by the norm of the second profile.
+
+<picture>
+  <source media="(max-width: 720px)" srcset="figures/wall-current-narrow.svg">
+  <img src="figures/wall-current.svg" alt="At 7.1 MHz the two predictions for the unequal arms almost coincide. Adding wire panels near the wall reduces the largest local disagreement from 4.75% to 0.43%.">
+</picture>
+
+*A separate [local check](../research/validation/ladder/installation.md#single-heights-near-the-panel)
+keeps each wall mesh fixed and splits only the nearby straight wire
+panels. It starts with the guide tube mesh. Shading marks the part
+of the sampled height range beside the wall, which ends at 3.7 m.
+The first plot shows magnitudes at a 1 V peak drive. The second
+compares the complex changes at each height. The wall and feeder
+have only numerical validation together.*
 
 ### What the feed measurements tell us
 

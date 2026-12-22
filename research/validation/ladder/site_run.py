@@ -47,8 +47,8 @@ def model(case):
     )
 
 
-def read(tx):
-    pair = pair_currents(tx, (0, 18), (0, 8), Z, direction=(0, 0, 1))
+def read(tx, legs=((0, 18), (0, 8))):
+    pair = pair_currents(tx, *legs, Z, direction=(0, 0, 1))
     rad = tx.power_split(order=10)
     p = Balance(
         1 / tx.current[0].item() if tx.current.ndim else tx.impedance.item(),

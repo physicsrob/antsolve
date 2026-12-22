@@ -12,6 +12,8 @@ def subdivisions(counts):
 
 
 def surface_port(port):
+    from necneo.solvers.joint import subdivide_tube
+
     tube = port.surface
     # Only split sections 8 and 18, the central straights on the guide mesh.
     center = tube.origin[:, 2] + 0.5 * tube.length * tube.tangent[:, 2]
@@ -22,23 +24,7 @@ def surface_port(port):
     count[within & (center < 4.22)] = 8
     if tuple(np.bincount(count)[[2, 4, 8]]) != (2, 2, 4):
         raise ValueError("guide straight sections changed")
-    i, x = subdivisions(count)
-    # No split panel is curved. The tube retains its original transverse frame.
-    origin = tube.origin[i] + (x * tube.length[i])[:, None] * tube.tangent[i]
-    seams = np.arange(len(i) + 1, dtype=np.int64)
-    seams[0] = seams[-1] = -1
-    refined = replace(
-        tube,
-        origin=origin,
-        tangent=tube.tangent[i],
-        e1=tube.e1[i],
-        e2=tube.e2[i],
-        curvature=tube.curvature[i],
-        length=tube.length[i] / count[i],
-        section=tube.section[i],
-        joint=np.column_stack((seams[:-1], seams[1:])),
-    )
-    return replace(port, surface=refined, drive=port.drive[i])
+    return subdivide_tube(port, count)
 
 
 def centerline(wire):

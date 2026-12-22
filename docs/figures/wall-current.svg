@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="432" viewBox="0 0 920 432" role="img" aria-labelledby="title desc">
+<title id="title">Wall beside a doublet with 9 m and 11 m arms</title>
+<desc id="desc">Two numerical calculations give almost identical changes in common current. The largest local difference is 4.75% at 2.5 m. With extra cuts on both wires the largest difference drops to 0.43%. The shaded area reaches the top of the wall.</desc>
+<rect width="920" height="432" rx="16" fill="#f6f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<text x="460.00" y="32.00" font-size="23" fill="#10293b" text-anchor="middle" font-weight="700">Wall beside a doublet with 9 m and 11 m arms</text>
+<path d="M51.00 129.00 L105.54 129.00 L105.54 349.00 L51.00 349.00" stroke="none" fill="#e2edef" stroke-width="1" stroke-linejoin="round"/>
+<text x="51.00" y="106.00" font-size="20" fill="#10293b" text-anchor="start" font-weight="700">Wall contribution per wire, µA/V</text>
+<path d="M51.00 349.00 L436.00 349.00" stroke="#839da6" fill="none" stroke-width="1.7" stroke-linejoin="round"/>
+<text x="39.00" y="355.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">0</text>
+<path d="M51.00 294.00 L436.00 294.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="39.00" y="300.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">2</text>
+<path d="M51.00 239.00 L436.00 239.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="39.00" y="245.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">4</text>
+<path d="M51.00 184.00 L436.00 184.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="39.00" y="190.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">6</text>
+<path d="M51.00 129.00 L436.00 129.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="39.00" y="135.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">8</text>
+<path d="M51.00 349.00 L51.00 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="51.00" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">2</text>
+<path d="M115.17 349.00 L115.17 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="115.17" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">4</text>
+<path d="M179.33 349.00 L179.33 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="179.33" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">6</text>
+<path d="M243.50 349.00 L243.50 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="243.50" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">8</text>
+<path d="M307.67 349.00 L307.67 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="307.67" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">10</text>
+<path d="M371.83 349.00 L371.83 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="371.83" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">12</text>
+<path d="M436.00 349.00 L436.00 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="436.00" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">14</text>
+<text x="243.50" y="404.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Height above ground, m</text>
+<path d="M105.54 129.00 L105.54 349.00" stroke="#809da9" fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<text x="85.00" y="75.00" font-size="17" fill="#ac4215" text-anchor="start" font-weight="700">Modern</text>
+<circle cx="51.00" cy="336.50" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="67.04" cy="342.13" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="83.08" cy="339.13" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="99.12" cy="333.37" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="115.17" cy="334.33" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="131.21" cy="331.77" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="147.25" cy="319.83" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="163.29" cy="305.33" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="179.33" cy="290.56" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="195.38" cy="275.98" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="211.42" cy="261.77" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="227.46" cy="248.10" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="243.50" cy="235.00" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="259.54" cy="222.56" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="275.58" cy="210.86" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="291.62" cy="199.92" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="307.67" cy="189.83" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="323.71" cy="180.61" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="339.75" cy="172.30" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="355.79" cy="164.96" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="371.83" cy="158.60" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="387.88" cy="153.26" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="403.92" cy="148.95" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="419.96" cy="145.69" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="436.00" cy="143.50" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="61.00" cy="69.00" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<path d="M51.00 336.13 L67.04 342.26 L83.08 339.28 L99.12 333.47 L115.17 334.18 L131.21 331.79 L147.25 319.77 L163.29 305.32 L179.33 290.55 L195.38 275.95 L211.42 261.76 L227.46 248.06 L243.50 234.98 L259.54 222.53 L275.58 210.84 L291.62 199.89 L307.67 189.81 L323.71 180.57 L339.75 172.28 L355.79 164.92 L371.83 158.58 L387.88 153.22 L403.92 148.93 L419.96 145.66 L436.00 143.48" stroke="#006d67" fill="none" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M220.00 69.00 L247.00 69.00" stroke="#006d67" fill="none" stroke-width="2.6" stroke-linejoin="round"/>
+<text x="257.00" y="75.00" font-size="17" fill="#006d67" text-anchor="start" font-weight="700">Line and volume</text>
+<circle cx="51.00" cy="336.13" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="67.04" cy="342.26" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="83.08" cy="339.28" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="99.12" cy="333.47" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="115.17" cy="334.18" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="131.21" cy="331.79" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="147.25" cy="319.77" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="163.29" cy="305.32" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="179.33" cy="290.55" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="195.38" cy="275.95" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="211.42" cy="261.76" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="227.46" cy="248.06" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="243.50" cy="234.98" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="259.54" cy="222.53" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="275.58" cy="210.84" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="291.62" cy="199.89" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="307.67" cy="189.81" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="323.71" cy="180.57" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="339.75" cy="172.28" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="355.79" cy="164.92" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="371.83" cy="158.58" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="387.88" cy="153.22" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="403.92" cy="148.93" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="419.96" cy="145.66" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="436.00" cy="143.48" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="233.00" cy="69.00" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<path d="M503.00 129.00 L666.62 129.00 L666.62 349.00 L503.00 349.00" stroke="none" fill="#e2edef" stroke-width="1" stroke-linejoin="round"/>
+<text x="503.00" y="106.00" font-size="20" fill="#10293b" text-anchor="start" font-weight="700">Difference between calculations, %</text>
+<path d="M503.00 349.00 L888.00 349.00" stroke="#839da6" fill="none" stroke-width="1.7" stroke-linejoin="round"/>
+<text x="491.00" y="355.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">0</text>
+<path d="M503.00 305.00 L888.00 305.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="491.00" y="311.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">1</text>
+<path d="M503.00 261.00 L888.00 261.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="491.00" y="267.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">2</text>
+<path d="M503.00 217.00 L888.00 217.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="491.00" y="223.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">3</text>
+<path d="M503.00 173.00 L888.00 173.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="491.00" y="179.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">4</text>
+<path d="M503.00 129.00 L888.00 129.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="491.00" y="135.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">5</text>
+<path d="M503.00 349.00 L503.00 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="503.00" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">2</text>
+<path d="M599.25 349.00 L599.25 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="599.25" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">3</text>
+<path d="M695.50 349.00 L695.50 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="695.50" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">4</text>
+<path d="M791.75 349.00 L791.75 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="791.75" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">5</text>
+<path d="M888.00 349.00 L888.00 354.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="888.00" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">6</text>
+<text x="695.50" y="404.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Height above ground, m</text>
+<path d="M666.62 129.00 L666.62 349.00" stroke="#809da9" fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M503.00 210.27 L551.12 140.02 L599.25 226.51 L647.38 321.60 L695.50 285.59 L743.62 331.15 L791.75 337.14 L839.88 348.31 L888.00 348.29" stroke="#ac4215" fill="none" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M500.00 69.00 L527.00 69.00" stroke="#ac4215" fill="none" stroke-width="2.6" stroke-linejoin="round"/>
+<text x="537.00" y="75.00" font-size="17" fill="#ac4215" text-anchor="start" font-weight="700">Original cuts</text>
+<circle cx="503.00" cy="210.27" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="551.12" cy="140.02" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="599.25" cy="226.51" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="647.38" cy="321.60" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="695.50" cy="285.59" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="743.62" cy="331.15" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="791.75" cy="337.14" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="839.88" cy="348.31" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="888.00" cy="348.29" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<circle cx="513.00" cy="69.00" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
+<path d="M503.00 345.58 L551.12 336.39 L599.25 330.38 L647.38 330.13 L695.50 340.85 L743.62 345.25 L791.75 347.83 L839.88 348.28 L888.00 348.04" stroke="#006d67" fill="none" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M672.00 69.00 L699.00 69.00" stroke="#006d67" fill="none" stroke-width="2.6" stroke-linejoin="round"/>
+<text x="709.00" y="75.00" font-size="17" fill="#006d67" text-anchor="start" font-weight="700">Extra wire cuts</text>
+<circle cx="503.00" cy="345.58" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="551.12" cy="336.39" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="599.25" cy="330.38" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="647.38" cy="330.13" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="695.50" cy="340.85" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="743.62" cy="345.25" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="791.75" cy="347.83" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="839.88" cy="348.28" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="888.00" cy="348.04" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+<circle cx="685.00" cy="69.00" r="3.1" fill="#006d67" stroke="#006d67" stroke-width="0.5"/>
+</g>
+</svg>

@@ -71,11 +71,11 @@ class Profile:
     D: tuple
 
 
-def profiles(rows):
+def profiles(rows, *, expected=PROFILES):
     by_key = {}
     for row in rows:
         key = (row["case"], row["state"])
-        if key in by_key or key not in PROFILES:
+        if key in by_key or key not in expected:
             raise ValueError(f"unknown or repeated case {key}")
         energy = [
             float(row[n])
@@ -104,7 +104,7 @@ def profiles(rows):
         if key[0].endswith("equal") and key[1] == "no_wall" and peak(common) >= 1e-10:
             raise ValueError(f"lost arm symmetry in {key}")
         by_key[key] = Profile(p, common, differential)
-    if set(by_key) != set(PROFILES):
+    if set(by_key) != set(expected):
         raise ValueError("missing profile")
     return by_key
 

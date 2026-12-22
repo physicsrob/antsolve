@@ -1,21 +1,23 @@
 """Move a wall beside an insulated feeder. What changes at the tuner?
 
-Use --clearance-mm for the air space from plastic to wall and --refine
-for a second mesh. Distances in the model are in metres.
+Use --clearance-mm for the air space from plastic to wall, --refine
+for a second mesh or --wire-factor to split just the wire panels
+beside the wall. Distances in the model are in metres.
 """
 
 from argparse import ArgumentParser
 from math import isfinite
 
+import numpy as np
 import torch
 
 from necneo import Modern
 from necneo.design import Soil
-from necneo.solvers.joint import Jacket, box, ladder_fed_doublet
+from necneo.solvers.joint import Jacket, box, ladder_fed_doublet, subdivide_tube
 from necneo.solvers.joint.feeder import pair_currents
 
 
-def installation(clearance_mm=200.0, *, refine=False):
+def installation(clearance_mm=200.0, *, refine=False, wire_factor=1):
     """A 20 m doublet with a 14 m feeder on 50 mm centers above soil."""
     if not isfinite(clearance_mm) or clearance_mm <= 0:
         raise ValueError("give a positive finite air clearance")
@@ -36,6 +38,11 @@ def installation(clearance_mm=200.0, *, refine=False):
         drive_panels=6 if refine else 4,
         m=1,
     )
+    if wire_factor != 1:
+        # Hold the original drive, turns, arms, wall mesh and integration orders fixed.
+        t = antenna.surface
+        z = t.frame(np.arange(t.panels), 0.5)[0][:, 2]
+        antenna = subdivide_tube(antenna, np.where((1.3 <= z) & (z <= 4.2), wire_factor, 1))
     depth = 0.150
     front = b + cover.outer_radius + clearance_mm / 1000
     wall = box(
@@ -55,9 +62,9 @@ def installation(clearance_mm=200.0, *, refine=False):
     return antenna, site, cover
 
 
-def measure(clearance_mm=200.0, *, refine=False):
+def measure(clearance_mm=200.0, *, refine=False, wire_factor=1):
     """Compare two placements with the same metal, insulation, source and soil."""
-    antenna, site, cover = installation(clearance_mm, refine=refine)
+    antenna, site, cover = installation(clearance_mm, refine=refine, wire_factor=wire_factor)
     without = site.without_solid().solve(jacket=cover)
     motion_mm = torch.tensor(0.0, dtype=torch.float64, requires_grad=True)
     fixed = (0, 0, 0)
@@ -73,9 +80,12 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--clearance-mm", type=float, default=200)
     parser.add_argument("--refine", action="store_true")
+    parser.add_argument("--wire-factor", type=int, default=1)
     args = parser.parse_args()
     torch.set_num_threads(1)
-    base, loaded, slope, common = measure(args.clearance_mm, refine=args.refine)
+    base, loaded, slope, common = measure(
+        args.clearance_mm, refine=args.refine, wire_factor=args.wire_factor
+    )
     print(f"Without wall         {base:.4f} Ω")
     print(f"With wall            {loaded:.4f} Ω")
     print(f"Wall contribution    {loaded - base:.4f} Ω")

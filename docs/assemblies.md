@@ -288,6 +288,15 @@ of the voltage reference plane on a rotationally symmetric monopole.
 
 ## Compare the quantity you care about
 
+Use [`subdivide_tube`](ladder-fed-doublet.md#refine-the-wire-beside-the-wall)
+before preparation to split all or part of a `RoundTube`. It accepts
+a tube, a port or a group of ports on one conductor. For several ports,
+pass them together so they still share one surface. Supply a positive
+integer for the whole path or one integer per current panel. Every
+child inherits its parent's electric field in V/m. The integral of the
+field and the length of its support both stay fixed. Closed loops
+retain their periodic seam and circular bends retain their radius.
+
 A mesh can give a stable feed impedance while the effect of adding
 a wall is still changing. On a [7.1 MHz doublet](../experiments/lab/reliability/README.md),
 the first refinement moved the total impedance by 0.0076% and the
