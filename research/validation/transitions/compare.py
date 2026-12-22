@@ -109,6 +109,41 @@ def report(folder, readings):
                 )
 
 
+def terminal_report(path):
+    """Reproduce the historical current estimate and compare the field estimates."""
+    import json
+    from experiments.lab.bench import check
+
+    original = check.predictions()
+    scores = check.compare(original, json.loads((check.HERE / "trace.json").read_text()))
+    measured = {row["station"]: check.reflection(row["observed"]) for row in scores}
+    cases = {(phase, "nominal") for phase in check.STATIONS} | {(1.0, "axial"), (1.0, "angular")}
+    errors = []
+    print("trial, beta h, change from current fit via E / joint, errors via I / E / joint")
+    for row in check.read(path):
+        trial = row.pop("trial")
+        phase = float(row["beta_h"])
+        cases.remove((phase, trial))
+        if not all(np.isfinite(float(v)) for v in row.values()):
+            raise ValueError("nonfinite terminal record")
+        gamma = np.array(
+            [
+                complex(float(row[key + "_real"]), float(row[key + "_imag"]))
+                for key in ("current", "field", "joint")
+            ]
+        )
+        np.testing.assert_allclose(gamma[0], original[phase, trial]["gamma"], atol=1e-7, rtol=0)
+        delta = abs(gamma[1:] - gamma[0])
+        error = abs(gamma - measured[phase])
+        print(f"  {trial} {phase:.1f}", *[f"{v:.5f}" for v in (*delta, *error)])
+        if trial == "nominal":
+            errors.append(error)
+    if cases:
+        raise ValueError("missing terminal records")
+    print("  RMS errors", np.sqrt(np.mean(np.square(errors), axis=0)))
+    print("  misses at 0.05", np.sum(np.array(errors) > check.TOLERANCE, axis=0))
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--originals", type=Path)
@@ -129,3 +164,4 @@ if __name__ == "__main__":
         if args.originals:
             np.testing.assert_allclose(records, list(observed(args.originals)), atol=1e-14, rtol=0)
         report(args.predictions, records)
+        terminal_report(args.predictions / "terminal.csv")

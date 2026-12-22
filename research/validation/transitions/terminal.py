@@ -32,6 +32,7 @@ def solve(phase, trial):
     # Read the voltage at every fifth station, including both ends of
     # the original window. No line impedance enters the voltage fit.
     x = z[::5]
+    subset = fit_current_waves(x, pair.differential[::5], beta=state.k, plane_m=0.0)
     phase_factor = np.exp(1j * x * state.k)
     m = np.column_stack((phase_factor.conj(), phase_factor))
     waves = []
@@ -53,10 +54,11 @@ def solve(phase, trial):
         joint_imag=joint.imag,
         current_residual=fit.relative_residual.item(),
         common_ratio=common,
+        sampling_change=abs(subset.reflection.item() - current),
         field_residual=np.linalg.norm(v - m @ [a, b]) / np.linalg.norm(v),
         quadrature_change=abs(waves[-1] - waves[0]),
-        forward_ohm_real=(a / fit.incident.item()).real,
-        forward_ohm_imag=(a / fit.incident.item()).imag,
+        forward_ohm_real=(a / subset.incident.item()).real,
+        forward_ohm_imag=(a / subset.incident.item()).imag,
     )
 
 
