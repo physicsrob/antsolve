@@ -14,6 +14,7 @@ from necneo.solvers.joint import Jacket, Port, surface
 from necneo.solvers.joint.feeder import pair_currents
 
 from .cuts import B, COPPER, FREQUENCY, GUIDES, JACKET, WALL, Z, Balance, save
+from .reciprocity import TESTS, monitor, record
 
 
 def model(case):
@@ -32,7 +33,7 @@ def model(case):
     if control == "mirror":
         solid = surface(solid.points * [-1, -1, 1], solid.triangles, closed=True)
     return Modern().prepare_surfaces(
-        port,
+        (port, monitor(port.surface)) if case in TESTS else port,
         frequency_hz=FREQUENCY,
         conductivity=COPPER,
         solid=solid,
@@ -47,7 +48,7 @@ def read(tx):
     pair = pair_currents(tx, (0, 18), (0, 8), Z, direction=(0, 0, 1))
     rad = tx.power_split(order=10)
     p = Balance(
-        tx.impedance.item(),
+        1 / tx.current[0].item() if tx.current.ndim else tx.impedance.item(),
         tx.accepted_power.item(),
         rad.radiated.item(),
         rad.ground.item(),
@@ -70,10 +71,14 @@ def solve(out, case):
         path = out / f"{case}_{state}.csv"
         if path.exists():
             continue
-        if state == "no_wall":
-            tx = system.without_solid().solve(jacket=jacket)
+        scope = system.without_solid() if state == "no_wall" else system
+        epsilon = {"no_wall": None, "wall": WALL, "air": 1}[state]
+        if case in TESTS:
+            tx, rx = scope.solve_drives(np.eye(2), jacket=jacket, epsilon_r=epsilon)
+            record(out, case, state, tx, rx)
+            del rx
         else:
-            tx = system.solve(jacket=jacket, epsilon_r=WALL if state == "wall" else 1)
+            tx = scope.solve(jacket=jacket, epsilon_r=epsilon)
         save(path, case, state, *read(tx))
         del tx
 

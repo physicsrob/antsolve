@@ -51,3 +51,97 @@ as the continuous integral along the whole line.
 No measured values for the insulated installation are available.
 This study cannot calibrate on-site current or quantify the accuracy
 of a physical current clamp.
+
+## Geometry and methods
+
+A copper tube with radius 1 mm and conductivity 58 MS/m follows
+each half of the doublet. One continuous 1.5 mm outer radius jacket
+with relative permittivity $2.3-j0.01$ covers both legs, both arms
+and the bottom bridge. The arms run along x at z = 15 m. The
+verticals lie at x = 0, y = ±25 mm. The 10 mm top and 5 mm bottom
+bend radii refer to the centreline. The bridge runs along y at
+z = 1 m. Both methods count +1 V along +y. The soil below z = 0
+has relative permittivity 13 and conductivity 0.005 S/m. The
+1.20 × 0.15 × 2.40 m panel centred at (0, 0.301, 2.5) m has relative
+permittivity $4-j0.2$. Its nearest face is 199.5 mm from the jacket.
+
+1. [Modern](site_run.py) uses circular tubes with continuous bends,
+   axial and circumferential currents through angular order one,
+   [projected jacket polarization](../../../experiments/sleeve/README.md),
+   the surface of the panel and a spectral ground reflection.
+   Refine from 98 to 196 tube panels, from 8 × 1 × 16 to 10 × 1 × 20
+   divisions on the graded wall faces and from 8/6 to 10/7 for self
+   and mutual integration. Keep the ground order at 10.
+2. The [line calculation](line.py) has a continuous piecewise
+   linear current on straight centreline segments with zero
+   current at the free ends. Refine from 179 to 315 unknowns on
+   the equal arms, from 3 to 6 chords per bend and from about
+   400 to 200 mm between nodes on long runs, with shorter segments
+   at their ends. [Wall coupling](line_wall.py) uses the field
+   of point current elements, a [volume calculation](../../../experiments/field/slab/method.md)
+   with cubic cells, and a [spatial Sommerfeld integral](../../../experiments/field/reference/method.md).
+   Change the volume grid independently from 48 × 6 × 96 to
+   64 × 8 × 128 cells. Also raise line quadrature from 6 to 10,
+   reflected-field source quadrature from 2 to 3, direct wall
+   illumination from 8 to 12 and wall interpolation from 10 × 5 × 8
+   to 12 × 6 × 10 per tile on the equal arms.
+
+### How the second calculation represents insulation
+
+With time factor $e^{j\omega t}$, let $s$ be arc length, $u,v$ be
+current basis functions, $\mathbf t$ the local unit tangent and $R$
+the separation between two points on the centreline. With the
+$1/(4\pi)$ factor outside the kernel, define
+
+$$
+G_a^0=(R^2+a^2)^{-1/2},\qquad
+G=G_a^0+\frac{e^{-jkR}-1}{R},\qquad
+Q=(1-1/\epsilon_r)(G_b^0-G_a^0).
+$$
+
+Here $a$ is metal radius and $b$ is jacket radius. The electric
+field integral equation, tested against the same piecewise linear
+functions, gives this impedance before adding ground and wall.
+
+$$
+Z_{uv}=\frac{j\eta}{4\pi k}
+\iint \left[k^2 u(s)v(s')\,\mathbf t(s)\cdot\mathbf t(s')\,G
+-u'(s)v'(s')(G+Q)\right]ds\,ds'
++ Z_i\int u(s)v(s)\,ds.
+$$
+
+The static source integrals use elementary antiderivatives.
+Only the charge term gets $Q$. For uniform charge density $q$ on
+an infinitely long straight wire, integrating $G_b^0-G_a^0$ over
+the entire axis gives $-2\log(b/a)$. The correction to the
+potential at the conductor is therefore
+$q(1/\epsilon_r-1)\log(b/a)/(2\pi\epsilon_0)$, exactly the
+electrostatic change from filling the annulus. Using this kernel
+for varying charge is an approximation. It omits the radiating
+polarization of the coating and its angular structure. The
+[focused checks](test_line.py) test the differential long-line
+limit against the [infinite-pair mode](../../../experiments/sleeve/line/modes.csv),
+verify static integrals against direct numerical quadrature and
+check the electric field dyad against a charge integral.
+
+The internal impedance per metre is
+$Z_i=\gamma I_0(\gamma a)/(2\pi a\sigma I_1(\gamma a))$, with
+$\gamma^2=j\omega\mu_0\sigma$ and $I_n$ modified Bessel functions.
+Both calculations use circular-conductor skin theory. Both use
+the same ideal material data, half-space model, electric drive
+and nominal geometry. The independent calculation reuses earlier
+research code for the volume panel, ground interaction and power
+integrals. It replaces the wire, insulation and direct field
+calculations that the earlier comparison shared.
+
+### An additional reciprocity check
+
+On the narrowed drive and rotated cases, add a second distributed
+test field along +z between 6.74 and 9.26 m, half a volt on each
+leg. Its work per unit current samples the spatial average of C.
+Each panel is quadratic, so a two-point Gauss integral on each
+side of the central seam gives that average exactly. Drive the
+second field alone and compare the response at the bridge to
+that average with the bridge driven alone. Reciprocity requires
+equality of the complex transfer admittances. A shared error in
+both transfer directions could still pass.
