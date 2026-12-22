@@ -7,12 +7,17 @@
 For [round conductors, several feeds and detached dielectrics](assemblies.md),
 Modern also offers `prepare_surfaces` and `solve_surfaces` in Python.
 One calculation can combine smooth tubes with [thin insulation](insulated-doublet.md),
-open metal sheets and closed
-[dielectric boundaries](dielectrics.md) in air. The optional
-[ground interface](feeder-site.md) resolves reflection and transmitted
-power. These surface calculations require a C++17 compiler on first use.
+[branched conductors](tube-junctions.md), [rods on metal sheets](bond.md)
+and [dielectric bodies](dielectrics.md) in air. Specify [touching slabs](material-interfaces.md)
+as one finite object or use a layered ground for laterally infinite
+materials. The [feeder guide](feeder-site.md) covers currents on both
+wires, reflection and transmitted power. Surface calculations require
+a C++17 compiler on first use.
+
 For straight dipoles with [insulation or a physical feed gap](insulation.md),
-`Modern.solve_dipole` uses rotational symmetry and needs no compiler.
+`Modern.solve_dipole` uses rotational symmetry. The same symmetry lets
+`Modern.solve_monopole` resolve a [coaxial feed](coaxial-feed.md) on a
+disk or conducting plane. Neither axial calculation needs a compiler.
 For a [uniform pair of parallel wires](line-parameters.md),
 `Modern.line_parameters` computes differential line parameters with or
 without insulation. These Python extensions have no equivalent NEC-2 cards.

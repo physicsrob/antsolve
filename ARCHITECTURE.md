@@ -47,7 +47,7 @@ The [subdivision tests](tests/test_solver_sampling.py) compare the original deck
 
 Run the same applicable cases through both solvers. Check [historical numerical agreement](compatibility/acceptance/criteria.md) on NEC-2. Assess improvements against [independent references](experiments/galerkin/reference.md), mesh changes, [local conservation checks](experiments/bends/local.md) and cost at comparable accuracy. Agreement between the two input routes tests the interface. It cannot establish physical accuracy.
 
-## Separated surfaces in Modern
+## Surface assemblies in Modern
 
 [`Modern.prepare_surfaces`](docs/assemblies.md) snapshots the geometry
 and drive regions at one frequency. A [port](necneo/solvers/joint/ports.py)
@@ -59,8 +59,15 @@ or individual dielectric boundaries while reusing unchanged interactions.
 
 * [Geometry](necneo/solvers/joint/round.py) sweeps circular cross sections
   along straight and curved panels. Axial and circumferential currents share
-  a moving frame. [Triangle meshes](necneo/solvers/joint/mesh.py) carry
-  currents across shared edges on open sheets and closed solids.
+  a moving frame. A closed path identifies the two end rings, including
+  their angular coordinates. [Feeder measurements](necneo/solvers/joint/feeder.py)
+  orient the physical currents on both conductors before resolving common
+  and differential currents.
+* [Triangle meshes](necneo/solvers/joint/mesh.py) carry currents across
+  shared edges on open sheets and closed solids. A [stepped or branched
+  tube](necneo/solvers/joint/junction.py) or [rod meeting a sheet](necneo/solvers/joint/bond.py)
+  forms one metal body. The mesh joins the contact itself. Separately
+  movable conductors must still have clearance.
 * [Assembly](necneo/solvers/joint/assembly.py) checks separations and
   dispatches [native integrals](necneo/solvers/joint/_native.py) by body
   type. Round metal can add a [conductivity term](necneo/solvers/joint/loss.py).
@@ -70,8 +77,9 @@ or individual dielectric boundaries while reusing unchanged interactions.
   includes scattering between every pair of solids.
 * A [thin jacket](docs/insulated-doublet.md) follows its round metal body.
   A [volume basis](necneo/solvers/joint/_polarization.py) represents
-  polarization inside the insulation. Bound charges on the two curved
-  surfaces and both annular ends interact with one another and with
+  polarization inside the insulation. [Coverage](necneo/solvers/joint/_coverage.py)
+  selects the covered intervals and the inner radius. Bound charges on
+  the curved surfaces and any exposed annular ends interact with one another and with
   charge on all the conductors. A [projection](necneo/solvers/joint/_projected.py)
   carries the leading polarization currents into the existing radiation,
   ground and solid operators. The [joint elimination](necneo/solvers/joint/_jacket.py)
@@ -84,7 +92,14 @@ or individual dielectric boundaries while reusing unchanged interactions.
   [angular spectrum](necneo/solvers/joint/_spectrum.py) includes both
   travelling and evanescent waves. Each has two polarizations. Reflection
   and transmission share the downward projections of each body's
-  currents. The sky integral uses the separate far-field evaluator.
+  currents. A [layered medium](necneo/solvers/joint/_layer_modes.py)
+  replaces the half-space reflection coefficients at each spatial
+  frequency. The sky integral uses the separate far-field evaluator.
+* A [finite material stack](necneo/solvers/joint/composite.py) has one
+  translation and multiple permittivities. Local closed surfaces share
+  edge coefficients. Eliminating the internal currents leaves the
+  exterior interface seen by the rest of the assembly. The power
+  calculation therefore reports absorption for the stack as a whole.
 * PyTorch solves one or more excitation columns together. The same drive
   weights measure terminal current. [Power](necneo/solvers/joint/power.py)
   uses coherent radiation, conductor work and the incident field on each

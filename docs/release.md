@@ -78,8 +78,9 @@ Linux or macOS and a C++17 compiler. Set `CXX` to the compiler executable
 if it is not `c++`. The [isolated check](../tests/joint/check_installed.py)
 tests the missing-compiler diagnostic, compiles from the wheel and
 exercises drives, coupling, fields, heating and derivatives. It includes
-a small assembly over soil, a pair of jacketed wires near a sheet
-and a compiler-free insulated dipole.
+a small assembly over soil, a pair of jacketed wires near a sheet, a
+closed loop, bonded and stepped metal, dielectric interfaces, a
+coax-fed monopole and a compiler-free insulated dipole.
 
 For just those checks, run `make check-joint-wheel PY="$PY"` after
 `make check-release`. For a candidate, the following single command
@@ -121,8 +122,7 @@ the exact commit, build environment, summary and test logs.
 ## Check numerical behavior
 
 The `test-*` targets exercise the code. The `check-*-evidence` targets
-replay saved comparisons with the standard library. They check the
-recorded data independently of a live solve.
+check the recorded data independently of a live solve.
 
 | Command | What to inspect |
 | --- | --- |
@@ -133,6 +133,7 @@ recorded data independently of a live solve.
 | `make test-axial` | Air gap, voltage span, finite jacket, fields, power and material derivatives. Uses only the runtime dependencies |
 | `make test-lab` | Insulated lines, refinement, feeder model and independent dipole controls. Needs C++17 and a SciPy interpreter in `SCI` |
 | `make test-sleeve` | Contacting insulation, end charges, standing waves and field comparisons. Needs C++17, PyTorch and SciPy together in `PY` |
+| `make check-reconstruction-evidence` | [Measurement comparisons and numerical controls](../research/validation/reconstruction/README.md) for the antenna reports. Requires NumPy |
 | `make check-sleeve-evidence` | Replay the [jacket, line, feed, site and tolerance comparisons](../experiments/sleeve/README.md) with the standard library |
 | `make check-lab-evidence` | [Coatings, measured data and numerical resolution](../experiments/lab/README.md). Replays the saved comparisons and reports measurement misses |
 | `make check-field-evidence` | [Site and insulated dipole comparisons](../experiments/field/README.md) with the standard library |
