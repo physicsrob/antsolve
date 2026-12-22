@@ -12,8 +12,8 @@ fan of horizontal wires. The [transverse calculation](section.py)
 lets charge crowd around the underside of the core and resolves the
 dielectric thickness. The [finite solve](axial.py) retains the change
 with axial wavelength and the dynamic reflected field of the lossy soil.
-Only the jacket can touch the ground. The core remains in air surrounded
-by intact insulation. The design clearance checks, solver defaults and
+Only the jacket can touch the ground. The core stays above the interface behind
+intact insulation. The design clearance checks, solver defaults and
 NEC-2 behaviour are unchanged.
 
 ## Which dimensions are known?
@@ -38,6 +38,30 @@ NEC-2 behaviour are unchanged.
   permittivity 2.3, giving 1.012 mm centre height at tangency. These
   illustrative jacket parameters are unmeasured. We used perfect
   conductors except for a separate copper control.
+
+## What the replay compares
+
+[The feed comparison](study.py) keeps the same jacket and soil assumptions
+for all of the following measurements. It reads no prediction files.
+
+* Part 3 varies the number of wires on the ground through 4, 8, 16,
+  32 and 64. Its other three cases have four radials and heights of
+  6, 12 and 48 inches. The ideal model enforces equal current division.
+  This excludes the spread in the four currents in Table 2.
+* [Part 2, Table 2](https://antennasbyn6lf.com/ARRL_articles/QEX%20Jan-Feb%202009%20Ground%20systems%20part-2.pdf#page=2)
+  holds a **34 ft** vertical fixed and trims the four radial wires
+  from 33 to 18 ft. The table belongs to a different run. This tests
+  how strongly the model loads individual wires near the soil.
+* [The current comparison](readout.py) uses the 12 square markers in
+  Part 2, Figure 2. That plot dates to September 2007. The author
+  reports a similar profile during the later test. Use the 34 ft
+  geometry as a proxy because the figure gives only a quarter-wave
+  vertical. Use integer distances in feet, within 0.09 ft of the plotted
+  centres. The last point is at the nominal end of the 33 ft wire.
+  Divide measured and predicted amplitudes each by their own first
+  sample at 1 ft. The graph has no instrument uncertainty or phase.
+  The plotted sine trendline supplies no data. The PDF hash and URL
+  are in [the source list](../documents.csv).
 
 ## Numerical controls
 
