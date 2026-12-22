@@ -1,7 +1,7 @@
 """A shielded feed below the 60 mm monopole. Air throughout. All lengths in m."""
 
 from dataclasses import dataclass
-from math import pi, exp, sqrt
+from math import exp, pi, sqrt
 import numpy as np
 from scipy import linalg
 from necneo.solvers.joint import bond, mesh, metal
@@ -29,7 +29,13 @@ class Fixture:
     cap: bool = True
     depth: float = DEPTH
     screen: float = 0.780
-    wall: float = B
+    pin: float = A
+    pin_height: float = 0.0
+    length: float = HEIGHT
+
+    @property
+    def wall(self):
+        return B * (self.pin / A)
 
     @property
     def center(self):
@@ -43,13 +49,13 @@ class Fixture:
 def _wedges(cfg, outer):
     # From the rod tip, go down through the roof to the cable short.
     # Turn outwards across the short and return along the inner shield.
-    radii = np.geomspace(A, cfg.wall, 1 + cfg.around // 4)
+    radii = np.geomspace(cfg.pin, cfg.wall, 1 + cfg.around // 4)
     line = np.linspace(-cfg.depth, 0.0, cfg.line + 1)
-    z = np.linspace(0.0, HEIGHT, cfg.axial + 1)
+    z = np.linspace(0.0, cfg.length - cfg.pin_height, cfg.axial + 1)
     for j in range(1, cfg.axial // 4):
         z[j] *= (4 * j / cfg.axial) ** 0.5
-        z[-j - 1] = HEIGHT - z[j]
-    pin = np.r_[line[:-1], z]
+        z[-j - 1] = cfg.length - cfg.pin_height - z[j]
+
     theta = np.linspace(0.0, pi / 4, cfg.around // 8 + 1)
     e = np.stack((np.cos(theta), np.sin(theta), np.zeros_like(theta)), axis=1)
     e[-1, 1] = e[-1, 0]
@@ -57,10 +63,19 @@ def _wedges(cfg, outer):
     def wall(r, t):
         return r * e[:, None] + (cfg.roof + t)[None, :, None] * [0, 0, 1]
 
-    rod = wall(A, pin)
+    transition = []
+    if cfg.pin_height:
+        # Pin under a flat transition to the full rod radius.
+        pin = np.r_[line[:-1], np.linspace(0.0, cfg.pin_height, 5)]
+        shoulder = np.geomspace(A, cfg.pin, 4)[:, None, None] * e
+        shoulder[:, :, 2] = cfg.roof + cfg.pin_height
+        transition = [bond._split(wall(cfg.pin, pin)), bond._split(shoulder)]
+        rod = wall(A, z + cfg.pin_height)
+    else:
+        rod = wall(A, np.r_[line[:-1], z])
     cap = []
     if cfg.cap:
-        tip = (0.0, 0.0, cfg.roof + HEIGHT)
+        tip = (0.0, 0.0, rod[0, -1, 2])
         cap.append(np.array([[tip, a, b] for a, b in zip(rod[:, -1], rod[1:, -1])]))
     short = radii[:, None, None] * e
     short[:, :, 2] = cfg.roof - cfg.depth
@@ -69,6 +84,7 @@ def _wedges(cfg, outer):
     return np.concatenate(
         [
             bond._split(rod),
+            *transition,
             bond._split(short),
             bond._split(wall(cfg.wall, line[::-1])),
             bond._split(arc),
@@ -100,7 +116,7 @@ def build(cfg):
 
 def drives(cfg, body):
     xyz = body.xyz
-    pin = np.linalg.norm(xyz[:, :, :2] - cfg.center, axis=-1).max(axis=1) <= A * 1.000001
+    pin = np.linalg.norm(xyz[:, :, :2] - cfg.center, axis=-1).max(axis=1) <= cfg.pin * 1.000001
     s = cfg.roof - xyz[:, :, 2]
     for lo in (0.0128, 0.0144):
         hi = 0.0152
@@ -112,7 +128,7 @@ def drives(cfg, body):
 def current(cfg, port, j, depths, copies):
     body = port.surface
     xyz = body.xyz
-    pin = np.linalg.norm(xyz[:, :, :2] - cfg.center, axis=-1).max(axis=1) <= A * 1.000001
+    pin = np.linalg.norm(xyz[:, :, :2] - cfg.center, axis=-1).max(axis=1) <= cfg.pin * 1.000001
     s = cfg.roof - xyz[:, :, 2]
     out = []
     for d in depths:
@@ -167,7 +183,7 @@ def solve(cfg, mhz, order=8):
     u, v = np.linalg.lstsq(matrix, i, rcond=None)[0]
     u2, v2 = np.linalg.lstsq(matrix[2:-2], i[2:-2], rcond=None)[0]
     fit = np.linalg.norm(matrix @ np.stack([u, v]) - i, axis=0) / np.linalg.norm(i, axis=0)
-    z0 = impedance(cfg.around, cfg.wall / A)
+    z0 = impedance(cfg.around, cfg.wall / cfg.pin)
     accepted = work.diagonal().real
     y = 1e3 * u / (v * z0)
     y2 = 1e3 * u2 / (v2 * z0)
