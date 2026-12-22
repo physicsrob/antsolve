@@ -107,3 +107,13 @@ electric energy, the change of aperture and any redistribution of
 radiating current. The concentrations of field at both ends of such a
 short pin overlap. Use the estimate only to motivate the sign and scale
 of the test. Do not add this term to a calculated or measured impedance.
+
+### Local numerical check
+
+The first pin changed reactance by +8.58 Ω. Refine the taller of
+the two shoulders, which compresses the tube cells at its base the
+most. Repeat that geometry with twice the number of cells along the
+cable, across the short, up the pin, across the shoulder, along the
+compressed part of the tube and between the two aperture radii.
+Keep 16 facets, both conductors, the rest of the tube, the outer grid
+and all drive and sampling depths fixed.
