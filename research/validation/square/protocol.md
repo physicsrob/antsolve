@@ -8,7 +8,7 @@ the mean absolute error in equivalent dipole resistance. Save the residual
 reactance at each measured frequency. No frequency search, dimensional fit,
 impedance correction or selection of the best feed width.
 
-1. Center a 6.35 mm diameter, flat-ended rod on the measured 1.22 m
+1. Center a 6.35 mm diameter, open-ended tube on the measured 1.22 m
    square sheet. Use perfect conductors in air, no infinite ground and
    no imposed vertical symmetry. Use the [report](../expanded/rods.py)
    drive width on the physical half of the antenna. Check the change
@@ -34,3 +34,12 @@ are unresolved. Treat the impressed axial field as an idealized voltage
 source. A contact in the computational mesh avoids constructing an
 unmeasured physical gap. The doubled impedance is Mann's reporting
 convention even when power radiates below the sheet.
+
+## Choice of tube end
+
+We first tried a flat cap in a pilot at 74, 295 and 803 mm. Checking
+[§2.5.3 and Fig. 2.20](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=101)
+revealed Mann's description of return current inside tubular brass
+arms. Use an open tube for the comparison and a flat cap for a control.
+Keep the reported lengths without Mann's separate 3 mm correction for
+his applied EMF model.

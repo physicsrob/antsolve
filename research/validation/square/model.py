@@ -50,7 +50,7 @@ def _disk(port):
     return replace(port, surface=mesh.surface(p, s.triangles))
 
 
-def geometry(length, cfg, *, disk=False, cap=True):
+def geometry(length, cfg, *, disk=False, cap=False):
     # The report drives one center segment of the full image. Keep its exact
     # physical half-width on the monopole. Include half/double-width trials.
     count = 2 * round(length / 0.009525 - 0.5) + 1
@@ -74,7 +74,7 @@ def geometry(length, cfg, *, disk=False, cap=True):
     return (_disk(source) if disk else source), span
 
 
-def predict(height_mm, mhz, cfg, *, disk=False, cap=True, **quadrature):
+def predict(height_mm, mhz, cfg, *, disk=False, cap=False, **quadrature):
     port, span = geometry(height_mm / 1000, cfg, disk=disk, cap=cap)
     base = eighth(port)
     trials = [base, *(base.with_drive(0.0, span * f) for f in (0.5, 2.0))]

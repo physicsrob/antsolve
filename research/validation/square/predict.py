@@ -11,7 +11,7 @@ from .model import grid, predict
 HERE = Path(__file__).resolve().parent
 CONTROLS = (74, 295, 803)
 MAIN = ("square", "coarse", "disk")
-EXTRA = ("fine", "quadrature", "rings", "open")
+EXTRA = ("fine", "quadrature", "rings", "cap")
 
 
 def row(height, mhz, case):
@@ -22,7 +22,7 @@ def row(height, mhz, case):
     options = {}
     if case == "quadrature":
         options.update(order=16, source_order=6, polar=24, azimuth=96)
-    data = predict(height, mhz, cfg, disk=case == "disk", cap=case != "open", **options)
+    data = predict(height, mhz, cfg, disk=case == "disk", cap=case == "cap", **options)
     z, half, double = data["impedance"]
     return [
         height,
