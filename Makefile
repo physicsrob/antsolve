@@ -238,6 +238,7 @@ check-reconstruction-evidence:
 	$(PY) -S -m research.validation.square.check
 	$(PY) -S -m research.validation.bond.check
 	$(PY) -S -m research.validation.coaxial.compare
+	$(PY) -S -m research.validation.coaxial.height
 	$(PY) -S -m research.validation.coaxial.peak
 	$(PY) -S -m research.validation.wall.check
 	$(PY) -m unittest research.validation.reconstruction.test_launch

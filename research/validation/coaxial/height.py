@@ -111,7 +111,7 @@ def replay(records, ground, diameters=DIAMETERS):
     return crossings
 
 
-def results():
+def results(folder=HERE):
     original = {
         float(r["diameter"]): float(r["height"])
         for r in rows(HERE.parent / "expanded/pipes-modern.csv")
@@ -122,12 +122,12 @@ def results():
         raise ValueError("diameter grid or earlier control changed")
     variants = {"gap": original}
     for ground in ("plane", "disk"):
-        variants[ground] = replay(rows(HERE / f"height-{ground}.csv"), ground)
+        variants[ground] = replay(rows(folder / f"height-{ground}.csv"), ground)
     return lab, variants
 
 
-def report():
-    lab, variants = results()
+def report(folder=HERE):
+    lab, variants = results(folder)
     print("D (deg), measured A, gap, coax and plane, coax and disk (cm)")
     for d, h in lab.items():
         print(d, *(f"{x * DEGREE * 100:.3f}" for x in (h, *(v[d] for v in variants.values()))))
@@ -138,14 +138,28 @@ def report():
     for old, new in pairwise(variants):
         shift = [(variants[new][d] - variants[old][d]) * DEGREE * 100 for d in lab]
         print(old, new, "range of height changes (cm)", min(shift), max(shift))
+    for ground in SCREENS:
+        samples = rows(folder / f"height-{ground}.csv")
+        print(ground, "trials", len(samples))
+        for key in ("residual", "power_defect"):
+            print("max absolute", key, max(abs(float(r[key])) for r in samples))
+        roots = [r for r in samples if r["role"] == "crossing"]
+        print(
+            "max |X/R| at crossing", max(abs(float(r["X_ohm"]) / float(r["R_ohm"])) for r in roots)
+        )
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--solve", choices=SCREENS)
+    cli.add_argument("--folder", type=Path, help="replay both CSV files from this directory")
     cli.add_argument("--diameters", type=float, choices=DIAMETERS, nargs="+", default=DIAMETERS)
     args = cli.parse_args()
+    if args.solve and args.folder:
+        cli.error("--solve writes to stdout, --folder is for replay")
+    if not args.solve and args.diameters != DIAMETERS:
+        cli.error("--diameters selects a subset of new solves only")
     if args.solve:
         predict(args.solve, args.diameters)
     else:
-        report()
+        report(args.folder or HERE)
