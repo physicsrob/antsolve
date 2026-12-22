@@ -144,6 +144,22 @@ class Interfaces(unittest.TestCase):
         again = s.solve(epsilon_r=eps)
         torch.testing.assert_close(forward.current, again.current)
 
+    def test_shift_with_fixed_layers_and_cold_cache(self):
+        s = system(block())
+        eps = (2.1, 6.0)
+        shift = torch.zeros((2, 3), dtype=torch.float64)
+        direction = torch.zeros_like(shift)
+        direction[1, 0] = 1.0
+
+        def result(x):
+            return s.solve(epsilon_r=eps, shifts=x).impedance
+
+        value, slope = torch.func.jvp(result, (shift,), (direction,))
+        torch.testing.assert_close(result(shift), value)
+        h = 1.0e-5
+        fd = (result(shift + h * direction) - result(shift - h * direction)) / (2 * h)
+        torch.testing.assert_close(fd, slope, rtol=1e-5, atol=1e-7)
+
     def test_material_slopes_forward_reverse_and_new_solves(self):
         s = system(block())
         eps = torch.tensor([2 - 0.1j, 6 - 0.3j], dtype=torch.complex128, requires_grad=True)
