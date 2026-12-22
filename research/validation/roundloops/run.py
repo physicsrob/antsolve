@@ -75,9 +75,9 @@ def crossing(evaluate, bracket):
     raise ArithmeticError("unresolved descending B zero")
 
 
-def calculations(load, variant, task):
+def calculations(load, variant, task, *, compute=record):
     def evaluate(role, x):
-        return record(load, variant, role, x)
+        return compute(load, variant, role, x)
 
     if task == "zero":
         yield from crossing(evaluate, BRACKETS[load])
@@ -98,26 +98,53 @@ def calculations(load, variant, task):
         raise ValueError(f"no {task} for {load}")
 
 
+def jobs():
+    """Run compact sensitivity checks separately from the measured points."""
+    for load in LOADS:
+        if load != "bare":
+            yield load, "points", ("main",)
+        yield load, "zero", ("main",)
+        if load in ("bare", "empty"):
+            yield load, "control", ("main",)
+        if load in ("ptfe", "high"):
+            yield load, "probe", ("fine",)
+            yield load, "zero", ("fine",)
+        if load in ("jacket", "high"):
+            yield load, "window", ("main",)
+            yield load, "probe", ("axial", "angular", "order")
+            yield load, "probe", ("tight", "wide", "short", "long", "copper")
+
+
+def study(requests, *, compute=record):
+    for load, task, variants in requests:
+        for variant in variants:
+            yield from calculations(load, variant, task, compute=compute)
+
+
 def main():
     import torch
 
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("load", choices=LOADS)
-    cli.add_argument("task", choices=("points", "control", "zero", "probe", "window"))
-    cli.add_argument("variant", nargs="+", choices=SETTINGS)
-    args = cli.parse_args()
+    requests = jobs()
+    if len(sys.argv) > 1:
+        cli = argparse.ArgumentParser(
+            description=__doc__, epilog="Omit all arguments for a full replay."
+        )
+        cli.add_argument("load", choices=LOADS)
+        cli.add_argument(
+            "task", choices=("points", "control", "zero", "probe", "window")
+        )
+        cli.add_argument("variant", nargs="+", choices=SETTINGS)
+        args = cli.parse_args()
+        requests = [(args.load, args.task, args.variant)]
     torch.set_num_threads(1)
     writer = None
     with torch.no_grad():
-        for variant in args.variant:
-            for row in calculations(args.load, variant, args.task):
-                if writer is None:
-                    writer = csv.DictWriter(
-                        sys.stdout, fieldnames=row, lineterminator="\n"
-                    )
-                    writer.writeheader()
-                writer.writerow(row)
-                sys.stdout.flush()
+        for row in study(requests):
+            if writer is None:
+                writer = csv.DictWriter(sys.stdout, fieldnames=row, lineterminator="\n")
+                writer.writeheader()
+            writer.writerow(row)
+            sys.stdout.flush()
 
 
 if __name__ == "__main__":

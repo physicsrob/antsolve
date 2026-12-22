@@ -1,0 +1,176 @@
+"""Check the archived solves and join the individual readings without a solver."""
+
+import argparse
+import csv
+from math import isclose, isfinite
+from pathlib import Path
+from statistics import mean
+
+from .model import C, LOADS, SOLVER_C
+from .run import jobs, study
+from .samples import HERE, allowances, dots, observed_zero, probe
+
+
+def key(row):
+    return row["load"], row["variant"], row["x"]
+
+
+def read(path):
+    """Index by physical case and frequency, irrespective of batch order."""
+    values = {}
+    with path.open() as source:
+        for raw in csv.DictReader(source):
+            row = dict(raw)
+            for field, item in raw.items():
+                if field not in ("load", "variant", "role"):
+                    row[field] = float(item)
+                    if not isfinite(row[field]):
+                        raise ValueError(f"nonfinite {field} in {raw}")
+            if key(row) in values:
+                raise ValueError(f"duplicate solve {key(row)}")
+            values[key(row)] = row
+    return values
+
+
+def verify(values):
+    """Rebuild the requested frequencies and the steps to each falling zero."""
+    pending = values.copy()
+
+    def lookup(load, variant, role, x):
+        row = pending.pop((load, variant, x))
+        # crossing() assigns the zero label only after checking the residual.
+        return {**row, "role": role}
+
+    for row in study(jobs(), compute=lookup):
+        if row["role"] != values[key(row)]["role"]:
+            raise ValueError(f"unexpected marker or crossing role at {key(row)}")
+    if pending:
+        raise ValueError(f"unexpected solves {tuple(pending)}")
+
+    for row in values.values():
+        load, variant, x = key(row)
+        for speed, name in ((C, "MHz"), (SOLVER_C, "solver_MHz")):
+            if not isclose(
+                row[name], speed * x / (1e6 * LOADS[load].perimeter), rel_tol=1e-12
+            ):
+                raise ValueError(f"frequency conversion at {key(row)}")
+        p = row["accepted_mW"]
+        if not (p > 0 and isclose(p, row["G_mS"] / 2, rel_tol=1e-12)):
+            raise ValueError(f"passive one-volt drive at {key(row)}")
+        if row["seam_mA"] <= 0 or not 0 <= row["residual"] < 1e-8:
+            raise ValueError(f"closure current or residual at {key(row)}")
+        if abs(row["radiated_mW"] - row["radiated8_mW"]) > 1e-6 * p:
+            raise ValueError(f"unresolved sphere integral at {key(row)}")
+        if abs(p - row["radiated_mW"] - row["heat_mW"]) > 1e-3 * p:
+            raise ValueError(f"unbalanced power at {key(row)}")
+        if variant == "copper":
+            if not (0 < row["heat_mW"] < p):
+                raise ValueError(f"nonpassive copper check at {key(row)}")
+        elif abs(row["heat_mW"]) > 1e-3 * p:
+            raise ValueError(f"spurious dissipation at {key(row)}")
+
+
+def admittance(row):
+    return complex(row["G_mS"], row["B_mS"])
+
+
+def compare(values):
+    """Only the measured component contributes at each physical frequency."""
+    print("Stearns (2024), Figs. 6–7. Tulyathan (1976), Figs. 3-2 to 3-4.")
+    print(
+        "Load    Plot   x          MHz       Read mS   Model mS    Error mS     dx    dy mS"
+    )
+    differences = {"jacket": [], "block": [], "flank": []}
+    controls = {"jacket": [], "block": []}
+    for load in LOADS:
+        for plot, x, measured in dots(load):
+            row = values[load, "main", x]
+            component = "G" if plot == "flank" else plot
+            prediction = row[component + "_mS"]
+            dx, dy = allowances(load, plot)
+            error = prediction - measured
+            group = "jacket" if load == "jacket" else "block"
+            if plot == "flank":
+                group = "flank"
+            else:
+                control = "bare" if load == "jacket" else "empty"
+                omitted = values[control, "main", x][component + "_mS"]
+                controls[group].append(abs(omitted - measured))
+            differences[group].append(abs(error))
+            print(
+                f"{load:7s} {plot:5s} {x:.7f} {row['MHz']:9.3f} "
+                f"{measured:9.3f} {prediction:10.3f} {error:+11.3f} {dx:.5f} {dy:.3f}"
+            )
+    for group, errors in differences.items():
+        label = f"{group} MAE over {len(errors)} readings = {mean(errors):.4f} mS"
+        if group in controls:
+            label += f", metal only {mean(controls[group]):.4f} mS"
+        print(label)
+
+
+def shifts(values):
+    roots = {
+        (load, variant): x
+        for (load, variant, x), row in values.items()
+        if row["role"] == "zero"
+    }
+    print("Load    Mesh    Observed x   Model x   Model MHz   Signed shift %")
+    for load in LOADS:
+        observed = "      —" if load == "bare" else f"{observed_zero(load):.6f}"
+        for variant in ("main", "fine"):
+            if (load, variant) not in roots:
+                continue
+            x = roots[load, variant]
+            mhz = values[load, variant, x]["MHz"]
+            result = f"{load:7s} {variant:6s} {observed:>10s} {x:10.6f} {mhz:11.3f}"
+            if load not in ("bare", "empty"):
+                reference = "bare" if load == "jacket" else "empty"
+                shift = 100 * (x / roots[reference, "main"] - 1)
+                result += f" {shift:+10.4f}"
+                if reference == "empty":
+                    observed_shift = 100 * (
+                        observed_zero(load) / observed_zero("empty") - 1
+                    )
+                    result += f"  observed {observed_shift:+.4f}"
+            print(result)
+
+
+def diagnostics(values):
+    print("Change in admittance at a fixed x, mS")
+    for (load, variant, x), row in values.items():
+        if row["role"] == "probe":
+            delta = admittance(row) - admittance(values[load, "main", probe(load)])
+            print(
+                f"{load:7s} {variant:8s} {x:.7f} {delta.real:+.5f} {delta.imag:+.5f}j"
+            )
+    for plot, x, measured in dots("jacket"):
+        dx, _ = allowances("jacket", plot)
+        y = [values["jacket", "main", q][plot + "_mS"] for q in (x - dx, x, x + dx)]
+        print(
+            f"{plot} {x:.5f} read {measured:.3f}, samples {min(y):.3f} to {max(y):.3f} mS"
+        )
+    high = [
+        1000 / admittance(row)
+        for (load, variant, x), row in values.items()
+        if load == "high" and variant == "main" and 0.977 <= x <= 1.0022
+    ]
+    r = [z.real for z in high]
+    print(f"HiK, {len(r)} resistance samples {min(r):.3f} to {max(r):.3f} ohms")
+    print(f"Maximum linear residual {max(v['residual'] for v in values.values()):.3g}")
+    lossless = [v for v in values.values() if v["variant"] != "copper"]
+    for term in ("heat_mW", "radiated8_mW", "radiated_mW"):
+        target = 0 if term == "heat_mW" else 1
+        discrepancy = max(abs(v[term] / v["accepted_mW"] - target) for v in lossless)
+        print(
+            f"Maximum lossless discrepancy for {term} = {discrepancy:.3g} of accepted"
+        )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", nargs="?", type=Path, default=HERE / "solves.csv")
+    data = read(parser.parse_args().path)
+    verify(data)
+    compare(data)
+    shifts(data)
+    diagnostics(data)
