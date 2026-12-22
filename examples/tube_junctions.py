@@ -85,15 +85,21 @@ def radials(level, around, order):
     tube = vertical(level, around)
     hz = 7.2e6
     state = Modern().solve_surfaces(tube.ports, frequency_hz=hz, order=order)
-    j = [tube.current(state.currents[0], i)[0] for i in range(5)]
+    # Positive current leaves the block, including on the mast.
+    cuts = [tube.current(state.currents[0], i) for i in range(5)]
+    j = [arm[0] for arm in cuts]
     q = -sum(j) / (2j * pi * hz)
     ratios = [x / j[0] for x in j[1:]]
     mean = sum(ratios) / len(ratios)
     spread = max(abs(x - mean) for x in ratios)
+    # Move the cut 20 mm down the wire and normalize to the port current
+    # averaged over the drive. The experiment's exact probe offset is unknown.
+    amplitude = sum(abs(arm[2 * level] / state.current) for arm in cuts[1:]) / 4
     power = state.radiated_power() / state.accepted_power - 1
     print(
         f"radials {level=} {around=} {order=} n={tube.surface.n} {state.impedance:.6f} Ω"
         f" block {1e15 * q:.4f} fC, mean radial / mast {mean:.6f}, spread {spread:.3g},"
+        f" 20 mm out mean |radial / port| {amplitude:.6f},"
         f" relative power error {power:.3g}",
         flush=True,
     )
