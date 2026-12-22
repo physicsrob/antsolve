@@ -6,6 +6,7 @@ import numpy as np
 
 from .axial import Path
 from .controls import evanescent, triangle
+from .power import evaluate
 from .model import Fixture, Grid, _impedance, solve
 
 
@@ -49,6 +50,7 @@ class AntennaTests(unittest.TestCase):
         # Keep both extrema of the unmodified real form in the evidence.
         self.assertGreater(result.min_work, -1e-11 * result.max_work)
         self.assertGreater(result.accepted, sum(result.propagating()))
+        self.assertLess(abs(evaluate(result).balance), 6e-5)
 
     def test_overlap(self):
         with self.assertRaises(ValueError):
