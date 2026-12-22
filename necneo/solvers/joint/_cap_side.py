@@ -50,7 +50,8 @@ def gram(target, source, b, s, offset, *, order=8, derivative=False, k=0.0, loca
     For separate tubes derivative=True returns five matrices, one each
     for offset x, y, z, cap outer radius b and side radius s. For local
     interactions on one tube, return the single total b derivative,
-    moving the side as well when s=b.
+    moving the side as well when s=b. A fixed side may be on or
+    inside the inner rim, including a conductor behind an air layer.
     """
     if not isinstance(local, bool) or not isinstance(derivative, bool):
         raise TypeError("local and derivative must be booleans")
@@ -66,8 +67,8 @@ def gram(target, source, b, s, offset, *, order=8, derivative=False, k=0.0, loca
         raise ValueError("outer radius must exceed tube radius")
     round.validate(replace(t, a=b))
     if local:
-        if s not in (t.a, b):
-            raise ValueError("local side radius must equal the inner or outer radius")
+        if s > t.a and s != b:
+            raise ValueError("local side radius must be at most the inner radius or equal b")
         y = t
     else:
         y = round.snapshot(source)

@@ -51,7 +51,10 @@ struct CapSide {
         const double span=b-a, mid=lo+h*.5;
         const bool outer=s==b;
         auto delta=[&](double t) {
-            return local ? span*(t-outer)-x.offset : a+span*t-x.rho;
+            // For a detached sleeve the fixed metal lies at s<a.
+            // Keep the gap and the small change in rho separate.
+            if (local) return (outer ? span*(t-1.) : (a-s)+span*t)-x.offset;
+            return a+span*t-x.rho;
         };
         if (depth>56) throw std::domain_error("unresolved annular radius");
         if (h>.85*std::min(mid+1./64,1-mid+1./20) ||
