@@ -396,12 +396,17 @@ def field_examples():
     examples = root / "examples"
     records = root / "experiments/field"
 
-    def guide(name):
+    def sections(name):
         filename = root / "docs" / name
         env = {}
         for code in re.findall(r"```python\n(.*?)\n```", filename.read_text("utf8"), re.S):
             exec(compile(code, str(filename), "exec"), env)
-        return env
+            # Later examples can reuse a short name such as tx for a
+            # different antenna. Capture the bindings at each step.
+            yield env.copy()
+
+    def guide(name):
+        return list(sections(name))[-1]
 
     def table(name):
         with (records / name).open(newline="") as f:
@@ -439,7 +444,8 @@ def field_examples():
             atol=1e-13,
         )
         del env
-        env = guide("feeder-site.md")
+        stages = list(sections("feeder-site.md"))
+        env = next(step for step in stages if "split" in step)
         wall = wall_air
         change = (env["loaded"].impedance - env["bare"].impedance).item()
         expect(change, wall, "dZ", phasor=True)
@@ -452,7 +458,16 @@ def field_examples():
             ("ground_evanescent", "evan_w"),
         ):
             expect(getattr(env["split"], name).item(), soil, key)
-        del env
+        line = next(step for step in stages if "rms" in step)
+        ratio = line["rms"].common / line["rms"].differential
+        if not isclose(ratio.item(), 0.237, abs_tol=0.0005):
+            raise AssertionError("unbalanced feeder current differs from the guide")
+        tank = next(step["tx"] for step in stages if "tank" in step)
+        energy = tank.power_split(order=12)
+        if not 0 < energy.ground < tank.accepted_power:
+            raise AssertionError("invalid transmitted power at 2450 MHz")
+        torch.testing.assert_close(energy.total, tank.accepted_power, rtol=1e-5, atol=1e-12)
+        del env, stages, line, ratio, tank, energy
 
         # Compare the example's scalar reverse derivative against the
         # forward tangent of both components of the complex slope.
