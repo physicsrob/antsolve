@@ -47,6 +47,78 @@ yet the finer mesh changes feed impedance by **−0.058 + j0.118 Ω**.
 The [wire calculation](how-it-works.md) also checks power locally at the
 two bends.
 
+## Integrate a deck pattern
+
+A deck with a complete `RP 0` pattern already contains enough
+information to do the radiation integral. The example below uses
+the same doublet as the Python design. It requests a 6° grid and
+suppresses the individual rows in the listing.
+
+```python
+from necneo import Modern, NEC2, diagnostics
+
+deck = """CE Doublet in free space
+GW 1 5 0 -.025 15 -10 -.025 15 .001
+GW 2 5 0 .025 15 10 .025 15 .001
+GW 3 7 0 -.025 1 0 -.025 15 .001
+GW 4 7 0 .025 1 0 .025 15 .001
+GW 5 1 0 -.025 1 0 .025 1 .001
+GE
+FR 0 1 0 0 7.1
+EX 0 5 1 0 1
+RP 0 31 61 1002 0 0 6 6
+EN
+"""
+for method in (NEC2(), Modern()):
+    (result,) = method.simulate(deck).results
+    budget = diagnostics.pattern_power(result)
+    print(result.solver, budget.radiated_w / budget.accepted_w)
+```
+
+The ratios are 1.621 and 1.000. The check integrates both complex
+polarizations as |rE|²/(2η) over solid angle, using the same impedance
+of free space as the deck report. Range, directive gain and printed
+decibels have no effect. `budget.dissipated_w` includes both structure
+and network losses. This calculation reuses the stored fields and
+leaves the listing unchanged.
+
+* Cover all 360° of azimuth. Either include the repeated meridian or
+  finish one step short. Include both poles in free space, or cover
+  zenith to horizon over ground. A vertical cut alone leaves the
+  azimuthal dependence unknown. For several observations, pass the
+  zero-based position in `result.observations` as `observation=`.
+* For a nested check use even interval counts, at least four in theta
+  and eight in phi. Start finer for electrically large structures.
+  `quadrature_change_w` compares the full result with a coarser subset.
+  The integration averages over azimuth, then uses Clenshaw–Curtis
+  weights in cos(theta). Check a finer pattern if both grids might
+  have missed the same lobe.
+* In free space and over a perfect conductor, `residual_w` is outward
+  power plus dissipation minus accepted power. Over soil `sky_only` is
+  true and `residual_w` is unavailable. Use `excess_w` for the one-sided
+  check. A negative value allows for power entering the soil. Deck
+  results are numerical snapshots with scalar values in watts.
+
+### A small residual on a straight wire
+
+For a 480 mm dipole of 1 mm radius at 300 MHz, the difference in
+[one numerical control](../tests/test_solver_pattern_power.py) is
+about eight parts per million of radiated power. Halving the angular
+step leaves it unchanged. Halving the wire radius cuts it by a factor
+of four.
+
+The reduced wire equation evaluates a line source at a displacement
+of one radius. For this single straight wire the effect on real work
+can be calculated independently. An outgoing plane wave at angle θ
+to the wire picks up a phase across that displacement. Averaging the
+phase factor around the wire gives J₀(ka sin θ), with radius a and
+wavenumber k. The work integral contains one such factor. The far
+field of the line on its own has none. Including that factor in a
+separate check recovers the electrical work to within a picowatt.
+The reported radiation integral always uses the actual far field.
+This explanation applies to the collinear control. It cannot justify
+a large power discrepancy at a bend.
+
 ## Which terms enter the power check?
 
 `power_balance` projects an existing solution at two integration orders.

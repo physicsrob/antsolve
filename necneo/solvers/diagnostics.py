@@ -1,7 +1,7 @@
 """Check a solved antenna without changing its drive, mesh or currents.
 
-Power measurements integrate the existing fields at two orders. The other
-checks take selected observables in common units. All retain PyTorch gradients.
+Use power_balance for live solutions and pattern_power for a stored deck
+pattern. Checks on PyTorch observables retain their gradients.
 """
 
 from dataclasses import dataclass
@@ -14,13 +14,16 @@ import torch
 from ..design.diagnostics import AirPower, _orders, _wire_power
 from ..design.solver import Solution as WireSolution, _finite
 from ._conventions import _tensor
+from ._pattern_power import PatternPower, pattern_power
 
 __all__ = [
     "AirPower",
     "Difference",
+    "PatternPower",
     "PowerBalance",
     "change",
     "minimum_conductance_s",
+    "pattern_power",
     "power_balance",
     "reciprocity",
     "symmetry",
@@ -129,7 +132,7 @@ def power_balance(solution, *, orders: tuple[int, int] = (12, 24)) -> PowerBalan
 
     if isinstance(solution, SurfaceSolution):
         return _surface_balance(solution, _orders(orders))
-    raise TypeError("expected a wire design, driven surface, dipole or monopole solution")
+    raise TypeError("expected a wire design, driven surface, dipole or monopole solution. Use pattern_power for a stored deck result")
 
 
 _Values = ArrayLike | torch.Tensor

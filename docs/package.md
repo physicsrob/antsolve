@@ -27,6 +27,8 @@ For a vertical rod on an infinite plane or circular disk, `Modern().solve_monopo
 
 For a uniform pair of parallel round wires, `Modern().line_parameters` returns differential impedance, propagation and the heat in each jacket per metre. This quasi-TEM model accepts a different concentric jacket on each wire. Use the surface solver for a finite line with bends, radiation or common current. See `docs/line-parameters.md` and `examples/insulated_pair.py` in the source archive.
 
+Use `from necneo import diagnostics` to check a solution. `diagnostics.power_balance(state)` integrates the fields on two angular grids. For a NEC-2 deck, `diagnostics.pattern_power(result)` integrates a stored, complete `RP 0` pattern. Over soil, a sky-only calculation can reveal excessive radiation. It cannot measure the power entering the soil. The guide in `docs/diagnostics.md` covers power, reciprocity, passivity and changes between meshes.
+
 Check individual predictions as you refine a mesh with `necneo.solvers.refinement.check_refinement`. On eligible straight sections of a round perfect conductor in free space, `SurfaceSolution.pec_residual` measures how much tangential electric field remains. See `docs/assemblies.md` for the scope of this local check.
 
 ## Run a NEC-2 file

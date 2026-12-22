@@ -149,7 +149,9 @@ A [series load](../experiments/solvers/loading.md#one-load-per-selected-interval
 
 ### Shared measurements and mesh checks
 
-Both solvers bind their fields and normalization constants to the same [design solution](../necneo/design/solver.py). The [diagnostics](../necneo/design/diagnostics.py) ask that solution for physical measurements, without accessing a basis or LU factors.
+Use [`necneo.diagnostics`](diagnostics.md) to check live wire, surface and axial solutions, or to integrate stored fields from a complete `RP 0` deck pattern. It can also compare signed currents, check reciprocity and test multiport passivity.
+
+Both solvers bind their fields and normalization constants to the same [design solution](../necneo/design/solver.py). The [wire-specific diagnostics](../necneo/design/diagnostics.py) ask that solution for physical measurements, without accessing a basis or LU factors.
 
 * `power_balance(station)` integrates the far field at two quadrature orders. Its residual is integrated radiation plus load loss minus accepted power. Integrate over the whole sphere in free space and over the upper hemisphere for a perfectly conducting plane. With finite soil this calculation refuses a balance because the power entering the ground is unknown.
 * [`air_power(station)`](design.md#check-the-numerical-result-separately) checks a one-sided bound over `Soil` for either method. Compare upward radiation with accepted power less component loss. An excess can expose an impossible result even when the mesh appears stable.

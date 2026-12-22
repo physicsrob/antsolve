@@ -6,6 +6,8 @@ RDPAT scales power gain by the reciprocal of input power and directive gain by t
 
 These operations follow [NEC2DX](../compatibility/fortran/README.md) (`dx/nec2dx.f`, lines 6452–6473, 835–837, 7215–7218, 7279–7307 and 2803–2807) and the [1981 reconstruction](../compatibility/printed/README.md) (`nec.f`, lines 5877–5898, 692–694, 6581–6584, 6645–6673 and 2543–2547).
 
+For a driven deck with complete angular coverage, [integrate the stored pattern](diagnostics.md#integrate-a-deck-pattern) with `diagnostics.pattern_power(result)`. This measures outward power independently on either solver.
+
 ## Check a passive antenna above soil
 
 The `RADIATED POWER` row is a subtraction. An unphysical far field can

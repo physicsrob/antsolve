@@ -17,7 +17,7 @@ from .pattern import Pattern
 from .program import parse_program
 from .requests import Execution, Grid, Program
 from .results import GreenResult, Observation, Port, Result, Solution
-from .solvers import NEC2, Galerkin, Modern, _default
+from .solvers import NEC2, Galerkin, Modern, _default, diagnostics
 from .summaries import ImpedanceSweep, ReceivingPattern
 from .solvers.accuracy import AccuracyWarning
 from .solvers.resources import MatrixSizeWarning
@@ -74,6 +74,7 @@ __all__ = [
     "Unsupported",
     "Wire",
     "compat",
+    "diagnostics",
     "execute",
     "parse_program",
     "read_green",
