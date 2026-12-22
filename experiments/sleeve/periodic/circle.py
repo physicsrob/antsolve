@@ -27,14 +27,18 @@ def exact(radius, modes, order):
     return bare, loaded, heat, air, power
 
 
-def routed(radius, modes, order):
+def system(radius, modes, order, *, wave=K):
     x, y = np.eye(3)[:2]
     path = TubePath(radius * x, y, first=x)
     for tangent in (-x, -y, x, y):
         path.arc(radius, tangent, 1)
     tube = path.tube(A, m=modes, closed=True)
     port = Port(tube, np.full(tube.panels, 1 / (2 * pi * radius)))
-    model = Modern().prepare_surfaces(port, frequency_hz=K / K_PER_HZ, order=order)
+    return Modern().prepare_surfaces(port, frequency_hz=wave / K_PER_HZ, order=order)
+
+
+def routed(radius, modes, order):
+    model = system(radius, modes, order)
     bare = model.solve()
     loaded = model.solve(jacket=Jacket(B, EPS))
     return (
@@ -47,9 +51,9 @@ def routed(radius, modes, order):
 
 
 @torch.no_grad()
-def generate(output):
+def generate(output, radii=RADII):
     rows = []
-    for radius in RADII:
+    for radius in radii:
         for method, modes, order in (
             (exact, 10, 24),
             (exact, 18, 40),
@@ -89,5 +93,7 @@ def generate(output):
 if __name__ == "__main__":
     cli = ArgumentParser(description=__doc__)
     cli.add_argument("output", type=Path)
+    cli.add_argument("--holdout", action="store_true", help="only the reserved 2.5b radius")
     torch.set_num_threads(1)
-    generate(cli.parse_args().output)
+    args = cli.parse_args()
+    generate(args.output, (2.5 * B,) if args.holdout else RADII)
