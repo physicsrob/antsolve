@@ -21,8 +21,9 @@ drives the line at the bottom. Each leg connects to its own arm at the top.
 
 NEC-Neo reproduces both readings in [NEC-2 compatibility mode](solver-interface.md).
 Its default solver, **Modern**, finds 179.19 µW at the feed and 179.19 µW
-in the radiation. To see why the answers differ, follow the current around
-one of those bends.
+in the radiation. You can [repeat the power integral](diagnostics.md#integrate-a-deck-pattern)
+using either solver's stored field samples. To see why the answers differ,
+follow the current around one of those bends.
 
 ## What do we know about the current?
 
@@ -277,7 +278,19 @@ object no physical feeder wires to act on. NEC-2 can also model the
 two wires explicitly, as we did at the start. In that case their
 currents are free to become unbalanced.
 
+Measuring the small part that flows the same way on both wires is
+harder than measuring either current alone. In a [published test on
+two rods](accuracy.md#current-on-parallel-rods), the two opposing
+currents left about 7 mA per volt flowing together near the feed.
+Moving a pickup loop from one side of a rod to the other changed the
+calculated reading by more than 3 mA per volt. A current integrated
+around the whole conductor has no preferred side.
+
 ### Put a wall beside the line
+
+To build your own version, start with [two feed points and two arm
+tips](ladder-fed-doublet.md). You can move the wall while keeping the
+wire spacing, bends and drive fixed.
 
 ![Looking down the two wires, one is closer to the wall. The wall mesh has more triangles near the feeder.](figures/feeder-wall.svg)
 

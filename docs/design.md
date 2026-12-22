@@ -10,6 +10,8 @@ It has its own geometry and lets you differentiate the response to
 changes in the drive, body positions, [jacket thickness](insulated-doublet.md)
 and relative permittivities.
 It also resolves [power transmitted into the ground](feeder-site.md).
+The [ladder-fed doublet](ladder-fed-doublet.md) shows how to specify
+both feeder wires, add insulation and move a wall beside them.
 Use [the dipole calculation](insulation.md) for a finite jacket
 touching a straight conductor or a physical gap between rods.
 
@@ -134,6 +136,11 @@ torch.testing.assert_close(repeated.impedance_ohm, station.impedance_ohm)
 For a [cut list with tolerances](tolerances.md), put the physical dimensions in a tensor measured in millimetres. A derivative with respect to a bounded optimizer variable depends on the chosen bounds. Differentiating with respect to the actual lengths and positions gives a slope you can use at the workbench.
 
 ## Check the numerical result separately
+
+For a common interface across wire, axial and surface calculations,
+see [power, reciprocity and refinement checks](diagnostics.md).
+The wire-specific functions below also compare mesh provenance and
+sample the fields around a wire.
 
 ```python
 from necneo.design.diagnostics import mesh_change, power_balance, surface_ring

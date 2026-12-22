@@ -2,9 +2,9 @@
 
 We’re building a free, open-source successor to NEC-2 that can **work backwards from a design goal to a cut list**.
 
-Run a NEC-2 deck from your antenna editor, or describe the antenna in Python. Both use **Modern**, our differentiable wire solver. PyTorch can ask how a change to *every* length and spacing affects your design goal in one backward pass. Use **compatibility mode** when you want the historical NEC-2 calculation and report.
+Run a NEC-2 deck from your antenna editor, or describe the antenna in Python. Both use **Modern** by default. With a Python wire design, one PyTorch backward pass tells you how changing *every* length and spacing affects your goal. Use **compatibility mode** for the historical NEC-2 calculation and report.
 
-[How NEC-Neo models an antenna](docs/how-it-works.md) follows a doublet that appears to radiate 1.62 watts for every watt it accepts. Where does the extra power come from, and what would make you trust the answer?
+[How NEC-Neo models an antenna](docs/how-it-works.md) follows a doublet that appears to radiate 1.62 watts for every watt it accepts. You can [check that figure from the radiation pattern](docs/diagnostics.md#integrate-a-deck-pattern).
 
 ## Suppress the rear lobes of a 14-element Yagi
 
@@ -71,7 +71,7 @@ Modern integrates the field equation along the wire using Galerkin testing. It r
 
 How close can a metal support run alongside the feeder before it changes the feed impedance by 5%? For a [12 m floating tube in free space](docs/assemblies.md#a-ladder-line-beside-a-support), Modern predicted a **4.44 mm air gap**. A [separate calculation at that gap](docs/assemblies.md#where-does-the-impedance-change-reach-5) gave 5.001%.
 
-**What changes when you insulate the feeder?** At 7.1 MHz, adding 0.5 mm of plastic to a [pair of wires 50 mm apart](docs/insulated-doublet.md#why-does-so-little-plastic-matter) lowered the predicted line impedance from **469 to 455 Ω**. [Follow the insulation around four bends](docs/insulated-doublet.md) on a copper doublet above soil. The same wall beside the line now shifts the feed impedance **32% less**. This 3D calculation uses a thin-jacket approximation and requires a C++17 compiler.
+**What changes when you insulate the feeder?** At 7.1 MHz, adding 0.5 mm of plastic to a [pair of wires 50 mm apart](docs/insulated-doublet.md#why-does-so-little-plastic-matter) lowered the predicted line impedance from **469 to 455 Ω**. A wall beside that line shifts the feed impedance [32% less with the insulation](docs/insulated-doublet.md). [Build the doublet in Python](docs/ladder-fed-doublet.md) and move the wall. This 3D calculation uses a thin-jacket approximation and requires a C++17 compiler.
 
 **How much insulation should you strip?** On a [203 mm dipole](docs/coated-dipole.md), exposing 4 mm at each tip raised the predicted resonance by **9.37 MHz**. For [straight, symmetric dipoles](docs/insulation.md) Modern resolves the plastic touching the metal and the fields across a physical feed gap. For a [uniform pair of insulated wires](docs/line-parameters.md), compute the impedance, propagation speed and heat in each jacket.
 

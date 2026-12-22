@@ -25,6 +25,17 @@ allrows = comparison()
 sph = read("sphere-map.csv")
 cube = read("cube.csv")
 assert (len(allrows), len(sph), len(cube)) == (487, 114, 81)
+coupled = read("../ladder/comparison.csv")
+morita_url = "https://www.worldradiohistory.com/Archive-IRE/50s/IRE-1951-12.pdf#page=139"
+
+
+def current_rows(mode):
+    return [row for row in coupled if row["quantity"] == mode + "_mA_V"]
+
+
+def current_errors(mode):
+    rows = current_rows(mode)
+    return [mean(abs(float(r[k]) - float(r["measured"])) for r in rows) for k in keys]
 
 
 def rows(name, q=None, **opts):
@@ -314,4 +325,6 @@ def metrics():
         ),
         (18, "125 mm monopole", "Impedance, Ω", 4, disk_z_errors, 2, ""),
         (19, "Rod and disk sizes", "Reflection magnitude", 14, disk_magnitude_errors, 4, ""),
+        (20, "Coupled rods", "Common, mA/V", 15, current_errors("common"), 2, ""),
+        (21, "Coupled rods", "Differential, mA/V", 15, current_errors("differential"), 2, ""),
     ]

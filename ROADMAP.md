@@ -1,6 +1,6 @@
 # Roadmap to practical NEC-2 compatibility
 
-**The second release candidate switches the default to Modern.** The installable backend runs [two methods](docs/solver-interface.md) on NEC decks and physical wire designs. Its [validation record](docs/validation.md) preserves the historical first results and the remaining exceptions. The independent 99% objective remains open. The [release checklist](docs/release.md#before-publication) covers outstanding distribution decisions.
+**Modern is the default.** The third release candidate adds [power and reciprocity checks](docs/diagnostics.md) and [models of the feeder and its surroundings](docs/ladder-fed-doublet.md). The installable backend runs [two methods](docs/solver-interface.md) on NEC decks and physical wire designs. Its [validation record](docs/validation.md) preserves the historical first results and the remaining exceptions. The independent 99% objective remains open. The [release checklist](docs/release.md#before-publication) covers outstanding distribution decisions.
 
 ## Define what must agree
 

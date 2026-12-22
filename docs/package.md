@@ -31,6 +31,13 @@ Use `from necneo import diagnostics` to check a solution. `diagnostics.power_bal
 
 Check individual predictions as you refine a mesh with `necneo.solvers.refinement.check_refinement`. On eligible straight sections of a round perfect conductor in free space, `SurfaceSolution.pec_residual` measures how much tangential electric field remains. See `docs/assemblies.md` for the scope of this local check.
 
+For a physical two-wire feeder, `necneo.solvers.joint.ladder_fed_doublet`
+builds a rounded conductor from two arm tips, two feed points, a rise
+vector and bend radii. The two feeder currents can differ. The example
+`examples/ladder_fed_doublet.py` in the source archive adds a jacket,
+soil and a wall, then differentiates the feed reactance with respect to
+wall clearance. This surface calculation requires a C++17 compiler.
+
 ## Run a NEC-2 file
 
 This 49 cm vertical (`GW`) stands on perfect ground (`GN`). The program drives its base (`EX`) and requests a pattern (`RP`) at three frequencies (`FR`).

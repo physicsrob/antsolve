@@ -197,6 +197,43 @@ coefficient was 0.147 with either wire program and 0.089 with Modern's
 tubes. Keeping the bends and tubes identical but restricting current
 to be uniform around each tube raised Modern's error to 0.117.
 
+## Current on parallel rods
+
+[Morita and Faflick](https://www.worldradiohistory.com/Archive-IRE/50s/IRE-1951-12.pdf#page=139)
+measured magnitude and phase on pairs of rods at 300 MHz. One rod was
+driven and the other grounded. They tested 250 and 500 mm rods with
+open ends and a 250 mm pair joined across the tips. Each pair had
+40 mm spacing. We read five heights per pair and took both currents
+positive upward. The common current per rod is half the complex sum.
+The differential current is half the difference.
+
+NEC-2 and OpenNEC used thin wires. Modern integrated the current
+around each smooth tube. All models used an image in a perfect plane
+and a 20 mm source in the complete image pair, giving 1 V above the
+plane. The table compares the magnitudes after combining the currents.
+
+| Mean absolute error at 15 heights | NEC-2 | OpenNEC | Modern |
+|---|---:|---:|---:|
+| Common per rod, mA/V | 0.89 | 0.89 | **0.87** |
+| Differential, mA/V | **2.03** | **2.03** | 3.70 |
+
+All three models underestimate common current at every height. The
+0.02 mA/V difference between their mean errors is too small to
+distinguish on these graphs. At 39.8 mm on the short open pair the
+published traces give 6.77 mA/V. Modern gives 4.99 mA/V. A separate
+calculation using a finer mesh and a [small magnetic pickup](https://www.worldradiohistory.com/Archive-IRE/50s/IRE-1950-08.pdf#page=84)
+gives 3.48 to 6.65 mA/V as the pickup turns away from the other
+rod. Its original orientation is unknown.
+
+Most of Modern's differential error comes from the short open pair.
+Modern predicts a lower input impedance magnitude, 17.08 Ω against
+21.8 Ω measured. At that same first height it predicts 55.70 mA/V
+against 41.95 measured. As fractions of their respective input currents
+the results are 0.952 and 0.915. Turning the pickup does little to
+change the differential result. These were bare rods. The
+[insulated line beside a wall](ladder-fed-doublet.md) has separate
+numerical checks.
+
 ## Monopoles on copper disks
 
 [Hynes and Vaughan](https://doi.org/10.1029/2024RS008068) mounted

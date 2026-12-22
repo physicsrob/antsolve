@@ -329,6 +329,80 @@ def check_squares(work, doc, lines):
     return 6
 
 
+def csv_rows(path):
+    with path.open(newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def check_currents(work, doc, lines):
+    """Recover the two modes separately from the plots and complex leg currents."""
+    from ..ladder.probe import observations
+
+    keys = ("nec2", "opennec", "modern")
+    ladder = source.parent / "ladder"
+    legs = csv_rows(work / "rod-phasors.csv")
+    assert legs == csv_rows(ladder / "rods.csv") and len(legs) == 235
+    currents = {index: {"measured": pair} for index, pair, _ in observations()}
+    for row in legs:
+        if row["variant"] != "nominal":
+            continue
+        pair = currents[row["case"], float(row["beta_z_rad"])]
+        assert row["solver"] not in pair
+        pair[row["solver"]] = tuple(
+            complex(float(row[k + "_re_mA_V"]), float(row[k + "_im_mA_V"])) for k in ("I1", "I2")
+        )
+    exported = csv_rows(work / "parallel-rods.csv")
+    assert len(exported) == 30
+    for line, mode, sign in zip(lines, ("common", "differential"), (1, -1), strict=True):
+        diffs = {k: [] for k in keys}
+        samples = [r for r in exported if r["quantity"] == mode + "_mA_V"]
+        for (idx, pair), row in zip(currents.items(), samples, strict=True):
+            assert idx == (row["case"], float(row["beta_z_rad"]))
+            assert abs(float(row["z_mm"]) - idx[1] * 500 / math.pi) < 0.000001
+            values = {k: abs(a + sign * b) / 2 for k, (a, b) in pair.items()}
+            for k in ("measured", *keys):
+                assert abs(float(row[k]) - values[k]) <= 0.00000051
+            for k in keys:
+                diffs[k].append(abs(values[k] - values["measured"]))
+        cells = line.select("td")
+        assert int(cells[2].text) == len(samples) == 15
+        for k, cell in zip(keys, cells[3:], strict=True):
+            assert Decimal(cell.text) == rounded(statistics.mean(diffs[k]), 2)
+        # Check every entry of the long tables, in addition to the aggregate.
+        target = "#p20" if sign == 1 else "#p21"
+        if doc.select_one(target):
+            printed = doc.select(target + " .stations tbody tr")
+            for tr, r in zip(printed, samples, strict=True):
+                cells = tr.select("td")
+                assert Decimal(cells[1].text) == rounded(float(r["z_mm"]), 1)
+                for k, cell in zip(("measured", *keys), cells[2:], strict=True):
+                    assert Decimal(cell.text) == rounded(float(r[k]), 2)
+
+    signals = csv_rows(work / "pickup-signals.csv")
+    assert signals == csv_rows(ladder / "pickup.csv") and len(signals) == 270
+    if doc.select_one("#p21"):
+        rows = doc.select("#p21 table:last-of-type tbody tr")
+        subset = {
+            (r["orientation"], float(r["beta_z_rad"])): r
+            for r in signals
+            if r["case"] == "open250" and r["run"] == "refined"
+        }
+
+        def phasor(r, k):
+            return complex(float(r[k + "_real_mA_V"]), float(r[k + "_imag_mA_V"]))
+
+        pickups = [currents["open250", 0.25]["measured"]]
+        pickups.append(tuple(phasor(subset["side", 0.25], k) for k in ("first", "second")))
+        for bearing in ("toward", "side", "away"):
+            sample, base = subset[bearing, 0.25], subset[bearing, 0]
+            scale = phasor(base, "feed") / phasor(base, "probe1")
+            pickups.append(tuple(scale * phasor(sample, k) for k in ("probe1", "probe2")))
+        for tr, (a, b) in zip(rows, pickups, strict=True):
+            for cell, sign in zip(tr.select("td")[1:], (1, -1), strict=True):
+                assert Decimal(cell.text) == rounded(abs(a + sign * b) / 2, 2)
+    return 6
+
+
 def reconfirm(work, article):
     source_rows = records("comparisons.csv")
     check_cylinders(work, source_rows)
@@ -367,8 +441,11 @@ def reconfirm(work, article):
         None,
     ]
     lines = article.select("table.list tbody tr")
-    assert len(lines) == len(specs) + 3 == 21
-    n = check_disks(work, article, lines[-2:])
+    assert len(lines) == 23
+    n = check_currents(work, article, lines[21:])
+    lines = lines[:21]
+    assert len(lines) == len(specs) + 3
+    n += check_disks(work, article, lines[-2:])
     n += check_squares(work, article, lines[11:13])
     lines = lines[:11] + lines[12:-2]
     for idx, (spec, row) in enumerate(zip(specs, lines, strict=True)):
@@ -430,7 +507,7 @@ def verify(work, name):
     art = doc.find_all("article")
     txt = subprocess.check_output(["pdftotext", "-layout", str(file), "-"], text=True)
     pages = [s for s in txt.split("\f") if s.strip()]
-    assert len(pages) == len(art) == (22 if name == "catalog" else 7)
+    assert len(pages) == len(art) == (24 if name == "catalog" else 8)
     assert all(z not in txt for z in ["file://", "/home/", "�", "@@", "undefined", "NaN"])
     assert all(
         w not in txt
@@ -500,7 +577,7 @@ def verify(work, name):
                     assert {"#p" + str(j) for j in range(2, len(art) + 1)} <= actual
                 else:
                     assert "#p1" in actual
-                if name == "catalog" and 2 <= i <= 19:
+                if name == "catalog" and 2 <= i <= 20:
                     assert [h.get_text() for h in article.find_all("h2")] == [
                         "Experimental setup",
                         "Solver models",
@@ -521,7 +598,7 @@ def verify(work, name):
                     nr += 1
                 nb += check_marks(article)
     n = reconfirm(work, doc)
-    assert n == 59
+    assert n == 65
     print(
         f"{file.name} · {len(art)} pages · {nr} table rows incl. headings · {nb} ranked comparisons · {n} overview values independently recomputed"
     )

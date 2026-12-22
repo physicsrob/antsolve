@@ -27,6 +27,14 @@ The [circuit calculation](necneo/networks.py) uses terminal admittance in siemen
 
 A [design solution](necneo/design/solver.py) provides tensor measurements and carries its own field implementation. Its [diagnostics](necneo/design/diagnostics.py) work from these fields, normalization constants, load loss and physical snapshots. They require the same method and physical layout for comparisons between meshes. All these measurements use code in the installed package.
 
+The [common diagnostics](necneo/solvers/diagnostics.py) take a solved
+state. Wire, axial and surface solutions retain the PyTorch graph.
+The [deck check](necneo/solvers/_pattern_power.py) integrates stored
+complex field samples without calling a solver or changing the report.
+When only the sky is visible, it reports excess over available power
+and leaves the ground contribution unknown. [Worked checks](docs/diagnostics.md)
+distinguish this bound from a complete power budget.
+
 The [wire problem](necneo/solvers/problem.py) resolves loads and drives onto physical intervals before internal subdivision. [Component tests](tests/test_solver_components.py) compare deck and design measurements on the same loaded dipole in free space, above a perfect conductor and over homogeneous soil. The [independent termination test](tests/test_solver_termination.py) uses individual segment drives on a bare T junction to reconstruct its three loaded ports.
 
 The [wire assembly](necneo/solvers/integrals/assembly.py) computes reactions between three local currents on each pair of intervals. It combines direct, reflected and soil terms, adjusts charge at junctions and projects onto [sinusoidal tests](necneo/solvers/sinusoidal.py). Modern adds a [reciprocal finite-radius correction](necneo/solvers/integrals/cylinder.py). The radiating term on electrically tiny pairs uses the smooth series for the outgoing Green function. Ordinary drives and discontinuities share the tested map. Incident fields and wire tests of patch fields use a separate receiver grid. The [checkpoint version](necneo/solvers/checkpoint.py) identifies the equation represented by the saved LU.
@@ -48,6 +56,13 @@ The [subdivision tests](tests/test_solver_sampling.py) compare the original deck
 Run the same applicable cases through both solvers. Check [historical numerical agreement](compatibility/acceptance/criteria.md) on NEC-2. Assess improvements against [independent references](experiments/galerkin/reference.md), mesh changes, [local conservation checks](experiments/bends/local.md) and cost at comparable accuracy. Agreement between the two input routes tests the interface. It cannot establish physical accuracy.
 
 ## Surface assemblies in Modern
+
+The [ladder-fed doublet](docs/ladder-fed-doublet.md) constructs one
+continuous rounded conductor, with a separately specified voltage span.
+The [API review](docs/surface-api-review.md) describes how its two leg
+selectors survive changes in panel count. The builder has no special
+line equations. The same current basis covers the arms, bends and
+feeder, so an asymmetric load can excite both modes.
 
 [`Modern.prepare_surfaces`](docs/assemblies.md) snapshots the geometry
 and drive regions at one frequency. A [port](necneo/solvers/joint/ports.py)

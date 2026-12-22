@@ -573,6 +573,6 @@ def bonded_view():
         s,
         "Centered rod. Dots are measured conductance and susceptance. Curves join the predicted values at the same eight frequencies.",
         "Center position. OpenNEC overlaps NEC-2 at this scale. "
-        + internal("Page 21 gives both positions.", 21),
+        + internal("Page 23 gives both positions.", 23),
         "box",
     )

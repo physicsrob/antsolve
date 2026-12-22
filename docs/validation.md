@@ -159,6 +159,12 @@ original scores in the same table.
 
 The [two reports](../research/validation/publication/README.md) give
 the apparatus, model choices and measurements for each experiment.
+For the [parallel rods](../research/validation/ladder/measurement.md),
+the replay reconstructs two complex currents at each height before
+taking their sum and difference. A [pickup calculation](../research/validation/ladder/pickup.md)
+estimates the effect of the instrument's unknown bearing. It uses
+the same solved fields in each orientation and leaves the measured
+comparison unchanged.
 The [upper resonance scan](../research/validation/coaxial/height.md)
 and [resistance bounds](../research/validation/coaxial/peak.md) test
 how far the feed and its reference plane can explain the differences

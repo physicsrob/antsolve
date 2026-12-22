@@ -3,6 +3,7 @@
 import argparse
 import csv
 from pathlib import Path
+from shutil import copyfile
 import subprocess
 
 from .version import ROOT
@@ -12,12 +13,16 @@ def generate(folder, names):
     from ..monopole.score import write_csv
     from ..reconstruction.check import audit
     from . import catalog as full
-    from . import disks
+    from . import coupled, disks
     from .compact import brief
     from .data import allrows, cylinder_controls, disk_trials, screen_trials
     from .layout import export
 
     audit(allrows)
+    ladder = Path(__file__).parents[1] / "ladder"
+    copyfile(ladder / "comparison.csv", folder / "parallel-rods.csv")
+    copyfile(ladder / "rods.csv", folder / "rod-phasors.csv")
+    copyfile(ladder / "pickup.csv", folder / "pickup-signals.csv")
     with (folder / "reconstructed.csv").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, list(allrows[0]), lineterminator="\n")
         writer.writeheader()
@@ -51,6 +56,8 @@ def generate(folder, names):
             full.scattering,
             disks.impedance,
             disks.reflection,
+            coupled.common,
+            coupled.differential,
             full.range_data,
             full.metal_data,
             full.methods,

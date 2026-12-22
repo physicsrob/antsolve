@@ -2,6 +2,10 @@
 
 ## 0.1.0rc3
 
+* [Build a ladder-fed doublet](docs/ladder-fed-doublet.md) from the arm tips, two feeder wires and bend radii. Set the drive span independently of wire spacing. Use `legs()` to identify both sides when measuring current.
+* [Check power independently](docs/diagnostics.md) from a complete deck pattern or a live wire, axial or surface solution. `necneo.diagnostics` also checks reciprocity, passivity, symmetry and changes under refinement.
+* Compare [common and differential currents](docs/accuracy.md#current-on-parallel-rods) with published probe readings. Both components use the complex currents at matching heights.
+
 * [Closed round loops](docs/assemblies.md#close-a-loop-of-round-wire) carry current through the closing ring. [Partial sleeves](docs/insulation.md#insulation-on-a-routed-tube) leave bare metal or an air layer inside a jacket. Full bonded coverings admit a larger electrical radius within the [tested material range](docs/insulated-doublet.md).
 * [Stepped and branched tubes](docs/tube-junctions.md) and [rods bonded to plates or boxes](docs/bond.md) share a conducting mesh across the join. Resolve the drive on the rod separately from the current through the joint.
 * [Coax-fed monopoles](docs/coaxial-feed.md) support a physical pin, an optional sleeve, a conducting disk or infinite plane and an explicit coaxial reference plane.

@@ -11,6 +11,8 @@ from .version import rev
 
 keys = ["nec2", "opennec", "modern"]
 headers = ["NEC-2", "OpenNEC", "Modern"]
+CATALOG_PAGES = 24
+BRIEF_PAGES = 8
 
 
 def val(r, k):
@@ -173,10 +175,10 @@ def three(nec, one, neo):
     return models(*zip(headers, [nec, one, neo]))
 
 
-def article(i, category, title, main, src, classes="", count=22):
+def article(i, category, title, main, src, classes="", count=CATALOG_PAGES):
     label = (
         f"Experiment {i - 1:02} &nbsp; / &nbsp; {category}"
-        if 2 <= i <= 19 and count == 22
+        if 2 <= i <= 20 and count == CATALOG_PAGES
         else category
     )
     brand = "NEC<span>-Neo</span>"

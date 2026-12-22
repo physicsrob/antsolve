@@ -1,7 +1,8 @@
-"""Seven-page selection of measured values. All aggregates are shared with the full catalog."""
+"""Selected measured values. All aggregates are shared with the full catalog."""
 
 from . import graphics as g
 from . import disks
+from . import coupled
 from .catalog import overview
 from .data import (
     arrays,
@@ -42,7 +43,7 @@ from .data import (
     stearns,
     vertical,
 )
-from .layout import anchor, article, keys, note, pred, raw, series, vs
+from .layout import BRIEF_PAGES, anchor, article, keys, note, pred, raw, series, vs
 
 
 def entry(i, name, url, setup, old, new, results):
@@ -73,7 +74,7 @@ def group(page, title, tag, entries):
         "".join(entries),
         "Selected readings &nbsp;·&nbsp; Experiment titles link to the published sources.",
         "summarypage",
-        7,
+        BRIEF_PAGES,
     )
 
 
@@ -448,6 +449,26 @@ def circular_screens():
     return group(7, "Monopoles on circular screens", "17–18", [first, second])
 
 
+def currents():
+    rods = entry(
+        19,
+        "Current on two parallel rods",
+        coupled.morita_url,
+        "At 300 MHz Morita and Faflick moved a shielded loop along two rods 40 mm apart. "
+        "The folded pair has a bar across the tips. Each pair has five measured heights.",
+        "Thin wires mirrored in a perfect plane. Both upward currents are interpolated between segment centers.",
+        "Round tubes. Both methods use a 20 mm drive in the image pair, equivalent to 1 V above the screen.",
+        coupled.schematic()
+        + coupled.samples()
+        + note(
+            "First stations shown. Errors cover all 15. The three models underestimate common current "
+            "at every height. Their difference is smaller than the sensitivity to reading the graphs. "
+            "The differential error is largest for Modern on the short open pair."
+        ),
+    )
+    return group(8, "Currents on parallel rods", "19", [rods])
+
+
 def brief():
     return [
         overview(True),
@@ -457,4 +478,5 @@ def brief():
         ground(),
         bodies(),
         circular_screens(),
+        currents(),
     ]

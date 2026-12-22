@@ -46,6 +46,13 @@ requires a C++17 compiler on Linux or macOS.
 
 ## Put the antenna in its surroundings
 
+Start with [`ladder_fed_doublet.py`](ladder_fed_doublet.py). It puts
+the feeder beside a dielectric wall and calculates the change in
+impedance at the tuner. Use `--clearance-mm 300` to move the wall or
+`--refine` for a second mesh. See [the drawing dimensions and two
+solutions](../docs/ladder-fed-doublet.md). The example requires a
+C++17 compiler.
+
 [`feeder_clearance.py`](feeder_clearance.py) follows the same copper wire
 around four bends, applies voltage at the foot of the line and places an
 isolated tube beside it. Try `--gap-mm 100` to move the tube or `--pec`
