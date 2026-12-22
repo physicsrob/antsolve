@@ -75,6 +75,8 @@ def compare(path):
         grids = {"fine", "edge"}
         if name not in archive:
             grids.update(("level1", "level2"))
+        if name == "limit":
+            grids.add("default")
         require(set(rows) == grids, name + " grids")
         y = {g: pair(r, "Y_mS") for g, r in rows.items()}
         ref = archive[name] if name in archive else y["level2"]
@@ -84,6 +86,10 @@ def compare(path):
             f"{name}: ΔY {abs(y['edge'] - ref):.6f} mS, {100 * error:.4f}%, mesh {100 * drift:.4f}%"
         )
         require(error < 1e-3 and drift < 1e-4, name + " admittance")
+        if name == "limit":
+            coarse = abs(y["default"] / y["level1"] - 1)
+            print(f"51 panels against Maxwell level 1, {100 * coarse:.4f}%")
+            require(coarse < 0.008, name + " default mesh")
         if name in archive:
             continue
         require(abs(y["level1"] / ref - 1) < 1e-4, name + " axial")
