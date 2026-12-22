@@ -173,6 +173,44 @@ For the five dots the electrical radius k₀b√εᵣ ranges from 0.081 to
 because b/a = 5.84 and εᵣ = 2.3. That straight-wire comparison gives
 no error bound on a curved wire.
 
+## Which assumptions matter
+
+Change one input at a time at the coated loop's near-zero B marker
+(x = 0.97117) and at the HiK G marker (x = 0.99013). These are checks
+at fixed frequencies. The baseline has 62 panels, harmonics through
+m = 1 and self and mutual quadrature orders 10 and 8. The first table
+gives the magnitude of the change in complex admittance.
+
+| Numerical check | Coated loop, mS | HiK, mS |
+|---|---:|---:|
+| Double all panel counts on the wire | 0.00287 | 0.00522 |
+| Add angular harmonic m = 2 | 0.00068 | 0.00454 |
+| Use quadrature orders 14 and 10 | <0.00001 | 0.00086 |
+| Change only the box to 8 × 4 × 8 | — | 0.51032 |
+
+The finer HiK box lowers G by 0.286 mS and raises B by 0.423 mS at
+the G marker. Both changes exceed the 0.2 mS reading allowance. The
+predicted G of 27.79 mS on that mesh still exceeds the reading by
+4.31 mS. These refinements show how much the result moves locally.
+They give no general bound on discretization error.
+
+| Physical assumption | Coated loop B, mS | HiK G, mS |
+|---|---:|---:|
+| Nominal | −0.820 | 28.073 |
+| Bend radius 1.5 times outside radius | −0.601 | 28.103 |
+| Bend radius 3 times outside radius | −1.121 | 27.944 |
+| Halve the drive span | −0.673 | 28.080 |
+| Double the drive span | −1.005 | 28.045 |
+| Copper at 58 MS/m | −0.835 | 27.858 |
+| Graph reading | +0.016 | 23.478 |
+
+On the coated wire both the assumed bend and the drive width change
+B much more than the tested wire refinements. None of the individual
+changes closes the discrepancy at either marker. With copper the heat
+accounts for 0.44% of accepted power on the coated wire and 1.46%
+with HiK. The small numerical residual for the dielectric contributes
+to that second number.
+
 ## Check the data
 
 [solves.csv](solves.csv) preserves the normalized x of every direct
@@ -186,7 +224,7 @@ Radiation integrates the combined far field at orders 8 and 12, using
 twice that many azimuths. Heat includes the signed residual of each
 lossless block.
 
-In the 49 direct solves saved here, the largest relative linear
+In the 65 direct solves saved here, the largest relative linear
 residual is 4 × 10⁻¹³. Changing the sphere order from 8 to 12 changes
 radiated power by less than 3 × 10⁻¹⁵ of accepted power. Radiation
 plus heat agrees with accepted power to within 6 × 10⁻¹⁴, but the
