@@ -1,9 +1,5 @@
 # Where a routed jacket ends
 
-**Evidence in progress.** The [axial reference](axial.csv) is complete.
-The routed comparison and the bend field integrals are pending. The
-impedances below come from the independent axial calculation.
-
 [Cut the insulation without cutting the conductor](../../../docs/insulation.md#insulation-on-a-routed-tube).
 For the [203.2 mm dipole](../../../docs/coated-dipole.md), exposing 4 mm of
 metal at each tip reduces the reactance by about 12.74 Ω at 623.47 MHz.
@@ -13,7 +9,7 @@ The same amount of plastic comes off in both cases.
 ## How the cut enters the calculation
 
 Measure distance in metres from the first ring along the centreline.
-For a path of length $L$ retain material where
+For these symmetric cuts on a path of length $L$, retain material where
 $\mathrm{start}\leq |s-L/2|\leq \mathrm{end}$. A sleeve occupies
 one contiguous interval, with a separate expansion on each interval.
 The [mesh helper](../../../necneo/solvers/joint/_coverage.py) inserts
@@ -77,9 +73,11 @@ centre cases remove 4 mm at the indicated end of each arm. The combined
 case makes both cuts and leaves the air layer. The short collar retains
 only the central 4 mm of loose insulation over the drive.
 
-The [independent meridian solver](axial.csv) resolves the material and
-surrounding air. Its levels 2 and 3 agree within 0.501 mΩ on all seven
-impedances. Use the [same routed mesh](study.py) for all seven shapes.
+The [meridian solver](../../field/axial/method.md) resolves the material
+and surrounding air independently. [Levels 2 and 3](axial.csv) agree
+within 0.501 mΩ on all seven impedances.
+
+Use the [same routed mesh](study.py) for all seven shapes.
 Place edges on both sides of the midpoint at 1, 2, 4, 97.6 and 101.6 mm.
 Split the drive into $n$ equal panels. Bisect each other interval and
 grade with a cubic power toward its outer edges. Use $n$ panels per half
@@ -87,25 +85,44 @@ of the long interval and $n/2$ per half of the shorter ones. With
 $n=12,24$ there are 132 and 264 panels. Use zero angular order and
 integration order 10.
 
-The axial results give the size and sign of each effect. The last
-column is the power deposited in the plastic by the same 1 V source.
+The [routed results](routed.csv) change by at most 3.472 mΩ between
+the two meshes. Compare the fine mesh with level 3. Heat is power
+deposited in the plastic at the same 1 V peak drive.
 
-| Sleeve | Axial impedance at level 3 (Ω) | Heat (µW) |
-|---|---:|---:|
-| Bare | 49.56862 − j107.17998 | 0 |
-| Flush | 59.18183 − j0.04939 | 58.29460 |
-| Bare tips | 56.05318 − j12.79306 | 54.18871 |
-| Bare centre | 59.26203 + j0.43589 | 57.72125 |
-| Loose | 57.86026 − j9.87207 | 52.88619 |
-| Combined | 55.51513 − j20.98880 | 45.42794 |
-| Collar | 48.70091 − j106.39377 | 0.29297 |
+| Sleeve | Axial impedance (Ω) | Routed impedance (Ω) | Axial heat (µW) | Routed heat (µW) |
+|---|---:|---:|---:|---:|
+| Bare | 49.56862 − j107.17998 | 49.56858 − j107.18015 | 0 | 0 |
+| Flush | 59.18183 − j0.04939 | 59.18048 − j0.04773 | 58.29460 | 58.29644 |
+| Bare tips | 56.05318 − j12.79306 | 56.05182 − j12.79178 | 54.18871 | 54.19039 |
+| Bare centre | 59.26203 + j0.43589 | 59.26221 + j0.43760 | 57.72125 | 57.72143 |
+| Loose | 57.86026 − j9.87207 | 57.85885 − j9.87053 | 52.88619 | 52.88817 |
+| Combined | 55.51513 − j20.98880 | 55.51507 − j20.98816 | 45.42794 | 45.42772 |
+| Collar | 48.70091 − j106.39377 | 48.69901 − j106.38999 | 0.29297 | 0.29406 |
 
-Compare complex changes using a flush jacket as reference except
-for the flush and collar rows, which use bare metal. Compare each
-method with its own reference at fixed refinement. The routed grid
-stays fixed. The meridian mesh follows each cut. A small error in
-the absolute impedance can still hide a large error in the roughly
-0.49 Ω change from stripping the centre.
+Subtract each method's own reference at fixed refinement. The routed
+grid stays fixed. The meridian mesh follows each cut. For complex
+quantities use the magnitude of the difference divided by the reference
+magnitude. Retain the sign of the relative heat error. The field is the
+broadside component $F_z$ along $+x$, referred to the midpoint.
+The heat and field columns compare the first configuration in each
+row at the same applied voltage.
+
+| Change | Routed ΔZ (Ω) | ΔZ error | Heat error | Field error |
+|---|---:|---:|---:|---:|
+| Flush − bare | +9.61191 + j107.13242 | 0.0021% | +0.0032% | 0.0040% |
+| Bare tips − flush | −3.12867 − j12.74405 | 0.0029% | +0.0031% | 0.0035% |
+| Bare centre − flush | +0.08173 + j0.48533 | 0.3120% | +0.0003% | 0.0031% |
+| Loose − flush | −1.32163 − j9.82280 | 0.0013% | +0.0038% | 0.0038% |
+| Combined − flush | −3.66542 − j20.94043 | 0.0077% | −0.0005% | 0.0020% |
+| Collar − bare | −0.86957 + j0.79016 | 0.3727% | +0.3742% | 0.0016% |
+
+The short collar has the largest impedance discrepancy, 4.232 mΩ.
+Refining the routed mesh changes the collar's impedance by 3.410 mΩ
+but changes its shift from bare metal by only 0.068 mΩ. The bare and
+collared impedances move together. For the bare centre the shift
+moves by 0.014 mΩ, yet differs from the axial prediction by 0.312%.
+The paired comparison separates the remaining error from the common
+change with refinement.
 
 ## Two cuts inside each bend
 
@@ -124,20 +141,41 @@ $\epsilon_r=1+u-j\tau$.
    Use the tangent in direction $-j$ and multiply the impedance tangent
    by $j$ to recover the permittivity derivative.
 
-Also solve the actual cut geometry at finite contrast to check terminal
-work against radiation plus heating. That energy balance and the
-first derivatives test different parts of the calculation. Neither
-is an independent finite-contrast solution for a bent wire.
+Use $n$ panels per turn before inserting the cuts and $n$ along
+each end section. Use two panels over the drive, angular order $m$
+and assembly order 8. Integrate the bare field with five Gauss nodes
+per half panel, four in log radius and twelve equally spaced angles.
+Reducing those counts to three, three and eight changes either
+integral by less than 0.0018%.
+
+| $n$ | $m$ | Field $Z_u$ (Ω) | Jacket $Z_u$ (Ω) | Relative error | Field $P_\tau$ (µW) | Jacket $P_\tau$ (µW) | Relative bias |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 1 | −0.18128 + j7.13791 | −0.18124 + j7.13696 | 0.01326% | 12.68158 | 12.67990 | −0.01326% |
+| 4 | 1 | −0.18181 + j7.06813 | −0.18179 + j7.06745 | 0.00964% | 12.65276 | 12.65154 | −0.00964% |
+| 4 | 2 | −0.18181 + j7.06815 | −0.18179 + j7.06748 | 0.00950% | 12.65278 | 12.65157 | −0.00950% |
+
+The [two methods](bends.csv) share a bare metal solution on each mesh.
+Doubling the panel count changes the field estimate of $Z_u$ by
+0.987%, much more than the discrepancy between methods on either
+mesh. The agreement checks how the sleeves respond to a given metal
+field.
+
+At $\epsilon_r=2.3-j0.01$ the finest mesh gives a shift of
+$-0.09683+j4.41726$ Ω and 29.854 nW of jacket heat. Increasing $n$
+from 2 to 4 moves this shift by 0.833%. Raising $m$ from 1 to 2 then
+moves it by 0.00044%. The accepted power equals radiation plus heat
+within $10^{-12}$ relative on all three meshes. An independent solution
+at finite contrast would still be needed to measure the error on bends.
 
 ## Replay
 
-The first two commands check the saved axial data and run synthetic
-tests of the comparison with the standard library. Regeneration uses
-PyTorch, NumPy and a C++17 compiler. The finest meridian calculation
-has a 4 GiB workspace budget.
+The first two commands check all saved results and test the comparison
+using only the standard library. Regeneration uses PyTorch, NumPy and a
+C++17 compiler. The finest meridian calculation has a 4 GiB workspace
+budget. The routed and bend records use revision `eebc2ed`.
 
 ```sh
-python -S -c 'from experiments.sleeve.coverage.check import HERE, straight; straight(HERE, "axial", (2, 3))'
+python -S -m experiments.sleeve.coverage.check
 python -S -m unittest experiments.sleeve.coverage.test_check
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 out=$(mktemp -d)

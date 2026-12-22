@@ -64,6 +64,8 @@ class CoverageReplay(TestCase):
         # Synthetic control with matching total power and field integrals.
         # Reversing a complex slope preserves its modulus.
         sample = dict(
+            bare_re=50,
+            bare_im=-2,
             coated_re=50,
             coated_im=0,
             heat_W=0.001,
@@ -87,4 +89,9 @@ class CoverageReplay(TestCase):
             rows[0].update(slope_re=-1, slope_im=0.5)
             write(output, rows)
             with self.assertRaisesRegex(ValueError, "first variation"):
+                check.curved(Path(folder))
+            rows[0].update(slope_re=1, slope_im=-0.5)
+            rows[-1].update(bare_im=2)
+            write(output, rows)
+            with self.assertRaisesRegex(ValueError, "coating shift"):
                 check.curved(Path(folder))
