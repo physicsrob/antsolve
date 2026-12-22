@@ -105,6 +105,7 @@ differs by about 3%, more than the first estimate.
 The `pin` case uses [Brown and Woodward's A = 100°, D = 20.6°](../research/validation/expanded/metal.md#hold-the-diameter-at-206-degrees).
 Reflect the open pipe, flat base and 6.35 mm pin through an infinite
 conducting plane. Drive the entire mirrored pin and halve the impedance.
+The printed charge refers to 1 V across the pair.
 The last change of side count moves impedance by 2.73 Ω. The measured
 42 − j39.5 Ω used a finite screen. This model also omits the coaxial
 aperture. Power agreed within $10^{-12}$ relative on all six solves.
@@ -117,8 +118,25 @@ the weld. It measures charge inside three cuts at that same distance.
 The [tests](../tests/joint/test_junction.py) compare the outward sum
 with integrated divergence and exchange every port with a plane wave.
 
+### What does the four-radial control measure?
+
 The `radials` case uses the [7.2 MHz vertical's](../research/validation/radials/README.md)
-33.5 ft height, 33 ft radial reach and nominal bare radii. A 40 mm
-block is an assumption. The 100 mm drive starts on its upper face.
-This checks division among four arms in free space. It excludes the
-soil and insulation present in the measurement.
+33.5 ft height and 33 ft radial reach, both from the block center. The
+1 inch mast diameter comes from a [related 34 ft antenna](https://antennasbyn6lf.com/ARRL_articles/QEX%20Jan-Feb%202009%20Ground%20systems%20part-2.pdf#page=1).
+A 40 mm cube replaces the [elevated base plate](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Jan-Feb%202009%20ground%20systems%20part%201.pdf#page=3).
+The assumed 100 mm drive starts 20 mm above the radial plane on the
+upper face. The example runs in free space with bare PEC, excluding
+soil, insulation, cable and choke.
+
+The example reports complex radial-to-mast current ratios at the block
+openings. Every current points outward. For four equal arms the ratio
+is $-1/4-j2πf Q_{block}/(4I_{mast})$. Fourfold symmetry forces equal
+division even when the block stores charge. The printed spread is the
+largest deviation from the mean ratio. A second reading uses magnitudes
+20 mm along the radials, divided by the mean current over the drive.
+
+[Severns' Table 2](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2)
+reports 0.235 to 0.271 A per ampere of base current at 48 inches above
+ground. The [current transformers](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Jan-Feb%202009%20ground%20systems%20part%201.pdf#page=5)
+shared a common offset and could interact with cabling. The 20 mm cut
+is illustrative. This tests current accounting and symmetry only.
