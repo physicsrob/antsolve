@@ -1,4 +1,4 @@
-# An open sweep and fourteen reserved configurations
+# A measured sweep and eighteen rod configurations
 
 [Hynes and Vaughan (2024), Sections 3.2.1 and 3.2.2](https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2024RS008068)
 give unusually complete dimensions for copper monopoles over finite disks.
@@ -8,7 +8,7 @@ network analyzer exports. The folder numbering differs from the final paper.
 | Archive | Paper | Use here |
 |---|---|---|
 | Figure6Data, measurementSweep.csv | Figure 7 | Broadband check on a single rod. The measurements were visible first. |
-| Figure7Data, individual sweeps | Figure 8 and Table 2 | Four [125 mm rods compared previously](../../../experiments/lab/screen/bare.md) and fourteen [reserved traces](reserve.csv) |
+| Figure7Data, individual sweeps | Figure 8 and Table 2 | Four [125 mm rods compared previously](../../../experiments/lab/screen/bare.md) and fourteen [predictions checked against new traces](results.md) |
 | Figure6Data, FEMsweep.csv | Figure 7 | Authors' simulation. Excluded from the experimental data. |
 
 ## Does the predicted match follow the measurement across the band?
@@ -76,16 +76,19 @@ pin by up to 0.00115. Neither control bounds the other fixture errors.
 Yes. [protocol.md](protocol.md) and the [metadata manifest](reserve.csv)
 were committed in `a67eccc`. The [56 predictions](predictions.csv) in
 `266651b` include one primary prediction and three controls for each
-remaining Table 2 geometry. The original fourteen amplitude traces
-remain unopened in this study. These are related to the four cases
-already used in the project. They offer a test on new lengths and
-thicknesses in the same laboratory.
+remaining Table 2 geometry. We also recorded [predictions from all
+three solvers](extension.md) before reading the 14 new traces. The
+[results and replay](results.md) give mean absolute reflection
+magnitude errors of 0.03337 for NEC-2, 0.03337 for OpenNEC and
+**0.01140 for Modern**. The wire grids in both NEC programs radiate
+less power than they accept. These are related measurements from
+one laboratory.
 
 Across the fourteen geometries, the largest change in complex impedance
 on refinement is 0.00124 Ω or less. Changing the aperture can move Z by
 0.34 Ω. Replacing the table frequency by the filename frequency can move
-it by **0.94 Ω**. Keep both readings in any future score, particularly
-for the 855.6 versus 857 MHz group.
+it by **0.94 Ω**. The comparison retains both frequencies, including
+the 855.6 versus 857 MHz group.
 
 ## Replay
 
