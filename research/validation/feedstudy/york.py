@@ -10,12 +10,15 @@ from necneo.solvers.joint import bond
 from necneo.solvers.joint.types import K_PER_HZ
 
 from ..square import model, observe, sector
-from .launch import Fixture, _wedges, solve
+from .launch import Fixture, _wedges, drives, solve
 
 CASES = ("band", "coax", "cap", "disk")
+PINS = {"pin1": model.RADIUS, "pin2": 2 * model.RADIUS}
 
 
 def geometry(height, mhz, case):
+    if case not in (*CASES, *PINS):
+        raise ValueError("unknown York trial")
     cfg = model.grid(height, mhz, 1)
     original, span = model.geometry(height, cfg)
     t = np.unique(original.surface.points[:, 2])
@@ -27,22 +30,37 @@ def geometry(height, mhz, case):
     inside = int(np.argmin(abs(start - wall)))
     if not 0 < inside < cfg.rings:
         raise ValueError("cannot preserve the outer grid around this line")
-    band = case == "band"
+    pin_height = PINS.get(case, 0.0)
+    original_wall = None
+    pin = model.RADIUS
+    line = 0 if case == "band" else 20
+    if pin_height:
+        if height != 0.074:
+            raise ValueError("pin sensitivity uses the 74 mm tube only")
+        original_wall, wall = wall, wall / 4
+        pin /= 4
+        line = 40
+        # z supplied to _wedges is relative to the shoulder. Compress the
+        # base region alone. Both cases rejoin the same tube at 2 * span.
+        t -= pin_height * np.minimum(1.0, t / (2 * span))
     c = Fixture(
         position="sheet",
         radius=model.RADIUS,
-        pin=model.RADIUS,
+        pin=pin,
+        pin_height=pin_height,
         wall=wall,
         length=height,
         around=cfg.around,
         rings=cfg.rings - inside,
         sides=cfg.side,
-        depth=0.0 if band else 0.016,
-        line=0 if band else 20,
+        depth=0.016 if line else 0.0,
+        line=line,
         cap=case in ("disk", "cap"),
     )
-    wedge, arc = _wedges(c, outer, t, inside)
+    wedge, arc = _wedges(c, outer, t, inside, original_wall=original_wall)
     body = bond._mesh(axis, axis, wedge, arc, 0.0, 0, c.center, False, None)
+    if pin_height:
+        return c, next(drives(c, body)), span
     # For the optional disk use the same map as the published square controls.
     start, stop, tol = bond._band(0.0, span, height, 0.0)
     p = bond.BondedRod(body, bond._field(body, 0.0, start, stop, tol), 0.0)
@@ -81,6 +99,15 @@ def predict(height_mm, mhz, case):
             window_mS=r["window_mS"],
             drive_mS=abs(y - complex(r["narrow_G_mS"], r["narrow_B_mS"])),
         )
+        if c.pin_height:
+            checks.update(
+                pin_mm=c.pin * 1000,
+                wall_mm=c.wall * 1000,
+                shoulder_mm=c.pin_height * 1000,
+                line_cuts=c.line,
+                min_G_mS=r["min_G_mS"],
+                exchange_S=r["exchange_S"],
+            )
     return dict(
         height_mm=height_mm,
         mhz=mhz,
@@ -95,14 +122,16 @@ def predict(height_mm, mhz, case):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path)
-    parser.add_argument("--height", nargs="+", type=int, choices=(295, 74), default=(295, 74))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--height", nargs="+", type=int, choices=(295, 74), default=(295, 74))
+    mode.add_argument("--pins", action="store_true", help="two exposed-pin controls at 74 mm")
     args = parser.parse_args()
     with (Path(__file__).resolve().parents[1] / "york/table.csv").open() as f:
         stations = {int(r["height_mm"]): float(r["MHz"]) for r in csv.DictReader(f)}
     with args.path.open("x") as f:
         writer = None
-        for h in args.height:
-            for case in CASES:
+        for h in (74,) if args.pins else args.height:
+            for case in PINS if args.pins else CASES:
                 row = predict(h, stations[h], case)
                 if writer is None:
                     writer = csv.DictWriter(f, tuple(row), lineterminator="\n")
