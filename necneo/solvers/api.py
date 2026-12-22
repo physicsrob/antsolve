@@ -311,6 +311,9 @@ class Modern(Solver):
         a conductor use the same surface object. Add unconnected tubes
         and sheets through passive_metals and closed dielectric boundaries
         through solids. The earlier sheets and solid keywords remain valid.
+        A LayeredBox has one exterior boundary and shared internal faces.
+        Use a single mesh for metal joints, such as a bonded_rod port
+        or the ports on a TubeAssembly.
 
         For assemblies above z=0 use Soil, PerfectGround or LayeredGround
         with slabs ordered from the air down to the substrate. Increase
@@ -366,12 +369,14 @@ class Modern(Solver):
         modes=None,
         limit_bytes=4 * 2**30,
     ):
-        """Solve separated conductors and homogeneous solids in air.
+        """Solve metal conductors and finite dielectric solids together.
 
         Use necneo.solvers.joint to construct the meshes. Give one rigid
         translation in metres per body in driven, passive, solids order.
-        Give peak voltages per port and epsilon_r per solid, with negative
-        imaginary part for loss. For round wires supply fixed conductivity
+        Give peak voltages per port. Supply epsilon_r in solid order,
+        expanding each LayeredBox into its slabs in increasing coordinate
+        order. Use negative imaginary parts for loss. One translation
+        moves the complete block. For round wires supply fixed conductivity
         in S/m per conductor, using None for perfect metal. For thin
         insulation give a Jacket or None per conductor. Align sleeve cuts
         with panel boundaries before solving. Differentiate translations,

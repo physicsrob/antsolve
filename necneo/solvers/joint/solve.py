@@ -380,7 +380,8 @@ class SurfaceSystem:
         """Remove all solids or a single zero-based solid, keeping metal and feeds.
 
         The returned system shares the unchanged operators. Omit the
-        corresponding rows of shifts and permittivities when solving it.
+        corresponding translation and all permittivities of each
+        removed body when solving it.
         """
         other = copy(self)
         if index is None:
