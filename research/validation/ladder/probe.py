@@ -127,9 +127,7 @@ def phasor(row, leg):
 def observations():
     with (HERE / "readings.csv").open() as src:
         rows = csv.DictReader(src)
-        for row, expected in zip(
-            rows, ((c, p) for c in HEIGHT for p, _ in cuts(c)), strict=True
-        ):
+        for row, expected in zip(rows, ((c, p) for c in HEIGHT for p, _ in cuts(c)), strict=True):
             key = row["case"], float(row["beta_z_rad"])
             if key != expected:
                 raise ValueError("missing or out of order reading")
