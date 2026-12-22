@@ -28,7 +28,7 @@ def solve(grid, length, a, b, eps, hz):
         )
         heat = state.absorbed_power()
     else:
-        panels, parts, order = MESHES[grid]
+        panels, parts, order = (None, 3, 8) if grid == "default" else MESHES[grid]
         port = make_port(length, SPAN, a, panels, parts)
         state = solver.solve_surfaces(port, frequency_hz=hz, jacket=layer, order=order)
         heat = state.jacket_losses[0]
@@ -55,6 +55,8 @@ def generate(output):
         grids = (
             ("fine", "edge") if name.startswith("dipole") else ("level1", "level2", "fine", "edge")
         )
+        if name == "limit":
+            grids += ("default",)
         for grid in grids:
             row = dict(case=name, **solve(grid, *values))
             rows.append(row)
