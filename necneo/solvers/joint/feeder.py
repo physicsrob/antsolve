@@ -215,7 +215,16 @@ def fit_current_waves(positions_m, current_a, *, beta, plane_m, attenuation=0.0)
     normalized = signal / scale
     amplitudes = torch.from_numpy((vh.conj().T / s) @ u.conj().T) @ normalized
     incident, reflected = amplitudes
-    if not torch.isfinite(amplitudes).all() or abs(incident) <= floor * abs(reflected):
+    # Off-model currents can be nearly orthogonal to both waves. A
+    # comparison against the reflected wave alone would then pass noise.
+    peak = abs(basis[:, 0]).max()
+    physical = amplitudes * scale
+    if (
+        not torch.isfinite(physical).all()
+        or physical[0] == 0
+        or abs(incident) <= floor * abs(reflected)
+        or abs(incident) * peak <= floor
+    ):
         raise ValueError("incident current wave is unresolved")
     error = (torch.from_numpy(basis) @ amplitudes - normalized).norm() / normalized.norm()
-    return CurrentWaves(incident * scale, reflected * scale, error, float(s[0] / s[1]))
+    return CurrentWaves(*physical, error, float(s[0] / s[1]))
