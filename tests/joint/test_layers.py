@@ -89,6 +89,19 @@ class Layers(unittest.TestCase):
             np.testing.assert_allclose(w[:75], 1 - abs(r[:75]) ** 2, atol=2e-15)
             np.testing.assert_allclose(w[75:], -2 * r[75:].imag, atol=2e-15)
 
+    def test_weak_contrast_below_an_air_spacer(self):
+        air = GroundLayer(0.002, 1)
+        substrate = Soil(1 + 2**-52, 0)
+        ground = LayeredGround((air,), substrate)
+        mu = np.array([1, 0.6, 0.2, -0.3j, -1j, -5j])
+        r, _ = _spectrum.fresnel(medium(ground), mu)
+        bare, _ = _spectrum.fresnel(medium(substrate), mu)
+        phase = np.exp(-2j * K_PER_HZ * HZ * air.thickness_m * mu[:, None])
+        np.testing.assert_allclose(r, bare * phase, rtol=1e-13, atol=0)
+        n, e = Earth.make(ground, HZ, 10).reflect(((0, 0, 1), (1, 0, 0)))
+        np.testing.assert_array_equal(n, [0, 0, -1])
+        np.testing.assert_allclose(e[0], r[0, 0], rtol=1e-13, atol=0)
+
     def test_regular_at_slab_cutoff_and_large_attenuation(self):
         film = GroundLayer(0.004, 5)
         mu = -2j
@@ -105,6 +118,34 @@ class Layers(unittest.TestCase):
         expected, power = _spectrum.fresnel(medium(Soil(4, 0.8)), mu)
         np.testing.assert_allclose(r, expected, atol=1e-15)
         np.testing.assert_allclose(w, power, atol=1e-15)
+
+    def test_narrow_tm_resonance(self):
+        # Stress the grid with a highly conducting load. The TM peak
+        # lies near x=0.0755 and has a half width of about 8.5e-6.
+        ground = LayeredGround((WALL,), Soil(13, 1e9))
+        eps, k, height = medium(ground), K_PER_HZ * HZ, 0.035
+        body = sheet((0, 0, height), 0.004, 1)
+        value = 0j
+        for batch in _spectrum.batches((body,), k, eps, ((0, 0, 0),), 10):
+            if batch.evanescent:
+                r, _ = _spectrum.fresnel(eps, batch.mu)
+                value += (batch.weights * np.exp(-2j * k * height * batch.mu)) @ r[:, 1]
+        # Independent quadrature in t, x = center + width*sinh(t).
+        # Center on the pole of the perfect-conductor limit. The scale
+        # comes from the finite substrate impedance.
+        center, width = 0.0, abs(eps.substrate) ** -0.5
+        for _ in range(6):
+            b = np.sqrt(WALL.epsilon_r - 1 - center**2)
+            center = b / WALL.epsilon_r * np.tan(k * WALL.thickness_m * b)
+        low, high = np.arcsinh((np.array([0, 20]) - center) / width)
+        edges = np.linspace(low, high, 33)
+        t, w = np.polynomial.legendre.leggauss(20)
+        step = (high - low) / 64
+        nodes = (edges[:-1, None] + step * (1 + t)).ravel()
+        x = center + width * np.sinh(nodes)
+        dx = width * np.cosh(nodes) * step * np.tile(w, 32)
+        expected = (dx * np.exp(-2 * k * height * x)) @ independent(ground, -1j * x)[:, 1]
+        self.assertLess(abs(value - expected), 5e-9)
 
     def test_thick_air_layer_moves_the_reflection_plane(self):
         # Many propagating fringes. The stack and the translated source

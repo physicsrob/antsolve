@@ -20,6 +20,12 @@ def _coefficients(stack, mu, xp):
     load = stack.substrate
     ys = _root((load - 1) + mu2, xp)
     yp = ys / load
+    # For media very close to air the subtraction mu-y can erase
+    # the reflection. Transform that difference directly in this case.
+    weak = abs(load - 1) < 0.05 and all(abs(e - 1) < 0.05 for e, _ in stack.layers)
+    if weak:
+        delta_s = (1 - load) / (mu + ys)
+        delta_p = ((load - 1) * mu + delta_s) / load
     # For Cartesian sky fields track (ys*yp - mu²)/(1 - mu²)
     # analytically through each transformation. This keeps both the
     # field and its direction derivative regular at zenith.
@@ -31,6 +37,11 @@ def _coefficients(stack, mu, xp):
         c = 1 + 0.5 * change
         s = xp.where(b == 0, 1j * kd, -0.5 * change / (b + (b == 0)))
         ds, dp = c + s * ys, c + (s * eps) * yp
+        if weak:
+            # delta' = [(c - mu*a*s)*delta + s*(mu²*a - b²/a)] / d
+            # with a=1 for TE and a=eps for TM.
+            delta_s = ((c - s * mu) * delta_s - s * (eps - 1)) / ds
+            delta_p = ((c - s * mu * eps) * delta_p + s * (eps - 1) * (mu2 + (mu2 - 1) / eps)) / dp
         if xp is torch:
             radial = (
                 (c * c - s * s * mu2 * eps) * radial
@@ -47,7 +58,9 @@ def _coefficients(stack, mu, xp):
             front_p.real = yp.real * attenuation / abs(dp) ** 2
         ys, yp = front_s, front_p
 
-    rs, rp = (mu - ys) / (mu + ys), (mu - yp) / (mu + yp)
+    if not weak:
+        delta_s, delta_p = mu - ys, mu - yp
+    rs, rp = delta_s / (mu + ys), delta_p / (mu + yp)
     if xp is torch:
         return rs, rp, 2 * radial / ((mu + ys) * (mu + yp))
     reflection = np.column_stack((rs, rp))
