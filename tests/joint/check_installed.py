@@ -168,6 +168,52 @@ def closed_loop():
     print("Verified closed round loop, seam current, jacket heat and radiation.")
 
 
+def interfaces():
+    """Use public imports from the wheel and cross module boundaries."""
+    import torch
+    from necneo import Modern
+    from necneo.design import Soil
+    from necneo.solvers.axial import CoaxialFeed
+    from necneo.solvers.joint import (
+        BondedRod,
+        GroundLayer,
+        LayeredBox,
+        LayeredGround,
+        TubeProfile,
+        bonded_rod,
+    )
+
+    # Exercise both a finite interior interface and a layered reflector
+    # with one frequency and derivative. Neither material touches metal.
+    profile = TubeProfile(0.002)
+    profile.line(0.08, 3).line(0.01, 1, drive=True).step(0.001).line(0.08, 3)
+    antenna = profile.build((-0.085, 0, 0.15), (1, 0, 0))
+    panel = LayeredBox((0, 0.08, 0.15), (0.04, 0.08, 0.04), (1, 2, 1), axis=1, interfaces=(0.08,))
+    ground = LayeredGround((GroundLayer(0.002, 3.7),), Soil(13, 0.005))
+    eps = torch.tensor([2.1, 4.0], dtype=torch.float64, requires_grad=True)
+    tx = Modern().solve_surfaces(
+        antenna.ports, frequency_hz=600e6, ground=ground, solid=panel, epsilon_r=eps, order=8
+    )
+    (slope,) = torch.autograd.grad(tx.impedance.real, eps)
+    if not slope.isfinite().all() or (slope == 0).any():
+        raise AssertionError("each slab must contribute a finite derivative")
+    if not 0 < tx.power_split(order=10).ground < tx.accepted_power:
+        raise AssertionError("invalid power into the two-layer ground")
+    rod = bonded_rod(0.1, 0.1, 0.060, 0.0008, 0.0075, height=0.1, grounded=True)
+    if not isinstance(rod, BondedRod):
+        raise AssertionError("rod constructor did not provide a measurable seam")
+    coax = Modern().solve_monopole(
+        height=0.125,
+        radius=0.0005,
+        frequency_hz=599.6e6,
+        screen_radius=0.1,
+        feed=CoaxialFeed(pin_radius=0.000625, wall_radius=0.002095, epsilon_r=2.1),
+    )
+    if abs(coax.impedance.item() - (23.64 + 12.29j)) > 0.01:
+        raise AssertionError("coaxial feed example disagrees with the packaged solver")
+    print("Verified stepped metal, adjoining slabs, layered ground and coaxial feed.")
+
+
 def placement():
     """Compare reverse AD with a forward tangent and an independent static projection."""
     import torch
@@ -463,6 +509,7 @@ def check(target, *, with_placement=False, with_assemblies=False, with_fields=Fa
             assembly()
             closed_loop()
             fields()
+            interfaces()
             if with_placement:
                 placement()
             if with_assemblies:
