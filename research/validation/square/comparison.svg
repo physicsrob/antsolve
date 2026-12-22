@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520">
+<title>Measured and calculated resistance of Mann’s twelve rods</title>
+<desc>The square predicts the resistance fall above 346 mm. The power radiated below the sheet approaches half the input on the longest rods.</desc>
+<rect width="960" height="520" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#142e42">
+<text x="28" y="36" text-anchor="start" font-size="17" font-weight="700">Equivalent dipole resistance (Ω)</text>
+<circle cx="421.0" cy="31.0" r="4.4" fill="#142e42" stroke="white"/>
+<text x="433" y="36" text-anchor="start" font-size="14" font-weight="400">Measured</text>
+<polyline points="538.0,31.0 569.0,31.0" fill="none" stroke="#007b76" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="580" y="36" text-anchor="start" font-size="14" font-weight="400">1.22 m square</text>
+<polyline points="738.0,31.0 770.0,31.0" fill="none" stroke="#bf4b1c" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<text x="781" y="36" text-anchor="start" font-size="14" font-weight="400">Infinite plane</text>
+<text x="28" y="330" text-anchor="start" font-size="17" font-weight="700">Power radiated below the square (% of accepted power)</text>
+<polyline points="75.0,278.0 928.0,278.0" fill="none" stroke="#d5dfe6" stroke-width="1" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="60" y="283" text-anchor="end" font-size="14" font-weight="400">30</text>
+<polyline points="75.0,238.0 928.0,238.0" fill="none" stroke="#d5dfe6" stroke-width="1" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="60" y="243" text-anchor="end" font-size="14" font-weight="400">40</text>
+<polyline points="75.0,198.0 928.0,198.0" fill="none" stroke="#d5dfe6" stroke-width="1" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="60" y="203" text-anchor="end" font-size="14" font-weight="400">50</text>
+<polyline points="75.0,158.0 928.0,158.0" fill="none" stroke="#d5dfe6" stroke-width="1" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="60" y="163" text-anchor="end" font-size="14" font-weight="400">60</text>
+<polyline points="75.0,118.0 928.0,118.0" fill="none" stroke="#d5dfe6" stroke-width="1" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="60" y="123" text-anchor="end" font-size="14" font-weight="400">70</text>
+<polyline points="75.0,78.0 928.0,78.0" fill="none" stroke="#d5dfe6" stroke-width="1" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="60" y="83" text-anchor="end" font-size="14" font-weight="400">80</text>
+<polyline points="75.0,458.0 928.0,458.0" fill="none" stroke="#d5dfe6" stroke-width="1" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="60" y="463" text-anchor="end" font-size="14" font-weight="400">0</text>
+<polyline points="75.0,408.0 928.0,408.0" fill="none" stroke="#d5dfe6" stroke-width="1" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="60" y="413" text-anchor="end" font-size="14" font-weight="400">25</text>
+<polyline points="75.0,358.0 928.0,358.0" fill="none" stroke="#d5dfe6" stroke-width="1" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="60" y="363" text-anchor="end" font-size="14" font-weight="400">50</text>
+<polyline points="102.1,138.5 141.7,120.0 189.1,122.1 235.5,106.4 293.1,121.2 351.8,104.4 409.5,126.3 468.2,137.7 582.4,126.6 697.6,111.6 811.8,95.5 925.9,79.4" fill="none" stroke="#bf4b1c" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<polyline points="102.1,142.7 141.7,134.0 189.1,127.9 235.5,121.2 293.1,113.9 351.8,78.3 409.5,85.0 468.2,165.6 582.4,210.3 697.6,221.1 811.8,222.2 925.9,220.1" fill="none" stroke="#007b76" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="102.1" cy="140.8" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="102.1,458.0 102.1,431.7" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="102.1" cy="431.7" r="4.4" fill="#007b76" stroke="white"/>
+<text x="102" y="481" text-anchor="middle" font-size="14" font-weight="400">74</text>
+<circle cx="141.7" cy="126.6" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="141.7,458.0 141.7,425.2" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="141.7" cy="425.2" r="4.4" fill="#007b76" stroke="white"/>
+<text x="142" y="481" text-anchor="middle" font-size="14" font-weight="400">109</text>
+<circle cx="189.1" cy="131.5" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="189.1,458.0 189.1,416.6" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="189.1" cy="416.6" r="4.4" fill="#007b76" stroke="white"/>
+<text x="189" y="481" text-anchor="middle" font-size="14" font-weight="400">151</text>
+<circle cx="235.5" cy="117.0" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="235.5,458.0 235.5,418.4" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="235.5" cy="418.4" r="4.4" fill="#007b76" stroke="white"/>
+<text x="235" y="481" text-anchor="middle" font-size="14" font-weight="400">192</text>
+<circle cx="293.1" cy="114.2" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="293.1,458.0 293.1,406.4" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="293.1" cy="406.4" r="4.4" fill="#007b76" stroke="white"/>
+<text x="293" y="481" text-anchor="middle" font-size="14" font-weight="400">243</text>
+<circle cx="351.8" cy="85.6" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="351.8,458.0 351.8,414.9" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="351.8" cy="414.9" r="4.4" fill="#007b76" stroke="white"/>
+<text x="352" y="481" text-anchor="middle" font-size="14" font-weight="400">295</text>
+<circle cx="409.5" cy="85.2" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="409.5,458.0 409.5,394.7" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="409.5" cy="394.7" r="4.4" fill="#007b76" stroke="white"/>
+<text x="409" y="481" text-anchor="middle" font-size="14" font-weight="400">346</text>
+<circle cx="468.2" cy="158.6" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="468.2,458.0 468.2,375.6" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="468.2" cy="375.6" r="4.4" fill="#007b76" stroke="white"/>
+<text x="468" y="481" text-anchor="middle" font-size="14" font-weight="400">398</text>
+<circle cx="582.4" cy="213.5" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="582.4,458.0 582.4,363.6" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="582.4" cy="363.6" r="4.4" fill="#007b76" stroke="white"/>
+<text x="582" y="481" text-anchor="middle" font-size="14" font-weight="400">499</text>
+<circle cx="697.6" cy="242.0" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="697.6,458.0 697.6,360.4" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="697.6" cy="360.4" r="4.4" fill="#007b76" stroke="white"/>
+<text x="698" y="481" text-anchor="middle" font-size="14" font-weight="400">601</text>
+<circle cx="811.8" cy="241.8" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="811.8,458.0 811.8,359.3" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="811.8" cy="359.3" r="4.4" fill="#007b76" stroke="white"/>
+<text x="812" y="481" text-anchor="middle" font-size="14" font-weight="400">702</text>
+<circle cx="925.9" cy="245.3" r="4.4" fill="#142e42" stroke="white"/>
+<polyline points="925.9,458.0 925.9,358.9" fill="none" stroke="#007b76" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="925.9" cy="358.9" r="4.4" fill="#007b76" stroke="white"/>
+<text x="926" y="481" text-anchor="middle" font-size="14" font-weight="400">803</text>
+<text x="501" y="507" text-anchor="middle" font-size="14" font-weight="400">Rod height (mm), each at its measured resonance</text>
+</g></svg>

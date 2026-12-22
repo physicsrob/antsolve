@@ -6,6 +6,10 @@ from 2.28 to 1.02 Ω. For the four longest it fell from 33.09 to 4.31 Ω.
 The square still overpredicts all four long-rod resistances. The largest
 miss is 6.31 Ω at 803 mm.
 
+![Measured resistance and predictions above the power fraction radiated below the sheet. The square follows the measured drop beyond 346 mm.](comparison.svg)
+
+Lines join the twelve individual calculations to guide the eye.
+
 ## What is being compared
 
 [Mann, University of York (1993), Table 2.3](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=100)
@@ -78,6 +82,7 @@ only the archived inputs and twelve square predictions.
 ~~~sh
 python -S -m research.validation.square.check --nominal
 python -S -m unittest research.validation.square.test_check
+python -S -m research.validation.square.plot
 ~~~
 
 For a new solve use NumPy, SciPy, PyTorch and a C++17 compiler.
