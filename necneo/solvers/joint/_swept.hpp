@@ -132,7 +132,7 @@ struct SweptPair : Interaction {
     using Interaction::r;
     using Interaction::p;
     using Interaction::q;
-    double gap;  // arclength between the panels along this one open path
+    double gap;  // intervening arclength from the end of q to the start of p
     bool straight;  // every panel between them, inclusive, is straight
 
     // Integrate a scalar separation on one side of zero. Sixth-power grading
@@ -291,7 +291,8 @@ struct SweptPair : Interaction {
 };
 
 template<class Step>
-void swept_pairs(int n, const double *panels, double a, double k, Step step) {
+void swept_pairs(int n, const double *panels, double a, double k, Step step,
+                 bool closed=false) {
     std::vector<Panel> mesh;
     for (int i = 0; i < n; ++i) {
         const Panel panel = unpack(panels + size_t(i)*16);
@@ -299,12 +300,37 @@ void swept_pairs(int n, const double *panels, double a, double k, Step step) {
             throw std::domain_error("invalid swept panel");
         mesh.push_back(panel);
     }
+    // For a closed tube each pair has two possible intervening arcs.
+    // Sum from the cut in both directions so a small gap across it never
+    // involves subtracting two large path lengths. Include both panels
+    // when testing whether the route lies on one straight axis.
+    std::vector<double> prefix, suffix;
+    int first_bend = n, last_bend = -1;
+    if (closed) {
+        prefix.resize(n+1);
+        suffix.resize(n+1);
+        for (int i = 0; i < n; ++i) {
+            prefix[i+1] = prefix[i] + mesh[i].length;
+            suffix[n-i-1] = suffix[n-i] + mesh[n-i-1].length;
+            if (mesh[i].bend() != 0) {
+                first_bend = std::min(first_bend, i);
+                last_bend = i;
+            }
+        }
+    }
     for (int i = 0; i < n; ++i) {
         bool straight = true;
         double gap = 0;
         for (int j = i; j >= 0; --j) {
             straight = straight && mesh[j].bend() == 0;
-            step(i, j, mesh[i], mesh[j], gap, straight);
+            // Preserve the exact overlap convolution within each section.
+            // Otherwise orient the shorter gap from source to test, even
+            // when it crosses the cut. A shared ring then has gap == 0.
+            if (closed && mesh[i].section != mesh[j].section && suffix[i+1]+prefix[j] < gap)
+                step(j, i, mesh[j], mesh[i], suffix[i+1]+prefix[j],
+                     j < first_bend && i > last_bend);
+            else
+                step(i, j, mesh[i], mesh[j], gap, straight);
             if (j < i) gap += mesh[j].length;
         }
     }
