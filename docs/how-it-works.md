@@ -410,8 +410,23 @@ of current on each patch using the magnetic field. In our [wire-on-box
 tests](validation.md#beyond-nec-2), Modern's deck calculation still
 radiated 1.5–4.8% too much power. Using these patches for an
 [open sheet](surfaces.md#which-surfaces-work) left about 43% of the power
-unaccounted for even with nine times as many patches. For an open
-metal sheet, use the separate [Python surface formulation](assemblies.md).
+unaccounted for even with nine times as many patches.
+
+The [Python surface formulation](bond.md) gives that current a physical
+path. Cut a circular hole in the roof of the box and join the tube around
+its rim. A small triangle on the tube and one on the roof now share a
+common edge. The current leaving one triangle across this edge enters the
+other. It can spread unevenly around the circumference. The same idea
+connects a box to the edges of a hole in a finite ground sheet.
+
+That sheet can matter more than a finer mesh. A 1.22 m square sheet
+under a vertical rod is several wavelengths across at the high
+end of [Mann’s experiment](accuracy.md#where-the-extra-detail-pays-off).
+At the low end it spans only 0.37 wavelengths. The longest rod gave
+38.17 Ω of equivalent dipole resistance. Modern gave about 80 Ω with
+the usual infinite-plane image and 44 Ω with the square. The finite
+sheet lets current reach an edge and lets energy escape below the
+antenna. A finer mesh on the image dipole cannot introduce that edge.
 
 Even very good agreement between two solvers can tell us little about
 a particular measurement. We reconstructed six Yagis from [National
@@ -419,8 +434,11 @@ Bureau of Standards measurements](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nb
 Both solvers came within about 0.3 dB of forward gain on average. On the
 three-element antenna both predicted about 15 dB front-to-back.
 [The range measured 8 dB](accuracy.md#the-biggest-remaining-limitations).
-The models omitted the boom, supports and matching hardware. That
-comparison alone can't tell us which omission mattered.
+The dimension table and the design chart differ by 13.5 mm on one
+director. Using the chart length brings the prediction down to about
+9 dB. The same change also brings the predicted H-plane beamwidth
+from 89° to 75° against 72° measured. The report leaves the actual
+length uncertain.
 
 So start with the decision. Suppose you're deciding whether to widen a
 feeder to lower the resistance at the transmitter. It's the **change in

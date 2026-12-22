@@ -1,11 +1,12 @@
 # Antenna measurements we can use without a lab
 
 The [accuracy guide](../../docs/accuracy.md) compares NEC-2, OpenNEC
-and Modern against published measurements. Download the [antenna
-comparisons](expanded/comparisons.csv), [sphere patterns](expanded/sphere-map.csv)
-and [dielectric scattering readings](expanded/cube.csv), or go to the [study and reproduction
-steps](expanded/README.md). The [initial two-solver comparison](paired/README.md)
-keeps the original feed, mesh and measurement controls.
+and Modern against published measurements. The [fixture comparison](reconstruction/README.md)
+keeps both the original predictions and the results with more of the
+apparatus represented. The [original antenna table](expanded/comparisons.csv),
+[sphere patterns](expanded/sphere-map.csv) and [dielectric scattering readings](expanded/cube.csv)
+retain the [original model choices](expanded/README.md). The
+[two-solver study](paired/README.md) records the feed and mesh controls.
 
 **We can test the solver against real antennas now.** Start with two
 dipoles on a measured range. Then change one thing on an otherwise
@@ -13,11 +14,12 @@ unchanged antenna, such as its height, a dielectric block or a wire
 jacket. The change often tells us more about the physics than a single
 impedance reading.
 
-The most instructive result came from a wire loop. A dielectric block
-lowered the measured resonant frequency by about **9.4%**. Our strip
-approximation predicted **9.5%**. At a measured frequency near resonance it also
-predicted **28.9 mS** conductance where the graph reads about **23.5 mS**.
-This is why every comparison below names the quantity we tested.
+A dielectric block inside a wire loop lowered the measured resonance
+by about **9.4%**. The [round wire](roundloops/README.md) predicted **9.6%**
+and the [earlier flat strip](loop/README.md) predicted **9.5%**. The same
+models predicted 28.1 and 28.9 mS of conductance at a point where the
+graph reads 23.5 mS. Agreement on resonance leaves a substantial
+discrepancy in feed impedance.
 
 ## What we tested with Modern
 

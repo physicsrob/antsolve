@@ -126,7 +126,7 @@ The [backend scope](backend.md#current-scope) describes other input and executio
 
 ## How close is the prediction to a real antenna?
 
-The [comparison CSV](../research/validation/expanded/comparisons.csv)
+The [original comparison CSV](../research/validation/expanded/comparisons.csv)
 puts published measurements beside original Fortran NEC2DX, OpenNEC
 2.5.1 and Modern predictions. It also includes NEC-2's extended kernel
 and selected calculations from the literature. The [study notes and
@@ -135,13 +135,16 @@ which physical inputs each run accepts, which parts were omitted and
 which comparisons depend on a reconstruction choice. The [dipole
 and sphere](../research/validation/expanded/sphere.md) test how a
 nearby dielectric changes the beam. The [cube data](../research/validation/expanded/cube.csv)
-test the dielectric calculation separately.
+test the dielectric calculation separately. The [second comparison](../research/validation/reconstruction/README.md)
+keeps the observations fixed and changes the construction of two loops,
+the rod and box junctions and the wall over the liquid. It retains the
+original scores in the same table.
 
-The guide uses gradual changes of segment length around the feed on
+The original comparison uses gradual changes of segment length around the feed on
 the range and liquid dipoles and the vertical. The earlier studies below use one short feed
 and equal cuts along each arm. We also checked uniform cuts including
 the feed and NEC-2's extended thin-wire kernel. For the [box](../research/validation/paired/README.md#monopole-on-a-box)
-the guide uses 11 cells across the top and eight wire intervals.
+the original comparison uses 11 cells across the top and eight wire intervals.
 The finer comparison [below](#beyond-nec-2) uses 21 and 16.
 
 On the [NBS dipole range](../research/validation/nbs/README.md), Modern's
@@ -154,9 +157,10 @@ check a [vertical over real soil](../research/validation/radials/README.md)
 and test the loading of a [loop by a solid dielectric](../research/validation/loop/README.md).
 [Paired measurements](../research/validation/liquid/README.md) show
 how the impedance changes when the liquid beside a dipole is replaced.
-All three solvers approximate the liquid as a homogeneous half-space. A
-separate layered-medium calculation puts the effect of the omitted
-2 mm wall at 6.89–8.32 Ω.
+All three original runs treat the liquid as a homogeneous half-space.
+An independent calculation puts the effect of the omitted 2 mm wall
+at 6.89–8.32 Ω. The [layered calculation](../research/validation/wall/README.md)
+adds the wall without moving the liquid or changing the round tubes.
 
 We ran each method on six existing Yagi reconstructions from [NBS Technical Note 688](https://doi.org/10.6028/NBS.TN.688). The measured and simulated gains are relative to a matched folded dipole at 400 MHz. Each simulation uses the same method for the array and its reference. The nominal decks assume free space and omit the boom, supporting structures and matching hardware. Some driver dimensions are reconstruction choices.
 
@@ -275,10 +279,11 @@ still needs measured data.
   [Currents along a feeder](feeder-site.md#read-the-currents-on-both-wires)
   need their own comparison.
 * On a [bare monopole over four disks](../experiments/lab/screen/bare.md),
-  a research calculation predicted the measured ordering of resistance
-  and reactance across all four disk sizes. The largest differences
-  were 1.81 Ω and 2.92 Ω at 599.6 MHz. The disk and coaxial aperture
-  model is available in the research checkout.
+  the [coaxial feed model](coaxial-feed.md) predicted the measured
+  ordering of resistance and reactance across all four disk sizes.
+  The mean complex impedance error was 1.59 Ω at 599.6 MHz under the
+  [original reference-plane convention](../research/validation/coaxial/README.md#four-measured-disks).
+  The ordering agrees for both possible signs of the analyzer correction.
 
 These comparisons keep numerical variation separate from reading
 uncertainty and differences in the actual antenna. The disk experiment

@@ -1,0 +1,76 @@
+# Reconstructing the measurement fixture
+
+The [first comparison](../expanded/README.md) kept unsupported materials
+out of the wire models. In the second comparison we kept every measured
+value, the two external solver runs and the original Modern prediction.
+We changed a Modern model when we could specify a previously missing
+part of the laboratory setup.
+
+The observations were already known. These are **retrospective**
+comparisons. A new approximation is judged by the same measured
+quantities, even where it increases error. A numerical control checks
+the calculation and a physical control checks the assumed apparatus.
+
+## Which calculations changed?
+
+| Experiment | Earlier Modern | Updated Modern | What the comparison can establish |
+|---|---|---|---|
+| [Insulated square loop](../roundloops/README.md) | No result | Closed round tube with continuous insulation | One conductance and four susceptance readings, plus a separate zero crossing |
+| [Block inside a different loop](../roundloops/README.md) | Flat strip | Closed round tube of the stated diameter | Shifts from the empty loop and admittance at the measured frequencies |
+| [Twelve rods](../square/README.md) | Image dipole over an infinite plane | A conducting tube joined to a 1.22 m square sheet | Resistance at the measured resonance, in the paper’s equivalent dipole convention |
+| [Monopole on a box](../bond/README.md) | Wire joined to patches over an infinite plane | A tube joined around its rim to the box, which joins a 780 mm sheet | Complex admittance at both mounting positions with the original width of the drive |
+| [Dipoles over liquid](../wall/README.md) | Wire over a homogeneous liquid | Round tubes above a 2 mm wall in contact with the liquid | Six impedances and three changes of impedance after replacing the liquid |
+
+The [coaxial feed and disk](../coaxial/README.md) are separate controls.
+A disk of equal area changes the ground shape. Resolving the coax changes
+the drive too. They cannot isolate a pure screen-size effect on the square.
+Keep the 0.424λ director from NBS Table 1 for all six Yagis in the main
+table. Report the [discrepant drawing](../patterns/README.md) separately.
+The [sphere comparison](../patterns/sphere.md) retains the bare pattern.
+The [cube check](../patterns/cube.md) tests how much a centered symmetric
+solver could explain, including the cross-polarized null.
+
+Three further tests address physics where the measurements leave some
+of the apparatus unspecified.
+
+* [The split dielectric](../split/README.md) uses a shared surface and
+  a single location for the two halves. Separate solves with a slit
+  would describe a different specimen.
+* [The feed boards and the two-wire line](../transitions/README.md)
+  measure different observables. Common-mode power at terminated ports
+  is distinct from common-mode current along a radiating line.
+* [The tangent-jacket study](../contact/README.md) is a research
+  calculation. The general surface solver still requires clearance above
+  soil. The wire insulation and soil profile are important unknowns.
+
+## Regenerate the joined table
+
+Run from the repository root. The replay uses the standard library and
+no field solves. Each experiment above links to the raw calculations,
+the corresponding measurement and the instructions for a new solve.
+
+```sh
+python -S -m research.validation.reconstruction.compare > revised.csv
+python -S -m research.validation.reconstruction.check
+python -S -m unittest research.validation.reconstruction.test_compare
+```
+
+[compare.py](compare.py) joins by the physical case, including each
+measurement's frequency and component. It produces all 487 rows of the
+original study. The `previous_modern_*` columns retain the previous
+prediction, model and error. The `modern_*` columns describe the updated
+calculation. An empty prediction stays empty when the earlier model could
+not represent the object. All columns for measurement, NEC-2, OpenNEC,
+the extended kernel and published calculations must be unchanged.
+
+The [audit](check.py) checks those invariants against the original CSV.
+It scores each observation once per observable. For the box, two NEC-5
+mesh variants appear on separate rows for each of 16 observations.
+Average the magnitude of each complex discrepancy. For a signed change,
+subtract the two predictions first and compare that change to the
+corresponding difference of measurements. Never average across units.
+
+An omission is a physical control. Neither NEC-2 with a bare wire on the
+insulated loop nor either wire solver with a missing block earns a rank
+for that material. An extension that takes the actual material properties,
+such as OpenNEC's `LD 7` for insulation, qualifies in its own right.
