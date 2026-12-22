@@ -98,6 +98,29 @@ cut. Flag absolute changes above 1 mm. Report errors even inside the
 1 mm cut tolerance. The exact as-built lengths are unknown. The
 experiment does not measure a physically adjusted second antenna.
 
+### How the cutting tolerance affects the comparison
+
+As a sensitivity check after specifying the scores, allow each
+as-built rod to differ from its nominal length by any offset δ
+between −1 and +1 mm. Keep both predictions and the measured target
+fixed. For proposed cuts that exceed the nominal length by signed
+amounts m (Modern) and w (wire grid), the difference in absolute
+errors for that rod is
+
+$$
+|m-δ|-|w-δ|.
+$$
+
+Both models must have the **same** δ on the same rod. This expression
+is constant outside the interval between m and w and monotone within
+it. Evaluate both endpoints −1 and +1, keep the smaller and larger
+differences on each rod, then average the twelve minima and the
+twelve maxima. These are bounds on the paired mean difference if
+each rod can have its own offset. No probability distribution or
+confidence level is assumed. This check varies the reference lengths
+only. It leaves uncertainty in the measured frequency and feed
+dimensions unquantified.
+
 ## Checks and files
 
 The [frequency](frequency.csv) and [length](length.csv) traces retain

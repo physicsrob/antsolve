@@ -194,16 +194,48 @@ def write(path, rows):
         writer.writerows(rows)
 
 
+def cut_sensitivity(data, wire):
+    """Vary each as-built length by up to 1 mm, using the same rod for both models."""
+    errors = {(r["height_mm"], r["solver"]): r["error_mm"] for r in data}
+    bounds = []
+    for h in HEIGHTS:
+        m, w = errors[h, "modern"], errors[h, wire]
+        # |m - offset| - |w - offset| is monotone between the two predictions
+        # and constant outside them, so both extremes occur at endpoints.
+        endpoints = [abs(m - offset) - abs(w - offset) for offset in (-1, 1)]
+        bounds.append((min(endpoints), max(endpoints)))
+    return tuple(mean(side) for side in zip(*bounds))
+
+
 def report(data, inverse):
     quantity, field = ("cut (mm)", "error_mm") if inverse else ("frequency (%)", "error_pct")
+    with TABLE.open() as file:
+        resistance = {
+            int(r["height_mm"]): float(r["measured_image_R_ohm"]) for r in csv.DictReader(file)
+        }
     for s in SOLVERS:
         rows = [r for r in data if r["solver"] == s and r["status"] == "ok"]
         print(f"{s} {quantity}: {len(rows)}/{len(HEIGHTS)} resolved")
         if rows:
             errors = [abs(r[field]) for r in rows]
             print(f"  mean absolute error {mean(errors):.5f}, maximum {max(errors):.5f}")
+            if inverse:
+                print("  outside 1 mm", sum(e > 1 for e in errors))
+            else:
+                delta = [abs(r["image_R_ohm"] - resistance[r["height_mm"]]) for r in rows]
+                print(
+                    f"  mean absolute resistance error at predicted resonance {mean(delta):.4f} ohm"
+                )
+            refined = [r for r in rows if r["coarse_status"] == "ok"]
+            if refined:
+                shift = "mesh_change_mm" if inverse else "mesh_change_pct"
+                print(f"  largest mesh change {max(abs(r[shift]) for r in refined):.5f}")
             for flag in ("power_flag", "mesh_flag"):
                 print(f"  {flag}", [r["height_mm"] for r in rows if r[flag]])
+    if inverse and all(r["status"] == "ok" for r in data):
+        for wire in ("nec2", "opennec"):
+            lo, hi = cut_sensitivity(data, wire)
+            print(f"  Modern minus {wire} mean absolute cut error, {lo:+.4f} to {hi:+.4f} mm")
 
 
 def main():
