@@ -87,6 +87,17 @@ NEC-2 and OpenNEC agree closely with each other and follow the narrower
 cylinders well. At 125 mm diameter we found no crossing in either wire
 calculation. Modern found one about 9 cm below the measured height.
 
+On the first eight diameters, both wire programs came within **4.9 cm**
+on average. Modern's flat-ended cylinder with a gap drive averaged
+7.1 cm. Replacing that drive with the [coaxial pin](coaxial-feed.md)
+gave 8.0 cm over an infinite plane and 8.7 cm on a disk. The disk has air
+underneath it. The authors laid their wire screen on soil. A shift in
+the measurement plane alone cannot explain all the differences. For
+the thinnest rod, putting the disk model's reactance zero at the
+measured height by varying the line length would require a resistance
+of 1,377 Ω. The entire [measured curve](https://www.worldradiohistory.com/Archive-IRE/40s/IRE-1945-04.pdf#page=84)
+peaks at about 980 Ω.
+
 <picture>
   <source media="(max-width: 720px)" srcset="figures/cylinder-feed-narrow.svg">
   <img src="figures/cylinder-feed.svg" alt="The measured height falls from 2.28 to 1.55 m with increasing diameter. The second experiment joins a 6.35 mm feed pin to a 286 mm flat base about 14 mm above a screen.">
@@ -121,13 +132,20 @@ the magnitude of the difference at each measurement. Smaller is better.
 |---|---:|---:|---:|
 | [Forward gain](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17), six Yagis | **0.27 dB** | **0.27 dB** | 0.29 dB |
 | [Minimum path loss](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=14), 36 height scans | 0.56 dB | 0.56 dB | **0.50 dB** |
-| [7.2 MHz vertical](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2), three radial heights | 3.68 Ω | 3.68 Ω | **2.23 Ω** |
+| [7.2 MHz vertical](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2), three radial heights, all bare | 3.68 Ω | 3.68 Ω | 2.23 Ω |
 | [Dipoles over liquid](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53), six impedances | 12.01 Ω | 12.01 Ω | **8.20 Ω** |
 | Same dipoles, change when swapping liquids | 1.14 Ω | 1.14 Ω | **1.11 Ω** |
 | [Monopole on a metal box](https://doi.org/10.1109/TAP.1987.1144172), 16 admittances | 14.13 mS | 14.14 mS | **4.84 mS** |
 | [Rods above a square ground screen](bond.md), twelve resistances | 13.94 Ω | 13.94 Ω | **2.10 Ω** |
 
 The gain differences are well inside the [NBS estimate of 0.5 dB](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=11).
+The measured vertical had insulated radials. All three calculations
+omit the unspecified jacket, so the row is an unranked control.
+With four radials resting on the ground, the measured impedance was
+137 + j14.9 Ω. A separate research calculation assuming a 0.5 mm
+jacket with relative permittivity 2.3 touching flat soil gave
+79 + j6 Ω. Ground contact remains unresolved.
+
 In the [tank experiment](material-interfaces.md#an-infinite-wall-in-contact-with-a-liquid) all three
 solvers model a lossy dielectric half-space. Modern also includes the
 2 mm tank wall, assuming relative permittivity 3.7. Without it the same
@@ -167,6 +185,35 @@ feeding a dipole, the RMS error in the complex voltage reflection
 coefficient was 0.147 with either wire program and 0.089 with Modern's
 tubes. Keeping the bends and tubes identical but restricting current
 to be uniform around each tube raised Modern's error to 0.117.
+
+## Monopoles on copper disks
+
+[Hynes and Vaughan](https://doi.org/10.1029/2024RS008068) mounted
+vertical rods on copper disks and measured reflection in an anechoic
+chamber. We knew four 125 mm measurements and the published study.
+For the other 14 configurations we recorded predictions from all three
+programs before opening the [analyzer traces](https://doi.org/10.17605/OSF.IO/PKE4B).
+We used reflection magnitude because a lossless delay on a matched
+cable preserves it.
+
+| Mean absolute error | NEC-2 | OpenNEC | Modern |
+|---|---:|---:|---:|
+| Impedance, four previously studied disks at 599.6 MHz | 7.81 Ω | 7.82 Ω | **1.59 Ω** |
+| 50 Ω reflection magnitude, 14 further configurations | 0.0334 | 0.0334 | **0.0114** |
+
+The wire programs used a 15-segment rod and a connected grid in place
+of the disk. Modern modeled the [circular plate and coaxial aperture](coaxial-feed.md)
+together. On the 14 cases, the lossless wire grids radiated just
+79–93% of accepted power. Modern's disk model balanced power within
+0.001%. Its largest reflection error was 0.0404 on the 57.5 mm rod,
+where the wire models came closer.
+
+We also gave Modern's wire solver the same 319-segment wire model as
+NEC-2 for the 125 mm rod on a 100 mm radius disk. Integrated radiation
+accounted for 99.996% of accepted power with Modern and 92.81% with
+NEC-2. Reactance was still 4.01 Ω high with Modern under the assumed
+cable correction. Energy balance is a useful calculation check. The
+measurement also tests the physical approximation.
 
 ## Can a nearby object reverse the beam?
 

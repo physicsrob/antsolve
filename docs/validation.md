@@ -157,6 +157,15 @@ keeps the observations fixed and changes the construction of two loops,
 the rod and box junctions and the wall over the liquid. It retains the
 original scores in the same table.
 
+The [two reports](../research/validation/publication/README.md) give
+the apparatus, model choices and measurements for each experiment.
+The [upper resonance scan](../research/validation/coaxial/height.md)
+and [resistance bounds](../research/validation/coaxial/peak.md) test
+how far the feed and its reference plane can explain the differences
+on vertical cylinders. The [ground contact study](../research/validation/contact/README.md)
+keeps the prototype for insulated radials on soil separate from the
+three elevated bare-wire controls.
+
 The original comparison uses gradual changes of segment length around the feed on
 the range and liquid dipoles and the vertical. The earlier studies below use one short feed
 and equal cuts along each arm. We also checked uniform cuts including
@@ -320,6 +329,12 @@ still needs measured data.
   The mean complex impedance error was 1.59 Ω at 599.6 MHz under the
   [original reference-plane convention](../research/validation/coaxial/README.md#four-measured-disks).
   The ordering agrees for both possible signs of the analyzer correction.
+* For [14 other rod and disk combinations](../research/validation/monopole/results.md)
+  we recorded all three programs’ predictions before reading the
+  measurement files. Modern's mean absolute error in reflection
+  magnitude was 0.0114. NEC-2 and OpenNEC each averaged 0.0334 with
+  finite wire grids that failed the power check. The same laboratory
+  supplied all 18 configurations.
 
 These comparisons keep numerical variation separate from reading
 uncertainty and differences in the actual antenna. The disk experiment
