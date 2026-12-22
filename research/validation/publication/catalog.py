@@ -22,12 +22,14 @@ from .data import (
     dscan,
     feed_url,
     feeder,
+    finite_rods,
     gain,
     gn,
     height_error,
     hert,
     hg,
     hz,
+    image_rods,
     j_zero,
     jacket,
     ld7,
@@ -45,6 +47,7 @@ from .data import (
     rad_url,
     range_url,
     read,
+    rod_errors,
     rods,
     site,
     sl_bare,
@@ -104,7 +107,7 @@ def overview(compact=False):
     before = f"""<p class="intro">{intro}</p><h2>Overview of errors by experiment</h2>
  <p class="keys">Each row gives the mean absolute error over <i>n</i> readings, except for the two-wire feed, which uses root mean square error. Smaller values are closer to the measurements.</p>"""
     after = """<p class="keys"><b>Bold</b> marks the lowest error among comparable models. Ties at the displayed precision share bold. A single comparable model receives no rank. Each experiment name links to its page.</p>
- <p class="keys"><b>c</b> &nbsp;The model omits a material, such as the radial insulation. These controls have no rank. A dash means no result. In the last two rows the wire grids in NEC-2 and OpenNEC fail the power balance check.</p>
+ <p class="keys"><b>c</b> &nbsp;The model omits a material, such as the radial insulation. These controls have no rank. A dash means no result. Some square and all circular wire grids in NEC-2 and OpenNEC fail the power balance check.</p>
  <p class="keys"><i>Z</i> is impedance. <i>G</i> and <i>B</i> are the real and imaginary parts of admittance. Both cylinder rows use the gap model for Modern. Height errors cover eight diameters. Sphere errors use the visible 15 dB of six patterns.</p>"""
     if not compact:
         after += (
@@ -596,7 +599,10 @@ def radials():
 
 
 def screen():
-    rr = [pred([x["case"].split()[0], x["case"].split()[2]], x) for x in rods]
+    rr = [
+        series([x["case"].split()[0], x["case"].split()[2]], v)
+        for x, v in zip(rods, finite_rods, strict=True)
+    ]
     return exp(
         13,
         "Ground screens",
@@ -605,23 +611,29 @@ def screen():
             "Mann mounted twelve rods of diameter 6.35 mm on a 1.22 m square screen. We used each measured resonance frequency as input and compared twice the feed resistance, as in the experiment."
         ),
         both(
-            "The rod and its mirror form a dipole in free space, equivalent to a rod over an infinite plane. Wire segments are about 9.5 mm long.",
-            "The tube joins the rim of a hole at the center of the square. Radiation can reach below the sheet. A voltage band replaces the connector.",
+            "A wire rod meets a square wire grid, refined near the feed. Both programs also ran an image dipole for the infinite plane.",
+            "An open tube joins the square metal sheet. A voltage band matches the driven wire interval. The infinite plane uses a round image dipole.",
         ),
-        sub("Equivalent dipole resistance at the measured frequency, Ω")
-        + raw(["Height, mm", "MHz"], rr, "dense")
+        sub("Finite square only · equivalent dipole resistance at measured resonance, Ω")
+        + raw(
+            ["Height, mm", "MHz"],
+            rr,
+            "dense square-rods",
+            ["NEC-2 grid", "OpenNEC grid", "Modern sheet"],
+        )
         + sub("Mean absolute resistance error, Ω")
         + scores(
             "Rods",
             [
-                means("Six shortest", rods[:6]),
-                means("All twelve", rods),
-                means("Four longest", rods[-4:]),
+                score("Infinite plane, all twelve", rod_errors(image_rods)),
+                score("Square, all twelve", rod_errors(finite_rods)),
+                score("Square, six shortest", rod_errors(finite_rods[:6])),
+                score("Square, four longest", rod_errors(finite_rods[-4:])),
             ],
-            "tight",
+            "dense",
         )
         + note(
-            "Modern averaged 13.46 Ω error with an infinite plane and 5.99 Ω with an equal-area disk and coax feed. With the square, mean absolute reactance at the measured resonances was 5.39 Ω, reaching 16.12 Ω for the shortest rod."
+            "These are the same twelve rods. Each wire program missed the 1% power check on ten of the finer grids. With the finite square, mean absolute reactance at measured resonance was 4.53 Ω for both wire codes and 5.39 Ω for Modern."
         ),
         anchor("Mann, University of York (1993), table 2.3", mann_url),
     )
@@ -925,7 +937,7 @@ def methods():
         + internal("dipole and sphere", 15)
         + ", reading polar radius as relative power gave 0.41 dB mean error against 38 points on the published dB map. Reading it as amplitude gave 3.30 dB. At 10 mm and 8.70 GHz, increasing εᵣ from 6.0 to 6.3 shifted the peak by 62°."
     )
-    main += '<div class="boxed"><p>From the Git checkout, run <code>python -S -m research.validation.publication --html-only</code> for both editions and the three CSV files with predictions and controls.</p></div>'
+    main += '<div class="boxed"><p>From the Git checkout, run <code>python -S -m research.validation.publication --html-only</code> for both editions and the four CSV files with predictions and controls.</p></div>'
     return article(
         22,
         "Methods &nbsp; / &nbsp; Reference",

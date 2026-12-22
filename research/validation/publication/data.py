@@ -10,6 +10,7 @@ from ..monopole.score import dataset
 from ..reconstruction.compare import comparison
 from ..roundloops.samples import dots
 from ..split.check import decreases
+from ..square.wire_check import dataset as screen_dataset
 from .layout import keys, mae, render, series, vs
 
 data = Path(__file__).parents[1] / "expanded"
@@ -101,10 +102,29 @@ ldelta = rows("SPEAG 2013", "Liquid substitution")
 split_observed, split_model = decreases()
 disk_rods = list(reference())
 disk_trials = list(dataset())
+screen_trials = list(screen_dataset())
 disk_z_errors = [mean(abs(v[0] - v[i]) for _, v in disk_rods) for i in range(1, 4)]
 disk_magnitude_errors = [
     mean(trial[k, "nominal"]["abs_error"] for trial in disk_trials) for k in keys
 ]
+
+
+def screen_rows(model):
+    for i, original in enumerate(rods):
+        group = screen_trials[3 * i : 3 * i + 3]
+        assert [r["solver"] for r in group] == keys
+        m = float(group[0]["measured_image_R_ohm"])
+        assert abs(m - vs(original)[0]) < 1e-8
+        assert int(original["case"].split()[0]) == group[0]["height_mm"]
+        yield [m, *(r[model + "_R_ohm"] for r in group)]
+
+
+finite_rods = list(screen_rows("square"))
+image_rods = list(screen_rows("infinite"))
+
+
+def rod_errors(points):
+    return [mean(abs(v[0] - v[j]) for v in points) for j in range(1, 4)]
 
 
 def split_row(with_published=False):
@@ -268,7 +288,8 @@ def metrics():
         (10, "Two-wire feed", "Reflection, RMS", 5, mae(feeder, rms=True), 3, ""),
         (11, "Range height scans", "Minimum loss, dB", 36, mae(site), 2, ""),
         (12, "Elevated radials", "Impedance, Ω", 3, mae(vertical), 2, "CCC"),
-        (13, "Rods over a screen", "Resistance, Ω", 12, mae(rods), 2, ""),
+        (13, "Rods, infinite plane", "Resistance, Ω", 12, rod_errors(image_rods), 2, ""),
+        (13, "Rods, finite square", "Resistance, Ω", 12, rod_errors(finite_rods), 2, ""),
         (14, "Dipoles over liquid", "Impedance, Ω", 6, mae(liquid), 2, ""),
         (14, "Liquid substitution", "Change in Z, Ω", 3, mae(ldelta), 2, ""),
         (15, "Dipole and sphere", "Pattern, dB", 114, sphere_err()[:3], 2, "CC_"),

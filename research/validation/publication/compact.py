@@ -16,6 +16,7 @@ from .data import (
     disk_z,
     feed_url,
     feeder,
+    finite_rods,
     gain,
     hert,
     hz,
@@ -306,11 +307,11 @@ def ground():
         "Rod resistance above a finite metal screen",
         mann_url,
         "Mann measured 6.35 mm diameter rods on a 1.22 m square screen. Each calculation uses the measured resonant frequency and reports equivalent dipole resistance.",
-        "A wire and its mirror replace the rod and finite screen with an image dipole.",
-        "A tube joins the finite square sheet. Double its resistance for the image convention.",
+        "Wire rod and a finite square wire grid. Both codes miss the 1% power check on ten grids.",
+        "Open tube on a square metal sheet. All three also ran an infinite-plane comparison.",
         raw(
-            "Resistance by height, Ω",
-            [pred(x["case"].split(",")[0], x) for x in [rods[0], rods[-1]]],
+            "Finite square, Ω",
+            [series(rods[i]["case"].split(",")[0], finite_rods[i]) for i in (0, -1)],
             "dense",
         ),
     )

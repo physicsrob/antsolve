@@ -102,6 +102,11 @@ calculation. An empty prediction stays empty when the earlier model could
 not represent the object. All columns for measurement, NEC-2, OpenNEC,
 the extended kernel and published calculations must be unchanged.
 
+The [additional square-screen calculations](../square/wire.md) supply
+the same square dimensions to all three programs. Both original image
+dipoles remain in this table. The reports show a separate row for
+each ground assumption, using the same twelve measurements.
+
 The [audit](check.py) checks those invariants against the original CSV.
 It scores each observation once per observable. For the box, two NEC-5
 mesh variants appear on separate rows for each of 16 observations.

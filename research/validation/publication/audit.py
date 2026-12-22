@@ -272,6 +272,63 @@ def check_disks(work, doc, lines):
     return 6
 
 
+def check_squares(work, doc, lines):
+    """Match the screen and image of each rod to the same measurement and feed."""
+    measured = {r["height_mm"]: r for r in records("../york/table.csv")}
+    images = {}
+    for label, level in (("native", "1"), ("modern", "2")):
+        for r in records(f"rods-{label}.csv"):
+            if r["case"] == "york" and r["level"] == level and r["solver"] != "ek":
+                images[r["x"], r["solver"]] = r
+    square = {(r["height_mm"], r["solver"], r["level"]): r for r in records("../square/wire.csv")}
+    for path, name, level in [("predictions", "square", "2"), ("controls", "coarse", "1")]:
+        for r in records(f"../square/{path}.csv"):
+            if r["case"] == name:
+                square[r["height_mm"], "modern", level] = r
+    with (work / "square-comparisons.csv").open() as stream:
+        out = {(r["height_mm"], r["solver"]): r for r in csv.DictReader(stream)}
+    assert len(measured) == 12 and len(square) == 72 and len(out) == 36 and set(images) == set(out)
+    for (h, s), r in out.items():
+        assert float(r["MHz"]) == float(measured[h]["MHz"]) == float(images[h, s]["MHz"])
+        assert r["measured_image_R_ohm"] == measured[h]["measured_image_R_ohm"]
+        assert float(r["infinite_R_ohm"]) == float(images[h, s]["real"])
+        assert float(r["infinite_X_ohm"]) == float(images[h, s]["imag"])
+        for key, level, prefix in (("square", "2", ""), ("coarse", "1", "coarse_")):
+            source_row = square[h, s, level]
+            assert float(r["MHz"]) == float(source_row["MHz"])
+            assert math.isclose(float(r["span_mm"]), float(source_row["span_mm"]), rel_tol=1e-12)
+            for part in ("R", "X"):
+                assert float(r[f"{key}_{part}_ohm"]) == float(source_row[f"image_{part}_ohm"])
+            assert r[prefix + "grid_segments"] == source_row.get("segments", "")
+            assert r[prefix + "surface_unknowns"] == source_row.get("unknowns", "")
+            assert r[key + "_power_ratio"] == source_row.get("power_ratio", "")
+            expected = (
+                float(source_row["balance"])
+                if s == "modern"
+                else abs(float(source_row["power_ratio"]) - 1)
+            )
+            assert math.isclose(float(r[key + "_abs_defect"]), expected)
+    solvers = ("nec2", "opennec", "modern")
+    for model, line in zip(("infinite", "square"), lines, strict=True):
+        cells = line.select("td")
+        assert int(cells[2].text) == len(measured)
+        for s, c in zip(solvers, cells[3:], strict=True):
+            loss = statistics.mean(
+                abs(float(out[h, s][model + "_R_ohm"]) - float(m["measured_image_R_ohm"]))
+                for h, m in measured.items()
+            )
+            assert Decimal(c.text) == rounded(loss, 2)
+    tr = doc.select("table.square-rods tbody tr")
+    if tr:
+        for row, (h, m) in zip(tr, measured.items(), strict=True):
+            cells = row.select("td")
+            assert cells[0].text == h and float(cells[1].text) == float(m["MHz"])
+            assert cells[2].text == m["measured_image_R_ohm"]
+            for c, s in zip(cells[3:], solvers, strict=True):
+                assert Decimal(c.text) == rounded(float(out[h, s]["square_R_ohm"]), 2)
+    return 6
+
+
 def reconfirm(work, article):
     source_rows = records("comparisons.csv")
     check_cylinders(work, source_rows)
@@ -310,12 +367,15 @@ def reconfirm(work, article):
         None,
     ]
     lines = article.select("table.list tbody tr")
-    assert len(lines) == len(specs) + 2 == 20
+    assert len(lines) == len(specs) + 3 == 21
     n = check_disks(work, article, lines[-2:])
-    lines = lines[:-2]
+    n += check_squares(work, article, lines[11:13])
+    lines = lines[:11] + lines[12:-2]
     for idx, (spec, row) in enumerate(zip(specs, lines, strict=True)):
         cells = row.select("td")
         num = int(cells[2].text)
+        if spec == ("Mann", "Image resistance"):
+            continue  # Both versions are scored directly from the screen runs.
         if spec:
             ss, q = spec
             a = [v for v in source_rows if v["source"] == ss and v["quantity"] in q.split("|")]
@@ -461,7 +521,7 @@ def verify(work, name):
                     nr += 1
                 nb += check_marks(article)
     n = reconfirm(work, doc)
-    assert n == 56
+    assert n == 59
     print(
         f"{file.name} · {len(art)} pages · {nr} table rows incl. headings · {nb} ranked comparisons · {n} overview values independently recomputed"
     )

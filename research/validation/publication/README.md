@@ -1,9 +1,9 @@
 # Rebuild the antenna validation reports
 
 Both editions start with the same overview of errors. The
-**20-page catalog** gives each of the 16 experiments its own page,
+**22-page catalog** gives each of the 18 experiments its own page,
 followed by the ranges, cylinder and box readings and definitions.
-The **six-page summary** uses the same measurements and selects
+The **seven-page summary** uses the same measurements and selects
 representative readings from each experiment. Follow an experiment
 name from the overview to find its setup, solver models and results.
 
@@ -35,6 +35,23 @@ feed over the same plane and the coaxial feed on a disk. The overview
 keeps the first of these three predictions. The [peak resistance
 test](../coaxial/peak.md) uses a second graph from the same study.
 
+The `square-comparisons.csv` file gives [two ground representations](../square/wire.md)
+for the same twelve rods in each of the three programs. The 36 rows
+include complex equivalent dipole impedances. The original joined
+file preserves the earlier NEC-2 and OpenNEC image results next to the
+new Modern square. Use the square comparison for like ground shapes.
+The blank power ratios in Modern's rows indicate that only the
+absolute imbalance bound was retained, over three drive widths.
+
+The `disk-comparisons.csv` file pairs the [14 previously reserved
+measurements](../monopole/results.md) with 19 predictions and controls
+each. The 266 rows include signed impedance errors at three reference
+planes. Filter by `variant=nominal` and the three named solvers to
+recover the reflection table. The four [previously studied rods](../monopole/results.md#four-previously-measured-125-mm-rods)
+use a separate impedance table. The two experiments share a laboratory.
+Bold ranks the observed error even if the grid fails the independent
+power check. The overview and experiment pages flag those failures.
+
 ## Tagged PDF
 
 Use Python with `beautifulsoup4` and `pikepdf`, Poppler's `pdftotext`,
@@ -64,9 +81,10 @@ Run on a clean revision to make the footer identify the exact inputs.
   images and link targets before printing. [The PDF step](finish.py)
   adds numbered outlines and retains the document structure and links.
 * [The independent audit](audit.py) reads the PDF back. It compares
-  table text to the HTML, checks ranks, and recomputes 50 overview
-  values for each edition. It also checks the 34 cylinder data rows
-  against the original readings and recorded solves, the outlines, link annotations,
+  table text to the HTML, checks ranks, and recomputes 59 overview
+  values for each edition. It checks the 34 cylinder rows, 36
+  square-screen rows and 266 disk comparisons against the original
+  readings and recorded solves. It also checks the outlines, link annotations,
   embedded fonts and page count. It checks external URLs against the
   source pages recorded in the HTML without contacting those sites.
 

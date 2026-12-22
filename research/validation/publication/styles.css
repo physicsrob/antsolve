@@ -66,7 +66,7 @@ table.left2 td:nth-child(2),table.left2 th:nth-child(2){text-align:left}
 .summ .intro{font-size:12pt;line-height:1.32}
 .summ h2{font-size:14pt}
 table.list{font-size:9.4pt;margin:9pt 0 7pt}
-table.list th,table.list td{padding:3.45pt 5.5pt}
+table.list th,table.list td{padding:3pt 5.5pt}
 table.list th:nth-child(2),table.list td:nth-child(2){text-align:left}
 table.list td:first-child a{text-decoration:none;color:var(--ink);font-weight:600}
 table.list a span{color:var(--teal);font-weight:750;margin-right:6pt;font-size:8.7pt}

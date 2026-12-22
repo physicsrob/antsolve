@@ -8,7 +8,12 @@ apparatus represented. The [original antenna table](expanded/comparisons.csv),
 retain the [original model choices](expanded/README.md). The
 [two-solver study](paired/README.md) records the feed and mesh controls.
 The [report instructions](publication/README.md) reproduce the 18
-experiment pages, seven-page summary and three comparison CSVs locally.
+experiment pages, seven-page summary and four comparison CSVs locally.
+
+The [finite square](square/wire.md) and [circular disk](monopole/results.md)
+comparisons include wire grids in both NEC-2 and OpenNEC. Changing the
+return conductor changes the answer in all three programs. Each study
+also checks how much power the lossless model radiates.
 
 **We can test the solver against real antennas now.** Start with two
 dipoles on a measured range. Then change one thing on an otherwise

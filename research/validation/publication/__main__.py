@@ -14,7 +14,7 @@ def generate(folder, names):
     from . import catalog as full
     from . import disks
     from .compact import brief
-    from .data import allrows, cylinder_controls, disk_trials
+    from .data import allrows, cylinder_controls, disk_trials, screen_trials
     from .layout import export
 
     audit(allrows)
@@ -26,6 +26,10 @@ def generate(folder, names):
         csv.writer(stream, lineterminator="\n").writerows(cylinder_controls())
     with (folder / "disk-comparisons.csv").open("w", newline="") as stream:
         write_csv(stream, disk_trials)
+    with (folder / "square-comparisons.csv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, list(screen_trials[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(screen_trials)
     if "catalog" in names:
         pages = (
             full.overview,
