@@ -54,14 +54,12 @@ For a separate check on the numerical lineage, the [ground cutoff](../../../ants
 
 ## Reproduce without running a solver
 
-Run from the full repository. Point `candidate` to a directory with one trusted Antsolve wheel and matching source archive, and `printed` to the [transcribed files](../../../compatibility/printed/README.md#rebuild-and-check). The first command requires only the archives and Git. For another candidate, change `--revision` to its source commit or omit it.
+Run from the full repository. Point `candidate` to a directory with one trusted Antsolve wheel and matching source archive, and `printed` to the [transcribed files](../../../compatibility/printed/README.md#rebuild-and-check). Use the Git revision that produced the files. The example assumes the current commit.
 
 ```sh
 here=experiments/lab/notices
 out=.build/notices
-python "$here/inventory.py" "$candidate" "$out" --revision 0e0ff92
-diff -u "$here/inventory.json" "$out/inventory.json"
-diff -u "$here/files.tsv" "$out/files.tsv"
+python "$here/inventory.py" "$candidate" "$out" --revision HEAD
 ```
 
 To reproduce the comparison, keep each [pinned input](pins.tsv) under its listed name in a private cache. These commands fetch the files if needed. The scripts read bytes directly and do not install or import either distribution.
@@ -74,8 +72,11 @@ do
     test -f "$src/$name" || curl --fail --location --proto '=https' "$url" --output "$src/$name"
 done
 python "$here/source_check.py" "$candidate" "$src" "$out" --printed "$printed"
-diff -u "$here/review.tsv" "$out/review.tsv"
 ```
+
+Compare `$out/review.tsv` with [the archived wording review](review.tsv). The Antsolve rename changed the package directory from `necneo/` to `antsolve/`. The report heading added one line in `writer.py`, moving the passage at line 154 to 155. The 42 matching locations in the reference sources stayed the same.
+
+To reproduce the old inventory and wording files byte for byte, run the tools from checkout `05eb988` against the archived NEC-Neo pair built at `0e0ff92`. Pass `--revision 0e0ff92` to the inventory command. Keep the original filenames when checking the recorded hashes.
 
 The checker verifies hashes before reading upstream members. It checks the PyNEC native module against [the benchmark fingerprint](../../../benchmarks/environment.json) and compares the four C++ source files and the license text across the respective archives. Omit `--printed` for a partial comparison without the transcription. In that case the last diff will differ.
 
@@ -86,7 +87,6 @@ Use a checkout with Git history back to `64a86ea`. With `candidate`,
 
 ```sh
 python -S -m experiments.lab.notices.source_check "$candidate" "$src" "$out" --printed "$printed" --history
-diff -u experiments/lab/notices/review.tsv "$out/review.tsv"
 ```
 
 The [manual review](../../../research/release/history.md) selected

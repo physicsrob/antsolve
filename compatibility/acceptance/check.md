@@ -16,15 +16,17 @@ The [dev12 verification](evidence/dev12/README.md) covers the two-solver archite
 
 ## Selecting compatibility mode
 
-Starting with rc2, the historical check calls `antsolve.compat.simulate` and
-passes `--compat` to the candidate CLI. The [adapter](mode.py) supplies
-the option after the wheel path in the frozen launcher. Its Python test
-runner binds only the archived replay module’s local `simulate` name. The
-[check](check.py) also selects the historical method for scorecard
-evaluation. The reference executables, input decks, captured evidence,
-comparison rules and tolerances are unchanged. Separate [default-route
-tests](../../tests/test_solver_modes.py) verify that an ordinary call runs
-Antsolve and that neither solver silently accepts the other method’s factors.
+The historical check calls `antsolve.compat.simulate` and passes `--compat`
+to the candidate CLI. The [adapter](mode.py) supplies the current package
+name to the frozen launcher and to the [archived Python controls](evidence/phase3/dev6/backend_replay.py).
+Both programs still match their original dev6 hashes. The [scorer](outcomes.py)
+expects the new executable name at the start of the singular-line diagnostic
+and checks the rest of the message verbatim.
+
+The [check](check.py) also selects NEC-2 for scorecard evaluation. The reference
+executables, decks, captured evidence and numerical tolerances are unchanged.
+Separate [tests](../../tests/test_solver_modes.py) verify that ordinary calls
+use the default solver and that neither solver accepts the other’s factors.
 
 ## What runs
 
