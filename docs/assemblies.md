@@ -71,6 +71,10 @@ Open ends, bends and real feed connections add uncertainties beyond those tests.
 
 ## A ladder line beside a support
 
+For two straight parallel feeder legs, [`ladder_fed_doublet`](ladder-fed-doublet.md)
+builds the wire from its dimensions, including the bends at the arms
+and feed. It uses the same surface port as the explicit path below.
+
 The [feeder example](../examples/feeder_clearance.py) follows one wire
 from a tip of a 7.1 MHz doublet, around the bends at the bottom of the
 line, and up to the other tip. Each leg contributes its own field. The
