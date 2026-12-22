@@ -134,6 +134,14 @@ The bare-field comparison above includes that charge but tests only
 the slope at air. A full transmission solution on the coated square
 would test the two effects together at finite contrast.
 
+The [magnetic correction trial](curvature.md) traces this discrepancy
+to the straight radial profile and to curvature. It predicts both
+effects at a reserved radius. A separate scale estimate on the
+square puts the change in its normalized resonance near
+$-0.0000074$ if the magnetic discrepancy acts as a local series
+impedance. The installed solver and the reported loop sweep use
+neither adjustment.
+
 ## Reproduce
 
 The first two commands check the archived comparisons with the standard
