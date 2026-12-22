@@ -114,18 +114,28 @@ the magnitude of the difference at each measurement. Smaller is better.
 
 | Published test | NEC-2 | OpenNEC | Modern |
 |---|---:|---:|---:|
-| [Forward gain](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17), six Yagis | 0.27 dB | 0.27 dB | 0.29 dB |
-| [Minimum path loss](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=14), 36 height scans | 0.56 dB | 0.56 dB | 0.50 dB |
-| [7.2 MHz vertical](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2), three radial heights | 3.68 Ω | 3.68 Ω | 2.23 Ω |
-| [Dipoles over liquid](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53), six impedances | 12.01 Ω | 12.01 Ω | 13.75 Ω |
-| Same dipoles, change when swapping liquids | 1.14 Ω | 1.14 Ω | 1.37 Ω |
-| [Monopole on a metal box](https://doi.org/10.1109/TAP.1987.1144172), 16 admittances | ≈14.1 mS | ≈14.1 mS | ≈4.4 mS |
+| [Forward gain](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17), six Yagis | **0.27 dB** | **0.27 dB** | 0.29 dB |
+| [Minimum path loss](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=14), 36 height scans | 0.56 dB | 0.56 dB | **0.50 dB** |
+| [7.2 MHz vertical](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2), three radial heights | 3.68 Ω | 3.68 Ω | **2.23 Ω** |
+| [Dipoles over liquid](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53), six impedances | 12.01 Ω | 12.01 Ω | **8.20 Ω** |
+| Same dipoles, change when swapping liquids | 1.14 Ω | 1.14 Ω | **1.11 Ω** |
+| [Monopole on a metal box](https://doi.org/10.1109/TAP.1987.1144172), 16 admittances | 14.13 mS | 14.14 mS | **4.84 mS** |
+| [Rods above a square ground screen](../research/validation/square/README.md), twelve resistances | 13.94 Ω | 13.94 Ω | **2.10 Ω** |
 
 The gain differences are well inside the [NBS estimate of 0.5 dB](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=11).
-The metal box gives a clearer separation. The two published NEC-5 meshes
-gave about 7.8 and 6.3 mS error on the same readings. The [feed and mesh
-choices](validation.md#how-close-is-the-prediction-to-a-real-antenna)
-matter to that comparison.
+In the [tank experiment](../research/validation/wall/README.md) all three
+solvers model a lossy dielectric half-space. Modern also includes the
+2 mm tank wall, assuming relative permittivity 3.7. Without it the same
+tubes average 13.71 Ω error. Even with the wall the 2450 MHz errors
+exceed 14 Ω. The difference of 0.03 Ω between the liquid-change scores
+is much smaller than the differences between calibration dates.
+
+On the [metal box](../research/validation/bond/README.md), the two
+published NEC-5 calculations averaged 7.80 and 6.26 mS. Modern's
+original wire and patch model averaged 4.37 mS. Resolving the tube
+rim and the finite ground sheet reduced the error at the offset
+mounting from 2.01 to 1.53 mS, but raised it at the center from
+6.73 to 8.16 mS. Each location contributes eight readings.
 
 [Mann's twelve rods](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=100)
 were mounted over the same 1.22 m square sheet. We supplied the measured
@@ -196,6 +206,14 @@ resonance the measured conductance was 23.5 mS. The round wire gave
 28.1 mS and the strip gave 28.9 mS. The change in cross section explains
 only part of that error. With PTFE the measured drop was 1.5% and the
 round wire gave 2.5%.
+
+The [two-material specimen](../research/validation/split/README.md)
+puts PTFE on one side and the higher-permittivity material on the
+feed side. The measured resonance fell **6.66%** and Modern predicted
+**6.39%**. Both the empty and loaded predictions are high in absolute
+frequency. At the measured zero, Modern still gives +5.09 mS of
+susceptance. The [shared boundary](material-interfaces.md) lets fields
+pass between the materials without adding an artificial gap.
 
 [Eyraud and colleagues](https://www.fresnel.fr/perso/chaumet/articlepdf/Eyraud_RS_08.pdf#page=6)
 isolated the material by illuminating a 79.9 mm polyethylene cube. We

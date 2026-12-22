@@ -204,7 +204,8 @@ test-sleeve:
 	$(PY) -m unittest discover -s experiments/sleeve -t . -p 'test_*.py'
 check-sleeve-evidence:
 	$(PY) -S -m unittest experiments.sleeve.bench.test_reduce experiments.sleeve.site.test_check \
-		experiments.sleeve.feed.test_check experiments.sleeve.volume.test_check
+		experiments.sleeve.feed.test_check experiments.sleeve.volume.test_check \
+		experiments.sleeve.coverage.test_check
 	$(PY) -S -m experiments.sleeve.axial.compare
 	$(PY) -S -m experiments.sleeve.dynamic.check
 	$(PY) -S -m experiments.sleeve.reaction.check
@@ -216,6 +217,8 @@ check-sleeve-evidence:
 	$(PY) -S -m experiments.sleeve.site.check
 	$(PY) -S -m experiments.sleeve.volume.check_copper
 	$(PY) -S -m experiments.sleeve.periodic.check
+	$(PY) -S -m experiments.sleeve.periodic.check_loop
+	$(PY) -S -m experiments.sleeve.coverage.check
 
 # These replay recorded solves. They require no downloads or external NEC executables.
 .PHONY: check-reconstruction-evidence

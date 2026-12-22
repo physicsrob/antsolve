@@ -161,6 +161,9 @@ All three original runs treat the liquid as a homogeneous half-space.
 An independent calculation puts the effect of the omitted 2 mm wall
 at 6.89–8.32 Ω. The [layered calculation](../research/validation/wall/README.md)
 adds the wall without moving the liquid or changing the round tubes.
+It reduces the mean absolute error over the six impedances from
+13.71 to 8.20 Ω. The corresponding error in the three liquid changes
+falls from 1.39 to 1.11 Ω. The wall's permittivity is assumed.
 
 We ran each method on six existing Yagi reconstructions from [NBS Technical Note 688](https://doi.org/10.6028/NBS.TN.688). The measured and simulated gains are relative to a matched folded dipole at 400 MHz. Each simulation uses the same method for the array and its reference. The nominal decks assume free space and omit the boom, supporting structures and matching hardware. Some driver dimensions are reconstruction choices.
 

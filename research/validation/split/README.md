@@ -41,9 +41,71 @@ calculation and carries no additional measurement weight.
   for these materials. Report residual work even if it is positive.
   Numerical dissipation cannot be counted as dielectric heating.
 
-The initial coarse control gave 17.06 + j5.97 mS at the G marker.
-Its power deficit was 0.225%. We require further refinement before
-using that mesh for the physical comparison.
+## Measurements and predictions
+
+| Observable | Measured | NEC-2 and OpenNEC | Modern |
+|---|---:|---:|---:|
+| Resonance decrease relative to each empty loop | 6.66% | 0% with the block omitted | 6.39% |
+| Loaded resonance, perimeter in wavelengths | 1.01909 | — | 1.03045 |
+| Conductance at 1.01851, mS | 17.65 | — | 17.22 |
+| Susceptance at 1.01909, mS | ≈0 | — | +5.09 |
+
+The measured and calculated resonance changes differ by 0.27 percentage
+points. Each uses its **own** empty-loop resonance. Modern places the
+empty resonance at 1.10078 and the loaded one 0.01137 above the
+measured value. The latter discrepancy is comparable with the reading
+allowance of 0.012, large enough here to move susceptance by several
+millisiemens. The table keeps each component at its printed abscissa.
+
+The [direct calculations](solves.csv) give these controls at the
+conductance marker. The last column compares radiation integrated
+over the full sphere with input power, with no adjustable loss.
+
+| Block grid | Conductance, mS | Susceptance, mS | Radiation / input − 1 |
+|---|---:|---:|---:|
+| 4 × 2 × 4 | 17.057 | 5.971 | −0.225% |
+| 6 × 3 × 6 | 17.217 | 5.318 | −0.061% |
+| 8 × 4 × 8 | 17.071 | 5.512 | −0.038% |
+| 6 × 3 × 6 with materials swapped | 15.196 | 4.118 | −0.057% |
+
+Exchanging the materials moves the admittance by 2.35 mS. Refining the
+block mesh moves it by 0.24 mS. The model resolves which material faces
+the feed, but these numbers do not establish the last decimal of the
+predicted resonance. The main mesh is the one fixed in the protocol.
+
+## An independent test of the material response
+
+Place two adjoining 40 mm cubes beside a 440 mm dipole at 300 MHz.
+Begin with both cubes filled with air. Use a one-volt peak drive.
+For the electric field $E$ of the bare dipole, Lorentz reciprocity
+gives the slope of the input admittance with relative permittivity.
+The time-average heating formula gives the slope of heat as the
+loss factor $-\operatorname{Im}\epsilon_r$ increases. For each half
+separately these are
+
+$$
+\frac{\partial Y}{\partial \epsilon_r}
+ = j\omega\epsilon_0 \int_{V_i} E\cdot E \, dV,\qquad
+\frac{\partial P_{\rm heat}}{\partial(-\operatorname{Im}\epsilon_r)}
+ = \frac{\omega\epsilon_0}{2}\int_{V_i} E^*\cdot E \, dV.
+$$
+
+The first integral retains phase. Only the second conjugates a field.
+The [volume check](variation.py) uses the field in the absence of the
+block. It tests a different route to the [two derivatives](variation.csv)
+than differentiating the assembled interface equations. Both routes
+share the bare dipole solution. Increasing the volume rule from five
+to seven points per axis changed either reference by less than two
+parts in ten million.
+
+| Cells along a cube side | Admittance slope error, near / far | Heating slope error, near / far |
+|---:|---:|---:|
+| 1 | 6.90% / 3.12% | 4.88% / 1.62% |
+| 2 | 1.13% / 0.244% | 0.875% / 0.072% |
+| 3 | 0.263% / 0.056% | 0.181% / 0.013% |
+
+These are local derivatives at zero contrast. The measured split loop
+above exercises a much larger change in the material.
 
 ## Reproduction
 
@@ -52,4 +114,7 @@ thread. The script returns direct evaluations to standard output.
 
 ```sh
 python -m research.validation.split.predict coarse/probe main/points main/zero fine/probe reversed/probe
+python -m research.validation.split.variation
+python -S -m research.validation.split.check
+python -S -m unittest research.validation.split.test_check
 ```

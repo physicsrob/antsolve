@@ -37,3 +37,68 @@ tank edges and exact as-built lengths remain unknown.
 We already knew the measured impedances and the earlier global-mode
 predictions. No dimensions, material values or reference planes are
 adjusted to improve agreement.
+
+## Measurements and predictions
+
+The entries are feed impedances in ohms. The two Modern columns use
+the same round tube. Only the first 2 mm of air next to the liquid
+changes to wall material.
+
+| MHz | Liquid | Measured | Liquid alone | Wall and liquid |
+|---:|---|---:|---:|---:|
+| 835 | Head | 52.39 − j2.06 | 44.55 − j7.23 | **47.16 − j0.55** |
+| 835 | Body | 47.44 − j3.79 | 41.10 − j9.52 | **43.44 − j2.76** |
+| 900 | Head | 50.78 − j1.99 | 43.13 − j7.75 | **45.74 − j1.31** |
+| 900 | Body | 47.25 − j3.13 | 39.56 − j9.77 | **41.89 − j3.22** |
+| 2450 | Head | 53.39 + j3.71 | 35.96 − j9.75 | **40.53 − j2.89** |
+| 2450 | Body | 50.12 + j5.33 | 33.32 − j9.69 | **37.59 − j2.41** |
+
+| Mean magnitude of the error | NEC-2 | OpenNEC | Modern wire | Modern tube | Modern tube and wall |
+|---|---:|---:|---:|---:|---:|
+| Six impedances, Ω | 12.01 | 12.01 | 13.75 | 13.71 | **8.20** |
+| Three body-minus-head changes, Ω | 1.14 | 1.14 | 1.37 | 1.39 | **1.11** |
+
+The first three columns use the [earlier wire models](../expanded/README.md).
+All three account for the dielectric half-space. None of those inputs
+includes a second medium between the antenna and liquid. The last two
+columns isolate the effect of that medium. Each entry in the second
+row compares two **complex differences** at the same frequency.
+
+Adding the wall moves each impedance by 6.95–8.44 Ω. The errors decrease
+in all six cases, but those at 2450 MHz are still 14.45 and 14.73 Ω.
+The two liquid recipes give similar wall effects, so much of that
+change cancels when we subtract the impedances. At 2450 MHz we measure
+a reactance increase of 1.62 Ω and predict only 0.48 Ω. The advantage
+of 0.03 Ω in the second row is small compared with the
+[changes between calibration dates](../liquid/README.md).
+
+## Numerical controls
+
+The table gives the largest discrepancy across the six conditions,
+in ohms except for the power row.
+
+| Check | No wall | With wall |
+|---|---:|---:|
+| Double the number of axial panels and raise quadrature orders | 0.0619 | 0.0587 |
+| Uniform current around the tube against a separate global expansion | 0.0132 | 0.0119 |
+| Uniform to second angular harmonic | 0.2506 | 0.1467 |
+| First to second angular harmonic | — | 0.00284 |
+| Relative difference between outgoing power and source work | 1.42 × 10⁻¹¹ | 1.59 × 10⁻¹⁰ |
+
+In the wall model, 41–67% of input power crosses the upper face via
+waves that are evanescent in air. Counting only the propagating part
+would miss a substantial contribution. This is a net flux at the
+interface. The calculation does not partition heating by layer.
+
+## Reproduction
+
+[Liquid only](no-wall.csv) and [wall and liquid](wall.csv) contain the
+individual controls. The first command checks them with the standard
+library. The other two regenerate the solutions with Modern. Run in
+the repository root and use one BLAS thread.
+
+```sh
+python -S -m research.validation.wall.check
+python -m research.validation.wall.predict --wall 0 > bare.csv
+python -m research.validation.wall.predict --wall 2 > layered.csv
+```

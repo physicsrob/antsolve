@@ -24,8 +24,9 @@ the calculation and a physical control checks the assumed apparatus.
 The [coaxial feed and disk](../coaxial/README.md) are separate controls.
 A disk of equal area changes the ground shape. Resolving the coax changes
 the drive too. They cannot isolate a pure screen-size effect on the square.
-Keep the 0.424λ director from NBS Table 1 for all six Yagis in the main
-table. Report the [discrepant drawing](../patterns/README.md) separately.
+Keep the NBS Table 1 dimensions for all six Yagis, including the 0.424λ
+director on the three-element array. Report the [discrepant drawing](../patterns/README.md)
+separately.
 The [sphere comparison](../patterns/sphere.md) retains the bare pattern.
 The [cube check](../patterns/cube.md) tests how much a centered symmetric
 solver could explain, including the cross-polarized null.
