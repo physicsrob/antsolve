@@ -107,6 +107,8 @@ def report(measured, values):
         shifts = {}
         for h in heights:
             model = "coarse" if case in ("cap", "coarse_rule") else "square"
+            if (model, h) not in values:
+                continue
             z = impedance(values[model, h])
             if case in ("half", "double"):
                 shifts[h] = abs(impedance(values["square", h], case) - z)

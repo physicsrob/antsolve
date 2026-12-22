@@ -10,7 +10,7 @@ impedance correction or selection of the best feed width.
 
 1. Center a 6.35 mm diameter, open-ended tube on the measured 1.22 m
    square sheet. Use perfect conductors in air, no infinite ground and
-   no imposed vertical symmetry. Use the [report](../expanded/rods.py)
+   no reflection across the horizontal sheet. Use the [report](../expanded/rods.py)
    drive width on the physical half of the antenna. Check the change
    when halving and doubling that width on exactly the same mesh.
 2. Change just the outer grid to an equal-area polygon approximating a
