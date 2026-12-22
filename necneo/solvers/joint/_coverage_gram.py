@@ -10,7 +10,7 @@ from dataclasses import replace
 import numpy as np
 
 from . import _cap_pair, _cap_self, _cap_side, _polarization, _shell
-from ._coverage import subpath
+from ._coverage import panel_rows, periodic, subpath
 from .types import _tensor
 
 
@@ -21,11 +21,24 @@ def components(tube, layer):
     if inner != tube.a:
         parts.append((tube, _tensor(inner, "inner_radius", real=True), False))
     parts.append((tube, layer.outer_radius, False))
-    if not tube.closed:
+    if not periodic(tube, layer.intervals):
         shell = replace(tube, a=inner)
         for start, stop in layer.intervals:
             parts.append((subpath(shell, start, stop), layer.outer_radius, True))
     return parts
+
+
+def _sides(tube, edge):
+    """March along the metal both ways from a cut, ending at the opposite ring."""
+    n = tube.panels
+    if not tube.closed:
+        return ((0, edge, 1), (edge, n, 0))
+    # Keep both adjacent panels in the singular local rule even when
+    # the cut lies next to the first ring of the periodic metal.
+    edge %= n
+    along = np.cumsum(tube.length[panel_rows(tube, edge, edge + n, 1)])
+    cut = (edge + 1 + int(np.argmin(abs(along[:-1] - along[-1] / 2)))) % n
+    return ((cut, edge + n if edge < cut else edge, 1), (edge, cut + n if cut < edge else cut, 0))
 
 
 def gram(tube, b, order, derivative, k, inner, intervals):
@@ -34,7 +47,7 @@ def gram(tube, b, order, derivative, k, inner, intervals):
     radii = [tube.a, b] if inner == tube.a else [tube.a, inner, b]
     d = tube.panels * (2 * tube.m + 2)
     rim = _polarization._RIM
-    edges = [] if tube.closed else [i for span in intervals for i in span]
+    edges = [] if periodic(tube, intervals) else [i for span in intervals for i in span]
     size = len(radii) * d + len(edges) * rim
     result = np.zeros((size, size))
     options = dict(order=order, derivative=derivative, k=k)
@@ -71,12 +84,12 @@ def gram(tube, b, order, derivative, k, inner, intervals):
         # March away from the exact cut in both directions. The local
         # kernel integrates the integrable edge singularity at either
         # cylinder and the narrow near field across any air layer.
-        for start, stop, end in ((0, edge, 1), (edge, tube.panels, 0)):
+        for start, stop, end in _sides(tube, edge):
             if start == stop:
                 continue
             piece = subpath(shell, start, stop)
             for j, radius in enumerate(radii):
-                side = slice(j * d + start * (2 * tube.m + 2), j * d + stop * (2 * tube.m + 2))
+                side = j * d + panel_rows(tube, start, stop, 2 * tube.m + 2)
                 link = _cap_side.gram(piece, piece, b, radius, zero, end=end, **local)
                 result[cap, side], result[side, cap] = link, link.T
     return result

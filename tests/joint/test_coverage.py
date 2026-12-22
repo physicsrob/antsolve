@@ -213,3 +213,59 @@ class CoverageSolve(TestCase):
         for j, step in enumerate(torch.diag(x * 1e-4)):
             diff = (response(x + step) - response(x - step)) / (2 * step[j])
             torch.testing.assert_close(forward[:, j], diff, rtol=3e-5, atol=1e-6)
+
+
+class ClosedCoverage(TestCase):
+    def test_one_sleeve_through_the_periodic_ring(self):
+        from tests.joint.test_closed import square
+
+        for m in (0, 2):
+            tube = square().tube(A, m=m, closed=True)
+            for start, exposed, pieces in ((0, 0, 0), (0.003, 0, 1), (0.003, 0.004, 2)):
+                spec = Jacket(
+                    B,
+                    EPS,
+                    start=start,
+                    end=tube.length.sum() / 2 - exposed,
+                    inner_radius=1.1 * A,
+                )
+                t = align_jacket(tube, spec)
+                self.assertTrue(t.closed)
+                layer = _jacket.layers((t,), 4.0, spec)[0]
+                shell = replace(t, a=spec.inner_radius)
+                energy, trace, lift = _coverage.material(t, shell, layer, 4.0, 8)
+                d, size, rows, _ = _coverage.workspace(t, layer, 8, None)
+                self.assertEqual((len(energy), rows), (size, 3 * d + 14 * pieces))
+                self.assertEqual(trace.shape, (rows - d, size))
+                self.assertEqual(lift.shape, (t.n, size))
+                weights = np.zeros(rows - d)
+                weights[: 2 * d : 2 * m + 2] = np.tile(t.length, 2)
+                weights[2 * d :: 7] = shell.a
+                np.testing.assert_allclose(weights @ trace.numpy(), 0, atol=1e-17)
+                if not exposed:
+                    # Some axial polarization must be able to cross the
+                    # first ring continuously, with no artificial end cap.
+                    self.assertGreater(abs(lift[(t.rings - 1) * (2 * m + 1)]).max(), 0)
+
+    def test_same_physical_cut_before_and_after_moving_the_seam(self):
+        from tests.joint.test_closed import square
+
+        def solve(first):
+            port = square(cut=first).port(A, m=1, closed=True)
+            half = port.surface.length.sum() / 2
+            # Cuts 2 and 6 are opposite along the same square. Leave
+            # 3 mm bare in each direction from the start of its first bend.
+            spec = Jacket(B, EPS, end=half - 0.003) if first == 2 else Jacket(B, EPS, start=0.003)
+            return Modern().solve_surfaces(
+                align_jacket(port, spec), frequency_hz=500e6, order=8, jacket=spec
+            )
+
+        a, b = solve(2), solve(6)
+        torch.testing.assert_close(a.current, b.current, rtol=1e-8, atol=1e-13)
+        torch.testing.assert_close(a.jacket_losses, b.jacket_losses, rtol=1e-8, atol=1e-15)
+        torch.testing.assert_close(
+            a.accepted_power,
+            a.radiated_power(order=12) + a.dissipated_power(),
+            rtol=1e-7,
+            atol=1e-13,
+        )
