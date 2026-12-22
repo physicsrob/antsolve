@@ -161,6 +161,14 @@ rim and the finite ground sheet reduced the error at the offset
 mounting from 2.01 to 1.53 mS, but raised it at the center from
 6.73 to 8.16 mS. Each location contributes eight readings.
 
+A separate [feed study](validation.md#the-feed-on-the-metal-box)
+continued the pin through the roof into a 50 Ω air line, refined the
+mesh and closed the tube tip. It averaged **4.41 mS**, split between
+7.10 at the center and 1.72 off center. The original connector
+dimensions are unknown. With the outer mesh held fixed, the line alone
+moved the center susceptance at 1140 MHz from 11.06 to 12.18 mS.
+The measurement was zero.
+
 [Mann's twelve rods](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=100)
 were mounted over the same 1.22 m square sheet. We supplied the measured
 resonance frequency of each rod and compared the resistance, doubled

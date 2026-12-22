@@ -15,6 +15,7 @@ TABLES = {
     "overview": "overview",
     "comparisons": "reconstructed",
     "cylinder-controls": "cylinder-controls",
+    "box-comparisons": "box-comparisons",
     "square-comparisons": "square-comparisons",
     "disk-comparisons": "disk-comparisons",
     "sphere-patterns": "sphere-patterns",

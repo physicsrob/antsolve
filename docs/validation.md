@@ -346,6 +346,36 @@ These comparisons keep numerical variation separate from reading
 uncertainty and differences in the actual antenna. The disk experiment
 uses a separate dataset from the insulated dipole.
 
+### The feed on the metal box
+
+[Sixteen complex admittances](../research/validation/feedstudy/README.md)
+let us vary the description of the connector without changing the
+measurement. The standard Modern calculation uses a 7.5 mm voltage
+band. A separate research model follows the pin through the roof of
+the box into a short air line. We recover voltage and current at the
+roof. The line calculation also uses a capped tip and a finer rod mesh.
+The result depends on which quantity we compare.
+
+| Mean error over eight frequencies | Modern band | Modern coax |
+|---|---:|---:|
+| Center, admittance | 8.16 mS | **7.10 mS** |
+| Offset, admittance | **1.53 mS** | 1.72 mS |
+| Center, impedance | 7.57 Ω | **6.02 Ω** |
+| Offset, impedance | 5.27 Ω | **5.04 Ω** |
+
+At 1140 MHz the measured impedance magnitude is about 22 Ω at the
+center and 48 Ω off center. An error of a few ohms matters more at
+the lower impedance. In mS the absolute error is 1000 times the
+impedance error divided by the product of the two impedance magnitudes
+in ohms. The center discrepancy therefore looks much larger in mS.
+
+[Two readings of the experiment](../research/validation/feedstudy/sources.md)
+differ by as much as 7 mS in center susceptance at 1100 MHz.
+They also leave the position of the measurement plane unresolved.
+The study keeps the original readings for every model. The explicit
+air line remains a research calculation. The installed
+[coaxial monopole solver](coaxial-feed.md) requires rotational symmetry.
+
 ## Beyond NEC-2
 
 On the [routed doublet](../examples/README.md#routed-doublet), splitting each of 49 intervals in half changes impedance by 41.26 Ω with NEC-2 and 0.09 Ω with Modern. To tell whether a stable answer is also a good one, compare it with an independent calculation or a measurement.

@@ -4,6 +4,7 @@ from statistics import mean
 
 from ..reconstruction.feed_bounds import line_floor
 from . import graphics as g
+from . import feeds
 from .data import (
     arrays,
     belgrade,
@@ -117,12 +118,13 @@ def overview(compact=False):
  <p class="keys">Mean absolute error over <i>n</i> readings, except for the two-wire feed (root mean square error). Select an experiment for the measurements and solver models.</p>"""
     after = """<p class="keys"><b>Bold</b> marks the lowest error among at least two comparable models. Ties at the displayed precision share bold. A dash means no result. A <b>c</b> marks an unranked control that omits a material.</p>
  <p class="keys">Some square and all circular wire grids in NEC-2 and OpenNEC fail the power balance check. Both cylinder rows use the Modern gap drive. Sphere errors cover the visible 15 dB of six patterns.</p>
- <p class="keys"><i>Z</i> is impedance. <i>G</i> and <i>B</i> are the real and imaginary parts of admittance. The page numbers are links.</p>"""
+ <p class="keys"><i>Z</i> is impedance. <i>G</i> and <i>B</i> are the real and imaginary parts of admittance. The box uses a 7.5 mm drive band.</p>"""
     if not compact:
         after += (
             "<nav>"
             + internal("22 &nbsp; Range data", 22)
             + internal("23 &nbsp; Cylinder and box data", 23)
+            + internal("24 &nbsp; Coax in a box", 24)
             + internal(f"{CATALOG_PAGES} &nbsp; Methods and definitions", CATALOG_PAGES)
             + "</nav>"
         )
@@ -478,7 +480,11 @@ def monopole():
         + sub("Mean absolute admittance error, mS")
         + scores("Location", err, "dense", headers + ["NEC-5 (1)", "NEC-5 (2)"])
         + note(
-            "The earlier Modern wire and patch model averaged 6.73 mS at the center and 2.01 mS off center. With the same rod diameter and drive width, the new model improves seven of eight offset predictions and two of eight center predictions. The overall mean rises from 4.37 to 4.84 mS."
+            "The earlier Modern wire and patch model averaged 6.73 mS at the center and 2.01 mS "
+            "off center. The bonded tube improves seven of eight offset predictions and two at the "
+            "center. The overall mean rises from 4.37 to 4.84 mS. A separate "
+            + internal("coaxial model", 24)
+            + " averages 4.41 mS."
         ),
         anchor("Bhattacharya et al. (1987)", box_url)
         + " &nbsp;·&nbsp; Burke, <i>NEC-5 Validation Manual</i>, p. 33, figs. 3.1.3–4",
@@ -854,14 +860,6 @@ def metal_data():
         series(render(k * mmdeg / 1000, 3), vs(r) + [z], 1)
         for k, r, z in zip(range(20, 241, 20), pscan, disk_z, strict=True)
     ]
-    cubevals = [
-        pred(
-            [("Center" if "center" in r["case"] else "Offset"), r["case"].split()[1]],
-            r,
-            2,
-        )
-        for r in box
-    ]
     main = (
         "<h2>Wide cylinder at 60 MHz</h2>"
         + note(
@@ -872,11 +870,13 @@ def metal_data():
         + raw("Height, m", rr, "dense", ["NEC-2", "OpenNEC", "Modern gap", "Coax + disk"])
         + "<h2>Monopole on a 100 mm metal cube</h2>"
         + note(
-            "Admittances in mS. The second mounting is 51.5 mm from the center. The readings come from the published measurement curves in the NEC-5 manual. "
-            + internal("Model settings and published NEC-5 errors", 9)
+            "Admittances in mS at the center and 51.5 mm away. The readings come from Burke’s replot. "
+            + internal("Original settings and published NEC-5 errors", 9)
+            + " &nbsp;·&nbsp; "
+            + internal("Coaxial feed model", 24)
             + "."
         )
-        + raw(["Position", "MHz"], cubevals, "dense split-box")
+        + feeds.readings()
     )
     return article(
         23,

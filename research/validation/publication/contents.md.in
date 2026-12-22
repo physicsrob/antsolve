@@ -37,6 +37,10 @@ The measurements and units vary by experiment. Keep the scores separate.
   and the two components of twelve impedances. Modern uses three
   models, a gap over an infinite plane, a coaxial aperture on that
   plane and an aperture on a disk. EK is the NEC-2 extended wire kernel.
+* [Monopole on a box](NEC-Neo-box-comparisons.csv) gives four predictions
+  at each of sixteen stations. The overview uses `modern_band`.
+  `modern_coax` uses a capped rod and an explicit air line through the
+  roof. Impedance and admittance are two views of the same observations.
 * [Square screens](NEC-Neo-square-comparisons.csv) gives twelve heights
   and three solvers. Compare `infinite_` across all programs and then
   `square_`. All impedances are equivalent dipole ohms, twice the monopole

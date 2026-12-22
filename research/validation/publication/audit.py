@@ -368,6 +368,65 @@ def check_overview(work, doc, lines):
     assert csv_rows(work / "cube-scattering.csv") == records("cube.csv")
 
 
+def check_feeds(work, doc, original):
+    """Recover the four predictions at each port and both impedance conventions."""
+    cases = {}
+    for row in original:
+        if row["published_model"] == "NEC-5 model 1":
+            place, f = row["case"].split(", ")
+            cases[place, int(f.split()[0])] = {
+                k: vec(row, k) for k in ("measured", "nec2", "opennec")
+            }
+    for algorithm, path, kind in (
+        ("modern_band", "../bond/sweep.csv", "finite"),
+        ("modern_coax", "../feedstudy/sweep.csv", "nominal"),
+    ):
+        for r in records(path):
+            if r["case"] == kind:
+                station = cases[r["position"], int(r["mhz"])]
+                assert algorithm not in station
+                station[algorithm] = complex(float(r["G_mS"]), float(r["B_mS"]))
+    output = csv_rows(work / "box-comparisons.csv")
+    assert len(output) == 64 and len(cases) == 16
+    seen = set()
+    for r in output:
+        k = "corner" if r["position"] == "offset" else r["position"], int(r["MHz"])
+        assert r["position"] in {"center", "offset"} and (k, r["model"]) not in seen
+        seen.add((k, r["model"]))
+        model, measured = cases[k][r["model"]], cases[k]["measured"]
+        for prefix, y in (("", model), ("measured_", measured)):
+            assert complex(float(r[prefix + "G_mS"]), float(r[prefix + "B_mS"])) == y
+            z = complex(float(r[prefix + "R_ohm"]), float(r[prefix + "X_ohm"]))
+            assert abs(z * y - 1000) < 1e-9
+        assert abs(float(r["error_mS"]) - abs(model - measured)) < 1e-10
+        difference = 1000 * abs(model - measured) / abs(model * measured)
+        assert abs(float(r["error_ohm"]) - difference) < 1e-10
+    if not doc.select_one("#p24"):
+        return
+    methods = ("nec2", "opennec", "modern_band", "modern_coax")
+    for pg, cut in (("#p23", None), ("#p24", 1140)):
+        printed = doc.select(pg + " .split-box tbody tr")
+        inputs = [(k, v) for k, v in cases.items() if cut is None or k[1] == cut]
+        for tr, ((place, f), values) in zip(printed, inputs, strict=True):
+            cells = tr.select("td")
+            assert cells[0].text == ("Center" if place == "center" else "Offset")
+            if cut is None:
+                assert int(cells[1].text) == f
+            for cell, method in zip(cells[-5:], ("measured", *methods), strict=True):
+                v = values[method]
+                assert vals(cell.text) == complex(rounded(v.real, 2), rounded(v.imag, 2))
+    averages = doc.select("#p24 .box-errors tbody tr")
+    assert len(averages) == 6
+    for i, tr in enumerate(averages):
+        name = ("center", "corner", None)[i % 3]
+        group = [v for k, v in cases.items() if name is None or name == k[0]]
+        for cell, method in zip(tr.select("td")[1:], methods, strict=True):
+            pairs = [(x["measured"], x[method]) for x in group]
+            if i >= 3:
+                pairs = [(1000 / a, 1000 / b) for a, b in pairs]
+            assert Decimal(cell.text) == rounded(statistics.mean(abs(a - b) for a, b in pairs), 2)
+
+
 def check_currents(work, doc, lines):
     """Recover the two modes separately from the plots and complex leg currents."""
     from ..ladder.probe import observations
@@ -439,6 +498,7 @@ def check_currents(work, doc, lines):
 
 def reconfirm(work, article):
     source_rows = records("comparisons.csv")
+    check_feeds(work, article, source_rows)
     check_cylinders(work, source_rows)
     updated = list(csv.DictReader((work / "reconstructed.csv").open()))
     assert len(updated) == len(source_rows) == 487
@@ -542,7 +602,7 @@ def verify(work, name):
     art = doc.find_all("article")
     txt = subprocess.check_output(["pdftotext", "-layout", str(file), "-"], text=True)
     pages = [s for s in txt.split("\f") if s.strip()]
-    assert len(pages) == len(art) == (24 if name == "catalog" else 8)
+    assert len(pages) == len(art) == (25 if name == "catalog" else 8)
     assert all(z not in txt for z in ["file://", "/home/", "�", "@@", "undefined", "NaN"])
     assert all(
         w not in txt
