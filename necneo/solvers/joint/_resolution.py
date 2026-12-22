@@ -59,12 +59,13 @@ def _span(solution, body, panels):
         or not 0 < len(panels) <= tube.panels
     ):
         raise ValueError("give one panel or a nonempty sequence of panel indices")
-    ids = tuple(round._count(i, "interior panel", 1, tube.panels - 2) for i in panels)
-    start, stop = ids[0], ids[-1] + 1
-    if ids != tuple(range(start, stop)):
+    n = tube.panels
+    margin = 0 if tube.closed else 1
+    ids = tuple(round._count(i, "interior panel", margin, n - 1 - margin) for i in panels)
+    if any(i != (ids[0] + j) % n for j, i in enumerate(ids)):
         raise ValueError("panels must be consecutive and in path order")
-    check = slice(start - 1, stop + 1)
-    if not all(solution._pec_panels[index][check]) or tube.curvature[check].any():
+    check = [(ids[0] - 1) % n, *ids, (ids[-1] + 1) % n]
+    if not all(solution._pec_panels[index][i] for i in check) or tube.curvature[check].any():
         raise ValueError("panels and both neighbors must be straight and undriven")
     return target, ids
 
@@ -73,7 +74,7 @@ def _air(currents, index, ids):
     """Require a clear shell out to the outermost possible field sample."""
     tube = currents[index].surface
     start, end = ids[0], ids[-1]
-    length = tube.length[start : end + 1].sum()
+    length = tube.length[list(ids)].sum()
     path = round.Path(tube.origin[start], tube.tangent[start])
     sleeve = path.line(length, 1).tube(1.02 * tube.a, m=0)
     # Adjoining pieces of a tangent sweep stay on their side of the
@@ -81,8 +82,13 @@ def _air(currents, index, ids):
     piece = _round_contact._pieces(sleeve, 0)[0][0]
     scale = max(abs(tube.origin).max(), tube.a, tube.length.max())
     tol = 512 * np.finfo(float).eps * scale
-    for j, other in enumerate(_round_contact._pieces(tube, 0)[0]):
-        if tube.section[start] - 1 <= j <= tube.section[end] + 1:
+    pieces = _round_contact._pieces(tube, 0)[0]
+    left, right = tube.section[start] - 1, tube.section[end] + 1
+    if tube.closed:
+        left, right = left % len(pieces), right % len(pieces)
+    adjacent = {left, *tube.section[list(ids)], right}
+    for j, other in enumerate(pieces):
+        if j in adjacent:
             continue
         if not _round_contact._clear(piece, other, tol):
             raise ValueError("insufficient air for an exterior approach to this span")
@@ -168,7 +174,7 @@ def _log_amplitudes(target, k, ids):
     _, charge = round.triplets(tube, k)
     values = round_fields._map(charge, tube.panels * (p + 1), target.j)
     q = values.detach().numpy().reshape(-1, p + 1)
-    cuts = np.arange(ids[0], ids[-1] + 2)
+    cuts = np.array([*ids, (ids[-1] + 1) % tube.panels])
     jump = q[cuts, :p] - q[cuts - 1, :p]
     # The last column multiplies 1 - 2u, in the mean only.
     jump[:, 0] += q[cuts, -1] + q[cuts - 1, -1]
@@ -240,7 +246,7 @@ def pec_residual(solution, panels, *, body, rings, angles):
     amplitudes = _log_amplitudes(target, solution.k, ids)
     u, w = _gauss(2 * rings)
     positions = np.r_[u, _gauss(rings)[0]]
-    length = tube.length[ids[0] : ids[-1] + 1].sum()
+    length = tube.length[list(ids)].sum()
     # Accumulate weighted norms across unequal panels. Use absolute units
     # throughout so a null never appears in a denominator.
     components = np.zeros(5)

@@ -6,8 +6,9 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo.solvers.joint import Port, TubePath, curved, ring_current, round as wire
-from necneo.solvers.joint.types import Currents
+from necneo import Modern
+from necneo.solvers.joint import Port, TubePath, _resolution, curved, ring_current, round as wire
+from necneo.solvers.joint.types import ETA, K_PER_HZ, Currents
 
 X, Y, Z = np.eye(3)
 R, A = 0.006, 0.0009
@@ -41,6 +42,37 @@ def square(*, cut=0, refine=1):
     return path
 
 
+def racetrack(radius, *, split):
+    if split:
+        path = TubePath(0 * X, X, Z).line(0.008, 2)
+    else:
+        path = TubePath(-0.008 * X, X, Z).line(0.016, 4)
+    path.arc(radius, Y, 1).arc(radius, -X, 1).line(0.016, 2, drive=True)
+    path.arc(radius, -Y, 1).arc(radius, X, 1)
+    if split:
+        path.line(0.008, 2)
+    return path.port(A, m=0, closed=True)
+
+
+def torus_impedance(k):
+    """Unit uniform current on a torus, integrated in its two polar angles."""
+    x, w = np.polynomial.legendre.leggauss(40)
+    u, v = np.ix_((x + 1) / 2, (x + 1) / 2, [0])[:2]
+    phi = 2 * np.pi * np.arange(32) / 32
+    rho = R + A * np.cos(phi)
+    value = 0j
+    # Rotation removes one centerline angle. Split the square of the
+    # two unsigned angle differences from 0 to pi into two triangles.
+    # The Jacobian pi^2 u cancels the singularity at their shared tip.
+    for axial, cross in ((u, u * v), (u * v, u)):
+        theta, delta = np.pi * axial, np.pi * cross
+        radii = rho * (R + A * np.cos(phi + delta))
+        distance = 2 * np.sqrt((A * np.sin(delta / 2)) ** 2 + radii * np.sin(theta / 2) ** 2)
+        kernel = u * np.cos(theta) * radii * np.exp(-1j * k * distance) / distance
+        value += w @ kernel.mean(axis=-1) @ w
+    return 1j * k * ETA * np.pi * value / 4
+
+
 class ClosedRound(TestCase):
     def test_periodic_geometry(self):
         path = square()
@@ -62,6 +94,39 @@ class ClosedRound(TestCase):
             wire.snapshot(replace(t, joint=bad))
         with self.assertRaisesRegex(ValueError, "close"):
             path.line(0.001, 1).tube(A, closed=True)
+
+    def test_reject_corner_and_double_winding(self):
+        # The last ring center is at the origin, with a perpendicular tangent.
+        corner = TubePath(0 * X, X).line(0.02, 1).arc(R, Y, 1)
+        corner.line(0.02, 1).arc(R, -X, 1).line(0.02 - R, 1).arc(R, -Y, 1)
+        with self.assertRaisesRegex(ValueError, "tangent"):
+            corner.line(0.02 + R, 1).tube(A, closed=True)
+        path = TubePath(R * X, Y)
+        for tangent in (-X, -Y, X, Y) * 2:
+            path.arc(R, tangent, 1)
+        with self.assertRaisesRegex(ValueError, "clearance"):
+            path.tube(A, closed=True)
+
+    def test_transverse_axes_must_match(self):
+        # Two spherical triangles of tangent directions rotate the
+        # transverse frame by pi. The last four turns close the route.
+        path = TubePath(0 * X, X, Y)
+        for tangent in (Y, Z, X, -Y, -Z, X, Y, -X):
+            path.arc(R, tangent, 1)
+        path.line(4 * R, 1).arc(R, -Y, 1).arc(R, X, 1)
+        with self.assertRaisesRegex(ValueError, "frame"):
+            path.tube(A, closed=True)
+
+    def test_clearance_at_and_inside_loop(self):
+        tube = square().tube(A, closed=True)
+        post = TubePath(-0.04 * Z, Z).line(0.08, 2).tube(A)
+        # The hole remains free. Check contact at the seam, including
+        # the case where only the first or last panel can overlap.
+        wire.check_separation(tube, post, 0.026 * Y)
+        for x in (-0.003, -0.002, -0.001):
+            wire.check_separation(tube, post, x * X + (2 * A + 1e-6) * Y)
+            with self.assertRaisesRegex(ValueError, "clearance"):
+                wire.check_separation(tube, post, x * X + 2 * A * Y)
 
     def test_seam_continuity_and_drive(self):
         rng = np.random.default_rng(7782)
@@ -105,3 +170,86 @@ class ClosedRound(TestCase):
         moved = curved.matrix(b.surface, 40.0, order=6)
         np.testing.assert_allclose(original, original.T, rtol=0, atol=2e-12)
         np.testing.assert_allclose(moved, original[np.ix_(permute, permute)], rtol=1e-10, atol=1e-9)
+
+    def test_pec_residual_across_seam(self):
+        def solve(split):
+            port = racetrack(R, split=split)
+            return Modern().solve_surfaces(port, frequency_hz=1.5e9, order=6)
+
+        regular, split = solve(False), solve(True)
+        a = regular.pec_residual([1, 2], angles=2)
+        b = split.pec_residual([9, 0], angles=2)
+        self.assertGreater(b.seam_v_m, 0)
+        self.assertAlmostEqual(b.seam_v_m / a.seam_v_m, 1, places=8)
+        self.assertAlmostEqual(b.total_v_m / a.total_v_m, 1, places=8)
+        for ids in ([0, 9], [9, 1], [8, 9], [0, 1], [3, 4]):
+            with self.assertRaises(ValueError):
+                split.pec_residual(ids)
+        # Keep the air test for a returning wire closer than 0.02 radii.
+        tube = racetrack(1.005 * A, split=True).surface
+        body = Currents(tube, torch.zeros(3), torch.zeros(tube.n, dtype=torch.complex128))
+        with self.assertRaisesRegex(ValueError, "insufficient air"):
+            _resolution._air((body,), 0, (9, 0))
+
+
+class LoopFields(TestCase):
+    def test_uniform_torus(self):
+        k = 80.0
+        path = TubePath(R * X, Y)
+        for tangent in (-X, -Y, X, Y):
+            path.arc(R, tangent, 1)
+        tube = path.tube(A, m=0, closed=True)
+        source = Port(tube, np.full(4, 1 / (2 * np.pi * R)))
+        tx = Modern().solve_surfaces(source, frequency_hz=k / K_PER_HZ, order=10)
+        # Rotational symmetry forces the m=0 solution to be constant.
+        # Compare both impedance components with a separate integration.
+        actual, expected = tx.impedance.item(), torus_impedance(k)
+        self.assertAlmostEqual(actual.real / expected.real, 1, places=8)
+        self.assertAlmostEqual(actual.imag / expected.imag, 1, places=8)
+        samples = ring_current(tx.currents[0], np.arange(4), 0.5)
+        torch.testing.assert_close(
+            samples / tx.current, torch.ones_like(samples), atol=2e-9, rtol=0
+        )
+        # H at the center is the average of fields from circular filaments.
+        phi = 2 * np.pi * np.arange(64) / 64
+        rho = R + A * np.cos(phi)
+        d = np.hypot(rho, A * np.sin(phi))
+        field = np.mean(rho**2 * (1 + 1j * k * d) * np.exp(-1j * k * d) / (2 * d**3))
+        e, h = tx.near_field([[0, 0, 0]])
+        np.testing.assert_allclose(e.numpy(), 0, atol=1e-8)
+        np.testing.assert_allclose((h[0] / tx.current).numpy(), field * Z, atol=2e-9)
+
+    def test_loop_refinement(self):
+        def impedance(refine, *, m=1, order=6):
+            port = square(refine=refine).port(A, m=m, closed=True)
+            tx = Modern().solve_surfaces(port, frequency_hz=1.5e9, order=order)
+            return torch.view_as_real(tx.impedance).numpy()
+
+        coarse, mid, fine = (impedance(r) for r in (1, 2, 4))
+        # Resolve the resistance and reactance separately. Keep the
+        # feed interval fixed and double the cuts on every section.
+        self.assertTrue((abs(fine - mid) < abs(mid - coarse)).all())
+        np.testing.assert_allclose(fine, mid, rtol=0.002)
+        np.testing.assert_allclose(impedance(2, order=8), mid, rtol=5e-8)
+        np.testing.assert_allclose(impedance(2, m=2), mid, rtol=5e-5)
+
+    def test_copper_power_reciprocity_and_scattering(self):
+        port = square().port(A, m=1, closed=True)
+        system = Modern().prepare_surfaces(port, frequency_hz=1.5e9, conductivity=58e6, order=6)
+        tx = system.solve()
+        self.assertGreater(tx.conductor_losses[0], 0)
+        torch.testing.assert_close(
+            tx.accepted_power, tx.radiated_power(order=9) + tx.dissipated_power(), atol=0, rtol=1e-9
+        )
+        direction = np.array([2, -1, 2]) / 3
+        polarization = np.array([1 + 1j, 2, -1j])
+        rx = system.solve(voltage=0, incident=(direction, polarization))
+        far = tx.far_field(direction[None])[0].numpy()
+        scale = -1j * tx.k * ETA / (4 * np.pi)
+        np.testing.assert_allclose(polarization @ far, scale * rx.current.item(), rtol=1e-10)
+        # Reconstruct intercepted power from the forward scattered field.
+        forward = rx.far_field(-direction[None])[0].numpy()
+        extinction = (np.vdot(polarization, forward) / scale).real / 2
+        self.assertGreater(extinction, 0)
+        total = rx.radiated_power(order=9) + rx.dissipated_power()
+        self.assertLess(abs(total.item() / extinction - 1), 1e-9)
