@@ -12,6 +12,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 
 from .build_wheel import from_source
+from .release_terms import notice_paths
 from .check_wheel import (
     SURFACE_SOURCES,
     verify_contents,
@@ -97,7 +98,7 @@ def sources():
         "examples/yagi-margin.nec",
         "examples/*.py",
     )
-    names = set()
+    names = notice_paths(ROOT)
     for pattern in patterns:
         paths = list(ROOT.glob(pattern))
         if not paths:

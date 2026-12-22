@@ -51,6 +51,7 @@ make check-release PY="$PY"
 version=$(sed -n 's/^__version__ = "\([^"]*\)"/\1/p' necneo/_version.py)
 wheel="dist/nec_neo-${version}-py3-none-any.whl"
 (cd dist && sha256sum -c "nec_neo-${version}.sha256")
+"$PY" -S -m experiments.lab.notices.inventory dist .build/inventory --check --revision HEAD
 ```
 
 * `make test-release-packaging` runs the small packaging checks alone.
@@ -70,6 +71,13 @@ wheel="dist/nec_neo-${version}-py3-none-any.whl"
   target, checks both entry points and runs README, design and example
   tests against the packaged files. It writes SHA-256 digests for both
   artifacts after these checks pass.
+* The [inventory](../experiments/lab/notices/README.md) expects one wheel,
+  one source archive and their checksum file in the specified directory.
+  It checks the release inputs against Git, including every tracked byte
+  of the source archive, and verifies both distributions against the
+  checkout. Keep `inventory.json` and `files.tsv` with the build. They
+  record the archive hashes, member hashes and declared license fields.
+  An undeclared license is a valid result for a local candidate.
 
 ### Optional surface calculations
 
@@ -157,8 +165,16 @@ alongside the [backend notes](backend.md#implementation-provenance)
 and the [model provenance records](../compatibility/models/README.md).
 
 1. The owner reviews applicable notices, licenses, credits and permission
-   to distribute the included models. Add approved files and metadata to
-   both builds and verify their exact bytes in the packaging checks.
+   to distribute the included models. Keep the review records separate
+   from the notices selected for distribution.
+   For approved SPDX terms, set `project.license` and `project.license-files`
+   in `pyproject.toml` and raise the setuptools minimum to at least
+   [77.0.0](https://setuptools.pypa.io/en/latest/userguide/pyproject_config.html).
+   Record the expected expression and exact file list independently in
+   [the packaging checks](../tests/release_terms.py). The builder stages
+   these files and the checks compare their paths, bytes and declarations
+   in both packages. They also flag unlisted conventional notice files
+   at the project root and under `licenses/`.
 2. Review the actual inventories before signing off. Both packages include
    the C++ sources and headers for Modern. Neither includes compiled
    solvers, third-party source archives, the research corpus or personal
@@ -166,7 +182,9 @@ and the [model provenance records](../compatibility/models/README.md).
    both dialects of the [half-wave dipole](../benchmarks/models/half.nec),
    the [three-element Yagi](../examples/README.md#trim-a-70-cm-yagi),
    the [14-element design and redesign](yagi.md#cut-list) and
-   [construction-tolerance variants](tolerances.md).
+   [construction-tolerance variants](tolerances.md). Review the plots
+   and attributed data in the [measurement comparisons](accuracy.md)
+   alongside the code and examples.
 3. Use a distinct version for a changed distribution. Review the
    [release notes](../CHANGELOG.md) and accuracy warnings, then build
    and check the exact files intended for distribution. Publishing and

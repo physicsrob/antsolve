@@ -11,6 +11,25 @@ The [owner review](../../../research/release/README.md) covers the remaining dec
 
 All 152 runtime files agree byte for byte. In the source archive the ten decks are two forms of `half.nec`, one vertical, two three-element Yagis and five 14-element Yagis. The subsequent `b09e836` checkout differs at four shipped paths, `README.md`, `docs/how-it-works.md`, `docs/figures/how-it-works.svg` and `docs/research-index.md`. The archive hashes apply only to the recorded build.
 
+## Check a new candidate
+
+Run this from the full checkout of the candidate after `make check-release`.
+Pass the directory containing one wheel, the matching source archive and
+their checksum file. Keep the output with that build.
+
+```sh
+python -S -m experiments.lab.notices.inventory dist .build/inventory --check --revision HEAD
+```
+
+This compares all shipped project files with both the working sources and
+the given Git revision. The generated metadata is checked against the
+release contract, including the exact [license expression and notice
+files](../../../tests/release_terms.py). This command checks bytes and
+declarations. Deciding whether they are sufficient is an
+[owner decision](../../../research/release/README.md).
+The historical replay has a [separate cross-check](../release/README.md).
+Omitting `--check` keeps the original archive-only inspection mode below.
+
 ## What matched
 
 The search lowercases each file, removes numeric Hollerith prefixes attached to letters, then takes runs of six ASCII words of at least two letters each, spanning at most three lines. A run needs 30 characters counting the five spaces. Each row groups matches by wheel file and first line. This is a way to locate shared wording. An absent match offers no assurance about translated code, algorithms or provenance.

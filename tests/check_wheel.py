@@ -11,6 +11,10 @@ import sys
 from tempfile import TemporaryDirectory
 import zipfile
 
+if __package__:
+    from .release_terms import notice_paths, verify_headers
+else:
+    from release_terms import notice_paths, verify_headers
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -68,6 +72,7 @@ def verify_metadata(data):
         if headers.get_all(key) != [expected]:
             raise ValueError(f"expected {key} {expected!r}, got {headers.get_all(key)!r}")
     verify_requirements(headers.get_all("Requires-Dist", []))
+    verify_headers(headers)
     description = (ROOT / "docs/package.md").read_text("utf-8")
     if headers.get_payload(decode=True).decode("utf-8").strip() != description.strip():
         raise ValueError("distribution description differs from the standalone guide")
@@ -91,7 +96,8 @@ def verify_tracked(source):
 def verify_contents(path):
     source = {p.relative_to(ROOT).as_posix() for p in (ROOT / "necneo").rglob("*.py")}
     source.update(SURFACE_SOURCES)
-    verify_tracked(source)
+    notices = notice_paths(ROOT)
+    verify_tracked(source | notices)
     with zipfile.ZipFile(path) as wheel:
         paths = set(wheel.namelist())
         if len(paths) != len(wheel.namelist()):
@@ -108,8 +114,12 @@ def verify_contents(path):
         ):
             raise ValueError("wheel name and distribution metadata disagree")
         expected = {"METADATA", "WHEEL", "entry_points.txt", "top_level.txt", "RECORD"}
+        expected.update("licenses/" + name for name in notices)
         if paths - package != {info + name for name in expected}:
             raise ValueError("unexpected wheel metadata files")
+        for name in notices:
+            if wheel.read(info + "licenses/" + name) != (ROOT / name).read_bytes():
+                raise ValueError(f"wheel notice differs from checkout at {name}")
         tags = BytesParser().parsebytes(wheel.read(info + "WHEEL"))
         if tags.get_all("Root-Is-Purelib") != ["true"] or tags.get_all("Tag") != ["py3-none-any"]:
             raise ValueError("expected a pure Python wheel tagged py3-none-any")
