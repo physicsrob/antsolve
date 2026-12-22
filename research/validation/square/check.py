@@ -6,10 +6,10 @@ import math
 from pathlib import Path
 from statistics import mean
 
+from .cases import ARCHIVED, CASES, heights as case_heights
+
 HERE = Path(__file__).resolve().parent
 ARCHIVE = (HERE / "predictions.csv", HERE / "controls.csv")
-SENTINELS = (74, 295, 803)
-REPEATS = ("cap", "cap_disk", "coarse_rule", "disk", "quadrature", "fine", "rings")
 
 
 def rows(path):
@@ -60,30 +60,29 @@ def read(paths, *, nominal=False):
     for path in paths:
         for row in rows(path):
             key = row["case"], int(row["height_mm"])
-            if key[0] not in ("coarse", "coarse_disk", "square", *REPEATS):
+            if key[0] not in CASES:
                 raise ValueError(f"unknown prediction {key}")
             if key in values:
                 raise ValueError(f"duplicate prediction {key}")
             mesh[key] = _check(row, float(measured[key[1]]["MHz"]))
             values[key] = row
-    required = {("square", h) for h in measured}
-    if not nominal:
-        required.update((case, h) for case in ("coarse", "coarse_disk") for h in measured)
-        required.update((case, h) for case in ("cap", "cap_disk") for h in SENTINELS)
-        required.add(("coarse_rule", 295))
+    cases = ("square",) if nominal else ARCHIVED
+    required = {(case, h) for case in cases for h in case_heights(case, measured)}
     missing = required - values.keys()
     if missing:
         raise ValueError(f"missing calculations {sorted(missing)}")
     if nominal:
         return measured, values
     for h in measured:
-        if not all(a < b for a, b in zip(mesh["coarse", h], mesh["square", h], strict=True)):
+        coarse = {
+            mesh[case, h]
+            for case in ("coarse", "coarse_disk", "cap", "cap_disk", "coarse_rule")
+            if (case, h) in mesh
+        }
+        if len(coarse) > 1:
+            raise ValueError(f"unmatched coarse grid at {h} mm")
+        if coarse and not all(a < b for a, b in zip(coarse.pop(), mesh["square", h], strict=True)):
             raise ValueError(f"expected a finer square grid at {h} mm")
-        if mesh["coarse", h] != mesh["coarse_disk", h]:
-            raise ValueError(f"unmatched disk grid at {h} mm")
-        for case in ("cap", "cap_disk", "coarse_rule"):
-            if (case, h) in mesh and mesh[case, h] != mesh["coarse", h]:
-                raise ValueError(f"unmatched {case} grid at {h} mm")
         for case in ("disk", "quadrature"):
             if (case, h) in mesh and mesh[case, h] != mesh["square", h]:
                 raise ValueError(f"unmatched {case} grid at {h} mm")
@@ -152,7 +151,7 @@ def report(measured, values):
         "quadrature": "square",
         "coarse_disk": "coarse",
         "cap": "coarse",
-        "cap_disk": "coarse_disk",
+        "cap_disk": "cap",
         "coarse_rule": "coarse",
         "disk": "square",
         "coax_disk": "coarse_disk",

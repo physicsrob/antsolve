@@ -140,3 +140,20 @@ port, width = geometry(h, grid(h, mhz, 0))
 solution = Modern().solve_surfaces(port, frequency_hz=mhz * 1e6)
 print(2 * solution.impedance.item())
 ~~~
+
+To repeat the archived cases use the same environment. The first command
+checks the stored records alone. The last also checks that the new
+solutions reproduce the three complex impedances to 0.00001 Ω and the
+power fraction to 0.000001. The pilot impedances and fractions were
+transcribed from console output to six decimals.
+
+~~~sh
+python -S -m research.validation.square.check
+mkdir -p .build
+python -m research.validation.square.predict > .build/square.csv
+python -S -m research.validation.square.check .build/square.csv
+~~~
+
+The twelve nominal solutions took 9 min 05 s elapsed (217 CPU seconds)
+on one worker with other studies running concurrently and thermal limits
+in effect. Time waiting in the job queue is excluded.
