@@ -7,6 +7,7 @@ homogeneous dielectric bodies.
 """
 
 from ..axial import Jacket
+from ._coverage import align_jacket
 from .mesh import surface
 from .metal import sheet
 from .round import Path as TubePath, RoundTube, current as ring_current, dipole as round_dipole
@@ -20,6 +21,7 @@ __all__ = [
     "RoundTube",
     "Surface",
     "TubePath",
+    "align_jacket",
     "box",
     "cube",
     "dipole",
