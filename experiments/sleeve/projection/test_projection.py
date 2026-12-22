@@ -57,3 +57,24 @@ class ProjectionStudy(TestCase):
             w @ (boundary(b) - boundary(a))
         )
         np.testing.assert_allclose(e[0, 2], expected, rtol=2e-12)
+
+    def test_uniform_circulation(self):
+        # Uniform azimuthal P on a circular loop has no electric dipole.
+        # Its magnetic moment is the flux times the mean area of a turn.
+        a, b, radius = 0.001, 0.0015, 0.003
+        x, y, z = np.eye(3)
+        path = TubePath(radius * x, y, first=x)
+        for tangent in (-x, -y, x, y):
+            path.arc(radius, tangent, 1)
+        tube = path.tube(a, m=1, closed=True)
+        _, count = _polarization.sizes(tube, ends=True)
+        p = np.zeros(count)
+        p[24:36:3] = 1
+        local = recover(tube, b, p)
+        dipole, moment = np.zeros(3), np.zeros(3)
+        for xyz, flux, _ in samples(tube, b, local, [], 9):
+            dipole += flux.sum(axis=0)
+            moment += np.cross(xyz, flux).sum(axis=0) / 2
+        mean_area = pi * (radius**2 + (a * a + b * b) / 4)
+        np.testing.assert_allclose(dipole, 0, atol=1e-18)
+        np.testing.assert_allclose(moment, a * mean_area * z, rtol=1e-12, atol=1e-20)

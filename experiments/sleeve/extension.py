@@ -24,7 +24,7 @@ def _expand(matrix, fixed):
 def recover(tube, b, p, *, order=10):
     """Expand retained fluxes to the local columns of _polarization._station.
 
-    Input p is a vector of retained polarization coefficients with both
+    Input p is a vector of retained polarization coefficients with any
     annular ends. Each result row holds one panel's main coefficients
     followed by the extra radial profiles at left, right and bubble.
     """
@@ -41,15 +41,16 @@ def recover(tube, b, p, *, order=10):
     local, joined = saved
     p = np.asarray(p)
     full = _expand(joined, p)
-    # The last shared unknowns are the extra radial profiles at interior
-    # nodes. Their two rim values already belong to p.
-    rims = basis._rims(len(p))
-    modes = 2 * tube.m + 1
+    # The last shared unknowns are the extra radial profiles at joined
+    # rings. On open tubes their two rim values already belong to p.
     main = basis._indices(tube)
-    main[0, 2 * modes], main[-1, 3 * modes] = rims[:, 0]
-    interior = np.arange(len(p), len(full)).reshape(tube.panels - 1, basis._EXTRA)
-    nodes = np.vstack((rims[0, 1:], interior, rims[1, 1:]))
-    slots = np.column_stack((main, nodes[:-1], nodes[1:]))
+    nodes = basis._nodes(tube, len(p), basis._EXTRA)
+    if not tube.closed:
+        rims = basis._rims(len(p))
+        modes = 2 * tube.m + 1
+        main[0, 2 * modes], main[-1, 3 * modes] = rims[:, 0]
+        nodes[0, 0], nodes[-1, 1] = rims[:, 1:]
+    slots = np.column_stack((main, nodes.reshape(tube.panels, -1)))
     values = np.where(slots >= 0, full[slots], 0)
     expanded = _expand(local, values)
     direct = np.einsum("ni,nij,nj->", expanded.conj(), local, expanded)
