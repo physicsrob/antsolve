@@ -44,5 +44,38 @@ class Geometry(unittest.TestCase):
             self.assertAlmostEqual(fine.drive @ fine.surface.length, 1)
 
 
+class Readings(unittest.TestCase):
+    def test_dot_selection(self):
+        from .samples import allowances, dots, observed_zero, window
+
+        self.assertEqual(
+            [len(list(dots(load))) for load in ("jacket", "empty", "ptfe", "high")],
+            [5, 3, 3, 6],
+        )
+        self.assertEqual(observed_zero("jacket"), 0.97117)
+        self.assertEqual(allowances("jacket", "G"), (0.01011, 0.095))
+        self.assertEqual(allowances("jacket", "B"), (0.00983, 0.158))
+        k_max = max(window("jacket")) * 2 * pi / COATED.perimeter
+        self.assertLess(k_max * COATED.jacket_radius * 2.3**0.5, 0.09)
+        reference = observed_zero("empty")
+        for name, shift in (("ptfe", -1.52), ("high", -9.38)):
+            actual = 100 * (observed_zero(name) / reference - 1)
+            self.assertAlmostEqual(actual, shift, places=2)
+
+    def test_crossing(self):
+        from .run import crossing
+
+        def evaluate(role, x):
+            y = 1000 / (50 + 1j * (x**2 - 1) * 100)
+            return {"role": role, "x": x, "G_mS": y.real, "B_mS": y.imag}
+
+        rows = list(crossing(evaluate, (0.9, 1.1)))
+        self.assertEqual(rows[-1]["role"], "zero")
+        self.assertLess(abs(rows[-1]["x"] - 1), 1e-5)
+        self.assertLess(abs(rows[-1]["B_mS"]), 0.005)
+        with self.assertRaisesRegex(ValueError, "descending"):
+            list(crossing(evaluate, (0.7, 0.8)))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,7 +5,7 @@ import csv
 import sys
 
 from .model import C, LOADS, SETTINGS, SOLVER_C, solve
-from .samples import dots, probe
+from .samples import dots, probe, window
 
 
 def record(load, variant, role, x):
@@ -83,6 +83,9 @@ def calculations(load, variant, task):
         yield from crossing(evaluate, BRACKETS[load])
     elif task == "probe":
         yield evaluate("probe", probe(load))
+    elif task == "window":
+        for x in window(load):
+            yield evaluate("window", x)
     elif task == "points" and load != "bare":
         for role, x, _ in dots(load):
             yield evaluate(role, x)
@@ -100,7 +103,7 @@ def main():
 
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("load", choices=LOADS)
-    cli.add_argument("task", choices=("points", "control", "zero", "probe"))
+    cli.add_argument("task", choices=("points", "control", "zero", "probe", "window"))
     cli.add_argument("variant", nargs="+", choices=SETTINGS)
     args = cli.parse_args()
     torch.set_num_threads(1)

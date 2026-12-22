@@ -44,3 +44,33 @@ def probe(load):
         return observed_zero("jacket")
     (x,) = (x for plot, x, _ in dots(load) if plot == "G")
     return x
+
+
+def allowances(load, plot):
+    """Graph reading sensitivities only, in x and mS."""
+    if load == "jacket":
+        with LANDMARKS.open() as stream:
+            (dxdy,) = {
+                (float(r["dx"]), float(r["dy_mS"]))
+                for r in csv.DictReader(stream)
+                if r["source"] == "OSU"
+                and r["figure"] in ("6", "7")
+                and r["component"] == plot
+            }
+        return dxdy
+    return 0.012, 0.08 if load in ("empty", "ptfe") else 0.2
+
+
+def window(load):
+    """Independent solves at offsets already identified by the plot readers."""
+    if load == "jacket":
+        for plot, x, _ in dots(load):
+            dx, _ = allowances(load, plot)
+            yield x - dx
+            yield x + dx
+    elif load == "high":
+        from ..loop.components import EXTRA
+
+        yield from EXTRA
+    else:
+        raise ValueError(f"no frequency window for {load}")
