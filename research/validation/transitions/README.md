@@ -58,11 +58,14 @@ predict −23.24 dB against −47.02 dB.
 
 Refining the three-wire mesh at 50, 517.19 and 984.38 MHz moves
 individual $H$ entries by up to 0.0641, $c/d$ by 0.00542 and the
-common fraction by 0.77 dB. The calculations are reciprocal and
-mirror symmetric between ends to within $10^{-12}$ in S. No
-singular value exceeds unity by more than $10^{-8}$. The measured
-differences exceed the movement of the common fraction in these
-three checks. More work on the launch geometry is needed.
+common fraction by 0.77 dB. Keeping the original mesh and increasing
+the integration orders from 10 and 6 to 14 and 7 moves these same
+quantities by less than $4.4\times10^{-7}$, $10^{-7}$ and 0.000012 dB.
+Across all three sets of runs the S matrices are reciprocal to within
+$10^{-12}$ and mirror symmetric between ends to within $4\times10^{-10}$.
+No singular value exceeds unity by more than $10^{-8}$. At these three
+frequencies the gap between measured and predicted common fraction
+exceeds either numerical change.
 
 ### Does accounting for the board material help?
 
@@ -185,7 +188,7 @@ From a checkout, replay the recorded numbers offline and check the
 conventions with
 
 ~~~sh
-python -m research.validation.transitions.compare --mesh-only
+python -m research.validation.transitions.compare
 python -m research.validation.transitions.board
 python -m unittest research.validation.transitions.test_controls tests.joint.test_feeder
 ~~~
@@ -194,11 +197,10 @@ To redraw the [three-wire figure](fraction.svg), run
 `python -m research.validation.transitions.figure`.
 To verify against the original files use the [Cambridge download
 instructions](../modes/README.md#reproduce), then run
-`python -m research.validation.transitions.compare --mesh-only --originals .build/cambridge-modes`.
-To solve again, write to a fresh directory. The [nominal](nominal.csv)
-and [mesh](mesh.csv) files contain whole S matrices in linear units.
-The higher integration order is pending. Use `--mesh-only` above
-to skip it explicitly. The commands below generate all three files.
+`python -m research.validation.transitions.compare --originals .build/cambridge-modes`.
+To solve again, write to a fresh directory. The [nominal](nominal.csv),
+[mesh](mesh.csv) and [higher order](order.csv) files contain whole
+S matrices in linear units.
 
 ~~~sh
 out=$(mktemp -d)
