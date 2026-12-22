@@ -45,3 +45,22 @@ Re-solve at the proposed cut, retaining at least the 74, 295 and
 cut in mm, positive when the model calls for a longer rod. The rods had
 a quoted 1 mm cut tolerance. A length inferred by simple frequency
 scaling would also scale the finite screen and the feed.
+
+## Inverse calculation details
+
+Use **all twelve rods**. At the target in Table 2.3 take the original
+[coarse and fine solutions](../square/README.md) as the starting
+points, including their meshes. These cuts answer what each model
+would recommend changing at the known target. The forward search above
+uses only its independently sized meshes.
+
+For each starting point test a rod 8% longer if the reactance is
+negative, 8% shorter if positive. Require a bracket. Preserve both
+end regions of the tube, stretching only its middle. Keep the wire
+feed segment intact and stretch the body above it. Use the same root
+and verification rules, this time in mm. Flag changes larger than
+1 mm between meshes. Always score the fine mesh, with 1 mm taken as a
+scale for comparison and no claim of exact as-built lengths. Keep the
+frequency and length scores separate. A model with a flatter local
+reactance curve in frequency than in length need not have the same
+relative errors in the two tests.
