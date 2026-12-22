@@ -174,6 +174,28 @@ class Assembly(unittest.TestCase):
                 slope, (at(a + h) - at(a - h)) / (2 * h), atol=2e-10, rtol=5e-8
             )
 
+    def test_layered_illumination_and_height_derivative(self):
+        ground = LayeredGround((GroundLayer(0.001, 2.5, 0.2), WALL), LIQUID)
+        # TE and TM simultaneously, relative to the plane of incidence.
+        earth = Earth.make(ground, HZ, 10)
+        for mu in (0, 0.4, 1):
+            u = np.sqrt(1 - mu**2)
+            _, field = earth.reflect(((u, 0, mu), (mu, 1j, -u)))
+            rs, rp = independent(ground, np.array([mu + 0j]))[0]
+            np.testing.assert_allclose(field, (-mu * rp, 1j * rs, -u * rp), atol=1e-14)
+
+        model = Modern().prepare_surfaces(antenna(), frequency_hz=380e6, ground=ground)
+
+        def watts(height):
+            tx = model.solve(shifts=((0, 0, height),))
+            return tx.power_split(order=10).ground
+
+        height = torch.zeros((), dtype=torch.float64, requires_grad=True)
+        (slope,) = torch.autograd.grad(watts(height), height)
+        step = 2e-5
+        estimate = (watts(step) - watts(-step)) / (2 * step)
+        torch.testing.assert_close(slope, estimate, atol=1e-9, rtol=2e-5)
+
     def test_air_spacer_placement_and_fields(self):
         air = GroundLayer(0.03, 1)
         points = torch.tensor([[0.05, 0.03, 0.17], [0.2, 0.08, 0.53]], dtype=torch.float64)

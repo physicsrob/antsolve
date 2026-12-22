@@ -121,14 +121,15 @@ def _transmitted(bodies, magnetic, k, eps, order, packed, derivative):
 
     size = 3 * len(bodies)
     shifts = packed[:size].reshape(-1, 3)
-    j = packed[size:].view(np.complex128)
+    start = size + size % 2
+    j = packed[start:].view(np.complex128)
     counts = [b.n * (2 if m else 1) for b, m in zip(bodies, magnetic, strict=True)]
     offsets = np.cumsum([0, *counts])
     slices = [slice(a, b) for a, b in zip(offsets[:-1], offsets[1:], strict=True)]
     result = np.zeros((2, len(packed)) if derivative else 2)
     if derivative:
         positions = result[:, :size].reshape(2, len(bodies), 3)
-        currents = result[:, size:].view(np.complex128)
+        currents = result[:, start:].view(np.complex128)
     for batch in _spectrum.batches(bodies, k, eps, shifts, order):
         _, transmission = _spectrum.fresnel(eps, batch.mu)
         channel = int(batch.evanescent)
@@ -196,7 +197,11 @@ def powers(currents, k, eps, order):
     shifts = [c.shift for c in currents]
     magnetic = tuple(c.m is not None for c in currents)
     coefficients = torch.cat([v for c in currents for v in fields._coefficients(c, c.surface.n)])
-    packed = torch.cat([*shifts, torch.view_as_real(coefficients).reshape(-1)])
+    # The backward of view_as_real reinterprets the packed gradient as
+    # complex. Both the offset and the stride between Jacobian rows must
+    # be even, including for an odd number of three-coordinate shifts.
+    padding = shifts[0].new_zeros(len(shifts) % 2)
+    packed = torch.cat([*shifts, padding, torch.view_as_real(coefficients).reshape(-1)])
 
     def evaluate(value, derivative):
         return _transmitted(bodies, magnetic, k, eps, order, value.numpy(force=True), derivative)
