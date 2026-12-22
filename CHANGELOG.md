@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* [Closed round loops](docs/assemblies.md#close-a-loop-of-round-wire) carry current through the closing ring. [Partial sleeves](docs/insulation.md#insulation-on-a-routed-tube) leave bare metal or an air layer inside a jacket. Full bonded coverings admit a larger electrical radius within the [tested material range](docs/insulated-doublet.md).
+* [Stepped and branched tubes](docs/tube-junctions.md) and [rods bonded to plates or boxes](docs/bond.md) share a conducting mesh across the join. Resolve the drive on the rod separately from the current through the joint.
+* [Coax-fed monopoles](docs/coaxial-feed.md) support a physical pin, an optional sleeve, a conducting disk or infinite plane and an explicit coaxial reference plane.
+* [Materials in contact](docs/material-interfaces.md) include rectangular solids split into slabs and laterally infinite ground layers. The finite block moves as one object with individually differentiable permittivities. The ground stack uses fixed material properties.
 * [An insulated doublet over soil](docs/insulated-doublet.md) combines a continuous round wire, both legs of its feeder and a detached dielectric wall. `Modern.solve_surfaces` and prepared systems accept a thin `Jacket` on each round conductor. Differentiate outer radius and permittivity, inspect `jacket_losses` per conductor and use `dissipated_power()` for heat in the entire assembly excluding soil.
 * [Two insulated wires](docs/line-parameters.md) can have different diameters, jacket thicknesses and materials. `Modern.line_parameters` computes differential propagation, impedance and dielectric heating per metre for a straight uniform pair in air.
 * [Refinement checks](docs/assemblies.md#compare-the-quantity-you-care-about) compare named quantities over successive resolutions. `SurfaceSolution.pec_residual` measures tangential electric field on eligible stretches of round perfect conductors.

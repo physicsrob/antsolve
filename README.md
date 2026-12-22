@@ -75,6 +75,8 @@ How close can a metal support run alongside the feeder before it changes the fee
 
 **How much insulation should you strip?** On a [203 mm dipole](docs/coated-dipole.md), exposing 4 mm at each tip raised the predicted resonance by **9.37 MHz**. For [straight, symmetric dipoles](docs/insulation.md) Modern resolves the plastic touching the metal and the fields across a physical feed gap. For a [uniform pair of insulated wires](docs/line-parameters.md), compute the impedance, propagation speed and heat in each jacket.
 
+**Does the size of the ground screen matter?** For [twelve measured rods](docs/accuracy.md#where-the-extra-detail-pays-off), modeling the square screen reduced mean resistance error from 13.46 to 2.10 Ω at the measured resonances. Modern can follow current through a [metal joint](docs/tube-junctions.md) and onto a [finite plate](docs/bond.md). It can also resolve a [coaxial feed](docs/coaxial-feed.md) on a circular screen or the [interface between two dielectrics](docs/material-interfaces.md).
+
 ## Status and limits
 
 **0.1.0rc2** runs locally on the CPU. Modern warns about close parallel wires, open patch surfaces and wire-to-surface contacts. See [accuracy limits](docs/galerkin.md#where-to-check-a-result), [supported cards](docs/cards.md) and [compatibility differences](docs/validation.md#what-still-differs).

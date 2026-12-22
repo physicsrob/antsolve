@@ -223,6 +223,20 @@ An independent calculation using fields **inside** the materials
 At 1 V peak, `state.absorbed_powers()` gives 27.19 µW in A and 1.96 µW
 in B. `absorbed_power()` sums the heat in the detached solids.
 
+If the two materials share a face, describe a single
+[layered block](material-interfaces.md). The field at the join depends
+on both materials. Inserting an air gap changes the experiment.
+
+## Where does the current cross a joint?
+
+When a pipe joins a metal box, current spreads over the roof. Use
+[`bonded_rod`](bond.md) to join the two meshes around a hole in the
+roof. A [tube profile or junction](tube-junctions.md) resolves the
+shoulder of a telescoping element, a weld or a branching hub. These
+conductors use triangular metal faces. Use [the coaxial feed](coaxial-feed.md)
+when the important dimensions are the pin, the aperture and the position
+of the voltage reference plane on a rotationally symmetric monopole.
+
 ## Keep the physical and numerical choices separate
 
 - **Body order.** Give a `Port` or a sequence of ports to `prepare_surfaces`.
@@ -233,13 +247,14 @@ in B. `absorbed_power()` sums the heat in the detached solids.
   driven conductor in order of first appearance, then each passive metal,
   then each solid. Conductivity, jackets, `conductor_losses` and
   `jacket_losses` follow the metal order. `epsilon_r` and
-  `absorbed_powers()` follow the solid order.
+  `absorbed_powers()` follow the solid order. A `LayeredBox` takes
+  one permittivity per slab and returns one total absorbed power.
 - **Materials.** Use `None` for perfect metal or a fixed conductivity in
   S/m for a nonmagnetic round wire. A mixture can use `(58e6, None)`.
   Both wire radius and inner bend radius must span at least 20 skin depths,
   $ka$ must be at most 0.2 and conduction must dominate displacement
   current. The approximation assumes thick metal and slow variation over
-  a skin depth. Dielectrics are homogeneous, isotropic and nonmagnetic,
+  a skin depth. Each dielectric region is homogeneous, isotropic and nonmagnetic,
   with positive real and nonpositive imaginary permittivity for $e^{j\omega t}$.
 - **Resolution.** On each round tube `m` retains angular orders 0 through
   `m`, up to 9. Refine along the tube, around it and in integration order
@@ -260,10 +275,11 @@ in B. `absorbed_power()` sums the heat in the detached solids.
   [ground interface](feeder-site.md#follow-the-power-into-the-ground).
   The solver reserves tube interiors and can reject a very close clearance
   it cannot establish. To [close a wire loop](#close-a-loop-of-round-wire),
-  join the ends of one tangent path with `closed=True`. Ground connections,
-  bonded metal, touching or nested solids, closed metal cavities
-  and internal dielectric field samples are outside
-  this interface. Use the [deck and wire interfaces](solver-interface.md)
+  join the ends of one tangent path with `closed=True`. Represent physical
+  contacts inside one of the joined meshes described above. Arbitrary
+  contact between separate bodies, buried wires, nested solids, closed metal
+  cavities and internal dielectric field samples remain outside this
+  interface. Use the [deck and wire interfaces](solver-interface.md)
   independently.
 
 ## Compare the quantity you care about

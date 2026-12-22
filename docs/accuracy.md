@@ -31,9 +31,16 @@ in wavelengths at resonance.
 | Measured | ≈633 MHz | ≈18 MHz | ≈0.97 |
 | NEC-2, bare | 702 MHz | ≈0 MHz | 1.11 |
 | OpenNEC | 630 MHz | 11 MHz | 0.96 |
-| Modern | 624 MHz | 20 MHz | — |
+| Modern | 624 MHz | 20 MHz | ≈0.96 |
 
-Modern cannot yet model the closed loop of insulated round wire.
+For the square loop, Modern closes a [round conductor](assemblies.md#close-a-loop-of-round-wire)
+and follows the jacket around four bends. At the five marked frequencies,
+the mean absolute error in the measured component of admittance was
+**0.82 mS** with Modern, 1.35 mS with OpenNEC and 5.03 mS with the
+insulation omitted in NEC-2. The same round Modern loop stripped bare
+gave 5.00 mS. Both insulated models predict a lower resonance than the
+near-zero dot suggests. Reading that dot alone carries about ±0.01 in
+perimeter divided by wavelength.
 
 <picture>
   <source media="(max-width: 720px)" srcset="figures/jacket-comparison-narrow.svg">
@@ -54,8 +61,10 @@ shows the same tendency.
 
 For a straight rod, Modern can solve the full cross section. Its
 [general model for bent wires](assemblies.md#put-insulation-on-a-round-conductor)
-requires electrically thin insulation. On the 29 readings within that
-limit, both Modern models averaged 0.94 mS error and OpenNEC 0.71 mS.
+requires electrically thin insulation. On the original 29 low-frequency
+points, both Modern models averaged 0.94 mS error and OpenNEC 0.71 mS.
+At the other 11 frequencies, the extended jacket model and the straight
+dipole solver differ by at most 0.00032 mS in complex admittance.
 
 The Belgrade team measured the same rod bare and with its upper 100 mm
 sleeved. The nearest points straddle resonance about 50 MHz apart.
@@ -118,6 +127,26 @@ gave about 7.8 and 6.3 mS error on the same readings. The [feed and mesh
 choices](validation.md#how-close-is-the-prediction-to-a-real-antenna)
 matter to that comparison.
 
+[Mann's twelve rods](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=100)
+were mounted over the same 1.22 m square sheet. We supplied the measured
+resonance frequency of each rod and compared the resistance, doubled
+as in the paper. The sheet spans 3.61 wavelengths for the shortest rod
+and just 0.37 wavelengths for the longest.
+
+| Modern model | Six shortest rods | Four longest rods | All twelve |
+|---|---:|---:|---:|
+| Infinite plane, image dipole | 2.28 Ω | 33.09 Ω | 13.46 Ω |
+| Equal-area disk, [coaxial feed](coaxial-feed.md) | 7.34 Ω | **3.88 Ω** | 5.99 Ω |
+| Square sheet, [connected tube](bond.md) | **1.02 Ω** | 4.31 Ω | **2.10 Ω** |
+
+The square gave a closer resistance than the image dipole on eleven rods.
+Its mean absolute reactance at the measured resonances was still 5.39 Ω.
+On the shortest rod the resistance missed by only 0.47 Ω while the
+reactance was −16.12 Ω. This experiment tests impedance at known
+frequencies. It does not establish the accuracy of a frequency search.
+The square uses an ideal voltage band. The disk resolves a coaxial
+opening, so the two finite models also differ at the feed.
+
 On [two closely spaced brass tubes](https://nvlpubs.nist.gov/nistpubs/jres/66D/jresv66Dn6p775_A1b.pdf#page=3)
 feeding a dipole, the RMS error in the complex voltage reflection
 coefficient was 0.147 with either wire program and 0.089 with Modern's
@@ -146,7 +175,10 @@ At three spacings and two frequencies, the mean pattern error over the
 [printed 15 dB range](https://arxiv.org/pdf/1309.6286#page=5) was
 **4.3 dB with the sphere omitted, 2.3 dB with Modern** and 2.3 dB with
 the authors' calculation. At 20 mm and 8.70 GHz, both sphere models
-favored the wrong side. The wire radius and feed are estimates. The
+favored the side opposite to the measured maximum. The measured contrast
+was +1.64 dB with the sphere and already +1.50 dB on the printed
+bare-antenna pattern. The plots cannot settle the sign of that small
+difference. The wire radius and feed are estimates. The
 largest sensitivity we found was to the material itself. At the upper
 end of the stated permittivity range, Modern's 8.70 GHz peak at 10 mm
 moved 62° off axis.
@@ -155,13 +187,15 @@ moved 62° off axis.
 
 Yes. [Ohio State put a block inside a loop](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=25).
 With relative permittivity 10, resonance fell **9.4%**. NEC-2 and OpenNEC
-omit the block, giving zero change. Modern included the solid and gave a
-**9.5%** drop. The published calculation gave about 10.9%.
+omit the block, giving zero change. Modern included the solid and
+predicted a **9.6%** drop with a closed round conductor. The published
+calculation gave about 10.9%.
 
-There is an important approximation here. Modern needs a **flat strip**
-in place of the closed round wire in this experiment. Near resonance
-the measured conductance was 23.5 mS and the strip model gave 28.9 mS.
-The shift is better evidence than the match.
+The earlier flat-strip approximation predicted a 9.5% drop. Near
+resonance the measured conductance was 23.5 mS. The round wire gave
+28.1 mS and the strip gave 28.9 mS. The change in cross section explains
+only part of that error. With PTFE the measured drop was 1.5% and the
+round wire gave 2.5%.
 
 [Eyraud and colleagues](https://www.fresnel.fr/perso/chaumet/articlepdf/Eyraud_RS_08.pdf#page=6)
 isolated the material by illuminating a 79.9 mm polyethylene cube. We
@@ -182,12 +216,19 @@ direction. At that direction the discrepancy exceeds 18 dB.*
 
 1. **Feeds and contacts.** Four of the five feeder readings still missed
    our 0.05 reflection target. A [power check](validation.md#beyond-nec-2)
-   on the box found up to 4.7% excess radiation with Modern.
-2. **Deep nulls and rear lobes.** Going from three to five elements improved the
-   [measured front-to-back ratio](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=26)
-   from 8 to 15 dB. All three reconstructions predicted a decrease.
-3. **Surroundings.** A real screen has edges. A liquid tank has a wall.
-   The half-space calculation misses both. We can [model an insulated
+   on the original wire-to-box junction found up to 4.7% excess radiation.
+   A [shared surface mesh](bond.md) lets us check the current through
+   the seam, but the actual voltage distribution still matters.
+2. **Asymmetry and dimensions.** On the three-element Yagi, [NBS Table 1](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17)
+   gives a 0.424λ director. [Figure 9](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=19)
+   gives about 0.442λ. Changing that one dimension moves Modern's
+   front-to-back ratio from 14.94 to 9.07 dB against 8 dB measured.
+   All three solvers recover the measured trend with the figure length.
+   Which length was built remains unknown.
+3. **Surroundings.** We can solve a [finite screen](bond.md) or a
+   [material interface](material-interfaces.md). Both require dimensions
+   and material properties that a calibration certificate may omit.
+   We can [model an insulated
    feeder beside a wall over soil](insulated-doublet.md). The complete
    installation still lacks a measurement.
 
