@@ -25,6 +25,31 @@ and 37.5 mm up the rod test the passive joint, passivity and reciprocity.
 Each solve holds all dimensions fixed. No source location or reference
 distance is fitted to the measured response.
 
+## Two checks with the public solver
+
+These are separate coarse calculations. The mountings, frequencies,
+meshes and return conductors differ, so subtracting the two predictions
+would mix several effects.
+
+| Mounting | Return | MHz | Measured, mS | Calculated, mS |
+| --- | --- | ---: | ---: | ---: |
+| Center | Infinite PEC plane | 1,140 | 44.5 + j0.0 | 42.668 + j11.974 |
+| Offset | 780 mm square | 1,180 | 20.4 + j0.8 | 19.977 + j0.499 |
+
+The [center calculation](../../../docs/bond.md) uses 1,408 edges
+including the image. Its three-drive conductance matrix has minimum
+eigenvalue +74.14 pS. At the raised port a 1 V drive supplies 13.974 mW.
+Its radiation agrees within 0.000001%. The large discrepancy in base
+susceptance remains.
+
+The [offset test](../../../tests/joint/test_bond.py) uses 728 edges,
+two cells per wall dimension, five intervals in each sheet margin,
+eight axial intervals and three roof rings. At integration order six
+the raised drive puts 16.191 − j1.087 mA through the passive bond.
+The test checks power balance to 0.1%. The base admittance happens
+to be close to the graph on this mesh. A single point cannot establish
+accuracy across the band.
+
 ## Numerical checks
 
 [study.py](study.py) uses an octagonal rod, 16 axial intervals, 12 roof
