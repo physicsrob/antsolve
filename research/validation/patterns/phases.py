@@ -1,6 +1,7 @@
 """Read magnitude and phase of Eyraud et al. Figs. 6–8 on a one-degree grid."""
 
 from argparse import ArgumentParser
+from cmath import rect
 from hashlib import sha256
 from itertools import pairwise
 from pathlib import Path
@@ -33,6 +34,33 @@ def measurements():
         for r in rows(
             Path(__file__).resolve().parent.parent / "expanded" / "eyraud.csv"
         )
+    }
+
+
+def published():
+    """Reconstruct phasors with a common scale. Leave clipped samples unknown."""
+    data = {}
+    for level in rows(Path(__file__).with_name("phases.csv")):
+        for trace in ("measured", "CDM"):
+            db, arg = level[trace + "_dBsm"], level[trace + "_rad"]
+            if db.startswith("<") != (arg == ""):
+                raise ValueError("off-scale sample needs a bound")
+            key = trace, int(level["figure"]), int(level["angle"])
+            data[key] = rect(amplitude(float(db)), float(arg)) if arg else None
+    return data
+
+
+def even_ratios(angles):
+    """Measured perpendicular over vertical after adding opposite directions."""
+    data = published()
+
+    def pair(fig, a):
+        return data["measured", fig, a] + data["measured", fig, -a]
+
+    return {
+        a: pair(8, a) / pair(7, a)
+        for a in angles
+        if a >= 0 and data["measured", 8, -a] is not None
     }
 
 

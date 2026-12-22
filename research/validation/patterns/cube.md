@@ -77,6 +77,54 @@ or the exact samples used for scoring. We retain both results.
   A fixed phase reference between the channels rotates all ratios
   together. It cannot remove that variation.
 
+## What if both horns mix polarizations?
+
+[Drive the tilted case twice](cube.py), once in the mirror plane
+and once perpendicular to it. Keep both [complex outputs](cube.csv)
+for each drive. Compare a receiver angle shift of one sample in either
+direction with a roll of either horn by ±arctan(0.1), about 5.7°.
+A positive sign adds the perpendicular drive at the source or the
+vertical field in the perpendicular receiver. Rotate fields before
+computing power. The two mean absolute errors (MAE) use all 27
+readings in each cut on the same clipped scale as above.
+
+| Change | Vertical MAE, dB | Perpendicular MAE, dB | Perpendicular at −10°, dBsm | At 0°, dBsm |
+|---|---:|---:|---:|---:|
+| Measured | | | <−50 | −31.95 |
+| Nominal | 0.92 | 2.94 | −33.69 | <−50 |
+| Null moved to +10° | 1.71 | 3.80 | −27.96 | −33.69 |
+| Null moved to −10° | 2.15 | 1.79 | <−50 | −33.69 |
+| Source roll − | 1.27 | 2.01 | −44.13 | −36.19 |
+| Source roll + | 0.85 | 3.19 | −28.97 | −36.19 |
+| Receiver roll − | 1.39 | 2.35 | −39.30 | −38.27 |
+| Receiver roll + | 0.98 | 2.91 | −29.91 | −38.27 |
+
+Moving the null to −10° helps the perpendicular magnitude while
+hurting the vertical one. Use 6 × 6 cells per face here. At 4 × 4,
+every mean changes by less than 0.03 dB. Both nominal complex channels
+agree with the [earlier calculation](../expanded/polyethylene.csv)
+on matching meshes. The main comparison retains its 8 × 8 mesh.
+
+Allow fixed **complex** leakage at both ends. Let $z=pp/tt$, using
+the two like-polarization responses (first letter transmit, second
+receive, $t$ in the incidence plane and $p$ transverse to it). Source
+weights $(1,s)$ and receive rows $(1,h)$ and $(q,1)$ give the ratio
+of the even components $Q(z)=(sz+q)/(1+hsz)$. With equal channel
+calibration and $|s|,|h|,|q|\le L$, subtraction bounds its variation
+where both denominator factors below are positive.
+
+$$
+ |Q(z_a)-Q(z_0)|\le
+ \frac{L(1+L^2)|z_a-z_0|}{(1-L^2|z_a|)(1-L^2|z_0|)}.
+$$
+
+For $L=0.1$ the measured change from 0° to ±30° is 0.197 against
+a bound of 0.012. The change exceeds the bound for **11 of 12**
+usable angle pairs on both meshes. Exclude the ±10° pair because
+one magnitude is clipped. The [20 dB isolation check in paragraph 20](https://www.fresnel.fr/perso/chaumet/articlepdf/Eyraud_RS_08.pdf#page=5)
+used a steel sphere. It motivates this example and gives no individual
+horn leakage limit for the tilted cube.
+
 The [authors, paragraph 32](https://www.fresnel.fr/perso/chaumet/articlepdf/Eyraud_RS_08.pdf#page=9)
 describe a frequency-dependent shift and discuss antenna polarization
 and the noise floor. Angle-dependent horn response, source polarization
@@ -86,10 +134,14 @@ noise levels, would help separate them.
 
 ## Replay
 
-Only a fresh extraction needs Poppler and the [authors' PDF](https://www.fresnel.fr/perso/chaumet/articlepdf/Eyraud_RS_08.pdf).
-The [offline tests](test_phase.py) use the standard library.
+The [phase](test_phase.py) and [polarization](test_cube.py) tests use
+the standard library. A fresh extraction needs Poppler and the
+[authors' PDF](https://www.fresnel.fr/perso/chaumet/articlepdf/Eyraud_RS_08.pdf).
+The last command needs the project interpreter and writes both meshes.
 
 ~~~sh
-python -S -m unittest research.validation.patterns.test_phase
+python -S -m unittest research.validation.patterns.test_phase research.validation.patterns.test_cube
 python -S -m research.validation.patterns.phases eyraud.pdf
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m research.validation.patterns.cube
 ~~~

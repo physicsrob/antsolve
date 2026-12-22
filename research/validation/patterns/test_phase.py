@@ -1,30 +1,16 @@
 """Independent checks of the drawn complex Eyraud fields, including the null."""
 
-from cmath import rect
 from math import log10
 from pathlib import Path
 import unittest
 
 from ..expanded.polyethylene import ANGLES as COARSE
 from ..paired.native import rows
-from .phases import ANGLES, FLOOR, amplitude, measurements
+from .phases import ANGLES, FLOOR, amplitude, even_ratios, measurements, published
 
 HERE = Path(__file__).resolve().parent
 EXPANDED = HERE.parent / "expanded"
 LIMIT = amplitude(FLOOR)
-
-
-def published():
-    """Reconstruct phasors with a common scale. Leave clipped samples unknown."""
-    data = {}
-    for level in rows(HERE / "phases.csv"):
-        for trace in ("measured", "CDM"):
-            db, arg = level[trace + "_dBsm"], level[trace + "_rad"]
-            if db.startswith("<") != (arg == ""):
-                raise ValueError("off-scale sample needs a bound")
-            key = trace, int(level["figure"]), int(level["angle"])
-            data[key] = rect(amplitude(float(db)), float(arg)) if arg else None
-    return data
 
 
 def power(v, side):
@@ -120,22 +106,15 @@ class Phase(unittest.TestCase):
         self.assertAlmostEqual(split[70], 2.48, places=2)
 
     def test_constant_mixing(self):
-        data = published()
-
-        def even(fig, a):
-            return (data["measured", fig, a] + data["measured", fig, -a]) / 2
-
-        for a in COARSE:
-            if a >= 0 and data["measured", 8, -a] is not None:
-                q = even(8, a) / even(7, a)
-                print(
-                    a,
-                    "cross/co of even components",
-                    round(abs(q), 3),
-                    round(q.real, 3),
-                    round(q.imag, 3),
-                )
-                if a == 0:
-                    self.assertLess(q.real, -0.18)
-                if a == 70:
-                    self.assertGreater(q.real, 0.25)
+        ratios = even_ratios(COARSE)
+        self.assertEqual(set(ratios), {a for a in COARSE if a >= 0 and a != 10})
+        self.assertLess(ratios[0].real, -0.18)
+        self.assertGreater(ratios[70].real, 0.25)
+        for a, q in ratios.items():
+            print(
+                a,
+                "cross/co of even components",
+                round(abs(q), 3),
+                round(q.real, 3),
+                round(q.imag, 3),
+            )
