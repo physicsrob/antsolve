@@ -229,7 +229,8 @@ check-reconstruction-evidence:
 		research.validation.patterns.test_phase research.validation.patterns.test_cube \
 		research.validation.square.test_check \
 		research.validation.split.test_check research.validation.split.test_scatter \
-		research.validation.publication.test_layout
+		research.validation.publication.test_layout \
+		research.validation.reconstruction.test_feed_bounds
 	$(PY) -S -m research.validation.roundloops.report
 	$(PY) -S -m research.validation.split.check
 	$(PY) -S -m research.validation.split.scatter_check
@@ -239,6 +240,7 @@ check-reconstruction-evidence:
 	$(PY) -S -m research.validation.wall.check
 	$(PY) -m unittest research.validation.reconstruction.test_launch
 	$(PY) -m research.validation.reconstruction.launch
+	$(PY) -S -m research.validation.reconstruction.feed_bounds
 	$(PY) -m research.validation.transitions.compare
 	$(PY) -m research.validation.transitions.board
 	$(PY) -S -m research.validation.transitions.image_score

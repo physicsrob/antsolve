@@ -69,6 +69,12 @@ The loop zero shifts with the bend radius and drive width. The new
 models give ways to investigate these assumptions. The two regressions
 remain part of the comparison.
 
+[Testing the feed plane](feed-bounds.md) gives a lower bound on the
+remaining discrepancy. Even with independent phase adjustments along
+ideal 50 Ω lines, the two 2450 MHz impedances would still miss by at
+least about 6.8 and 9.0 Ω. The same study checks an unknown passive
+connection shared between the readings in each pair.
+
 ## Regenerate the joined table
 
 Run from the repository root. The replay uses the standard library and

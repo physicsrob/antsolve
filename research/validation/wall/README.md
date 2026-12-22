@@ -71,6 +71,8 @@ change cancels when we subtract the impedances. At 2450 MHz we measure
 a reactance increase of 1.62 Ω and predict only 0.48 Ω. The advantage
 of 0.03 Ω in the second row is small compared with the
 [changes between calibration dates](../liquid/README.md).
+An [ideal 50 Ω line](../reconstruction/feed-bounds.md) cannot account
+for the full 2450 MHz error, even with arbitrary reference planes.
 
 ## Numerical controls
 
