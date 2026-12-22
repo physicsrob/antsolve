@@ -55,6 +55,7 @@ def _self(tube, b, order, derivative, k, ends):
 
 def gram(tube, radius, order, cache, *, k, ends):
     """Keep one fixed radius per tube. No AD graph survives a solve."""
+    ends = ends and not tube.closed
 
     def evaluate(x, derivative):
         b = x.item()
@@ -104,7 +105,7 @@ def _components(tube, layer, ends):
     parts = [(_tensor(tube.a, "metal radius", real=True), False)]
     if layer is not None:
         parts.append((layer.outer_radius, False))
-        if ends:
+        if ends and not tube.closed:
             parts.append((layer.outer_radius, True))
     return parts
 
