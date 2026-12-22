@@ -42,6 +42,7 @@ BRACKETS = {
     "ptfe": (1.057, 1.087),
     "high": (0.982, 1.008),
 }
+GEOMETRY = ("tight", "wide", "short", "long")
 
 
 def crossing(evaluate, bracket):
@@ -112,7 +113,9 @@ def jobs():
         if load in ("jacket", "high"):
             yield load, "window", ("main",)
             yield load, "probe", ("axial", "angular", "order")
-            yield load, "probe", ("tight", "wide", "short", "long", "copper")
+            yield load, "probe", (*GEOMETRY, "copper")
+        if load == "jacket":
+            yield load, "zero", GEOMETRY
 
 
 def study(requests, *, compute=record):

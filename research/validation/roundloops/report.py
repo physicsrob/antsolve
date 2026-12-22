@@ -7,7 +7,7 @@ from pathlib import Path
 from statistics import mean
 
 from .model import C, LOADS, SOLVER_C
-from .run import calculations, jobs
+from .run import GEOMETRY, calculations, jobs
 from .samples import HERE, allowances, dots, observed_zero, probe
 
 
@@ -133,11 +133,12 @@ def shifts(values):
         if row["role"] == "zero"
     }
     print(
-        "Load    Mesh    Observed x   Model x   Model MHz   B (mS)   Residual dx    Signed shift %"
+        "Load    Variant Observed x   Model x   Model MHz   B (mS)   Residual dx    Signed shift %"
     )
     for load in LOADS:
         observed = "      —" if load == "bare" else f"{observed_zero(load):.6f}"
-        for variant in ("main", "fine"):
+        variants = ("main", *GEOMETRY) if load == "jacket" else ("main", "fine")
+        for variant in variants:
             if (load, variant) not in roots:
                 continue
             x = roots[load, variant]
@@ -163,7 +164,10 @@ def shifts(values):
                 f" {row['B_mS']:+.6f} {dx:+.3g}"
             )
             reference = "bare" if load == "jacket" else "empty"
-            if load not in ("bare", "empty") and (reference, "main") in roots:
+            if variant in GEOMETRY:
+                if (load, "main") in roots:
+                    result += f"   Δx vs nominal {x - roots[load, 'main']:+.6f}"
+            elif load not in ("bare", "empty") and (reference, "main") in roots:
                 shift = 100 * (x / roots[reference, "main"] - 1)
                 result += f" {shift:+10.4f}"
                 if reference == "empty":
