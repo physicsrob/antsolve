@@ -27,14 +27,18 @@ def exact(radius, modes, order):
     return bare, loaded, heat, air, power
 
 
-def routed(radius, modes, order):
+def system(radius, modes, order, *, wave=K):
     x, y = np.eye(3)[:2]
     path = TubePath(radius * x, y, first=x)
     for tangent in (-x, -y, x, y):
         path.arc(radius, tangent, 1)
     tube = path.tube(A, m=modes, closed=True)
     port = Port(tube, np.full(tube.panels, 1 / (2 * pi * radius)))
-    model = Modern().prepare_surfaces(port, frequency_hz=K / K_PER_HZ, order=order)
+    return Modern().prepare_surfaces(port, frequency_hz=wave / K_PER_HZ, order=order)
+
+
+def routed(radius, modes, order):
+    model = system(radius, modes, order)
     bare = model.solve()
     loaded = model.solve(jacket=Jacket(B, EPS))
     return (
