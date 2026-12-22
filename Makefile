@@ -227,7 +227,7 @@ check-reconstruction-evidence:
 	$(PY) -S -m unittest research.validation.reconstruction.test_compare \
 		research.validation.patterns.test_yagi research.validation.patterns.test_sphere \
 		research.validation.patterns.test_phase research.validation.patterns.test_cube \
-		research.validation.square.test_check \
+		research.validation.square.test_check research.validation.square.test_wire \
 		research.validation.coaxial.test_height research.validation.coaxial.test_peak \
 		research.validation.monopole.test_score \
 		research.validation.split.test_check research.validation.split.test_scatter \
@@ -237,6 +237,7 @@ check-reconstruction-evidence:
 	$(PY) -S -m research.validation.split.check
 	$(PY) -S -m research.validation.split.scatter_check
 	$(PY) -S -m research.validation.square.check
+	$(PY) -S -m research.validation.square.wire_check
 	$(PY) -S -m research.validation.bond.check
 	$(PY) -S -m research.validation.coaxial.compare
 	$(PY) -S -m research.validation.coaxial.height

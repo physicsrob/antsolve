@@ -136,7 +136,8 @@ the magnitude of the difference at each measurement. Smaller is better.
 | [Dipoles over liquid](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53), six impedances | 12.01 Ω | 12.01 Ω | **8.20 Ω** |
 | Same dipoles, change when swapping liquids | 1.14 Ω | 1.14 Ω | **1.11 Ω** |
 | [Monopole on a metal box](https://doi.org/10.1109/TAP.1987.1144172), 16 admittances | 14.13 mS | 14.14 mS | **4.84 mS** |
-| [Rods above a square ground screen](bond.md), twelve resistances | 13.94 Ω | 13.94 Ω | **2.10 Ω** |
+| [Twelve rods](bond.md), infinite plane | 13.94 Ω | 13.94 Ω | **13.46 Ω** |
+| Same rods, finite square screen | 5.55 Ω | 5.56 Ω | **2.10 Ω** |
 
 The gain differences are well inside the [NBS estimate of 0.5 dB](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=11).
 The measured vertical had insulated radials. All three calculations
@@ -165,6 +166,16 @@ were mounted over the same 1.22 m square sheet. We supplied the measured
 resonance frequency of each rod and compared the resistance, doubled
 as in the paper. The sheet spans 3.61 wavelengths for the shortest rod
 and just 0.37 wavelengths for the longest.
+
+All three programs first used an image dipole to represent an
+infinite plane. We then used a connected square grid in NEC-2 and
+OpenNEC and a continuous sheet in Modern. The finite models keep the
+same rod height, screen size and drive width. The wire grids gave
+the closer resistance at 74 and 192 mm. The sheet was closer for
+the other ten rods. At the measured resonances the mean absolute
+reactance was **4.53 Ω** for both grids and 5.39 Ω for the sheet.
+Each wire program missed the 1% power check on ten of twelve finer
+grids. Refinement moved nine complex impedances by more than 1 Ω.
 
 | Modern model | Six shortest rods | Four longest rods | All twelve |
 |---|---:|---:|---:|

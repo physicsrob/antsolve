@@ -6,6 +6,11 @@ from 2.28 to 1.02 Ω. For the four longest it fell from 33.09 to 4.31 Ω.
 The square still overpredicts all four long-rod resistances. The largest
 miss is 6.31 Ω at 803 mm.
 
+The [finite wire controls](wire.md) also give NEC-2 and OpenNEC the
+1.22 m square outline. Mean error falls from 13.94 Ω on the infinite
+plane to 5.55 and 5.56 Ω respectively. Both grid models miss the 1%
+power criterion on ten rods.
+
 ![Measured resistance and predictions above the power fraction radiated below the sheet. The square follows the measured drop beyond 346 mm.](comparison.svg)
 
 Lines join the twelve individual calculations to guide the eye.
