@@ -65,3 +65,22 @@ Keep that mesh outside the mouth when inserting the cable.
 Neither the BNC dimensions nor the inside of the brass rod are known.
 The four models test assumptions using the original observations.
 Their results stay separate from the search for resonant frequency.
+
+## Follow-up at 74 mm
+
+The open tube with flush coax gave 63.41 − j16.41 Ω at 886.73 MHz
+against Mann's equivalent dipole value of 64.30 + j0 Ω. We will
+test two finite feed transitions **without moving the tip**. Both
+use the same quarter-radius pin, 0.79375 mm, with a proportionally
+smaller wall radius and a continuous 63.5 mm line. Raise the shoulder
+one rod radius (3.175 mm), then one diameter (6.35 mm). Use a flat
+shoulder and an open tip. These are mechanical proportions selected
+for a sensitivity test. We do not know Mann's pin or shoulder dimensions.
+
+Keep the square sheet and all its external triangles beyond the
+previous aperture. Keep the original rod cuts above the first two
+voltage-band widths. Read both models at the new mouth in the plane
+of the sheet. Use 40 axial cells in the cable and 16 facets around it.
+Check the same power, current fit and source perturbations as before.
+Compare **both** R and X shifts with the trend for a change in rod
+length. Do not adjust the height, transition or plane for agreement.

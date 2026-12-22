@@ -72,3 +72,34 @@ argument assumes the **same** two-port at each mounting at one frequency.
 It allows the unknown device to change arbitrarily with frequency.
 Radiation from the cable that interacts with the radiator itself,
 different connections or calibration errors need not obey that model.
+
+## Allowance for reading a graph
+
+At a fixed frequency write each admittance as $G_i+jB_i$. Give each
+of the four coordinates an independent allowance of ±$s$ in mS. The
+squared distance is
+
+$$
+D^2=\frac{(G_1-G_2)^2+(B_1-B_2)^2}
+         {(G_1+G_2)^2+(B_1-B_2)^2}.
+$$
+
+For positive conductances this increases with $|B_1-B_2|$.
+Choose the nearest or most widely separated susceptances permitted
+by the intervals. For fixed difference $b$, the minimum in one
+conductance $g$ with the other held at $h$ is at
+$g=\sqrt{h^2+b^2}$ clipped to its interval. Check all four edges.
+If a minimum occurs inside both intervals, then $b=0$ and the
+two conductances can be made equal on an edge too. The maximum
+occurs at a corner. [distance.py](distance.py) uses these extrema
+and checks a second, simpler hypothesis by holding one admittance
+fixed at the 50 Ω match, 20 mS. Distance to this fixed point is
+exactly $|\Gamma_{50}|$.
+
+These tests allow a different phase at each frequency. The matched
+delay test even allows it to differ between the two mountings.
+A failed test excludes that model at the specified allowance.
+Passing any test leaves other conditions unchecked. For example,
+an actual cable of fixed length must impose related phases across
+frequencies. Numerical errors in the forward model are separate.
+No phase or geometry correction is applied to a measurement.
