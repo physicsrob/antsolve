@@ -68,6 +68,16 @@ These ratios isolate interference. Gain uses accepted power for
 normalization. This simple sum recovers both full-solver ratios
 within 0.02 dB and both H widths within 0.15°.
 
+At the [320 m range](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=11)
+the direct path from a point at distance $s$ from the driver center
+differs from the plane-wave approximation by at most $s^2/(2R)$,
+where $R$ is the range to the driver. Across the actual deck endpoints
+this allows 0.042° of phase error for three elements and 0.172° for
+five. The longest array allows 6.8°. For the three moments, using the
+full transverse electric dipole field at 320 m changes both front/back
+ratios by less than 0.005 dB and both H widths by less than 0.003°.
+This isolates wavefront curvature in free space.
+
 [Modern controls](controls.csv) separate other assumptions.
 
 * With [the previous feed and mesh changes](../yagi/README.md), the

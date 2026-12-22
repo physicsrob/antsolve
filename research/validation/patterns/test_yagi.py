@@ -10,22 +10,79 @@ from ..yagi.sector import ORDER, measurements
 from .yagi import CASES, FREE, HERE, ROOT, WAVE, deck, designs, read_length
 
 
-def array_factor(row):
+def array_factor(row, distance=None):
     """H cut of three coplanar y moments at the nominal x positions."""
     r, d = (complex(float(row[k + "_re"]), float(row[k + "_im"])) for k in "RD")
 
     def amplitude(angle):
-        phase = cmath.exp(0.4j * math.pi * math.cos(math.radians(angle)))
-        return abs(1 + r / phase + d * phase)
+        c = math.cos(math.radians(angle))
+        if distance is None:
+            phase = cmath.exp(0.4j * math.pi * c)
+            return abs(1 + r / phase + d * phase)
+
+        def field(x):
+            # Each electric moment is transverse to its own ray. Distances in λ.
+            s = math.sqrt(distance**2 + x**2 - 2 * distance * x * c)
+            u = 1 / (2 * math.pi * s)
+            return (
+                distance
+                / s
+                * cmath.exp(2j * math.pi * (distance - s))
+                * (1 - 1j * u - u * u)
+            )
+
+        return abs(field(0) + r * field(-0.2) + d * field(0.2))
 
     front, back = amplitude(0), amplitude(180)
-    width = next(
-        2 * i / 100 for i in range(9001) if amplitude(i / 100) < front * 10**-0.15
-    )
-    return 20 * math.log10(front / back), width
+    target = front * 10**-0.15
+    high = next(i for i in range(1, 91) if amplitude(i) < target)
+    low = high - 1
+    for _ in range(24):
+        mid = (high + low) / 2
+        if amplitude(mid) < target:
+            high = mid
+        else:
+            low = mid
+    return 20 * math.log10(front / back), low + high
 
 
 class Yagi(unittest.TestCase):
+    def test_range(self):
+        distance = 320 / WAVE
+        # Tangent-plane path remainder is bounded by s²/(2R) for any direction.
+        for n, source, first in designs():
+            cards, _ = deck(n, first)
+            s = (
+                max(
+                    math.dist(
+                        (0, 0, 3 * WAVE), tuple(map(float, card.split()[i : i + 3]))
+                    )
+                    for card in cards
+                    if card.startswith("GW ")
+                    for i in (3, 6)
+                )
+                / WAVE
+            )
+            print(n, source, "path phase bound (deg)", round(180 * s * s / distance, 4))
+            if n <= 5:
+                self.assertLess(180 * s * s / distance, 0.18)
+        for row in rows(HERE / "controls.csv"):
+            if not row["D_re"]:
+                continue
+            ratio, width = array_factor(row)
+            near_ratio, near_width = array_factor(row, distance)
+            self.assertLess(abs(near_ratio - ratio), 0.02)
+            self.assertLess(abs(near_width - width), 0.1)
+            if row["driver"] == "original" and not any(
+                float(row[k]) for k in ("read_shift", "rod_shift")
+            ):
+                print(
+                    row["source"],
+                    "320 m F/B and H width changes",
+                    round(near_ratio - ratio, 5),
+                    round(near_width - width, 5),
+                )
+
     def test_fig9_and_decks(self):
         audit = rows(HERE / "figure9.csv")
         self.assertEqual(tuple(int(r["elements"]) for r in audit), ORDER)
