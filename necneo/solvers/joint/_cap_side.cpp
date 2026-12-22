@@ -51,7 +51,10 @@ struct CapSide {
         const double span=b-a, mid=lo+h*.5;
         const bool outer=s==b;
         auto delta=[&](double t) {
-            return local ? span*(t-outer)-x.offset : a+span*t-x.rho;
+            // For a detached sleeve the fixed metal lies at s<a.
+            // Keep the gap and the small change in rho separate.
+            if (local) return (outer ? span*(t-1.) : (a-s)+span*t)-x.offset;
+            return a+span*t-x.rho;
         };
         if (depth>56) throw std::domain_error("unresolved annular radius");
         if (h>.85*std::min(mid+1./64,1-mid+1./20) ||
@@ -183,9 +186,11 @@ struct CapSide {
 void assemble(int nt, const double *target, double a, double b,
               int ns, const double *source, double s, int m,
               Vec shift, double k, int order, Quadrature rule,
-              bool local, bool derivative, double *out) {
+              bool local, bool derivative, int which, double *out) {
     const size_t cols=size_t(ns)*(2*m+2);
     for (int end=0; end<2; ++end) {
+        // A cut inside a path uses one rim against each half path.
+        if (which>=0 && end!=which) continue;
         Panel first=unpack(target+(end ? nt-1 : 0)*16);
         Frame rim=end ? first.at(first.length) : first.start;
         Vec origin=rim.p;
@@ -205,7 +210,7 @@ void assemble(int nt, const double *target, double a, double b,
                 current=p.at(dir*p.length);
             } else p.start.p=p.start.p-origin-shift;
             bend=std::max(bend,p.bend());
-            double *block=out+end*7*cols+j*(2*m+2);
+            double *block=out+(which<0 ? end*7*cols : 0)+j*(2*m+2);
             CapSide pair{rim,a,b,s,k,m,order,rule,local,derivative,cols,block};
             pair.axial(p,dir,gap,local && bend==0,bend,0,p.length);
             gap+=p.length;
@@ -217,12 +222,13 @@ void assemble(int nt, const double *target, double a, double b,
 extern "C" int cap_side(int nt, const double *target, double a, double b,
                         int ns, const double *source, double s, int m,
                         const double *offset, double k, int order, const double *gauss,
-                        int local, int derivative, double *out) noexcept {
+                        int local, int derivative, int which, double *out) noexcept {
     try {
         if (!(nt>0 && ns>0 && a>0 && b>a && s>0 && k>=0 &&
+              (which==-1 || (local && (which==0 || which==1))) &&
               m>=0 && m<=max_order && order>=4 && order<=20)) return 3;
         assemble(nt,target,a,b,ns,source,s,m,{offset[0],offset[1],offset[2]},k,
-                 order,{order+4,gauss,gauss+order+4},local,derivative,out);
+                 order,{order+4,gauss,gauss+order+4},local,derivative,which,out);
         return 0;
     } catch (const std::bad_alloc &) {
         return 1;

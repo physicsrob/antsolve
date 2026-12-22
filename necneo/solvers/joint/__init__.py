@@ -7,6 +7,7 @@ homogeneous bodies. LayeredBox adds internal dielectric interfaces.
 """
 
 from ..axial import Jacket
+from ._coverage import align_jacket
 from .composite import LayeredBox
 from .layers import GroundLayer, LayeredGround
 from .mesh import surface
@@ -25,6 +26,7 @@ __all__ = [
     "RoundTube",
     "Surface",
     "TubePath",
+    "align_jacket",
     "box",
     "cube",
     "dipole",

@@ -16,7 +16,7 @@ def profiles(t):
     return np.column_stack((np.ones_like(t), slopes))
 
 
-def coaxial(a, b, length, outer):
+def coaxial(a, b, length, outer, *, metal=None):
     """Integrate the side arclength first for k=0, then the chord angle."""
     u, w = gauss(128)
     t = np.r_[u**4 / 2, 1 - u**4 / 2]
@@ -24,8 +24,8 @@ def coaxial(a, b, length, outer):
     phi = pi * u**4
     angular = 2 * np.sin(phi / 2) ** 2
     r = a + (b - a) * t[:, None]
-    s = b if outer else a
-    dr = (b - a) * (t[:, None] - outer)
+    s = b if outer else a if metal is None else metal
+    dr = (b - a) * (t[:, None] - outer) + (0 if outer else a - s)
     h = np.sqrt(dr**2 + 2 * r * s * angular)
     d = np.hypot(h, length)
     slope = (dr * (t[:, None] - outer) + (s * t[:, None] + r * outer) * angular) / h
@@ -60,6 +60,29 @@ class CapSide(unittest.TestCase):
                         )
                         error = np.max(abs(actual[:7, ::3] - expected)) / np.max(abs(expected))
                         self.assertLess(error, 2e-8)
+
+    def test_air_between_annulus_and_fixed_metal(self):
+        a, b, length = 0.000365, 0.00185, 0.07
+        tube = round.Path(0 * X, Z).line(length, 1).tube(a, m=0)
+        for metal in (0.000315, 0.9999 * a):
+            reference = coaxial(a, b, length, False, metal=metal)
+            for slope, expected in zip((False, True), reference, strict=True):
+                actual = _cap_side.gram(tube, tube, b, metal, 0 * Z, local=True, derivative=slope)
+                error = np.max(abs(actual[:7] - expected)) / np.max(abs(expected))
+                self.assertLess(error, 2e-8)
+
+    def test_one_cut_at_a_time(self):
+        tube = round.Path(0 * X, X).arc(0.01, Y, 2).tube(0.001)
+        args = (tube, tube, 0.0015, 0.0009, 0 * Z)
+        for slope in (False, True):
+            both = _cap_side.gram(*args, local=True, derivative=slope)
+            for end, expected in enumerate(np.split(both, 2)):
+                actual = _cap_side.gram(*args, local=True, derivative=slope, end=end)
+                np.testing.assert_array_equal(actual, expected)
+        with self.assertRaisesRegex(ValueError, "end"):
+            _cap_side.gram(*args, end=0)
+        with self.assertRaisesRegex(ValueError, "end"):
+            _cap_side.gram(*args, local=True, end=2)
 
     def test_graded_axial_restriction(self):
         a, b = 0.000315, 0.00185

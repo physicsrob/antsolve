@@ -33,13 +33,14 @@ def _kernel():
         buf(2),
         c_int,
         c_int,
+        c_int,
         buf(),
     ]
     fn.restype = c_int
     return fn
 
 
-def gram(target, source, b, s, offset, *, order=8, derivative=False, k=0.0, local=False):
+def gram(target, source, b, s, offset, *, order=8, derivative=False, k=0.0, local=False, end=None):
     """Integrate cos(kR)/(4 pi R) over target annuli and a source side.
 
     Rows give the seven charge profiles at the start and then at the
@@ -50,7 +51,10 @@ def gram(target, source, b, s, offset, *, order=8, derivative=False, k=0.0, loca
     For separate tubes derivative=True returns five matrices, one each
     for offset x, y, z, cap outer radius b and side radius s. For local
     interactions on one tube, return the single total b derivative,
-    moving the side as well when s=b.
+    moving the side as well when s=b. A fixed side may be on or
+    inside the inner rim, including a conductor behind an air layer.
+    For a local block set end=0 or end=1 to return only the seven rows
+    for the first or last cut plane respectively.
     """
     if not isinstance(local, bool) or not isinstance(derivative, bool):
         raise TypeError("local and derivative must be booleans")
@@ -66,14 +70,17 @@ def gram(target, source, b, s, offset, *, order=8, derivative=False, k=0.0, loca
         raise ValueError("outer radius must exceed tube radius")
     round.validate(replace(t, a=b))
     if local:
-        if s not in (t.a, b):
-            raise ValueError("local side radius must equal the inner or outer radius")
+        if s > t.a and s != b:
+            raise ValueError("local side radius must be at most the inner radius or equal b")
         y = t
     else:
         y = round.snapshot(source)
         if s != y.a:
             round.validate(replace(y, a=s))
-    shape = (14, y.panels * (2 * y.m + 2))
+    if end is not None and not local:
+        raise ValueError("selecting a single end requires a local cap interaction")
+    which = -1 if end is None else round._count(end, "end", 0, 1)
+    shape = (14 if end is None else 7, y.panels * (2 * y.m + 2))
     out = np.zeros((5, *shape) if derivative and not local else shape, dtype=np.float64)
     mesh = curved._mesh(t)
     status = _kernel()(
@@ -91,6 +98,7 @@ def gram(target, source, b, s, offset, *, order=8, derivative=False, k=0.0, loca
         curved._gauss(order + 4),
         local,
         derivative,
+        which,
         out,
     )
     if status == 1:
