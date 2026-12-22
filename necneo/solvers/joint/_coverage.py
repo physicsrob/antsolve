@@ -145,3 +145,65 @@ def subpath(tube, start, stop):
         section=tube.section[part] - tube.section[start],
         joint=round._nodes(stop - start),
     )
+
+
+def workspace(tube, layer, order, matrix_limit):
+    """Count full-length sheet tables and only the active polarization unknowns."""
+    from . import _polarization
+
+    d = _polarization.sizes(tube)[0]
+    sheets = d * (2 + int(tube.a != layer.inner_radius))
+    count = tables = 0
+    shell = replace(tube, a=layer.inner_radius)
+    for start, stop in layer.intervals:
+        piece = subpath(shell, start, stop)
+        count += _polarization.sizes(piece, ends=True)[1]
+        sheets += 0 if piece.closed else 2 * _polarization._RIM
+        tables += _polarization.workspace(piece, layer.outer_radius, order, matrix_limit, ends=True)
+    # The local Green matrix is filled from one two-cylinder table at
+    # a time. Retain room for this scratch space and any previous cache.
+    return d, count, sheets, tables + 8 * ((2 * d) ** 2 + sheets**2)
+
+
+def _embed(matrix, indices, size):
+    out = matrix.new_zeros((size, matrix.shape[1]))
+    return out.index_copy(0, torch.from_numpy(indices), matrix)
+
+
+def material(tube, shell, layer, k, order):
+    """Embed each sleeve's metric, bound charge and current in the complete path.
+
+    The metal and its free charge remain continuous across every cut.
+    Only the dielectric gets end fluxes there. Each projected current
+    vanishes on the bare part, including at the shared cut ring.
+    """
+    from . import _polarization, _projected
+
+    outer = layer.outer_radius
+    p = 2 * tube.m + 1
+    d = (p + 1) * tube.panels
+    ends = 0 if tube.closed else 2 * _polarization._RIM
+    metrics, traces, lifts = [], [], []
+    for i, (start, stop) in enumerate(layer.intervals):
+        piece = subpath(shell, start, stop)
+        metrics.append(_polarization.material(piece, outer, order=order, ends=True))
+        trace = _polarization.trace(piece, outer, ends=True)
+        projection = _projected.current(piece, k, outer, trace)
+        # In the local calculation the metal carrying the projection
+        # would lie at the sleeve's inner radius c. Moving it to a keeps
+        # I₀ fixed but multiplies I₁ and D₁ by c/a to keep aI₁ and aD₁.
+        if tube.m and piece.a != tube.a:
+            rows = np.arange(piece.n)
+            first = (rows < piece.n - piece.panels) & (rows % p != 0)
+            scale = np.where(first, piece.a / tube.a, 1.0)
+            projection = projection * torch.from_numpy(scale[:, None])
+
+        side = np.arange(start * (p + 1), stop * (p + 1))
+        caps = 2 * d + i * ends + np.arange(ends)
+        indices = np.r_[side, side + d, caps]
+        traces.append(_embed(trace, indices, 2 * d + len(layer.intervals) * ends))
+        rings = start * p + np.arange(piece.rings * p)
+        hoops = (tube.rings + start) * p + np.arange(piece.panels * p if tube.m else 0)
+        bubbles = tube.n - tube.panels + np.arange(start, stop)
+        lifts.append(_embed(projection, np.r_[rings, hoops, bubbles], tube.n))
+    return torch.block_diag(*metrics), torch.cat(traces, dim=1), torch.cat(lifts, dim=1)

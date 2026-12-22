@@ -13,7 +13,7 @@ import numpy as np
 import torch
 
 from ..axial import Jacket
-from . import _polarization, _sheets, round
+from . import _coverage, _polarization, _sheets, round
 from .assembly import live
 from .types import ETA, _shape, _tensor
 
@@ -25,11 +25,6 @@ def _layer(tube, k, value):
         raise ValueError("a jacket requires a RoundTube")
     if not isinstance(value, Jacket):
         raise TypeError("give a Jacket or None for each metal body")
-    if any(x is not None for x in (value.start, value.end, value.inner_radius)):
-        raise ValueError(
-            "a routed jacket must cover the whole tube flush to the metal and both rims. "
-            "Omit start, end and inner_radius"
-        )
     if _shape(value.outer_radius, "outer_radius") or _shape(value.epsilon_r, "jacket epsilon_r"):
         raise ValueError("jacket outer_radius and epsilon_r must be scalars")
     radius = _tensor(value.outer_radius, "jacket outer_radius", real=True)
@@ -43,19 +38,20 @@ def _layer(tube, k, value):
         raise ValueError("unresolved jacket thickness. Use b/a >= 1.0001 or omit the jacket")
     if not torch.isfinite(epsilon) or epsilon.real < 1 or epsilon.imag > 0:
         raise ValueError("jacket epsilon_r requires finite real part >= 1 and imaginary part <= 0")
-    # The larger electrical size was checked for moderate permittivity
-    # and radius ratios only. See experiments/sleeve/periodic.
+    layer = _coverage.layer(tube, value, radius, epsilon)
+    # The larger electrical size was checked for full, bonded jackets
+    # with moderate permittivity and radius ratio. See experiments/sleeve/periodic.
     magnitude = abs(epsilon.item())
-    limit = 0.09 if b <= 6 * tube.a and magnitude <= 3 else 0.05
+    limit = 0.09 if isinstance(layer, Jacket) and b <= 6 * tube.a and magnitude <= 3 else 0.05
     if not k * b * magnitude**0.5 <= limit:
         raise ValueError(
             f"electrically thin jacket requires k * outer_radius * sqrt(|εr|) <= {limit}"
         )
-    return Jacket(radius, epsilon)
+    return layer
 
 
 def layers(metals, k, value):
-    """Parse complete coatings in the same order as conductivities."""
+    """Parse coatings in the same order as conductivities."""
     if value is None:
         return (None,) * len(metals)
     values = value if isinstance(value, (tuple, list)) else (value,)
@@ -78,6 +74,13 @@ def workspace(metals, layers, shifts, order, matrix_limit, *, columns):
     for tube, layer in zip(metals, layers, strict=True):
         if layer is None:
             continue
+        if isinstance(layer, _coverage.Coverage):
+            q, size, rows, storage = _coverage.workspace(tube, layer, order, matrix_limit)
+            w += size
+            coated += q
+            sheets += rows
+            tables += storage
+            continue
         q, size = _polarization.sizes(tube, ends=True)
         w += size
         coated += q
@@ -97,7 +100,7 @@ def workspace(metals, layers, shifts, order, matrix_limit, *, columns):
     return tables + cross * (3 if track else 1) + work * (2 if track else 1) + 2 * source
 
 
-def _inductance(tube, outer):
+def _inductance(tube, outer, inner=None):
     """Near-field correction for projected axial polarization currents.
 
     The angular mean of the axial vector potential drops by log(r/a)/(2π)
@@ -107,10 +110,13 @@ def _inductance(tube, outer):
     projection. Keep the leading long-cylinder term for each.
     """
     p, n = 2 * tube.m + 1, tube.panels
-    d = outer / tube.a
+    # With an air layer the flux is confined to inner <= r <= outer.
+    # The conductor field and projected moments still refer to tube.a.
+    inner = tube.a if inner is None else inner
+    d = outer / inner
     log = torch.log(d)
-    mean = (log / -torch.expm1(-2 * log) - 0.5) / (2 * pi)
-    first = (1 - 3 / (1 + d + d**2)) / (8 * pi)
+    mean = (np.log(inner / tube.a) + log / -torch.expm1(-2 * log) - 0.5) / (2 * pi)
+    first = (1 - 3 * (tube.a / inner) ** 2 / (1 + d + d**2)) / (8 * pi)
     # Assemble the exact mass of the two endpoint hats and 4t(1-t).
     mass = np.array([[1 / 3, 1 / 6, 1 / 3], [1 / 6, 1 / 3, 1 / 3], [1 / 3, 1 / 3, 8 / 15]])
     ids = np.column_stack(((tube.joint - 1) * p, tube.n - n + np.arange(n)))
@@ -164,7 +170,7 @@ def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
 
     With P the physical polarization current density divided by k and H
     the equivalent metal current, J = H - W P flows in the conductor. If
-    F injects div(J)/k into the inner sheet and T is the outward normal
+    F injects div(J)/k into the metal sheet and T is the outward normal
     trace, combined divergence is F H - (T + F W) P. Replace the reactive
     scalar term for F H in the air operator by that for this charge.
     """
@@ -181,15 +187,24 @@ def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
             series.append(empty)
             continue
         b = layer.outer_radius
-        metric = _polarization.material(body, b, order=order, ends=True)
+        if isinstance(layer, _coverage.Coverage):
+            shell = replace(body, a=layer.inner_radius)
+            metric, sides, lift = _coverage.material(body, shell, layer, k, order)
+        else:
+            shell = body
+            metric = _polarization.material(body, b, order=order, ends=True)
+            sides = _polarization.trace(body, b, ends=True)
+            lift = _projected.current(body, k, b, sides)
         metrics.append(metric)
-        sides = _polarization.trace(body, b, ends=True)
-        radial.append(_radial(body, b, k, sides))
-        lift = _projected.current(body, k, b, sides)
+        radial.append(_radial(shell, b, k, sides))
         lifts.append(lift)
-        d = len(divergence[i])
-        trace[i] = torch.cat((sides[:d] + divergence[i] @ lift, sides[d:]))
-        local.append(_inductance(body, b) @ lift)
+        free = divergence[i] @ lift
+        if shell.a == body.a:
+            d = len(free)
+            trace[i] = torch.cat((sides[:d] + free, sides[d:]))
+        else:
+            trace[i] = torch.cat((free, sides))
+        local.append(_inductance(body, b, shell.a) @ lift)
         drop = resistance[i] if resistance else None
         if drop is None:
             series.append(torch.zeros_like(lift))

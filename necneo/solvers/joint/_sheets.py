@@ -9,7 +9,7 @@ harmonics. Each annular end has a separate mean charge expansion.
 import numpy as np
 import torch
 
-from . import _polarization, gradients, round
+from . import _coverage, _polarization, gradients, round
 from .assembly import live
 from .types import _tensor
 
@@ -53,17 +53,22 @@ def _self(tube, b, order, derivative, k, ends):
     return np.block([[cylinders, links.T], [links, caps]])
 
 
-def gram(tube, radius, order, cache, *, k, ends):
+def gram(tube, radius, order, cache, *, k, ends, coverage=None):
     """Keep one fixed radius per tube. No AD graph survives a solve."""
     ends = ends and not tube.closed
 
     def evaluate(x, derivative):
         b = x.item()
-        key = b, k, order, ends
+        key = b, k, order, ends, coverage
         entry = cache.get(tube)
         if not derivative and entry is not None and entry[0] == key:
             return torch.from_numpy(entry[1])
-        array = _self(tube, b, order, derivative, k, ends)
+        if coverage is None:
+            array = _self(tube, b, order, derivative, k, ends)
+        else:
+            from . import _coverage_gram
+
+            array = _coverage_gram.gram(tube, b, order, derivative, k, *coverage)
         if derivative:
             return torch.from_numpy(array[None])
         cache[tube] = (key, array)
@@ -117,24 +122,38 @@ def interactions(metals, shifts, layers, order, mutual_order, cache, *, k, ends,
     the free-charge columns. Each jacket sees every other one. The
     mixed triangle/cylinder kernel requires a triangle test surface.
     """
+
+    def components(i):
+        body, layer = metals[i], layers[i]
+        if isinstance(layer, _coverage.Coverage):
+            from . import _coverage_gram
+
+            return _coverage_gram.components(body, layer)
+        return [(body, radius, cap) for radius, cap in _components(body, layer, ends)]
+
     sheets = {}
     for i in trace:
-        body = metals[i]
-        sheets[i, i] = gram(body, layers[i].outer_radius, order, cache, k=k, ends=ends)
-        sources = _components(body, layers[i], ends)
-        for j, other in enumerate(metals):
+        layer = layers[i]
+        coverage = None
+        if isinstance(layer, _coverage.Coverage):
+            coverage = layer.inner_radius, layer.intervals
+        sheets[i, i] = gram(
+            metals[i], layer.outer_radius, order, cache, k=k, ends=ends, coverage=coverage
+        )
+        sources = components(i)
+        for j in range(len(metals)):
             if j <= i and j in trace:
                 continue
             offset = shifts[j] - shifts[i]
             rows = [
                 torch.cat(
                     [
-                        _component(other, body, offset, rt, rs, mutual_order, k, ct, cs)
-                        for rs, cs in sources
+                        _component(target, source, offset, rt, rs, mutual_order, k, ct, cs)
+                        for source, rs, cs in sources
                     ],
                     dim=1,
                 )
-                for rt, ct in _components(other, layers[j], ends)
+                for target, rt, ct in components(j)
             ]
             block = torch.cat(rows)
             sheets[i, j] = block.T
