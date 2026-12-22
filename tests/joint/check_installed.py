@@ -135,6 +135,29 @@ def assembly():
     print("Verified coupled jackets, heat and a live radius.")
 
 
+def closed_loop():
+    """Check periodic current and real work across a straight-to-bend seam."""
+    import torch
+    from necneo import Modern
+    from necneo.solvers.joint import TubePath, ring_current
+
+    east, north = (1, 0, 0), (0, 1, 0)
+    loop = TubePath((0, 0, 0), east).line(0.016, 2, drive=True)
+    loop.arc(0.006, north, 1).arc(0.006, (-1, 0, 0), 1).line(0.016, 2)
+    loop.arc(0.006, (0, -1, 0), 1).arc(0.006, east, 1)
+    feed = loop.port(0.0009, m=1, closed=True)
+    state = Modern().solve_surfaces(feed, frequency_hz=1.5e9, order=6)
+    body = state.currents[0]
+    seam = ring_current(body, 0, 0)
+    if not (state.accepted_power > 0 and seam.abs() > 0):
+        raise AssertionError("expected a passive closed loop with nonzero seam current")
+    torch.testing.assert_close(seam, ring_current(body, body.surface.panels - 1, 1))
+    torch.testing.assert_close(
+        state.radiated_power(order=8), state.accepted_power, rtol=1e-8, atol=0
+    )
+    print("Verified closed round loop, seam current and radiation.")
+
+
 def placement():
     """Compare reverse AD with a forward tangent and an independent static projection."""
     import torch
@@ -185,7 +208,7 @@ def assembly_examples():
         return complex(float(row[key + "_re"]), float(row[key + "_im"]))
 
     guide = root / "docs/assemblies.md"
-    pair, bend, refinement, residual = re.findall(
+    pair, bend, loop, refinement, residual = re.findall(
         r"```python\n(.*?)\n```", guide.read_text("utf-8"), re.S
     )
     env = {}
@@ -202,6 +225,13 @@ def assembly_examples():
     expected = sum(float(cases["opposite"][f"dheat{n}_wm"]) for n in (1, 2)) / 1000
     compare(env["slope"].item(), expected)
     del solution, env
+
+    env = {}
+    exec(compile(loop, str(guide), "exec"), env)
+    body, current = env["loop"], env["ring_current"]
+    compare(current(body, 0, 0).item(), current(body, body.surface.panels - 1, 1).item())
+    if not env["state"].impedance.real > 0:
+        raise AssertionError("expected positive radiation resistance for the square loop")
 
     env = {}
     exec(compile(refinement, str(guide), "exec"), env)
@@ -412,6 +442,7 @@ def check(target, *, with_placement=False, with_assemblies=False, with_fields=Fa
         try:
             exercise()
             assembly()
+            closed_loop()
             fields()
             if with_placement:
                 placement()
