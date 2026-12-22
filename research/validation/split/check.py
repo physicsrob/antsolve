@@ -66,6 +66,28 @@ def resonant(rows, variant):
     return trials[-1]["x"]
 
 
+def resonance_shift(rows, empty):
+    """Return observed and predicted decreases from the respective empty loop, in percent."""
+    zero = resonant([r for r in rows if r["role"] not in ("G", "B")], "main")
+    measured = observed_zero("split")
+    require(0 < empty and isfinite(empty), "empty reference")
+    return 100 * (1 - measured / observed_zero("empty")), 100 * (1 - zero / empty)
+
+
+def empty_zero():
+    (empty,) = (
+        r["x"]
+        for r in read(HERE.parent / "roundloops/solves.csv", {"load", "variant", "role"})
+        if (r["load"], r["variant"], r["role"]) == ("empty", "main", "zero")
+    )
+    return empty
+
+
+def decreases():
+    empty = empty_zero()
+    return resonance_shift(read(HERE / "solves.csv", {"variant", "role"}), empty)
+
+
 def check_markers(rows):
     for row in rows:
         check_point(row)
@@ -90,15 +112,10 @@ def check_markers(rows):
         abs(work(by_name["fine", "G"])) < abs(work(by_name["coarse", "G"])),
         "power did not improve between coarse and fine grids",
     )
-    zero = resonant([r for r in rows if r["role"] not in ("G", "B")], "main")
-    (empty,) = (
-        r["x"]
-        for r in read(HERE.parent / "roundloops/solves.csv", {"load", "variant", "role"})
-        if (r["load"], r["variant"], r["role"]) == ("empty", "main", "zero")
-    )
-    measured = observed_zero("split")
-    print("measured x and shift (%)", measured, 100 * (measured / observed_zero("empty") - 1))
-    print("predicted x and shift (%)", zero, 100 * (zero / empty - 1))
+    empty = empty_zero()
+    measured, predicted = resonance_shift(rows, empty)
+    print("measured x and shift (%)", observed_zero("split"), -measured)
+    print("predicted x and shift (%)", empty * (1 - predicted / 100), -predicted)
     print("worst abs(balance) main", max(abs(work(r)) for r in rows if r["variant"] == "main"))
 
 
