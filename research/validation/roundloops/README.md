@@ -1,14 +1,17 @@
 # Two measured loops with circular wire
 
 The two Ohio State experiments on pages 6 and 16 of the December 2026
-antenna report used different antennas. This study uses continuous round
-metal in both. We imposed the [geometry and scoring rules](plan.md)
-before solving. The measurements and earlier calculations were already
-known.
+antenna report used different antennas. With continuous round wire,
+the modeled resonance of the **coated loop** falls just inside the
+horizontal reading allowance. That conclusion changes with the
+assumed bends and drive span. On the **loop around a dielectric block**,
+the HiK resonance shift agrees to about 0.21 percentage points, while
+the calculated conductance at the selected marker is 4.60 mS too high.
 
-All 13 primary readings, the four HiK flank samples, the bare controls
-and the five modeled crossings are available. The offline command
-below lists the sensitivity checks still to run.
+We chose the [nominal geometry and scoring rules](plan.md) before
+the round-wire solves. The measurements and earlier calculations were
+already known. The four additional jacket crossings follow up the
+nominal result.
 
 ## What was measured
 
@@ -101,6 +104,12 @@ respectively. Replacing the final bracket's reactance slope with
 the slope of B against x from the nearest direct trial gives estimated
 remaining steps below 0.000001 in all three cases.
 
+Keeping the metal fixed and refining the box to 8 × 4 × 8 moves the
+PTFE zero to x = 1.07369 (1048.19 MHz) and the HiK zero to 0.99560
+(971.95 MHz). Their shifts become −2.46% and −9.56%. The respective
+changes of 0.060 and 0.036 percentage points are small compared with
+the uncertainty in reading the shifts from the graphs.
+
 The extra digits serve for replay. Moving each of the two x landmarks
 by up to 0.012, independently, puts the PTFE change between −3.68% and
 +0.68% and the HiK change between −11.46% and −7.27%. This illustrates
@@ -130,9 +139,11 @@ dot radius. **If they describe the same frequency**, together they
 imply a resistance near 42.6 Ω, or about 42.2–43.0 Ω with ±0.2 mS
 vertical variation. The experimental plots provide no paired instrument
 readings. The calculated resistance is 33.77 Ω at the B marker,
-33.81 Ω at the G marker and 34.05 Ω at the calculated zero. On those
-three samples, changing frequency to reduce the B error leaves a
-substantial resistance difference.
+33.81 Ω at the G marker and 34.05 Ω at the calculated zero. On nine
+samples from x = 0.9770 to 1.0022, spanning both horizontal reading
+windows, the resistance ranges from 33.22 to 34.40 Ω. Moving within
+these samples to reduce the B error leaves a substantial resistance
+difference.
 
 The four extra G samples follow the slopes on either side of the HiK
 maximum. We keep them separate from the original eight readings.
@@ -198,15 +209,18 @@ predicted G of 27.79 mS on that mesh still exceeds the reading by
 mS and raises B by 0.085 mS. These refinements show how much the result
 moves locally. They give no general bound on discretization error.
 
-| Physical assumption | Coated loop B, mS | HiK G, mS |
-|---|---:|---:|
-| Nominal | −0.820 | 28.073 |
-| Bend radius 1.5 times outside radius | −0.601 | 28.103 |
-| Bend radius 3 times outside radius | −1.121 | 27.944 |
-| Halve the drive span | −0.673 | 28.080 |
-| Double the drive span | −1.005 | 28.045 |
-| Copper at 58 MS/m | −0.835 | 27.858 |
-| Graph reading | +0.016 | 23.478 |
+The next table keeps B and G at the same two fixed frequencies.
+The last column gives a separate search for the coated loop's zero.
+
+| Physical assumption | Coated loop B, mS | HiK G, mS | Coated loop x near B = 0 |
+|---|---:|---:|---:|
+| Nominal | −0.820 | 28.073 | 0.96197 |
+| Bend radius 1.5 times outside radius | −0.601 | 28.103 | 0.96464 |
+| Bend radius 3 times outside radius | −1.121 | 27.944 | 0.95787 |
+| Halve the drive span | −0.673 | 28.080 | 0.96348 |
+| Double the drive span | −1.005 | 28.045 | 0.96012 |
+| Copper at 58 MS/m | −0.835 | 27.858 | — |
+| Graph reading | +0.016 | 23.478 | 0.97117 |
 
 On the coated wire both the assumed bend and the drive width change
 B much more than the tested wire refinements. None of the individual
@@ -214,6 +228,14 @@ changes closes the discrepancy at either marker. With copper the heat
 accounts for 0.44% of accepted power on the coated wire and 1.46%
 with HiK. The small numerical residual for the dielectric contributes
 to that second number.
+
+The horizontal reading allowance around the jacket's near-zero dot
+runs from 0.96134 to 0.98100. With a bend radius three times the
+outside radius or a 4 mm drive, the calculated crossing falls below
+this range. With the nominal geometry, the tighter bend or the 1 mm
+drive, it lies inside. The estimated remaining step in each of the
+four additional searches is below 0.000003 in x. This variation
+with geometry matters when interpreting agreement with a graph.
 
 ## Check the data
 
@@ -228,7 +250,7 @@ Radiation integrates the combined far field at orders 8 and 12, using
 twice that many azimuths. Heat includes the signed residual of each
 lossless block.
 
-In the 76 direct solves saved here, the largest relative linear
+In the 108 direct solves saved here, the largest relative linear
 residual is 4 × 10⁻¹³. Changing the sphere order from 8 to 12 changes
 radiated power by less than 3 × 10⁻¹⁵ of accepted power. Radiation
 plus heat agrees with accepted power to within 6 × 10⁻¹⁴, but the
@@ -243,7 +265,7 @@ the new data. Use the project Python environment with NumPy, PyTorch
 and a C++17 compiler for fresh solutions.
 
 ~~~sh
-python -S -m research.validation.roundloops.report --checkpoint
+python -S -m research.validation.roundloops.report
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m research.validation.roundloops.test_model
 out=$(mktemp)

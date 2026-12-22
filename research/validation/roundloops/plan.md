@@ -59,3 +59,13 @@ dimensions (1.54, 0.75, 1.97) inches. Its εᵣ = 78.05 − j3.74 applies at
 resonance. Restrict any test to that neighborhood and disclose the
 unmodeled vessel. In Fig. 3-5 the two materials touch with HiK on the feed
 side. Separate solids with an air slit would be a modified experiment.
+
+## Additional check after the nominal solves
+
+The nominal jacket zero came within 0.00064 in x of the lower end of
+the graph's horizontal reading allowance. To see how much that result
+depends on the unreported geometry, repeat the direct crossing search
+on **all four** bend and drive variants defined above. Keep the same
+bracket, zero tolerances and nominal model for scoring. Compare the new
+zeros to the nominal jacket zero. Each changes the metal path or source,
+so the nominal bare-wire shift applies only to the nominal model.
