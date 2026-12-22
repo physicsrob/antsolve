@@ -148,8 +148,9 @@ def brown(folder):
 if __name__ == "__main__":
     studies = {study.__name__: study for study in (york, hynes, belgrade, brown)}
     cli = ArgumentParser(description=__doc__)
-    cli.add_argument("--folder", type=Path, default=HERE)
+    cli.add_argument("--folder", type=Path, help="directory containing the four new predictions")
     cli.add_argument("--group", action="append", choices=studies)
     args = cli.parse_args()
-    for name in args.group or studies:
-        studies[name](args.folder)
+    groups = ("york", "hynes") if args.folder is None else studies
+    for name in args.group or groups:
+        studies[name](args.folder or HERE)
