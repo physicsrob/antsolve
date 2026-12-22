@@ -9,6 +9,8 @@ from .rods import OSU, SLEEVE, WIRE
 
 GRIDS = ("standard", "fine", "edge")
 EPS = 2.3
+# Freeze the original 29-point selection. The extension above this
+# limit is checked separately in experiments/sleeve/periodic.
 MAX_MHZ = 0.05 * C / (2 * pi * SLEEVE * sqrt(EPS))
 
 

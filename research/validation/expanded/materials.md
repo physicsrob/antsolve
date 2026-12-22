@@ -59,7 +59,8 @@ The other sides have 16 or 24 segments each. Divided by wavelength,
 the measured perimeter near the B zero is 0.971 ± 0.010. The NEC-4.2
 trace is around 0.980 ± 0.010. The [wire runs](loops.csv) give 1.111
 with the jacket omitted and 0.957 with OpenNEC on either mesh.
-We have no Modern prediction for this closed, coated, round conductor.
+The original comparison left Modern blank. The [closed-loop extension](../roundloops/README.md)
+now supplies a Modern result for this round wire with its jacket.
 
 ### The general jacket model
 
@@ -72,9 +73,11 @@ uses integration order 10. The [mesh definitions](../../../experiments/sleeve/ax
 are shared with an earlier numerical experiment. We use the **inch**
 dimensions from the original graph here.
 
-The assembly calculation requires $k_0 b \sqrt{|\epsilon_r|} \leq 0.05$,
+This archived comparison imposed $k_0 b \sqrt{|\epsilon_r|} \leq 0.05$,
 where $b$ is the outer radius of the jacket. For this wire the limit
-is 848.4 MHz. The [runner](routed.py) leaves the other 11 values blank.
+was 848.4 MHz. The [runner](routed.py) preserves the original 29-point
+selection. See the [higher-frequency tests](../../../experiments/sleeve/periodic/README.md)
+for the other 11 points and the new limit for full bonded jackets.
 On the same 11 G and 18 B markers, mean absolute differences from
 measurement are 4.126 mS with NEC-2 bare, 0.710 mS with OpenNEC, 0.943 mS
 with Modern axial and 0.943 mS with each Modern assembly mesh.
@@ -146,7 +149,8 @@ load that loop with a separate finite block.
 Modern's [open sheet and solid model](../loop/model.py) uses a strip
 1.6256 mm wide in place of the wire. Its response to the dielectric
 is a calculation on that geometry. The column is a strip approximation
-even where it agrees with the data.
+even where it agrees with the data. The [round conductor](../roundloops/README.md)
+is a separate reconstruction.
 
 | Change from empty | Measured | NEC-2 / OpenNEC, block omitted | Modern strip | Published calculation |
 |---|---:|---:|---:|---:|

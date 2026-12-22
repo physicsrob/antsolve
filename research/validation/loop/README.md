@@ -1,5 +1,10 @@
 # A wire loop around a solid dielectric
 
+This page records the original flat-strip approximation. See the
+[round wire](../roundloops/README.md) for the same loop modeled with
+its physical diameter, and the [split block](../split/README.md) for
+two dielectrics sharing a face.
+
 The same loop was measured empty, then with different blocks in its
 opening. This is the closest experiment we found to the proposed wire
 antenna beside a dielectric cube. The loaded antenna drives currents in
@@ -77,12 +82,13 @@ tolerances.
   Assume the PTFE and HiK blocks are lossless. The split case contains
   two contacting materials. The water case has D1, D2, D3 of 1.97,
   1.54, 0.75 inches and εᵣ = 78.05 − j3.74 at resonance at 25 °C.
-  We leave these last two as measurement targets. They need an internal
-  material interface or a description of the vessel and dispersion.
+  The original calculation omitted both. The split reconstruction now
+  includes the internal interface. The water case still lacks a
+  description of the vessel and dispersion.
 * [model.py](model.py) uses `Modern.prepare_surfaces` for a continuous
-  flat square strip and, where applicable, a solid box. The open-tube
-  model cannot make a closed round loop and the sheet solver requires
-  a free edge. For wire radius $a$ take strip width $4a = 1.6256$ mm.
+  flat square strip and, where applicable, a solid box. The original
+  tube model was open-ended and the sheet solver required a free edge.
+  For wire radius $a$ take strip width $4a = 1.6256$ mm.
   This is a quasi-static approximation. [Keyrouz, Section 4.2.1](https://pure.tue.nl/ws/portalfiles/portal/3922928/774472.pdf#page=76)
   discusses its limits for a straight dipole. Its accuracy for this
   square and the nearby dielectric is unknown. A uniform drive directed

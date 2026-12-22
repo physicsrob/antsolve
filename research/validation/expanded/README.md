@@ -9,9 +9,11 @@ Its choice of equations is part of OpenNEC. A modeler who calculates a
 replacement wire or inserts equivalent loads by hand has supplied a
 different model. We exclude those substitutions from the solver comparisons.
 
-This distinction applies to Modern too. Its closed-loop reconstruction
-uses a metal strip. We report the result for that strip explicitly. Modern
-cannot run the jacketed square loop with the stated round cross section.
+This distinction applies to Modern too. The original comparison at
+`bde5a0d` used a metal strip for the block experiment and left the
+coated round loop blank. The archived rows here preserve those choices.
+The [closed round-wire results](../roundloops/README.md) use the actual
+wire diameter in both experiments.
 The [dipole beside a sphere](sphere.md) lets us use a round conductor
 and a finite dielectric together. The cube scattering experiment
 isolates the dielectric part of the solver.
