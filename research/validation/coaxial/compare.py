@@ -93,6 +93,7 @@ def belgrade(folder):
     data = read(folder, "belgrade", 32)
     seen = 0
     mesh = []
+    zeros = []
     for state in ("bare", "coated"):
         measured, predicted, errors = [], [], []
         for r in rows(LAB / "belgrade/readings.csv"):
@@ -111,22 +112,33 @@ def belgrade(folder):
             print(f"{case} {f} MHz {v:.3f} vs {observed:.2f} mS")
             errors.append(abs(v - observed))
             seen += 1
+        zeros.append((falling(predicted), falling(measured)))
         print(
             f"{state} mean absolute discrepancy {mean(errors):.4f} mS, "
-            f"sampled zero {falling(predicted):.4f} vs {falling(measured):.4f} MHz"
+            f"sampled zero {zeros[-1][0]:.4f} vs {zeros[-1][1]:.4f} MHz"
         )
     if seen != 16:
         raise ValueError("incomplete marker comparison")
+    (bare, observed_bare), (coated, observed_coated) = zeros
+    print(f"Sampled drop {bare - coated:.4f} vs {observed_bare - observed_coated:.4f} MHz")
     print(f"Largest complex Y change on refinement {max(mesh):.6g} mS")
 
 
 def brown(folder):
     data = read(folder, "brown", 50)
+    fine = {
+        (case, station, screen)
+        for case, station in (("figure_5", 0.5), ("figure_5", 9), ("curve_a", 100))
+        for screen in (0, 6 * 0.3048)
+    }
+    if {key[:3] for key in data if key[3] == 2} != fine:
+        raise ValueError("unexpected Brown and Woodward refinement stations")
     gap = {
         (float(r["diameter"]), float(r["height"])): complex(float(r["R"]), float(r["X"]))
         for r in rows(VALIDATION / "expanded/pipes-modern.csv")
         if r["role"] == "reading" and r["level"] == "1"
     }
+    curves = {}
     for name, screen in (("gap", None), ("flange", 0), ("disk", 6 * 0.3048)):
         errors, reactive = [], []
         for d, h, measured in observations():
@@ -138,19 +150,21 @@ def brown(folder):
                 errors.append(abs(z - measured))
                 if isclose(h, 100):
                     print(f"{name} A=100, D=20.6 {z:.4f} vs {measured:.4f} ohm")
+        curves[name] = errors
         print(
             f"{name} curve A mean complex distance {mean(errors):.4f} ohm, "
             f"Fig. 5 X at measured heights {sum(x < 0 for x in reactive)} negative, "
             f"mean |X| {mean(map(abs, reactive)):.4f} ohm"
         )
+    pairs = zip(curves["disk"], curves["flange"], strict=True)
+    print(f"Disk closer than flange in {sum(a < b for a, b in pairs)} of 12 curve A readings")
 
 
 if __name__ == "__main__":
     studies = {study.__name__: study for study in (york, hynes, belgrade, brown)}
     cli = ArgumentParser(description=__doc__)
-    cli.add_argument("--folder", type=Path, help="directory containing the four new predictions")
+    cli.add_argument("--folder", type=Path, default=HERE, help="directory containing predictions")
     cli.add_argument("--group", action="append", choices=studies)
     args = cli.parse_args()
-    groups = ("york", "hynes") if args.folder is None else studies
-    for name in args.group or groups:
-        studies[name](args.folder or HERE)
+    for name in args.group or studies:
+        studies[name](args.folder)

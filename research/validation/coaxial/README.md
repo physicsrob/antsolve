@@ -12,6 +12,9 @@ The other entries are radii in metres. Use level 1 for the comparisons
 and level 2 for the indicated refinements. The ports are lossless,
 the metal perfectly conducting and the jackets here lossless. At each
 point we compare terminal work with the far-field integral at order 48.
+Across 114 solves the largest relative power discrepancy was 8.04 parts
+per million. That check concerns the numerical solution. A
+measurement can still disagree with the assumed fixture.
 
 ## York resistance on twelve rods
 
@@ -80,12 +83,24 @@ includes a 126.2 mm rod of radius 3 mm on the continuation of a 50 Ω
 line. Use a 6.9 mm wall radius and air in the coax. For the coated rod,
 cover 26.1 to 126.2 mm above the flange with a 5 mm outer radius sleeve
 of relative permittivity 2.1. Both cases use an infinite conducting
-plane. Each prediction in `belgrade.csv` is a new solve at the frequency
+plane. Each [Belgrade prediction](belgrade.csv) is a new solve at the frequency
 in MHz in `station`. Test all 16 clear G or B markers whose complete
 horizontal reading intervals fall between 405 and 625 MHz. Convert
 $Z$ to $1000/Z$ in mS and take only the indicated component. Join
 neighboring B samples by straight lines for both experiment and model.
 The sparse marker interval is a limitation on the inferred zero.
+
+| Condition | Measured B zero | Calculated B zero | Mean absolute error over eight G or B markers |
+|---|---:|---:|---:|
+| Bare | 546.80 MHz | 546.24 MHz | 1.48 mS |
+| Sleeved | 528.35 MHz | 526.93 MHz | 1.59 mS |
+
+The sleeve lowers the sampled zero by **18.45 MHz measured and
+19.30 MHz calculated**. The [reading intervals](../../../experiments/lab/belgrade/reading.md)
+and roughly 50 MHz marker spacing limit the precision of this comparison.
+At 556.2 MHz the bare conductance marker reads 31.52 mS while Modern
+gives 25.34 mS. The largest change in complex admittance after refining
+all 16 calculations was 0.00052 mS.
 
 ## A projecting pin and a flat metal base
 
@@ -106,7 +121,7 @@ Changing to the coaxial feed and pin on the same plane gives
 32.73 − j44.46 Ω. These level 1 results separate the two changes at
 one height. The resistance remains low with the disk.
 
-In `brown.csv` the `curve_a` stations are tip heights at
+In [brown.csv](brown.csv) the `curve_a` stations are tip heights at
 fixed diameter 20.6°. Compare the twelve complex impedances with the
 same digitized values, including the authors' printed value at 100°.
 For `figure_5` the stations are diameters. Evaluate X at the measured
@@ -115,16 +130,30 @@ retains even the steepest crossings and has units of ohms. It does
 not estimate a height error in degrees. Refine the two outer diameter
 stations and the printed 100° case on both grounds.
 
+| Geometry | Curve A mean complex distance from 12 measurements | Fig. 5 mean absolute X at 10 measured zeros |
+|---|---:|---:|
+| Air gap over infinite plane | 7.11 Ω | 86.09 Ω |
+| Coax and pin over infinite plane | 6.95 Ω | 104.19 Ω |
+| Coax and pin over disk | 6.74 Ω | 195.20 Ω |
+
+The disk brings the model closer at five of the twelve curve A heights.
+The mean improves only slightly. On the diameter sweep all three models
+give negative X at every measured zero. The narrowest antenna contributes
+strongly to the last column. At diameter 0.5° the disk gives −550.12 Ω
+at the reported height. The largest complex change in the six mesh
+checks is 0.026 Ω, also at this station. At the printed 100° example,
+both changes are smaller than 0.001 Ω.
+
 ## Reproduce
 
-Run from the checkout. The saved York and Hynes comparisons need only standard Python.
+Run from the checkout. All four saved comparisons need only standard Python.
 New calculations require the project environment with NumPy and
 PyTorch. The commands below leave the saved results intact.
 To check a subset, append the names to the comparison command as
 `--group york --group hynes`, for example.
 
 ```sh
-python -S -m research.validation.coaxial.compare --group york --group hynes
+python -S -m research.validation.coaxial.compare
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 out=$(mktemp -d)
 for group in york hynes belgrade brown
