@@ -84,3 +84,26 @@ of the sheet. Use 40 axial cells in the cable and 16 facets around it.
 Check the same power, current fit and source perturbations as before.
 Compare **both** R and X shifts with the trend for a change in rod
 length. Do not adjust the height, transition or plane for agreement.
+
+### Expected effect of exposing a narrow pin
+
+Before solving either York transition we can estimate one contribution.
+Assume a nearly constant axial current $I$ and circular magnetic field
+$H=I/(2\pi r)$ in the annulus between pin radius $p$ and the original
+tube radius $a$, over a height $h$. In the wide-tube case there is no
+enclosed axial conduction current within that annulus. With the pin,
+the additional magnetic energy at peak current is approximately
+
+$$
+\int_p^a \tfrac12\mu_0 H^2\,2\pi r h\,dr =
+\tfrac12 I^2\,\frac{\mu_0 h}{2\pi}\log(a/p).
+$$
+
+A pure series inductance of this size would leave resistance unchanged
+and increase the equivalent dipole reactance by
+$2\omega\mu_0 h\log(a/p)/(2\pi)$, about **+9.8 and +19.6 Ω**
+for the two pins. This local estimate neglects fringing at the shoulder,
+electric energy, the change of aperture and any redistribution of
+radiating current. The concentrations of field at both ends of such a
+short pin overlap. Use the estimate only to motivate the sign and scale
+of the test. Do not add this term to a calculated or measured impedance.
