@@ -138,8 +138,11 @@ Bessel $j_n$. Use those real moments on the complex coefficients.
 The correction between cells is $2a/\pi$ times the mixed edge
 difference of $F$ plus $2\delta$ times overlap length. Only charge
 is corrected. Neither the open end nor the bond to the hub has the
-end fringing of a terminated jacket. Dielectric interactions between
-different arms use their free charges on the axes.
+end fringing of a terminated jacket. Distinct radials interact through
+their axial charges. This omits the polarization of one coating by
+the fields from other arms. An isolated annulus control for elevated
+wires sets $\gamma=0$ only in the calculation of $D$. It keeps the
+full line image in the axial problem.
 
 ## Dynamic wire calculation
 
@@ -149,9 +152,20 @@ dot product and $S$ tests the two current derivatives. Use
 $\exp(-ikR)/R$ on the axes except for the static radius terms.
 The scaled PEC mirror multiplies scalar interactions by $-\gamma$,
 vertical vector interactions by $\gamma$ and horizontal ones by
-$-\gamma$. The vertical static charge image uses the two rings.
-These signs use the outgoing current direction from the hub on
-every arm. End terms at the hub cancel by Kirchhoff's law.
+$-\gamma$. These signs use the outgoing current direction from the
+hub on every arm. End terms at the hub cancel by Kirchhoff's law.
+
+The vertical static charge and its image use rings of radius $a_v$,
+including when tested against a radial line. At horizontal radius $r$
+and vertical separation $z$, define $d=\sqrt{z^2+(r+a_v)^2}$. The
+mean over one ring of inverse distance is
+$2\mathbf K(4ra_v/d^2)/(\pi d)$, with $\mathbf K$ the complete
+elliptic integral of the first kind in parameter convention. The
+spoke at the hub has zero charge and can be excluded from this
+average. Mixing ring self terms with a line in that cross term
+gave a spurious negative work eigenvalue of about $-0.029$ Ω in
+the six inch air control. The [test](test_axial.py) checks the
+elliptic form against a direct angle average.
 
 Integrate the static kernels on one straight branch with primitives
 of $(s^2+d^2)^{-1/2}$, where $s$ is a sum or difference of axial
@@ -257,8 +271,11 @@ For the vertical self term and all distinct-wire terms restore
 $-\eta\Im\gamma/(8\pi k)$ times the double integral of the two
 current derivatives against the static image potential, conjugating
 the first derivative. Integrate the constant charges on perpendicular
-segments by exact rectangular primitives. For the vertical image use
-a direct midpoint average around the ring. This checks the sign,
+segments by exact rectangular primitives. For the vertical ring image
+use a direct midpoint average over azimuth. For a radial charge at
+radius $r$ and angle $t$ around the image ring, the corresponding
+rectangle uses horizontal coordinate $r-a_v\cos t$ and perpendicular
+offset $a_v|\sin t|$. This checks the sign,
 normalization and bookkeeping of the finite solve, including the
 junction, within the same approximations. Agreement does not test
 the physical accuracy of continuing a uniform jacket past the last
