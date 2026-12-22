@@ -1,8 +1,11 @@
 """Regressions for the rules printed on both overview pages."""
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from .layout import mae, render, score, series
+from .version import checkout_for
 
 
 def winners(row):
@@ -10,6 +13,23 @@ def winners(row):
 
 
 class ReportTables(unittest.TestCase):
+    def test_snapshot_with_an_empty_git_directory(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            git = root / ".git"
+            git.mkdir()
+            self.assertIsNone(checkout_for(root))
+            nested = root / ".worktrees" / "main"
+            (nested / ".git").mkdir(parents=True)
+            (nested / ".git" / "HEAD").touch()
+            self.assertEqual(checkout_for(root), nested)
+            (git / "HEAD").touch()
+            self.assertEqual(checkout_for(root), root)
+            linked = root / "linked"
+            linked.mkdir()
+            (linked / ".git").write_text("gitdir: ../.git/worktrees/linked\n")
+            self.assertEqual(checkout_for(linked), linked)
+
     def test_controls_and_missing_values(self):
         row = series("Insulated", [5, 5, 4.7, 5.4], mark="C__")
         self.assertEqual(winners(row), [3])
