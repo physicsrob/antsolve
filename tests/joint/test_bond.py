@@ -207,3 +207,34 @@ class Grounded(unittest.TestCase):
             high.far_field([[0, 0, -1]])
         with self.assertRaisesRegex(ValueError, "above"):
             high.near_field([[0, 0, 0]])
+
+
+class FiniteScreen(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # The second measured mounting. Use few cells here to test the
+        # boundary conditions cheaply. A finer study checks admittance.
+        cls.rod = bonded_rod(
+            **ROD,
+            height=0.1,
+            offset=CORNER,
+            screen=0.780,
+            screen_cells=5,
+            divisions=2,
+            vertical=2,
+            axial=8,
+            rings=3,
+        )
+        pair = (cls.rod, cls.rod.with_drive(0.0225, 0.0075))
+        assembly = Modern().prepare_surfaces(pair, frequency_hz=1180e6, order=6)
+        cls.low, cls.high = assembly.solve_drives(((1, 0), (0, 1)))
+
+    def test_offset_reciprocity_and_power(self):
+        y = torch.stack((self.low.current, self.high.current)).T
+        torch.testing.assert_close(y, y.T, rtol=1e-10, atol=1e-13)
+        self.assertGreater(torch.linalg.eigvalsh((y + y.mH) / 2).min(), 0)
+        self.assertGreater(abs(self.rod.rim_current(self.high.currents[0])), 0.001)
+        self.assertGreater(self.low.far_field([[0.6, 0, -0.8]]).abs().max(), 0.001)
+        self.assertAlmostEqual(
+            (self.low.radiated_power(order=24) / self.low.accepted_power).item(), 1, delta=1e-3
+        )
