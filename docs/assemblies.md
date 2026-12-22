@@ -121,7 +121,7 @@ connecting a feed cable would change the physical problem.
 
 ### Describe a bend
 
-`TubePath` starts at the center of the first open rim and follows a
+`TubePath` starts at the center of the first ring and follows a
 tangent. This example rises vertically, then turns toward positive x.
 The centerline radius of the turn is 10 mm. The wire radius is 1 mm.
 
@@ -147,6 +147,42 @@ for `.port`. This imposes a distributed voltage on continuous metal.
 For a physical gap between two straight, flat-ended rods see
 [the dipole calculation](insulation.md). Neither source includes
 the geometry of an actual connector or balun.
+
+### Close a loop of round wire
+
+This square loop has four 40 mm straight sections joined by 6 mm
+radius bends. Its centerline length is $160 + 12\pi$ mm. Drive the
+central 4 mm of the first side with 1 V peak along positive x.
+
+```python
+from necneo import Modern
+from necneo.solvers.joint import TubePath, ring_current
+
+east = (1, 0, 0)
+path = TubePath((-0.020, 0, 0), east)
+path.line(0.018, 4).line(0.004, 4, drive=True).line(0.018, 4)
+for direction in ((0, 1, 0), (-1, 0, 0), (0, -1, 0)):
+    path.arc(0.006, direction, 4).line(0.040, 8)
+path.arc(0.006, east, 4)
+feed = path.port(radius=0.0009, m=1, closed=True)
+state = Modern().solve_surfaces(feed, frequency_hz=1.5e9, order=6)
+loop = state.currents[0]
+print(state.impedance.item(), ring_current(loop, 0, 0).item())
+```
+
+The last arc returns to the starting point and tangent. `closed=True`
+joins the first and last rings without adding any length. All angular
+components of the axial current cross this seam continuously. The
+current printed above equals `ring_current(loop, loop.surface.panels - 1, 1)`.
+The port current is the average over the driven span. For a passive
+loop use `path.tube(radius=0.0009, m=1, closed=True)` instead.
+
+The transported transverse axes must also return to their starting
+directions. This holds for smooth planar loops. A three-dimensional
+route that rotates these axes on return is rejected. Each bend radius
+must exceed the wire's outer radius, including any insulation. Keep
+nonadjacent spans apart. Omitting `closed=True` requests two open rims,
+so coincident endpoints fail the clearance check.
 
 ## Put insulation on a round conductor
 
@@ -222,8 +258,10 @@ in B. `absorbed_power()` sums the heat in the detached solids.
 - **Geometry.** Leave positive air gaps between bodies and above any
   [ground interface](feeder-site.md#follow-the-power-into-the-ground).
   The solver reserves tube interiors and can reject a very close clearance
-  it cannot establish. Ground connections, bonded metal, touching or nested solids,
-  closed metal cavities and internal dielectric field samples are outside
+  it cannot establish. To [close a wire loop](#close-a-loop-of-round-wire),
+  join the ends of one tangent path with `closed=True`. Ground connections,
+  bonded metal, touching or nested solids, closed metal cavities
+  and internal dielectric field samples are outside
   this interface. Use the [deck and wire interfaces](solver-interface.md)
   independently.
 
@@ -287,6 +325,7 @@ print(field.total_v_m, field.ring_change_v_m, field.omitted_v_m)
 
 Panel indices are zero based, in path order. Give one index or a
 consecutive sequence, and `body` to select a different conductor.
+On a closed wire the sequence can continue from the last panel to panel zero.
 The span and its immediate neighbours must be straight, perfectly
 conducting and undriven. The check needs clear air out to 1.02 times
 the wire radius. Use fixed inputs or `torch.no_grad()`.
