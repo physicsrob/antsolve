@@ -82,3 +82,32 @@ length, loading or jacket is inferred from the measurements.
 The grid was checked first on an already open 125 mm example.
 No reserved trace was opened to choose the pitch, thresholds or
 feed. The comparison includes the limits of each model as implemented.
+
+## Record before reading the responses
+
+The public API and uniform-plane controls were saved at `4470375`.
+Both finite grids were saved at `3922660`. The grid calculations use
+up to 2,239 segments. When a card would exceed 79 columns, the
+Fortran export writes all coordinates in that deck with seven
+significant digits. The largest dimension change from the ten-digit
+OpenNEC input was 0.000047 mm.
+
+Every finite grid missed the power check on **both** wire programs.
+The finer results account for about 79% to 93% of input power.
+Changing the integration spacing changes any ratio by less than
+0.00013. These are the unaltered predictions for the finite conductor,
+with a power warning. Rank their **observed errors** on the same basis
+as the other physical predictions. A close impedance cannot repair
+an energy imbalance. Leave the plane controls out of the ranking.
+Do not replace the grid when a simpler model is closer.
+
+The [published table](https://doi.org/10.1029/2024RS008068) prints
+1.286 and 855.6 MHz. The three [OSF](https://doi.org/10.17605/OSF.IO/PKE4B)
+filenames for those antennas say 1.286, 45 cm and 857 MHz.
+The offset file is still version 1, still says 1286, and matches
+the hash frozen in the [protocol](protocol.md). Its position between
+0.9 and 1.8 and the three filenames agree with the planned mapping.
+We found no published correction in the article record or replacement
+offset file. Keep the printed frequency and all three translations,
+as planned. Report means across the 14 configurations on the same
+basis as the catalog, in addition to the group medians and maxima.
