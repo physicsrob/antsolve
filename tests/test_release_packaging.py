@@ -35,6 +35,20 @@ def with_header(header):
 
 
 class ReleaseGuides(unittest.TestCase):
+    def test_inventory_rejects_tracked_inputs_deleted_before_staging(self):
+        tracked = {
+            "necneo/kernels/wire.py",
+            "docs/guide.md",
+            "examples/feed.py",
+            "NOTICE",
+            "licenses/origin.txt",
+        }
+        files = dict.fromkeys(tracked, b"test")
+        inventory.verify_revision_inputs(tracked | {"research/notes.md"}, files)
+        for name in sorted(tracked):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, re.escape(name)):
+                inventory.verify_revision_inputs(tracked, {p: b"test" for p in tracked - {name}})
+
     def test_release_inventory_rejects_files_changed_or_added_since_revision(self):
         verified = dict(wheel_sha256="a", sdist_sha256="b")
         source = dict(different_bytes=[], untracked_members=list(check_release.GENERATED))

@@ -64,10 +64,25 @@ def describe(path, files, metadata):
     }
 
 
-def revision_diff(revision, files):
+def verify_revision_inputs(tracked, files):
+    """A local deletion can make a glob miss the same file in both archives."""
+    required = {
+        name
+        for name in tracked
+        if name.startswith(("necneo/", "licenses/"))
+        or re.fullmatch(r"docs/[^/]+\.md|examples/[^/]+\.(py|md)", name)
+        or ("/" not in name and NOTICES.match(name))
+    }
+    if missing := required - files.keys():
+        raise ValueError(f"tracked release inputs missing from source archive: {sorted(missing)}")
+
+
+def revision_diff(revision, files, *, check=False):
     """Compare raw member bytes against the requested Git tree, without checking it out."""
     names = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", "-z", revision])
     tracked = set(names.decode().split("\0"))
+    if check:
+        verify_revision_inputs(tracked, files)
     shared = sorted(tracked.intersection(files))
     query = "".join(f"{revision}:{name}\n" for name in shared)
     result = subprocess.run(
@@ -131,7 +146,7 @@ def main():
         "sdist": describe(sdist, s, "PKG-INFO"),
     }
     if args.revision or args.check:
-        result["source_comparison"] = revision_diff(args.revision or "HEAD", s)
+        result["source_comparison"] = revision_diff(args.revision or "HEAD", s, check=args.check)
     rows = ["member\tarchive\tbytes\tsha256"]
     for name in sorted(w.keys() | s.keys()):
         if name in w and name in s:
