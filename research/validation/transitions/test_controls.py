@@ -1,16 +1,51 @@
 """Controls independent of rerunning the surface integrations."""
 
+from math import pi
+from types import SimpleNamespace
 import unittest
 
 import numpy as np
+import torch
 
 from ..modes.balance import phase_test
+from . import angelakos
 from .board import FR4, line, replace, taper
 from .compare import GRID, HERE, blocks, receive, terminal_report
 from .launch import strand
+from .terminal import voltage
 
 
 class Controls(unittest.TestCase):
+    def test_image_line(self):
+        for label, setting in angelakos.VARIATIONS.items():
+            with self.subTest(label):
+                drive = angelakos.port(pi, **setting)
+                tube = drive.surface
+                tip = tube.origin[-1] + tube.tangent[-1] * tube.length[-1]
+                np.testing.assert_allclose(tip, (0.2, 0, 0), atol=1e-14)
+                np.testing.assert_allclose(tube.origin[0], (-0.2, 0, 0), atol=1e-14)
+                np.testing.assert_allclose(tube.origin[tube.section == 4, 0], -0.0098)
+                np.testing.assert_allclose(tube.origin[tube.section == 10, 0], 0.0098)
+                np.testing.assert_allclose(
+                    tube.origin[tube.section == 7, 2], -0.6 if label == "longer" else -0.5
+                )
+                self.assertAlmostEqual(tube.length @ drive.drive, 1.0)
+
+    def test_path_voltage(self):
+        z = np.array([-0.09, -0.12, -0.36])
+
+        def potential(s):
+            return np.exp(-2j * s) - 0.3j * np.exp(2j * s)
+
+        def field(p):
+            self.assertTrue(np.all(abs(p[:, 0]) < 0.00317))
+            e = np.zeros_like(p, dtype=complex)
+            e[:, 0] = -potential(p[:, 2]) / 0.00634
+            return torch.from_numpy(e), None
+
+        state = SimpleNamespace(near_field=field)
+        np.testing.assert_allclose(voltage(state, z, 8), potential(z), atol=1e-14, rtol=0)
+
     def test_planar_ports(self):
         tx, rx = strand(10)
         self.assertIs(tx.surface, rx.surface)
