@@ -28,9 +28,7 @@ def tube(k, modes):
     axial, rings = 4 * modes, 8
     a = pi * ((np.arange(axial) + 0.5) / axial - 0.5)
     phi = np.tile((2 * pi / rings) * np.arange(rings), axial)
-    p = L * np.column_stack(
-        (RHO * np.cos(phi), RHO * np.sin(phi), np.repeat(np.sin(a), rings))
-    )
+    p = L * np.column_stack((RHO * np.cos(phi), RHO * np.sin(phi), np.repeat(np.sin(a), rings)))
     weights = (pi * L / axial) * np.cos(a) * np.cos(np.outer(ref.orders(modes), a))
     return matrix, drive, p, weights
 
@@ -39,9 +37,7 @@ def axial_fields(k, p, sign, distance, order):
     """Exact electric-dipole and outgoing spherical waves at two axial receivers."""
     import numpy as np
 
-    r = np.linalg.norm(
-        p[:, None, :] - np.outer(distance * sign, [1.0, 0.0, 0.0]), axis=2
-    )
+    r = np.linalg.norm(p[:, None, :] - np.outer(distance * sign, [1.0, 0.0, 0.0]), axis=2)
     z2 = (p[:, 2, None] / r) ** 2
     direct = sign * (distance / r) * np.exp(-1j * k * (r - distance))
     direct *= 1 - z2 - (1j / (k * r) + 1 / (k * r) ** 2) * (1 - 3 * z2)
@@ -67,9 +63,7 @@ def project(k, gap, model, order, ranges=None):
     p = points - [center, 0, 0]
 
     def integrate(field):
-        return weights @ field.reshape(weights.shape[1], -1, field.shape[1]).mean(
-            axis=1
-        )
+        return weights @ field.reshape(weights.shape[1], -1, field.shape[1]).mean(axis=1)
 
     if ranges is None:
         angle = np.deg2rad(np.arange(181))
@@ -86,18 +80,14 @@ def project(k, gap, model, order, ranges=None):
         raw, factors = axial_fields(k, p, sign, distance, order)
         direct = integrate(raw)
         spreading = arm / distance
-    waves = sphere._features(
-        k, RADIUS, p, np.broadcast_to([0.0, 0.0, 1.0], p.shape), order, ETA
-    )
+    waves = sphere._features(k, RADIUS, p, np.broadcast_to([0.0, 0.0, 1.0], p.shape), order, ETA)
     angular = sphere._harmonics(unit, pol, order)
     x = f = k * RADIUS
     reaction, field = [], []
     for n, (pair, (_, d, v)) in enumerate(zip(waves, angular, strict=True), 1):
         f *= x * x / (4 * n * n - 1)
         scale = 1j**n * np.sqrt((2 * n + 1) * f / (n * (n + 1)))
-        for feature, direction, correction in zip(
-            pair, (-1j * d, v), factors[n - 1], strict=True
-        ):
+        for feature, direction, correction in zip(pair, (-1j * d, v), factors[n - 1], strict=True):
             b = integrate(feature)
             reaction.append((1j * ETA * k * k / (4 * pi)) * (b @ b.T))
             field.append(scale * (b @ direction.T) * correction)
@@ -139,9 +129,7 @@ def runs(smoke=False):
                 refine = modes == 32
                 for shift in (0.0,) if refine or smoke else SHIFTS:
                     solve = project(k, gap + shift, model, order)
-                    for eps, loss in (
-                        [(6.0, 0.0)] if refine or smoke else product(EPSILON, LOSSES)
-                    ):
+                    for eps, loss in [(6.0, 0.0)] if refine or smoke else product(EPSILON, LOSSES):
                         e = solve(eps, loss)
                         yield dict(
                             MHz=mhz,

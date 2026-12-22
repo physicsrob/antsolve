@@ -53,9 +53,7 @@ def allowances(load, plot):
             (dxdy,) = {
                 (float(r["dx"]), float(r["dy_mS"]))
                 for r in csv.DictReader(stream)
-                if r["source"] == "OSU"
-                and r["figure"] in ("6", "7")
-                and r["component"] == plot
+                if r["source"] == "OSU" and r["figure"] in ("6", "7") and r["component"] == plot
             }
         return dxdy
     return 0.012, 0.08 if load in ("empty", "ptfe") else 0.2

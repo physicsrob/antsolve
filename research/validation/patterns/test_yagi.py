@@ -24,12 +24,7 @@ def h_field(row, distance=None):
             # Each electric moment is transverse to its own ray. Distances in λ.
             s = math.sqrt(distance**2 + x**2 - 2 * distance * x * c)
             u = 1 / (2 * math.pi * s)
-            return (
-                distance
-                / s
-                * cmath.exp(2j * math.pi * (distance - s))
-                * (1 - 1j * u - u * u)
-            )
+            return distance / s * cmath.exp(2j * math.pi * (distance - s)) * (1 - 1j * u - u * u)
 
         return abs(field(0) + r * field(-0.2) + d * field(0.2))
 
@@ -59,17 +54,11 @@ class Yagi(unittest.TestCase):
         for r in readings:
             for side, sign in (("left", -1), ("right", 1)):
                 a = sign * int(r["angle"])
-                self.assertAlmostEqual(
-                    float(r[side + "_x"]), 659 + a * 395 / 180, delta=1
-                )
+                self.assertAlmostEqual(float(r[side + "_x"]), 659 + a * 395 / 180, delta=1)
                 measured.append((abs(a), (int(r[side + "_y"]) - 886) * 20 / 198))
         errors = {}
         for row in rows(HERE / "controls.csv"):
-            if (
-                row["D_re"]
-                and row["driver"] == "original"
-                and not float(row["rod_shift"])
-            ):
+            if row["D_re"] and row["driver"] == "original" and not float(row["rod_shift"]):
                 h = h_field(row)
                 key = row["source"], float(row["read_shift"])
                 e = [abs(20 * math.log10(h(0) / h(a)) - obs) for a, obs in measured]
@@ -93,9 +82,7 @@ class Yagi(unittest.TestCase):
             cards, _ = deck(n, first)
             s = (
                 max(
-                    math.dist(
-                        (0, 0, 3 * WAVE), tuple(map(float, card.split()[i : i + 3]))
-                    )
+                    math.dist((0, 0, 3 * WAVE), tuple(map(float, card.split()[i : i + 3])))
                     for card in cards
                     if card.startswith("GW ")
                     for i in (3, 6)
@@ -137,14 +124,10 @@ class Yagi(unittest.TestCase):
             self.assertAlmostEqual(span / WAVE, float(r["boom"]), delta=0.005)
             for i, key in enumerate(("reflector", "first"), 6):
                 length = float(r[key + "_lambda"])
-                self.assertAlmostEqual(
-                    2 * float(cards[i].split()[7]) / WAVE, length, places=6
-                )
+                self.assertAlmostEqual(2 * float(cards[i].split()[7]) / WAVE, length, places=6)
                 graph = read_length(int(r[key + "_x"]))
                 self.assertEqual(abs(length - graph) > 0.001, n == 3 and key == "first")
-        self.assertEqual(
-            [(n, d) for n, src, d in designs() if src == "figure"], [(3, 0.442)]
-        )
+        self.assertEqual([(n, d) for n, src, d in designs() if src == "figure"], [(3, 0.442)])
         original = deck(3, 0.424)[0]
         changed = deck(3, 0.442)[0]
         self.assertEqual(changed[:7] + changed[8:], original[:7] + original[8:])
@@ -178,8 +161,7 @@ class Yagi(unittest.TestCase):
                 data = [
                     r
                     for r in records
-                    if r["solver"] == solver
-                    and (r["elements"] != "3" or r["source"] == version)
+                    if r["solver"] == solver and (r["elements"] != "3" or r["source"] == version)
                 ]
                 if version == "table":
                     for i, r in enumerate(data):
@@ -197,17 +179,12 @@ class Yagi(unittest.TestCase):
                                 places=6,
                             )
                         else:
-                            self.assertEqual(
-                                float(r["gain_dBd"]), float(raw[i]["relative_dB"])
-                            )
-                            self.assertEqual(
-                                float(r["FB_dB"]), float(raw[i]["front_back_dB"])
-                            )
+                            self.assertEqual(float(r["gain_dBd"]), float(raw[i]["relative_dB"]))
+                            self.assertEqual(float(r["FB_dB"]), float(raw[i]["front_back_dB"]))
 
                 def error(values, targets):
                     return mean(
-                        abs(float(a) - float(b))
-                        for a, b in zip(values, targets, strict=True)
+                        abs(float(a) - float(b)) for a, b in zip(values, targets, strict=True)
                     )
 
                 stats = [
@@ -216,18 +193,12 @@ class Yagi(unittest.TestCase):
                         error([r[k] for r in data], [r[k] for r in audit])
                         for k in ("E_deg", "H_deg")
                     ),
-                    error(
-                        [r[k] for r in data for k in ("rear_E_dB", "rear_H_dB")], peaks
-                    ),
+                    error([r[k] for r in data for k in ("rear_E_dB", "rear_H_dB")], peaks),
                 ]
                 self.assertTrue(all(map(math.isfinite, stats)))
-                print(
-                    solver, version, "MAE gain/E/H/rear", *(f"{v:.3f}" for v in stats)
-                )
+                print(solver, version, "MAE gain/E/H/rear", *(f"{v:.3f}" for v in stats))
                 for key in ("FB_dB", "rear_E_dB", "rear_H_dB"):
-                    self.assertEqual(
-                        float(data[1][key]) > float(data[0][key]), version == "figure"
-                    )
+                    self.assertEqual(float(data[1][key]) > float(data[0][key]), version == "figure")
 
     def test_controls(self):
         data = rows(HERE / "controls.csv")
@@ -237,9 +208,7 @@ class Yagi(unittest.TestCase):
             for r in rows(HERE / "yagi.csv")
             if r["solver"] == "modern"
         }
-        baseline = {
-            (r["elements"], r["case"]): r for r in rows(HERE.parent / "yagi/change.csv")
-        }
+        baseline = {(r["elements"], r["case"]): r for r in rows(HERE.parent / "yagi/change.csv")}
         conditions = {}
         for r in data:
             n, source = r["elements"], r["source"]
@@ -256,16 +225,12 @@ class Yagi(unittest.TestCase):
                 continue
             fb = float(r["FB_0_dB"])
             if source == "table" and not any(key[1:3]):
-                self.assertAlmostEqual(
-                    fb, float(baseline[n, key[0]]["front_back_db"]), places=8
-                )
+                self.assertAlmostEqual(fb, float(baseline[n, key[0]]["front_back_db"]), places=8)
             if r["D_re"]:
                 ratio, width = array_factor(r)
                 self.assertAlmostEqual(ratio, fb, delta=0.03)
                 if key == ("original", 0, 0, "free"):
-                    self.assertAlmostEqual(
-                        width, float(nominal[n, source]["H_deg"]), delta=0.15
-                    )
+                    self.assertAlmostEqual(width, float(nominal[n, source]["H_deg"]), delta=0.15)
                     print(
                         source,
                         "three moments, F/B and H width",

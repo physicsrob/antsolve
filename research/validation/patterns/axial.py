@@ -14,9 +14,7 @@ from .sphere import FREQUENCIES
 def panel(pdf, page, width, height, scale_x, scale_y):
     with TemporaryDirectory() as name:
         dest = Path(name) / "image"
-        subprocess.run(
-            ["pdfimages", "-f", str(page), "-l", str(page), pdf, dest], check=True
-        )
+        subprocess.run(["pdfimages", "-f", str(page), "-l", str(page), pdf, dest], check=True)
         raw = (dest.parent / "image-000.ppm").read_bytes()
     magic, wh, depth, pixels = raw.split(b"\n", 3)
     if (magic, wh, depth, len(pixels)) != (

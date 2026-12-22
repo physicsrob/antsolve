@@ -15,11 +15,7 @@ EXPANDED = HERE.parent / "expanded"
 
 
 def contrast(r):
-    return (
-        (int(r["rear_bin"]) - int(r["front_bin"]))
-        * (12 if r["case"] == "bare" else 15)
-        / 64
-    )
+    return (int(r["rear_bin"]) - int(r["front_bin"])) * (12 if r["case"] == "bare" else 15) / 64
 
 
 def forward_back(fields):
@@ -36,9 +32,7 @@ class Sphere(unittest.TestCase):
         }
         for f in map(str, FREQUENCIES):
             panel = {
-                (r["case"], int(r["inward"]), int(r["offset"])): r
-                for r in raw
-                if r["MHz"] == f
+                (r["case"], int(r["inward"]), int(r["offset"])): r for r in raw if r["MHz"] == f
             }
             bare = contrast(panel["bare", 0, 0])
             self.assertEqual(bare, 1.5 if f == "8700" else -0.375)
@@ -62,10 +56,7 @@ class Sphere(unittest.TestCase):
                 if f == "8700" and gap == "20":
                     self.assertLess(abs(loaded - bare), (12 + 15) / 64)
                     self.assertEqual(
-                        min(
-                            contrast(panel[gap, x, y])
-                            for x, y in product((0, 1), (-1, 0, 1))
-                        ),
+                        min(contrast(panel[gap, x, y]) for x, y in product((0, 1), (-1, 0, 1))),
                         45 / 64,
                     )
 
@@ -88,9 +79,7 @@ class Sphere(unittest.TestCase):
                 )
                 self.assertEqual(int(r["order"]), {16: 20, 32: 32}[key[-1]])
                 e = [float(r[f"E{a}"]) for a in ANGLES]
-                self.assertTrue(
-                    0 <= min(e) <= max(e) <= 1 and 0 <= int(r["peak_deg"]) <= 180
-                )
+                self.assertTrue(0 <= min(e) <= max(e) <= 1 and 0 <= int(r["peak_deg"]) <= 180)
                 self.assertNotIn(key, series)
                 series[key] = e
             fine = series.pop((6, 0, 0, 32))
@@ -150,9 +139,7 @@ class Sphere(unittest.TestCase):
             differences = {a: abs(polar[a] - polar[360 - a]) for a in ANGLES[1:-1]}
             bound = sum(differences.values()) / 36
             self.assertAlmostEqual(bound, {8700: 0.02044, 9740: 0.04728}[f], places=5)
-            self.assertEqual(
-                max(differences, key=differences.get), 10 if f == 8700 else 140
-            )
+            self.assertEqual(max(differences, key=differences.get), 10 if f == 8700 else 140)
             print(
                 f,
                 "symmetric power MAE floor",

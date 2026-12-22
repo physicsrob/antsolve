@@ -31,9 +31,7 @@ def measurements():
     """The previous 10° readings on the displayed dBsm scale."""
     return {
         (int(r["figure"]), int(r["angle"])): float(r["measured_dBsm"].lstrip("<"))
-        for r in rows(
-            Path(__file__).resolve().parent.parent / "expanded" / "eyraud.csv"
-        )
+        for r in rows(Path(__file__).resolve().parent.parent / "expanded" / "eyraud.csv")
     }
 
 
@@ -58,9 +56,7 @@ def even_ratios(angles):
         return data["measured", fig, a] + data["measured", fig, -a]
 
     return {
-        a: pair(8, a) / pair(7, a)
-        for a in angles
-        if a >= 0 and data["measured", 8, -a] is not None
+        a: pair(8, a) / pair(7, a) for a in angles if a >= 0 and data["measured", 8, -a] is not None
     }
 
 

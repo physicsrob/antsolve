@@ -49,9 +49,7 @@ def verify(values, *, checkpoint=False):
             try:
                 for row in calculations(load, variant, task, compute=lookup):
                     if row["role"] != values[key(row)]["role"]:
-                        raise ValueError(
-                            f"unexpected marker or crossing role at {key(row)}"
-                        )
+                        raise ValueError(f"unexpected marker or crossing role at {key(row)}")
             except KeyError as exc:
                 if not checkpoint or len(pending) != before:
                     raise ValueError(f"missing solve {exc}") from exc
@@ -62,9 +60,7 @@ def verify(values, *, checkpoint=False):
     for row in values.values():
         load, variant, x = key(row)
         for speed, name in ((C, "MHz"), (SOLVER_C, "solver_MHz")):
-            if not isclose(
-                row[name], speed * x / (1e6 * LOADS[load].perimeter), rel_tol=1e-12
-            ):
+            if not isclose(row[name], speed * x / (1e6 * LOADS[load].perimeter), rel_tol=1e-12):
                 raise ValueError(f"frequency conversion at {key(row)}")
         p = row["accepted_mW"]
         if not (p > 0 and isclose(p, row["G_mS"] / 2, rel_tol=1e-12)):
@@ -89,9 +85,7 @@ def admittance(row):
 def compare(values):
     """Only the measured component contributes at each physical frequency."""
     print("Stearns (2024), Figs. 6–7. Tulyathan (1976), Figs. 3-2 to 3-4.")
-    print(
-        "Load    Plot   x          MHz       Read mS   Model mS    Error mS     dx    dy mS"
-    )
+    print("Load    Plot   x          MHz       Read mS   Model mS    Error mS     dx    dy mS")
     differences = {"jacket": [], "block": [], "flank": []}
     controls = {"jacket": [], "block": []}
     for load in LOADS:
@@ -128,9 +122,7 @@ def compare(values):
 
 def shifts(values):
     roots = {
-        (load, variant): x
-        for (load, variant, x), row in values.items()
-        if row["role"] == "zero"
+        (load, variant): x for (load, variant, x), row in values.items() if row["role"] == "zero"
     }
     print(
         "Load    Variant Observed x   Model x   Model MHz   B (mS)   Residual dx    Signed shift %"
@@ -149,9 +141,7 @@ def shifts(values):
                 (
                     r
                     for (name, mesh, _), r in values.items()
-                    if name == load
-                    and mesh == variant
-                    and r["role"] in ("trial", "bracket")
+                    if name == load and mesh == variant and r["role"] in ("trial", "bracket")
                 ),
                 key=lambda r: abs(r["x"] - x),
             )
@@ -171,9 +161,7 @@ def shifts(values):
                 shift = 100 * (x / roots[reference, "main"] - 1)
                 result += f" {shift:+10.4f}"
                 if reference == "empty":
-                    observed_shift = 100 * (
-                        observed_zero(load) / observed_zero("empty") - 1
-                    )
+                    observed_shift = 100 * (observed_zero(load) / observed_zero("empty") - 1)
                     result += f"  observed {observed_shift:+.4f}"
             print(result)
     if ("empty", "main") in roots:
@@ -236,8 +224,7 @@ def diagnostics(values):
     print(f"{len(values)} direct solves")
     print(f"Maximum linear residual {max(v['residual'] for v in values.values()):.3g}")
     sphere = max(
-        abs(v["radiated8_mW"] - v["radiated_mW"]) / v["accepted_mW"]
-        for v in values.values()
+        abs(v["radiated8_mW"] - v["radiated_mW"]) / v["accepted_mW"] for v in values.values()
     )
     print(f"Maximum sphere integral change = {sphere:.3g} of accepted")
     balance = max(
@@ -251,17 +238,13 @@ def diagnostics(values):
     for term in ("heat_mW", "radiated8_mW", "radiated_mW"):
         target = 0 if term == "heat_mW" else 1
         discrepancy = max(abs(v[term] / v["accepted_mW"] - target) for v in lossless)
-        print(
-            f"Maximum lossless discrepancy for {term} = {discrepancy:.3g} of accepted"
-        )
+        print(f"Maximum lossless discrepancy for {term} = {discrepancy:.3g} of accepted")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", nargs="?", type=Path, default=HERE / "solves.csv")
-    parser.add_argument(
-        "--checkpoint", action="store_true", help="list whole batches still to run"
-    )
+    parser.add_argument("--checkpoint", action="store_true", help="list whole batches still to run")
     args = parser.parse_args()
     data = read(args.path)
     verify(data, checkpoint=args.checkpoint)

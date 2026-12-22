@@ -133,9 +133,7 @@ def main():
             description=__doc__, epilog="Omit all arguments for a full replay."
         )
         cli.add_argument("load", choices=LOADS)
-        cli.add_argument(
-            "task", choices=("points", "control", "zero", "probe", "window")
-        )
+        cli.add_argument("task", choices=("points", "control", "zero", "probe", "window"))
         cli.add_argument("variant", nargs="+", choices=SETTINGS)
         args = cli.parse_args()
         requests = [(args.load, args.task, args.variant)]

@@ -154,19 +154,13 @@ def controls():
         for case, dx, shift in changes:
             cards, parts = deck(n, first + dx, case, shift)
             cards[-2] = "RP 0 9 2 0 82 0 1 180"
-            for ground in (
-                (False, True) if case == "original" and not (dx or shift) else (False,)
-            ):
+            for ground in (False, True) if case == "original" and not (dx or shift) else (False,):
                 text = "\n".join(cards) + "\n"
                 if ground:
-                    text = text.replace("GE 0\n", "GE 1\nGN 1\n").replace(
-                        "RP 0 9", "RP 0 8"
-                    )
+                    text = text.replace("GE 0\n", "GE 1\nGN 1\n").replace("RP 0 9", "RP 0 8")
                 (result,) = method.simulate(text, subdivisions=parts).results
                 (obs,) = result.observations
-                gains = dict(
-                    zip(map(tuple, obs.points), obs.pattern.total_db, strict=True)
-                )
+                gains = dict(zip(map(tuple, obs.points), obs.pattern.total_db, strict=True))
                 row = dict(
                     elements=n,
                     source=source,
@@ -177,9 +171,7 @@ def controls():
                 )
                 for el in (0, 1, 5, 8):
                     row[f"FB_{el}_dB"] = (
-                        ""
-                        if ground and el == 0
-                        else (gains[90 - el, 0] - gains[90 - el, 180])
+                        "" if ground and el == 0 else (gains[90 - el, 0] - gains[90 - el, 180])
                     )
                 # Only three-element arrays have one director at +0.2 wavelength.
                 r, d = (

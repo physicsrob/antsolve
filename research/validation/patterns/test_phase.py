@@ -92,14 +92,9 @@ class Phase(unittest.TestCase):
             splits = [abs(m[fig, a] - m[fig, -a]) for a in COARSE if a > 0]
             center = m[fig, 0] - FLOOR if fig == 8 else 0
             floor = (sum(splits) + center) / len(COARSE)
-            print(
-                fig, "symmetric MAE floor, largest split", round(floor, 3), max(splits)
-            )
+            print(fig, "symmetric MAE floor, largest split", round(floor, 3), max(splits))
             self.assertAlmostEqual(floor, {6: 0.394, 7: 0.544, 8: 2.529}[fig], places=3)
-        total = {
-            a: 10 * log10(sum(amplitude(m[fig, a]) ** 2 for fig in (7, 8)))
-            for a in COARSE
-        }
+        total = {a: 10 * log10(sum(amplitude(m[fig, a]) ** 2 for fig in (7, 8))) for a in COARSE}
         split = {a: abs(total[a] - total[-a]) for a in COARSE if a > 0}
         print("total power mirror splits in dB", [round(x, 2) for x in split.values()])
         self.assertEqual(max(split, key=split.get), 70)

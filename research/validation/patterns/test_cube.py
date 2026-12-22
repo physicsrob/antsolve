@@ -17,9 +17,7 @@ LEAK = 0.1
 
 def responses(n):
     return {
-        int(r["angle"]): tuple(
-            complex(float(r[c + "_re"]), float(r[c + "_im"])) for c in CHANNELS
-        )
+        int(r["angle"]): tuple(complex(float(r[c + "_re"]), float(r[c + "_im"])) for c in CHANNELS)
         for r in rows(HERE / "cube.csv")
         if int(r["divisions"]) == n
     }
@@ -72,9 +70,7 @@ class Cube(unittest.TestCase):
             self.assertEqual(len(nominal), 54)
             for r in nominal:
                 v = complex(float(r["amplitude_re"]), float(r["amplitude_im"]))
-                self.assertLess(
-                    abs(v - data[int(r["angle"])][int(r["figure"]) - 7]), 1e-9
-                )
+                self.assertLess(abs(v - data[int(r["angle"])][int(r["figure"]) - 7]), 1e-9)
 
     def test_roll_and_registration(self):
         m = measurements()
@@ -91,17 +87,12 @@ class Cube(unittest.TestCase):
                 (0, 0, LEAK),
             ):
                 fields = {a: rotate(data[a + offset], p, q) for a in ANGLES}
-                mae = [
-                    mean(abs(rcs(fields[a][i]) - m[7 + i, a]) for a in ANGLES)
-                    for i in (0, 1)
-                ]
+                mae = [mean(abs(rcs(fields[a][i]) - m[7 + i, a]) for a in ANGLES) for i in (0, 1)]
                 near = [rcs(fields[a][1]) for a in (-10, 0, 10)]
                 controls[n, offset, p, q] = mae
                 if n == 6:
                     coarse = controls[4, offset, p, q]
-                    self.assertLess(
-                        max(abs(x - y) for x, y in zip(coarse, mae, strict=True)), 0.03
-                    )
+                    self.assertLess(max(abs(x - y) for x, y in zip(coarse, mae, strict=True)), 0.03)
                 print(
                     n,
                     offset,
