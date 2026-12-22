@@ -54,3 +54,14 @@ it only passes a necessary condition. It does not show agreement.
 This is a retrospective diagnostic on the existing calculations.
 The peak and height come from the same measurements. They must not
 count as independent validation experiments.
+
+## Height sensitivity check
+
+The nominal test exceeded the ceiling on three diameters for the disk,
+one for the two infinite-plane Modern models and one for each wire
+model. Before using that result, repeat the level 1 test for **all six
+models and all three diameters** at the Fig. 5 height plus and minus
+one electrical degree (13.88 mm). Keep the peak ceiling fixed. This
+offset is one fifth of a vertical grid step. Compare the smallest of
+the three sampled values against the ceiling. These are discrete
+perturbations, not an enclosure over a continuous interval.
