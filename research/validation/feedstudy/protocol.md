@@ -39,3 +39,29 @@ readout at the roof. The hardware below the roof is a hypothesis.
   Check those illustrative scales against the four common frequencies
   of two secondary readings of the same published experiment.
   Neither reading supplies instrument uncertainty.
+
+## Matched square and disk controls on Mann's rods
+
+This extra control uses two of the [existing stations](../square/protocol.md).
+The 74 mm rod has the largest magnitude of reactance at the measured
+frequency. At 295 mm the earlier coarse screen comparison gives the
+largest resistance change from replacing the square by a disk.
+These results are known. We will keep both measured frequencies and
+the original 1.22 m square mesh, including the cuts along the rods.
+Adjust the concentric sheet rings to contain a circle at the specified
+coax wall radius and repeat the standard voltage band on this mesh.
+Keep that mesh outside the mouth when inserting the cable.
+
+1. Use the original band on the open tube.
+2. Use a continuous coaxial launch on that tube. Set pin radius to
+   3.175 mm and wall radius to that radius times exp(50/60) to match
+   the [disk calculation](../coaxial/README.md).
+3. Close the rod tip, keeping the launch.
+4. Change the ground to an equal-area disk, keeping the capped rod
+   and launch. Compare the explicit 3D line on the disk with the
+   independent rotationally symmetric aperture calculation.
+   The latter has no exterior shield currents.
+
+Neither the BNC dimensions nor the inside of the brass rod are known.
+The four models test assumptions using the original observations.
+Their results stay separate from the search for resonant frequency.

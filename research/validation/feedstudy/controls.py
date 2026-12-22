@@ -106,7 +106,7 @@ def axis(level):
 
 def controls():
     for case, params in [
-        ("step", dict(pin=A / 2, pin_height=2 * A)),
+        ("step", dict(pin=A / 2, wall=B / 2, pin_height=2 * A)),
         ("length", dict(length=HEIGHT + 2 * A)),
         ("plate", dict(screen=1.05, margins=11)),
         ("mesh", dict(axial=36, sides=6, rings=16, margins=10, line=40)),

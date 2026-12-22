@@ -1,4 +1,4 @@
-"""A shielded feed below the 60 mm monopole. Air throughout. All lengths in m."""
+"""A shielded feed below a monopole on a box or a conducting sheet. Air throughout. All lengths in m."""
 
 from dataclasses import dataclass
 from math import exp, pi, sqrt
@@ -29,13 +29,15 @@ class Fixture:
     cap: bool = True
     depth: float = DEPTH
     screen: float = 0.780
+    radius: float = A
     pin: float = A
+    wall: float = B
     pin_height: float = 0.0
     length: float = HEIGHT
 
     @property
-    def wall(self):
-        return B * (self.pin / A)
+    def scale(self):
+        return self.radius / A
 
     @property
     def center(self):
@@ -43,18 +45,19 @@ class Fixture:
 
     @property
     def roof(self):
-        return 0.0 if self.position == "disk" else 0.1
+        return 0.1 if self.position in ("center", "corner") else 0.0
 
 
-def _wedges(cfg, outer):
+def _wedges(cfg, outer, z=None, inner=None):
     # From the rod tip, go down through the roof to the cable short.
     # Turn outwards across the short and return along the inner shield.
-    radii = np.geomspace(cfg.pin, cfg.wall, 1 + cfg.around // 4)
-    line = np.linspace(-cfg.depth, 0.0, cfg.line + 1)
-    z = np.linspace(0.0, cfg.length - cfg.pin_height, cfg.axial + 1)
-    for j in range(1, cfg.axial // 4):
-        z[j] *= (4 * j / cfg.axial) ** 0.5
-        z[-j - 1] = cfg.length - cfg.pin_height - z[j]
+    radii = np.geomspace(cfg.pin, cfg.wall, 1 + (inner or cfg.around // 4))
+    line = np.linspace(-cfg.depth * cfg.scale, 0.0, cfg.line + 1)
+    if z is None:
+        z = np.linspace(0.0, cfg.length - cfg.pin_height, cfg.axial + 1)
+        for j in range(1, cfg.axial // 4):
+            z[j] *= (4 * j / cfg.axial) ** 0.5
+            z[-j - 1] = cfg.length - cfg.pin_height - z[j]
 
     theta = np.linspace(0.0, pi / 4, cfg.around // 8 + 1)
     e = np.stack((np.cos(theta), np.sin(theta), np.zeros_like(theta)), axis=1)
@@ -67,18 +70,18 @@ def _wedges(cfg, outer):
     if cfg.pin_height:
         # Pin under a flat transition to the full rod radius.
         pin = np.r_[line[:-1], np.linspace(0.0, cfg.pin_height, 5)]
-        shoulder = np.geomspace(A, cfg.pin, 4)[:, None, None] * e
+        shoulder = np.geomspace(cfg.radius, cfg.pin, 4)[:, None, None] * e
         shoulder[:, :, 2] = cfg.roof + cfg.pin_height
         transition = [bond._split(wall(cfg.pin, pin)), bond._split(shoulder)]
-        rod = wall(A, z + cfg.pin_height)
+        rod = wall(cfg.radius, z + cfg.pin_height)
     else:
-        rod = wall(A, np.r_[line[:-1], z])
+        rod = wall(cfg.radius, np.r_[line[:-1], z])
     cap = []
     if cfg.cap:
         tip = (0.0, 0.0, rod[0, -1, 2])
         cap.append(np.array([[tip, a, b] for a, b in zip(rod[:, -1], rod[1:, -1])]))
     short = radii[:, None, None] * e
-    short[:, :, 2] = cfg.roof - cfg.depth
+    short[:, :, 2] = cfg.roof + line[0]
     arc = np.geomspace(cfg.wall, outer, cfg.rings + 1)[:, None, None] * e
     arc[:, :, 2] = cfg.roof
     return np.concatenate(
@@ -117,11 +120,13 @@ def build(cfg):
 def drives(cfg, body):
     xyz = body.xyz
     pin = np.linalg.norm(xyz[:, :, :2] - cfg.center, axis=-1).max(axis=1) <= cfg.pin * 1.000001
-    s = cfg.roof - xyz[:, :, 2]
+    s = (cfg.roof - xyz[:, :, 2]) / cfg.scale
     for lo in (0.0128, 0.0144):
         hi = 0.0152
         d = np.zeros((len(s), 3))
-        d[pin & (s.min(axis=1) >= lo - 1e-12) & (s.max(axis=1) <= hi + 1e-12), 2] = 1 / (hi - lo)
+        d[pin & (s.min(axis=1) >= lo - 1e-12) & (s.max(axis=1) <= hi + 1e-12), 2] = 1 / (
+            (hi - lo) * cfg.scale
+        )
         yield Port(body, d)
 
 
@@ -164,8 +169,9 @@ def power(group, s, j, k):
     return ETA * (k / (4 * pi)) ** 2 * (np.repeat(w * 2 * pi / count, count) @ intensity)
 
 
-def solve(cfg, mhz, order=8):
-    body = build(cfg)
+def solve(cfg, mhz, order=8, body=None):
+    if body is None:
+        body = build(cfg)
     diag = cfg.position == "corner"
     group = sector.DIAGONAL if diag else sector.D4
     reduce = sector.diagonal if diag else sector.eighth
@@ -177,7 +183,7 @@ def solve(cfg, mhz, order=8):
     j = linalg.solve(z, rhs, assume_a="sym")
     work = len(group) * rhs.T @ j
     res = np.linalg.norm(z @ j - rhs, axis=0) / np.linalg.norm(rhs, axis=0)
-    depths = np.arange(3, 14) * 0.0008
+    depths = np.arange(3, 14) * 0.0008 * cfg.scale
     i = current(cfg, ports[0], j, depths, len(group))
     matrix = np.column_stack([np.cos(k * depths), 1j * np.sin(k * depths)])
     u, v = np.linalg.lstsq(matrix, i, rcond=None)[0]
