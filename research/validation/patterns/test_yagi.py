@@ -10,7 +10,7 @@ from ..yagi.sector import ORDER, measurements
 from .yagi import CASES, FREE, HERE, ROOT, WAVE, deck, designs, read_length
 
 
-def array_factor(row, distance=None):
+def h_field(row, distance=None):
     """H cut of three coplanar y moments at the nominal x positions."""
     r, d = (complex(float(row[k + "_re"]), float(row[k + "_im"])) for k in "RD")
 
@@ -33,6 +33,11 @@ def array_factor(row, distance=None):
 
         return abs(field(0) + r * field(-0.2) + d * field(0.2))
 
+    return amplitude
+
+
+def array_factor(row, distance=None):
+    amplitude = h_field(row, distance)
     front, back = amplitude(0), amplitude(180)
     target = front * 10**-0.15
     high = next(i for i in range(1, 91) if amplitude(i) < target)
@@ -47,6 +52,40 @@ def array_factor(row, distance=None):
 
 
 class Yagi(unittest.TestCase):
+    def test_h14(self):
+        readings = rows(HERE / "h14.csv")
+        self.assertEqual([int(r["angle"]) for r in readings], list(range(30, 181, 30)))
+        measured = []
+        for r in readings:
+            for side, sign in (("left", -1), ("right", 1)):
+                a = sign * int(r["angle"])
+                self.assertAlmostEqual(
+                    float(r[side + "_x"]), 659 + a * 395 / 180, delta=1
+                )
+                measured.append((abs(a), (int(r[side + "_y"]) - 886) * 20 / 198))
+        errors = {}
+        for row in rows(HERE / "controls.csv"):
+            if (
+                row["D_re"]
+                and row["driver"] == "original"
+                and not float(row["rod_shift"])
+            ):
+                h = h_field(row)
+                key = row["source"], float(row["read_shift"])
+                e = [abs(20 * math.log10(h(0) / h(a)) - obs) for a, obs in measured]
+                errors[key] = (mean(e), mean(e[:-2]))
+                print(
+                    key,
+                    "H error, all and omitting both 180° readings",
+                    *(round(v, 3) for v in errors[key]),
+                )
+        # A 1 dB reading change could move each MAE by up to 1 dB.
+        for shift in (-0.001, 0, 0.001):
+            for baseline, alternate in zip(
+                errors["table", 0], errors["figure", shift], strict=True
+            ):
+                self.assertGreater(baseline - alternate, 2)
+
     def test_range(self):
         distance = 320 / WAVE
         # Tangent-plane path remainder is bounded by s²/(2R) for any direction.

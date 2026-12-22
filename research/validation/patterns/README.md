@@ -29,8 +29,10 @@ moves farther from observation (+1.55 dB, previously +2.24, measured
 J. L. Lawson identified the same conflict in [*Yagi Antenna Design*,
 ARRL, 1986](https://books.google.com/books/about/Yagi_antenna_Design.html?id=uDmEAAAACAAJ),
 [page 1-18 and Table 1.4](https://www.scribd.com/document/689222722/Yagi-Antenna-Desig-00-Un-Se).
-We followed this lead after seeing the discrepancy. We found no build
-record tying either length to [Fig. 14](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=22).
+We followed this lead after seeing the discrepancy. The
+[later design table on slide 55](https://ee.ump.edu.my/hazlina/teaching_ANT/LECT_Chap4_BroadAnt.pdf#page=55)
+also gives 0.442λ and the other five first directors unchanged.
+We found no build record tying either length to [Fig. 14](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=22).
 The [original table comparison](../yagi/README.md) stands.
 
 Check [the readings](figure9.csv) against [the NIST scan](../documents.csv).
@@ -67,6 +69,16 @@ in driver units, while the forward field falls from 1.242 to 1.003.
 These ratios isolate interference. Gain uses accepted power for
 normalization. This simple sum recovers both full-solver ratios
 within 0.02 dB and both H widths within 0.15°.
+
+Does that sum also match the rest of the H cut? Read the
+[dashed curve](h14.csv) at every labeled nonzero angle in Fig. 14,
+keeping both sides. Use the [same 180 dpi coordinates](../yagi/sector.md#how-to-check-the-readings),
+interpolate across short gaps in the dashes, and take rows 886 and
+1084 as 0 and −20 dB. The mean absolute error over 12 points falls
+from 4.7 to 1.1 dB. Dropping both rear endpoints still gives 4.3
+versus 1.2 dB. This ranking survives a 1 dB allowance on each
+reading and the 0.441–0.443λ chart controls. Both 90° readings
+get slightly worse. The right and left levels there differ by 2.4 dB.
 
 At the [320 m range](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=11)
 the direct path from a point at distance $s$ from the driver center
