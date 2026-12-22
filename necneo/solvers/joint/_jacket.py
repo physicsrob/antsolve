@@ -81,7 +81,7 @@ def workspace(metals, layers, shifts, order, matrix_limit, *, columns):
         q, size = _polarization.sizes(tube, ends=True)
         w += size
         coated += q
-        sheets += 2 * q + 2 * _polarization._RIM
+        sheets += 2 * q + (0 if tube.closed else 2 * _polarization._RIM)
         tables += _polarization.workspace(tube, layer.outer_radius, order, matrix_limit, ends=True)
     # The full response and the metal reaction concatenate the operator
     # and applied-drive columns, including uncoated metal bodies.
@@ -113,10 +113,7 @@ def _inductance(tube, outer):
     first = (1 - 3 / (1 + d + d**2)) / (8 * pi)
     # Assemble the exact mass of the two endpoint hats and 4t(1-t).
     mass = np.array([[1 / 3, 1 / 6, 1 / 3], [1 / 6, 1 / 3, 1 / 3], [1 / 3, 1 / 3, 8 / 15]])
-    left = np.arange(-1, n - 1) * p
-    right = np.arange(n) * p
-    right[-1] = -p
-    ids = np.column_stack((left, right, tube.n - n + np.arange(n)))
+    ids = np.column_stack(((tube.joint - 1) * p, tube.n - n + np.arange(n)))
 
     def matrix(columns):
         out = np.zeros((tube.n, tube.n))

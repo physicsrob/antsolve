@@ -16,7 +16,8 @@ Additional mean axial fluxes use the same construction with profiles
 that vanish on both cylinders. They resolve the rapid radial variation
 near rims and feeds without changing either sheet. With ends=True, retain
 the mean axial flux of every profile at each rim. Its outward component
-gives annular end charge. Otherwise the end fluxes vanish. Both spaces
+gives annular end charge. Otherwise the end fluxes vanish. A closed
+tube has no rims and every axial profile is periodic. These spaces
 give zero net charge on the whole tube. Minimize the material energy
 over the interior extra fluxes before solving for the dielectric response.
 """
@@ -38,8 +39,8 @@ _RIM = 1 + _EXTRA
 def sizes(tube, *, ends=False):
     """Number of charge shapes on one cylinder and retained polarization variables."""
     p, n = 2 * tube.m + 1, tube.panels
-    count = 2 * p * n + (n - 1) * p + n
-    return (p + 1) * n, count + (2 * _RIM if ends else 0)
+    count = 2 * p * n + tube.rings * p + n
+    return (p + 1) * n, count + (2 * _RIM if ends and not tube.closed else 0)
 
 
 def _rims(count):
@@ -47,18 +48,25 @@ def _rims(count):
     return np.arange(count - 2 * _RIM, count).reshape(2, _RIM)
 
 
+def _nodes(tube, offset, width):
+    """Both panel ends share axial fluxes at a joint, including at a periodic cut."""
+    joint = tube.joint[:, :, None]
+    nodes = offset + (joint - 1) * width + np.arange(width)
+    return np.where(joint > 0, nodes, -1)
+
+
 def _indices(tube):
     """Mean radial flux, symmetric and antisymmetric traces, mean slope, axial fluxes."""
     p, n = 2 * tube.m + 1, tube.panels
     offset = 2 * p * n
-    interior = offset + np.arange((n - 1) * p).reshape(n - 1, p)
-    nodes = np.pad(interior, ((1, 1), (0, 0)), constant_values=-1)
-    bubbles = offset + interior.size + np.arange(n)
-    return np.column_stack((np.arange(offset).reshape(n, 2 * p), nodes[:-1], nodes[1:], bubbles))
+    nodes = _nodes(tube, offset, p)
+    bubbles = offset + tube.rings * p + np.arange(n)
+    return np.column_stack((np.arange(offset).reshape(n, 2 * p), nodes.reshape(n, 2 * p), bubbles))
 
 
 def trace(tube, outer=None, *, ends=False):
     """Bound charge lift onto the two cylinders and optional annular ends."""
+    ends = ends and not tube.closed
     if ends and outer is None:
         raise ValueError("the jacket outer radius is needed for the rim charge")
     d, count = sizes(tube, ends=ends)
@@ -73,8 +81,10 @@ def trace(tube, outer=None, *, ends=False):
     x[d + rows[:, 1:p], col[:, p : 2 * p - 1]] = 1
     x[d + rows[:, p], col[:, 2 * p - 1]] = 1
     factor = tube.a / tube.length
-    x[d + rows[1:, :p], col[1:, 2 * p : 3 * p]] = factor[1:, None]
-    x[d + rows[:-1, :p], col[:-1, 3 * p : 4 * p]] = -factor[:-1, None]
+    for side, sign in ((0, 1), (1, -1)):
+        keep = tube.joint[:, side] > 0
+        start = (2 + side) * p
+        x[d + rows[keep, :p], col[keep, start : start + p]] = sign * factor[keep, None]
     x[d + rows[:, p], col[:, -1]] = -4 * factor
     if not ends:
         return torch.from_numpy(x)
@@ -124,7 +134,7 @@ def workspace(tube, radius, order, matrix_limit, *, ends=False):
     angular = sum(counts) if live(radius) else max(counts)
     sections = 8 * radii * angular * (3 * p - 1 + _EXTRA) * 8
     panels = 8 * (4 * p + 1 + 3 * _EXTRA) ** 2 * tube.panels * 16
-    width = sizes(tube, ends=ends)[1] + _EXTRA * (tube.panels - 1)
+    width = sizes(tube, ends=ends)[1] + _EXTRA * tube.rings
     matrix = 8 * width**2
     if matrix_limit is not None and matrix > matrix_limit:
         raise ValueError(
@@ -278,15 +288,14 @@ def material(tube, outer, *, order=10, ends=False):
     # The interior extra nodes will be eliminated after assembly. The
     # mean end nodes, if retained, belong to the leading block instead.
     block = _eliminate(block, _EXTRA)
-    extra = (tube.panels - 1) * _EXTRA
-    interior = count + np.arange(extra).reshape(-1, _EXTRA)
-    nodes = np.pad(interior, ((1, 1), (0, 0)), constant_values=-1)
+    extra = tube.rings * _EXTRA
+    nodes = _nodes(tube, count, _EXTRA)
     main = _indices(tube)
-    if ends:
+    if ends and not tube.closed:
         rims = _rims(count)
         main[0, 2 * p], main[-1, 3 * p] = rims[:, 0]
-        nodes[[0, -1]] = rims[:, 1:]
-    col = np.column_stack((main, nodes[:-1], nodes[1:]))
+        nodes[0, 0], nodes[-1, 1] = rims[:, 1:]
+    col = np.column_stack((main, nodes.reshape(tube.panels, 2 * _EXTRA)))
     count += extra
     row, col = np.broadcast_arrays(col[:, :, None], col[:, None, :])
     inside = (row >= 0) & (col >= 0)

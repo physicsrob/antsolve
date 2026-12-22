@@ -32,31 +32,32 @@ def current(tube, k, outer, trace):
     Retain the axial mean and the first angular moments. The latter
     also supply the curvature term in the integral of axial current.
     Direct charge reactions retain the complete trace, including modes
-    above one and the two annular ends.
+    above one and any annular ends.
     """
     n, p = tube.panels, 2 * tube.m + 1
     count = trace.shape[1]
     ka = k * tube.a
     values = np.zeros((tube.n, count))
     local = _polarization._indices(tube)
-    # The first current rows are the shared axial nodes. At each node
-    # take the left endpoint of the panel that follows it.
-    nodes = np.arange((n - 1) * p).reshape(n - 1, p)
-    axial = local[1:, 2 * p : 3 * p]
+    # Each shared ring is the right endpoint of the panel with the
+    # same index. A closed path includes the last panel's endpoint.
+    nodes = np.arange(tube.rings * p).reshape(tube.rings, p)
+    axial = local[: tube.rings, 3 * p : 4 * p]
     values[nodes[:, 0], axial[:, 0]] = ka
     bubbles = np.arange(tube.n - n, tube.n)
     values[bubbles, local[:, 4 * p]] = ka
 
     # The metal basis has zero end flux. Only the first radial profile
     # has nonzero axial integral. Both ends can lie on the same panel.
-    rims = _polarization._rims(count)[:, 0]
-    for panel, col, sign in ((0, rims[0], 1), (n - 1, rims[1], -1)):
-        weight = 0.75
-        if tube.m:
-            weight, transverse = _end(tube.length[panel], tube.curvature[panel])
-            start = (n - 1 + panel) * p + 1
-            values[start : start + 2, col] = sign * transverse
-        values[bubbles[panel], col] = ka * weight
+    if not tube.closed:
+        rims = _polarization._rims(count)[:, 0]
+        for panel, col, sign in ((0, rims[0], 1), (n - 1, rims[1], -1)):
+            weight = 0.75
+            if tube.m:
+                weight, transverse = _end(tube.length[panel], tube.curvature[panel])
+                start = (tube.rings + panel) * p + 1
+                values[start : start + 2, col] = sign * transverse
+            values[bubbles[panel], col] = ka * weight
 
     result = torch.from_numpy(values)
     if not tube.m:
@@ -66,12 +67,12 @@ def current(tube, k, outer, trace):
     d = outer / tube.a
     radius = (2 / 3) * (d + 1 / (d + 1))
     index = (torch.from_numpy(nodes[:, 1:3]), torch.from_numpy(axial[:, 1:3]))
-    result = result.index_put(index, (ka * radius).expand(n - 1, 2))
+    result = result.index_put(index, (ka * radius).expand(tube.rings, 2))
 
     # The angular current rows prescribe divergence/k directly.
     # Matching the dipole requires a D₁ = −a T_inner,1 − b T_outer,1.
     width = n * (p + 1)
     sides = trace[: 2 * width].reshape(2, n, p + 1, count)
     dipole = -sides[0, :, 1:3] - d * sides[1, :, 1:3]
-    rows = (n - 1 + np.arange(n)[:, None]) * p + np.array([1, 2])
+    rows = (tube.rings + np.arange(n)[:, None]) * p + np.array([1, 2])
     return result.index_add(0, torch.from_numpy(rows.ravel()), dipole.flatten(0, 1))
