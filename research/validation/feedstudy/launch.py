@@ -48,10 +48,10 @@ class Fixture:
         return 0.1 if self.position in ("center", "corner") else 0.0
 
 
-def _wedges(cfg, outer, z=None, inner=None, *, original_wall=None):
+def _wedges(cfg, outer, z=None, inner=None, *, original_wall=None, refinement=1):
     # From the rod tip, go down through the roof to the cable short.
     # Turn outwards across the short and return along the inner shield.
-    radii = np.geomspace(cfg.pin, cfg.wall, 1 + (inner or cfg.around // 4))
+    radii = np.geomspace(cfg.pin, cfg.wall, 1 + refinement * (inner or cfg.around // 4))
     line = np.linspace(-cfg.depth * cfg.scale, 0.0, cfg.line + 1)
     if z is None:
         z = np.linspace(0.0, cfg.length - cfg.pin_height, cfg.axial + 1)
@@ -69,9 +69,9 @@ def _wedges(cfg, outer, z=None, inner=None, *, original_wall=None):
     transition = []
     if cfg.pin_height:
         # Pin under a flat transition to the full rod radius.
-        intervals = ceil(cfg.pin_height / cfg.pin)
+        intervals = refinement * ceil(cfg.pin_height / cfg.pin)
         pin = np.r_[line[:-1], np.linspace(0.0, cfg.pin_height, intervals + 1)]
-        cells = ceil(3 * log2(cfg.radius / cfg.pin))
+        cells = refinement * ceil(3 * log2(cfg.radius / cfg.pin))
         shoulder = np.geomspace(cfg.radius, cfg.pin, cells + 1)[:, None, None] * e
         shoulder[:, :, 2] = cfg.roof + cfg.pin_height
         transition = [bond._split(wall(cfg.pin, pin)), bond._split(shoulder)]
@@ -89,7 +89,7 @@ def _wedges(cfg, outer, z=None, inner=None, *, original_wall=None):
     else:
         # Fill only the strip inside the previous aperture.
         rings = np.r_[
-            np.geomspace(cfg.wall, original_wall, 17)[:-1],
+            np.geomspace(cfg.wall, original_wall, 16 * refinement + 1)[:-1],
             np.geomspace(original_wall, outer, cfg.rings + 1),
         ]
     arc = rings[:, None, None] * e

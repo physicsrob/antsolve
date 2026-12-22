@@ -13,7 +13,7 @@ from ..square import model, observe, sector
 from .launch import Fixture, _wedges, drives, solve
 
 CASES = ("band", "coax", "cap", "disk")
-PINS = {"pin1": model.RADIUS, "pin2": 2 * model.RADIUS}
+PINS = {"pin1": model.RADIUS, "pin2": 2 * model.RADIUS, "refined": 2 * model.RADIUS}
 
 
 def geometry(height, mhz, case):
@@ -31,6 +31,7 @@ def geometry(height, mhz, case):
     if not 0 < inside < cfg.rings:
         raise ValueError("cannot preserve the outer grid around this line")
     pin_height = PINS.get(case, 0.0)
+    refinement = 2 if case == "refined" else 1
     original_wall = None
     pin = model.RADIUS
     line = 0 if case == "band" else 20
@@ -39,10 +40,13 @@ def geometry(height, mhz, case):
             raise ValueError("pin sensitivity uses the 74 mm tube only")
         original_wall, wall = wall, wall / 4
         pin /= 4
-        line = 40
+        line = 40 * refinement
         # z supplied to _wedges is relative to the shoulder. Compress the
         # base region alone. Both cases rejoin the same tube at 2 * span.
         t -= pin_height * np.minimum(1.0, t / (2 * span))
+        if refinement == 2:
+            midpoints = 0.5 * (t[: cfg.foot] + t[1 : cfg.foot + 1])
+            t = np.sort(np.r_[t, midpoints])
     c = Fixture(
         position="sheet",
         radius=model.RADIUS,
@@ -57,7 +61,7 @@ def geometry(height, mhz, case):
         line=line,
         cap=case in ("disk", "cap"),
     )
-    wedge, arc = _wedges(c, outer, t, inside, original_wall=original_wall)
+    wedge, arc = _wedges(c, outer, t, inside, original_wall=original_wall, refinement=refinement)
     body = bond._mesh(axis, axis, wedge, arc, 0.0, 0, c.center, False, None)
     if pin_height:
         return c, next(drives(c, body)), span
@@ -125,13 +129,16 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--height", nargs="+", type=int, choices=(295, 74), default=(295, 74))
     mode.add_argument("--pins", action="store_true", help="two exposed-pin controls at 74 mm")
+    mode.add_argument("--refined", action="store_true", help="refine the 6.35 mm exposed pin")
     args = parser.parse_args()
+    cases = ("pin1", "pin2") if args.pins else ("refined",) if args.refined else CASES
+    heights = (74,) if args.pins or args.refined else args.height
     with (Path(__file__).resolve().parents[1] / "york/table.csv").open() as f:
         stations = {int(r["height_mm"]): float(r["MHz"]) for r in csv.DictReader(f)}
     with args.path.open("x") as f:
         writer = None
-        for h in (74,) if args.pins else args.height:
-            for case in PINS if args.pins else CASES:
+        for h in heights:
+            for case in cases:
                 row = predict(h, stations[h], case)
                 if writer is None:
                     writer = csv.DictWriter(f, tuple(row), lineterminator="\n")

@@ -120,18 +120,19 @@ class Launch(TestCase):
                 | (((z == 0).all(axis=1)) & (r.min(axis=1) >= cfg.wall - 1e-12))
             ]
 
-        for n in (1, 2):
-            c, feed, w = geometry(0.074, 886.73, f"pin{n}")
+        for case, n, refine in (("pin1", 1, 1), ("pin2", 2, 1), ("refined", 2, 2)):
+            c, feed, w = geometry(0.074, 886.73, case)
             self.assertEqual(w, span)
             self.assertEqual(c.wall * 4, cfg.wall)
             self.assertEqual(c.pin * 4, cfg.pin)
-            self.assertEqual(c.line, 40)
+            self.assertEqual(c.line, 40 * refine)
             self.assertEqual(c.pin_height, n * cfg.radius)
             xyz = feed.surface.xyz
             z = xyz[:, :, 2]
             self.assertAlmostEqual(z.max(), 0.074)
             self.assertAlmostEqual(z.min(), -0.0635)
             shoulder = xyz[(z == c.pin_height).all(axis=1)]
+            self.assertEqual(len(shoulder), 2 * cfg.around * 6 * refine)
             radii = np.linalg.norm(shoulder[:, :, :2], axis=-1)
             self.assertAlmostEqual(radii.min(), c.pin)
             self.assertAlmostEqual(radii.max(), cfg.radius)
