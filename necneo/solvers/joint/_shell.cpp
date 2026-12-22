@@ -110,7 +110,7 @@ struct Charge {
 
 template<bool derivative>
 void assemble(int n, const double *panels, double a, double b, int m, double k,
-              Quadrature base, Quadrature fine, double *out) {
+              Quadrature base, Quadrature fine, bool closed, double *out) {
     const int stride = 2*m+2;
     const size_t size = 2*size_t(n)*stride;
     swept_pairs(n, panels, b, k, [&](int i, int j, const Panel &p, const Panel &q,
@@ -128,20 +128,20 @@ void assemble(int n, const double *panels, double a, double b, int m, double k,
                 out[(row+u)*size+col+v] = out[(col+v)*size+row+u] = value;
             }
         }
-    });
+    }, closed);
 }
 }  // namespace
 
 extern "C" int shell_gram(int n, const double *panels, double a, double b, int m, double k,
                           int order, const double *gauss, const double *fine,
-                          int derivative, double *out) noexcept {
+                          int derivative, int closed, double *out) noexcept {
     try {
         if (!(n > 0 && a > 0 && b > a && m >= 0 && m <= max_order &&
               k >= 0 && order >= 4 && order <= 20)) return 3;
         if (!(2*k*b < max_ring_nodes - 40)) return 2;
         int high = order+6;
         auto fn = derivative ? assemble<true> : assemble<false>;
-        fn(n, panels, a, b, m, k, {order,gauss,gauss+order}, {high,fine,fine+high}, out);
+        fn(n, panels, a, b, m, k, {order,gauss,gauss+order}, {high,fine,fine+high}, closed, out);
         return 0;
     } catch (const std::bad_alloc &) {
         return 1;
