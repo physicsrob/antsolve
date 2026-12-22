@@ -49,15 +49,76 @@ or nearby objects. Grade the mesh near the voltage span. For the lossy
 203.2 mm limit case the 51-panel default layout at order 8 differs from
 level 1 by 0.67% in admittance, against 0.042% on the finer pair.
 
+## Local drive on a square
+
+Keep the [perimeter and feed](../../../research/validation/roundloops/model.py)
+and use four quarter turns of radius $2b$ joined by straight segments.
+The highest reading puts $L/\lambda_0=1.01678$. Compute the bare metal
+electric field $\mathbf E$ throughout the region that the jacket will
+occupy. At air, with terminal current $I$, reciprocity and dissipated
+work give the first derivatives
+
+$$
+\partial_{\Re\epsilon_r} Z
+=-\frac{j k_0}{\eta_0 I^2}\int\mathbf E\cdot\mathbf E\,dV,\qquad
+\partial_{-\Im\epsilon_r}P_{\rm jacket}
+=\frac{k_0}{2\eta_0}\int|\mathbf E|^2\,dV.
+$$
+
+[Integrate](air.py) in arc length, log radius and azimuth. Check the
+volume against $\pi(b^2-a^2)L$ and two reflection symmetries pointwise.
+Compare the results to forward differentiation of the routed solve
+with a jacket at $\epsilon_r=1$. Both methods use the same bare
+currents. This tests the response to a small change in permittivity.
+
+On the [34-panel mesh](air.csv), with one azimuthal harmonic,
+the direct integral gives $21.414+j286.317$ Ω against the model's
+$21.451+j286.378$ Ω, a 0.0248% difference in the impedance derivative.
+The heating derivatives are 7.05874 and 7.05955 mW, within 0.0116%.
+Use four Gauss points per half-panel, six through the annulus and
+eight angles. These are comparisons on the same coarse mesh.
+
+For a separate [radiation check](../projection/README.md), keep the
+currents from a solve at $\epsilon_r=2.3-j0.01$. Restore the six
+interior profiles and integrate the volume polarization against
+outgoing plane waves. Compare the sum of metal and volume fields
+to the field from the solver's projected currents. The probe set
+uses both signs of the three axes and all eight cube diagonals.
+This isolates the current projection at fixed polarization.
+
+## Uniform drive on a circle
+
+The [circular reference](torus.md) solves the Maxwell transmission
+problem with a 1 V peak drive distributed around every latitude of
+the metal. Use $\epsilon_r=2.3-j0.01$ and electrical radius 0.08999
+on the same wire. The [four major radii](circle.py) match the three
+corner radii in the square study and the circle of equal perimeter.
+For each control, subtract the matching bare impedance to obtain
+the coating shift.
+
+All currents circulate without building up charge. This gives a
+particularly sensitive test of how the model treats magnetic
+coupling across the plastic. It omits the strong charge response
+excited by a short feed.
+
+Compare cosine modes through 10 and 18 with integration orders 24 and
+40 on the meridian, and routed angular orders 2 and 4 with integration
+orders 8 and 12 on four quarter turns. Use the finer pair for the
+comparison between methods.
+
 ## Reproduce
 
-The first command checks the archived comparisons using the standard
-library. For new data use PyTorch, NumPy and a C++17 compiler.
+The first command checks the archived straight comparisons with the
+standard library. For new data use PyTorch, NumPy, SciPy and a C++17
+compiler.
 
 ~~~sh
 python -S -m experiments.sleeve.periodic.check
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-out=$(mktemp)
-python -m experiments.sleeve.periodic.study "$out"
-python -S -m experiments.sleeve.periodic.check "$out"
+python -m unittest experiments.sleeve.periodic.test_torus
+out=$(mktemp -d)
+python -m experiments.sleeve.periodic.study "$out/straight.csv"
+python -m experiments.sleeve.periodic.air "$out/air.csv" coarse main --far "$out/far.csv"
+python -m experiments.sleeve.periodic.circle "$out/circle.csv"
+python -S -m experiments.sleeve.periodic.check "$out/straight.csv"
 ~~~

@@ -160,8 +160,9 @@ show where this approximation enters.
 * Here a uniform jacket touches the metal all the way to both open
   ends. On a [closed loop](assemblies.md#close-a-loop-of-round-wire)
   the insulation continues through the first ring without end faces.
-  See [insulation options](insulation.md) for partial coverage on open
-  or closed wires, an air layer or a physical gap in a straight dipole.
+  [Routed sleeves](insulation.md#insulation-on-a-routed-tube) can
+  leave sections bare or enclose an air layer, on open or closed wires.
+  A straight dipole can also have a [physical feed gap](insulation.md).
   On a bent wire the applied voltage is an idealization. The model
   omits the connector, winding, balun and supporting hardware.
 * Use passive, homogeneous, nonmagnetic insulation. With the
