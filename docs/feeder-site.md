@@ -125,9 +125,18 @@ Two equal meter readings can hide a phase imbalance.
 A ratio at one height can grow near a differential current null.
 The spatial RMS integrates squared magnitudes across the whole chosen
 interval, splitting at the cuts on **either** leg. It retains the
-peak phasor convention. Here the ratio is about **23.7%**.
-Set `exchange=0` to recover the balanced control. Swapping the two
-arm lengths reverses the [common current](../experiments/bends/sensitivity.md#what-a-symmetric-objective-cannot-see).
+peak phasor convention. Set `exchange=0` for the balanced control.
+Swapping the two arm lengths reverses the
+[common current](../experiments/bends/sensitivity.md#what-a-symmetric-objective-cannot-see).
+
+| Arm reaches | Common current per wire at 8 m, magnitude | Common / differential spatial RMS | Differential fit residual |
+|---|---:|---:|---:|
+| 10 m and 10 m | below 1 pA | below $10^{-12}$ | 0.00445% |
+| 9 m and 11 m | 413 µA | 23.7% | 0.00415% |
+
+The differential wave fits almost equally well in both cases.
+It misses the large change in balance. The table describes the
+solved currents on this idealized bare doublet at 1 V peak.
 
 The reflection estimate assumes a single differential wave traveling
 up the line and its reflection. The example uses the free-space phase
