@@ -51,7 +51,7 @@ positions per pair. The values of βz in radians are 0.25, 0.50, 0.75,
 1.00 and 1.25 on the short rods and twice those on the long ones.
 Report mean absolute errors over the five heights of each experiment
 as well as over all 15. These observations share a calibration.
-They are interpolations on published curves, not independent trials.
+The 15 values interpolate the original leg measurements from three setups.
 
 Read the individual magnitudes and phases in Figs. 3, 5 and 8. The
 scale of the derived data varies. At the feed of the short open pair,
