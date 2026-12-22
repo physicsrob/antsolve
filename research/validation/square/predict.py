@@ -10,19 +10,21 @@ from .model import grid, predict
 
 HERE = Path(__file__).resolve().parent
 CONTROLS = (74, 295, 803)
-MAIN = ("square", "coarse", "disk")
+MAIN = ("square", "coarse", "coarse_disk", "disk")
 EXTRA = ("fine", "quadrature", "rings", "cap")
 
 
 def row(height, mhz, case):
-    level = {"coarse": 0, "fine": 2}.get(case, 1)
+    level = {"coarse": 0, "coarse_disk": 0, "fine": 2}.get(case, 1)
     cfg = grid(height / 1000, mhz, level)
     if case == "rings":
         cfg = replace(cfg, rings=2 * cfg.rings)
     options = {}
     if case == "quadrature":
         options.update(order=16, source_order=6, polar=24, azimuth=96)
-    data = predict(height, mhz, cfg, disk=case == "disk", cap=case == "cap", **options)
+    data = predict(
+        height, mhz, cfg, disk=case in ("disk", "coarse_disk"), cap=case == "cap", **options
+    )
     z, half, double = data["impedance"]
     return [
         height,
