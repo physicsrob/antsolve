@@ -172,7 +172,10 @@ show where this approximation enters.
   The [electrical radius](../experiments/sleeve/periodic/README.md)
   $k_0 b\sqrt{|\epsilon_r|}$ can reach **0.09** for this type of
   covering when $b/a\le6$ and $|\epsilon_r|\le3$. Otherwise use
-  **0.05** or less.
+  **0.05** or less. A small error in total impedance can still matter
+  for the coating alone. On a [uniformly excited circular loop](../experiments/sleeve/periodic/README.md#uniform-drive-on-a-circle)
+  of radius $2b$ the total impedance differs from a full field solution
+  by 0.022%, the coating shift by 14.4%.
   Omit `jacket` for bare wire. For several conductors supply one
   jacket or `None` per metal in [body order](assemblies.md#keep-the-physical-and-numerical-choices-separate).
 * Leave clear air outside the plastic, including at bends and above

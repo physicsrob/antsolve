@@ -71,20 +71,24 @@ Compare the results to forward differentiation of the routed solve
 with a jacket at $\epsilon_r=1$. Both methods use the same bare
 currents. This tests the response to a small change in permittivity.
 
-On the [34-panel mesh](air.csv), with one azimuthal harmonic,
-the direct integral gives $21.414+j286.317$ Ω against the model's
-$21.451+j286.378$ Ω, a 0.0248% difference in the impedance derivative.
-The heating derivatives are 7.05874 and 7.05955 mW, within 0.0116%.
-Use four Gauss points per half-panel, six through the annulus and
-eight angles. These are comparisons on the same coarse mesh.
+On the [62-panel mesh](air.csv), with angular order one, the direct
+integral gives $21.482+j286.153$ Ω against the model's
+$21.511+j286.275$ Ω, a 0.0435% difference in the impedance derivative.
+The heating derivatives are 7.06040 and 7.06310 mW, within 0.0383%.
+Raising the integration counts from 4 to 6 per half-panel, 6 to 8
+through the annulus and 8 to 12 angles changes these integrals by
+less than 0.000036%. On 34 panels the differences between the methods
+are smaller, 0.0248% and 0.0116%. Mesh refinement affects the comparison
+more than integration order.
 
 For a separate [radiation check](../projection/README.md), keep the
 currents from a solve at $\epsilon_r=2.3-j0.01$. Restore the six
 interior profiles and integrate the volume polarization against
 outgoing plane waves. Compare the sum of metal and volume fields
-to the field from the solver's projected currents. The probe set
+to the field from the solver's projected currents. The [probe set](far.csv)
 uses both signs of the three axes and all eight cube diagonals.
-This isolates the current projection at fixed polarization.
+The largest change in the complex electric vector is 0.0133% of the
+total field. This isolates the current projection at fixed polarization.
 
 ## Uniform drive on a circle
 
@@ -104,16 +108,40 @@ excited by a short feed.
 Compare cosine modes through 10 and 18 with integration orders 24 and
 40 on the meridian, and routed angular orders 2 and 4 with integration
 orders 8 and 12 on four quarter turns. Use the finer pair for the
-comparison between methods.
+comparison between methods. In the [results](circle.csv) each
+percentage uses the matching Maxwell quantity as denominator.
+
+| $R/b$ | Maxwell shift in Ω | Error in total $Z$ | Error in shift | Error in heat |
+| ---: | ---: | ---: | ---: | ---: |
+| 1.5 | $0.000706+j0.084337$ | 0.0218% | 19.29% | 18.90% |
+| 2 | $0.001557+j0.173373$ | 0.0221% | 14.40% | 14.07% |
+| 3 | $0.004814+j0.435148$ | 0.0174% | 7.91% | 7.57% |
+| 17.442 | $3.235015+j12.726642$ | 0.0044% | 0.68% | 0.31% |
+
+Bare impedances agree within $7\times10^{-12}$ relative. The refinement
+changes each quantity by less than $4\times10^{-11}$ relative for the
+meridian calculation and 0.039% for the routed calculation.
+The routed model underestimates the magnitude of the coating shift
+and the heat on all four circles.
+
+**The square uses $R=2b$ on each corner.** On a full circle of this
+radius the missing reactance is 24.96 mΩ and the missing heat is
+7.36 nW for 1 V. The corresponding four turns on the square occupy
+11.47% of its perimeter. The local current is different on each bend
+and there is charge along the wire. Applying the 14% discrepancy to
+the square's entire coating shift would have no physical basis.
+The bare-field comparison above includes that charge but tests only
+the slope at air. A full transmission solution on the coated square
+would test the two effects together at finite contrast.
 
 ## Reproduce
 
-The first command checks the archived straight comparisons with the
-standard library. For new data use PyTorch, NumPy, SciPy and a C++17
-compiler.
+The first two commands check the archived comparisons with the standard
+library. For new data use PyTorch, NumPy, SciPy and a C++17 compiler.
 
 ~~~sh
 python -S -m experiments.sleeve.periodic.check
+python -S -m experiments.sleeve.periodic.check_loop
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m unittest experiments.sleeve.periodic.test_torus
 out=$(mktemp -d)
@@ -121,4 +149,5 @@ python -m experiments.sleeve.periodic.study "$out/straight.csv"
 python -m experiments.sleeve.periodic.air "$out/air.csv" coarse main --far "$out/far.csv"
 python -m experiments.sleeve.periodic.circle "$out/circle.csv"
 python -S -m experiments.sleeve.periodic.check "$out/straight.csv"
+python -S -m experiments.sleeve.periodic.check_loop "$out"
 ~~~
