@@ -79,12 +79,17 @@ def read(paths, *, nominal=False):
             for case in ("coarse", "coarse_disk", "cap", "cap_disk", "coarse_rule")
             if (case, h) in mesh
         }
-        if len(coarse) > 1:
+        if len(coarse) != 1:
             raise ValueError(f"unmatched coarse grid at {h} mm")
-        if coarse and not all(a < b for a, b in zip(coarse.pop(), mesh["square", h], strict=True)):
+        nominal_mesh = mesh["square", h]
+        if not all(a < b for a, b in zip(coarse.pop(), nominal_mesh, strict=True)):
             raise ValueError(f"expected a finer square grid at {h} mm")
+        if ("fine", h) in mesh and not all(
+            a < b for a, b in zip(nominal_mesh, mesh["fine", h], strict=True)
+        ):
+            raise ValueError(f"expected further refinement at {h} mm")
         for case in ("disk", "quadrature"):
-            if (case, h) in mesh and mesh[case, h] != mesh["square", h]:
+            if (case, h) in mesh and mesh[case, h] != nominal_mesh:
                 raise ValueError(f"unmatched {case} grid at {h} mm")
     return measured, values
 
@@ -107,14 +112,16 @@ def report(measured, values):
         for r in rows(HERE.parent / "expanded/rods-modern.csv")
         if r["case"] == "york" and r["solver"] == "modern" and r["level"] == "2"
     }
-    if any(float(baseline[h]["MHz"]) != float(measured[h]["MHz"]) for h in heights):
-        raise ValueError("image reference frequency changed")
-    image = {h: float(baseline[h]["real"]) for h in heights}
-    disk = {
-        int(r["height_mm"]): impedance(r)
+    coax = {
+        int(r["height_mm"]): r
         for r in rows(HERE.parent / "york/predictions.csv")
         if r["case"] == "area"
     }
+    for label, reference in (("image", baseline), ("disk", coax)):
+        if any(float(reference[h]["MHz"]) != float(measured[h]["MHz"]) for h in heights):
+            raise ValueError(f"{label} reference frequency changed")
+    image = {h: float(baseline[h]["real"]) for h in heights}
+    disk = {h: impedance(coax[h]) for h in heights}
     observed = {h: float(row["measured_image_R_ohm"]) for h, row in measured.items()}
     print("Height (mm)  MHz  measured R  infinite R  square R  square X  lower power (%)")
     for h in heights:
@@ -143,6 +150,14 @@ def report(measured, values):
     old_x = mean(abs(float(baseline[h]["imag"])) for h in heights)
     new_x = mean(abs(z.imag) for z in nominal.values())
     print(f"Mean |X| (ohm) infinite {old_x:.3f}, square {new_x:.3f}")
+    if all(("coarse", h) in values and ("coarse_disk", h) in values for h in heights):
+        print("Changes from the coarse square (ohm)")
+        print("Height (mm)   nominal minus coarse  |change|    disk minus square  |change|")
+        for h in heights:
+            base = impedance(values["coarse", h])
+            refinement = nominal[h] - base
+            rim = impedance(values["coarse_disk", h]) - base
+            print(f"{h:6d} {refinement:+24.4f} {abs(refinement):9.5f} {rim:+20.4f} {abs(rim):9.5f}")
     print("Maximum complex impedance changes (ohm)")
     contrasts = {
         "coarse": "square",
@@ -172,7 +187,8 @@ def report(measured, values):
                 shifts[h] = abs(impedance(values[case, h]) - z)
         if shifts:
             h = max(shifts, key=shifts.get)
-            print(f"{case} vs {model} ({len(shifts)} rods) {shifts[h]:.5g} at {h} mm")
+            count = "1 rod" if len(shifts) == 1 else f"{len(shifts)} rods"
+            print(f"{case} vs {model} ({count}) {shifts[h]:.5g} at {h} mm")
     for key in ("residual", "reciprocity", "balance"):
         print(
             f"Maximum {key} over {len(values)} cases {max(float(r[key]) for r in values.values()):.4g}"
