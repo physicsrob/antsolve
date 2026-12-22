@@ -2,7 +2,8 @@
 
 from argparse import ArgumentParser
 import csv
-from math import isfinite, pi, sqrt
+from cmath import exp, phase
+from math import acos, isfinite, pi, sqrt
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -24,6 +25,47 @@ def records(path):
 def gamma(row):
     z = complex(row["r_ohm"], row["x_ohm"])
     return (z - ZC) / (z + ZC)
+
+
+def currents(calculations):
+    print("kh  arm/line  reading envelope  predicted")
+    picks = list(records(HERE / "peaks.csv"))
+    if tuple(x for x, _, _ in picks) != (2.2, pi, 3.5, 4.0):
+        raise ValueError("unexpected peak lengths")
+    for x, _, row in picks:
+        origin = row["baseline_y"]
+        a = origin - row["arm_y"]
+        f, g = sorted([origin - row[key] for key in ("first_y", "second_y")], reverse=True)
+        pred = calculations[x, "nominal"]["arm_line_peak"]
+        print(
+            f"{x:5.3f} {a / f:.4f}  {(a - 5) / (f + 5):.4f} to {(a + 5) / (g - 5):.4f}  {pred:.4f}"
+        )
+
+
+def planes(calculations, observations):
+    """Check all possible shifts of the reporting plane, no fitted correction."""
+    k = 6.283185308 * 750 / 299.8
+    print("kh  magnitude lower bound  allowed shift towards generator in mm, mod half-wave")
+    for x, _, measured in observations:
+        a, b = gamma(calculations[x, "nominal"]), gamma(measured)
+        m, n = abs(a), abs(b)
+        bound = abs(m - n)
+        if bound > 0.05:
+            interval = "none"
+        elif m + n <= 0.05:
+            interval = "any"
+        else:
+            half = acos(min(1.0, (m * m + n * n - 0.05**2) / (2 * m * n)))
+            center = phase(a / b)
+            interval = f"{(center - half) * 500 / k:.3f} to {(center + half) * 500 / k:.3f}"
+        print(f"{x:5.3f} {bound:.5f}  {interval}")
+    for shift in (-0.00317, 0.00317):
+        worst = max(
+            abs(gamma(calculations[x, "nominal"]) * exp(-2j * k * shift) - gamma(row))
+            for x, _, row in observations
+            if x != 2.2
+        )
+        print("Shift in m and maximum error on reserved rows", shift, worst)
 
 
 def report(path):
@@ -68,6 +110,8 @@ def report(path):
         print("Maximum change", tag, max(changes))
     for key in ("fit", "window", "common", "imbalance", "peak_change"):
         print("Maximum", key, max(row[key] for row in calculations.values()))
+    currents(calculations)
+    planes(calculations, observations)
 
 
 if __name__ == "__main__":

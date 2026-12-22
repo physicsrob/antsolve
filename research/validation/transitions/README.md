@@ -146,8 +146,10 @@ moves by up to 0.028 from the current estimate. The ratio of incident
 voltage and current has real part 157.16–157.63 Ω, close to the
 published 157.98 Ω. This checks the scale and orientation of both
 measurements. The error persists. [A wider-spaced image line](image-line.md)
-offers a separate test with tabulated impedances. Its seven reserved
-rows remain unread pending the predictions.
+gave six misses on seven reserved rows of tabulated impedances.
+There a small change in the reporting plane could account for the
+phase errors. The [relative current peaks](image-line.md#relative-current-peaks)
+are a separate test independent of that plane.
 
 ## What a probe actually measured on an unbalanced line
 
