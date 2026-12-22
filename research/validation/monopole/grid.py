@@ -99,6 +99,21 @@ def power(gain, stride=1):
     )
 
 
+def fortran_cards(cards):
+    """Fit the DX reader while keeping shared vertices identical across the whole deck."""
+    if all(len(line) <= 79 for line in cards.splitlines()):
+        return cards
+    out = []
+    for line in cards.splitlines():
+        if line.startswith("GW "):
+            fields = line.split()
+            line = " ".join(fields[:3] + [f"{float(s):.7g}" for s in fields[3:]])
+        if len(line) > 79:
+            raise ValueError("deck exceeds NEC-2 card width")
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
 def solve(paths, solver, deck, f):
     build, onec = paths
     check_build(build, onec)
@@ -107,7 +122,11 @@ def solve(paths, solver, deck, f):
         p = Path(tmp)
         if solver == "nec2":
             listing = driver.execute(
-                build, p / "run", driver.DX, cards.encode("ascii"), native_capacity=True
+                build,
+                p / "run",
+                driver.DX,
+                fortran_cards(cards).encode("ascii"),
+                native_capacity=True,
             )
         elif solver == "opennec":
             (p / "disk.nec").write_text(cards, encoding="ascii")
