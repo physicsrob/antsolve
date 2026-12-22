@@ -6,6 +6,7 @@
 * [Subdivide a round wire locally](docs/ladder-fed-doublet.md#refine-the-wire-beside-the-wall) with `subdivide_tube`. Change the resolution near a wall or bend while keeping all port voltages, radii and existing cuts fixed.
 * [Check power independently](docs/diagnostics.md) from a complete deck pattern or a live wire, axial or surface solution. `necneo.diagnostics` also checks reciprocity, passivity, symmetry and changes under refinement.
 * Compare [common and differential currents](docs/accuracy.md#current-on-parallel-rods) with published probe readings. Both components use the complex currents at matching heights.
+* Compare [resonance predicted from dimensions](docs/accuracy.md#resonance-from-dimensions) with the response at a known frequency. The two tests use the same twelve monopoles on a finite square sheet.
 
 * [Closed round loops](docs/assemblies.md#close-a-loop-of-round-wire) carry current through the closing ring. [Partial sleeves](docs/insulation.md#insulation-on-a-routed-tube) leave bare metal or an air layer inside a jacket. Full bonded coverings admit a larger electrical radius within the [tested material range](docs/insulated-doublet.md).
 * [Stepped and branched tubes](docs/tube-junctions.md) and [rods bonded to plates or boxes](docs/bond.md) share a conducting mesh across the join. Resolve the drive on the rod separately from the current through the joint.

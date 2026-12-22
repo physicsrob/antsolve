@@ -192,10 +192,6 @@ grids. Refinement moved nine complex impedances by more than 1 Ω.
 | Square sheet, [connected tube](bond.md) | **1.02 Ω** | 4.31 Ω | **2.10 Ω** |
 
 The square gave a closer resistance than the image dipole on eleven rods.
-Its mean absolute reactance at the measured resonances was still 5.39 Ω.
-On the shortest rod the resistance missed by only 0.47 Ω while the
-reactance was −16.12 Ω. This experiment tests impedance at known
-frequencies. It does not establish the accuracy of a frequency search.
 The square uses an ideal voltage band. The disk resolves a coaxial
 opening, so the two finite models also differ at the feed.
 
@@ -204,6 +200,53 @@ feeding a dipole, the RMS error in the complex voltage reflection
 coefficient was 0.147 with either wire program and 0.089 with Modern's
 tubes. Keeping the bends and tubes identical but restricting current
 to be uniform around each tube raised Modern's error to 0.117.
+
+## Resonance from dimensions
+
+For the same twelve rods we then gave the solvers only the dimensions.
+Each one searched for the frequency where reactance crosses from
+negative to positive. The models use the finite square and the same
+drive widths as above. We chose the mesh sizes from the nominal heights
+and held them fixed during each sweep. We already knew the published
+results when we designed this test.
+
+| Mean absolute error | NEC-2 | OpenNEC | Modern |
+|---|---:|---:|---:|
+| Resonant frequency | **0.73%** | **0.73%** | 0.83% |
+| Resistance at the predicted resonance | 6.96 Ω | 6.96 Ω | **2.85 Ω** |
+
+All predictions count. On four rods, refining either wire grid moved
+the predicted frequency more than 0.25%. On ten rods, radiated power
+differed from accepted power by more than 1% at the predicted resonance.
+Modern passed both checks on every rod. The smaller mean frequency
+error for the grids is comparable with the mesh shift on some rods.
+
+The **74 mm rod** has the largest frequency error. Measured resonance
+was 886.73 MHz. Both grids predicted 913.78 MHz and Modern predicted
+917.40 MHz. At 886.73 MHz, Modern already gets the resistance within
+0.47 Ω, but it gives −16.12 Ω of reactance where the measurement gives
+zero. As above, all values are twice the monopole impedance.
+
+At that measured frequency we can lengthen the rod to cancel the
+reactance, or keep the original height and vary the connector. The
+research calculation resolves the center pin and outer conductor
+of an air line through the sheet.
+
+| Modern at 886.73 MHz | Resistance | Reactance |
+|---|---:|---:|
+| Measured, 74 mm rod | 64.30 Ω | 0 Ω |
+| Voltage band, 74 mm rod | 63.83 Ω | −16.12 Ω |
+| Voltage band, lengthened to 76.84 mm | 72.01 Ω | 0.00 Ω |
+| Flush coax, full-radius pin | 63.41 Ω | −16.41 Ω |
+| Narrow pin exposed for 3.175 mm | 63.08 Ω | −7.83 Ω |
+| Narrow pin exposed for 6.350 mm | 64.47 Ω | +2.92 Ω |
+
+The proposed cut exceeds the reported 1 mm tolerance and increases
+the resistance error to 7.71 Ω. All three coax models keep the tip
+at 74 mm. With the narrower pin, the reactance changes sign between
+two plausible shoulder heights. Refining the mesh around the higher
+shoulder changes impedance by only 0.006 Ω. The pin dimensions are
+unknown, so we keep the original predictions in the comparison.
 
 ## Current on parallel rods
 
