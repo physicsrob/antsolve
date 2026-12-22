@@ -47,3 +47,30 @@ give the instrument setup and wire numbering.
   passivity and mirror symmetry on the full scattering matrix.
   Numerical movement tests the stability of these predictions.
   The omitted substrate and feeds limit any physical attribution.
+
+## A separate check after seeing the air model
+
+The air calculation misses both the complex through signal and the ratio
+$c/d$. A uniform delay can only change the first. Check the effect of
+**impedance transformation** as well as phase from the omitted substrate.
+Keep the preceding predictions, all frequencies, no adjustment of
+geometry or material from the response. This is a diagnostic applied
+to the solved S matrix, separate from the Modern calculation.
+
+Use the [published 1.6 mm FR4, relative permittivity 4.55 and loss
+tangent 0.0175](https://api.repository.cam.ac.uk/server/api/core/bitstreams/79081e96-df7b-4172-9fac-924f4e24e8f1/content#page=62).
+At every port, replace the response of an isolated air taper by that of
+the same taper on this substrate. Represent each as a sequence of locally
+uniform coplanar waveguides using [Gasper, Eqs. 2.22–25](https://ntrs.nasa.gov/api/citations/20205006406/downloads/Gasper_Dissertation_R8.pdf#page=26).
+Keep the 5 mm pad in the original port. Compute both the first **half**
+of each flare, where the slot field is more confined, and the **full**
+flare. Use 128 uniform slices per treated length, with a check at 256.
+
+This assumes the replaced section is separable from the rest of
+the assembly as a single uncoupled mode on each board. Mutual
+coupling, radiation and finite return widths make that particularly
+doubtful toward the mouth. The air inverse is a reference-plane
+operation at one frequency. Check the identity with air as the
+replacement, passivity and reciprocity. Compare mean absolute errors
+in $H$, $d$, $c/d$ and three-wire common level against both estimates.
+Also score the zero-conversion control on $c/d$. Keep every result.
