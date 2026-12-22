@@ -11,7 +11,8 @@ from .model import grid, predict
 HERE = Path(__file__).resolve().parent
 CONTROLS = (74, 295, 803)
 MAIN = ("square", "coarse", "coarse_disk")
-EXTRA = ("cap", "cap_disk", "coarse_rule", "disk", "fine", "quadrature", "rings")
+ARCHIVE = MAIN + ("cap", "cap_disk", "coarse_rule")
+OPTIONAL = ("disk", "fine", "quadrature", "rings")
 
 
 def row(height, mhz, case):
@@ -50,7 +51,7 @@ def main():
     with (HERE.parent / "york/table.csv").open() as f:
         table = {int(r["height_mm"]): float(r["MHz"]) for r in csv.DictReader(f)}
     cli = ArgumentParser(description=__doc__)
-    cli.add_argument("--case", nargs="+", choices=MAIN + EXTRA, default=MAIN + EXTRA)
+    cli.add_argument("--case", nargs="+", choices=ARCHIVE + OPTIONAL, default=ARCHIVE)
     cli.add_argument("--height", nargs="+", type=int, choices=table)
     args = cli.parse_args()
     writer = csv.writer(sys.stdout, lineterminator="\n")
@@ -60,7 +61,8 @@ def main():
         "below residual reciprocity balance".split()
     )
     for case in args.case:
-        for h in args.height or (table if case in MAIN else CONTROLS):
+        default = table if case in MAIN else (295,) if case == "coarse_rule" else CONTROLS
+        for h in args.height or default:
             writer.writerow(row(h, table[h], case))
             sys.stdout.flush()
 

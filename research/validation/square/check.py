@@ -7,6 +7,9 @@ from pathlib import Path
 from statistics import mean
 
 HERE = Path(__file__).resolve().parent
+ARCHIVE = (HERE / "predictions.csv", HERE / "controls.csv")
+SENTINELS = (74, 295, 803)
+REPEATS = ("cap", "cap_disk", "coarse_rule", "disk", "quadrature", "fine", "rings")
 
 
 def rows(path):
@@ -40,6 +43,7 @@ def _check(row, mhz):
     width, sides, rings, body, foot = (
         int(row[k]) for k in ("divisions", "around", "rings", "axial", "foot")
     )
+    require(min(width, sides, rings, body, foot) > 0, "positive grid sizes")
     require(width % 2 == sides % 8 == foot % 4 == 0, "aligned grid")
     q, m = width // 2, sides // 8
     rows = rings + body + 2 * foot
@@ -50,20 +54,31 @@ def _check(row, mhz):
     return width, sides, rings, body, foot
 
 
-def read(paths):
+def read(paths, *, nominal=False):
     measured = {int(r["height_mm"]): r for r in rows(HERE.parent / "york/table.csv")}
     values, mesh = {}, {}
     for path in paths:
         for row in rows(path):
             key = row["case"], int(row["height_mm"])
+            if key[0] not in ("coarse", "coarse_disk", "square", *REPEATS):
+                raise ValueError(f"unknown prediction {key}")
             if key in values:
                 raise ValueError(f"duplicate prediction {key}")
             mesh[key] = _check(row, float(measured[key[1]]["MHz"]))
             values[key] = row
+    required = {("square", h) for h in measured}
+    if not nominal:
+        required.update((case, h) for case in ("coarse", "coarse_disk") for h in measured)
+        required.update((case, h) for case in ("cap", "cap_disk") for h in SENTINELS)
+        required.add(("coarse_rule", 295))
+    missing = required - values.keys()
+    if missing:
+        raise ValueError(f"missing calculations {sorted(missing)}")
+    if nominal:
+        return measured, values
     for h in measured:
-        for case in ("coarse", "coarse_disk", "square"):
-            if (case, h) not in values:
-                raise ValueError(f"missing {case} calculation for {h} mm")
+        if not all(a < b for a, b in zip(mesh["coarse", h], mesh["square", h], strict=True)):
+            raise ValueError(f"expected a finer square grid at {h} mm")
         if mesh["coarse", h] != mesh["coarse_disk", h]:
             raise ValueError(f"unmatched disk grid at {h} mm")
         for case in ("cap", "cap_disk", "coarse_rule"):
@@ -73,6 +88,17 @@ def read(paths):
             if (case, h) in mesh and mesh[case, h] != mesh["square", h]:
                 raise ValueError(f"unmatched {case} grid at {h} mm")
     return measured, values
+
+
+def compare(reference, candidate):
+    """A fresh solve must reproduce all three complex impedances and the power split."""
+    for key, row in reference.items():
+        other = candidate[key]
+        for quantity in ("image", "half", "double"):
+            if abs(impedance(row, quantity) - impedance(other, quantity)) > 1e-5:
+                raise ValueError(f"changed {quantity} impedance at {key}")
+        if abs(float(row["below"]) - float(other["below"])) > 1e-6:
+            raise ValueError(f"changed lower power fraction at {key}")
 
 
 def report(measured, values):
@@ -125,8 +151,19 @@ def report(measured, values):
 
 def main():
     cli = ArgumentParser(description=__doc__)
-    cli.add_argument("files", nargs="*", type=Path, default=[HERE / "predictions.csv"])
-    report(*read(cli.parse_args().files))
+    cli.add_argument("files", nargs="*", type=Path, help="compare regenerated CSVs to the archive")
+    cli.add_argument(
+        "--nominal", action="store_true", help="check only the twelve square solutions"
+    )
+    args = cli.parse_args()
+    files = ARCHIVE[:1] if args.nominal else ARCHIVE
+    measured, archive = read(files, nominal=args.nominal)
+    if args.files:
+        _, fresh = read(args.files, nominal=args.nominal)
+        compare(archive, fresh)
+        report(measured, fresh)
+    else:
+        report(measured, archive)
 
 
 if __name__ == "__main__":
