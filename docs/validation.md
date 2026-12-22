@@ -275,7 +275,10 @@ still needs measured data.
   shifting one input by +2° or −2° gives very different amounts of
   common mode. A [model with tapered launches](../research/validation/transitions/README.md#conversion-at-the-cambridge-receivers)
   missed the common power fraction by 10.3 dB on average for three
-  wires at 11 frequencies. This concerns waves at the receivers.
+  wires at 11 frequencies. The analyzer measured each path separately.
+  [Reconnecting the second cable](../research/validation/reconstruction/launch.md#does-the-same-port-reflect-the-same-wave)
+  also changed the reflection at a fixed port. The measured common
+  fraction combines those separate readings.
   [Currents along a feeder](feeder-site.md#read-the-currents-on-both-wires)
   need their own comparison.
 * On a [bare monopole over four disks](../experiments/lab/screen/bare.md),

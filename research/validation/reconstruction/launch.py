@@ -65,6 +65,12 @@ def report():
     forward, reverse = ({n: v[j] for n, v in readings.items()} for j in (0, 1))
     print("Independent of gains, distances: two wires, pair in three, all in three")
     print("forward vs reciprocal", cells(result(forward, reverse)))
+
+    # The lowest frequency is unusually sensitive to which cable was connected.
+    def above_first(values):
+        return {k: v[1:] for k, v in values.items()}
+
+    print("excluding 50 MHz", cells(result(above_first(forward), above_first(reverse))))
     for name, target in (("forward", forward), ("reciprocal", reverse)):
         factor = gains(target[2])
         inner = factor[:, (0, 1), (1, 0)]
@@ -91,6 +97,8 @@ def report():
                 portion,
                 "distances",
                 cells(result(model, target)),
+                "excluding 50 MHz",
+                cells(result(above_first(model), above_first(target))),
                 "c/d error before and after",
                 cells([error(ratio(raw)), error(ratio(corrected))]),
             )

@@ -38,7 +38,9 @@ of the apparatus unspecified.
   would describe a different specimen.
 * [The feed boards and the two-wire line](../transitions/README.md)
   measure different observables. Common-mode power at terminated ports
-  is distinct from common-mode current along a radiating line.
+  is distinct from common-mode current along a radiating line. The
+  [same-port check](launch.md#does-the-same-port-reflect-the-same-wave)
+  detects changes between successive analyzer connections.
 * [The tangent-jacket study](../contact/README.md) is a research
   calculation. The general surface solver still requires clearance above
   soil. The wire insulation and soil profile are important unknowns.
