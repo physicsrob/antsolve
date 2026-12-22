@@ -4,8 +4,7 @@ import argparse
 from pathlib import Path
 
 from ..expanded.engines import Deck, impedance, vertical
-from ..paired.native import emit
-from .predict import cases
+from ..paired.native import emit, rows
 
 
 def trials(row):
@@ -65,7 +64,7 @@ if __name__ == "__main__":
     cli.add_argument("--native", nargs=2, type=Path, metavar=("BUILD", "ONEC"))
     cli.add_argument("--index", nargs="+", type=int, help="one-based row indices")
     args = cli.parse_args()
-    inputs = list(cases())
+    inputs = rows(Path(__file__).with_name("reserve.csv"))
     if args.index:
         if not all(1 <= i <= len(inputs) for i in args.index):
             cli.error("--index must refer to the 14 reserved geometries")
