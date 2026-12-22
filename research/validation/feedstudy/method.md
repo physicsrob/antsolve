@@ -60,6 +60,9 @@ $$
 I(s)=I_0\cos(ks)+j(V_0/Z_c)\sin(ks).
 $$
 
+Use Modern's [wave speed and impedance](../../../necneo/solvers/_conventions.py),
+299.8 Mm/s and 376.73 Ω. We set $k=2\pi f/c$.
+
 Read both complex coefficients by linear least squares and report
 $1000 I_0/V_0$ in mS. Repeat with only the inner seven cuts.
 This fit separates the two waves in the computed field. There is
@@ -95,6 +98,8 @@ admittance by 0.01 mS. These are numerical consistency tests.
 In [controls.py](controls.py), remove the line and fill the aperture
 with conductor, retaining the same triangles outside it. Drive four
 axial bands, 1.875, 3.75, 7.5 and 15 mm wide, on that one mesh.
+The numerical suffixes on the G and B columns of [band.csv](band.csv)
+give the widths in units of 1.875 mm.
 Integrate each linear current basis exactly over the part inside the
 band. At 15 mm the drive ends on a ring, allowing a direct comparison
 to the public voltage testing rule. Run both the capped and open tube.
@@ -122,6 +127,18 @@ intervals and 16 rings. The circular solver uses an unbroken PEC
 underside and a modal boundary at the mouth. This control checks the
 method and the plane convention across different idealizations.
 
+| 50 mm radius disk, 1,140 MHz | Input admittance at the mouth, mS |
+|---|---:|
+| [3D line](controls.csv), 16 facets | 26.687 + j27.927 |
+| 3D line, finer mesh with 24 facets | 26.928 + j27.880 |
+| [Axial aperture](axis.csv), level 1 | 27.133 + j28.087 |
+| Axial aperture, level 2 | 27.134 + j28.087 |
+
+Relative to the finer axial result, the complex difference falls from
+0.474 to 0.292 mS. The change between axial results is 0.00094 mS.
+The residual between the two methods includes the treatment of the
+shield exterior. Power agreement alone cannot establish mesh accuracy.
+
 ## The two York stations
 
 For the [paired screen models](york.py) carry over Mann's
@@ -134,6 +151,31 @@ triangles of the matched band and open-tip coax model must coincide.
 The disk uses the original equal-area map of the outer square grid.
 Keep the authors' doubled impedance convention throughout the York
 table. It has no role in the box admittances.
+
+For the [exposed pin tests](protocol.md#follow-up-at-74-mm) keep
+the same 58 by 58 outer grid, 16 facets, 63.5 mm cable and readout
+planes. Quarter the two coax radii. Add 16 radial intervals to the
+sheet inside the old opening. The 40 cable intervals are 1.5875 mm
+long. Use four or eight 0.79375 mm intervals along the exposed pin
+and six from the pin to the tube on its flat shoulder. Compress the
+first eight rod intervals between the shoulder and 9.867 mm above
+the sheet. Keep the remaining 28 intervals and tip position.
+The `span_mm` column records the original band width used to
+construct this mesh. The axial field driving the pin stays inside
+the shield.
+
+For the taller shoulder, [repeat with local refinement](refined.csv).
+Subdivide the line, short, exposed pin, shoulder, base of the tube
+and new portion of the sheet as specified in the
+[protocol](protocol.md#local-numerical-check). The tip position and
+sheet outline remain unchanged.
+
+For a 50 Ω line the measured resistance at a zero of reactance
+gives an independent check on whether a delay could explain the
+discrepancy at that frequency. For **doubled** impedance $Z$, use
+$\rho=|(Z-100)/(Z+100)|$. The two possible real-axis values at
+any phase are $100(1-\rho)/(1+\rho)$ and its reciprocal times
+10,000. We never shift a reading to select one of these values.
 
 ## Reproduce
 
@@ -150,7 +192,10 @@ For new calculations use NumPy, SciPy, PyTorch and C++17. Output files
 are created exclusively. Each completed station is flushed to disk.
 The four line and band studies reuse the mirror sectors and the same
 triangle kernels as Modern. The two axial solves use the installed
-Python interface and an independent field equation.
+Python interface and an independent field equation. Given a fresh output
+directory, the last command verifies that the computed terminal components
+match the saved results to 0.0001 mS or 0.0001 Ω as applicable. This is a
+repeatability threshold.
 
 ~~~sh
 m=research.validation.feedstudy
@@ -162,5 +207,11 @@ python -m "$m.controls" axis "$out/axis.csv"
 python -m "$m.controls" band "$out/band.csv"
 python -m "$m.controls" controls "$out/controls.csv"
 python -m "$m.york" "$out/york.csv"
+python -m "$m.york" --pins "$out/pins.csv"
+python -m "$m.york" --refined "$out/refined.csv"
 python -S -m "$m.check" "$out"
 ~~~
+
+The 43 saved calculations took 50 min 05 s elapsed, including thermal
+pauses, and 20 min 39 s of CPU time with other studies running. We used
+one thread and excluded time in the job queue.

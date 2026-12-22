@@ -1,0 +1,2 @@
+height_mm,mhz,case,span_mm,R_ohm,X_ohm,unknowns,residual,balance,reciprocity,line,fit,window_mS,drive_mS,pin_mm,wall_mm,shoulder_mm,line_cuts,min_G_mS,exchange_S
+74,886.73,refined,4.93333333333,64.4673499652,2.91487926707,2655,8.52226363605e-13,2.57018850647e-11,,0.00071881950643,1.48693885147e-08,2.18723207817e-07,9.50461321886e-06,0.79375,1.8263996134,6.35,80,3.33952743931e-09,1.26289775326e-17

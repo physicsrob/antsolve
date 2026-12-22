@@ -107,3 +107,41 @@ class Launch(TestCase):
             q0 = next(drives(cfg, q.surface))
             act = q0.drive[:, 2] > 0
             self.assertAlmostEqual(np.ptp(q.surface.xyz[act, :, 2]) * q0.drive[:, 2].max(), 1.0)
+
+    def test_pins(self):
+        cfg, base, span = geometry(0.074, 886.73, "coax")
+
+        def outside(surface):
+            xyz = surface.xyz
+            z = xyz[:, :, 2]
+            r = np.linalg.norm(xyz[:, :, :2], axis=-1)
+            return xyz[
+                (z.min(axis=1) >= 2 * span - 1e-12)
+                | (((z == 0).all(axis=1)) & (r.min(axis=1) >= cfg.wall - 1e-12))
+            ]
+
+        for case, n, refine in (("pin1", 1, 1), ("pin2", 2, 1), ("refined", 2, 2)):
+            c, feed, w = geometry(0.074, 886.73, case)
+            self.assertEqual(w, span)
+            self.assertEqual(c.wall * 4, cfg.wall)
+            self.assertEqual(c.pin * 4, cfg.pin)
+            self.assertEqual(c.line, 40 * refine)
+            self.assertEqual(c.pin_height, n * cfg.radius)
+            xyz = feed.surface.xyz
+            z = xyz[:, :, 2]
+            self.assertAlmostEqual(z.max(), 0.074)
+            self.assertAlmostEqual(z.min(), -0.0635)
+            shoulder = xyz[(z == c.pin_height).all(axis=1)]
+            self.assertEqual(len(shoulder), 2 * cfg.around * 6 * refine)
+            radii = np.linalg.norm(shoulder[:, :, :2], axis=-1)
+            self.assertAlmostEqual(radii.min(), c.pin)
+            self.assertAlmostEqual(radii.max(), cfg.radius)
+            np.testing.assert_allclose(
+                outside(base.surface), outside(feed.surface), atol=1e-15, rtol=0
+            )
+            ports = list(drives(c, feed.surface))
+            for p in ports:
+                drive = p.drive[:, 2]
+                self.assertAlmostEqual(np.ptp(z[drive > 0]) * drive.max(), 1.0)
+            reduced = sector.eighth(ports[0])
+            current(c, reduced, np.zeros(reduced.surface.n), np.arange(3, 14) * cfg.radius, 8)
