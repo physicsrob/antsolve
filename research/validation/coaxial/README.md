@@ -64,6 +64,15 @@ The absolute complex differences average 1.59 Ω on each mesh. The
 largest mesh change is less than 0.001 Ω. The maximum relative
 power discrepancy over all eight solves is 3.43 parts per million.
 
+**Reference plane sensitivity.** Use the reported signed offsets
+1.9, 0, −3.0 and 0 mm in disk order. On the first mesh the mean
+impedance discrepancy is 1.59 Ω with the stated de-embedding assumption,
+1.19 Ω using the analyzer data directly, and 1.29 Ω with the sign
+reversed. These results do not identify the correct sign. Refer both
+impedances to 50 Ω, then compare $|(Z-50)/(Z+50)|$. The mean absolute
+difference is 0.00969 and the maximum is 0.02573 in all three cases.
+A matched line delay preserves reflection magnitude.
+
 ## Sleeve over a bare launch
 
 The [Belgrade experiment](../../../experiments/lab/belgrade/README.md)
