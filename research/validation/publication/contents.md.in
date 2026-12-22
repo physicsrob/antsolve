@@ -9,8 +9,9 @@ model assumptions and readings. The sources are linked in the PDFs.
 
 The [overview](NEC-Neo-overview.csv) gives one row per quantity and
 solver. Read `quantity` for the unit. The errors are means of absolute
-differences (MAE), except for the reflection of the two-wire feed
-(root mean square error, RMSE). For a complex quantity we use the
+differences (MAE). Rod frequencies use mean absolute percentage error
+(MAPE) and two-wire reflection uses root mean square error (RMSE).
+For a complex quantity we use the
 magnitude of the complex difference at each station. Smaller is better.
 The measurements and units vary by experiment. Keep the scores separate.
 
@@ -47,6 +48,13 @@ The measurements and units vary by experiment. Keep the scores separate.
   values. The frequency came from the measurement. The wire power ratio
   is radiated power divided by accepted power. For the surface model the
   file gives the largest absolute power discrepancy over three drive widths.
+* [Rod resonances](NEC-Neo-rod-resonances.csv) uses the same twelve
+  rods and the finite screen. Here the measured frequency is the
+  comparison value. Each solver predicts a zero of input reactance
+  and the resistance at its own zero. The [search trace](NEC-Neo-frequency-search.csv)
+  retains all trial frequencies. Level 2 is scored. A flag marks a
+  frequency change over 0.25% between meshes or a radiated power
+  discrepancy over 1%. All predictions enter the averages.
 * [Disk models](NEC-Neo-disk-comparisons.csv) gives 19 predictions and
   controls per geometry. Filter to `variant=nominal` and the three
   programs on page 19. Reflection is referenced to 50 Ω. Impedances

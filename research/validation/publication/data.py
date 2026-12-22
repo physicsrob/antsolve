@@ -26,6 +26,24 @@ sph = read("sphere-map.csv")
 cube = read("cube.csv")
 assert (len(allrows), len(sph), len(cube)) == (487, 114, 81)
 coupled = read("../ladder/comparison.csv")
+specimens = read("../york/table.csv")
+resonances = {(r["height_mm"], r["solver"]): r for r in read("../resonance/comparison.csv")}
+
+
+def rod_values(results, specimen, key):
+    return [float(results[specimen["height_mm"], solver][key]) for solver in keys]
+
+
+def tuning_errors(results, field):
+    def error(row, solver):
+        value = float(results[row["height_mm"], solver][field])
+        if field == "image_R_ohm":
+            value -= float(row["measured_image_R_ohm"])
+        return abs(value)
+
+    return [mean(error(row, key) for row in specimens) for key in keys]
+
+
 morita_url = "https://www.worldradiohistory.com/Archive-IRE/50s/IRE-1951-12.pdf#page=139"
 
 
@@ -299,8 +317,8 @@ def metrics():
         (10, "Two-wire feed", "Reflection, RMS", 5, mae(feeder, rms=True), 3, ""),
         (11, "Range height scans", "Minimum loss, dB", 36, mae(site), 2, ""),
         (12, "Elevated radials", "Impedance, Ω", 3, mae(vertical), 2, "CCC"),
-        (13, "Rods, infinite plane", "Resistance, Ω", 12, rod_errors(image_rods), 2, ""),
-        (13, "Rods, finite square", "Resistance, Ω", 12, rod_errors(finite_rods), 2, ""),
+        (13, "Rods, infinite plane", "R at measured f, Ω", 12, rod_errors(image_rods), 2, ""),
+        (13, "Rods, finite square", "R at measured f, Ω", 12, rod_errors(finite_rods), 2, ""),
         (14, "Dipoles over liquid", "Impedance, Ω", 6, mae(liquid), 2, ""),
         (14, "Liquid substitution", "Change in Z, Ω", 3, mae(ldelta), 2, ""),
         (15, "Dipole and sphere", "Pattern, dB", 114, sphere_err()[:3], 2, "CC_"),
@@ -327,4 +345,14 @@ def metrics():
         (19, "Rod and disk sizes", "Reflection magnitude", 14, disk_magnitude_errors, 4, ""),
         (20, "Coupled rods", "Common, mA/V", 15, current_errors("common"), 2, ""),
         (21, "Coupled rods", "Differential, mA/V", 15, current_errors("differential"), 2, ""),
+        (25, "Rods, resonance", "Frequency, %", 12, tuning_errors(resonances, "error_pct"), 2, ""),
+        (
+            25,
+            "Rods, resonance",
+            "R at predicted f, Ω",
+            12,
+            tuning_errors(resonances, "image_R_ohm"),
+            2,
+            "",
+        ),
     ]

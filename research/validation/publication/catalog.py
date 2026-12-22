@@ -100,7 +100,7 @@ def overview(compact=False):
         if compact:
             jump = next(
                 target
-                for limit, target in ((3, 2), (6, 3), (10, 4), (14, 5), (17, 6), (19, 7), (21, 8))
+                for limit, target in ((3, 2), (6, 3), (10, 4), (14, 5), (17, 6), (19, 7), (26, 8))
                 if pg <= limit
             )
         else:
@@ -115,10 +115,10 @@ def overview(compact=False):
         )
     t = scores(["Page &nbsp; Experiment", "Quantity", "n"], lines, "list")
     before = f"""<p class="intro">{intro}</p><h2>Overview of errors by experiment</h2>
- <p class="keys">Mean absolute error over <i>n</i> readings, except for the two-wire feed (root mean square error). Select an experiment for the measurements and solver models.</p>"""
+ <p class="keys">Mean absolute errors over <i>n</i> readings. Frequency errors are percentages. The two-wire feed uses root mean square error. Select a row for details.</p>"""
     after = """<p class="keys"><b>Bold</b> marks the lowest error among at least two comparable models. Ties at the displayed precision share bold. A dash means no result. A <b>c</b> marks an unranked control that omits a material.</p>
  <p class="keys">Some square and all circular wire grids in NEC-2 and OpenNEC fail the power balance check. Both cylinder rows use the Modern gap drive. Sphere errors cover the visible 15 dB of six patterns.</p>
- <p class="keys"><i>Z</i> is impedance. <i>G</i> and <i>B</i> are the real and imaginary parts of admittance. The box uses a 7.5 mm drive band.</p>"""
+ <p class="keys"><i>Z</i> is impedance, <i>R</i> resistance, <i>f</i> frequency, <i>G</i> conductance and <i>B</i> susceptance. The box uses a 7.5 mm drive band.</p>"""
     if not compact:
         after += (
             "<nav>"
@@ -648,7 +648,8 @@ def screen():
             "dense",
         )
         + note(
-            "These are the same twelve rods. Each wire program missed the 1% power check on ten of the finer grids. With the finite square, mean absolute reactance at measured resonance was 4.53 Ω for both wire codes and 5.39 Ω for Modern."
+            "Each wire program missed the 1% power check on ten finer grids. Mean absolute reactance was 4.53 Ω for both wire grids and 5.39 Ω for Modern. "
+            + internal("Page 25 predicts resonance from the dimensions.", 25)
         ),
         anchor("Mann, University of York (1993), table 2.3", mann_url),
     )
@@ -946,7 +947,7 @@ def methods():
         + internal("dipole and sphere", 15)
         + ", reading polar radius as relative power gave 0.41 dB mean error against 38 points on the published dB map. Reading it as amplitude gave 3.30 dB. At 10 mm and 8.70 GHz, increasing εᵣ from 6.0 to 6.3 shifted the peak by 62°."
     )
-    main += '<div class="boxed"><p>From the Git checkout, run <code>python -S -m research.validation.publication --html-only</code> for both editions and the four CSV files with predictions and controls.</p></div>'
+    main += '<div class="boxed"><p>From the Git checkout, run <code>python -S -m research.validation.publication --html-only</code> for both editions and the CSV tables of predictions and controls.</p></div>'
     return article(
         CATALOG_PAGES,
         "Methods &nbsp; / &nbsp; Reference",

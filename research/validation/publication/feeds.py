@@ -158,6 +158,6 @@ def box_feed():
         + " &nbsp;·&nbsp; "
         + anchor("Molina, table 1", molina)
         + " &nbsp;·&nbsp; "
-        + anchor("Murray, `5.4.3", murray),
+        + anchor("Murray, section 5.4.3", murray),
         "box-coax",
     )

@@ -349,7 +349,9 @@ def check_overview(work, doc, lines):
                 assert record["catalog_page"] == a.a["href"][2:]
             assert record["experiment"] == title and record["quantity"] == b.text
             assert record["n"] == n.text
-            assert record["statistic"] == ("RMSE" if "RMS" in b.text else "MAE")
+            assert record["statistic"] == (
+                "RMSE" if "RMS" in b.text else "MAPE" if b.text == "Frequency, %" else "MAE"
+            )
             assert record["solver"] == solver
             assigned = record["lowest_displayed_error"]
             if cell.text == "—":
@@ -496,6 +498,92 @@ def check_currents(work, doc, lines):
     return 6
 
 
+def tuning_records(work, measured, inverse=False):
+    """Identify each crossing from raw trials on both meshes before using its summary."""
+    if inverse:
+        source_name, name, trace_name = "cuts", "rod-cuts", "length"
+        axis, fine, coarse = "cut_mm", "cut_mm", "coarse_mm"
+        error, change, limit = "error_mm", "mesh_change_mm", 1
+    else:
+        source_name, name, trace_name = "comparison", "rod-resonances", "frequency"
+        axis, fine, coarse = "MHz", "predicted_MHz", "coarse_MHz"
+        error, change, limit = "error_pct", "mesh_change_pct", 0.25
+    raw = csv_rows(work / f"{trace_name}-search.csv")
+    predictions = csv_rows(work / f"{name}.csv")
+    assert raw == records(f"../resonance/{trace_name}.csv")
+    assert predictions == records(f"../resonance/{source_name}.csv")
+    groups = {}
+    for r in raw:
+        k = (r["height_mm"], r["solver"], r["level"])
+        groups.setdefault(k, []).append(r)
+    checked = {}
+    for p in predictions:
+        h, solver = p["height_mm"], p["solver"]
+        f = float(measured[h]["MHz"])
+        assert f == float(p["measured_MHz"])
+        assert p["status"] == p["coarse_status"] == "ok"
+        for level, field in (("1", coarse), ("2", fine)):
+            trials = groups.pop((h, solver, level))
+            if inverse:
+                assert all(float(t["MHz"]) == f for t in trials)
+            best = min(trials, key=lambda t: abs(float(t["image_X_ohm"])))
+            x = float(best["image_X_ohm"])
+            a = float(best[axis])
+            assert a == float(p[field]) and abs(x) <= 0.005 and float(best["image_R_ohm"]) > 0
+            nearby = [t for t in trials if abs(float(t[axis]) - a) <= 0.0002 * a]
+            for direction in (-1, 1):
+                if direction * x <= 0:
+                    assert any(
+                        direction * (float(t[axis]) - a) > 0
+                        and direction * float(t["image_X_ohm"]) > 0
+                        for t in nearby
+                    )
+        for key in ("image_R_ohm", "image_X_ohm", "power_defect"):
+            assert float(p[key]) == float(best[key])
+        delta = a - float(p[coarse])
+        shift = delta if inverse else 100 * delta / a
+        err = a - float(h) if inverse else 100 * (a / f - 1)
+        assert math.isclose(err, float(p[error])) and math.isclose(shift, float(p[change]))
+        assert int(p["mesh_flag"]) == int(abs(shift) > limit)
+        assert int(p["power_flag"]) == int(float(best["power_defect"]) > 0.01)
+        checked[h, solver] = best
+    assert not groups and len(checked) == 36
+    return checked
+
+
+def check_tuning(work, doc, lines):
+    measured = {r["height_mm"]: r for r in records("../york/table.csv")}
+    solvers = ("nec2", "opennec", "modern")
+    forward = tuning_records(work, measured)
+    expected, errors = [], [[], []]
+    for h, r in measured.items():
+        row = [int(h)]
+        for i, (observed, predicted) in enumerate(
+            (("MHz", "MHz"), ("measured_image_R_ohm", "image_R_ohm"))
+        ):
+            ref = float(r[observed])
+            vals = [float(forward[h, s][predicted]) for s in solvers]
+            row += [ref, *vals]
+            errors[i].append([abs(v - ref) * (100 / ref if i == 0 else 1) for v in vals])
+        expected.append(row)
+    full = doc.select_one("#p25")
+    if full:
+        shown = full.select(".resonances tbody tr")
+    else:
+        shown = doc.select("#p8 section:last-child tbody tr")
+        expected = [expected[i][:5] for i in (0, 5, 11)]
+    for tr, row in zip(shown, expected, strict=True):
+        for cell, number in zip(tr.select("td"), row, strict=True):
+            assert Decimal(cell.text) == rounded(number, ndigits(cell.text))
+    for i, (tr, e) in enumerate(zip(lines, errors, strict=True)):
+        means = [rounded(statistics.mean(series), 2) for series in zip(*e, strict=True)]
+        assert [Decimal(c.text) for c in tr.select("td")[-3:]] == means
+        if full:
+            summary = full.select(".tuning-errors tbody tr")[i]
+            assert [Decimal(c.text) for c in summary.select("td")[-3:]] == means
+    return len(solvers) * len(errors)
+
+
 def reconfirm(work, article):
     source_rows = records("comparisons.csv")
     check_feeds(work, article, source_rows)
@@ -536,8 +624,9 @@ def reconfirm(work, article):
     ]
     lines = article.select("table.list tbody tr")
     check_overview(work, article, lines)
-    assert len(lines) == 23
-    n = check_currents(work, article, lines[21:])
+    assert len(lines) == 25
+    n = check_currents(work, article, lines[21:23])
+    n += check_tuning(work, article, lines[23:])
     lines = lines[:21]
     assert len(lines) == len(specs) + 3
     n += check_disks(work, article, lines[-2:])
@@ -602,7 +691,7 @@ def verify(work, name):
     art = doc.find_all("article")
     txt = subprocess.check_output(["pdftotext", "-layout", str(file), "-"], text=True)
     pages = [s for s in txt.split("\f") if s.strip()]
-    assert len(pages) == len(art) == (25 if name == "catalog" else 8)
+    assert len(pages) == len(art) == (26 if name == "catalog" else 8)
     assert all(z not in txt for z in ["file://", "/home/", "�", "@@", "undefined", "NaN"])
     assert all(
         w not in txt
@@ -610,6 +699,7 @@ def verify(work, name):
             "Where the choice of model matters",
             "Gain looks right",
             "Two resonances, both",
+            "`",
             "What changes when",
             "?",
         ]
@@ -693,7 +783,7 @@ def verify(work, name):
                     nr += 1
                 nb += check_marks(article)
     n = reconfirm(work, doc)
-    assert n == 65
+    assert n == 71
     print(
         f"{file.name} · {len(art)} pages · {nr} table rows incl. headings · {nb} ranked comparisons · {n} overview values independently recomputed"
     )

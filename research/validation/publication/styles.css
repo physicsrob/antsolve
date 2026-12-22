@@ -66,7 +66,7 @@ table.left2 td:nth-child(2),table.left2 th:nth-child(2){text-align:left}
 .summ .intro{font-size:12pt;line-height:1.32}
 .summ h2{font-size:14pt}
 table.list{font-size:9.4pt;margin:9pt 0 7pt}
-table.list th,table.list td{padding:2.15pt 5.5pt}
+table.list th,table.list td{padding:1.65pt 5.5pt}
 table.list th:nth-child(2),table.list td:nth-child(2){text-align:left}
 table.list td:first-child a{text-decoration:none;color:var(--ink);font-weight:600}
 table.list a span{color:var(--teal);font-weight:750;margin-right:6pt;font-size:8.7pt}
@@ -148,3 +148,10 @@ table.box-errors tr:nth-child(4) td{border-top:1.1pt solid #91aeb4}
 table.split-box td,table.split-box th{font-size:8.9pt}
 .box-coax h3{margin-top:10pt}
 .box-coax .dense td,.box-coax .dense th{padding:3pt 5pt}
+table.resonances{font-size:9.2pt}
+table.resonances th,table.resonances td{padding:2.5pt 4.5pt}
+table.resonances thead tr:first-child th{text-align:center;background:#235166;font-size:9.4pt}
+table.resonances thead tr:first-child th:nth-child(n+2),table.resonances thead tr:last-child th:nth-child(2),table.resonances thead tr:last-child th:nth-child(6){border-left:.9pt solid #bfd1da}
+table.resonances td:nth-child(2),table.resonances td:nth-child(6){border-left:1.15pt solid #879fa9}
+.resonance .dense td,.resonance .dense th{padding:3pt 5pt}
+.tuning-errors tr:nth-child(3) td{border-top:1.1pt solid #91aeb4}

@@ -14,7 +14,7 @@ def generate(folder, names):
     from ..monopole.score import write_csv
     from ..reconstruction.check import audit
     from . import catalog as full
-    from . import coupled, disks, feeds
+    from . import coupled, disks, feeds, tuning
     from .compact import brief
     from .data import allrows, cylinder_controls, disk_trials, metrics, screen_trials
     from .layout import export
@@ -28,6 +28,9 @@ def generate(folder, names):
     copyfile(ladder / "comparison.csv", folder / "parallel-rods.csv")
     copyfile(ladder / "rods.csv", folder / "rod-phasors.csv")
     copyfile(ladder / "pickup.csv", folder / "pickup-signals.csv")
+    resonance = Path(__file__).parents[1] / "resonance"
+    copyfile(resonance / "comparison.csv", folder / "rod-resonances.csv")
+    copyfile(resonance / "frequency.csv", folder / "frequency-search.csv")
     with (folder / "box-comparisons.csv").open("w", newline="") as stream:
         comparisons = list(feeds.comparison())
         writer = csv.DictWriter(stream, list(comparisons[0]), lineterminator="\n")
@@ -71,6 +74,7 @@ def generate(folder, names):
             full.range_data,
             full.metal_data,
             feeds.box_feed,
+            tuning.frequencies,
             full.methods,
         )
         export(

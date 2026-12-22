@@ -23,6 +23,8 @@ TABLES = {
     "parallel-rods": "parallel-rods",
     "rod-phasors": "rod-phasors",
     "pickup-signals": "pickup-signals",
+    "rod-resonances": "rod-resonances",
+    "frequency-search": "frequency-search",
 }
 
 
@@ -40,7 +42,13 @@ def overview_rows(metrics):
                 "experiment": experiment,
                 "quantity": quantity,
                 "n": count,
-                "statistic": "RMSE" if experiment == "Two-wire feed" else "MAE",
+                "statistic": (
+                    "RMSE"
+                    if experiment == "Two-wire feed"
+                    else "MAPE"
+                    if quantity == "Frequency, %"
+                    else "MAE"
+                ),
                 "solver": method,
                 "role": "absent" if error is None else role,
                 "error": value,

@@ -11,7 +11,7 @@ from .version import rev
 
 keys = ["nec2", "opennec", "modern"]
 headers = ["NEC-2", "OpenNEC", "Modern"]
-CATALOG_PAGES = 25
+CATALOG_PAGES = 26
 BRIEF_PAGES = 8
 
 

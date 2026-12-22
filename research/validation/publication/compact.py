@@ -2,7 +2,7 @@
 
 from . import graphics as g
 from . import disks
-from . import coupled
+from . import coupled, tuning
 from .catalog import overview
 from .data import (
     arrays,
@@ -466,7 +466,20 @@ def currents():
             "The differential error is largest for Modern on the short open pair."
         ),
     )
-    return group(8, "Currents on parallel rods", "19", [rods])
+    frequency = entry(
+        12,
+        "Resonant frequency from rod dimensions",
+        mann_url,
+        "Mann swept twelve rods on a 1.22 m square screen. The table gives three of the resonances in MHz.",
+        "Wire rod and connected grid. Both programs search for a rising zero of reactance.",
+        "Tube on a sheet. All three use the same source width and omit the connector.",
+        raw("Height, mm", [tuning.frequency_row(tuning.specimens[i]) for i in (0, 5, 11)], "dense")
+        + note(
+            "Resistance on the overview is evaluated at each solver’s own zero. "
+            "Both wire grids miss the 1% power check on ten of twelve rods. Modern passes all twelve."
+        ),
+    )
+    return group(8, "Feeder currents and rod resonance", "19 and 12", [rods, frequency])
 
 
 def brief():
