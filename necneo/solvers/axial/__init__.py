@@ -4,7 +4,7 @@ Specify the source distribution independently of the insulating sleeve.
 Lengths are in metres. Geometry and frequency are fixed for derivatives.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import torch
 
@@ -60,9 +60,11 @@ class Jacket:
     flange. They default to pin_height and height.
 
     On a routed RoundTube use the same two distances along the path
-    from its midpoint in either direction. Both cuts must fall on panel
-    boundaries. Use joint.align_jacket before preparing the solve to
-    insert them. By default the jacket also covers the driven span.
+    from its midpoint in either direction. Alternatively, give intervals
+    as ordered (from, to) pairs of arclengths measured from the first
+    ring. All cuts must fall on panel boundaries. Use joint.align_jacket
+    before preparing the solve to insert them. By default the jacket also
+    covers the driven span.
     """
 
     outer_radius: float | torch.Tensor
@@ -70,6 +72,7 @@ class Jacket:
     start: float | None = None
     end: float | None = None
     inner_radius: float | None = None
+    intervals: tuple[tuple[float, float], ...] | None = field(default=None, kw_only=True)
 
 
 __all__ = ["AirGap", "CoaxialFeed", "Jacket", "VoltageSpan"]

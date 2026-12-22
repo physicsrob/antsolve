@@ -18,13 +18,20 @@ def _distance(x, default, name):
     return mesh.coordinates(x, name=name).item()
 
 
-def _cuts(tube, jacket):
-    """Return panel edges, the jacket intervals and any missing cut planes."""
-    edges = np.r_[0.0, np.cumsum(tube.length, dtype=np.longdouble).astype(float)]
-    half = edges[-1] / 2
+def _planes(jacket, length, tol):
+    if jacket.intervals is not None:
+        if jacket.start is not None or jacket.end is not None:
+            raise ValueError("give jacket intervals or midpoint distances start and end")
+        ranges = mesh.coordinates(jacket.intervals, name="jacket intervals")
+        if ranges.ndim != 2 or ranges.shape[1] != 2 or not len(ranges):
+            raise ValueError("give one or more (start, end) pairs of path distances")
+        planes = ranges.reshape(-1)
+        if planes.min() < 0 or planes.max() > length + tol or (np.diff(planes) <= 2 * tol).any():
+            raise ValueError("jacket intervals must be ordered, separated and within the path")
+        return planes
+    half = length / 2
     start = _distance(jacket.start, 0.0, "start")
     end = _distance(jacket.end, half, "end")
-    tol = 64 * np.finfo(float).eps * edges[-1]
     if not 0 <= start < end <= half + tol:
         raise ValueError("jacket requires 0 <= start < end <= half the path length")
     planes = [half - end, half + end]
@@ -32,17 +39,24 @@ def _cuts(tube, jacket):
         planes[1:1] = (half - start, half + start)
     if (np.diff(planes) <= 2 * tol).any():
         raise ValueError("unresolved jacket cut planes")
-    indices, missing = [], []
-    for plane in planes:
-        i = int(np.argmin(abs(edges - plane)))
-        indices.append(i)
-        if abs(edges[i] - plane) > tol:
-            missing.append(plane)
+    return np.asarray(planes)
+
+
+def _cuts(tube, jacket):
+    """Return panel edges, the jacket intervals and any missing cut planes."""
+    edges = np.r_[0.0, np.cumsum(tube.length, dtype=np.longdouble).astype(float)]
+    tol = 64 * np.finfo(float).eps * edges[-1]
+    planes = _planes(jacket, edges[-1], tol)
+    right = np.searchsorted(edges, planes).clip(1, tube.panels)
+    left = right - 1
+    nearest = np.where(abs(edges[left] - planes) <= abs(edges[right] - planes), left, right)
+    missing = planes[abs(edges[nearest] - planes) > tol].tolist()
+    indices = nearest.tolist()
     intervals = tuple(zip(indices[::2], indices[1::2], strict=True))
-    if tube.closed and start and abs(end - half) <= tol:
+    if tube.closed and len(intervals) > 1 and planes[0] <= tol and edges[-1] - planes[-1] <= tol:
         # The two arms meet through the periodic ring. A single interval
         # crossing the seam gives one shared flux there, no false caps.
-        intervals = ((indices[2], tube.panels + indices[1]),)
+        intervals = intervals[1:-1] + ((indices[-2], tube.panels + indices[1]),)
     return edges, intervals, missing
 
 
@@ -54,8 +68,9 @@ def align_jacket(body, jacket):
     The metal, angular order and voltage gradients stay fixed. The two
     distances start and end are measured from the path midpoint, along
     the centerline in either direction. On a closed path the midpoint
-    is half the path length from the first ring. Omit start and end
-    for complete coverage.
+    is half the path length from the first ring. For asymmetric coverage
+    give intervals in arclength from the first ring. Omit all three
+    options for complete coverage.
 
     This only aligns the cuts. Refine the mesh on both sides of each
     cut to check the response. A second call can add further cuts so
@@ -72,6 +87,7 @@ def align_jacket(body, jacket):
     tube = round.snapshot(ports[0].surface if ports else body)
     edges, _, missing = _cuts(tube, jacket)
     if missing:
+        round._count(tube.panels + len(missing), "panels after jacket cuts")
         # Work within each parent panel. Never reconstruct a short graded
         # panel by subtracting two cumulative path lengths.
         insert = np.searchsorted(edges, missing) - 1

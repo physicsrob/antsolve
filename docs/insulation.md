@@ -155,6 +155,17 @@ On a closed path measure $s$ from the first ring. For example,
 around the loop. In the latter case the jacket continues through
 the first ring with no cut face there.
 
+For a sleeve on just one arm or an off-center cut, give distances
+from the **start of the path**. For example,
+`Jacket(0.0015, 2.3, intervals=((0.012, 0.145), (0.170, 0.205)))`
+covers 12–145 mm and 170–205 mm. Give one or more nonoverlapping pairs
+in ascending order. The listed pieces share the same cross section
+and material. Include a bare gap between consecutive pieces, or describe
+them as one piece. To cross a loop's closing ring, list a piece starting
+at zero and another ending at the total length. The solver joins them.
+Use either `intervals` or the symmetric `start` and `end` convention.
+Arclength intervals apply only to the surface solver.
+
 Here the drive is on 10 mm of bare metal. Each tip has 4 mm exposed.
 The sleeve starts 0.10 mm outside the metal and is 0.40 mm thick.
 

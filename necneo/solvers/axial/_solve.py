@@ -100,6 +100,8 @@ def _jacket(section, jacket, z0):
     length, radius = section.length, section.radius
     if not isinstance(jacket, Jacket):
         raise ValueError("jacket must be a Jacket or None")
+    if jacket.intervals is not None:
+        raise ValueError("jacket intervals require a routed RoundTube. Use start and end here.")
     r = radius if jacket.inner_radius is None else _fixed(jacket.inner_radius, "inner_radius")
     outer = _fixed(jacket.outer_radius, "outer_radius")
     if jacket.start is not None:
