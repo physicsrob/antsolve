@@ -229,6 +229,7 @@ check-reconstruction-evidence:
 		research.validation.patterns.test_phase research.validation.patterns.test_cube \
 		research.validation.square.test_check \
 		research.validation.coaxial.test_height research.validation.coaxial.test_peak \
+		research.validation.monopole.test_score \
 		research.validation.split.test_check research.validation.split.test_scatter \
 		research.validation.publication.test_layout \
 		research.validation.reconstruction.test_feed_bounds
@@ -240,6 +241,7 @@ check-reconstruction-evidence:
 	$(PY) -S -m research.validation.coaxial.compare
 	$(PY) -S -m research.validation.coaxial.height
 	$(PY) -S -m research.validation.coaxial.peak
+	$(PY) -S -m research.validation.monopole.score
 	$(PY) -S -m research.validation.wall.check
 	$(PY) -m unittest research.validation.reconstruction.test_launch
 	$(PY) -m research.validation.reconstruction.launch
