@@ -1,4 +1,4 @@
-"""Shared angular quadrature for an air / nonmagnetic half-space interface.
+"""Shared angular quadrature for an air / nonmagnetic ground interface.
 
 Use exp(+j omega t). A downward source has phase exp(j k (u d.r - mu z)).
 On the evanescent axis mu=-jx, x>0. The weights carry dx (without j) or
@@ -12,6 +12,9 @@ from math import hypot, pi
 from numbers import Complex, Integral, Real
 
 import numpy as np
+
+from . import _layer_modes
+from .layers import _Stack
 
 _MAX_MU = np.sqrt(np.finfo(float).max) / 2
 
@@ -28,8 +31,8 @@ class Batch:
 
 def permittivity(eps):
     """PEC is None. The lower medium must have a passive, fixed permittivity."""
-    if eps is None:
-        return None
+    if eps is None or isinstance(eps, _Stack):
+        return eps
     if isinstance(eps, bool) or not isinstance(eps, Complex):
         raise ValueError("ground permittivity must be a fixed number")
     try:
@@ -63,6 +66,8 @@ def fresnel(eps, mu):
         raise ValueError("mu must lie in [0,1] or on the negative imaginary axis")
     if np.any(mu.imag < -_MAX_MU):
         raise ValueError("vertical wave number outside numerical range")
+    if isinstance(eps, _Stack):
+        return _layer_modes.fresnel(eps, mu)
     reflection = np.empty((len(mu), 2), dtype=np.complex128)
     transmission = np.empty((len(mu), 2), dtype=np.float64)
     if eps is None:
@@ -266,8 +271,15 @@ def _rule(extent, eps, order, *, evanescent, budget):
         stop, first = pi / 2, pi / 2
     if not (0 < stop <= _MAX_MU):
         raise ValueError("ground integration outside numerical range")
-    ends, branch = _edges(eps, stop, first, evanescent)
+    stack = eps if isinstance(eps, _Stack) else None
+    ends, branch = _edges(stack.substrate if stack else eps, stop, first, evanescent)
     t, w = _gauss(order)
+    if stack:
+        # Endpoint values of each Lagrange polynomial at the Gauss
+        # abscissae. The right endpoint signs alternate, ending at +.
+        right = np.sqrt(w * t / (1 - t))
+        right[-2::-2] *= -1
+        extrapolate = np.stack((right[::-1], right))
     rays = 0
     nodes = []
     for lo, hi in zip(ends, ends[1:]):
@@ -285,20 +297,31 @@ def _rule(extent, eps, order, *, evanescent, budget):
             upper = hi if step == hi - lo else min(hi, lo + step)
             if not upper > lo:
                 _too_large()
-            h = upper - lo
-            if branch == lo:
-                q, weight = lo + h * t**2, 2 * h * w * t
-            elif branch == upper:
-                q, weight = upper - h * t**2, 2 * h * w * t
-            else:
-                q, weight = lo + h * t, h * w
-            if evanescent:
-                mu, u = -1j * q, np.hypot(1, q)
-                span = extent.active_span(q, tail)
-            else:
-                mu, u = np.sin(q).astype(np.complex128), np.cos(q)
-                weight = weight * u
-                span = extent.span[-1]
+            while True:
+                h = upper - lo
+                if branch == lo:
+                    q, weight = lo + h * t**2, 2 * h * w * t
+                elif branch == upper:
+                    q, weight = upper - h * t**2, 2 * h * w * t
+                else:
+                    q, weight = lo + h * t, h * w
+                if evanescent:
+                    mu, u = -1j * q, np.hypot(1, q)
+                    span = extent.active_span(q, tail)
+                else:
+                    mu, u = np.sin(q).astype(np.complex128), np.cos(q)
+                    weight = weight * u
+                    span = extent.span[-1]
+                if not stack:
+                    break
+                ends_mu = (-1j * lo, -1j * upper) if evanescent else (np.sin(lo), np.sin(upper))
+                if branch == upper:
+                    ends_mu = ends_mu[::-1]
+                if _layer_modes.resolved(stack, mu, *ends_mu, extrapolate):
+                    break
+                if not lo < lo + h / 2 < upper:
+                    raise ValueError("unresolved ground layer resonance")
+                upper = lo + h / 2
             # Fourier bandwidth of the translation factor is k*u*span,
             # with up to three more harmonics from the dyad and its slope.
             # Sample past the transition to the decaying Bessel tail.

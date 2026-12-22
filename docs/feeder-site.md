@@ -133,6 +133,54 @@ Use `--refine` to put more cuts along the doublet and its feeder while
 keeping the mast unchanged. The [study](../experiments/field/soil/README.md)
 also varies the number of cuts and angular orders on the mast.
 
+### Add a dielectric cover above a half-space
+
+Use `LayeredGround` in `Modern().solve_surfaces` or
+`Modern().prepare_surfaces`. Each `GroundLayer` is a flat, laterally
+infinite slab. List the slabs from the outer face at z=0 down to the
+`Soil` substrate. The same reflection calculation applies to excitation,
+coupling, near fields and radiation.
+
+In this [dipole and liquid example](../research/validation/liquid/README.md),
+the tube axis is 10 mm from the liquid. A nominal 2 mm wall occupies the
+last part of that distance. Put the tube axis **8 mm above z=0**.
+
+```python
+from necneo import Modern
+from necneo.design import Soil
+from necneo.solvers.joint import GroundLayer, LayeredGround, round_dipole
+
+tank = LayeredGround(
+    layers=(GroundLayer(thickness_m=0.002, epsilon_r=3.7),),
+    substrate=Soil(epsilon_r=37.9, conductivity_s_per_m=1.85),
+)
+port = round_dipole(
+    (-0.02575, 0, 0.008), (0.02575, 0, 0.008),
+    radius=0.0018, span=0.002, m=0, arm=12, parts=2,
+)
+tx = Modern().solve_surfaces(port, frequency_hz=2450e6, ground=tank)
+print(tx.impedance.item(), tx.power_split(order=12).ground.item())
+```
+
+This example keeps only the azimuthally uniform current for comparison
+with an [independent tube calculation](../research/validation/liquid/tank.py).
+It omits the tank edges, feed hardware and any tuning parts. Refine the
+wire and its angular order separately from `ground_order`.
+
+* Give fixed real permittivities of at least 1 and nonnegative
+  conductivities in S/m. A layer defaults to zero conductivity.
+  A zero thickness omits the layer. The materials are isotropic and
+  nonmagnetic. Keep relative permittivity nondecreasing with depth to
+  exclude high-index films that could guide waves.
+* The fields and all detached bodies stay above z=0. The reported
+  `ground` power crosses that plane and includes both loss in the
+  cover and power entering the substrate. The calculation does not
+  separate individual layers' absorption.
+* Changing the thickness moves the substrate. To keep the same axis
+  distance to the liquid in a wall-free control, set the height to
+  10 mm and use `ground=tank.substrate`. Use fixed layer data when
+  differentiating a placement or drive.
+
 ## Check energy and resolution
 
 For a driven assembly, compare `accepted_power` against

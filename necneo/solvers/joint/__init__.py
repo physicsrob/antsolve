@@ -7,6 +7,7 @@ homogeneous dielectric bodies.
 """
 
 from ..axial import Jacket
+from .layers import GroundLayer, LayeredGround
 from .mesh import surface
 from .metal import sheet
 from .round import Path as TubePath, RoundTube, current as ring_current, dipole as round_dipole
@@ -15,7 +16,9 @@ from .tube import dipole
 from .types import Port, Surface
 
 __all__ = [
+    "GroundLayer",
     "Jacket",
+    "LayeredGround",
     "Port",
     "RoundTube",
     "Surface",

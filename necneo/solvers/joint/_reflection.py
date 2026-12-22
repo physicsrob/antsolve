@@ -1,4 +1,4 @@
-"""Reflected surface reactions above a homogeneous half-space.
+"""Reflected surface reactions above a planar ground interface.
 
 The lower body blocks include self interactions. The only live parameters
 are rigid translations in metres. The angular spectrum is streamed once
@@ -16,6 +16,7 @@ import torch
 
 from . import _equivalent, _ground_modes, _spectrum, gradients
 from .integrals import _geometry
+from .layers import _Stack
 from .types import ETA, Surface
 
 _ROWS = 512
@@ -137,7 +138,7 @@ def _pair(
 class _Problem:
     bodies: tuple
     k: float
-    eps: complex | None
+    eps: complex | _Stack | None
     order: int
     pairs: tuple
     metals: int
@@ -285,8 +286,8 @@ class _Reactions(torch.autograd.Function):
 def blocks(bodies, k, eps, shifts, order, *, solids=0):
     """Lower-triangular reflected reactions in ohms, including self blocks.
 
-    eps is the fixed relative permittivity of the lower half-space, or
-    None for a perfect plane. All bodies must lie strictly above z=0.
+    eps is a fixed substrate permittivity, a stack of layers at this
+    frequency or None for a perfect plane. Keep all bodies above z=0.
     Each live rigid translation in shifts is a CPU float64 three-vector.
     The final solids entries are closed surfaces with currents [J,M/ETA]
     and tests [-E,-ETA H]. Material properties inside the solids enter

@@ -1,17 +1,18 @@
-"""Couple a detached conducting assembly to a homogeneous planar interface.
+"""Couple a detached conducting assembly to a planar interface.
 
 The interface lies at z=0. All incident and measured fields live above
 it. Use the same TE and TM conventions in reactions and observations.
 """
 
 from dataclasses import dataclass
-from math import isfinite, pi
+from math import pi
 
 import numpy as np
 import torch
 
 from . import fields
 from ._system import Operators
+from .layers import LayeredGround, _Stack, _ground
 from .types import ETA
 
 
@@ -19,7 +20,7 @@ from .types import ETA
 class Earth:
     """An interface. None for eps denotes perfect reflection."""
 
-    eps: complex | None
+    eps: complex | _Stack | None
     order: int
 
     @classmethod
@@ -28,15 +29,9 @@ class Earth:
 
         if isinstance(ground, PerfectGround):
             return cls(None, order)
-        if not isinstance(ground, Soil):
-            raise ValueError("ground must be Soil, PerfectGround or None")
-        # Same conductivity convention as the other NEC-Neo solvers.
-        sigma = ground.conductivity_s_per_m
-        scale = 59.96 * (299.8e6 / frequency_hz)
-        eps = complex(ground.epsilon_r, -scale * sigma)
-        if eps.real < 1 or not isfinite(eps.imag):
-            raise ValueError("surface ground needs finite permittivity with real part at least 1")
-        return cls(eps, order)
+        if not isinstance(ground, (Soil, LayeredGround)):
+            raise ValueError("ground must be Soil, LayeredGround, PerfectGround or None")
+        return cls(_ground(ground, frequency_hz), order)
 
     def validate(self, bodies, k, shifts):
         from ._spectrum import validate
