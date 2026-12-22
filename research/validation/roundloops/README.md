@@ -51,20 +51,23 @@ removed. The [earlier wire comparison](../expanded/loops.csv) gives
 sharp corners. The new comparison includes the effects of both the
 current model and the assumed bends.
 
-| Plot | x | MHz | Read, mS | Round wire, mS | Same wire bare, mS |
-|---|---:|---:|---:|---:|---:|
-| G | 0.93060 | 1372.97 | 7.874 | 8.482 | 1.674 |
-| B | 0.94951 | 1400.87 | 1.118 | 1.319 | 4.214 |
-| B | 0.97117 | 1432.82 | 0.016 | −0.820 | 4.520 |
-| B | 0.98771 | 1457.22 | −0.733 | −1.871 | 4.669 |
-| B | 1.01678 | 1500.11 | −1.268 | −2.597 | 4.515 |
+| Plot | x | MHz | Read, mS | Coated, mS | Bare, mS | Coated sample range, mS |
+|---|---:|---:|---:|---:|---:|---:|
+| G | 0.93060 | 1372.97 | 7.874 | 8.482 | 1.674 | 7.867 to 8.839 |
+| B | 0.94951 | 1400.87 | 1.118 | 1.319 | 4.214 | 0.262 to 2.426 |
+| B | 0.97117 | 1432.82 | 0.016 | −0.820 | 4.520 | −1.511 to 0.062 |
+| B | 0.98771 | 1457.22 | −0.733 | −1.871 | 4.669 | −2.250 to −1.313 |
+| B | 1.01678 | 1500.11 | −1.268 | −2.597 | 4.515 | −2.633 to −2.475 |
 
 The estimated reading allowances are ±0.01011 in x and ±0.095 mS in G,
 or ±0.00983 in x and ±0.158 mS in B. These come from symbol widths and
 axis registration in the [source plot study](../../../experiments/lab/independent/README.md).
-At the near-zero marker, adding the second angular harmonic changes
-the calculated Y by 0.00068 mS in magnitude. The observed B discrepancy
-there is about 0.84 mS.
+The final column takes the lowest and highest of three direct
+solutions at the central x and both ends of its reading allowance.
+The first three dots fall inside those ranges. Even allowing for
+vertical reading error, the closest samples on the last two rows are
+**0.42 and 1.05 mS more negative** than the measurements. The three
+samples do not bound the curve between them.
 
 The independent search gives **x = 0.96197 at 1419.26 MHz** with
 G = 8.611 mS. The last B is +0.00015 mS and its slope from the nearest
@@ -191,8 +194,9 @@ gives the magnitude of the change in complex admittance.
 The finer HiK box lowers G by 0.286 mS and raises B by 0.423 mS at
 the G marker. Both changes exceed the 0.2 mS reading allowance. The
 predicted G of 27.79 mS on that mesh still exceeds the reading by
-4.31 mS. These refinements show how much the result moves locally.
-They give no general bound on discretization error.
+4.31 mS. At the PTFE G marker, the same box change lowers G by 0.010
+mS and raises B by 0.085 mS. These refinements show how much the result
+moves locally. They give no general bound on discretization error.
 
 | Physical assumption | Coated loop B, mS | HiK G, mS |
 |---|---:|---:|
@@ -224,7 +228,7 @@ Radiation integrates the combined far field at orders 8 and 12, using
 twice that many azimuths. Heat includes the signed residual of each
 lossless block.
 
-In the 65 direct solves saved here, the largest relative linear
+In the 76 direct solves saved here, the largest relative linear
 residual is 4 × 10⁻¹³. Changing the sphere order from 8 to 12 changes
 radiated power by less than 3 × 10⁻¹⁵ of accepted power. Radiation
 plus heat agrees with accepted power to within 6 × 10⁻¹⁴, but the
