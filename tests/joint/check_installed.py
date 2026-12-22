@@ -343,6 +343,15 @@ def field_examples():
         for case in ("bare", "coated"):
             expect(env[case].impedance.item(), rows[case], "Z", phasor=True)
         expect(env["coated"].absorbed_power().item(), rows["coated"], "heat_W")
+        partial = env["insulated"]
+        if not (partial.jacket_losses[0] > 0 and partial.current != env["unwrapped"].current):
+            raise AssertionError("expected heating and loading from the two loose sleeves")
+        torch.testing.assert_close(
+            partial.radiated_power(order=12) + partial.dissipated_power(),
+            partial.accepted_power,
+            rtol=1e-6,
+            atol=1e-13,
+        )
         del env
         env = guide("feeder-site.md")
         wall = wall_air
