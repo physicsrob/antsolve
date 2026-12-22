@@ -42,6 +42,12 @@ the middle. Each end adds `foot` intervals. The angular resolution,
 axial resolution and sheet resolution all increase from coarse to
 nominal. Their difference measures the effect of that combined change.
 
+| Grid | Sheet intervals per side | Around the tube | Center rings | Middle axial intervals | At each end |
+|---|---:|---:|---:|---:|---:|
+| Coarse, all twelve | 12–38 | 8 | 10 | 12–67 | 4 |
+| Nominal, all twelve | 18–58 | 16 | 16 | 20–101 | 8 |
+| Further refinement at 243 mm | 24 | 24 | 24 | 41 | 12 |
+
 For a matched disk control move only the outer Cartesian vertices.
 Keep their angles and set their radii proportional to `max(|x|, |y|)`.
 Keep the center rings. For outer angles θᵢ, choose a common circumradius
@@ -117,3 +123,9 @@ the three separate widths. The worst normalized linear residual also
 includes the receive solution. Report equivalent dipole impedance 2/I
 for each 1 V transmit solution, following Mann even when a finite sheet
 precludes an exact image.
+
+The `coarse_rule` control on the 295 mm square increases the order
+of the [outer Gauss rule](../../../necneo/solvers/joint/integrals.py)
+from 12 to 16 while holding the symmetric smooth rule at degree six.
+It also increases the radiation quadrature to 6 × 6 per triangle,
+24 polar nodes per hemisphere and 96 azimuths.

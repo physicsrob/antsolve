@@ -62,51 +62,71 @@ impedance by up to 1.65 and 2.08 Ω, both at 74 mm. Those trials show the
 sensitivity to drive width within this model. They give no error bound
 for the real connector.
 
-## Changing the rim alone
+The [pilot calculations](controls.csv) used a flat cap before a
+[source check](protocol.md#choice-of-tube-end) identified the tubular
+arms. On the coarse square, closing the tip shifts the complex impedance
+by 2.30, 0.89 and 0.41 Ω at 74, 295 and 803 mm respectively.
 
-The [earlier disk calculation](../york/README.md) gave mean resistance
-errors of 7.34 Ω for the shortest six rods and 3.88 Ω for the longest
-four. That calculation also changes the feed, the tube end and the
-numerical method. To isolate the shape, keep the rod, drive, center
-mesh and area fixed and move just the outer sheet vertices onto a
-polygon approximating a disk.
+## How much does the outline matter?
 
-The [pilot calculations](controls.csv) use an octagonal tube with a
-flat cap. They preceded the [source check](protocol.md#choice-of-tube-end)
-that motivated the open end in the main comparison. These paired
-calculations give the following equivalent impedances in ohms.
+The [matched controls](controls.csv) keep the open tube, drive, center
+mesh, sheet area and solver fixed. They move the outer sheet vertices
+to form a polygon approximating a disk. The table gives mean absolute
+resistance errors in ohms. The [earlier disk study](../york/README.md)
+also changed the feed, tube end and numerical method.
 
-| Height | Square | Equal-area disk | Magnitude of change |
-|---:|---:|---:|---:|
-| 74 mm | 64.78 − j14.16 | 69.07 − j11.09 | 5.27 |
-| 295 mm | 80.49 − j2.77 | 94.43 + j8.78 | 18.10 |
-| 803 mm | 44.44 + j8.48 | 43.95 + j6.53 | 2.01 |
+| Model | 74–295 mm, six rods | 499–803 mm, four rods | All twelve |
+|---|---:|---:|---:|
+| Infinite plane, image dipole | 2.28 | 33.09 | 13.46 |
+| Square, nominal grid | 1.02 | 4.31 | 2.10 |
+| Square, coarse grid | 1.06 | 4.17 | 2.12 |
+| Equal-area disk, matched coarse grid | 7.31 | 3.78 | 6.10 |
+| Earlier disk with coaxial aperture | 7.34 | 3.88 | 5.99 |
 
-At 295 mm, matching area alone gives almost 14 Ω more resistance.
-A circular rim has a common distance from the feed. Different points
-on the boundary of the square have different return phases. The
-calculation solves for currents on the whole sheet without a fitted
+The square accounts for much of the difference on the short rods.
+At 295 mm the disk raises the coarse resistance by 13.86 Ω and the
+reactance by 11.52 Ω. This was the largest resistance shift, so we also
+checked the disk on the nominal grid. It gave 94.13 + j7.47 Ω against
+79.92 − j3.79 Ω on the square. The measured resistance was 78.11 Ω.
+At 243 mm the main change on the coarse grid was in reactance, with a
+shift of +4.56 − j17.51 Ω.
+
+For the four longest rods the disk gives a slightly smaller mean
+resistance error. A circular rim has a common distance from the feed.
+Points along a square boundary have different return phases. The
+calculation solves for currents on the whole sheet without fitting an
 edge reflection coefficient.
 
 ## Numerical checks
 
-A [symmetry reduction](method.md) retains the eight physical regions
-of the screen in the interaction matrix and stores one sector of current
-unknowns. A separate, unrestricted Modern solve checks it on a small
-mesh. On the twelve nominal grids, across three drive widths per grid,
-the largest relative linear residual was 2.07 × 10⁻¹². The largest
-difference between radiated and accepted power divided by accepted
-power was 7.39 × 10⁻¹¹. The corresponding relative difference in the
-transmit/receive test from below the sheet was 2.20 × 10⁻¹⁰.
-[The protocol](protocol.md) separates those consistency checks from
-changes under refinement.
+The [grid comparison](method.md#geometry-checks) changes the sheet,
+tube and end resolutions together. From coarse to nominal the largest
+resistance shift was 0.343 Ω at 398 mm. Only the 243 mm rod exceeded
+0.5 Ω in complex impedance change (+0.251 − j0.435 Ω, magnitude
+0.502 Ω). Refining that case again changed the impedance by
++0.075 + j0.038 Ω, a magnitude of 0.084 Ω. Separately, increasing the
+integration orders on the 295 mm coarse square changed the impedance
+by 7.29 × 10⁻⁷ Ω.
+
+A [symmetry reduction](method.md#symmetry-and-the-matrix) includes all
+eight sectors of the screen in the interaction matrix and stores one
+sector of current unknowns. An unrestricted Modern solve checks it on
+a small mesh. On the twelve nominal grids, across three drive widths,
+the relative linear residual stayed below 2.07 × 10⁻¹². The difference
+between radiated and accepted power divided by accepted power stayed
+below 7.39 × 10⁻¹¹. The largest relative difference in the transmit
+and receive test from below the sheet was 2.20 × 10⁻¹⁰.
+Across all 45 records including controls, the relative power and
+reciprocity discrepancies stayed below 1.12 × 10⁻⁹ and 4.58 × 10⁻⁹,
+respectively. [The protocol](protocol.md) separates those consistency
+checks from changes under refinement.
 
 ## Reproduce
 
 Run the [checker](check.py) from the checkout with standard Python.
 It verifies frequencies, drive widths, passive inputs, numerical tests
-and the number of independent edge currents. The nominal replay needs
-only the archived inputs and twelve square predictions.
+and the number of independent edge currents. The first command scores
+the twelve nominal predictions. The unit tests also read the controls.
 
 ~~~sh
 python -S -m research.validation.square.check --nominal
@@ -154,6 +174,8 @@ python -m research.validation.square.predict > .build/square.csv
 python -S -m research.validation.square.check .build/square.csv
 ~~~
 
-The twelve nominal solutions took 9 min 05 s elapsed (217 CPU seconds)
-on one worker with other studies running concurrently and thermal limits
-in effect. Time waiting in the job queue is excluded.
+The twelve nominal solutions took 9 min 05 s elapsed (217 CPU seconds).
+The 24 matched coarse calculations took 1 min 16 s (56 CPU seconds).
+The two targeted refinements took 44 s (32 CPU seconds).
+Each used one worker with other studies running concurrently and thermal
+limits in effect. Time waiting in the job queue is excluded.

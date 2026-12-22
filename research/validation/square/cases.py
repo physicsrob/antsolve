@@ -2,12 +2,15 @@
 
 CONTROLS = (74, 295, 803)
 ALL_HEIGHTS = ("square", "coarse", "coarse_disk")
-PILOT = ("cap", "cap_disk", "coarse_rule")
-CASES = ALL_HEIGHTS + PILOT + ("disk", "fine", "quadrature", "rings")
-ARCHIVED = ("square",) + PILOT
+ARCHIVED = ALL_HEIGHTS + ("cap", "cap_disk", "coarse_rule", "fine", "disk")
+CASES = ARCHIVED + ("quadrature", "rings")
 
 
 def heights(case, table):
     if case in ALL_HEIGHTS:
         return table
-    return (295,) if case == "coarse_rule" else CONTROLS
+    if case == "fine":
+        return (243,)  # Largest impedance change from coarse to nominal.
+    if case in ("coarse_rule", "disk"):
+        return (295,)  # Largest resistance difference between the two rims.
+    return CONTROLS
