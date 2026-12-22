@@ -8,7 +8,7 @@ survive between solves.
 
 import torch
 
-from . import coupling, gradients, mesh, metal, round as circular, solid
+from . import composite, coupling, gradients, mesh, metal, round as circular, solid
 from ._system import Operators
 
 
@@ -77,6 +77,16 @@ class Reactions:
         return None if drop is None else torch.from_numpy(drop)
 
     def _solid(self, body, epsilon):
+        if isinstance(body, composite._Regions):
+            if live(epsilon):
+                return composite.matrix(body, self.k, epsilon, self.order)
+            key = tuple(epsilon.tolist())
+            entry = self.media.get(body)
+            if entry is None or entry[0] != key:
+                block = composite.matrix(body, self.k, epsilon, self.order)
+                entry = key, block.detach().numpy()
+                self.media[body] = entry
+            return torch.from_numpy(entry[1])
         # Static magnetic coupling vanishes between surface curls of
         # vertex potentials. Enforce the same identity for live and cached
         # materials, even when the material itself matches the exterior.

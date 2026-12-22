@@ -7,13 +7,15 @@ from numbers import Integral
 import torch
 
 from . import budget, fields, mesh, metal, modes as angular, ports, power, round as circular
-from . import _envelope, _jacket
+from . import _envelope, _jacket, composite
 from ._earth import Earth
 from .assembly import Reactions, live
 from .types import K_PER_HZ, Currents, _shape, _tensor
 
 
-def _materials(value, count):
+def _materials(value, solids):
+    sizes = [composite.material_count(s) for s in solids]
+    count = sum(sizes)
     if not count and value is None:
         return ()
     if value is None or not count:
@@ -28,7 +30,9 @@ def _materials(value, count):
         raise ValueError(f"epsilon_r requires {count} finite values in solid order")
     if (x.real <= 0).any() or (x.imag > 0).any():
         raise ValueError("epsilon_r requires positive real part and nonpositive imaginary part")
-    return x.unbind()
+    if count == len(solids):
+        return x.unbind()
+    return tuple(row[0] if n == 1 else row for row, n in zip(x.split(sizes), sizes, strict=True))
 
 
 def _translations(shifts, count):
@@ -308,7 +312,7 @@ class SurfaceSystem:
             if solids:
                 raise ValueError("give either solid or solids")
             solids = (solid,)
-        self._solids = tuple(mesh.snapshot(s, closed=True) for s in solids)
+        self._solids = tuple(composite.snapshot(s) for s in solids)
         self._limit = limit_bytes
         self._matrix_limit = max_matrix_bytes
         self._guard(False)
@@ -353,8 +357,10 @@ class SurfaceSystem:
 
     @property
     def unknowns(self):
-        """Number of current coefficients before any faceted tube projection."""
-        return sum(s.n for s in self._metal) + 2 * sum(s.n for s in self._solids)
+        """Number of current coefficients before projection or elimination of internal faces."""
+        return sum(s.n for s in self._metal) + 2 * sum(
+            composite.edge_count(s) for s in self._solids
+        )
 
     def without_solid(self, index=None):
         """Remove all solids or a single zero-based solid, keeping metal and feeds.
@@ -386,7 +392,7 @@ class SurfaceSystem:
 
     def _configuration(self, shifts, epsilon_r, jacket, *inputs, columns=1):
         shifts = _translations(shifts, len(self._bodies))
-        epsilon = _materials(epsilon_r, len(self._solids))
+        epsilon = _materials(epsilon_r, self._solids)
         layers = _jacket.layers(self._metal, self._k, jacket)
         self._guard(
             live((shifts, epsilon, inputs)) or _jacket.differentiable(layers),
@@ -523,7 +529,8 @@ class SurfaceSystem:
 
         Give peak voltages in port order and one translation in metres per
         body. Order the driven conductors by first appearance, then passive
-        metal, then solids. Give one complex permittivity per solid. Passive
+        metal, then solids. Give permittivities in solid order. Each LayeredBox
+        takes consecutive values in increasing coordinate order. Passive
         loss has negative imaginary part under exp(+jωt). For reception
         set voltage=0 and incident=(arrival direction, transverse E in V/m).
         For thin conformal insulation give one Jacket(outer_radius, epsilon_r)

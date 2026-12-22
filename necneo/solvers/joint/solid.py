@@ -77,7 +77,7 @@ def _geometry(center, size, count, faces_per_cell):
     return location, length.item(), count
 
 
-def _box(center, size, counts):
+def _box_grid(counts, offset=(0, 0, 0)):
     # Integer lattice indices join shared edges before scaling. Enumerate
     # only boundary cells, never a volume array of shape (nx, ny, nz).
     nx, ny, nz = counts
@@ -88,7 +88,7 @@ def _box(center, size, counts):
         i, j = np.indices((counts[u], counts[v]))
         du, dv = strides[u], strides[v]
         base = i * du + j * dv
-        flip = (i + j) % 2 == 1
+        flip = (i + j + offset[u] + offset[v]) % 2 == 1
         for height in (0, count):
             # Reverse the low face so both normals point out.
             offsets = (0, du, du + dv, dv) if height else (0, dv, du + dv, du)
@@ -99,6 +99,11 @@ def _box(center, size, counts):
     keys, indices = np.unique(np.concatenate(faces), return_inverse=True)
     vertices = np.column_stack(np.unravel_index(keys, (nx + 1, ny + 1, nz + 1)))
     triangles = indices.reshape(-1, 4)[:, [[0, 1, 2], [0, 2, 3]]].reshape(-1, 3)
+    return vertices, triangles
+
+
+def _box(center, size, counts):
+    vertices, triangles = _box_grid(counts)
     return mesh.surface(center + size * (vertices / counts - 0.5), triangles, closed=True)
 
 
