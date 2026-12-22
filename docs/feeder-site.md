@@ -81,6 +81,59 @@ about **0.153%** of the differential current. The
 puts it at 2.15 µA too. That comparison is for this one height.
 The current varies along the feeder.
 
+## Read the currents on both wires
+
+Try unbalancing the doublet itself in free space. Give one arm a
+9 m reach and the other 11 m. Keep the feed centered. From the
+`examples` directory, run
+
+```python
+import numpy as np
+from feeder_clearance import doublet
+from necneo import Modern
+from necneo.solvers.joint.feeder import pair_currents, pair_current_rms, fit_current_waves
+
+drive = doublet(exchange=1.0)
+tx = Modern().solve_surfaces(drive, frequency_hz=7.1e6, order=8)
+right, left = (0, 18), (0, 8)
+up = (0, 0, 1)
+z = np.linspace(2, 14, 61)
+pair = pair_currents(tx, right, left, z, direction=up)
+rms = pair_current_rms(tx, right, left, (1.005, 14.990), direction=up)
+print("Common current at 8 m in peak amperes", pair.common[30].item())
+print("RMS ratio along the straight line", (rms.common / rms.differential).item())
+
+wave = fit_current_waves(z, pair.differential, beta=tx.k, plane_m=15)
+print("Reflection referred to the arm axes", wave.reflection.item())
+print("Relative fit residual and condition", wave.relative_residual.item(), wave.condition)
+```
+
+Each pair of indices selects a body and a `TubePath` section, counting
+lines and arcs from zero. Here both legs belong to one tube. Sections
+18 and 8 identify the long vertical runs, including any adjacent
+straight sections up to the turns. Both currents point up for the
+measurement, even though the path goes down and back up. A different
+`direction` measures positions from the world origin along that axis.
+
+The common current per wire is half the sum of the signed currents.
+The differential current is half the first minus half the second.
+The ring integrals count only metal current, including on a jacketed
+wire. A ratio at one height can grow near a differential current null.
+The spatial RMS integrates squared magnitudes across the whole chosen
+interval, splitting at the cuts on **either** leg. It retains the
+peak phasor convention. Here the ratio is about **23.7%**.
+Set `exchange=0` to recover the balanced control. Swapping the two
+arm lengths reverses the [common current](../experiments/bends/sensitivity.md#what-a-symmetric-objective-cannot-see).
+
+The reflection estimate assumes a single differential wave traveling
+up the line and its reflection. The example uses the free-space phase
+constant for the bare pair in air. For another line supply a justified
+`beta` in rad/m and optional `attenuation` in Np/m. Inspect the relative
+residual and change the sample window. Half-wavelength sampling can
+make it impossible to separate the waves. A good fit alone cannot
+locate the physical terminal plane or identify the cause of imbalance.
+See the [field and receiver checks](../research/validation/transitions/README.md).
+
 ## Follow the power into the ground
 
 [feeder_soil.py](../examples/feeder_soil.py) puts a floating metal
