@@ -118,7 +118,11 @@ measurement, even though the path goes down and back up. A different
 The common current per wire is half the sum of the signed currents.
 The differential current is half the first minus half the second.
 The ring integrals count only metal current, including on a jacketed
-wire. A ratio at one height can grow near a differential current null.
+wire. The net metal current through a loop around both wires is
+`2 * pair.common`. Compare complex currents before taking magnitudes.
+Two equal meter readings can hide a phase imbalance.
+
+A ratio at one height can grow near a differential current null.
 The spatial RMS integrates squared magnitudes across the whole chosen
 interval, splitting at the cuts on **either** leg. It retains the
 peak phasor convention. Here the ratio is about **23.7%**.

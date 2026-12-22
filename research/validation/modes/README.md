@@ -4,9 +4,10 @@ The [Cambridge measurement archive](https://doi.org/10.17863/CAM.65674)
 contains enough complex transmission measurements to synthesize a
 balanced drive on two wires. A second fixture adds a third wire on one
 side. This gives a physical example of unwanted conversion to common
-mode, even with a carefully balanced source. We have replayed the
-**measurements** here. We have yet to model the launchers and compare
-a predicted signal with the data.
+mode, even with a carefully balanced source. We replay the
+**measurements** here. A [separate comparison](../transitions/README.md)
+tests predictions for the metal launchers and the effect of their
+dielectric boards at 11 frequencies.
 
 ## The experiment
 
