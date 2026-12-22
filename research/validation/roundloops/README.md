@@ -6,11 +6,9 @@ metal in both. We imposed the [geometry and scoring rules](plan.md)
 before solving. The measurements and earlier calculations were already
 known.
 
-This is a checkpoint. The three PTFE admittance dots and the
-independent jacket zero are pending. The three complete-loop block
-zeros, five coated markers, four HiK flank points and bare controls
-are available. Some sensitivity batches remain open. The offline
-command below lists all outstanding batches.
+All 13 primary readings, the four HiK flank samples, the bare controls
+and the five modeled crossings are available. The offline command
+below lists the sensitivity checks still to run.
 
 ## What was measured
 
@@ -68,15 +66,18 @@ At the near-zero marker, adding the second angular harmonic changes
 the calculated Y by 0.00068 mS in magnitude. The observed B discrepancy
 there is about 0.84 mS.
 
-On the two direct evaluations at x = 0.94951 and 0.97117, linear
-interpolation gives a B zero at 0.96287. Interpolating reactance
-instead gives 0.96192. Both estimates lie within one horizontal
-reading allowance of the measured near-zero B dot at x = 0.97117.
-The bare model gives x = 1.09230 at 1611.53 MHz. The two interpolations
-put the covered loop near 1421 and 1419 MHz, for a predicted change of
-−11.85% and −11.94%, respectively. The measured graph covers only the
-coated antenna. The two interpolations use the same samples and their
-spread gives no error bound.
+The independent search gives **x = 0.96197 at 1419.26 MHz** with
+G = 8.611 mS. The last B is +0.00015 mS and its slope from the nearest
+trial gives an estimated remaining step of 0.0000015 in x. The measured
+near-zero dot is higher by 0.00920 in x, or 13.57 MHz. This falls just
+within one horizontal reading allowance. The same model without the
+coating gives x = 1.09230 at 1611.53 MHz. That implies a **predicted
+change of −11.93%**. The graph covers only the coated loop.
+
+As a check, interpolate the two modeled samples at x = 0.94951 and
+0.97117. Linear interpolation of B gives 0.96287 and interpolation of
+reactance gives 0.96192. The latter comes closer to the independent
+search in this case.
 
 ## What the block changes
 
@@ -103,6 +104,23 @@ by up to 0.012, independently, puts the PTFE change between −3.68% and
 how much reading the scans matters. The measurement uncertainty is
 unknown. The [previous strip results](../loop/README.md) were −2.46%
 and −9.53%, with G = 28.86 mS at the HiK marker.
+
+Across the eight original readings the mean absolute difference is
+**1.92 mS**, compared with **4.07 mS** for the empty wire at all eight
+frequencies. Both averages include the same three empty measurements.
+At the HiK B dot the empty wire happens to lie closer to the reading,
+despite missing the HiK resonance shift entirely.
+
+| Load | Plot | x | MHz | Read, mS | Round wire, mS | Wire alone, mS |
+|---|---|---:|---:|---:|---:|---:|
+| Empty | G | 1.09898 | 1072.88 | 7.200 | 7.549 | 7.549 |
+| Empty | B | 1.08577 | 1059.98 | 0.476 | 1.210 | 1.210 |
+| Empty | B | 1.09487 | 1068.86 | −0.247 | 0.463 | 0.463 |
+| PTFE | G | 1.06560 | 1040.29 | 8.868 | 9.671 | 7.189 |
+| PTFE | B | 1.06894 | 1043.55 | 0.391 | 0.530 | 2.565 |
+| PTFE | B | 1.08134 | 1055.66 | −0.392 | −0.997 | 1.578 |
+| HiK | G | 0.99013 | 966.61 | 23.478 | 28.073 | 3.091 |
+| HiK | B | 0.98930 | 965.80 | 0.001 | 7.452 | 4.567 |
 
 The two HiK markers differ in x by only 0.00083, much less than one
 dot radius. **If they describe the same frequency**, together they
@@ -168,7 +186,7 @@ Radiation integrates the combined far field at orders 8 and 12, using
 twice that many azimuths. Heat includes the signed residual of each
 lossless block.
 
-In the 41 direct solves saved here, the largest relative linear
+In the 49 direct solves saved here, the largest relative linear
 residual is 4 × 10⁻¹³. Changing the sphere order from 8 to 12 changes
 radiated power by less than 3 × 10⁻¹⁵ of accepted power. Radiation
 plus heat agrees with accepted power to within 6 × 10⁻¹⁴, but the
