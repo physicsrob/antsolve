@@ -45,6 +45,8 @@ so their medians differ.
 | Three | −2° | −33.69 dB | −30.96 dB | −31.15 dB |
 | Three | +2° | −35.76 dB | −35.80 dB | −36.92 dB |
 
+![Common power fraction with the third wire connected. The air model misses the measured 984 MHz result by almost 24 dB.](fraction.svg)
+
 The source offsets are synthetic sensitivity tests. With the nominal
 balanced drive, symmetry forces zero conversion in the two-wire model.
 With a third wire the prediction misses the forward estimate by
@@ -188,6 +190,8 @@ python -m research.validation.transitions.board
 python -m unittest research.validation.transitions.test_controls tests.joint.test_feeder
 ~~~
 
+To redraw the [three-wire figure](fraction.svg), run
+`python -m research.validation.transitions.figure`.
 To verify against the original files use the [Cambridge download
 instructions](../modes/README.md#reproduce), then run
 `python -m research.validation.transitions.compare --mesh-only --originals .build/cambridge-modes`.
