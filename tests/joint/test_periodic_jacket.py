@@ -1,6 +1,6 @@
 """Continuous insulation through periodic seams and the upper electrical-size limit."""
 
-from math import sqrt
+from math import pi, sqrt
 from unittest import TestCase
 
 import numpy as np
@@ -8,7 +8,15 @@ import torch
 
 from necneo import Modern
 from necneo.solvers.axial import VoltageSpan
-from necneo.solvers.joint import Jacket, TubePath, _jacket, _polarization, _projected, round
+from necneo.solvers.joint import (
+    Jacket,
+    TubePath,
+    _jacket,
+    _polarization,
+    _projected,
+    round,
+    round_dipole,
+)
 from necneo.solvers.joint.types import K_PER_HZ
 from tests.joint.test_closed import square
 
@@ -89,6 +97,12 @@ class ContinuousLoop(TestCase):
             metric = _polarization.material(tube, b, ends=True)
             self.assertEqual(metric.shape, (size, size))
             self.assertGreater(torch.linalg.eigvalsh(metric).min().item(), 0)
+            energy = tube.length.sum() * A**2 / (pi * (B**2 - A**2))
+            self.assertAlmostEqual((flux @ metric @ flux).item(), energy, places=14)
+            # The six interior profiles include one set through the seam.
+            width = size + _polarization._EXTRA * n
+            with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
+                _polarization.workspace(tube, b, 8, 8 * width**2 - 1, ends=True)
 
     def test_move_seam_across_drive_and_corner(self):
         def solve(cut):
@@ -109,6 +123,51 @@ class ContinuousLoop(TestCase):
         torch.testing.assert_close(
             a.accepted_power,
             a.radiated_power(order=12) + a.dissipated_power(),
+            rtol=1e-7,
+            atol=1e-13,
+        )
+
+    def test_air_limit_and_derivatives(self):
+        port = square(cut=2).port(A, m=1, closed=True)
+        system = Modern().prepare_surfaces(port, frequency_hz=1.43e9, order=8)
+        bare = system.solve()
+        air = system.solve(jacket=Jacket(B, 1))
+        torch.testing.assert_close(air.current, bare.current, rtol=0, atol=0)
+        self.assertEqual(air.jacket_losses[0], 0)
+
+        def response(x):
+            radius, real, loss = x.unbind()
+            layer = Jacket(B * radius, real - 1j * loss)
+            state = system.solve(jacket=layer)
+            z = state.impedance
+            return torch.stack((z.real, z.imag, 1e6 * state.jacket_losses[0]))
+
+        x = torch.tensor([1, 2.3, 0.01], dtype=torch.float64)
+        direction = torch.tensor([0.4, -0.7, 0.02], dtype=torch.float64)
+        _, slope = torch.func.jvp(response, (x,), (direction,))
+        reverse = torch.func.jacrev(response)(x) @ direction
+        h = 1e-4
+        centered = (response(x + h * direction) - response(x - h * direction)) / (2 * h)
+        torch.testing.assert_close(slope, reverse, rtol=2e-8, atol=1e-8)
+        torch.testing.assert_close(slope, centered, rtol=2e-6, atol=1e-6)
+
+    def test_mutual_reaction_with_open_jacket(self):
+        # Only the straight tube contributes rim charges. The closed
+        # tube still couples to them through both cylindrical sheets.
+        loop = square().port(A, m=0, closed=True)
+        rod = round_dipole((-0.04, 0, 0.02), (0.04, 0, 0.02), A, SPAN, m=0, arm=3)
+        system = Modern().prepare_surfaces((loop, rod), frequency_hz=1.43e9, order=8)
+        layers = (Jacket(B, EPS), Jacket(0.001, 1.8 - 0.1j))
+        y = system.admittance_matrix(jacket=layers)
+        self.assertGreater(y[0, 1].abs(), 1e-6)
+        torch.testing.assert_close(y, y.T, rtol=1e-10, atol=1e-13)
+        v = torch.tensor([1.0, 0.4j], dtype=torch.complex128)
+        state = system.solve(jacket=layers, voltage=v)
+        self.assertTrue((state.jacket_losses > 0).all())
+        torch.testing.assert_close(state.current, y @ v, atol=1e-13, rtol=1e-9)
+        torch.testing.assert_close(
+            state.accepted_power,
+            state.radiated_power(order=12) + state.dissipated_power(),
             rtol=1e-7,
             atol=1e-13,
         )

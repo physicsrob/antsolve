@@ -151,23 +151,27 @@ a few tenths of an ohm.
 ## When to trust the approximation
 
 Modern solves for polarization inside the jacket and charge on both
-cylindrical faces and both annular ends. The wall and ground see
+cylindrical faces and any annular ends. The wall and ground see
 the leading moments of the polarization current combined with the
 current on the metal. Feed current and copper loss use only the metal
 current. [The derivation and tests](../experiments/sleeve/README.md)
 show where this approximation enters.
 
-* Use a uniform jacket in contact with a round tube all the way to
-  both open ends. A straight, rotationally symmetric dipole can also
-  use [partial coverage, an air layer or a physical feed gap](insulation.md).
+* Here a uniform jacket touches the metal all the way to both open
+  ends. On a [closed loop](assemblies.md#close-a-loop-of-round-wire)
+  the insulation continues through the first ring without end faces.
+  See [insulation options](insulation.md) for partial coverage on open
+  conductors, an air layer or a physical gap in a straight dipole.
   On a bent wire the applied voltage is an idealization. The model
   omits the connector, winding, balun and supporting hardware.
 * Use passive, homogeneous, nonmagnetic insulation. With the
   $e^{j\omega t}$ convention, $\Re(\epsilon_r)\ge1$ and
-  $\Im(\epsilon_r)\le0$. Metal radius $a$ and outer radius $b$ must
-  satisfy $b/a\ge1.0001$ and $k_0 b\sqrt{|\epsilon_r|}\le0.05$. For a full jacket with $b/a\le6$
-  and $|\epsilon_r|\le3$, the [higher-frequency checks](../experiments/sleeve/periodic/README.md)
-  extend the electrical radius limit to **0.09**.
+  $\Im(\epsilon_r)\le0$. For full coverage touching the metal,
+  use $b/a\ge1.0001$ with metal radius $a$ and outer radius $b$.
+  The [electrical radius](../experiments/sleeve/periodic/README.md)
+  $k_0 b\sqrt{|\epsilon_r|}$ can reach **0.09** for this type of
+  covering when $b/a\le6$ and $|\epsilon_r|\le3$. Otherwise use
+  **0.05** or less.
   Omit `jacket` for bare wire. For several conductors supply one
   jacket or `None` per metal in [body order](assemblies.md#keep-the-physical-and-numerical-choices-separate).
 * Leave clear air outside the plastic, including at bends and above
