@@ -51,6 +51,19 @@ ambiguous. The chamber, solder, chokes, exterior cable and finite
 thickness of the copper differ from the idealized geometry. This run
 uses only the four measurements already opened.
 
+| Radius | Measured Z | Modern Z | Change with refinement |
+|---:|---:|---:|---:|
+| 100 mm | 23.00 + j10.94 Ω | 23.64 + j12.29 Ω | 0.00079 Ω |
+| 187 mm | 34.18 + j35.37 Ω | 33.90 + j34.60 Ω | 0.00093 Ω |
+| 300 mm | 54.20 + j21.98 Ω | 52.39 + j19.06 Ω | 0.00052 Ω |
+| 450 mm | 38.90 + j29.16 Ω | 38.76 + j28.57 Ω | 0.00085 Ω |
+
+The largest resistance occurs on the 300 mm disk and the largest
+reactance on the 187 mm disk, in both measurement and calculation.
+The absolute complex differences average 1.59 Ω on each mesh. The
+largest mesh change is less than 0.001 Ω. The maximum relative
+power discrepancy over all eight solves is 3.43 parts per million.
+
 ## Sleeve over a bare launch
 
 The [Belgrade experiment](../../../experiments/lab/belgrade/README.md)
