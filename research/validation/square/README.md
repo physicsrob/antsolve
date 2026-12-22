@@ -6,6 +6,10 @@ from 2.28 to 1.02 Ω. For the four longest it fell from 33.09 to 4.31 Ω.
 The square still overpredicts all four long-rod resistances. The largest
 miss is 6.31 Ω at 803 mm.
 
+![Measured resistance and predictions above the power fraction radiated below the sheet. The square follows the measured drop beyond 346 mm.](comparison.svg)
+
+Lines join the twelve individual calculations to guide the eye.
+
 ## What is being compared
 
 [Mann, University of York (1993), Table 2.3](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=100)
@@ -38,11 +42,14 @@ At 91.22 MHz the side of the sheet spans only 0.37 wavelengths and
 nearly half the accepted power radiates below it. At 886.73 MHz the
 same sheet spans 3.61 wavelengths.
 
-The 74 mm example shows why resistance alone can mislead. The error
-in resistance is 0.47 Ω but the calculated reactance is −16.12 Ω at
-the measured zero crossing. This comparison cannot establish resonance
-frequency accuracy. The rods had a 1 mm cut-length tolerance. No length,
-frequency, drive width or impedance was adjusted for agreement.
+The square gives a closer resistance on eleven rods. At 109 mm the
+absolute error grows by 0.18 Ω. Mean absolute reactance at the measured
+zero crossings falls from 11.22 Ω with the image dipole to 5.39 Ω with
+the square. The 74 mm example shows why resistance alone can mislead.
+Its resistance error is 0.47 Ω but the calculated reactance is −16.12 Ω.
+This comparison cannot establish resonance frequency accuracy. The rods
+had a 1 mm cut-length tolerance. No length, frequency, drive width or
+impedance was adjusted for agreement.
 
 ## What remains uncertain
 
@@ -78,6 +85,7 @@ only the archived inputs and twelve square predictions.
 ~~~sh
 python -S -m research.validation.square.check --nominal
 python -S -m unittest research.validation.square.test_check
+python -S -m research.validation.square.plot
 ~~~
 
 For a new solve use NumPy, SciPy, PyTorch and a C++17 compiler.

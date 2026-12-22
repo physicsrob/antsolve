@@ -46,10 +46,10 @@ def _check(row, mhz):
     require(min(width, sides, rings, body, foot) > 0, "positive grid sizes")
     require(width % 2 == sides % 8 == foot % 4 == 0, "aligned grid")
     q, m = width // 2, sides // 8
-    rows = rings + body + 2 * foot
+    intervals = rings + body + 2 * foot
     cap = int(case.startswith("cap"))
-    faces = q**2 + m * (1 + 2 * rows + cap)
-    rim = 3 * q + 2 * (rows + cap) + m * (1 - cap)
+    faces = q**2 + m * (1 + 2 * intervals + cap)
+    rim = 3 * q + 2 * (intervals + cap) + m * (1 - cap)
     require(2 * int(row["unknowns"]) == 3 * faces - rim, "sector edge count")
     return width, sides, rings, body, foot
 
@@ -103,10 +103,18 @@ def compare(reference, candidate):
 
 def report(measured, values):
     heights = sorted(measured)
-    image = {
-        int(r["x"]): float(r["real"])
+    baseline = {
+        int(r["x"]): r
         for r in rows(HERE.parent / "expanded/rods-modern.csv")
         if r["case"] == "york" and r["solver"] == "modern" and r["level"] == "2"
+    }
+    if any(float(baseline[h]["MHz"]) != float(measured[h]["MHz"]) for h in heights):
+        raise ValueError("image reference frequency changed")
+    image = {h: float(baseline[h]["real"]) for h in heights}
+    disk = {
+        int(r["height_mm"]): impedance(r)
+        for r in rows(HERE.parent / "york/predictions.csv")
+        if r["case"] == "area"
     }
     observed = {h: float(row["measured_image_R_ohm"]) for h, row in measured.items()}
     print("Height (mm)  MHz  measured R  infinite R  square R  square X  lower power (%)")
@@ -119,30 +127,53 @@ def report(measured, values):
         )
     print("Mean absolute resistance error (ohm), shortest six / longest four / all twelve")
     groups = heights[:6], heights[-4:], heights
-    for case in ("infinite", "square", "coarse", "coarse_disk", "disk"):
+    for case in ("infinite", "square", "coarse", "coarse_disk", "disk", "coax_disk"):
         if case == "infinite":
             r = image
+        elif case == "coax_disk":
+            r = {h: disk[h].real for h in heights}
         elif all((case, h) in values for h in heights):
             r = {h: impedance(values[case, h]).real for h in heights}
         else:
             continue
         error = [mean(abs(r[h] - observed[h]) for h in group) for group in groups]
         print(case, *(f"{v:.3f}" for v in error))
+    nominal = {h: impedance(values["square", h]) for h in heights}
+    closer = sum(abs(nominal[h].real - observed[h]) < abs(image[h] - observed[h]) for h in heights)
+    print(f"Square closer in R on {closer} of {len(heights)} rods")
+    old_x = mean(abs(float(baseline[h]["imag"])) for h in heights)
+    new_x = mean(abs(z.imag) for z in nominal.values())
+    print(f"Mean |X| (ohm) infinite {old_x:.3f}, square {new_x:.3f}")
     print("Maximum complex impedance changes (ohm)")
-    for case in ("coarse", "fine", "rings", "quadrature", "cap", "coarse_rule", "half", "double"):
+    contrasts = {
+        "coarse": "square",
+        "fine": "square",
+        "rings": "square",
+        "quadrature": "square",
+        "coarse_disk": "coarse",
+        "cap": "coarse",
+        "cap_disk": "coarse_disk",
+        "coarse_rule": "coarse",
+        "disk": "square",
+        "coax_disk": "coarse_disk",
+        "half": "square",
+        "double": "square",
+    }
+    for case, model in contrasts.items():
         shifts = {}
         for h in heights:
-            model = "coarse" if case in ("cap", "coarse_rule") else "square"
             if (model, h) not in values:
                 continue
             z = impedance(values[model, h])
             if case in ("half", "double"):
                 shifts[h] = abs(impedance(values["square", h], case) - z)
+            elif case == "coax_disk":
+                shifts[h] = abs(disk[h] - z)
             elif (case, h) in values:
                 shifts[h] = abs(impedance(values[case, h]) - z)
         if shifts:
             h = max(shifts, key=shifts.get)
-            print(f"{case} ({len(shifts)} rods) {shifts[h]:.5g} at {h} mm")
+            print(f"{case} vs {model} ({len(shifts)} rods) {shifts[h]:.5g} at {h} mm")
     for key in ("residual", "reciprocity", "balance"):
         print(
             f"Maximum {key} over {len(values)} cases {max(float(r[key]) for r in values.values()):.4g}"
