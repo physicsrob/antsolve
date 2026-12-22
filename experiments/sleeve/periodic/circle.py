@@ -51,9 +51,9 @@ def routed(radius, modes, order):
 
 
 @torch.no_grad()
-def generate(output):
+def generate(output, radii=RADII):
     rows = []
-    for radius in RADII:
+    for radius in radii:
         for method, modes, order in (
             (exact, 10, 24),
             (exact, 18, 40),
@@ -93,5 +93,7 @@ def generate(output):
 if __name__ == "__main__":
     cli = ArgumentParser(description=__doc__)
     cli.add_argument("output", type=Path)
+    cli.add_argument("--holdout", action="store_true", help="only the reserved 2.5b radius")
     torch.set_num_threads(1)
-    generate(cli.parse_args().output)
+    args = cli.parse_args()
+    generate(args.output, (2.5 * B,) if args.holdout else RADII)

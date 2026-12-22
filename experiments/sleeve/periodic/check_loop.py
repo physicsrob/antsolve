@@ -65,8 +65,7 @@ def far(path):
     require(max(errors) < 0.00015, "field projection")
 
 
-def circle(path):
-    radii = (1.5 * B, 2 * B, 3 * B, LENGTH / (2 * pi))
+def circle(path, radii=(1.5 * B, 2 * B, 3 * B, LENGTH / (2 * pi))):
     grids = {"exact": {10: 24, 18: 40}, "routed": {2: 8, 4: 12}}
     data = {radius: {} for radius in radii}
     for row in read(path):
@@ -96,6 +95,7 @@ def circle(path):
         tolerance = 0.20 if radius <= 3 * B else 0.01
         require(max(errors[2:]) < tolerance, "torus coating")
         require(abs(routed[2]) < abs(exact[2]) and routed[3] < exact[3], "sign of bias")
+    return data
 
 
 if __name__ == "__main__":
