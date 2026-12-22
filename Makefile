@@ -230,6 +230,7 @@ check-reconstruction-evidence:
 		research.validation.square.test_check research.validation.square.test_wire \
 		research.validation.coaxial.test_height research.validation.coaxial.test_peak \
 		research.validation.monopole.test_score \
+		research.validation.ladder.test_rods research.validation.ladder.test_pickup.RecordedProbe \
 		research.validation.split.test_check research.validation.split.test_scatter \
 		research.validation.publication.test_layout \
 		research.validation.reconstruction.test_feed_bounds
@@ -243,6 +244,9 @@ check-reconstruction-evidence:
 	$(PY) -S -m research.validation.coaxial.height
 	$(PY) -S -m research.validation.coaxial.peak
 	$(PY) -S -m research.validation.monopole.score
+	$(PY) -m unittest research.validation.ladder.test_pickup.ParallelPair
+	$(PY) -S -m research.validation.ladder.rod_check
+	$(PY) -S -m research.validation.ladder.response
 	$(PY) -S -m research.validation.wall.check
 	$(PY) -m unittest research.validation.reconstruction.test_launch
 	$(PY) -m research.validation.reconstruction.launch

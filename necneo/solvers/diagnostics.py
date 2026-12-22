@@ -132,7 +132,10 @@ def power_balance(solution, *, orders: tuple[int, int] = (12, 24)) -> PowerBalan
 
     if isinstance(solution, SurfaceSolution):
         return _surface_balance(solution, _orders(orders))
-    raise TypeError("expected a wire design, driven surface, dipole or monopole solution. Use pattern_power for a stored deck result")
+    raise TypeError(
+        "expected a wire design, driven surface, dipole or monopole solution. "
+        "Use pattern_power for a stored deck result"
+    )
 
 
 _Values = ArrayLike | torch.Tensor

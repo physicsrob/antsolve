@@ -75,7 +75,7 @@ GW 1 21 0 0 -0.25 0 0 0.25 0.001
 GE
 FR 0 1 0 0 299.792458
 EX 0 1 11 0 1 0
-RP 0 181 1 1000 0 0 1 0
+RP 0 37 8 1000 0 0 5 45
 EN
 """)
     (result,) = run.results
@@ -133,7 +133,7 @@ EN
         torch.testing.assert_close(study.solution.impedance_ohm.item(), expected + 7.5)
     fields = torch.stack((rE_theta, rE_phi), dim=-1)
     (scan,) = result.observations
-    torch.testing.assert_close(fields[0], torch.tensor(scan.values[[90, 60]]))
+    torch.testing.assert_close(fields[0], torch.tensor(scan.values[[18, 12]]))
     spot = solve(*dipole(0.50), mesh=mesh, frequency_hz=310e6)
     torch.testing.assert_close(solution.impedance_ohm[1], spot.impedance_ohm)
     components = spot.far_field(azimuth_deg=0, elevation_deg=[0, 30])
@@ -173,6 +173,10 @@ EN
     balance = power_balance(solution)
     torch.testing.assert_close(balance.accepted_w[0].item(), result.solution.accepted)
     torch.testing.assert_close(balance.far_w, balance.accepted_w, rtol=1e-3, atol=0)
+    live = necneo.diagnostics.power_balance(solution)
+    torch.testing.assert_close(live.radiated_w, balance.far_w)
+    pattern = necneo.diagnostics.pattern_power(result)
+    torch.testing.assert_close(pattern.radiated_w, live.radiated_w[0].item(), rtol=1e-9, atol=0)
 
 
 def close_wires():

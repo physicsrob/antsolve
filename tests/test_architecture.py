@@ -163,6 +163,7 @@ def run():
             "Model",
             "Modern",
             "compat",
+            "diagnostics",
             "NEC2",
             "Network",
             "Observation",

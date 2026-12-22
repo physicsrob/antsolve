@@ -10,7 +10,7 @@ This is a separate check so ordinary wheel validation stays compiler-free.
 
 from argparse import ArgumentParser
 import csv
-from math import isclose
+from math import isclose, pi
 import os
 from pathlib import Path
 import re
@@ -76,8 +76,15 @@ def exercise():
 def assembly():
     """Compile all remaining kernels from the archive and couple both body types."""
     import torch
-    from necneo import Modern
-    from necneo.solvers.joint import Jacket, TubePath, cube, ring_current, round_dipole, sheet
+    from necneo import Modern, diagnostics
+    from necneo.solvers.joint import (
+        Jacket,
+        TubePath,
+        cube,
+        ring_current,
+        round_dipole,
+        sheet,
+    )
 
     path = TubePath((0, 0, -0.16), (0, 0, 1))
     path.line(0.15, 4).line(0.02, 2, drive=True).line(0.07, 3)
@@ -93,6 +100,10 @@ def assembly():
     )
     eps = (2 - 0.2j, 3 - 0.1j)
     y = system.admittance_matrix(epsilon_r=eps)
+    torch.testing.assert_close(diagnostics.reciprocity(y).delta, y - y.T)
+    torch.testing.assert_close(
+        diagnostics.minimum_conductance_s(y), torch.linalg.eigvalsh(y.real).min()
+    )
     if (y - y.T).norm() > 1e-8 * y.norm() or torch.linalg.eigvalsh(y.real).min() <= 0:
         raise AssertionError("nonreciprocal or nonpassive ports")
     shifts = torch.zeros((5, 3), dtype=torch.float64, requires_grad=True)
@@ -129,6 +140,10 @@ def assembly():
     with torch.no_grad():
         total = coated.dissipated_power(order=8) + coated.radiated_power(order=10)
         torch.testing.assert_close(total, coated.accepted_power, rtol=1e-4, atol=1e-12)
+        check = diagnostics.power_balance(coated, orders=(8, 10))
+        torch.testing.assert_close(
+            check.radiated_w + check.dissipated_w, total, rtol=1e-4, atol=1e-12
+        )
     (slope,) = torch.autograd.grad(watts.sum(), radius)
     if not slope.isfinite() or slope == 0:
         raise AssertionError("invalid sensitivity to insulation thickness")
@@ -212,6 +227,58 @@ def interfaces():
     if abs(coax.impedance.item() - (23.64 + 12.29j)) > 0.01:
         raise AssertionError("coaxial feed example disagrees with the packaged solver")
     print("Verified stepped metal, adjoining slabs, layered ground and coaxial feed.")
+
+
+def feeder_currents():
+    """Build the guide installation and reproduce the five measured-pair stations."""
+    import torch
+    from necneo import Modern, diagnostics
+    from necneo.solvers.joint import TubePath
+    from necneo.solvers.joint.feeder import pair_currents
+
+    root = Path(__file__).resolve().parents[2]
+    demo = runpy.run_path(str(root / "examples/ladder_fed_doublet.py"))
+    antenna, site, jacket = demo["installation"]()
+    first, second = antenna.legs()
+    if first == second or site.unknowns != 2521 or jacket.outer_radius != 0.0015:
+        raise AssertionError("the insulated doublet differs from the documented installation")
+
+    # Images of the 250 mm rods, driven with 1 V above the plane. Build the
+    # test independently so a checkout import cannot provide a missing kernel.
+    up = (0, 0, 1)
+    left, right = (TubePath((x, 0, -0.25), up) for x in (-0.02, 0.02))
+    left.line(0.24, 12).line(0.02, 2, drive=True).line(0.24, 12)
+    right.line(0.24, 12).line(0.02, 2).line(0.24, 12)
+    tx = Modern().solve_surfaces(
+        left.port(0.003175, m=1),
+        passive_metals=(right.tube(0.003175, m=1),),
+        frequency_hz=300e6,
+        voltage=2.0,
+        order=10,
+        mutual_order=8,
+    )
+    with (root / "research/validation/ladder/rods.csv").open(newline="") as f:
+        rows = [
+            row
+            for row in csv.DictReader(f)
+            if (row["case"], row["solver"], row["variant"]) == ("open250", "modern", "nominal")
+        ]
+    angles = [float(row["beta_z_rad"]) for row in rows]
+    if angles != [0.25, 0.5, 0.75, 1.0, 1.25]:
+        raise AssertionError("missing measured-pair stations")
+    planes = [angle / (2 * pi) for angle in angles]
+    pair = pair_currents(tx, (0, 0), (1, 0), planes, direction=up)
+    for name, current in (("I1", pair.first), ("I2", pair.second)):
+        expected = [complex(float(r[name + "_re_mA_V"]), float(r[name + "_im_mA_V"])) for r in rows]
+        torch.testing.assert_close(
+            1000 * current,
+            torch.tensor(expected, dtype=torch.complex128),
+            rtol=1e-7,
+            atol=1e-9,
+        )
+    check = diagnostics.power_balance(tx, orders=(12, 24))
+    torch.testing.assert_close(check.radiated_w, check.accepted_w, rtol=1e-8, atol=1e-12)
+    print("Verified the doublet installation and five complex current pairs on open rods.")
 
 
 def placement():
@@ -566,6 +633,7 @@ def check(target, *, with_placement=False, with_assemblies=False, with_fields=Fa
             if with_assemblies:
                 assembly_examples()
             if with_fields:
+                feeder_currents()
                 field_examples()
                 fixture_examples()
             for name, module in tuple(sys.modules.items()):
