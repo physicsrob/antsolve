@@ -104,6 +104,8 @@ stations and the printed 100° case on both grounds.
 Run from the checkout. The saved comparison needs only standard Python.
 New calculations require the project environment with NumPy and
 PyTorch. The commands below leave the saved results intact.
+To check a subset, append the names to the comparison command as
+`--group york --group hynes`, for example.
 
 ```sh
 python -S -m research.validation.coaxial.compare

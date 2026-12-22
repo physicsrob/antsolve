@@ -135,8 +135,10 @@ def brown(folder):
 
 
 if __name__ == "__main__":
+    studies = {study.__name__: study for study in (york, hynes, belgrade, brown)}
     cli = ArgumentParser(description=__doc__)
     cli.add_argument("--folder", type=Path, default=HERE)
-    folder = cli.parse_args().folder
-    for study in (york, hynes, belgrade, brown):
-        study(folder)
+    cli.add_argument("--group", action="append", choices=studies)
+    args = cli.parse_args()
+    for name in args.group or studies:
+        studies[name](args.folder)
