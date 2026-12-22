@@ -214,13 +214,24 @@ def horizontal(path, height, soil, *, fine=False):
     return pair
 
 
-def crossing(vertical, radial, height, soil, *, fine=False):
-    """Vertical-to-radial, using a single axial line through the ideal hub."""
+def crossing(vertical, radial, height, soil, radius, *, fine=False):
+    """Vertical ring to radial line for static charge. Dynamic fields use the axes."""
     gamma = (soil - 1) / (soil + 1)
     z, r = vertical.samples[:, None], radial.samples
     distance = np.hypot(z, r)
     image = np.hypot(z + 2 * height, r)
-    scalar = np.exp(-1j * K * distance) / distance - gamma * np.exp(-1j * K * image) / image
+    # The ideal spoke carries constant current. Omit its zero charge
+    # before averaging, since it would intersect the vertical ring.
+    active = slice(radial.order, None)
+
+    def mean(offset):
+        d = np.hypot(offset, r[active] + radius)
+        m = 4 * radius * r[active] / d**2
+        return 2 / np.pi * special.ellipk(m) / d
+
+    scalar = np.expm1(-1j * K * distance) / distance - gamma * np.expm1(-1j * K * image) / image
+    scalar[:, active] += mean(z) - gamma * mean(z + 2 * height)
+    scalar[:, : radial.order] = 0
     rz = reflected(soil, fine)[3]
     vector = -1j * K * rz(z + 2 * height, r)
     return vertical.mutual(radial, vector, scalar)

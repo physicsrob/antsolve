@@ -38,6 +38,16 @@ class AntennaTests(unittest.TestCase):
         self.assertGreater(min(sky, far, close), 0)
         self.assertLess(abs((sky + far + close) / result.accepted - 1), 1e-5)
 
+    def test_distant_jacket(self):
+        f = Fixture(lift_m=0.1524 - Fixture().height)
+        near = solve(f, Grid(24))
+        isolated = solve(f, Grid(24, isolated=True))
+        # The image charge of the tube must have the same radius
+        # in the self and cross terms. A line in one block only
+        # yields a negative work eigenvalue of order 0.01 ohm.
+        self.assertGreater(isolated.min_work, -1e-8 * isolated.max_work)
+        self.assertLess(abs(near.z - isolated.z), 1e-4)
+
     def test_kirchhoff(self):
         result = solve(Fixture(), Grid(24))
         self.assertEqual(result.current_v[-1], 0)
@@ -56,4 +66,6 @@ class AntennaTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Fixture(lift_m=-0.0001)
         with self.assertRaises(ValueError):
-            solve(Fixture(hub_m=0.012), count=64)
+            Fixture(hub_m=0.012)
+        with self.assertRaises(ValueError):
+            solve(Fixture(hub_m=0.015), count=64)
