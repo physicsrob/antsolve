@@ -1,0 +1,174 @@
+# Two measured loops with circular wire
+
+The two Ohio State experiments on pages 6 and 16 of the December 2026
+antenna report used different antennas. This study uses continuous round
+metal in both. We imposed the [geometry and scoring rules](plan.md)
+before solving. The measurements and earlier calculations were already
+known.
+
+This is a checkpoint. The three PTFE admittance dots and the
+independent jacket zero are pending. The three complete-loop block
+zeros, five coated markers, four HiK flank points and bare controls
+are available. Some sensitivity batches remain open. The offline
+command below lists all outstanding batches.
+
+## What was measured
+
+* [Stearns, QEX 2024, Table E and Figs. 6–7](https://www.fars.k6ya.org/docs/Stearns_K6OIK-Insulated_Wire_Models_Part_1_Lossless_Insulations-QEX-Nov_Dec_2024.pdf#page=9)
+  shows five [selected OSU dots](../../../experiments/lab/independent/landmarks.csv)
+  on two plots. Use the blue OSU symbols. The other curves are calculations.
+  A covered copper center conductor from RG-59 forms the square. We use
+  the 203.2 mm perimeter, 0.3175 mm metal radius, 1.8542 mm outside radius
+  and dielectric constant 2.3. The feed location and the 2 mm span are
+  assumptions inherited from the [wire comparison](../expanded/materials.md).
+* [Tulyathan, 1976, Section III, Figs. 3-1 through 3-4](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=18)
+  used a 3.02 × 1.51 inch half-loop on a four-foot square aluminum sheet.
+  Wire diameter was 0.032 inch including tin. The inner and outer coax
+  radii were 1/16 and 3/8 inch. We use the pin diameter for the drive
+  width, 3.175 mm. The full loop after reflection has a 12.09 inch
+  (307.086 mm) perimeter by the plot labels. The plots already give
+  complete-loop admittance, so we apply no factor of two. For the two
+  loads the reflected box is 2.36 × 1.02 × 2.60 inches along x, y, z
+  respectively. Keep it centered on the wire square in the xz plane.
+  Relative permittivity is 2.1 for PTFE or 10 for Eccoflo-HiK. This
+  comparison uses the [same eight dots](../loop/markers.csv) and
+  [four extra flank samples](../loop/flanks.csv) as the earlier strip
+  calculation.
+
+We compare against the indicated component of Y = G + jB at each
+dot's own x = perimeter / free-space wavelength. The report uses the
+near-zero B dot for the coated loop and HiK. For empty and PTFE it
+interpolates two B dots. Our modeled zeros use direct solves within a
+bracket, independent of the measurements. Interpolating the reactance
+of Z = 1/Y gives a smooth secant estimate here. A final solve must give
+|B| below 0.005 mS and an estimated remaining step below 0.00001 in x.
+Reported shifts use 100 × (loaded x / empty x − 1).
+
+## What the jacket changes
+
+On the five published markers the mean absolute difference is **0.82 mS**
+with the coating and **5.00 mS** on the same path with the plastic
+removed. The [earlier wire comparison](../expanded/loops.csv) gives
+1.35 mS for OpenNEC LD 7 at 24 intervals per undriven side. It used
+sharp corners. The new comparison includes the effects of both the
+current model and the assumed bends.
+
+| Plot | x | MHz | Read, mS | Round wire, mS | Same wire bare, mS |
+|---|---:|---:|---:|---:|---:|
+| G | 0.93060 | 1372.97 | 7.874 | 8.482 | 1.674 |
+| B | 0.94951 | 1400.87 | 1.118 | 1.319 | 4.214 |
+| B | 0.97117 | 1432.82 | 0.016 | −0.820 | 4.520 |
+| B | 0.98771 | 1457.22 | −0.733 | −1.871 | 4.669 |
+| B | 1.01678 | 1500.11 | −1.268 | −2.597 | 4.515 |
+
+The estimated reading allowances are ±0.01011 in x and ±0.095 mS in G,
+or ±0.00983 in x and ±0.158 mS in B. These come from symbol widths and
+axis registration in the [source plot study](../../../experiments/lab/independent/README.md).
+At the near-zero marker, adding the second angular harmonic changes
+the calculated Y by 0.00068 mS in magnitude. The observed B discrepancy
+there is about 0.84 mS.
+
+On the two direct evaluations at x = 0.94951 and 0.97117, linear
+interpolation gives a B zero at 0.96287. Interpolating reactance
+instead gives 0.96192. Both estimates lie within one horizontal
+reading allowance of the measured near-zero B dot at x = 0.97117.
+
+## What the block changes
+
+The 6 × 3 × 6 box gives a 9.59% resonance decrease for HiK. The scan
+gives 9.38%. At the measured G marker the round-wire solution is still
+4.60 mS high. At the nearby B marker it is 7.45 mS high. The two markers
+come from separate plots.
+
+| Load | Observed x near B = 0 | Calculated x | Calculated MHz | Observed change | Calculated change |
+|---|---:|---:|---:|---:|---:|
+| Empty | 1.09176 | 1.10078 | 1074.63 | — | — |
+| PTFE | 1.07513 | 1.07303 | 1047.55 | −1.52% | −2.52% |
+| HiK | 0.98930 | 0.99520 | 971.56 | −9.38% | −9.59% |
+
+Across the two shifts the mean absolute error is 0.60 percentage
+points. The last B magnitudes were 0.0000064, 0.000036 and 0.000965 mS,
+respectively. Replacing the final bracket's reactance slope with
+the slope of B against x from the nearest direct trial gives estimated
+remaining steps below 0.000001 in all three cases.
+
+The extra digits serve for replay. Moving each of the two x landmarks
+by up to 0.012, independently, puts the PTFE change between −3.68% and
++0.68% and the HiK change between −11.46% and −7.27%. This illustrates
+how much reading the scans matters. The measurement uncertainty is
+unknown. The [previous strip results](../loop/README.md) were −2.46%
+and −9.53%, with G = 28.86 mS at the HiK marker.
+
+The two HiK markers differ in x by only 0.00083, much less than one
+dot radius. **If they describe the same frequency**, together they
+imply a resistance near 42.6 Ω, or about 42.2–43.0 Ω with ±0.2 mS
+vertical variation. The experimental plots provide no paired instrument
+readings. The calculated resistance is 33.77 Ω at the B marker,
+33.81 Ω at the G marker and 34.05 Ω at the calculated zero. On those
+three samples, changing frequency to reduce the B error leaves a
+substantial resistance difference.
+
+## Geometry and limits
+
+[The paths](model.py) include four tangent quarter circles with a
+centerline bend radius twice the outside wire radius. A straight section
+therefore has length L/4 − πR/2, where L is the centerline perimeter
+and R is the bend radius. Opposing straight sections are separated by
+L/4 + (2 − π/2)R. This convention keeps the stated perimeter and lets
+the spacing increase slightly, to 52.39 mm on the covered loop and
+77.12 mm on the larger one. The eight-inch bare control
+keeps the coated centerline. The drive applies one peak volt over the
+middle of the right leg, directed upward on continuous metal.
+
+The primary models assume perfect metal and lossless dielectrics.
+For the half-loop, image theory assumes an infinite perfect ground sheet.
+This omits the actual sheet edges and coaxial aperture. Neither model
+includes the cable, solder, an exposed jacket interruption or reflections
+from the room. The separate 58 MS/m run uses homogeneous copper. Tin
+thickness and RF losses are unknown.
+
+The coating solver retains polarization on a conformal annulus. It
+approximates the magnetic interaction and radiation of those currents.
+For the five dots the electrical radius k₀b√εᵣ ranges from 0.081 to
+0.088. These dimensions fall within the
+[0.09 range tested against straight Maxwell solutions](../../../experiments/sleeve/periodic/README.md)
+because b/a = 5.84 and εᵣ = 2.3. That straight-wire comparison gives
+no error bound on a curved wire.
+
+## Check the data
+
+[solves.csv](solves.csv) preserves the normalized x of every direct
+solve. The MHz column converts x to physical frequency with c =
+299.792458 Mm/s. The solver_MHz column uses Modern's historical 299.8
+Mm/s, preserving the same electrical perimeter as the wire controls.
+Each row gives both computed components, the magnitude of current at
+the joined ring, peak-phasor powers in mW and the linear system residual.
+A nonzero seam current is possible because the two ends share a ring.
+Radiation integrates the combined far field at orders 8 and 12, using
+twice that many azimuths. Heat includes the signed residual of each
+lossless block.
+
+Run from the checkout. The first command reads only the saved evidence
+and original transcriptions. The second tests geometry and scoring.
+The last commands recalculate the study in a temporary file and check
+the new data. Use the project Python environment with NumPy, PyTorch
+and a C++17 compiler for fresh solutions.
+
+~~~sh
+python -S -m research.validation.roundloops.report --checkpoint
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m research.validation.roundloops.test_model
+out=$(mktemp)
+python -m research.validation.roundloops.run > "$out"
+python -S -m research.validation.roundloops.report "$out"
+~~~
+
+For a smaller replay use a load, task and one or more variants. For
+example, these commands print the five insulation markers, the HiK
+crossing and a pair of feed-width checks.
+
+~~~sh
+python -m research.validation.roundloops.run jacket points main
+python -m research.validation.roundloops.run high zero main
+python -m research.validation.roundloops.run high probe short long
+~~~
