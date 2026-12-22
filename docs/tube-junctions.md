@@ -85,11 +85,13 @@ Run [the example](../examples/tube_junctions.py) with the package installed.
 python examples/tube_junctions.py step --level 2 --around 12
 python examples/tube_junctions.py pin --level 2 --around 12
 python examples/tube_junctions.py tee
+python examples/tube_junctions.py radials --around 4
 python examples/tube_junctions.py radials
+python examples/tube_junctions.py radials --around 4 --order 18
 ```
 
-The example doubles every meridional panel count at level 2. The drive
-and all metal dimensions stay fixed. Integration order is 12.
+Level 2 doubles every meridional panel count. Drive spans and physical
+radii stay fixed. Integration order defaults to 12.
 
 | Level | Sides | Step at 300 MHz, Ω | Shoulder charge, fC | Pipe at 60 MHz, Ω |
 |---:|---:|---:|---:|---:|
@@ -114,9 +116,16 @@ sensitivity and geometry assumptions to investigate.
 
 The `tee` case exchanges two of three feeds on a welded joint at 600 MHz.
 The two side arms narrow from 2 mm to 1.5 mm radius at 8 mm from
-the weld. It measures charge inside three cuts at that same distance.
-The [tests](../tests/joint/test_junction.py) compare the outward sum
-with integrated divergence and exchange every port with a plane wave.
+the weld. At level 1 with eight sides, drive the stem with 1 V and
+short both other ports. The input impedance is 21.665 − j23.389 Ω.
+Charge inside three cuts at 8 mm is −169.76 + j84.80 fC. Radiation
+and port work agree within $4\times10^{-14}$ relative.
+
+The stem-to-arm transfer is −10.424 − j11.058 mS. Swapping the driven
+port and shorted probe changes it by less than $2\times10^{-15}$ relative.
+The matrix is symmetric by construction. On a smaller mesh the
+[tests](../tests/joint/test_junction.py) compare the outward sum with
+integrated divergence and exchange every port with a plane wave.
 
 ### What does the four-radial control measure?
 
@@ -134,6 +143,18 @@ is $-1/4-j2πf Q_{block}/(4I_{mast})$. Fourfold symmetry forces equal
 division even when the block stores charge. The printed spread is the
 largest deviation from the mean ratio. A second reading uses magnitudes
 20 mm along the radials, divided by the mean current over the drive.
+
+| Sides | Impedance, Ω | Mean radial / mast | Block charge, fC | Mean magnitude 20 mm out |
+|---:|---:|---:|---:|---:|
+| 4 | 20.969 − j14.401 | −0.249820 + j0.000150 | −784.97 + j221.30 | 0.249824 |
+| 8 | 21.021 − j13.882 | −0.249827 + j0.000151 | −775.50 + j214.46 | 0.249828 |
+
+At level 1 the spread stays below $3.1\times10^{-13}$ and radiation
+agrees with accepted power within $3\times10^{-15}$ relative. Increasing
+the side count changes impedance by 0.522 Ω. It changes both the
+metal cross sections and the number of current coefficients. On the
+four-sided mesh, raising integration order from 12 to 18 moves impedance
+by just 0.000036 Ω. The remaining spatial error is unknown.
 
 [Severns' Table 2](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2)
 reports 0.235 to 0.271 A per ampere of base current at 48 inches above
