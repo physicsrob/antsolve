@@ -39,3 +39,46 @@ For the principal comparison use the magnitude of reflection. Separately
 report the complex differences and the signs of the resistance and
 reactance errors. Each group includes all available Table 2 disks and
 lengths except the four configurations already used.
+
+## Finite-grid NEC2DX and OpenNEC models
+
+Use both wire solvers' ordinary kernel. This represents the conducting
+sheet as a physical wire mesh approximation. It has the same nominal
+radius, material and return current path, with an ideal segment drive
+on the actual rod in place of the coaxial opening. No effective wire
+length, loading or jacket is inferred from the measurements.
+
+* Center a Cartesian grid on the axis. Keep a square if its center is
+  within radius $R$. Include each side once. Use pitch $R/n$ with
+  $n=\max(6,\lceil10R/\lambda\rceil)$ for the primary calculation
+  and $n=\max(4,\lceil8R/\lambda\rceil)$ for the coarser control.
+  Record both the segment count and the area relative to the disk.
+  The boundary is stepped. Cells are square all the way to the edge.
+* Recursively quarter the four cells touching the rod until even the
+  coarser central pitch is at most $4\pi$ times the rod radius. Use
+  that same number of divisions in both grids. Split the adjoining
+  edge at a T junction. The grid wire radius is the segment length
+  over $2\pi$. This applies the [equal area rule for square cells,
+  Rubinstein et al.](https://lso.fe.uni-lj.si/literatura/Razno/SRK2020/SRK2020.10/NEC2/EqualAreaRule.pdf#page=1).
+  It is approximate at a pitch change and at the rim. The rule
+  does not guarantee accurate input impedance. Use 15 uniform
+  segments on the vertical wire, driven on the first, as in the
+  plane control. No soil or additional infinite plane is present.
+* Report all four predictions per geometry. Use the finer screen
+  throughout for the main comparison. Quantify changes of complex
+  impedance and reflection magnitude across screens. Record
+  separately whether either exceeds 1 Ω or 0.01. Keep the same
+  wires and source at both resolutions except for the screen.
+* For a lossless one-port model the integral of linear power gain
+  divided by $4\pi$ must equal one. Exploit the geometry's mirror
+  symmetries. Integrate over all polar angles and 0°–45° azimuth
+  with composite Simpson quadrature at 1.5° and 2.25° increments.
+  Repeat the integral at twice both spacings. Check for power
+  discrepancies above 1%. Both listings round gains to 0.01 dB.
+  Keep numerically sensitive results visible. The wire programs
+  share a formulation and their agreement is not independent
+  experimental evidence.
+
+The grid was checked first on an already open 125 mm example.
+No reserved trace was opened to choose the pitch, thresholds or
+feed. The comparison includes the limits of each model as implemented.
