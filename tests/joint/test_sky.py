@@ -164,6 +164,18 @@ class GroundPower(unittest.TestCase):
         centered = (split(x + step * direction) - split(x - step * direction)) / (2 * step)
         torch.testing.assert_close(jac @ direction, centered, atol=1e-8, rtol=2e-5)
 
+    def test_odd_number_of_shifts_in_transmitted_jacobian(self):
+        body = panel()
+
+        def split(x):
+            c = replace(body, shift=body.shift * x[0], j=torch.complex(x[1], x[2]).reshape(1))
+            return torch.stack(_sky.powers((c,), K, SOIL, 10)[1:])
+
+        x = body.shift.new_tensor([1.0, 0.3, -0.6])
+        jac = torch.func.jacrev(split)(x)
+        torch.testing.assert_close(jac, torch.func.jacfwd(split)(x), atol=1e-11, rtol=1e-9)
+        torch.testing.assert_close(jac[:, 1], 2 * x[1] / x[1:].square().sum() * split(x))
+
     def test_clearance_and_order(self):
         c = panel()
         with self.assertRaisesRegex(ValueError, "ground"):
