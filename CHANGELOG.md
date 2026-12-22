@@ -1,6 +1,6 @@
 # Release notes
 
-## Unreleased
+## 0.1.0rc3
 
 * [Closed round loops](docs/assemblies.md#close-a-loop-of-round-wire) carry current through the closing ring. [Partial sleeves](docs/insulation.md#insulation-on-a-routed-tube) leave bare metal or an air layer inside a jacket. Full bonded coverings admit a larger electrical radius within the [tested material range](docs/insulated-doublet.md).
 * [Stepped and branched tubes](docs/tube-junctions.md) and [rods bonded to plates or boxes](docs/bond.md) share a conducting mesh across the join. Resolve the drive on the rod separately from the current through the joint.
