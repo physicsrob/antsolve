@@ -1,9 +1,12 @@
 """Regressions for the rules printed on both overview pages."""
 
-import unittest
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import unittest
+from zipfile import ZipFile
 
+from .bundle import PDFS, TABLES, overview_rows, package
 from .layout import mae, render, score, series
 from .version import checkout_for
 
@@ -13,6 +16,40 @@ def winners(row):
 
 
 class ReportTables(unittest.TestCase):
+    def test_download_ranks_only_comparable_errors_at_printed_precision(self):
+        spec = [
+            (2, "Example", "Error", 1, [0.122, 0.121, 0.09], 2, "__C"),
+            (3, "Only one", "Error", 2, [0.045, None, None], 2, ""),
+        ]
+        a, b, c, d, e, f = overview_rows(spec)
+        self.assertEqual([a["lowest_displayed_error"], b["lowest_displayed_error"]], [1, 1])
+        self.assertNotEqual(a["error"], b["error"])
+        self.assertEqual(a["displayed_error"], b["displayed_error"])
+        self.assertEqual(c["role"], "omitted material")
+        self.assertEqual(e["role"], "absent")
+        self.assertTrue(all(r["lowest_displayed_error"] is None for r in (c, d, e, f)))
+
+    def test_bundle_contains_only_named_files_and_a_checksum_for_each(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "catalog.raw.pdf").write_bytes(b"exclude")
+            for name in list(PDFS.values()) + [v + ".csv" for v in TABLES.values()]:
+                (root / name).write_bytes(name.encode())
+            archive = package(root)
+            saved = archive.read_bytes()
+            with ZipFile(archive) as z:
+                self.assertNotIn("catalog.raw.pdf", z.namelist())
+                lines = z.read("SHA256SUMS").decode().splitlines()
+                expected = dict(reversed(row.split("  ")) for row in lines)
+                self.assertEqual(set(expected), set(z.namelist()) - {"SHA256SUMS"})
+                for name, digest in expected.items():
+                    self.assertEqual(sha256(z.read(name)).hexdigest(), digest)
+            self.assertEqual(package(root).read_bytes(), saved)
+            (root / "overview.csv").unlink()
+            with self.assertRaises(FileNotFoundError):
+                package(root)
+            self.assertEqual(archive.read_bytes(), saved)
+
     def test_snapshot_with_an_empty_git_directory(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

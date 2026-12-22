@@ -14,9 +14,9 @@ import pikepdf
 from bs4 import BeautifulSoup
 
 from .version import rev
+from .bundle import PDFS
 
 source = Path(__file__).resolve().parents[1] / "expanded"
-fileMap = {"catalog": "NEC-Neo-antenna-accuracy.pdf", "brief": "NEC-Neo-brief.pdf"}
 
 
 def norm(text):
@@ -334,6 +334,40 @@ def csv_rows(path):
         return list(csv.DictReader(stream))
 
 
+def check_overview(work, doc, lines):
+    """The exported CSV must preserve every rank, omission and blank in both editions."""
+    rows = csv_rows(work / "overview.csv")
+    assert len(rows) == len(lines) * 3
+    for i, tr in enumerate(lines):
+        a, b, n, *cells = tr.select("td")
+        title = a.get_text().removeprefix(a.span.get_text())
+        assert len(cells) == 3
+        ranked = any(cell.b for cell in cells)
+        for j, (solver, cell) in enumerate(zip(("NEC-2", "OpenNEC", "Modern"), cells, strict=True)):
+            record = rows[3 * i + j]
+            if doc.select_one("#p20"):
+                assert record["catalog_page"] == a.a["href"][2:]
+            assert record["experiment"] == title and record["quantity"] == b.text
+            assert record["n"] == n.text
+            assert record["statistic"] == ("RMSE" if "RMS" in b.text else "MAE")
+            assert record["solver"] == solver
+            assigned = record["lowest_displayed_error"]
+            if cell.text == "—":
+                assert record["role"] == "absent"
+                assert not (assigned or record["error"] or record["displayed_error"])
+                continue
+            visible = cell.text.removesuffix("c")
+            assert record["displayed_error"] == visible
+            assert rounded(float(record["error"]), ndigits(visible)) == Decimal(visible)
+            if cell.sup:
+                assert record["role"] == "omitted material" and not assigned
+            else:
+                assert record["role"] == "prediction"
+                assert assigned == (str(int(bool(cell.b))) if ranked else "")
+    assert csv_rows(work / "sphere-patterns.csv") == records("sphere-map.csv")
+    assert csv_rows(work / "cube-scattering.csv") == records("cube.csv")
+
+
 def check_currents(work, doc, lines):
     """Recover the two modes separately from the plots and complex leg currents."""
     from ..ladder.probe import observations
@@ -441,6 +475,7 @@ def reconfirm(work, article):
         None,
     ]
     lines = article.select("table.list tbody tr")
+    check_overview(work, article, lines)
     assert len(lines) == 23
     n = check_currents(work, article, lines[21:])
     lines = lines[:21]
@@ -502,7 +537,7 @@ def reconfirm(work, article):
 
 
 def verify(work, name):
-    file = work / fileMap[name]
+    file = work / PDFS[name]
     doc = BeautifulSoup((work / (name + ".html")).read_text(), "html.parser")
     art = doc.find_all("article")
     txt = subprocess.check_output(["pdftotext", "-layout", str(file), "-"], text=True)

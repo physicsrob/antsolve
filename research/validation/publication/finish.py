@@ -4,8 +4,7 @@ import pikepdf
 from bs4 import BeautifulSoup
 
 from .version import rev
-
-files = {"catalog": "NEC-Neo-antenna-accuracy.pdf", "brief": "NEC-Neo-brief.pdf"}
+from .bundle import PDFS
 
 
 def finish(work, name):
@@ -29,9 +28,9 @@ def finish(work, name):
                 node.destination = pdf.Root.Dests["/" + article["id"]]
                 node.is_closed = True
         pdf.save(
-            work / files[name],
+            work / PDFS[name],
             object_stream_mode=pikepdf.ObjectStreamMode.generate,
             compress_streams=True,
             linearize=True,
         )
-        print(files[name], (work / files[name]).stat().st_size, "bytes")
+        print(PDFS[name], (work / PDFS[name]).stat().st_size, "bytes")

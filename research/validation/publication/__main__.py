@@ -7,6 +7,7 @@ from shutil import copyfile
 import subprocess
 
 from .version import ROOT
+from .bundle import package, write_overview
 
 
 def generate(folder, names):
@@ -15,10 +16,14 @@ def generate(folder, names):
     from . import catalog as full
     from . import coupled, disks
     from .compact import brief
-    from .data import allrows, cylinder_controls, disk_trials, screen_trials
+    from .data import allrows, cylinder_controls, disk_trials, metrics, screen_trials
     from .layout import export
 
     audit(allrows)
+    write_overview(folder, metrics())
+    expanded = Path(__file__).parents[1] / "expanded"
+    copyfile(expanded / "sphere-map.csv", folder / "sphere-patterns.csv")
+    copyfile(expanded / "cube.csv", folder / "cube-scattering.csv")
     ladder = Path(__file__).parents[1] / "ladder"
     copyfile(ladder / "comparison.csv", folder / "parallel-rods.csv")
     copyfile(ladder / "rods.csv", folder / "rod-phasors.csv")
@@ -94,6 +99,9 @@ def main():
         subprocess.run(["node", script, folder, name], cwd=ROOT, check=True)
         finish(folder, name)
         verify(folder, name)
+    if args.edition is None:
+        target = package(folder)
+        print(target.name, target.stat().st_size, "bytes")
 
 
 if __name__ == "__main__":
