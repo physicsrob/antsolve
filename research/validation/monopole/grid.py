@@ -22,7 +22,7 @@ def resolution(r, f, level):
     return max((4, 6)[level - 1], ceil((8, 10)[level - 1] * r * f / C - 1e-10))
 
 
-def network(n, depth):
+def network(n, depth, *, square=False):
     """Use integral coordinates so every boundary between cells is conforming."""
     cells = []
     edges = set()
@@ -43,7 +43,7 @@ def network(n, depth):
     scale = 2**depth
     for i in range(-n, n):
         for j in range(-n, n):
-            if (2 * i + 1) ** 2 + (2 * j + 1) ** 2 <= (2 * n) ** 2:
+            if square or (2 * i + 1) ** 2 + (2 * j + 1) ** 2 <= (2 * n) ** 2:
                 add(i * scale, j * scale, scale)
     # At a 2:1 transition the two shorter sides are already present.
     # Suppress the overlapping longer edge, even when another split
@@ -59,25 +59,32 @@ def network(n, depth):
     degrees = Counter(v for edge in segments for v in edge)
     if len(segments) - len(vertices) + 1 != len(cells) or degrees[0, 0] != 4:
         raise ValueError("unexpected wire grid topology")
-    return sorted(segments), sum(cells) / (2 * n * scale) ** 2 * 4 / pi
+    area = sum(cells) / (2 * n * scale) ** 2
+    return sorted(segments), area if square else area * 4 / pi
 
 
-def grid(r, f, rod, height, level):
+def screen(r, f, rod, level, *, square=False):
+    """Mesh the return conductor, with a common refinement rule at the feed."""
     n = resolution(r, f, level)
     depth = 0
     while r / (resolution(r, f, 1) * 2**depth) > 4 * pi * rod:
         depth += 1
-    edges, area_ratio = network(n, depth)
+    edges, area_ratio = network(n, depth, square=square)
     unit = r / (n * 2**depth)
 
     def xyz(v):
         return (v[0] * unit, v[1] * unit, 0)
 
-    wires = [vertical(1, 15, 0, height, rod)]
+    wires = []
     for a, b in edges:
         pitch = unit * max(b[0] - a[0], b[1] - a[1])
         wires.append(wire(2, 1, xyz(a), xyz(b), pitch / (2 * pi)))
-    return Deck(tuple(wires), 1, 1, 1), n, depth, area_ratio
+    return tuple(wires), n, depth, area_ratio
+
+
+def grid(r, f, rod, height, level):
+    wires, n, depth, ratio = screen(r, f, rod, level)
+    return Deck((vertical(1, 15, 0, height, rod), *wires), 1, 1, 1), n, depth, ratio
 
 
 def power(gain, stride=1):
