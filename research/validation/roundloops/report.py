@@ -199,24 +199,27 @@ def sparse_jacket(values):
 
 def diagnostics(values):
     sparse_jacket(values)
-    print("Change in admittance at a fixed x, mS")
+    print("Change at fixed x, mS")
+    print("Load    Variant   x            ΔG         ΔB         |ΔY|")
     for (load, variant, x), row in values.items():
         if row["role"] == "probe" and (load, "main", x) in values:
             delta = admittance(row) - admittance(values[load, "main", probe(load)])
-            print(
-                f"{load:7s} {variant:8s} {x:.7f} {delta.real:+.5f} {delta.imag:+.5f}j"
+            line = (
+                f"{load:7s} {variant:8s} {x:.7f} "
+                f"{delta.real:+10.5f} {delta.imag:+10.5f} {abs(delta):10.5f}"
             )
+            if variant == "copper":
+                line += f"  heat/accepted {row['heat_mW'] / row['accepted_mW']:.4%}"
+            print(line)
     for plot, x, measured in dots("jacket"):
-        dx, _ = allowances("jacket", plot)
-        if ("jacket", "main", x - dx) not in values or (
-            "jacket",
-            "main",
-            x,
-        ) not in values:
+        dx, dy = allowances("jacket", plot)
+        keys = [("jacket", "main", q) for q in (x - dx, x, x + dx)]
+        if not all(k in values for k in keys):
             continue
-        y = [values["jacket", "main", q][plot + "_mS"] for q in (x - dx, x, x + dx)]
+        y = [values[k][plot + "_mS"] for k in keys]
         print(
-            f"{plot} {x:.5f} read {measured:.3f}, samples {min(y):.3f} to {max(y):.3f} mS"
+            f"{plot} {x:.5f} read {measured:.3f} ± {dy:.3f}, "
+            f"samples {min(y):.3f} to {max(y):.3f} mS"
         )
     high = [
         1000 / admittance(row)
@@ -226,7 +229,13 @@ def diagnostics(values):
     r = [z.real for z in high]
     if r:
         print(f"HiK, {len(r)} resistance samples {min(r):.3f} to {max(r):.3f} ohms")
+    print(f"{len(values)} direct solves")
     print(f"Maximum linear residual {max(v['residual'] for v in values.values()):.3g}")
+    sphere = max(
+        abs(v["radiated8_mW"] - v["radiated_mW"]) / v["accepted_mW"]
+        for v in values.values()
+    )
+    print(f"Maximum sphere integral change = {sphere:.3g} of accepted")
     balance = max(
         abs(v["accepted_mW"] - v["radiated_mW"] - v["heat_mW"]) / v["accepted_mW"]
         for v in values.values()
