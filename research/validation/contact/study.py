@@ -35,6 +35,7 @@ def predictions():
 def controls():
     for inches in HEIGHTS:
         yield "elevated_air", replace(elevated(inches), jacket=1), Grid(), 4, None
+        yield "isolated", elevated(inches), Grid(isolated=True), 4, None
     for key, inputs in [
         ("thin", dict(sleeve_m=0.00025)),
         ("thick", dict(sleeve_m=0.00075)),
@@ -51,6 +52,11 @@ def controls():
         yield key, Fixture(**inputs), Grid(), 4, None
     for mm in [0.1, 0.5, 2, 10, 50]:
         yield "clearance", Fixture(lift_m=mm * 0.001), Grid(), 4, None
+    # The same gaps as the independent current profiles, before and after trimming.
+    for mm in [0.5, 2, 10]:
+        for feet in [33, 27]:
+            f = Fixture(vertical_m=34 * FOOT, radial_m=feet * FOOT, lift_m=mm * 0.001)
+            yield "trim_clearance", f, Grid(), 4, None
 
 
 def numerical():
@@ -65,7 +71,8 @@ def numerical():
     yield "many", Fixture(), Grid(96), 64, None
     yield "many_quadrature", Fixture(), Grid(order=9), 64, None
     yield "elevated", elevated(6), Grid(128), 4, None
-    yield "short", Fixture(vertical_m=34 * FOOT, radial_m=18 * FOOT), Grid(128), 4, None
+    for feet in (27, 18):
+        yield "short", Fixture(vertical_m=34 * FOOT, radial_m=feet * FOOT), Grid(128), 4, None
 
 
 def row(case, fixture, grid, count, reading):
@@ -92,6 +99,8 @@ def row(case, fixture, grid, count, reading):
         "angular": grid.angular,
         "transform": grid.transform,
         "fine": int(grid.fine),
+        "isolated": int(grid.isolated),
+        "copper": int(fixture.copper),
         "R_ohm": result.z.real,
         "X_ohm": result.z.imag,
         "read_R_ohm": "" if reading is None else reading.real,

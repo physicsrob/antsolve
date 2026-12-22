@@ -1,6 +1,6 @@
 """7.2 MHz symmetry-reduced antenna. No measured responses enter the solve."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy import special
@@ -42,7 +42,7 @@ class Fixture:
             raise ValueError("finite positive sleeve and nonnegative clearance required")
         if not (
             0 < self.tube_m < self.drive_m < self.vertical_m
-            and 0 < self.core_m < self.hub_m < self.radial_m
+            and 0 < max(self.core_m, self.tube_m) < self.hub_m < self.radial_m
         ):
             raise ValueError("unresolved feed or radial geometry")
         if not (1.15 <= self.section.ratio <= 3 and self.core_m >= 0.0005):
@@ -73,6 +73,7 @@ class Grid:
     angular: int = 32
     transform: int = 10
     fine: bool = False
+    isolated: bool = False
 
 
 def _edges(start, length, panels, *, ratio, tip):
@@ -114,6 +115,7 @@ class Solution:
     min_work: float
     max_work: float
     min_charge: float
+    isolated: bool
 
     @property
     def accepted(self):
@@ -167,11 +169,16 @@ def solve(fixture=Fixture(), grid=Grid(), count=4):
     inputs = (fixture.height, fixture.section.soil)
     v = vertical.own(fixture.tube_m, *inputs, vertical=True, fine=grid.fine)
     h = radial.own(fixture.core_m, *inputs, vertical=False, fine=grid.fine)
-    cross = crossing(vertical, radial, *inputs, fine=grid.fine)
+    cross = crossing(vertical, radial, *inputs, fixture.tube_m, fine=grid.fine)
     pair = horizontal(radial, *inputs, fine=grid.fine)
     vector, scalar = h
+    section = fixture.section
+    if grid.isolated:
+        # Distant-plane control. Retain the line image and apply
+        # the isolated annulus correction to the free ring only.
+        section = replace(section, soil=1)
     scalar[1:, 1:] += correction(
-        fixture.section, radial.edges[1:], fixture.core_m, order=grid.angular, rule=grid.transform
+        section, radial.edges[1:], fixture.core_m, order=grid.angular, rule=grid.transform
     )
     for j in range(1, count // 2 + 1):
         pv, ps = pair(np.cos(2 * np.pi * j / count))
@@ -222,4 +229,5 @@ def solve(fixture=Fixture(), grid=Grid(), count=4):
         work[0],
         work[-1],
         np.linalg.eigvalsh(energy.real)[0],
+        grid.isolated,
     )

@@ -96,7 +96,13 @@ def _static(solution, fine):
         )
         / angles
     )
-    vr = right_angle(z[:, None] + h, r, 0)
+    vr = (
+        sum(
+            right_angle(z[:, None] + h, r - f.tube_m * np.cos(t), f.tube_m * np.sin(t))
+            for t in (np.arange(angles) + 0.5) * np.pi / angles
+        )
+        / angles
+    )
     near = right_angle(r[:, None], r, h)
     opposite = axial(r[:, None] + r, h)
     total = charge(dq, dq, vv) + 8 * charge(dq, dr, vr)
@@ -147,7 +153,7 @@ def _remainder(solution, cutoff, order):
 
 def evaluate(solution, *, cutoff=128, fine=False):
     f = solution.fixture
-    if solution.count != 4 or f.jacket.imag != 0 or f.copper or f.lift_m != 0:
+    if solution.count != 4 or f.jacket.imag != 0 or f.copper or f.lift_m != 0 or solution.isolated:
         raise ValueError("power check requires four tangent wires with lossless insulation and PEC")
     return Power(
         solution.accepted,
