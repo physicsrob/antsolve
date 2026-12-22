@@ -387,6 +387,51 @@ def fields():
     print("Verified a touching jacket, a physical feed and a dielectric assembly over soil.")
 
 
+def guide_sections(name):
+    """Keep the bindings after each step, even when a name such as tx is reused."""
+    filename = Path(__file__).resolve().parents[2] / "docs" / name
+    env = {}
+    for code in re.findall(r"```python\n(.*?)\n```", filename.read_text("utf8"), re.S):
+        exec(compile(code, str(filename), "exec"), env)
+        yield env.copy()
+
+
+def fixture_examples():
+    """Check the examples against the values printed alongside the snippets."""
+    from math import pi
+
+    def expect(value, printed, digits=3):
+        z = value.item()
+        if not abs(z - printed) <= 10**-digits:
+            raise AssertionError(f"guide prints {printed}, solver returned {z}")
+
+    local, moved = guide_sections("coaxial-feed.md")
+    expect(local["result"].impedance, 23.64 + 12.29j, 2)
+    expect(abs(moved["remote"].reflection), abs(local["result"].reflection.item()), 10)
+
+    base, offset = guide_sections("bond.md")
+    expect(1000 * base["low"].current[0], 42.668 + 11.974j)
+    expect(1000 * base["high"].current[1], 27.948 + 7.317j)
+    expect(1000 * base["raised"].rim_current(base["high"].currents[0]), 34.732 + 8.012j)
+    expect(1000 * offset["tx"].current, 20.216 + 2.273j)
+    del base, offset
+
+    block, liquid = guide_sections("material-interfaces.md")
+    expect(block["state"].impedance, 56.555 - 62.823j)
+    tx = liquid["state"]
+    if not 0 < tx.power_split(order=12).ground < tx.accepted_power:
+        raise AssertionError("invalid power entering the liquid and wall")
+
+    step, joints = guide_sections("tube-junctions.md")
+    expect(step["state"].impedance, 83.809 + 29.854j)
+    current = step["current"]
+    charge = (current[19] - current[20]) / (2j * pi * 300e6)
+    expect(1e15 * charge, -2.58 - 11.36j, 2)
+    if any(len(joints[name].ports) != 1 for name in ("tee", "block")):
+        raise AssertionError("each three-arm joint should have one driven arm")
+    print("Verified the coaxial, bonded rod, material interface and stepped tube guides.")
+
+
 def field_examples():
     """Run the site and insulation guides in isolation with the packaged methods."""
     import torch
@@ -396,17 +441,8 @@ def field_examples():
     examples = root / "examples"
     records = root / "experiments/field"
 
-    def sections(name):
-        filename = root / "docs" / name
-        env = {}
-        for code in re.findall(r"```python\n(.*?)\n```", filename.read_text("utf8"), re.S):
-            exec(compile(code, str(filename), "exec"), env)
-            # Later examples can reuse a short name such as tx for a
-            # different antenna. Capture the bindings at each step.
-            yield env.copy()
-
     def guide(name):
-        return list(sections(name))[-1]
+        return list(guide_sections(name))[-1]
 
     def table(name):
         with (records / name).open(newline="") as f:
@@ -444,7 +480,7 @@ def field_examples():
             atol=1e-13,
         )
         del env
-        stages = list(sections("feeder-site.md"))
+        stages = list(guide_sections("feeder-site.md"))
         env = next(step for step in stages if "split" in step)
         wall = wall_air
         change = (env["loaded"].impedance - env["bare"].impedance).item()
@@ -531,6 +567,7 @@ def check(target, *, with_placement=False, with_assemblies=False, with_fields=Fa
                 assembly_examples()
             if with_fields:
                 field_examples()
+                fixture_examples()
             for name, module in tuple(sys.modules.items()):
                 if name == "necneo" or name.startswith("necneo."):
                     if not Path(module.__file__).is_relative_to(target):
@@ -546,7 +583,7 @@ if __name__ == "__main__":
     cli.add_argument("target", type=Path)
     cli.add_argument("--placement", action="store_true", help="also run the guide and search")
     cli.add_argument(
-        "--fields", action="store_true", help="run the insulation and feeder site guides"
+        "--fields", action="store_true", help="run the insulation, feeder and fixture guides"
     )
     cli.add_argument(
         "--assemblies", action="store_true", help="run the close pair and both refined examples"
