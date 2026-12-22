@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 from statistics import mean
 
+from ..coaxial.height import SCREENS
 from ..reconstruction.compare import comparison
 from ..roundloops.samples import dots
 from ..split.check import decreases
@@ -69,6 +70,23 @@ sl_zeros = [x for x in partial if x not in sl_quants]
 coated = rows("Ohio State via Stearns")
 dscan = rows("Brown and Woodward", "Upper X zero height")
 pscan = rows("Brown and Woodward", "Impedance")
+
+
+def disk_impedances(level):
+    z = {
+        float(r["station"]): complex(float(r["R_ohm"]), float(r["X_ohm"]))
+        for r in read("../coaxial/brown.csv")
+        if r["case"] == "curve_a"
+        and float(r["screen_m"] or 0) == SCREENS["disk"]
+        and int(r["level"]) == level
+    }
+    stations = [int(r["case"].split("A=")[1].split()[0]) for r in pscan]
+    assert stations == list(range(20, 241, 20))
+    assert set(z) == (set(stations) if level == 1 else {100})
+    return [z.get(h) for h in stations]
+
+
+disk_z = disk_impedances(1)
 bk = "Bhattacharya et al. via Burke"
 box = rows(bk, published_model="NEC-5 model 1")
 box2 = rows(bk, published_model="NEC-5 model 2")

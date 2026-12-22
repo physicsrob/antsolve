@@ -2,6 +2,7 @@
 
 from statistics import mean
 
+from ..reconstruction.feed_bounds import line_floor
 from . import graphics as g
 from .data import (
     arrays,
@@ -16,6 +17,8 @@ from .data import (
     cube,
     cube_err,
     cube_url,
+    disk_impedances,
+    disk_z,
     dscan,
     feed_url,
     feeder,
@@ -294,7 +297,7 @@ def sleeve():
             "tight",
         )
         + note(
-            "The two markers bracketing each zero of B are about 50 MHz apart. Sampling the same bare curve on two grids gives the 0.09 MHz control shift. A dense sweep gives drops of 0, 16.48 and 27.62 MHz. The experiment lacks the frequency resolution to rank those dense-sweep results."
+            "The markers bracketing each zero are about 50 MHz apart. The two grids give the bare curve an apparent 0.09 MHz shift. A separate Modern model with a coaxial opening gave 19.30 MHz. Dense sweeps gave 16.48 MHz with LD 7 and 27.62 MHz with the voltage band."
         ),
         anchor("Popović et al., figures 4a and 5", belgrade) + " &nbsp;·&nbsp; 45 readable markers",
     )
@@ -388,8 +391,10 @@ def pipe_raws(level):
 def wide():
     table_a = []
     table_b = []
+    labels = ["NEC-2", "OpenNEC", "NEC-2 EK", "Modern gap", "Coax + disk"]
     for i, level in enumerate((1, 2)):
-        vv = pipe_raws(level)
+        historical, opennec, gap, ek = pipe_raws(level)
+        vv = [historical, opennec, ek, gap, disk_impedances(level)]
         table_a.append(
             series(
                 ["First mesh", "Finer mesh"][i],
@@ -402,6 +407,7 @@ def wide():
                 ["First mesh", "Finer mesh"][i],
                 [
                     mean(abs(z - val(r, "measured")) for z, r in zip(vals, pscan, strict=True))
+                    if None not in vals else None
                     for vals in vv
                 ],
                 2,
@@ -416,15 +422,15 @@ def wide():
         )
         + g.cylinder(),
         both(
-            "A wire pin feeds a wire 45 times larger in radius. The second mesh doubles the body segments, from four to eight at 1.39 m. EK is a separate NEC-2 run using its extended wire kernel.",
-            "The flat ends and air gap are explicit. The source fills a 6.35 mm disk. The second mesh refines the axisymmetric calculation. All models idealize the screen as infinite and omit the line below it.",
+            "A wire pin feeds a wire 45 times larger in radius over an infinite plane. The body goes from four to eight segments at 1.39 m. EK uses the extended NEC-2 kernel.",
+            "Both models have flat ends. The gap model drives a 6.35 mm circle over an infinite plane. Coax + disk includes the pin, an air-filled line and a 12 ft disk in free space. The lab screen rested on soil.",
         ),
         sub("Feed impedance at 1.39 m, Ω")
-        + raw("Resolution", table_a, "dense", headers + ["NEC-2 EK"])
+        + raw("Mesh", table_a, "dense", labels)
         + sub("Mean absolute impedance error over 12 heights, Ω")
-        + scores("Resolution", table_b, "tight", headers + ["NEC-2 EK"])
+        + scores("Mesh", table_b, "tight", labels)
         + note(
-            "The stepped-wire predictions changed by hundreds of ohms with resolution. A closed-surface model in both wire programs gave negative resistance on its first mesh. "
+            "The overview uses the gap model. The disk was refined only at 1.39 m. The two wire programs gave negative resistance on a separate surface mesh. "
             + internal("Page 19 lists all 12 heights.", 19)
         ),
         anchor("Brown and Woodward (1945), figures 13–14, curve A", pipe_url + "87")
@@ -814,8 +820,8 @@ def scattering():
 
 def metal_data():
     rr = [
-        pred(render(k * mmdeg / 1000, 3), r, 1)
-        for k, r in zip(range(20, 241, 20), pscan, strict=True)
+        series(render(k * mmdeg / 1000, 3), vs(r) + [z], 1)
+        for k, r, z in zip(range(20, 241, 20), pscan, disk_z, strict=True)
     ]
     cubevals = [
         pred(
@@ -828,11 +834,11 @@ def metal_data():
     main = (
         "<h2>Wide cylinder at 60 MHz</h2>"
         + note(
-            "Top height is measured from the screen. Impedances in ohms use the first stepped-wire mesh and the finer Modern solution. At the shortest height, measured resistance was unresolved. "
+            "Heights start at the screen. Impedances in Ω use the first wire mesh, finer Modern gap mesh and first Modern coax mesh. The shortest rod’s resistance was unresolved. "
             + internal("Setup and feed diagram", 8)
             + "."
         )
-        + raw("Height, m", rr, "dense")
+        + raw("Height, m", rr, "dense", ["NEC-2", "OpenNEC", "Modern gap", "Coax + disk"])
         + "<h2>Monopole on a 100 mm metal cube</h2>"
         + note(
             "Admittances in mS. The second mounting is 51.5 mm from the center. The readings come from the published measurement curves in the NEC-5 manual. "
@@ -870,9 +876,10 @@ def methods():
         for fr in ["835", "900", "2450"]
     ]
     main = """<h2>Measurements and comparison rules</h2>
- <p>These reconstructions use published measurements, including digitized graphs. Observations from one fixture can share systematic errors. Digits shown do not establish measurement precision.</p>
- <p>The reference program is double-precision Fortran NEC2DX. For ordinary wires, NEC-2 and OpenNEC test the field equation at segment centers. Modern weights the field along the wire with its current basis functions.</p><p>Bold marks the closest prediction or the smallest error. For complex impedance Z = R + jX or admittance Y = G + jB we use the distance in the complex plane. Row comparisons use displayed values. Summaries use unrounded data.</p>
- <p>Omission controls (c) and bounds have no rank. LD 7 counts as native insulation. “Published” refers to the experimenters’ calculations.</p>"""
+ <p>Some measurements come from digitized graphs. Extra digits preserve the calculation. They do not establish measurement precision. Readings from one fixture can share systematic errors.</p>
+ <p>For ordinary wires the Fortran NEC2DX reference and OpenNEC test the field at segment centers. Modern weights the field along each wire with its current basis functions.</p>
+ <p>Bold marks the closest result at the displayed precision. For Z = R + jX or Y = G + jB we use the distance in the complex plane. We calculate averages from unrounded data.</p>
+ <p>Controls (c) and bounds have no rank. LD 7 counts as insulation. “Published” identifies the authors’ predictions.</p>"""
     main += (
         "<h2>Liquid properties and sensitivity checks</h2>"
         + note(
@@ -889,18 +896,23 @@ def methods():
         + scores("Frequency", errors, "tight")
     )
     main += para(
-        "In the original wire models, mean errors were 12.01 Ω in NEC-2 and 13.75 Ω in Modern. Uniform arm segments gave 20.97 and 13.68 Ω. Holding the round tubes fixed, Modern averaged 13.71 Ω without the wall and "
+        "The original wire models averaged 12.01 Ω in NEC-2 and 13.75 Ω in Modern. Uniform arm segments gave 20.97 and 13.68 Ω. With the round tubes fixed, Modern averaged 13.71 Ω without the wall and "
         + render(mae(liquid)[2])
-        + " Ω with it. Error in the liquid change went from 1.39 to "
+        + " Ω with it. The liquid-change error fell from 1.39 to "
         + render(mae(ldelta)[2])
         + " Ω. The wall permittivity is an assumption."
+    )
+    minimum = [line_floor(val(row,"measured"), val(row,"modern"), 50) for row in liquid[-2:]]
+    main += para(
+        "Moving the feed plane along an ideal 50 Ω line preserves reflection magnitude. At 2450 MHz, even independent shifts leave the two Modern errors at or above "
+        + render(minimum[0]) + " Ω and " + render(minimum[1]) + " Ω."
     )
     main += "<h2>Pattern readings and study records</h2>" + para(
         "For the "
         + internal("dipole and sphere", 15)
-        + ", interpreting polar radius as relative power agreed with the published dB map within 0.41 dB on average over 38 common angles. An amplitude interpretation gave 3.30 dB. In the 10 mm model at 8.70 GHz, changing εᵣ from 6.0 to 6.3 shifted the peak by 62°."
+        + ", reading polar radius as relative power gave 0.41 dB mean error against 38 points on the published dB map. Reading it as amplitude gave 3.30 dB. At 10 mm and 8.70 GHz, increasing εᵣ from 6.0 to 6.3 shifted the peak by 62°."
     )
-    main += '<div class="boxed"><p><code>research/validation/reconstruction</code> joins the revised models to the 487 original rows and keeps the earlier predictions. The sphere and cube pattern records are in <code>expanded</code>.</p></div>'
+    main += '<div class="boxed"><p>From the Git checkout, run <code>python -S -m research.validation.publication --html-only</code> for both editions and all 487 rows with earlier and revised predictions.</p></div>'
     return article(
         20,
         "Methods &nbsp; / &nbsp; Reference",

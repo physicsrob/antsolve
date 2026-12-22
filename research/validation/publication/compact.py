@@ -12,6 +12,7 @@ from .data import (
     converted,
     cube,
     cube_url,
+    disk_z,
     dscan,
     feed_url,
     feeder,
@@ -223,18 +224,19 @@ def metals():
         pipe_url + "87",
         "At 60 MHz the same authors varied the height of one cylinder from 0.28 to 3.33 m. A coaxial line fed the bottom plate from below the screen.",
         "A narrow pin joins a wire 45 times larger in radius. At 1.39 m the body has four segments.",
-        "A disk drive spans the gap below the flat base. All three omit the coaxial line.",
+        "A disk drive spans the gap over a plane. The second model includes the coax, pin and 12 ft disk in air.",
         raw(
             "Z by height, Ω",
             [
-                pred(
+                series(
                     f"{int(r['case'].split('A=')[1].split()[0]) * mmdeg / 1000:.2f} m",
-                    r,
+                    vs(r) + [disk_z[i]],
                     1,
                 )
-                for r in [pscan[4], pscan[-1]]
+                for i, r in [(4, pscan[4]), (-1, pscan[-1])]
             ],
             "dense",
+            ["NEC-2", "OpenNEC", "Modern gap", "Coax + disk"],
         ),
     )
     c = entry(
