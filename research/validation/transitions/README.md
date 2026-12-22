@@ -27,9 +27,14 @@ For received waves $y_1,y_2$ form $c=(y_1+y_2)/\sqrt2$ and
 $d=(y_1-y_2)/\sqrt2$. Compare their complex ratio $c/d$ and the
 fraction of **received pair power** in common mode,
 $|c|^2/(|c|^2+|d|^2)$. Both cancel an overall complex gain or delay.
-Power at any third output is excluded. The levels below use a sparse
-subset of the [102-point replay](../modes/README.md), so their
-medians differ.
+Power at any third output is excluded.
+
+We synthesize $c/d$ and the power fraction from **separate analyzer
+connections**. Even the [reflection at the same driven port](../reconstruction/launch.md#does-the-same-port-reflect-the-same-wave)
+can differ when the receiver is reconnected. A changing fixture can
+affect the small difference between nominally cancelling signals.
+The levels below use a sparse subset of the [102-point replay](../modes/README.md),
+so their medians differ.
 
 | Wires | Source phase error | Predicted median | Measured forward | Reciprocal estimate |
 |---|---:|---:|---:|---:|
