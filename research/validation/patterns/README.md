@@ -1,5 +1,7 @@
 # The first director on the three-element Yagi
 
+Related check · [The dipole and dielectric sphere](sphere.md)
+
 **Two dimensions in the same NBS report lead to opposite recommendations.**
 [Table 1](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17)
 gives 0.424λ for this director. [Figure 9, curve A](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=19)
