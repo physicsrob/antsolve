@@ -72,9 +72,11 @@ On the two direct evaluations at x = 0.94951 and 0.97117, linear
 interpolation gives a B zero at 0.96287. Interpolating reactance
 instead gives 0.96192. Both estimates lie within one horizontal
 reading allowance of the measured near-zero B dot at x = 0.97117.
-The bare model gives x = 1.09230. The measured graph covers only the
-coated antenna, so any inferred shift against this bare model is a
-prediction.
+The bare model gives x = 1.09230 at 1611.53 MHz. The two interpolations
+put the covered loop near 1421 and 1419 MHz, for a predicted change of
+−11.85% and −11.94%, respectively. The measured graph covers only the
+coated antenna. The two interpolations use the same samples and their
+spread gives no error bound.
 
 ## What the block changes
 
@@ -165,6 +167,14 @@ A nonzero seam current is possible because the two ends share a ring.
 Radiation integrates the combined far field at orders 8 and 12, using
 twice that many azimuths. Heat includes the signed residual of each
 lossless block.
+
+In the 41 direct solves saved here, the largest relative linear
+residual is 4 × 10⁻¹³. Changing the sphere order from 8 to 12 changes
+radiated power by less than 3 × 10⁻¹⁵ of accepted power. Radiation
+plus heat agrees with accepted power to within 6 × 10⁻¹⁴, but the
+apparent heat of a nominally lossless block reaches 19.3 parts per
+million. That numerical residual matters when comparing the far-field
+integral alone with input work.
 
 Run from the checkout. The first command reads only the saved evidence
 and original transcriptions. The second tests geometry and scoring.
