@@ -274,6 +274,24 @@ class SurfaceSolution:
         )
 
 
+class ImageSolution(SurfaceSolution):
+    """Currents already include the PEC image. Count outgoing power above z=0."""
+
+    def far_field(self, directions):
+        from ._sky import _upper
+
+        n = fields._vector(directions, "directions", batch=True, unit=True)
+        _upper(n)
+        return fields.far(self.currents, self.k, n)
+
+    def radiated_power(self, *, order=16):
+        return power.radiated(self.currents, self.k, order=order, upper=True)
+
+    def power_split(self, *, order=16):
+        sky = self.radiated_power(order=order)
+        return PowerSplit(sky, sky * 0, sky * 0)
+
+
 class SurfaceSystem:
     """Reuse a fixed mesh for repeated drives, materials or placements."""
 
@@ -320,7 +338,7 @@ class SurfaceSystem:
         self._physical = None
         self._guard(False)
         if any(isinstance(r, BondedRod) and r.grounded for r in regions):
-            from ._image import ImagePlane, ImageSolution, excitation
+            from ._image import ImagePlane, excitation
 
             if self._earth or self._solids or len(self._metal) != 1 or modes is not None:
                 raise ValueError("use only the bonded box ports for a grounded image calculation")
