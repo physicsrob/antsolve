@@ -93,7 +93,9 @@ EN
 DECK
 ```
 
-Within one deck, a job after `NX` can read the preceding save with `GF`. Only `--compat` on the original cuts writes [native NEC-2 factors](ngf.md). Antsolve and refined NEC-2 use method-specific [checkpoints](../experiments/solvers/checkpoints.md). Keep the solver, subdivisions and input dialect the same at restart. Rerun `WG` with Antsolve for Galerkin preview saves and version 4 saves of `GN 2` wire systems without an explicit `KH`.
+Within one deck, a job after `NX` can read the preceding save with `GF`. Only `--compat` on the original cuts writes [native NEC-2 factors](ngf.md). The default solver and refined NEC-2 use method-specific checkpoints. Keep the solver, subdivisions and input dialect the same at restart.
+
+Antsolve can read checkpoints from before the rename when the numerical version matches. Rerun `WG` for Galerkin preview saves and version 4 saves of `GN 2` wire systems without an explicit `KH`.
 
 ## Exit status
 

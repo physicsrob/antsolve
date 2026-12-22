@@ -12,7 +12,7 @@
 | `nec-neo --solver modern` | `antsolve` or `antsolve --solver default` |
 | `run.solver == "modern"` | `run.solver == "default"` |
 
-Use `NEC2()` or `--compat` for NEC-2 compatibility as before. Antsolve still reads [saved systems](experiments/solvers/checkpoints.md) from the earlier package when their numerical version matches. New Antsolve checkpoints use the new header. Native NEC-2 saves keep their original format.
+Use `NEC2()` or `--compat` for NEC-2 compatibility as before. Antsolve still reads [saved systems](docs/cli.md#reuse-a-saved-system) from the earlier package when their numerical version matches. New Antsolve checkpoints use the new header. Native NEC-2 saves keep their original format.
 
 ### Changes in this release
 
