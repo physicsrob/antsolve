@@ -35,7 +35,7 @@ python -S -m research.validation.feedstudy.check --pdf "$PDF"
 ~~~
 
 There is also a disagreement about the ground plane. We keep Burke's
-780 mm square. [The Liverpool thesis, §5.4.3](https://livrepository.liverpool.ac.uk/3175112/1/DX180633.pdf#page=150)
+780 mm square. [Kevin Paul Murray’s 1993 Liverpool thesis, §5.4.3](https://livrepository.liverpool.ac.uk/3175112/1/DX180633.pdf#page=150)
 reports a 1,050 mm square. We test this dimension separately.
 Neither source determines the connector used in the model.
 

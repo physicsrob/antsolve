@@ -44,3 +44,23 @@ def can_delay(meas, model, allowance):
     """Could an ideal matched line of any length explain one reading? Units mS."""
     lo, hi = bounds(meas, 20.0, allowance, second=0)
     return lo <= distance(model, 20.0) <= hi
+
+
+def required(compatible, limit):
+    """Infimum common component allowance for a monotone feasibility test.
+
+    Report no finite answer if compatibility needs a nonpositive lower
+    conductance bound. No phase or component value is returned.
+    """
+    if compatible(0.0):
+        return 0.0
+    low, high = 0.0, limit * (1 - 1e-12)
+    if not compatible(high):
+        return None
+    for _ in range(48):
+        m = (low + high) / 2
+        if compatible(m):
+            high = m
+        else:
+            low = m
+    return high
