@@ -101,6 +101,12 @@ respectively. Replacing the final bracket's reactance slope with
 the slope of B against x from the nearest direct trial gives estimated
 remaining steps below 0.000001 in all three cases.
 
+Keeping the metal fixed and refining the box to 8 × 4 × 8 moves the
+PTFE zero to x = 1.07369 (1048.19 MHz) and the HiK zero to 0.99560
+(971.95 MHz). Their shifts become −2.46% and −9.56%. The respective
+changes of 0.060 and 0.036 percentage points are small compared with
+the uncertainty in reading the shifts from the graphs.
+
 The extra digits serve for replay. Moving each of the two x landmarks
 by up to 0.012, independently, puts the PTFE change between −3.68% and
 +0.68% and the HiK change between −11.46% and −7.27%. This illustrates
@@ -130,9 +136,11 @@ dot radius. **If they describe the same frequency**, together they
 imply a resistance near 42.6 Ω, or about 42.2–43.0 Ω with ±0.2 mS
 vertical variation. The experimental plots provide no paired instrument
 readings. The calculated resistance is 33.77 Ω at the B marker,
-33.81 Ω at the G marker and 34.05 Ω at the calculated zero. On those
-three samples, changing frequency to reduce the B error leaves a
-substantial resistance difference.
+33.81 Ω at the G marker and 34.05 Ω at the calculated zero. On nine
+samples from x = 0.9770 to 1.0022, spanning both horizontal reading
+windows, the resistance ranges from 33.22 to 34.40 Ω. Moving within
+these samples to reduce the B error leaves a substantial resistance
+difference.
 
 The four extra G samples follow the slopes on either side of the HiK
 maximum. We keep them separate from the original eight readings.
@@ -228,7 +236,7 @@ Radiation integrates the combined far field at orders 8 and 12, using
 twice that many azimuths. Heat includes the signed residual of each
 lossless block.
 
-In the 76 direct solves saved here, the largest relative linear
+In the 88 direct solves saved here, the largest relative linear
 residual is 4 × 10⁻¹³. Changing the sphere order from 8 to 12 changes
 radiated power by less than 3 × 10⁻¹⁵ of accepted power. Radiation
 plus heat agrees with accepted power to within 6 × 10⁻¹⁴, but the
