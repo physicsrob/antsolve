@@ -114,6 +114,22 @@ class Interfaces(unittest.TestCase):
         self.assertLess(errors[1], 5e-4)
         self.assertLess(errors[1], errors[0] / 5)
 
+    def test_air_in_one_half_reproduces_the_other_half_alone(self):
+        # The shared face is now a *real* interface and some of the
+        # exterior boundary vanishes. Test both material orderings.
+        errors = []
+        for d in (1, 2):
+            joined = system(block(divisions=(2 * d, d, d)))
+            pair = []
+            for center, materials in ((0.06, (10, 1)), (0.10, (1, 10))):
+                cube = box((center, 0, 0), (0.04,) * 3, (d,) * 3)
+                single = system(cube).solve(epsilon_r=10)
+                combined = joined.solve(epsilon_r=materials)
+                pair.append(abs((combined.impedance - single.impedance).item()))
+            errors.append(pair)
+        for coarse, fine in zip(*errors, strict=True):
+            self.assertLess(fine, coarse)
+
     def test_reciprocity_and_radiation_for_four_two_port_excitations(self):
         # Radiation is an independent test of the real part of work
         # in the lossless case. Include a complex mixture of sources.
