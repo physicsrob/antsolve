@@ -9,7 +9,7 @@ import torch
 from .solver import _finite
 
 
-def integrated_power(project, order, eta, *, upper):
+def integrated_power(project, order, eta, *, upper, detach=True):
     """Integrate both rE components over solid angle, preserving frequency axes."""
     u, weights = np.polynomial.legendre.leggauss(order)
     if upper:
@@ -17,7 +17,7 @@ def integrated_power(project, order, eta, *, upper):
     et, ep = project(np.arccos(u[:, None]), np.arange(2 * order) * (math.pi / order))
     intensity = (et.abs().square() + ep.abs().square()) / (2 * eta)
     watts = (intensity.sum(-1) @ torch.from_numpy(weights)) * (math.pi / order)
-    return _finite(watts.detach(), "integrated far-field power")
+    return _finite(watts.detach() if detach else watts, "integrated far-field power")
 
 
 def minimum_order(points_m, wavelength_m):
