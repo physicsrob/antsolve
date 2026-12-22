@@ -14,9 +14,6 @@ MODELS = {"smoke": 12, "inventory": 150, "variants": 192, "first": 105, "second"
 
 
 def verify(wheel, summary):
-    prefix = wheel.name.removesuffix("-py3-none-any.whl")
-    archive = wheel.with_name(prefix + ".tar.gz")
-    sidecar = wheel.with_name(prefix + ".sha256")
     digest = sha256(wheel.read_bytes()).hexdigest()
     if not isinstance(summary, dict):
         raise ValueError("expected a replay summary object")
@@ -42,6 +39,18 @@ def verify(wheel, summary):
         ):
             raise ValueError(f"incomplete or failing replay suite {name}")
 
+    result = verify_pair(wheel)
+    if result["wheel_sha256"] != digest:
+        raise ValueError("wheel changed during verification")
+    return result
+
+
+def verify_pair(wheel):
+    """Check the exact pair without needing a historical replay or importing the wheel."""
+    prefix = wheel.name.removesuffix("-py3-none-any.whl")
+    archive = wheel.with_name(prefix + ".tar.gz")
+    sidecar = wheel.with_name(prefix + ".sha256")
+    digest = sha256(wheel.read_bytes()).hexdigest()
     archive_digest = sha256(archive.read_bytes()).hexdigest()
     if sidecar.read_text("ascii").splitlines() != [
         f"{digest}  {wheel.name}",

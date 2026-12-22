@@ -6,10 +6,33 @@ The [owner review](../../../research/release/README.md) covers the remaining dec
 | --- | --- |
 | [inventory.json](inventory.json) | Archive digests, dependency and license fields, member counts and comparison with Git |
 | [files.tsv](files.tsv) | Every regular member, size, archive membership and SHA-256, with the source archive's root directory removed |
+| [fixture.json](fixture.json) | The later `0927cc7` build checked against `af2418a`. The two commits have identical distribution inputs |
 | [pins.tsv](pins.tsv) | Exact external sources used here, including two Git revisions and the Linux x86-64 PyNEC distribution |
 | [review.tsv](review.tsv) | Starting lines of shared wording in the wheel and locations for manual review |
+| [history.tsv](history.tsv) | Selected packaged passages, their earlier Git versions and direct comparison locations |
 
 All 152 runtime files agree byte for byte. In the source archive the ten decks are two forms of `half.nec`, one vertical, two three-element Yagis and five 14-element Yagis. The subsequent `b09e836` checkout differs at four shipped paths, `README.md`, `docs/how-it-works.md`, `docs/figures/how-it-works.svg` and `docs/research-index.md`. The archive hashes apply only to the recorded build.
+
+## Check a new candidate
+
+Run this from the full checkout of the candidate after `make check-release`.
+Pass the directory containing one wheel, the matching source archive and
+their checksum file. Keep the output with that build.
+
+```sh
+python -S -m experiments.lab.notices.inventory dist .build/inventory --check --revision HEAD
+```
+
+This compares all shipped project files with both the working sources and
+the given Git revision. It catches tracked modules, guides, Python examples
+and conventional notices deleted locally before packaging, even if both
+archives omit them. The generated metadata is checked against the
+release contract, including the exact [license expression and notice
+files](../../../tests/release_terms.py). This command checks bytes and
+declarations. Deciding whether they are sufficient is an
+[owner decision](../../../research/release/README.md).
+The historical replay has a [separate cross-check](../release/README.md).
+Omitting `--check` keeps the original archive-only inspection mode below.
 
 ## What matched
 
@@ -55,3 +78,24 @@ diff -u "$here/review.tsv" "$out/review.tsv"
 ```
 
 The checker verifies hashes before reading upstream members. It checks the PyNEC native module against [the benchmark fingerprint](../../../benchmarks/environment.json) and compares the four C++ source files and the license text across the respective archives. Omit `--printed` for a partial comparison without the transcription. In that case the last diff will differ.
+
+## Review the code history
+
+Use a checkout with Git history back to `64a86ea`. With `candidate`,
+`src`, `printed` and `out` as above, run
+
+```sh
+python -S -m experiments.lab.notices.source_check "$candidate" "$src" "$out" --printed "$printed" --history
+diff -u experiments/lab/notices/review.tsv "$out/review.tsv"
+```
+
+The [manual review](../../../research/release/history.md) selected
+25 locations using one-based inclusive lines. The script checks the
+packaged slices against `af2418a`, then records 128 passage hashes
+in `history-check.tsv`. The `identical` and `changed` labels compare a
+selected **earlier project passage** with its counterpart in the wheel.
+The `comparison` rows locate original listings, ports and earlier local
+experiments. Each input keeps its original line endings. Only hashes
+and locations go into the output. If a range moves or changes,
+inspect it again and record any revisions to the map. Files outside the
+selected ranges still need review.

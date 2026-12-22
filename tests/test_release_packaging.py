@@ -11,8 +11,9 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
+from experiments.lab.notices import inventory
 from experiments.lab.release import check
-from tests import build_wheel, check_release, check_wheel
+from tests import build_wheel, check_release, check_wheel, release_terms
 
 
 INFO = b"""Metadata-Version: 2.4
@@ -29,7 +30,46 @@ ENTRY = b"[console_scripts]\nnec-neo = necneo.__main__:main\n"
 PREFIX = "nec_neo-1.0"
 
 
+def with_header(header):
+    return INFO.replace(b"\n\nGuide", b"\n" + header + b"\n\nGuide")
+
+
 class ReleaseGuides(unittest.TestCase):
+    def test_inventory_rejects_tracked_inputs_deleted_before_staging(self):
+        tracked = {
+            "necneo/kernels/wire.py",
+            "docs/guide.md",
+            "examples/feed.py",
+            "NOTICE",
+            "licenses/origin.txt",
+        }
+        files = dict.fromkeys(tracked, b"test")
+        inventory.verify_revision_inputs(tracked | {"research/notes.md"}, files)
+        for name in sorted(tracked):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, re.escape(name)):
+                inventory.verify_revision_inputs(tracked, {p: b"test" for p in tracked - {name}})
+
+    def test_release_inventory_rejects_files_changed_or_added_since_revision(self):
+        verified = dict(wheel_sha256="a", sdist_sha256="b")
+        source = dict(different_bytes=[], untracked_members=list(check_release.GENERATED))
+        result = dict(
+            wheel=dict(sha256="a", metadata={}),
+            sdist=dict(sha256="b", metadata={}),
+            source_comparison=source,
+        )
+        with patch.object(check, "verify_pair", return_value=verified):
+            inventory.check_pair("wheel", result)
+            with self.assertRaisesRegex(ValueError, "differ from Git"):
+                inventory.check_pair(
+                    "wheel",
+                    result | {"source_comparison": source | {"different_bytes": ["NOTICE"]}},
+                )
+            with self.assertRaisesRegex(ValueError, "generated"):
+                inventory.check_pair(
+                    "wheel",
+                    result | {"source_comparison": source | {"untracked_members": ["README.md"]}},
+                )
+
     def test_overview_links_ship_in_the_source_archive(self):
         files = check_release.sources()
         for name in ("README.md", "CHANGELOG.md", "docs/accuracy.md"):
@@ -54,6 +94,8 @@ class ReleaseMetadata(unittest.TestCase):
         for target in (
             patch.object(check_wheel, "ROOT", self.root),
             patch.object(check_wheel, "SURFACE_SOURCES", ()),
+            patch.object(release_terms, "EXPRESSION", None),
+            patch.object(release_terms, "FILES", ()),
             patch.object(check_release, "sources", return_value=set()),
         ):
             target.start()
@@ -88,10 +130,78 @@ class ReleaseMetadata(unittest.TestCase):
             ({"METADATA": INFO.replace(b"numpy>=2.2, <3", b"numpy>=2.2")}, "dependency"),
             ({"WHEEL": b"Root-Is-Purelib: true\nTag: cp310-none-any\n"}, "py3-none-any"),
             ({"entry_points.txt": ENTRY + b"extra = other:run\n"}, "entry points"),
+            (
+                {"METADATA": with_header(b"License-Expression: LicenseRef-Fixture")},
+                "License-Expression",
+            ),
+            ({"METADATA": with_header(b"License-File: NOTICE")}, "License-File"),
+            ({"METADATA": with_header(b"License: unrestricted")}, "License"),
+            ({"METADATA": with_header(b"Classifier: License :: Example")}, "classifier"),
             ({"unexpected.txt": b"stray"}, "metadata files"),
         ):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, error):
                 self.wheel(change)
+
+    def test_project_notice_cannot_disappear_when_staging(self):
+        (self.root / "NOTICE.txt").write_text("Local notice pending review\n")
+        with self.assertRaisesRegex(ValueError, "NOTICE.txt"):
+            self.wheel({})
+
+    def test_wheel_staging_preserves_a_nested_notice(self):
+        notice = "licenses/third-party/origin.txt"
+        (self.root / notice).parent.mkdir(parents=True)
+        data = b"only a test fixture\n"
+        (self.root / notice).write_bytes(data)
+        for name in ("README.md", "pyproject.toml", "MANIFEST.in"):
+            (self.root / name).touch()
+
+        def inspect(source, **kwargs):
+            self.assertEqual((source / notice).read_bytes(), data)
+            path = source / "staged.whl"
+            path.touch()
+            return path
+
+        with patch.object(build_wheel, "from_source", side_effect=inspect):
+            with patch.object(release_terms, "FILES", (notice,)):
+                build_wheel.from_checkout(self.root / "dist", root=self.root)
+
+    def test_reviewed_notice_bytes_and_identity_are_checked_in_both_archives(self):
+        notice = "licenses/author.txt"
+        data = b"Only a test fixture\n"
+        (self.root / notice).parent.mkdir()
+        (self.root / notice).write_bytes(data)
+        headers = with_header(
+            b"License-Expression: LicenseRef-Fixture\nLicense-File: licenses/author.txt"
+        )
+        changes = {"METADATA": headers, "licenses/" + notice: data}
+        with patch.multiple(release_terms, EXPRESSION="LicenseRef-Fixture", FILES=(notice,)):
+            self.assertEqual(self.wheel(changes), (1, "Guide\n"))
+            with self.assertRaisesRegex(ValueError, "wheel notice"):
+                self.wheel(changes | {"licenses/" + notice: b"stale"})
+            with self.assertRaisesRegex(ValueError, "metadata files"):
+                self.wheel({"METADATA": headers})
+            with self.assertRaisesRegex(ValueError, "License-Expression"):
+                self.wheel(changes | {"METADATA": INFO})
+            with self.assertRaisesRegex(ValueError, "Metadata-Version"):
+                self.wheel(changes | {"METADATA": headers.replace(b"2.4", b"2.3")})
+            files = self.source_files()
+            files[notice] = data
+            egg = "nec_neo.egg-info/"
+            files["PKG-INFO"] = files[egg + "PKG-INFO"] = headers
+            files[egg + "SOURCES.txt"] += ("\n" + notice).encode()
+
+            def verify():
+                archive = check_release.normalized_archive(files, PREFIX, 0)
+                return check_release.verified_files(BytesIO(archive), PREFIX)
+
+            with patch.multiple(check_release, ROOT=self.root, sources=lambda: {notice}):
+                self.assertEqual(verify(), files)
+                files[notice] = b"stale"
+                with self.assertRaisesRegex(ValueError, "differs from checkout"):
+                    verify()
+                del files[notice]
+                with self.assertRaisesRegex(ValueError, "missing archive"):
+                    verify()
 
     def test_version_matches_source_even_when_filename_and_metadata_agree(self):
         self.version.write_bytes(b'__version__ = "1.1"\n')
