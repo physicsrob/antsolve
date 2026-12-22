@@ -55,6 +55,7 @@ class WaveFit(unittest.TestCase):
             (x, [0] * 4, 1),
             (x, np.exp(1j * x), 1),
             (x, np.ones(4), np.pi),
+            (x, np.ones(4), np.pi / 2),  # Both fitted amplitudes vanish.
             (x, np.ones(4), 1e-12),
             (x, np.ones(4), 0),
             (x, [1, 2, np.inf, 0], 1),
