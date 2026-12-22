@@ -10,6 +10,7 @@ from . import budget, fields, mesh, metal, modes as angular, ports, power, round
 from . import _envelope, _jacket, composite
 from ._earth import Earth
 from .assembly import Reactions, live
+from .bond import BondedRod
 from .types import K_PER_HZ, Currents, _shape, _tensor
 
 
@@ -315,10 +316,22 @@ class SurfaceSystem:
         self._solids = tuple(composite.snapshot(s) for s in solids)
         self._limit = limit_bytes
         self._matrix_limit = max_matrix_bytes
+        self._solution_type = SurfaceSolution
+        self._physical = None
         self._guard(False)
-        self._drives, self._pec_panels = _prepare_drives(
-            regions, owners, self._metal, self._conductivity
-        )
+        if any(isinstance(r, BondedRod) and r.grounded for r in regions):
+            from ._image import ImagePlane, ImageSolution, excitation
+
+            if self._earth or self._solids or len(self._metal) != 1 or modes is not None:
+                raise ValueError("use only the bonded box ports for a grounded image calculation")
+            self._earth = ImagePlane(None, n)
+            self._solution_type = ImageSolution
+            self._drives, self._physical = excitation(regions, self._metal[0])
+            self._pec_panels = ((),)
+        else:
+            self._drives, self._pec_panels = _prepare_drives(
+                regions, owners, self._metal, self._conductivity
+            )
         self._lift = None
         if modes is not None:
             if isinstance(self._metal[0], circular.RoundTube):
@@ -350,7 +363,8 @@ class SurfaceSystem:
             limit_bytes=self._limit,
             max_matrix_bytes=self._matrix_limit,
             order=max(self._order, self._mutual_order),
-            ground=self._earth is not None,
+            # Explicit image edges are already included in unknowns.
+            ground=self._earth is not None and self._physical is None,
             gradients=gradients,
             jacket_bytes=jacket_bytes,
         )
@@ -492,7 +506,7 @@ class SurfaceSystem:
             self._drives[0].new_zeros((2 * s.n, self._ports)) for s in self._solids
         )
         (parts, _, _), _ = self._solve(config, rhs)
-        return ports.measure(self._drives, parts)
+        return ports.measure(self._physical or self._drives, parts)
 
     def solve_drives(self, voltages, *, epsilon_r=None, shifts=None, jacket=None):
         """Solve several feed combinations at the same placement and frequency.
@@ -549,7 +563,7 @@ class SurfaceSystem:
         return self._result(config[0], voltage, incident, parts, excitation, residual, coatings)
 
     def _result(self, shifts, voltage, incident, parts, excitation, residual, coatings=None):
-        current = ports.measure(self._drives, parts)
+        current = ports.measure(self._physical or self._drives, parts)
         bodies = []
         for i, (s, t, part) in enumerate(zip(self._bodies, shifts, parts, strict=True)):
             coated = coatings is not None and i < len(self._metal)
@@ -568,7 +582,7 @@ class SurfaceSystem:
         jackets = torch.zeros_like(losses) if coatings is None else coatings.heat
         received = () if excitation is None else excitation.split([2 * s.n for s in self._solids])
         wave = None if incident is None else fields.wave(*incident)
-        solution = SurfaceSolution(
+        solution = self._solution_type(
             self._k,
             tuple(bodies),
             voltage,
