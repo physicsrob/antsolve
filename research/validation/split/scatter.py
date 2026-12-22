@@ -103,8 +103,8 @@ def main():
     method = surface if args.method == "surface" else volume
     stream = None
     for n in args.levels:
-        if not 2 <= n or n % 2 or n > (12 if args.method == "surface" else 32):
-            cli.error("use even levels from 2 to 12 (surface) or 32 (volume)")
+        if not 2 <= n or n % 2 or n > (12 if args.method == "surface" else 48):
+            cli.error("use even levels from 2 to 12 (surface) or 48 (volume)")
         for values in method(n):
             row = record(args.method, n, *values)
             if stream is None:

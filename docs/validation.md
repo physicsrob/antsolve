@@ -38,6 +38,15 @@ coupled solution agreed within 0.27% for admittance and 0.19% for heat.
 For the measured loop with **touching PTFE and HiK**, the resonance
 decrease was 6.66% in the lab and 6.39% in Modern.
 
+At full contrast, we [illuminated a split cube](../research/validation/split/volume.md)
+with the electric field first perpendicular to the interface and then
+parallel. The two methods agreed within 0.25% on the complex far field
+and 1% on absorption at the finest resolutions. Turning off both losses
+exposed apparent absorption of nearly 3% of the incident work on the
+coarsest grid. Refining the surfaces reduced it below 0.06%. A separate
+integral of the fields radiated by the interior equivalent currents
+accounted for the deficit.
+
 ## Can a round-wire model resolve a small gap?
 
 For two 2 mm diameter wires 0.2 mm apart at their surfaces, the earlier

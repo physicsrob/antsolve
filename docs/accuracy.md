@@ -40,7 +40,12 @@ the mean absolute error in the measured component of admittance was
 insulation omitted in NEC-2. The same round Modern loop stripped bare
 gave 5.00 mS. Both insulated models predict a lower resonance than the
 near-zero dot suggests. Reading that dot alone carries about ±0.01 in
-perimeter divided by wavelength.
+perimeter divided by wavelength. Varying the bend radius from 1.5 to
+3 times the jacket radius moved the Modern zero from 0.965 to 0.958.
+Increasing the drive width from 1 to 4 mm moved it from 0.963 to
+0.960. The nominal result of 0.962 is just inside the reading allowance.
+At the last two markers the predicted susceptance was still too
+negative even at the closest of three samples across that allowance.
 
 <picture>
   <source media="(max-width: 720px)" srcset="figures/jacket-comparison-narrow.svg">

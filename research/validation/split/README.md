@@ -104,8 +104,12 @@ parts in ten million.
 | 2 | 1.13% / 0.244% | 0.875% / 0.072% |
 | 3 | 0.263% / 0.056% | 0.181% / 0.013% |
 
-These are local derivatives at zero contrast. The measured split loop
-above exercises a much larger change in the material.
+These are local derivatives at zero contrast. A [separate scattering
+test](volume.md) uses a split cube with the same real permittivities
+as the loop experiment and small specified losses. At the finest
+resolutions the complex field patterns agreed within 0.25% and the
+heat estimates within 1% of an independent volume calculation. A
+lossless control isolates a source of apparent heat on coarse meshes.
 
 ## Reproduction
 

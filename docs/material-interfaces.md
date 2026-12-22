@@ -55,6 +55,10 @@ the observable you want to predict as you refine your own model.
   determine that total. There is no layer-resolved calorimetry or
   interior field sampler. For a lossless block compare radiation with
   accepted power directly, without folding the residual into heat.
+  For a weakly lossy block, rerun the same mesh with the imaginary
+  parts set to zero. If that residual is comparable to the heat of
+  interest, refine the mesh and repeat both cases. Changing the loss
+  changes the field, so keep the two results separate.
 * Model a single rectangular stack of isotropic nonmagnetic materials.
   Embedded conductors, arbitrary interlocking solids, films that end
   partway across a face and a layer joined to an infinite ground
