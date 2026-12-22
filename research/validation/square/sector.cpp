@@ -1,10 +1,10 @@
-// A D4 projection of Modern's PEC matrix. The input contains a fundamental
-// sector followed by seven copies in the same local vertex order. Both the
+// A mirror projection of Modern's PEC matrix. The input contains a fundamental
+// sector followed by its copies in the same local vertex order. Both the
 // trial and test coefficients describe outward triangle flux, so reflection
 // needs no change in their sign.
 #include "../../../necneo/solvers/joint/_integrals.cpp"
 
-extern "C" int sector(int nt, const double *xyz, int ne, const int *map,
+extern "C" int sector(int nt, int copies, const double *xyz, int ne, const int *map,
                       double k, int count, const double *quad,
                       int ns, const double *smooth, Z *out) noexcept {
     try {
@@ -13,11 +13,11 @@ extern "C" int sector(int nt, const double *xyz, int ne, const int *map,
         for (int i = 0; i < nt; ++i)
             target.emplace_back(xyz + 9*i, count, quad, ns, smooth);
         Wave wave(k, 1.);
-        for (int image = 0; image < 8; ++image) {
+        for (int image = 0; image < copies; ++image) {
             for (int j = 0; j < nt; ++j) {
                 Triangle source(xyz + 9*(image*nt + j), count, quad, ns, smooth);
                 for (int i = j; i < nt; ++i) {
-                    // The inverse of each image is also in D4. Exchange of
+                    // The inverse of each image is also present. Exchange of
                     // i and j therefore transposes the sum over all images.
                     Z z[9];
                     V unused{};
