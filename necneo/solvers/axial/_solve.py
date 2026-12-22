@@ -1,6 +1,6 @@
 """Public quantities from the fixed-geometry meridian solve."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from numbers import Integral
 
 import torch
@@ -19,7 +19,7 @@ from ._types import Field, Section
 
 
 @dataclass(frozen=True, eq=False)
-class DipoleSolution:
+class _Solution:
     """Peak voltages and currents. Only the jacket can dissipate power."""
 
     voltage: torch.Tensor
@@ -64,6 +64,11 @@ class DipoleSolution:
         return radiated(self._unit, order) * self.voltage.abs().square()
 
 
+@dataclass(frozen=True, eq=False)
+class DipoleSolution(_Solution):
+    """Driven dipole, with the terminal at its centre."""
+
+
 def _fixed(value, name, *, zero=False):
     if _shape(value, name) != ():
         raise ValueError(f"{name} must be a fixed scalar in SI units")
@@ -86,13 +91,17 @@ def _section(length, radius, feed, jacket):
         b = _fixed(feed.source_radius, "source_radius")
         if b > radius:
             raise ValueError("source_radius must fit on each facing disk")
+    return _jacket(Section(length, radius, g, b), jacket, 0 if b is None else g / 2)
+
+
+def _jacket(section, jacket, z0):
     if jacket is None:
-        return Section(length, radius, g, b), _tensor(1, "epsilon_r")
+        return section, _tensor(1, "epsilon_r")
+    length, radius = section.length, section.radius
     if not isinstance(jacket, Jacket):
         raise ValueError("jacket must be a Jacket or None")
     r = radius if jacket.inner_radius is None else _fixed(jacket.inner_radius, "inner_radius")
     outer = _fixed(jacket.outer_radius, "outer_radius")
-    z0 = 0 if b is None else g / 2
     if jacket.start is not None:
         z0 = _fixed(jacket.start, "start", zero=True)
     z1 = length / 2 if jacket.end is None else _fixed(jacket.end, "end")
@@ -105,7 +114,7 @@ def _section(length, radius, feed, jacket):
     eps = _tensor(jacket.epsilon_r, "epsilon_r")
     if not (torch.isfinite(eps) and eps.real > 0 and eps.imag <= 0):
         raise ValueError("epsilon_r needs finite positive real and nonpositive imaginary parts")
-    return Section(length, radius, g, b, r, outer, z0, z1), eps
+    return replace(section, inner=r, outer=outer, start=z0, end=z1), eps
 
 
 def solve(
