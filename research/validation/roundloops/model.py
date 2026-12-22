@@ -49,3 +49,53 @@ def square(loop, mesh=Mesh(), *, bend=2.0, span=1.0):
         path.arc(radius, tangent, mesh.turn).line(straight, 2 * mesh.half)
     path.arc(radius, (0, 0, 1), mesh.turn)
     return path.port(loop.radius, m=mesh.m, closed=True)
+
+
+@dataclass(frozen=True)
+class Setting:
+    mesh: Mesh = Mesh()
+    bend: float = 2.0
+    span: float = 1.0
+    conductivity: float | None = None
+
+
+SETTINGS = {
+    "main": Setting(),
+    "axial": Setting(Mesh(half=12, turn=6, drive=4)),
+    "angular": Setting(Mesh(m=2)),
+    "order": Setting(Mesh(order=14, mutual=10)),
+    "fine": Setting(Mesh(level=4)),
+    "tight": Setting(bend=1.5),
+    "wide": Setting(bend=3),
+    "short": Setting(span=0.5),
+    "long": Setting(span=2),
+    "copper": Setting(conductivity=58e6),
+}
+LOADS = {"jacket": COATED, "bare": COATED, "empty": BLOCK, "ptfe": BLOCK, "high": BLOCK}
+EPSILON = {"ptfe": 2.1, "high": 10.0}
+SOLVER_C = 299.8e6
+
+
+def solve(load, x, variant="main"):
+    """Evaluate one driven system. x is the centerline perimeter in wavelengths."""
+    from necneo import Modern
+    from necneo.solvers.joint import Jacket, box
+
+    loop, setting = LOADS[load], SETTINGS[variant]
+    mesh = setting.mesh
+    port = square(loop, mesh, bend=setting.bend, span=setting.span)
+    solid = None
+    if load in EPSILON:
+        size = tuple(v * INCH for v in (2.36, 1.02, 2.60))
+        d = mesh.level
+        solid = box((0, 0, 0), size, (2 * d, d, 2 * d))
+    return Modern().solve_surfaces(
+        port,
+        frequency_hz=x * SOLVER_C / loop.perimeter,
+        order=mesh.order,
+        mutual_order=mesh.mutual,
+        conductivity=setting.conductivity,
+        jacket=Jacket(loop.jacket_radius, 2.3) if load == "jacket" else None,
+        solid=solid,
+        epsilon_r=EPSILON.get(load),
+    )
