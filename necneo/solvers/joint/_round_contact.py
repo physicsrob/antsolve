@@ -1,4 +1,4 @@
-"""Conservative air-clearance tests for open sweeps of circular sections."""
+"""Conservative air-clearance tests for sweeps of circular sections."""
 
 from dataclasses import dataclass
 from itertools import combinations
@@ -188,7 +188,10 @@ def check(first, second=None, offset=0.0):
             # section strictly on its own side of the common end plane
             # except at the shared ring. For an arc the nearest point of
             # each disk is (1/k - a) sin(turn) away from that plane.
-            keep = abs(left - right) > 1
+            distance = abs(left - right)
+            keep = distance > 1
+            if first.closed:
+                keep &= distance != len(x) - 1
             left, right = left[keep], right[keep]
         for i, j in zip(left, right, strict=True):
             if not _clear(x[i], y[j], tol):

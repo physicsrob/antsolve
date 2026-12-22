@@ -1,4 +1,4 @@
-"""Open circular tubes along tangent paths, with independent angular currents.
+"""Circular tubes along tangent paths, with independent angular currents.
 
 Positions and lengths are in metres. A positive current crosses each ring
 in the direction of increasing arclength. The azimuthal basis is ordered
@@ -69,9 +69,9 @@ def _axes(origin, tangent, e1, e2, curvature, x):
     )
 
 
-def _nodes(n):
+def _nodes(n, closed=False):
     nodes = np.arange(n + 1, dtype=np.int64)
-    nodes[0] = nodes[-1] = -1
+    nodes[0] = nodes[-1] = n if closed else -1
     return np.column_stack((nodes[:-1], nodes[1:]))
 
 
@@ -82,6 +82,8 @@ class RoundTube:
     Path supplies these arrays in panel order. The first two components
     of the frame after the tangent are e1 and e2. Curvature is the pair
     of tangent derivatives along e1 and e2. Joint -1 denotes an open rim.
+    Positive joint numbers index axial ring coefficients starting at 1.
+    On a closed path the first and last endpoints share the last joint.
     """
 
     a: float
@@ -100,10 +102,20 @@ class RoundTube:
         return len(self.length)
 
     @property
+    def closed(self) -> bool:
+        """Whether current can circulate through the first ring."""
+        return bool(self.joint[0, 0] == self.panels)
+
+    @property
+    def rings(self) -> int:
+        """Number of independent axial ring profiles."""
+        return self.panels - 1 + self.closed
+
+    @property
     def n(self) -> int:
         """Number of independent complex current coefficients."""
         p = 2 * int(self.m) + 1
-        return (self.panels - 1 + (self.panels if self.m else 0)) * p + self.panels
+        return (self.rings + (self.panels if self.m else 0)) * p + self.panels
 
     def frame(self, i, u):
         """Center, tangent, e1 and e2 at fraction u along panel i."""
@@ -119,9 +131,9 @@ class RoundTube:
 
 
 class Path:
-    """Make an open tube from straight sections and tangent circular arcs.
+    """Make a tube from straight sections and tangent circular arcs.
 
-    origin is the center of the first open rim. direction gives the initial
+    origin is the center of the first ring. direction gives the initial
     tangent. first optionally fixes the azimuthal origin by its projection
     onto the initial cross section. Lengths and radii are in metres.
     """
@@ -199,26 +211,31 @@ class Path:
         self._e = np.cross(self._f, target)
         return self
 
-    def tube(self, radius, *, m=2) -> RoundTube:
-        """Sweep a circular cross section with angular current orders 0 through m."""
+    def tube(self, radius, *, m=2, closed=False) -> RoundTube:
+        """Sweep a circular cross section with angular current orders 0 through m.
+
+        For closed=True, end the path at the initial position, tangent and
+        transverse frame. This joins the rings without adding a section.
+        """
         if not self._steps:
             raise ValueError("empty path")
+        if not isinstance(closed, (bool, np.bool_)):
+            raise ValueError("closed must be a boolean")
         a = _number(radius, "radius")
         m = _count(m, "m", 0, _MAX_ORDER)
         axes, widths, positions, _ = zip(*self._steps, strict=True)
         section = np.repeat(np.arange(len(axes)), [len(x) for x in widths])
         args = [np.asarray(x)[section] for x in zip(*axes, strict=True)]
         frames = _axes(*args, np.concatenate(positions))
-        return snapshot(
-            RoundTube(a, m, *frames, args[-1], np.concatenate(widths), section, _nodes(self._size))
-        )
+        joint = _nodes(self._size, closed)
+        return snapshot(RoundTube(a, m, *frames, args[-1], np.concatenate(widths), section, joint))
 
-    def port(self, radius, *, m=2) -> Port:
-        """Apply one volt over the single straight section marked drive=True."""
+    def port(self, radius, *, m=2, closed=False) -> Port:
+        """Apply one volt over the marked straight span of an open or closed tube."""
         flags = np.array([s[-1] for s in self._steps], bool)
         if flags.sum() != 1:
             raise ValueError("mark one line as the driven span")
-        tube = self.tube(radius, m=m)
+        tube = self.tube(radius, m=m, closed=closed)
         selected = flags[tube.section]
         gradient = selected.astype(float) / tube.length[selected].sum()
         return Port(tube, mesh._readonly(gradient))
@@ -266,6 +283,8 @@ def _storage(tube):
             or not arr.flags.aligned
         ):
             raise ValueError(f"invalid round tube {name}")
+    if not np.array_equal(tube.joint, _nodes(n, tube.closed)):
+        raise ValueError("invalid rim connectivity")
 
 
 def _section_ends(tube):
@@ -295,14 +314,14 @@ def _section_ends(tube):
 
 
 def validate(tube):
-    """Check a single oriented and non-intersecting path with two open rims."""
+    """Check a single oriented and non-intersecting open or periodic path."""
     _storage(tube)
-    a, n, lengths = _number(tube.a, "radius"), tube.panels, tube.length
+    a, lengths = _number(tube.a, "radius"), tube.length
     for arr in (tube.origin, tube.tangent, tube.e1, tube.e2, tube.curvature, lengths):
         if not np.isfinite(arr).all():
             raise ValueError("nonfinite tube geometry")
-    if np.any(lengths <= 0) or not np.array_equal(tube.joint, _nodes(n)):
-        raise ValueError("invalid axial lengths or rim connectivity")
+    if np.any(lengths <= 0):
+        raise ValueError("invalid axial lengths")
     curvature = np.hypot(*tube.curvature.T)
     if np.any(a * curvature >= 1 - 64 * _EPS):
         raise ValueError("bend radius must exceed tube radius")
@@ -331,6 +350,8 @@ def validate(tube):
     ):
         if not np.allclose(x[:-1], y[1:], rtol=0, atol=96 * _EPS * unit):
             raise ValueError("path must be continuous and tangent")
+        if tube.closed and not np.allclose(x[-1], y[0], rtol=0, atol=96 * _EPS * unit):
+            raise ValueError("closed path must return to the initial position, tangent and frame")
     _round_contact.check(tube)
 
 
@@ -377,7 +398,7 @@ def triplets(tube, k):
     i = np.arange(n, dtype=np.int32)
     v = i * (3 * p + 1)
     d = i * (p + 1)
-    extra = (n - 1 + i) * p
+    extra = (tube.rings + i) * p
     bubble = tube.n - n + i
     vectors = [(v + 3 * p, bubble, np.ones(n))]
     charges = [(d + p, bubble, 4 / (k * tube.length))]
@@ -388,12 +409,14 @@ def triplets(tube, k):
         coeff = tube.a * (1 if j % 2 else -1) / ((j + 1) // 2)
         vectors.append((v + 2 * p + partner, extra + j, np.full(n, coeff * k)))
         charges.append((d + j, extra + j, np.ones(n)))
-    for side, sign, part in ((0, -1, slice(1, None)), (1, 1, slice(None, -1))):
-        column = i[:-1] * p
+    for side, sign in enumerate((-1, 1)):
+        joint = tube.joint[:, side]
+        part = joint > 0
+        column = (joint[part].astype(np.int32) - 1) * p
         length = tube.length[part]
         charges.append((d[part], column, sign / (k * length)))
         for j in range(p):
-            vectors.append((v[part] + side * p + j, column + j, np.ones(n - 1)))
+            vectors.append((v[part] + side * p + j, column + j, np.ones(tube.rings)))
             if j:
                 partner = j + 1 if j % 2 else j - 1
                 coeff = tube.a * (1 if j % 2 else -1) / ((j + 1) // 2)
@@ -438,7 +461,7 @@ def drive(port: Port):
     y = t.length * gradient
     out = np.zeros(t.n)
     p = 2 * int(t.m) + 1
-    out[: (t.panels - 1) * p : p] = (y[1:] + y[:-1]) * 0.5
+    out[: t.rings * p : p] = (np.roll(y, -1)[: t.rings] + y[: t.rings]) * 0.5
     out[-t.panels :] = y * (2 / 3)
     if not np.isfinite(out).all():
         raise ValueError("nonfinite tested voltage")
@@ -466,7 +489,11 @@ def current(body: Currents, panel, u):
     if not isinstance(j, torch.Tensor) or j.shape != (t.n,):
         raise ValueError("expected one current coefficient for each unknown")
     p = 2 * int(t.m) + 1
-    endpoints = torch.cat((j.new_zeros(1), j[: (t.panels - 1) * p : p], j.new_zeros(1)))
+    values = j[: t.rings * p : p]
+    if t.closed:
+        endpoints = torch.cat((values[-1:], values))
+    else:
+        endpoints = torch.cat((j.new_zeros(1), values, j.new_zeros(1)))
     ix = torch.tensor(i.copy(), dtype=torch.int64, device=j.device)
     f = torch.tensor(x.copy(), dtype=torch.float64, device=j.device)
     return (

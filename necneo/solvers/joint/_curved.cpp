@@ -43,7 +43,8 @@ struct Pair {
 extern "C" int tube_matrix(int n, const double *panels, double a, double k, int m,
                            int order, const double *gauss, const double *fine,
                            int unknowns, int nv, const int *rv, const int *cv, const double *vv,
-                           int nd, const int *rd, const int *cd, const double *vd, Z *out) noexcept {
+                           int nd, const int *rd, const int *cd, const double *vd,
+                           int closed, Z *out) noexcept {
     try {
         if (order < 4 || order > 20 || !(a > 0 && k > 0)) return 3;
         Projection lift(n, unknowns, m, {nv,rv,cv,vv}, {nd,rd,cd,vd});
@@ -56,7 +57,7 @@ extern "C" int tube_matrix(int n, const double *panels, double a, double k, int 
             std::fill(block.begin(), block.end(), Z{});
             SweptPair<Pair>{{rule,p,q,block.data()},gap,straight}.run();
             project(lift, i, lift, j, block.data(), out, true);
-        });
+        }, closed);
         return 0;
     } catch (const std::bad_alloc &) {
         return 1;
