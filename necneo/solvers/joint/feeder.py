@@ -77,6 +77,8 @@ def _read(solution, span, axis, positions):
     lengths = torch.from_numpy(t.length[panels])
     scale = max(abs(positions).max(), abs(starts).max(), lengths.max().item())
     tol = 128 * np.finfo(float).eps * scale
+    if tol >= lengths.min():
+        raise ValueError("unresolved panel position. Use smaller world coordinates")
     if (distance < -tol).any() or (distance > lengths + tol).any():
         raise ValueError("a sampling plane is outside the selected straight span")
     f = (distance / lengths).clamp(0, 1)
@@ -93,6 +95,17 @@ def _positions(positions_m):
     return x
 
 
+def _pair(solution, first, second, direction):
+    axis = coordinates(direction, name="direction")
+    if axis.shape != (3,) or not 0 < hypot(*axis) < np.inf:
+        raise ValueError("direction requires a nonzero Cartesian vector")
+    axis = axis / hypot(*axis)
+    a, b = (_span(solution, leg, axis) for leg in (first, second))
+    if a == b:
+        raise ValueError("choose two distinct straight runs")
+    return axis, a, b
+
+
 def pair_currents(solution, first, second, positions_m, *, direction):
     """Sample two parallel straight spans of a Modern surface solution.
 
@@ -106,15 +119,48 @@ def pair_currents(solution, first, second, positions_m, *, direction):
     use the local panel, so avoid cuts exactly at seams when differentiating
     an axial displacement. Sampling planes and direction are fixed.
     """
-    axis = coordinates(direction, name="direction")
-    if axis.shape != (3,) or not 0 < hypot(*axis) < np.inf:
-        raise ValueError("direction requires a nonzero Cartesian vector")
-    axis = axis / hypot(*axis)
+    axis, a, b = _pair(solution, first, second, direction)
     places = _positions(positions_m)
-    a, b = (_span(solution, leg, axis) for leg in (first, second))
-    if a == b:
-        raise ValueError("choose two distinct straight runs")
     return PairCurrents(*(_read(solution, leg, axis, places) for leg in (a, b)))
+
+
+@dataclass(frozen=True, eq=False)
+class PairRMS:
+    """Spatial RMS of peak phasors in amperes over a fixed interval."""
+
+    common: torch.Tensor
+    differential: torch.Tensor
+
+
+def pair_current_rms(solution, first, second, interval_m, *, direction):
+    """Integrate both modal current magnitudes over the same stretch of line.
+
+    Give two increasing coordinates using the convention of pair_currents.
+    Split at every panel seam of either wire. The squared magnitude of
+    the sum or difference is quartic at most on each piece, so a three
+    point Gauss rule is exact for the represented currents. Moving a
+    seam adds no boundary term to the first derivative since the ring
+    currents are continuous. Keep the physical integration limits fixed.
+    """
+    axis, a, b = _pair(solution, first, second, direction)
+    bounds = _positions(interval_m)
+    if len(bounds) != 2 or bounds[0] >= bounds[1]:
+        raise ValueError("interval_m requires two increasing plane coordinates")
+    cuts = [bounds]
+    for index, start, end, _ in (a, b):
+        body = solution.currents[index]
+        tube = body.surface
+        last = tube.origin[end - 1] + tube.length[end - 1] * tube.tangent[end - 1]
+        seams = np.vstack((tube.origin[start:end], last)) @ axis
+        seams += (body.shift @ torch.from_numpy(axis)).item()
+        cuts.append(seams[(seams > bounds[0]) & (seams < bounds[1])])
+    edges = np.unique(np.concatenate(cuts))
+    nodes, weights = np.polynomial.legendre.leggauss(3)
+    half = np.diff(edges) / 2
+    positions = edges[:-1, None] + half[:, None] * (1 + nodes)
+    w = torch.from_numpy((half[:, None] * weights / (bounds[1] - bounds[0])).ravel()).sqrt()
+    pair = PairCurrents(*(_read(solution, leg, axis, positions.ravel()) for leg in (a, b)))
+    return PairRMS((w * pair.common).norm(), (w * pair.differential).norm())
 
 
 @dataclass(frozen=True, eq=False)
@@ -152,7 +198,8 @@ def fit_current_waves(positions_m, current_a, *, beta, plane_m, attenuation=0.0)
     if line.shape != (3,) or line[0] <= 0 or line[2] < 0:
         raise ValueError("expected positive beta, scalar plane_m and nonnegative attenuation")
     signal = _tensor(current_a, "current_a")
-    if not torch.isfinite(signal).all() or not signal.abs().max() > 0:
+    scale = signal.abs().max().detach()
+    if not torch.isfinite(scale) or not scale > 0:
         raise ValueError("current samples must be finite and not all zero")
     with np.errstate(over="ignore", invalid="ignore"):
         gx = (line[2] + 1j * line[0]) * (positions - line[1])
@@ -165,9 +212,10 @@ def fit_current_waves(positions_m, current_a, *, beta, plane_m, attenuation=0.0)
     floor = np.sqrt(np.finfo(float).eps)
     if s[1] <= floor * s[0]:
         raise ValueError("sampling planes cannot separate the two waves")
-    amplitudes = torch.from_numpy((vh.conj().T / s) @ u.conj().T) @ signal
+    normalized = signal / scale
+    amplitudes = torch.from_numpy((vh.conj().T / s) @ u.conj().T) @ normalized
     incident, reflected = amplitudes
     if not torch.isfinite(amplitudes).all() or abs(incident) <= floor * abs(reflected):
         raise ValueError("incident current wave is unresolved")
-    error = (torch.from_numpy(basis) @ amplitudes - signal).norm() / signal.norm()
-    return CurrentWaves(incident, reflected, error, float(s[0] / s[1]))
+    error = (torch.from_numpy(basis) @ amplitudes - normalized).norm() / normalized.norm()
+    return CurrentWaves(incident * scale, reflected * scale, error, float(s[0] / s[1]))

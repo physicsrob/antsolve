@@ -8,7 +8,7 @@ import torch
 
 from necneo import Modern
 from necneo.solvers.joint import TubePath, ring_current
-from necneo.solvers.joint.feeder import fit_current_waves, pair_currents
+from necneo.solvers.joint.feeder import fit_current_waves, pair_current_rms, pair_currents
 from necneo.solvers.joint.types import Currents
 
 
@@ -39,6 +39,14 @@ class WaveFit(unittest.TestCase):
             fit.relative_residual.item(), np.sqrt(residual[0]) / np.linalg.norm(signal)
         )
         self.assertAlmostEqual(fit.condition, np.linalg.cond(matrix))
+
+    def test_rescaling(self):
+        x = np.arange(6.0)
+        for scale in (1e-180, 1e180):
+            i = scale * (np.exp(-1j * x) + 0.5 * np.exp(1j * x))
+            fit = fit_current_waves(x, i, beta=1.0, plane_m=0.0)
+            self.assertLess(fit.relative_residual, 1e-14)
+            self.assertAlmostEqual(fit.reflection.item(), -0.5)
 
     def test_unresolved(self):
         x = np.arange(4.0)
@@ -97,6 +105,30 @@ class Sampling(unittest.TestCase):
             return ((i - j) / 2).real.item()
 
         self.assertAlmostEqual(slope.item(), (common(1e-5) - common(-1e-5)) / 2e-5)
+
+    def test_rms_with_different_meshes(self):
+        # A five-node closed Newton-Cotes rule is independently exact for
+        # quartics. Supply the known physical seams of both tubes by hand.
+        cuts = np.array([0.317, 0.7, 1.2, 1.2 + 1 / 9, 1.2 + 4 / 9, 2.013])
+        lo, hi = cuts[0], cuts[-1]
+        pos = np.linspace(cuts[:-1], cuts[1:], 5).T
+        w = np.diff(cuts)[:, None] * np.array([7, 32, 12, 32, 7]) / (90 * (hi - lo))
+        samples = pair_currents(self.state, (0, 0), (1, 0), pos.ravel(), direction=self.axis)
+        rms = pair_current_rms(self.state, (0, 1), (1, 0), (lo, hi), direction=self.axis)
+        for value, profile in (
+            (rms.common, samples.common),
+            (rms.differential, samples.differential),
+        ):
+            expected = (torch.from_numpy(w.ravel()) * profile.abs().square()).sum()
+            torch.testing.assert_close(value.square(), expected, rtol=1e-13, atol=1e-13)
+        # Move both conductors through a fixed window. The change in the
+        # integrated square equals what enters at one end minus what leaves.
+        (slope,) = torch.autograd.grad(rms.common.square(), self.move)
+        entering, leaving = samples.common[[0, -1]].abs().square()
+        torch.testing.assert_close(slope, (entering - leaving) / (hi - lo), rtol=1e-12, atol=1e-11)
+        for invalid in ((hi, lo), (0.19, hi), (lo, 2.3)):
+            with self.assertRaises(ValueError):
+                pair_current_rms(self.state, (0, 0), (1, 0), invalid, direction=self.axis)
 
     def test_reject_mistakes(self):
         for selector, cut, axis in [
