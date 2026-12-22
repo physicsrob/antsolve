@@ -39,6 +39,14 @@ There is also a disagreement about the ground plane. We keep Burke's
 reports a 1,050 mm square. We test this dimension separately.
 Neither source determines the connector used in the model.
 
+The distinction between cable calibration and the surface of the
+test piece matters. In a separate experiment, [Jeuland et al. (1997),
+§IV and Fig. 3](https://www.academia.edu/2589121/Numerical_and_experimental_processes_for_the_analysis_of_a_wire_antenna_mounted_on_a_metallic_body)
+calibrated first at the cable output, then used an open ending flush
+with the metal plate to establish the remaining electrical distance.
+That procedure illustrates what extra information a correction would
+require. We have no such correction for the box data.
+
 ## Mapping a pair of loads through a passive connector
 
 For background on the reflection distance under a lossless two-port see
@@ -96,6 +104,12 @@ and checks a second, simpler hypothesis by holding one admittance
 fixed at the 50 Ω match, 20 mS. Distance to this fixed point is
 exactly $|\Gamma_{50}|$.
 
+A lossless matched line keeps this distance fixed. Allowing attenuation
+in a passive line still matched at both ends sets $S_{11}=S_{22}=0$
+and gives $|f(z)|=|S_{12}S_{21}|\,|z|\le|z|$. Exclude that case
+only when even the smallest measured reflection magnitude in the
+allowed interval exceeds the calculated magnitude.
+
 These tests allow a different phase at each frequency. The matched
 delay test even allows it to differ between the two mountings.
 A failed test excludes that model at the specified allowance.
@@ -103,3 +117,13 @@ Passing any test leaves other conditions unchecked. For example,
 an actual cable of fixed length must impose related phases across
 frequencies. Numerical errors in the forward model are separate.
 No phase or geometry correction is applied to a measurement.
+
+For a local sensitivity to discretization at 1,140 MHz, form an
+interval around each nominal calculated component. Give it half-width
+$\max(|\Delta G|,|\Delta B|)$ for the change under mesh refinement
+at its mounting. Compute the largest possible calculated pair distance
+in those intervals and compare it with the least possible measured
+distance. For a matched delay, check for overlap of the two intervals
+of reflection magnitude. This exercise asks how the exclusions change
+on the observed scale of a refinement. It supplies no bound on the
+error of either mesh.

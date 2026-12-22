@@ -172,7 +172,10 @@ For new calculations use NumPy, SciPy, PyTorch and C++17. Output files
 are created exclusively. Each completed station is flushed to disk.
 The four line and band studies reuse the mirror sectors and the same
 triangle kernels as Modern. The two axial solves use the installed
-Python interface and an independent field equation.
+Python interface and an independent field equation. Given a fresh output
+directory, the last command verifies that the computed terminal components
+match the saved results to 0.0001 mS or 0.0001 Ω as applicable. This is a
+repeatability threshold.
 
 ~~~sh
 m=research.validation.feedstudy
