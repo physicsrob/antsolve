@@ -18,7 +18,7 @@ in the whole impedance can hide a large error in the shift.
 | Question | Comparison | What remains in common |
 | --- | --- | --- |
 | Is the model accurate on a driven tube? | [Three dipoles](axial/README.md) against a field solution through the plastic. Check the change in complex impedance, heat, broadside field and material derivative. | Physical geometry, metal and drive |
-| How far can the electrical radius increase? | [Straight Maxwell controls](periodic/README.md) up to an electrical radius of 0.08999. | Same open tube, jacket and drive |
+| How far can the electrical radius increase? | [Straight and circular Maxwell controls](periodic/README.md) up to an electrical radius of 0.08999. | Same tube, jacket and drive |
 | What moves the zero of reactance? | Resolve the [radial profiles](radial/README.md), [end charges](endfaces/README.md) and [wave effects](dynamic/README.md) separately. | A continuous voltage span and flush rims |
 | Why is a small error left? | [Separate the vector reactions](reaction/README.md) and let the polarization profile respond to the axial field. | Same wide dipole and current basis |
 | Can two insulated wires interact? | Compare [two very close conductors](close/README.md) with an independent transverse solution. Infer [propagation and line impedance](line/README.md) from standing waves on finite lines. | Circular cross section and constitutive law |
@@ -78,6 +78,12 @@ end, a single profile is inadequate.
   make charge on the plastic annuli. The metal has open rims and no
   conducting end disks. The volume basis conserves charge over both
   cylinders and both annuli together.
+* On a [closed loop](../../docs/assemblies.md#close-a-loop-of-round-wire)
+  identify the first and last axial fluxes for every profile before
+  minimizing the material energy. The opposite normal traces cancel.
+  There are no end faces. A circulating axial flux can contribute
+  current through every ring without generating charge. The projected
+  metal current and the local magnetic reactions share that same ring.
 * Use $T$ for the outward trace of the retained coefficients $p$.
   The [sheet integrations](../../necneo/solvers/joint/_sheets.py)
   compute $G$ with kernel $\cos(kR)/(4\pi R)$ between these shapes
