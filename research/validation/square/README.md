@@ -62,6 +62,32 @@ impedance by up to 1.65 and 2.08 Ω, both at 74 mm. Those trials show the
 sensitivity to drive width within this model. They give no error bound
 for the real connector.
 
+## Changing the rim alone
+
+The [earlier disk calculation](../york/README.md) gave mean resistance
+errors of 7.34 Ω for the shortest six rods and 3.88 Ω for the longest
+four. That calculation also changes the feed, the tube end and the
+numerical method. To isolate the shape, keep the rod, drive, center
+mesh and area fixed and move just the outer sheet vertices onto a
+polygon approximating a disk.
+
+The [pilot calculations](controls.csv) use an octagonal tube with a
+flat cap. They preceded the [source check](protocol.md#choice-of-tube-end)
+that motivated the open end in the main comparison. These paired
+calculations give the following equivalent impedances in ohms.
+
+| Height | Square | Equal-area disk | Magnitude of change |
+|---:|---:|---:|---:|
+| 74 mm | 64.78 − j14.16 | 69.07 − j11.09 | 5.27 |
+| 295 mm | 80.49 − j2.77 | 94.43 + j8.78 | 18.10 |
+| 803 mm | 44.44 + j8.48 | 43.95 + j6.53 | 2.01 |
+
+At 295 mm, matching area alone gives almost 14 Ω more resistance.
+A circular rim has a common distance from the feed. Different points
+on the boundary of the square have different return phases. The
+calculation solves for currents on the whole sheet without a fitted
+edge reflection coefficient.
+
 ## Numerical checks
 
 A [symmetry reduction](method.md) retains the eight physical regions
@@ -114,3 +140,20 @@ port, width = geometry(h, grid(h, mhz, 0))
 solution = Modern().solve_surfaces(port, frequency_hz=mhz * 1e6)
 print(2 * solution.impedance.item())
 ~~~
+
+To repeat the archived cases use the same environment. The first command
+checks the stored records alone. The last also checks that the new
+solutions reproduce the three complex impedances to 0.00001 Ω and the
+power fraction to 0.000001. The pilot impedances and fractions were
+transcribed from console output to six decimals.
+
+~~~sh
+python -S -m research.validation.square.check
+mkdir -p .build
+python -m research.validation.square.predict > .build/square.csv
+python -S -m research.validation.square.check .build/square.csv
+~~~
+
+The twelve nominal solutions took 9 min 05 s elapsed (217 CPU seconds)
+on one worker with other studies running concurrently and thermal limits
+in effect. Time waiting in the job queue is excluded.
