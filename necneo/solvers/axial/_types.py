@@ -28,12 +28,14 @@ class Section:
 
 @dataclass(frozen=True, eq=False)
 class Field:
-    """Half section, 1 V peak, exp(+jωt), Q = 2πr H_phi in amperes.
+    """Meridian at 1 V peak, exp(+jωt), Q = 2πr H_phi in amperes.
 
     r and z contain real physical nodal coordinates, including the axis.
-    Adjacent unknowns within each element are equispaced. At the metal
-    radius r has two consecutive copies, inside then outside. Both traces
-    agree in connected air. q is complex128, shape (len(r), len(z)).
+    Adjacent unknowns within each element are equispaced. Dipoles have
+    a duplicated radius for the inside and outside traces. air_below
+    is None for a mirrored dipole, zero for an infinite flange, or the
+    depth of vacuum below a finite disk. A disk has two copies of z=0,
+    lower then upper. q is complex128, shape (len(r), len(z)).
     Masked-out points in solid metal are zero. air_r and air_z mark the
     outer boundary of ordinary vacuum before complex stretching.
     """
@@ -49,3 +51,4 @@ class Field:
     current: torch.Tensor
     heat: torch.Tensor
     residual: float
+    air_below: float | None = None

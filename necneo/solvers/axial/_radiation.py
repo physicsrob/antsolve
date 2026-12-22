@@ -32,20 +32,23 @@ class _Axis:
     basis: torch.Tensor
     index: torch.Tensor
     count: int
+    offset: int
 
     def moment(self, values):
-        """Integrate real functions against every nodal basis on this axis."""
-        local = (values.unsqueeze(-2) @ self.basis).flatten(1)
+        """Integrate functions against every nodal basis on this axis."""
+        local = (values.unsqueeze(-2) @ self.basis.to(values.dtype)).flatten(1)
         return local.new_zeros((len(local), self.count)).index_add(1, self.index, local)
 
 
-def _axis(nodes, degree, start, stop, *, radial):
+def _axis(nodes, degree, start, stop, *, radial, air_below=0):
     end = np.searchsorted(nodes, stop)
     if end >= len(nodes) or nodes[end] != stop or not 0 < start < stop:
         raise ValueError("expected a vacuum margin ending at a grid station")
-    # At the radius the inner and outer faces have separate traces.
-    parts = np.split(np.arange(end + 1), np.flatnonzero(np.diff(nodes[: end + 1]) == 0) + 1)
-    if len(parts) != 1 + int(radial) or any((len(a) - 1) % degree for a in parts):
+    offset = int(np.searchsorted(nodes, -air_below)) if air_below else 0
+    # Separate traces meet at the dipole radius or at the disk plane.
+    active = np.arange(offset, end + 1)
+    parts = np.split(active, np.flatnonzero(np.diff(nodes[active]) == 0) + 1)
+    if len(parts) > 2 or any((len(a) - 1) % degree for a in parts):
         raise ValueError("inconsistent element end points on the meridian")
     first = np.concatenate([a[:-1:degree] for a in parts])
     index = first[:, None] + np.arange(degree + 1)
@@ -62,13 +65,22 @@ def _axis(nodes, degree, start, stop, *, radial):
         basis[0, :, 1:] *= u[:, None] / ref
     x = left + h * u
     width = stop - start
+    if air_below:
+        # The lower vacuum starts at z=0. A negative width gives the
+        # signed derivative with respect to the same z on both sides.
+        width = np.where(x < 0, -air_below, width)
+        start = np.where(x < 0, 0.0, start)
     t = np.clip((x - start) / width, 0.0, 1.0)
     window = 1 - t**3 * (10 - 15 * t + 6 * t * t)
     slope = -30 * t * t * (1 - t) ** 2 / width
     curvature = -60 * t * (1 - t) * (1 - 2 * t) / width**2
     return _Axis(
-        *(torch.from_numpy(a) for a in (x, window, slope, curvature, basis, index.ravel())),
-        int(end) + 1,
+        *(
+            torch.from_numpy(a)
+            for a in (x, window, slope, curvature, basis, index.ravel() - offset)
+        ),
+        int(end) + 1 - offset,
+        offset,
     )
 
 
@@ -98,8 +110,10 @@ def _amplitude(field, sine, mu):
     ):
         raise ValueError("expected a complex128 meridian on the CPU")
     r = _axis(field.r, field.degree, max(g.radius, g.outer), field.air_r, radial=True)
-    z = _axis(field.z, field.degree, g.length / 2, field.air_z, radial=False)
-    q = q[: r.count, : z.count]
+    z = _axis(
+        field.z, field.degree, g.length / 2, field.air_z, radial=False, air_below=field.air_below
+    )
+    q = q[: r.count, z.offset : z.offset + z.count]
     # Retained data for backward are two pairs of complex nodal weights.
     if q.requires_grad and torch.is_grad_enabled() and len(mu) * (r.count + z.count) > 2**22:
         raise MemoryError("split the observation directions to limit gradient storage")
@@ -109,14 +123,20 @@ def _amplitude(field, sine, mu):
         kr = k * r.points
         j0, j1x = _bessel(kr * st[:, None, None], k * field.air_r)
         phase = (k * z.points) * ct[:, None, None]
-        c = torch.cos(phase)
+        if field.air_below:
+            # A finite disk has no image symmetry. Use both half-spaces
+            # and half the full exponential instead of its even part.
+            c = 0.5 * torch.exp(1j * phase)
+            s = -1j * c
+        else:
+            c, s = torch.cos(phase), torch.sin(phase)
 
         # For taper a(r)b(z), integrate -Q [2 grad(ab)·grad(v)/r
         # + v div(grad(ab)/r)] / sin(theta) over the physical half-domain.
         ra = r.moment(-k * (2 * r.slope * j0 + (r.points * r.curvature - r.slope) * j1x))
         rb = r.moment(r.window * kr * j1x)
         za = z.moment(z.window * c)
-        zb = z.moment(2 * k * ct[:, None, None] * z.slope * torch.sin(phase) - z.curvature * c)
+        zb = z.moment(2 * k * ct[:, None, None] * z.slope * s - z.curvature * c)
         first = (ra.to(q.dtype) @ q) * za.to(q.dtype)
         second = (rb.to(q.dtype) @ q) * zb.to(q.dtype)
         rows.append((first + second).sum(dim=1))
@@ -151,6 +171,8 @@ def far(field: Field, directions) -> torch.Tensor:
     transverse = n[:, :2].square().sum(1)
     mu = n[:, 2]
     scale = _amplitude(field, transverse.sqrt(), mu)
+    if field.air_below == 0:
+        scale = torch.where(mu < 0, 0.0, scale)
     # sin(theta) e_theta has no azimuthal ambiguity on the axis.
     return scale[:, None] * torch.cat((n[:, :2] * mu[:, None], -transverse[:, None]), dim=1)
 
@@ -174,8 +196,14 @@ def radiated(field: Field, order: int = 16) -> torch.Tensor:
             "increase the radiation quadrature order (up to 128) for this electrical size"
         )
     mu = torch.from_numpy(mu)
+    if field.air_below:
+        mu = torch.cat((mu, -mu))
     s2 = 1 - mu.square()
     strength = _amplitude(field, s2.sqrt(), mu).abs().square() * s2
+    if field.air_below:
+        strength = strength.reshape(2, -1).mean(dim=0)
+    elif field.air_below == 0:
+        strength = strength / 2
     power = (pi / ETA) * (torch.from_numpy(w) @ strength)
     if not torch.isfinite(power):
         raise ArithmeticError("nonfinite integrated radiated power")

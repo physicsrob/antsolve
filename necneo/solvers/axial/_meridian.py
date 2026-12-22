@@ -123,12 +123,14 @@ def _basis(degree, order):
     return x, w / 2, v, d
 
 
-def _line(edges, degree, air, radial):
+def _line(edges, degree, air, radial, *, air_below=0):
     """One-dimensional stiffness and mass, including complex stretching."""
     x, w, v, d = _basis(degree, degree + 4)
     length = np.diff(edges)[:, None]
     physical = edges[:-1, None] + length * x
     t = np.maximum(physical - air, 0) / (edges[-1] - air)
+    if air_below:
+        t += np.maximum(-physical - air_below, 0) / (-edges[0] - air_below)
     jac = length * (1 - 6j * t**2)
     if radial:
         stretch = physical - 2j * (edges[-1] - air) * t**3
@@ -186,7 +188,7 @@ def _product(radial, axial):
 
 
 class _Elements:
-    def __init__(self, section, k, re, ze, degree, air_r, air_z, epsilon):
+    def __init__(self, section, k, re, ze, degree, air_r, air_z, epsilon, *, air_below=0):
         radial = (re[:-1] >= section.inner) & (re[1:] <= section.outer)
         axial = (ze[:-1] >= section.start) & (ze[1:] <= section.end)
         self.coat = radial[:, None] & axial
@@ -203,7 +205,7 @@ class _Elements:
                     "level. If level 3 fails, this jacket is unresolved."
                 )
         self.kr, self.mr = _line(re, degree, air_r, True)
-        self.kz, self.mz = _line(ze, degree, air_z, False)
+        self.kz, self.mz = _line(ze, degree, air_z, False, air_below=air_below)
         self.k = k
         self.inverse = 1 / epsilon
 
@@ -220,9 +222,13 @@ class _Elements:
             return torch.from_numpy(stiff) * weight[:, None, None] - torch.from_numpy(mass)
         return torch.from_numpy(stiff - mass)
 
-    def residual(self, cells, u, rhs):
+    def residual(self, cells, u, rhs, *, boundary=None):
         """Check the original equations independently of the Schur complements."""
         err = -rhs
+        if boundary is not None:
+            port, operator = boundary
+            idx = torch.from_numpy(port)
+            err.index_add_(0, idx, operator @ u[idx])
         for i in range(0, cells.shape[0], 6):
             for j in range(0, cells.shape[1], 6):
                 r, z = slice(i, i + 6), slice(j, j + 6)

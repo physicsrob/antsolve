@@ -1,4 +1,4 @@
-"""Straight, symmetric, perfectly conducting dipoles in air.
+"""Straight, rotationally symmetric PEC dipoles and monopoles in air.
 
 Specify the source distribution independently of the insulating sleeve.
 Lengths are in metres. Geometry and frequency are fixed for derivatives.
@@ -7,6 +7,24 @@ Lengths are in metres. Geometry and frequency are fixed for derivatives.
 from dataclasses import dataclass
 
 import torch
+
+
+@dataclass(frozen=True, slots=True)
+class CoaxialFeed:
+    """Lossless coax opening in the ground at z=0, below a vertical rod.
+
+    The pin and the inner face of the outer conductor have radii
+    pin_radius and wall_radius in metres. The line dielectric ends at
+    the aperture. The pin projects pin_height metres above the aperture
+    before joining the flat rod base. Positive reference_distance moves
+    the TEM voltage and current plane down the coax toward the generator.
+    """
+
+    pin_radius: float
+    wall_radius: float
+    epsilon_r: float = 1.0
+    pin_height: float = 0.0
+    reference_distance: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,4 +67,4 @@ class Jacket:
     inner_radius: float | None = None
 
 
-__all__ = ["AirGap", "Jacket", "VoltageSpan"]
+__all__ = ["AirGap", "CoaxialFeed", "Jacket", "VoltageSpan"]

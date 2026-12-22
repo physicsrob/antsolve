@@ -121,21 +121,29 @@ def _guard(estimate, largest, limit_bytes, max_matrix_bytes):
             )
 
 
-def preflight(shape, degree, limit_bytes, max_matrix_bytes):
+def preflight(shape, degree, limit_bytes, max_matrix_bytes, *, port_size=0):
     # Reject oversized meshes before materializing even the connectivity.
     nr, nz = shape
-    cells = ((nr - 2) // degree) * ((nz - 1) // degree)
-    matrix = 16 * max(nr * nz, 36 * (degree + 1) ** 4)
+    cells = ((nr - 1) // degree) * ((nz - 1) // degree)
+    matrix = 16 * max(nr * nz, 36 * (degree + 1) ** 4, port_size**2)
     base = 512 * nr * nz + 128 * (degree + 1) ** 2 * cells + (2 << 20)
+    base += 16 * 12 * port_size**2  # dense line modes and their work arrays
     _guard(
         base, matrix, limit_bytes, max_matrix_bytes if max_matrix_bytes is not None else limit_bytes
     )
     return base
 
 
-def solve(cells, rhs, elements, base, limit_bytes, max_matrix_bytes):
+def solve(cells, rhs, elements, base, limit_bytes, max_matrix_bytes, *, boundary=None):
     counts = np.bincount(cells.ravel())
-    root, _, _ = _partition(cells, counts, slice(0, cells.shape[0]), slice(0, cells.shape[1]))
+    if boundary is not None:
+        # Retain the entire aperture as the last interface. Its dense
+        # modal operator would otherwise couple disjoint meridian groups.
+        port, operator = boundary
+        counts[port] += 1
+    root, interface, _ = _partition(
+        cells, counts, slice(0, cells.shape[0]), slice(0, cells.shape[1])
+    )
     # Budget the assembled fronts, LU factors, interface maps, reverse
     # derivatives and workspace for the largest dense operation. Include
     # the graph even when solving for fixed material.
@@ -146,8 +154,23 @@ def solve(cells, rhs, elements, base, limit_bytes, max_matrix_bytes):
         limit_bytes,
         max_matrix_bytes if max_matrix_bytes is not None else limit_bytes,
     )
-    _, _, steps = root.eliminate(rhs, elements)
+    matrix, load, steps = root.eliminate(rhs, elements)
     result = []
-    root.recover(steps, rhs.new_empty(0), result)
+    trace = rhs.new_empty(0)
+    if boundary is not None:
+        # A flush shoulder can cap the inner part of the coax. Its PEC
+        # underside has zero normal derivative. Those radial nodes see
+        # only the line operator, with no contribution from above.
+        covered = len(port) - len(interface)
+        if covered < 0 or not len(interface) or not np.array_equal(interface, port[covered:]):
+            raise ArithmeticError("missing or unordered port nodes")
+        if covered:
+            matrix = torch.nn.functional.pad(matrix, (covered, 0, covered, 0))
+            load = torch.nn.functional.pad(load, (covered, 0))
+        idx = torch.from_numpy(port)
+        aperture = torch.linalg.solve(matrix + operator, load + rhs[idx])
+        result.append((idx, aperture))
+        trace = aperture[covered:]
+    root.recover(steps, trace, result)
     indices, values = zip(*result, strict=True)
     return rhs.new_zeros(rhs.shape).index_copy_(0, torch.cat(indices), torch.cat(values))

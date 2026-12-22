@@ -248,6 +248,46 @@ class Modern(Solver):
             max_matrix_bytes=self._max_matrix_bytes,
         )
 
+    def solve_monopole(
+        self,
+        *,
+        height,
+        radius,
+        frequency_hz,
+        feed,
+        screen_radius=None,
+        jacket=None,
+        voltage=1.0,
+        level=1,
+        limit_bytes=4 * 2**30,
+    ):
+        """Solve a vertical PEC rod driven through a coaxial aperture.
+
+        Give the tip height above z=0 and the rod radius in metres.
+        Specify a CoaxialFeed and optional Jacket from necneo.solvers.axial.
+        The conducting ground is infinite unless screen_radius gives
+        the radius of a thin circular disk. Both suppress exterior cable
+        currents. The source sets the total peak TEM voltage at the feed
+        reference plane. Results describe the physical monopole.
+
+        Use level=2 or 3 to check convergence. Differentiate voltage and
+        jacket permittivity with fixed geometry, feed and frequency.
+        """
+        from .axial._monopole import solve
+
+        return solve(
+            height=height,
+            radius=radius,
+            frequency_hz=frequency_hz,
+            feed=feed,
+            screen_radius=screen_radius,
+            jacket=jacket,
+            voltage=voltage,
+            level=level,
+            limit_bytes=limit_bytes,
+            max_matrix_bytes=self._max_matrix_bytes,
+        )
+
     def prepare_surfaces(
         self,
         port,
