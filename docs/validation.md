@@ -267,6 +267,10 @@ still needs measured data.
   marker centres. The largest was 0.119. [Reading voltage across the
   line](../research/validation/transitions/README.md#voltage-and-current-at-the-same-plane)
   changed the estimated reflection by up to 0.028.
+* A [wider pair with an image plane](../research/validation/transitions/image-line.md)
+  missed the same target on six of seven reserved rows. The errors
+  were mostly in phase. The predicted ratio of arm to feeder current
+  peaks also fell below the reading range at two lengths.
 * In [Cambridge's measured transmission data](../research/validation/modes/README.md#how-well-balanced-is-the-source),
   shifting one input by +2° or −2° gives very different amounts of
   common mode. A [model with tapered launches](../research/validation/transitions/README.md#conversion-at-the-cambridge-receivers)
