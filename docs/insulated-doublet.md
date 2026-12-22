@@ -161,7 +161,7 @@ show where this approximation enters.
   ends. On a [closed loop](assemblies.md#close-a-loop-of-round-wire)
   the insulation continues through the first ring without end faces.
   See [insulation options](insulation.md) for partial coverage on open
-  conductors, an air layer or a physical gap in a straight dipole.
+  or closed wires, an air layer or a physical gap in a straight dipole.
   On a bent wire the applied voltage is an idealization. The model
   omits the connector, winding, balun and supporting hardware.
 * Use passive, homogeneous, nonmagnetic insulation. With the

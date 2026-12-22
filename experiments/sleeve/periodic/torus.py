@@ -141,6 +141,6 @@ def reference(major, metal, outer, k, epsilon, *, modes=12, order=28, volume=Fal
                 field += (g * (source @ density)) @ (s * weights)
             value = abs(field) ** 2 / (1 + r * np.cos(angle))
             energy += w * r**2 * value.mean()
-        absorbed = -pi**2 * k * epsilon.imag / ETA * log * energy
+        absorbed = -(pi**2) * k * epsilon.imag / ETA * log * energy
         np.testing.assert_allclose(heat, absorbed, rtol=2e-6, atol=1e-16)
     return 1 / current, heat, radiation

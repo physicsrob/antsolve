@@ -71,13 +71,15 @@ def volume(k, quadrature, rays, far):
     return (-1j * ETA * e, k * h), norm, k * moment
 
 
-def measure(name, system, layer, source, orders=(9, 13)):
+def measure(name, system, layer, source, orders=(9, 13), *, stations=None):
     tube, k, b = system._metal[0], system._k, layer.outer_radius
     local = recover(tube, b, source["p"], order=system._order)
     factor = -0.5 * ETA * k * layer.epsilon_r.imag / abs(layer.epsilon_r - 1) ** 2
     projected = torch.from_numpy(source["h"] - source["j"])
     expected = sum(v.sum(0) for _, v in round_fields.radiation(tube, k, projected)).numpy()
-    for station, rays in observations(name, b):
+    if stations is None:
+        stations = observations(name, b)
+    for station, rays in stations:
         far = station == "far"
         sky = far and system._earth is not None
         obs = np.vstack((rays, rays * [1, 1, -1])) if sky else rays

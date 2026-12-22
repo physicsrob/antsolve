@@ -50,13 +50,13 @@ def regions(port):
     return result
 
 
-def sample(t, i, ns, nr, nphi):
+def sample(t, i, ns, nr, nphi, *, outer=B):
     """Grade towards both cuts. Integrate in log radius and periodic azimuth."""
     x, w = gauss(ns)
     u = np.r_[0.5 * x**2, 1 - 0.5 * x**2]
     ds = t.length[i, None] * np.tile(x * w, 2)
     y, v = gauss(nr)
-    length = log(B / t.a)
+    length = log(outer / t.a)
     r = t.a * np.exp(length * y)
     phi = 2 * pi * np.arange(nphi) / nphi
     c, s = np.cos(phi), np.sin(phi)
@@ -66,7 +66,7 @@ def sample(t, i, ns, nr, nphi):
     h = 1 - r[:, None] * (t.curvature[i] @ np.stack([c, s]))[:, None]
     dv = ds[:, :, None, None] * (length * r**2 * v)[:, None] * (2 * pi / nphi) * h[:, None]
     np.testing.assert_allclose(
-        dv.sum((1, 2, 3)), pi * (B**2 - t.a**2) * t.length[i], rtol=2e-7, atol=0
+        dv.sum((1, 2, 3)), pi * (outer**2 - t.a**2) * t.length[i], rtol=2e-7, atol=0
     )
     return points, dv, tangent[:, :, None, None], normal[:, :, None]
 
