@@ -9,11 +9,10 @@ from .data import (
     box,
     box_url,
     coated,
-    converted,
     cube,
     cube_url,
+    diameter_row,
     disk_z,
-    dscan,
     feed_url,
     feeder,
     gain,
@@ -41,7 +40,7 @@ from .data import (
     stearns,
     vertical,
 )
-from .layout import anchor, article, keys, note, pred, raw, render, series, vs
+from .layout import anchor, article, keys, note, pred, raw, series, vs
 
 
 def entry(i, name, url, setup, old, new, results):
@@ -201,22 +200,15 @@ def insulation():
 
 
 def metals():
-    ar = [
-        series(
-            render(float(x["case"].split("=")[1].split()[0]) * mmdeg, 1) + " mm",
-            converted(vs(x), mmdeg / 10),
-            1,
-        )
-        for x in [dscan[0], dscan[7]]
-    ]
+    ar = [diameter_row(i, " mm") for i in (0, 7)]
     a = entry(
         6,
         "Cylinder diameter and resonant height",
         pipe_url + "85",
         "At 60 MHz Brown and Woodward measured cylinder height in cm at the upper zero of reactance. The base was 13.9 mm above a 12 ft screen.",
-        "A 6.35 mm feed pin joins a wire of the cylinder radius, with 12 body segments.",
-        "A flat-ended cylinder with a disk drive. All three assume an infinite screen.",
-        raw("Diameter (height in cm)", ar, "dense"),
+        "A 6.35 mm pin joins a 12-segment wire of the cylinder radius over an infinite plane.",
+        "Flat ends with a gap drive over a plane or a coaxial feed through a 12 ft disk in air.",
+        raw("Diameter", ar, "dense", ["NEC-2", "OpenNEC", "Modern gap", "Coax + disk"]),
     )
     b = entry(
         7,

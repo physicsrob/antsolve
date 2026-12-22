@@ -93,8 +93,68 @@ def vec(r, name):
     return complex(float(r[name + "_re"]), float(r[name + "_im"] or "0"))
 
 
+def check_cylinders(work, original):
+    """Reconstruct the exported centimetres and both parts of each impedance directly."""
+    mm = 299800 / (60 * 360)
+    fields = {
+        "measured": "measured",
+        "nec2": "nec2",
+        "opennec": "opennec",
+        "nec2_EK": "ek",
+        "modern_gap": "modern",
+    }
+    stations = [r for r in original if r["source"] == "Brown and Woodward"]
+    with (work / "cylinder-controls.csv").open() as f:
+        data = list(csv.DictReader(f))
+    assert len(data) == 34
+    for a in data:
+        assert a["frequency_MHz"] == "60" and a["source"] == "Brown and Woodward"
+    for figure, count, unit in (("5", 10, "cm"), ("13", 12, "ohm"), ("14", 12, "ohm")):
+        out = [a for a in data if a["figure"] == figure]
+        assert len(out) == count and all(a["unit"] == unit for a in out)
+        height = figure == "5"
+        quantity = "Upper X zero height" if height else "Impedance"
+        inputs = [a for a in stations if a["quantity"] == quantity]
+        measured = "re" if figure != "14" else "im"
+        for row, src in zip(out, inputs, strict=True):
+            assert row["quantity"] == {"5": quantity, "13": "Resistance", "14": "Reactance"}[figure]
+            dims = re.findall(r"[DA]=([.\d]+) deg", src["case"])
+            assert math.isclose(float(row["diameter_mm"]), float(dims[0]) * mm)
+            if height:
+                assert not row["height_m"]
+            else:
+                assert math.isclose(float(row["height_m"]), float(dims[1]) * mm / 1000)
+            for new, old in fields.items():
+                raw = src[f"{old}_{measured}"]
+                if raw:
+                    assert math.isclose(float(row[new]), float(raw) * (mm / 10 if height else 1))
+                else:
+                    assert not row[new]
+    for surface in ("plane", "disk"):
+        key = "modern_coax_" + surface
+        heights = [
+            r for r in records(f"../coaxial/height-{surface}.csv") if r["role"] == "crossing"
+        ]
+        for out, src in zip(data[:10], heights, strict=True):
+            assert math.isclose(float(out["diameter_mm"]), float(src["diameter_deg"]) * mm)
+            assert math.isclose(float(out[key]), float(src["height_deg"]) * mm / 10)
+        z = [
+            r
+            for r in records("../coaxial/brown.csv")
+            if r["case"] == "curve_a"
+            and r["level"] == "1"
+            and bool(r["screen_m"]) == (surface == "disk")
+        ]
+        for real, imag, src in zip(data[10::2], data[11::2], z, strict=True):
+            assert math.isclose(float(real["height_m"]), float(src["station"]) * mm / 1000)
+            assert real["height_m"] == imag["height_m"]
+            assert float(real[key]) == float(src["R_ohm"])
+            assert float(imag[key]) == float(src["X_ohm"])
+
+
 def reconfirm(work, article):
     source_rows = records("comparisons.csv")
+    check_cylinders(work, source_rows)
     updated = list(csv.DictReader((work / "reconstructed.csv").open()))
     assert len(updated) == len(source_rows) == 487
     for old, new in zip(source_rows, updated, strict=True):

@@ -4,11 +4,11 @@ import csv
 from pathlib import Path
 from statistics import mean
 
-from ..coaxial.height import SCREENS
+from ..coaxial.height import DEGREE, SCREENS, results as height_results
 from ..reconstruction.compare import comparison
 from ..roundloops.samples import dots
 from ..split.check import decreases
-from .layout import mae, series
+from .layout import mae, render, series, vs
 
 data = Path(__file__).parents[1] / "expanded"
 
@@ -72,12 +72,12 @@ dscan = rows("Brown and Woodward", "Upper X zero height")
 pscan = rows("Brown and Woodward", "Impedance")
 
 
-def disk_impedances(level):
+def coax_impedances(ground, level):
     z = {
         float(r["station"]): complex(float(r["R_ohm"]), float(r["X_ohm"]))
         for r in read("../coaxial/brown.csv")
         if r["case"] == "curve_a"
-        and float(r["screen_m"] or 0) == SCREENS["disk"]
+        and (float(r["screen_m"]) if r["screen_m"] else None) == SCREENS[ground]
         and int(r["level"]) == level
     }
     stations = [int(r["case"].split("A=")[1].split()[0]) for r in pscan]
@@ -86,7 +86,7 @@ def disk_impedances(level):
     return [z.get(h) for h in stations]
 
 
-disk_z = disk_impedances(1)
+disk_z = coax_impedances("disk", 1)
 bk = "Bhattacharya et al. via Burke"
 box = rows(bk, published_model="NEC-5 model 1")
 box2 = rows(bk, published_model="NEC-5 model 2")
@@ -176,11 +176,66 @@ def cube_err(n, clip=False):
     ]
 
 
-mmdeg = 299800 / 60 / 360
+mmdeg = DEGREE * 1000
+height_lab, height_models = height_results()
+diameters = [float(r["case"].split("=")[1].split()[0]) for r in dscan]
+assert diameters == list(height_lab)
+for diameter, record in zip(diameters, dscan, strict=True):
+    lab, _, _, gap = vs(record)
+    assert lab == height_lab[diameter] and abs(gap - height_models["gap"][diameter]) < 1e-6
 
 
 def converted(rr, scale):
     return [x * scale if x is not None else None for x in rr]
+
+
+def diameter_row(index, suffix=""):
+    d = diameters[index]
+    heights = vs(dscan[index]) + [height_models["disk"][d]]
+    return series(render(d * mmdeg, 1) + suffix, converted(heights, mmdeg / 10), 1)
+
+
+def height_error(name):
+    return mean(abs(height_models[name][d] - height_lab[d]) for d in diameters[:8]) * mmdeg / 10
+
+
+def cylinder_controls():
+    """One scalar per column, with R and X on adjacent rows of the same trial."""
+    yield (
+        "source",
+        "figure",
+        "frequency_MHz",
+        "diameter_mm",
+        "height_m",
+        "quantity",
+        "unit",
+        "measured",
+        "nec2",
+        "opennec",
+        "nec2_EK",
+        "modern_gap",
+        "modern_coax_plane",
+        "modern_coax_disk",
+    )
+    keys = ["nec2", "opennec", "ek", "modern"]
+    for d, r in zip(diameters, dscan, strict=True):
+        heights = vs(r, keys) + [height_models[name][d] for name in ("plane", "disk")]
+        yield (
+            r["source"],
+            "5",
+            60,
+            d * mmdeg,
+            None,
+            r["quantity"],
+            "cm",
+            *converted(heights, mmdeg / 10),
+        )
+    for row, plane, disk in zip(pscan, coax_impedances("plane", 1), disk_z, strict=True):
+        h = float(row["case"].split("A=")[1].split()[0])
+        dimensions = (60, 20.6 * mmdeg, h * mmdeg / 1000)
+        values = vs(row, keys) + [plane, disk]
+        yield (row["source"], 13, *dimensions, "Resistance", "ohm", *(z.real for z in values))
+        yield (row["source"], 14, *dimensions, "Reactance", "ohm", *(z.imag for z in values))
 
 
 def metrics():

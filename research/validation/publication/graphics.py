@@ -4,7 +4,7 @@ import base64
 import html
 import math
 
-from .data import box, dscan, mmdeg, rows
+from .data import box, diameters, dscan, height_models, mmdeg, rows
 from .layout import internal, val
 from .version import ROOT
 
@@ -26,6 +26,7 @@ def pic(name, alt, caption="", cl=""):
 ink = "#10293b"
 teal = "#006d67"
 orange = "#ad4a1e"
+violet = "#6542a5"
 slate = "#405b6b"
 light = "#c5d7dd"
 paper = "#f5f9fa"
@@ -104,7 +105,9 @@ def chart(
         ) + txt(x1 - 12, py(y) + 6, fmty(y), 18, slate, "end")
     for x in xticks:
         s += line(px(x), y2, px(x), y2 + 6, "#9fb8bf", 1.7) + txt(px(x), y2 + 27, fmtx(x))
-    for k, (c, dash) in [(2, (teal, "")), (1, (orange, "9 6")), (0, (ink, ""))]:
+    styles = [(ink, ""), (orange, "9 6"), (teal, ""), (violet, "2 7")]
+    for k in reversed(range(len(series))):
+        c, dash = styles[k]
         pts = [(px(u), py(v)) for u, v in series[k]]
         assert all(x1 - 0.01 <= u <= x2 + 0.01 and y1 - 0.01 <= v <= y2 + 0.01 for u, v in pts), (
             min(y for x, y in pts),
@@ -491,7 +494,24 @@ def radial_view():
 
 
 def diameter_view():
-    s = legend() + label(60, 72, "Height above screen, m", "start", ink, 19)
+    s = dot(61, 28, 6.6) + label(76, 34, "Measured", "start", ink, 19)
+    for x, name, color, dash in [
+        (220, "NEC-2 / OpenNEC", orange, "9 6"),
+        (473, "Modern gap", teal, ""),
+        (686, "Coax + disk", violet, "3 6"),
+    ]:
+        s += line(x, 28, x + 43, 28, color, 4.2, dash)
+        s += label(x + 54, 34, name, "start", ink, 19)
+    s += label(60, 72, "Height above screen, m", "start", ink, 19)
+    curves = [
+        [
+            (d * mmdeg, val(row, key) * mmdeg / 1000)
+            for d, row in zip(diameters, dscan, strict=True)
+            if val(row, key) is not None
+        ]
+        for key in ("measured", "nec2", "modern")
+    ]
+    curves.append([(d * mmdeg, height_models["disk"][d] * mmdeg / 1000) for d in diameters])
     s += chart(
         63,
         864,
@@ -501,17 +521,7 @@ def diameter_view():
         (1.36, 2.4),
         [0, 25, 50, 75, 100, 125],
         [1.4, 1.6, 1.8, 2, 2.2, 2.4],
-        [
-            [
-                (
-                    float(r["case"].split("=")[1].split()[0]) * mmdeg,
-                    val(r, k) * mmdeg / 1000,
-                )
-                for r in dscan
-                if val(r, k) is not None
-            ]
-            for k in ["measured", "nec2", "modern"]
-        ],
+        curves,
         r=6.3,
     )
     s += label(462, 302, "Cylinder diameter, mm", color=slate, fs=18, bold=False)
@@ -519,7 +529,7 @@ def diameter_view():
         320,
         s,
         "The measured height decreases as diameter increases. Neither wire scan bracketed the last crossing.",
-        "The two wire results coincide. Their traces stop at the last diameter with a bracketed crossing.",
+        "At 6.9 mm, shifting the disk model’s coax reference to match the measured high-resistance zero would require 1,377 Ω. The resistance in figure 2 peaks near 980 Ω.",
         "dia",
     )
 

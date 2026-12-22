@@ -12,7 +12,7 @@ def generate(folder, names):
     from ..reconstruction.check import audit
     from . import catalog as full
     from .compact import brief
-    from .data import allrows
+    from .data import allrows, cylinder_controls
     from .layout import export
 
     audit(allrows)
@@ -20,6 +20,8 @@ def generate(folder, names):
         writer = csv.DictWriter(stream, list(allrows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(allrows)
+    with (folder / "cylinder-controls.csv").open("w", newline="") as stream:
+        csv.writer(stream, lineterminator="\n").writerows(cylinder_controls())
     if "catalog" in names:
         pages = (
             full.overview,

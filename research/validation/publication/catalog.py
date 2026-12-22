@@ -13,17 +13,18 @@ from .data import (
     box2,
     box_url,
     coated,
-    converted,
+    coax_impedances,
     cube,
     cube_err,
     cube_url,
-    disk_impedances,
+    diameter_row,
     disk_z,
     dscan,
     feed_url,
     feeder,
     gain,
     gn,
+    height_error,
     hert,
     hg,
     hz,
@@ -104,7 +105,7 @@ def overview(compact=False):
  <p class="keys">Each row gives the mean absolute error over <i>n</i> readings, except for the two-wire feed, which uses root mean square error. Smaller values are closer to the measurements.</p>"""
     after = """<p class="keys"><b>Bold</b> marks the lowest error among comparable models. Ties at the displayed precision share bold. A single comparable model receives no rank. Each experiment name links to its page.</p>
  <p class="keys"><b>c</b> &nbsp;The solver ran the metal alone, omitting the material. These controls have no rank. A dash means no comparable result. Each solver uses the geometry described on the experiment page.</p>
- <p class="keys"><i>Z</i> is impedance. Conductance <i>G</i> and susceptance <i>B</i> are the real and imaginary parts of admittance. The cylinder diameter row uses the first eight diameters. The sphere row uses the visible 15 dB of six patterns.</p>"""
+ <p class="keys"><i>Z</i> is impedance. <i>G</i> and <i>B</i> are the real and imaginary parts of admittance. Both cylinder rows use the gap model for Modern. Height errors cover the first eight diameters. Sphere errors use the visible 15 dB of six patterns.</p>"""
     if not compact:
         after += (
             "<nav>"
@@ -334,14 +335,8 @@ def insulated_loop():
 
 
 def diameter():
-    rows_d = [
-        series(
-            render(float(x["case"].split("=")[1].split()[0]) * mmdeg, 1),
-            converted(vs(x), mmdeg / 10),
-            1,
-        )
-        for x in dscan
-    ]
+    rows_d = [diameter_row(i) for i in range(len(dscan))]
+    labels = ["NEC-2", "OpenNEC", "Modern gap", "Coax + disk"]
     return exp(
         7,
         "Thick conductors",
@@ -350,21 +345,27 @@ def diameter():
             "At 60 MHz Brown and Woodward measured the height above a 12 ft screen where each cylinder’s reactance fell through zero near maximum resistance. The base clearance was 13.9 mm."
         ),
         both(
-            "A 6.35 mm diameter pin feeds a wire of the cylinder’s actual radius. The body has 12 segments and no explicit end plate. All three models use an infinite conducting plane.",
-            "A cylinder with flat ends and a circular drive the width of the pin. The monopole impedance is half that of the mirrored dipole. See the "
-            + internal("feed drawing on page 8", 8)
+            "A 6.35 mm pin feeds a wire of the cylinder’s radius above an infinite plane. The body has 12 segments and no explicit end plate.",
+            "Flat ends, with a gap drive over an infinite plane or a coaxial pin through a 12 ft disk in air. "
+            + internal("See the feeds on page 8", 8)
             + ".",
         ),
         g.diameter_view()
         + sub("Height at the upper zero of reactance, cm")
-        + raw("Diameter, mm", rows_d, "dense")
+        + raw("Diameter, mm", rows_d, "dense", labels)
         + note(
-            "The overview compares the first eight diameters, through 97.2 mm. With 16 body segments the mean error in both wire programs rose from 4.9 to 7.8 cm. Modern’s mean was 7.1 cm. A dash means the scan did not bracket the crossing."
+            "Mean error on the first eight rods was 4.9 cm for both wire programs, "
+            + render(height_error("gap"), 1)
+            + " cm for the gap and "
+            + render(height_error("disk"), 1)
+            + " cm for coax + disk. At 16 segments both wire errors rose to 7.8 cm. A dash indicates no crossing in the scan."
         ),
         anchor(
             "Brown and Woodward, Proceedings of the IRE (1945), figure 1",
             pipe_url + "83",
         )
+        + " &nbsp;·&nbsp; "
+        + anchor("Figure 2", pipe_url + "84")
         + " &nbsp;·&nbsp; "
         + anchor("Figure 5, solid curve", pipe_url + "85"),
     )
@@ -394,7 +395,7 @@ def wide():
     labels = ["NEC-2", "OpenNEC", "NEC-2 EK", "Modern gap", "Coax + disk"]
     for i, level in enumerate((1, 2)):
         historical, opennec, gap, ek = pipe_raws(level)
-        vv = [historical, opennec, ek, gap, disk_impedances(level)]
+        vv = [historical, opennec, ek, gap, coax_impedances("disk", level)]
         table_a.append(
             series(
                 ["First mesh", "Finer mesh"][i],
@@ -407,7 +408,8 @@ def wide():
                 ["First mesh", "Finer mesh"][i],
                 [
                     mean(abs(z - val(r, "measured")) for z, r in zip(vals, pscan, strict=True))
-                    if None not in vals else None
+                    if None not in vals
+                    else None
                     for vals in vv
                 ],
                 2,
@@ -902,10 +904,13 @@ def methods():
         + render(mae(ldelta)[2])
         + " Ω. The wall permittivity is an assumption."
     )
-    minimum = [line_floor(val(row,"measured"), val(row,"modern"), 50) for row in liquid[-2:]]
+    minimum = [line_floor(val(row, "measured"), val(row, "modern"), 50) for row in liquid[-2:]]
     main += para(
         "Moving the feed plane along an ideal 50 Ω line preserves reflection magnitude. At 2450 MHz, even independent shifts leave the two Modern errors at or above "
-        + render(minimum[0]) + " Ω and " + render(minimum[1]) + " Ω."
+        + render(minimum[0])
+        + " Ω and "
+        + render(minimum[1])
+        + " Ω."
     )
     main += "<h2>Pattern readings and study records</h2>" + para(
         "For the "

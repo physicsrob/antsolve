@@ -26,6 +26,15 @@ repeated observations for alternative models. The report also draws
 on the [sphere](../expanded/sphere-map.csv), [scattering](../expanded/cube.csv)
 and [split specimen](../split/README.md) records.
 
+The `cylinder-controls.csv` file gives the [ten upper
+crossings](../coaxial/height.md) in centimetres and the [twelve complex
+impedances](../coaxial/README.md#a-projecting-pin-and-a-flat-metal-base)
+as paired resistance and reactance rows in ohms. The last three
+columns separate the gap drive over an infinite plane, the coaxial
+feed over the same plane and the coaxial feed on a disk. The overview
+keeps the first of these three predictions. The [peak resistance
+test](../coaxial/peak.md) uses a second graph from the same study.
+
 ## Tagged PDF
 
 Use Python with `beautifulsoup4` and `pikepdf`, Poppler's `pdftotext`,
@@ -56,7 +65,8 @@ Run on a clean revision to make the footer identify the exact inputs.
   adds numbered outlines and retains the document structure and links.
 * [The independent audit](audit.py) reads the PDF back. It compares
   table text to the HTML, checks ranks, and recomputes 50 overview
-  values for each edition. It checks the outlines, link annotations,
+  values for each edition. It also checks the 34 cylinder data rows
+  against the original readings and recorded solves, the outlines, link annotations,
   embedded fonts and page count. It checks external URLs against the
   source pages recorded in the HTML without contacting those sites.
 
