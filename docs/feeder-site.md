@@ -5,6 +5,10 @@ different surroundings. Put the line beside a wall. One wire is now
 nearer the dielectric. Both wires drive fields inside the wall, and
 those fields act back on the wires.
 
+To build the entire installation in one script, start with the
+[ladder-fed doublet](ladder-fed-doublet.md). The examples below use
+an explicit path for more control of the individual cuts.
+
 Start with a [7.1 MHz doublet](assemblies.md#a-ladder-line-beside-a-support).
 Its two 10 m arms are 15 m high. Two 2 mm wires, 50 mm apart on centre,
 run 14 m down to the feed. The turns are smooth and the drive is 1 V
@@ -114,6 +118,8 @@ lines and arcs from zero. Here both legs belong to one tube. Sections
 straight sections up to the turns. Both currents point up for the
 measurement, even though the path goes down and back up. A different
 `direction` measures positions from the world origin along that axis.
+With [`ladder_fed_doublet`](ladder-fed-doublet.md#do-the-feeder-currents-cancel)
+use `plus, minus = antenna.legs()` in place of the section numbers.
 
 The common current per wire is half the sum of the signed currents.
 The differential current is half the first minus half the second.

@@ -117,7 +117,7 @@ def align_jacket(body, jacket):
         drive = mesh.coordinates(port.drive, name="drive")
         if drive.shape != (tube.panels,):
             raise ValueError("expected an axial voltage gradient on each panel")
-        result.append(Port(refined, mesh._readonly(drive[index])))
+        result.append(replace(port, surface=refined, drive=mesh._readonly(drive[index])))
     return tuple(result) if multiple else result[0]
 
 

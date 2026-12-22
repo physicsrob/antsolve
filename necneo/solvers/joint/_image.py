@@ -9,12 +9,10 @@ from dataclasses import replace
 
 import numpy as np
 
-from . import fields, mesh, ports, power
+from . import fields, mesh, ports
 from ._earth import Earth
-from ._sky import _upper
 from .assembly import live
 from .bond import BondedRod
-from .solve import PowerSplit, SurfaceSolution
 from .types import Port
 
 
@@ -54,17 +52,3 @@ class ImagePlane(Earth):
         if (obs[:, 2] <= 0).any():
             raise ValueError("ground observations must be above z=0")
         return fields.near(currents, k, obs)
-
-
-class ImageSolution(SurfaceSolution):
-    def far_field(self, directions):
-        n = fields._vector(directions, "directions", batch=True, unit=True)
-        _upper(n)
-        return fields.far(self.currents, self.k, n)
-
-    def radiated_power(self, *, order=16):
-        return power.radiated(self.currents, self.k, order=order, upper=True)
-
-    def power_split(self, *, order=16):
-        sky = self.radiated_power(order=order)
-        return PowerSplit(sky, sky * 0, sky * 0)

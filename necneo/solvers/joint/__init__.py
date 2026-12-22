@@ -1,7 +1,8 @@
 """Meshes, conductors and drive regions for Modern's surface solve.
 
-Use round_dipole for a circular cylinder or TubePath for a continuous
-swept conductor. The original dipole builder uses flat facets. A Port
+Use round_dipole for a circular cylinder, ladder_fed_doublet for a
+doublet on a two-wire feeder, or TubePath to route individual turns.
+The original dipole builder uses flat facets. A Port
 pairs a conductor with its physical unit drive. Closed surfaces describe
 homogeneous bodies. LayeredBox adds internal dielectric interfaces.
 """
@@ -10,6 +11,7 @@ from ..axial import Jacket
 from ._coverage import align_jacket
 from .bond import BondedRod, bonded_rod
 from .composite import LayeredBox
+from .doublet import LadderFedDoublet, ladder_fed_doublet
 from .junction import TubeAssembly, TubeProfile, tube_hub, welded_tubes
 from .layers import GroundLayer, LayeredGround
 from .mesh import surface
@@ -23,6 +25,7 @@ __all__ = [
     "BondedRod",
     "GroundLayer",
     "Jacket",
+    "LadderFedDoublet",
     "LayeredBox",
     "LayeredGround",
     "Port",
@@ -36,6 +39,7 @@ __all__ = [
     "box",
     "cube",
     "dipole",
+    "ladder_fed_doublet",
     "ring_current",
     "round_dipole",
     "sheet",
