@@ -68,3 +68,39 @@ slightly. Use the polar magnitude, which matches the label on Fig. 3.
 The measurements and charts were already known before computation,
 and the three nominal Modern port impedances have been checked in a
 setup run. No values from the charts set solver inputs.
+
+## Reading the scan
+
+Use the December 1951 issue from the link above (30,354,745 bytes,
+SHA-256 `c5e9f07710972a3a201cd43dac5bec286731ee01d35fc7824b963181ec51f3c7`).
+Render the original pages, including the margins.
+
+```sh
+pdftoppm -gray -r 200 -f 141 -l 142 IRE-1951-12.pdf rods
+```
+
+The [readings](readings.csv) give pixel coordinates counting from
+(0,0) at upper left. Rod 1 is driven. Use the solid measured curves
+and filled circles, interpolating between marks. Count βz increasing
+**left** from the right edge, using the nearest ticks. The plots tilt
+slightly. Columns for amplitude and the two phases can differ by
+several pixels at the same βz. These are the approximate x intercepts
+and scales. The recorded columns take precedence over this overview.
+
+| PDF page | Figure | Pair | x at zero | x at left edge | βz at left edge |
+|---:|---:|---|---:|---:|---:|
+| 141 | 3 | Short open | 625–627 | 215–219 | π/2 |
+| 141 | 5 | Long open | 1371–1372 | 943–945 | π |
+| 142 | 8 | Folded | 1382–1384 | 952–956 | π/2 |
+
+[probe.py](probe.py) records calibration ticks as triples of physical
+value, left row and right row for each y axis. Interpolate the tick
+rows at the selected column, then interpolate between those rows.
+Combine the two original phasors before taking magnitudes. To gauge
+reading sensitivity, allow three pixels either side of each picked
+ordinate independently. For a phasor of magnitude A, the largest
+magnitude change δA and angular change δφ on those intervals give a
+bound δA + 2 A sin(δφ/2) on the complex change. Half the sum of the
+two bounds applies to either mode. This exercise leaves the chosen
+x and tick rows fixed. It cannot establish an uncertainty for the
+original measurements.
