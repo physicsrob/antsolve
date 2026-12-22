@@ -60,15 +60,26 @@ def york(folder):
 def hynes(folder):
     data = read(folder, "hynes", 8)
     measured = rows(LAB / "screen/measured.csv")
+    if [int(r["radius_mm"]) for r in measured] != [100, 187, 300, 450]:
+        raise ValueError("incomplete disk measurements")
     for level in (1, 2):
-        errors = []
-        for r in measured:
-            disk = int(r["radius_mm"])
-            z = data["hynes", disk, disk / 1000, level]
-            observed = complex(float(r["deembed_R"]), float(r["deembed_X"]))
-            errors.append(abs(z - observed))
-            print(f"{disk} mm, level {level} {z:.4f} vs {observed:.4f}")
-        print(f"Mean absolute complex discrepancy {mean(errors):.4f} ohm")
+        for treatment in ("deembed", "raw", "reverse"):
+            errors, magnitude = [], []
+            for r in measured:
+                disk = int(r["radius_mm"])
+                z = data["hynes", disk, disk / 1000, level]
+                observed = complex(float(r[f"{treatment}_R"]), float(r[f"{treatment}_X"]))
+                errors.append(abs(z - observed))
+                # Use the same analyzer reference for both. The physical
+                # coax itself has a slightly different impedance.
+                pred, obs = (abs((value - 50) / (value + 50)) for value in (z, observed))
+                magnitude.append(abs(pred - obs))
+                if treatment == "deembed":
+                    print(f"{disk} mm, level {level} {z:.4f} vs {observed:.4f}")
+            print(
+                f"{treatment} mean |ΔZ| {mean(errors):.4f} ohm, "
+                f"mean and max |S11| differences {mean(magnitude):.6f}, {max(magnitude):.6f}"
+            )
 
 
 def falling(samples):
