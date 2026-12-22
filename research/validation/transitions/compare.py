@@ -63,7 +63,7 @@ def receive(h, phase=0.0):
         return c, d, 20 * np.log10(level)
 
 
-def report(folder, readings):
+def report(folder, readings, *, controls=("mesh", "order")):
     def read(name):
         return np.loadtxt(folder / f"{name}.csv", delimiter=",", skiprows=1)
 
@@ -97,7 +97,7 @@ def report(folder, readings):
             print("index, common fraction dB, model / forward / reciprocal")
             for i, *values in zip(GRID, level, *(receive(m)[-1] for m in measured), strict=True):
                 print(f"  {i:3}", *(f"{v:7.2f}" for v in values))
-            for name in ("mesh", "order"):
+            for name in controls:
                 h2 = through(blocks(read(name), n, GRID[::5]))
                 c2, d2, level2 = receive(h2)
                 print(
@@ -148,6 +148,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--originals", type=Path)
     cli.add_argument("--save", type=Path)
+    cli.add_argument("--mesh-only", action="store_true", help="skip the integration-order record")
     cli.add_argument("--predictions", type=Path, default=HERE)
     args = cli.parse_args()
     if args.save:
@@ -163,5 +164,6 @@ if __name__ == "__main__":
         records = np.loadtxt(HERE / "measurements.csv", delimiter=",", skiprows=1)
         if args.originals:
             np.testing.assert_allclose(records, list(observed(args.originals)), atol=1e-14, rtol=0)
-        report(args.predictions, records)
+        controls = ("mesh",) if args.mesh_only else ("mesh", "order")
+        report(args.predictions, records, controls=controls)
         terminal_report(args.predictions / "terminal.csv")

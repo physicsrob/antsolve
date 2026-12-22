@@ -47,7 +47,7 @@ calculation misses in the same direction on each of those two rows.
 | Can a finite sheet explain an apparent error in wire resistance? | [York's twelve rods](york/README.md) show that a circular approximation to a square sheet helps on the four longest rods and hurts on the six shortest. The research finite-element model exposes sensitivity to the edges. |
 | Can we score a measured antenna without guessing its reference-plane delay? | [The Hynes and Vaughan sweep](monopole/README.md) gives raw complex reflection. The largest difference in magnitude on 13 widely spaced samples was 0.0097 for the research disk model. [Fourteen further configurations](monopole/protocol.md) have frozen predictions and unopened traces. |
 | Can we separate wire coating from the feed? | [Cambridge cutback measurements](cutback/README.md) on three wire lengths isolate phase velocity. A cylindrical Maxwell solution reproduces the change in phase index to 0.00145 mean absolute difference. Both bare and coated predictions are systematically low. |
-| Can we measure conversion from balanced to common mode? | [Cambridge's two- and three-wire measurements](modes/README.md) let us reconstruct the received common power fraction. The medians below 1 GHz differ by 8.54 dB. A [2° source change](modes/README.md#how-well-balanced-is-the-source) can shrink that difference to 0.36 dB. This replays measured transmission data. We have not compared a simulated ladder line with them. |
+| Can we measure conversion from balanced to common mode? | [Cambridge's two- and three-wire measurements](modes/README.md) let us reconstruct the received common power fraction. The medians below 1 GHz differ by 8.54 dB. A [2° source change](modes/README.md#how-well-balanced-is-the-source) can shrink that difference to 0.36 dB. A [model of the tapered launchers](transitions/README.md) missed the three-wire common fraction by 10.3 dB on average over 11 frequencies. |
 
 The [source review](sources.md) covers more measured cases, reasons
 to exclude some tempting comparisons and methods for testing the equations
@@ -69,10 +69,12 @@ locators and hashes. These experiments use published designs throughout.
    sampled at their actual frequencies. Then check whether one model can
    explain both the propagation and the finite antenna with unchanged
    material assumptions.
-3. **Reconstruct a terminated feeder before claiming common-mode accuracy.**
-   Start with the [measured two-wire dipole](../../experiments/lab/bench/README.md)
-   and the Cambridge launcher geometry. Use the Ohio State block as the
-   separate check of feedback from a solid dielectric. We found no
+3. **Check the current on both conductors of a terminated feeder.**
+   The [two-wire dipole](../../experiments/lab/bench/README.md) tests
+   differential reflection. [Cambridge](transitions/README.md) tests
+   conversion at the receivers. Neither measures metal currents along
+   an unbalanced feeder. Use the Ohio State block as the separate
+   check of feedback from a solid dielectric. We found no
    sufficiently specified public measurement of the entire
    [insulated doublet, feed line, wall and soil](../../docs/insulated-doublet.md).
    Keep the [independent volume calculation](../../experiments/field/panel/README.md)

@@ -264,12 +264,16 @@ still needs measured data.
   before reading the 1962 graphs. The [subsequent comparison](../research/validation/paired/README.md#two-wire-feed)
   added both wire models and varied current around the same tubes.
   Four of five complex reflection differences exceeded 0.05 at the
-  marker centres. The largest was 0.119. The feed junction and the
-  position at which voltage and current are inferred matter here.
+  marker centres. The largest was 0.119. [Reading voltage across the
+  line](../research/validation/transitions/README.md#voltage-and-current-at-the-same-plane)
+  changed the estimated reflection by up to 0.028.
 * In [Cambridge's measured transmission data](../research/validation/modes/README.md#how-well-balanced-is-the-source),
   shifting one input by +2° or −2° gives very different amounts of
-  common mode. We used the measured responses to synthesize those
-  drives. A comparison with a model of the launchers is still open.
+  common mode. A [model with tapered launches](../research/validation/transitions/README.md#conversion-at-the-cambridge-receivers)
+  missed the common power fraction by 10.3 dB on average for three
+  wires at 11 frequencies. This concerns waves at the receivers.
+  [Currents along a feeder](feeder-site.md#read-the-currents-on-both-wires)
+  need their own comparison.
 * On a [bare monopole over four disks](../experiments/lab/screen/bare.md),
   a research calculation predicted the measured ordering of resistance
   and reactance across all four disk sizes. The largest differences
