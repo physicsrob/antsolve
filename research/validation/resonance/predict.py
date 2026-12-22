@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ..monopole.grid import solve
 from ..square.wire import ENGINES, geometry
+from .native import large_grid
 from .search import HEIGHTS, SOLVERS, Unresolved, crossing, design_mhz, sweep
 
 COLUMNS = (
@@ -32,7 +33,8 @@ def surface_result(port, span, mhz):
 
 
 def native_result(paths, solver, deck, span, segments, mhz):
-    z, power, sparse = solve(paths, solver, deck, mhz)
+    run = large_grid if segments == 3000 else solve
+    z, power, sparse = run(paths, solver, deck, mhz)
     return dict(
         span_mm=span,
         size=segments,
@@ -81,9 +83,9 @@ def collect(path, columns, cases, setup):
                     row = dict(inputs, **{axis: x}, **calculate(x))
                     writer.writerow(row)
                     stream.flush()
-                elif any(
-                    str(val) != row[key] for key, val in inputs.items()
-                ) or x != float(row[axis]):
+                elif any(str(val) != row[key] for key, val in inputs.items()) or x != float(
+                    row[axis]
+                ):
                     raise ValueError(f"existing trace diverged before {case} at {x}")
                 if not float(row["image_R_ohm"]) > 0:
                     raise ValueError(f"nonpositive input resistance for {case} at {x}")
@@ -98,11 +100,9 @@ def collect(path, columns, cases, setup):
             raise ValueError("unexpected data after the final case")
 
 
-def arguments():
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument(
-        "trace", type=Path, help="new file or matching partial trace to resume"
-    )
+def arguments(description=__doc__):
+    cli = argparse.ArgumentParser(description=description)
+    cli.add_argument("trace", type=Path, help="new file or matching partial trace to resume")
     cli.add_argument("--height", type=int, nargs="+", choices=HEIGHTS, default=HEIGHTS)
     cli.add_argument("--native", nargs=2, type=Path, metavar=("BUILD", "ONEC"))
     cli.add_argument("--solver", choices=SOLVERS, nargs="+")

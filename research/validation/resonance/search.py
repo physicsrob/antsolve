@@ -42,8 +42,7 @@ def propose(points, a, b):
     if other:
         nodes = a, b, min(other, key=lambda x: abs(points[x]))
         c = sum(
-            x * prod(points[y] / (points[y] - points[x]) for y in nodes if y != x)
-            for x in nodes
+            x * prod(points[y] / (points[y] - points[x]) for y in nodes if y != x) for x in nodes
         )
         if a < round(c, 6) < b:
             return c
