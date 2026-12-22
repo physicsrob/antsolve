@@ -144,6 +144,13 @@ at the reported height. The largest complex change in the six mesh
 checks is 0.026 Ω, also at this station. At the printed 100° example,
 both changes are smaller than 0.001 Ω.
 
+The [height scan](height.md) locates the actual downward crossing
+for each feed and surface. An independent [reference-plane test](peak.md)
+uses the peak resistance reported for three of these cylinders. On
+all three, translating the coaxial disk result to force a zero at the
+measured height would put its resistance above the measured peak.
+That conclusion persists at both neighboring heights.
+
 ## Reproduce
 
 Run from the checkout. All four saved comparisons need only standard Python.

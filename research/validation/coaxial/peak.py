@@ -22,13 +22,34 @@ def upper_zero(z, zc=ZC):
 def peaks():
     lab = {}
     for r in rows(HERE / "peak.csv"):
-        d, x, y, low, high, rlo, rhi = map(float, r.values())
+        d = float(r["diameter_deg"])
+        x, y = float(r["x_peak_px"]), float(r["y_peak_px"])
+        low, high = float(r["y_lower_px"]), float(r["y_upper_px"])
+        rlo, rhi = float(r["R_lower_ohm"]), float(r["R_upper_ohm"])
+        if d in lab:
+            raise ValueError(f"duplicate resistance station at {d}")
         if not (0 < x < 1276 and 0 < high < y < low < 1550 and rhi - rlo == 100):
             raise ValueError("peak outside the reading window")
         lab[d] = 10 * round((rlo + (low - y) / (low - high) * (rhi - rlo)) / 10)
     if tuple(lab) != (0.5, 1, 5):
         raise ValueError("unexpected resistance stations")
     return lab
+
+
+def offsets(data, heights):
+    shifts = {}
+    for r in data:
+        model, d = r["model"], float(r["diameter"])
+        h = float(r["height"])
+        key = model, d, h - heights[d]
+        if key in shifts:
+            raise ValueError(f"duplicate offset {key}")
+        if model in ("gap", "disk", "plane") and not 0 <= float(r["residual"]) < 1e-4:
+            raise ValueError(f"unresolved impedance at {key}")
+        if model in SCREENS and not abs(float(r["power_defect"])) < 1e-3:
+            raise ValueError(f"power check at {key}")
+        shifts[key] = upper_zero(complex(float(r["R"]), float(r["X"])))
+    return shifts
 
 
 def readings():
@@ -66,19 +87,31 @@ def readings():
     }
     if set(result) != expected:
         raise ValueError(f"changed set of readings {set(result) ^ expected}")
-    return lab, result
+    shifts = offsets(rows(HERE / "peak-edges.csv"), heights)
+    edge_keys = {(m, d, delta) for m, d, lev in expected if lev == 1 for delta in (-1, 1)}
+    if set(shifts) != edge_keys:
+        raise ValueError(f"changed set of height offsets {set(shifts) ^ edge_keys}")
+    return lab, result, shifts
 
 
 def report():
-    lab, values = readings()
+    lab, values, shifts = readings()
     print(f"Zc {ZC:.3f} ohm. High real impedance required at the measured zero, in ohms.")
     for d, peak in lab.items():
         print(f"Diameter {d} deg, Fig. 2 peak about {peak}, ceiling {peak + ALLOWANCE}")
         for (model, station, level), val in values.items():
-            if station == d:
-                print(
-                    model, level, round(val, 2), "excess", round(max(val - peak - ALLOWANCE, 0), 2)
-                )
+            if station != d or level != 1:
+                continue
+            tested = (shifts[model, d, -1], val, shifts[model, d, 1])
+            fine = values.get((model, d, 2))
+            print(
+                model,
+                *(round(x, 2) for x in tested),
+                "minimum excess",
+                round(max(min(tested) - peak - ALLOWANCE, 0), 2),
+                "finer nominal",
+                "—" if fine is None else round(fine, 2),
+            )
 
 
 if __name__ == "__main__":
