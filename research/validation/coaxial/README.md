@@ -1,9 +1,9 @@
 # The coaxial feed and the ground screen
 
 [Modern's monopole solver](../../../docs/coaxial-feed.md) accepts a
-coaxial feed and either a disk or an infinite plane. We replay four
-previously examined experiments through the public API. The measurements
-were known. We use the original dimensions and do not fit a feed delay,
+coaxial feed and either a disk or an infinite plane. The [calculations](predict.py)
+use the public API and the dimensions of four previously examined
+experiments. The measurements were known. We do not fit a feed delay,
 pin size or electrical length to the data.
 
 Every saved impedance is in **physical monopole ohms** at the coax
@@ -71,7 +71,7 @@ includes a 126.2 mm rod of radius 3 mm on the continuation of a 50 Ω
 line. Use a 6.9 mm wall radius and air in the coax. For the coated rod,
 cover 26.1 to 126.2 mm above the flange with a 5 mm outer radius sleeve
 of relative permittivity 2.1. Both cases use an infinite conducting
-plane. Each [prediction](belgrade.csv) is a new solve at the frequency
+plane. Each prediction in `belgrade.csv` is a new solve at the frequency
 in MHz in `station`. Test all 16 clear G or B markers whose complete
 horizontal reading intervals fall between 405 and 625 MHz. Convert
 $Z$ to $1000/Z$ in mS and take only the indicated component. Join
@@ -90,7 +90,14 @@ multiplying by $299.8/(60\times360)$. The [earlier air-gap
 calculation](../expanded/pipes-modern.csv) used an imposed current in
 place of the metal pin and coaxial opening.
 
-In [brown.csv](brown.csv) the `curve_a` stations are tip heights at
+At the printed 100° example, the measured impedance was **42 − j39.5 Ω**.
+The previous air gap on an infinite plane gave 27.76 − j35.45 Ω.
+Changing to the coaxial feed and pin on the same plane gives
+27.71 − j35.69 Ω. Including the 1.8288 m radius disk changes this to
+32.73 − j44.46 Ω. These level 1 results separate the two changes at
+one height. The resistance remains low with the disk.
+
+In `brown.csv` the `curve_a` stations are tip heights at
 fixed diameter 20.6°. Compare the twelve complex impedances with the
 same digitized values, including the authors' printed value at 100°.
 For `figure_5` the stations are diameters. Evaluate X at the measured
@@ -101,12 +108,14 @@ stations and the printed 100° case on both grounds.
 
 ## Reproduce
 
-Run from the checkout. The saved comparison needs only standard Python.
+Run from the checkout. The saved York and Hynes comparisons need only standard Python.
 New calculations require the project environment with NumPy and
 PyTorch. The commands below leave the saved results intact.
+To check a subset, append the names to the comparison command as
+`--group york --group hynes`, for example.
 
 ```sh
-python -S -m research.validation.coaxial.compare
+python -S -m research.validation.coaxial.compare --group york --group hynes
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 out=$(mktemp -d)
 for group in york hynes belgrade brown
