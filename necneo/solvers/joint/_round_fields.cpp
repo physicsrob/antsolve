@@ -1,4 +1,4 @@
-// Fields away from a swept open metal sheet. The source moments include
+// Fields away from a swept metal sheet. The source moments include
 // its surface divergence, so the kernels need only first derivatives of G.
 #include "_radial.hpp"
 #include "_separated.hpp"
