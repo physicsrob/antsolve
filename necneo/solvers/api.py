@@ -372,10 +372,11 @@ class Modern(Solver):
         translation in metres per body in driven, passive, solids order.
         Give peak voltages per port and epsilon_r per solid, with negative
         imaginary part for loss. For round wires supply fixed conductivity
-        in S/m per conductor, using None for perfect metal. For thin,
-        continuous insulation give a Jacket or None per conductor.
-        Differentiate translations, jacket radii, permittivities and voltage amplitudes
-        with fixed topology. Jackets require driven ports. For reception
+        in S/m per conductor, using None for perfect metal. For thin
+        insulation give a Jacket or None per conductor. Align sleeve cuts
+        with panel boundaries before solving. Differentiate translations,
+        jacket outer radii, permittivities and voltage amplitudes on the
+        fixed mesh. Jackets require driven ports. For reception
         on bare conductors use voltage=0 and supply
         incident=(arrival direction, transverse electric field in V/m).
         Ground is optional for assemblies strictly above the plane.

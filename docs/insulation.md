@@ -134,3 +134,69 @@ also supports [detached objects](assemblies.md) with an air gap to
 the wire. Neither method adds insulation to NEC cards. Use the
 [uniform line calculation](line-parameters.md) for two parallel
 insulated wires when you need differential line parameters.
+
+## Insulation on a routed tube
+
+A bent conductor can have bare tips, a bare section in the middle,
+or both. A loose sleeve can leave air between the metal and the
+plastic. Use the same `Jacket` with the [surface solver](assemblies.md).
+It treats the insulation as an electrically thin layer.
+
+For an open path of length $L$, measure $s$ from its first rim along
+the centreline. The plastic covers
+$\mathrm{start} \leq |s-L/2| \leq \mathrm{end}$. The defaults are
+zero and $L/2$. Even on an asymmetric path the reference point is
+halfway along the metal. A drive away from this point has no effect
+on where the cuts fall.
+
+On a closed path measure $s$ from the first ring. For example,
+`end=L/2 - 0.003` exposes 3 mm each way from that ring. Setting
+`start=0.003` and omitting `end` puts the same bare length halfway
+around the loop. In the latter case the jacket continues through
+the first ring with no cut face there.
+
+Here the drive is on 10 mm of bare metal. Each tip has 4 mm exposed.
+The sleeve starts 0.10 mm outside the metal and is 0.40 mm thick.
+
+```python
+from math import pi
+from necneo import Modern
+from necneo.solvers.joint import Jacket, TubePath, align_jacket
+
+path = TubePath((-0.09, 0, 0), (1, 0, 0))
+path.line(0.09, 6, grading=2).arc(0.01, (0, 1, 0), 3)
+path.line(0.01, 2, drive=True)
+path.arc(0.01, (1, 0, 0), 3).line(0.09, 6, grading=-2)
+half = 0.09 + pi * 0.01 / 2 + 0.005
+cover = Jacket(0.0015, 2.3 - 0.01j, start=0.005, end=half - 0.004,
+               inner_radius=0.0011)
+port = align_jacket(path.port(0.001, m=1), cover)
+system = Modern().prepare_surfaces(port, frequency_hz=300e6, order=8)
+unwrapped = system.solve()
+insulated = system.solve(jacket=cover)
+print("Change in ohms", (insulated.impedance - unwrapped.impedance).item())
+print("Jacket heat in watts", insulated.jacket_losses.item())
+```
+
+`align_jacket` inserts panel boundaries at the cut planes. It keeps
+the metal shape, angular order and applied voltage gradient. Give it
+a passive `RoundTube`, a `Port`, or all the ports sharing one tube
+together. Call it again to add the cuts for another jacket, then
+prepare once to compare all the choices on a common mesh. You can
+also place the cuts yourself. Check convergence by refining both
+sides of each cut and increasing the angular order on bends.
+
+Each cut leaves an annular dielectric face. Current can still cross
+the cut on the metal. The solver includes the reactions between
+all the faces and the charge on the entire metal, including the
+exposed sections. The [numerical checks](../experiments/sleeve/coverage/README.md)
+compare with a calculation through the plastic on a straight wire.
+
+For a partial or loose jacket, keep $k_0 b\sqrt{|\epsilon_r|}\leq0.05$
+with $b$ the outside radius. Require $b/c\geq1.0001$ for jacket inner
+radius $c$. Either set $c$ equal to the metal radius $a$ or leave
+a resolved gap with $c/a\geq1.0001$. Hold the cuts and inner radius
+fixed for derivatives. The outer radius and permittivity can vary.
+The [clearance and field restrictions](insulated-doublet.md#when-to-trust-the-approximation)
+use the full outside radius along the entire path, including exposed
+metal. Avoid sampling fields close to the cuts or in the air layer.

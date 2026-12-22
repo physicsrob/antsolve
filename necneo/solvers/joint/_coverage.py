@@ -27,8 +27,6 @@ def _cuts(tube, jacket):
     tol = 64 * np.finfo(float).eps * edges[-1]
     if not 0 <= start < end <= half + tol:
         raise ValueError("jacket requires 0 <= start < end <= half the path length")
-    if tube.closed and (start or abs(end - half) > tol):
-        raise ValueError("partial jacket coverage requires an open path")
     planes = [half - end, half + end]
     if start:
         planes[1:1] = (half - start, half + start)
@@ -40,7 +38,12 @@ def _cuts(tube, jacket):
         indices.append(i)
         if abs(edges[i] - plane) > tol:
             missing.append(plane)
-    return edges, tuple(zip(indices[::2], indices[1::2], strict=True)), missing
+    intervals = tuple(zip(indices[::2], indices[1::2], strict=True))
+    if tube.closed and start and abs(end - half) <= tol:
+        # The two arms meet through the periodic ring. A single interval
+        # crossing the seam gives one shared flux there, no false caps.
+        intervals = ((indices[2], tube.panels + indices[1]),)
+    return edges, intervals, missing
 
 
 def align_jacket(body, jacket):
@@ -50,7 +53,9 @@ def align_jacket(body, jacket):
     Return the same kind of geometry, using a tuple for multiple ports.
     The metal, angular order and voltage gradients stay fixed. The two
     distances start and end are measured from the path midpoint, along
-    the centerline in either direction. Omit them for complete coverage.
+    the centerline in either direction. On a closed path the midpoint
+    is half the path length from the first ring. Omit start and end
+    for complete coverage.
 
     This only aligns the cuts. Refine the mesh on both sides of each
     cut to check the response. A second call can add further cuts so
@@ -83,7 +88,7 @@ def align_jacket(body, jacket):
             tube.curvature[index],
             stop - offset,
             tube.section[index],
-            round._nodes(len(index)),
+            round._nodes(len(index), tube.closed),
         )
         refined = round.snapshot(refined)
     else:
@@ -129,11 +134,25 @@ def layer(tube, spec, radius, epsilon):
     return Coverage(radius, epsilon, inner, intervals)
 
 
+def periodic(tube, intervals):
+    return tube.closed and intervals == ((0, tube.panels),)
+
+
+def panel_rows(tube, start, stop, stride):
+    """Map a contiguous interval to the original panel order across a seam."""
+    return np.arange(start * stride, stop * stride) % (tube.panels * stride)
+
+
 def subpath(tube, start, stop):
     """Keep the original transported frame on every panel of the interval."""
     if start == 0 and stop == tube.panels:
         return tube
-    part = slice(start, stop)
+    if stop > tube.panels:
+        part = panel_rows(tube, start, stop, 1)
+        section = np.r_[0, np.cumsum(np.diff(tube.section[part]) != 0)]
+    else:
+        part = slice(start, stop)
+        section = tube.section[part] - tube.section[start]
     return replace(
         tube,
         origin=tube.origin[part],
@@ -142,7 +161,7 @@ def subpath(tube, start, stop):
         e2=tube.e2[part],
         curvature=tube.curvature[part],
         length=tube.length[part],
-        section=tube.section[part] - tube.section[start],
+        section=section,
         joint=round._nodes(stop - start),
     )
 
@@ -182,7 +201,7 @@ def material(tube, shell, layer, k, order):
     outer = layer.outer_radius
     p = 2 * tube.m + 1
     d = (p + 1) * tube.panels
-    ends = 0 if tube.closed else 2 * _polarization._RIM
+    ends = 0 if periodic(tube, layer.intervals) else 2 * _polarization._RIM
     metrics, traces, lifts = [], [], []
     for i, (start, stop) in enumerate(layer.intervals):
         piece = subpath(shell, start, stop)
@@ -198,12 +217,12 @@ def material(tube, shell, layer, k, order):
             scale = np.where(first, piece.a / tube.a, 1.0)
             projection = projection * torch.from_numpy(scale[:, None])
 
-        side = np.arange(start * (p + 1), stop * (p + 1))
+        side = panel_rows(tube, start, stop, p + 1)
         caps = 2 * d + i * ends + np.arange(ends)
         indices = np.r_[side, side + d, caps]
         traces.append(_embed(trace, indices, 2 * d + len(layer.intervals) * ends))
-        rings = start * p + np.arange(piece.rings * p)
-        hoops = (tube.rings + start) * p + np.arange(piece.panels * p if tube.m else 0)
-        bubbles = tube.n - tube.panels + np.arange(start, stop)
+        rings = panel_rows(tube, start, start + piece.rings, p)
+        hoops = tube.rings * p + panel_rows(tube, start, stop if tube.m else start, p)
+        bubbles = tube.n - tube.panels + panel_rows(tube, start, stop, 1)
         lifts.append(_embed(projection, np.r_[rings, hoops, bubbles], tube.n))
     return torch.block_diag(*metrics), torch.cat(traces, dim=1), torch.cat(lifts, dim=1)

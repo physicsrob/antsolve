@@ -188,15 +188,16 @@ so coincident endpoints fail the clearance check.
 
 Import `Jacket` from `necneo.solvers.joint` and pass
 `jacket=Jacket(outer_radius=0.0015, epsilon_r=2.3-0.01j)` to `solve`.
-The plastic follows the entire tube, including bends and the driven
-span. For several metal bodies give one entry per body in metal order.
+By default the plastic follows the entire tube, including bends and the
+driven span. For several metal bodies give one entry per body in metal order.
 For instance, `jacket=(cover, None)` leaves the second conductor bare.
 The jacket moves with its metal. Do not add a translation for it.
 
 The [insulated doublet](insulated-doublet.md) shows how to vary thickness
 and wall clearance together. This calculation uses a thin-layer model
-for driven antennas. The [straight dipole](insulation.md) also supports
-partial coverage and an air layer under the plastic.
+for driven antennas. To expose metal or leave a layer of air under
+the insulation, [align the panel cuts](insulation.md#insulation-on-a-routed-tube)
+with the two ends of each sleeve before preparing the solve.
 
 ## What does a second block change?
 

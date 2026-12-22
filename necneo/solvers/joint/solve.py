@@ -548,8 +548,9 @@ class SurfaceSystem:
         loss has negative imaginary part under exp(+jωt). For reception
         set voltage=0 and incident=(arrival direction, transverse E in V/m).
         For thin conformal insulation give one Jacket(outer_radius, epsilon_r)
-        or None per conductor. The whole routed tube is covered, including
-        driven panels. The jacket responds to all metal charges.
+        or None per conductor. By default the full tube is covered. Use
+        Jacket.start and Jacket.end at panel boundaries to leave exposed
+        metal. The jacket responds to all metal charges.
         Use driven feeds for coated paths.
         """
         voltage = ports.voltage(voltage, self._ports)

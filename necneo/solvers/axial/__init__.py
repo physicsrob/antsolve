@@ -50,14 +50,19 @@ class VoltageSpan:
 class Jacket:
     """One homogeneous, concentric dielectric layer.
 
-    A routed RoundTube uses outer_radius and epsilon_r. The jacket runs
-    along the entire path, including the driven span, flush at both ends.
-    On an axial dipole the additional parameters allow partial coverage.
-    Cover start <= |z| <= end, measured from the dipole centre. Defaults
-    cover all the metal up to each tip and leave a physical gap open.
-    For a short collar spanning the gap, give start=0 and the half-length
-    as end. The default inner radius is the conductor radius. Negative
-    imaginary relative permittivity represents passive loss.
+    Radii and distances are in metres. The default inner_radius is the
+    conductor radius. Increasing it leaves air under the insulation.
+    Negative imaginary relative permittivity represents passive loss.
+
+    On a dipole cover start <= |z| <= end measured from the centre.
+    By default the jacket covers the entire metal and leaves any physical
+    gap open. On a coax-fed monopole measure start and end above the
+    flange. They default to pin_height and height.
+
+    On a routed RoundTube use the same two distances along the path
+    from its midpoint in either direction. Both cuts must fall on panel
+    boundaries. Use joint.align_jacket before preparing the solve to
+    insert them. By default the jacket also covers the driven span.
     """
 
     outer_radius: float | torch.Tensor
