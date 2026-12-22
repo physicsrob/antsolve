@@ -79,6 +79,18 @@ wheel="dist/nec_neo-${version}-py3-none-any.whl"
   record the archive hashes, member hashes and declared license fields.
   An undeclared license is a valid result for a local candidate.
 
+To exercise the lower dependency bounds, set `MIN` to the Python executable
+of a separate Python 3.10 environment with NumPy 2.2.0 and CPU PyTorch
+2.6.0. From the same checkout, run
+
+```sh
+"$MIN" -S -m tests.check_wheel "$wheel"
+```
+
+This reuses the finished wheel for both guide examples, derivative
+checks and ten additional decks. It checks the wire backend. The
+optional compiled surface solver has its own tests below.
+
 ### Optional surface calculations
 
 Modern's [three-dimensional surface solver](assemblies.md) requires

@@ -1,16 +1,38 @@
 # What still needs clearance for NEC-Neo
 
-**Keep the candidate local until the owner approves the rights to distribute the implementation and selects terms for the package.** The source archive has one additional decision about an example. This is a review of the archived 0.1.0rc2 artifacts at `0e0ff92`, with no license assigned and no legal determination.
+**The release candidate is for local evaluation.** The owner has yet to choose a license and confirm what can be redistributed. This is a technical inventory for that review. No permission or legal conclusion is implied.
 
-| Scope | Evidence to collect before publication |
-| --- | --- |
-| Wheel and source archive | An owner-approved record of the code and documentation being licensed, who can authorize them, and how to handle any adapted upstream material. Prioritize the historical wire kernels, geometry and report text below. |
-| Source archive | A decision on commercial redistribution of the DK7ZB example and its supporting material. Keep a permission record or the reviewer's basis for using the dimensions, or substitute a different example. |
-| Final build | The approved terms, notices and credits, checked inside each finished artifact. Repeat the [release checks](../../docs/release.md) on the selected files. |
+| Decision for the owner | Applies to | What to record |
+| --- | --- | --- |
+| Which code can ship, and on what terms? | Both packages | Check the [25 implementation traces](history.md). Start with the ground contours, later helix and parser, and report text. Confirm the rights to project contributions including the supplied wire-integral derivation. Record the basis for reuse, required notices or replacement plan for each affected part. |
+| Can the attributed antenna example ship to commercial users? | Source archive | Review the [DK7ZB dimensions, five decks and redesign](#decide-how-to-ship-the-14-element-yagi). Record permission, another basis for using the example, or a replacement. |
+| Which measured data and plots can accompany the code? | Source archive and separate reports | Check the [figure and measurement sources](history.md#measurement-data-and-figures), including the terms of the sphere paper. Record the inputs retained and their credits. |
+| Which files constitute this release? | Final artifacts | List the commit, expression, exact notice paths and hashes of the checked files. Recheck the final build after any change. Decide separately whether to distribute a repository, data bundle or report. |
+
+For each decision keep the source and version, affected files, evidence, reviewer and date. No blanket conclusion follows from a numerical match or the absence of matching words.
+
+## Check a candidate
+
+The [build guide](../../docs/release.md#verify-a-build) gives the environment and full commands. With the candidate commit checked out, `PY` set to the build interpreter and a fresh `dist/` directory, run
+
+```sh
+unset PYTHONPATH SOURCE_DATE_EPOCH
+make check-release PY="$PY"
+"$PY" -S -m experiments.lab.notices.inventory dist .build/inventory --check --revision HEAD
+```
+
+Read `inventory.json` for both sets of license fields and SHA-256 digests, and `files.tsv` for individual members. These checks also work before terms are chosen. When reviewing upstream material use the [independent source check](../../experiments/lab/notices/README.md#review-the-code-history) with the pinned private inputs. Finish by [matching the tested wheel to the historical replay](../../docs/release.md#match-the-historical-replay-to-the-wheel).
 
 ## What actually ships
 
-All 152 package files have identical bytes in both archives. The wheel contains 141 Python files, seven C++ files, four headers and five metadata files. The source archive has 272 files, including ten NEC inputs. All 264 tracked files match the Git revision, with eight generated packaging files. Neither archive declares a license or includes a standalone license or notice file. See the [member hashes](../../experiments/lab/notices/files.tsv) and [metadata](../../experiments/lab/notices/inventory.json).
+These two archived builds both carry version `0.1.0rc2`. Their hashes and contents differ. For rc3, use the inventory saved alongside the actual candidate.
+
+| Checked inputs | Package files common to both archives | Wheel members | Source members | Tracked source members |
+| --- | ---: | ---: | ---: | ---: |
+| [Field build at `0e0ff92`](../../experiments/lab/notices/inventory.json) | 152 | 157 | 272 | 264 |
+| [Fixture build at `0927cc7`, compared with `af2418a`](../../experiments/lab/notices/fixture.json) | 189 | 194 | 337 | 329 |
+
+All shared bytes agreed within each pair. The fixture build shipped 169 Python files, 12 C++ files and eight headers, with five wheel metadata entries. The ten NEC inputs are confined to the source archive. Both source archives had eight generated packaging files. Neither pair declared license terms or included a standalone license or notice file.
 
 Both declare NumPy and PyTorch as dependencies. Neither bundles them, PyNEC, a Fortran solver, a compiled binary, the historical archives, the NEC-5 manual or the research collections. The [surface loader](../../necneo/solvers/joint/_native.py) builds local source on demand. SciPy serves an optional benchmark in the source archive. A public Git repository, bundled environment or installer would have a different inventory. In particular, the [model collection](../../compatibility/models/README.md#sources-and-interpretation) has its own reuse questions.
 
@@ -18,7 +40,7 @@ Both declare NumPy and PyTorch as dependencies. Neither bundles them, PyNEC, a F
 
 The [original study](../sources.md#implementation-provenance) records direct consultation of source code. It makes no claim of a clean-room rewrite. The useful question is which portions, if any, carry forward other authors' expression. U.S. guidance distinguishes that question from mathematical methods, algorithms and functional conventions. See [Copyright Office Circular 61](https://www.copyright.gov/circs/circ61.pdf) and [17 USC §§101–103](https://www.copyright.gov/title17/92chap1.html). Wording searches can locate passages for review but cannot identify a translation of control flow.
 
-1. **Trace the historical implementation.** Compare the first packaged [wire kernels](../../necneo/kernels) at `b8c71fd`, the parser and report code at `3c5c022`, [SOMNEC](../../docs/somnec.md) at `bc6404a` and [ground corrections](../../docs/ground.md) at `7efdc7d` to the [numerical conventions](../../docs/numerics.md#historical-choices) and the [source locations](../../experiments/lab/notices/README.md#what-matched). The 1981 listing already contains several distinctive constants and tests. Review the later [free-field and helix extensions](../../docs/wire-shapes.md) separately. Some historical routines are shared between solvers, so changing the default cannot by itself resolve provenance.
+1. **Check the traced implementation.** The [manual comparison](history.md) connects the packaged wire kernels, parser, reports, ground corrections and selected extensions to specific earlier revisions and reference passages. Both wire solvers use some of the same routines.
 2. **Record the outcome per affected component.** Identify the source and revision, local paths, any adapted passages, rationale, required notices and reviewer. Where an implementation uses only independently expressed methods and verified behavior, record that evidence. Where it retains covered expression, verify the grant and applicable conditions, obtain appropriate permission, or replace the affected code from documented equations and behavioral tests. Recheck compatibility after a replacement. Include any externally supplied contributions in the owner review, such as the [wire-integral derivation](../../experiments/integration/lines.md). Its reference evaluator stays outside the builds.
 3. **Distinguish the comparison tool from the code consulted.** Both [GPLv2 §0](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/COPYING#L54-L68) and [GPLv3 §2](https://spdx.org/licenses/GPL-3.0-only.html) address running a program and whether its output contains covered material. Using a comparator alone gives no basis for assigning its license to NEC-Neo. For any covered adaptations, review license compatibility, preservation of notices, dated changes, terms for the combined work and source availability under the applicable version. See [GPLv2 §§1–3](https://spdx.org/licenses/GPL-2.0-or-later.html) and [GPLv3 §§4–6](https://spdx.org/licenses/GPL-3.0-only.html).
 
@@ -30,7 +52,7 @@ All four files match their counterparts inside the [PyNEC 2.4.1 source archive](
 
 ### Original Fortran and later ports
 
-Burke, Miller and Poggio [describe open distribution before NEC-3](https://digital.library.unt.edu/ark:/67531/metadc882837/). The [January 1981 code](../../compatibility/printed/README.md) opens with a government sponsorship and warranty disclaimer. The [project preface](https://nec2.org/other/nec2prt1.pdf#page=3) identifies contract work. Avoid inferring a blanket public-domain grant from sponsorship, an archive download or silence in a notice. See [17 USC §§101 and 105](https://www.copyright.gov/title17/92chap1.html) and the [historical notice rules in §405](https://www.copyright.gov/title17/92chap4.html). If the review identifies expression that needs permission, [LLNL Software Licensing](https://softwarelicensing.llnl.gov/contact-support) can be asked about UCID-18834 Part II and the relevant routines.
+Burke, Miller and Poggio [describe open distribution before NEC-3](https://digital.library.unt.edu/ark:/67531/metadc882837/). The [NTIA 2009 technical progress report](https://its.ntia.gov/publications/download/tpr-2009.pdf#page=72) describes NEC-2 as public domain in a simulation study. It does not identify the source revision or address rights in later ports. The [January 1981 code](../../compatibility/printed/README.md) opens with a government sponsorship and warranty disclaimer. The [project preface](https://nec2.org/other/nec2prt1.pdf#page=3) identifies contract work. Avoid inferring a blanket grant from sponsorship, an archive download or silence in a notice. See [17 USC §§101 and 105](https://www.copyright.gov/title17/92chap1.html) and the [historical notice rules in §405](https://www.copyright.gov/title17/92chap4.html). If the review identifies expression that needs permission, [LLNL Software Licensing](https://softwarelicensing.llnl.gov/contact-support) can be asked about UCID-18834 Part II and the relevant routines.
 
 Check later changes against their own authorship. The [Unix variant](https://github.com/yeti01/nec2/blob/b91085ea98bdaf1fbdc43a7c97f0d0fcc2225396/README.md) records changes after 1981. In [its timing routine](https://github.com/yeti01/nec2/blob/b91085ea98bdaf1fbdc43a7c97f0d0fcc2225396/nec2dxs.f#L8863-L8894) and [NEC2DX](../../compatibility/fortran/README.md#source-families) lines 8198–8199, the Regents of the University of California notice appears inside `STOPWTCH` (1990, 1992). NEC-Neo times work with Python's `process_time` in [system.py](../../necneo/system.py) and [writer.py](../../necneo/writer.py). The timing notice alone says nothing about permission for the earlier electromagnetic kernels.
 
@@ -42,4 +64,4 @@ Ask whether the attributed numerical example, modified geometries and simulation
 
 ## Package the decision
 
-When approved, put the selected terms and any required notices in the build inputs. If using SPDX `project.license` and `project.license-files`, raise the [current setuptools floor](../../pyproject.toml) from 68 to at least [77.0.0](https://setuptools.pypa.io/en/latest/userguide/pyproject_config.html). Check [metadata 2.4](https://packaging.python.org/en/latest/specifications/core-metadata/#license-expression) per artifact, the declared paths in the [source archive](https://packaging.python.org/en/latest/specifications/source-distribution-format/) and matching bytes under [wheel `.dist-info/licenses/`](https://packaging.python.org/en/latest/specifications/binary-distribution-format/). Update the exact file expectations in the [wheel](../../tests/check_wheel.py) and [release](../../tests/check_release.py) checks and repeat the [inventory](../../experiments/lab/notices/README.md). Publication remains a separate owner action.
+When approved, put the selected terms and notices in the build inputs. For SPDX `project.license` and `project.license-files`, raise the [setuptools floor](../../pyproject.toml) from 68 to at least [77.0.0](https://setuptools.pypa.io/en/latest/userguide/pyproject_config.html). Put the expected expression and exact paths in [the release contract](../../tests/release_terms.py). It checks [metadata 2.4 or later](https://packaging.python.org/en/latest/specifications/core-metadata/#license-expression), the declared paths in the [source archive](https://packaging.python.org/en/latest/specifications/source-distribution-format/) and matching bytes under [wheel `.dist-info/licenses/`](https://packaging.python.org/en/latest/specifications/binary-distribution-format/). Repeat the checks on the final pair. Publication remains a separate owner action.

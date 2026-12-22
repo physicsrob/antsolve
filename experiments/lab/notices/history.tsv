@@ -1,0 +1,26 @@
+component	package	earlier_package	other_comparisons
+constants	necneo/kernels/profile.py:10-26	b8c71fd:necneo/kernels/profile.py:10-21	nec.f:62-62 nec.f:505-506 nec.f:2780-2780 nec.f:3633-3633 nec.f:5115-5115 nec.f:7827-7827
+junctions	necneo/kernels/wire.py:47-81	b8c71fd:necneo/kernels/wire.py:34-61	64a86ea:experiments/tensor/wire.py:41-68 nec.f:1854-2154 c_geometry.cpp:1707-1937
+wire-basis	necneo/kernels/wire.py:286-318	b8c71fd:necneo/kernels/wire.py:148-180	64a86ea:experiments/tensor/wire.py:310-338 nec.f:7110-7238 nec.f:7624-7757 c_geometry.cpp:2783-3001
+romberg	necneo/kernels/quadrature.py:6-66	b8c71fd:necneo/kernels/quadrature.py:6-66	64a86ea:experiments/tensor/quadrature.py:38-102 nec.f:3853-3870 nec.f:4862-4966 nec.f:4385-4468 nec.f:7758-7773 nec_context.cpp:4187-4355
+electric	necneo/kernels/electric.py:66-115	b8c71fd:necneo/kernels/electric.py:33-73	64a86ea:experiments/tensor/wire.py:107-198 nec.f:2544-2875 nec_context.cpp:2849-3202
+magnetic	necneo/kernels/near.py:25-48	b8c71fd:necneo/kernels/near.py:16-39	64a86ea:experiments/tensor/near.py:18-50 nec.f:4659-4710 nec_context.cpp:4111-4186
+conductivity	necneo/kernels/loads.py:6-68	b8c71fd:necneo/kernels/loads.py:6-68	nec.f:7956-8005 nec_context.cpp:6373-6455
+fields	necneo/kernels/wire.py:535-600	b8c71fd:necneo/kernels/wire.py:305-340	64a86ea:experiments/tensor/wire.py:392-425 nec.f:3614-3823 nec_context.cpp:6691-6753
+contours	necneo/kernels/somnec/generator.py:87-147	bc6404a:necneo/kernels/somnec/generator.py:87-147	somnec.f:230-323 somnec2d.for:298-393
+bessel	necneo/kernels/somnec/_special.py:9-90	bc6404a:necneo/kernels/somnec/_special.py:9-90	somnec.f:161-229 somnec.f:425-504 somnec2d.for:227-297 somnec2d.for:497-579
+acceleration	necneo/kernels/somnec/_integrate.py:25-124	bc6404a:necneo/kernels/somnec/_integrate.py:25-124	somnec.f:324-424 somnec.f:515-604 somnec2d.for:394-496 somnec2d.for:592-683
+interpolation	necneo/kernels/somnec/table.py:74-122	bc6404a:necneo/kernels/somnec/table.py:69-117	nec.f:4711-4861
+ground	necneo/kernels/ground.py:229-305	7efdc7d:necneo/kernels/ground.py:229-292	nec.f:2676-2772 nec.f:7002-7109 nec.f:7239-7351 nec_context.cpp:2960-3060
+norton	necneo/kernels/ground_wave.py:39-77	b1ed4dd:necneo/kernels/ground_wave.py:39-77	nec.f:4261-4334
+patch-contact	necneo/kernels/mixed.py:110-138	5e588a1:necneo/kernels/mixed.py:74-102	nec.f:6251-6333 nec_context.cpp:5320-5410
+discontinuity	necneo/kernels/discontinuity.py:6-23	6fe0e0a:necneo/kernels/discontinuity.py:6-23	nec.f:6400-6520 nec.f:7709-7726 nec_context.cpp:5471-5530
+fixed-input	necneo/cards.py:71-103	3c5c022:necneo/program.py:149-181	64a86ea:experiments/reference/deck.py:80-126 5525035:compatibility/program.py:134-151 nec.f:798-798 nec.f:2494-2494
+free-input	necneo/cards.py:46-68	3c5c022:necneo/program.py:124-146	5525035:compatibility/program.py:109-131 nec2dx.f:7488-7613 nec2dxs.f:8173-8298
+helix	necneo/wire_shapes.py:31-53	8d6feff:necneo/wire_shapes.py:30-52	nec2dx.f:4809-4857 nec2dxs.f:5488-5536 c_geometry.cpp:700-790
+helix-report	necneo/listing/geometry.py:13-33	8d6feff:necneo/wire_shapes.py:127-147	nec2dx.f:4858-4885 nec2dxs.f:5537-5564 c_geometry.cpp:791-822
+load-report	necneo/listing/structure.py:7-44	3c5c022:necneo/writer.py:36-73	5525035:compatibility/writer.py:34-53 nec.f:5205-5222 nec2dx.f:5754-5772 nec_context.cpp:2062-2063
+pattern-report	necneo/listing/fields.py:7-39	3c5c022:necneo/writer.py:195-226	5525035:compatibility/writer.py:154-189 nec.f:6741-6745 nec_radiation_pattern.cpp:131-132
+restart	necneo/ngf/codec.py:207-331	5181990:necneo/ngf/codec.py:178-275	nec.f:3871-4014 nec.f:4162-4246 nec2dx.f:4229-4355
+pivots	necneo/kernels/factr.py:4-29	66b6ae7:necneo/kernels/factr.py:4-29	5181990:necneo/ngf/factors.py:108-131 nec.f:3246-3316 nec2dx.f:3550-3623
+weak-form	necneo/solvers/integrals/edges.py:79-141	e1ae324:necneo/solvers/integrals/edges.py:79-141	67518c9:research/wire_integrals/interaction.py:176-234

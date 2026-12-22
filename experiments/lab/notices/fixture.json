@@ -1,0 +1,88 @@
+{
+  "package_members": 189,
+  "sdist": {
+    "archive": "nec_neo-0.1.0rc2.tar.gz",
+    "file_types": {
+      "(no extension)": 2,
+      ".cfg": 1,
+      ".cpp": 12,
+      ".csv": 2,
+      ".hpp": 8,
+      ".in": 1,
+      ".json": 2,
+      ".md": 72,
+      ".nec": 10,
+      ".py": 192,
+      ".svg": 29,
+      ".toml": 1,
+      ".txt": 5
+    },
+    "members": 337,
+    "metadata": {
+      "License": [],
+      "License-Expression": [],
+      "License-File": [],
+      "Metadata-Version": [
+        "2.4"
+      ],
+      "Name": [
+        "nec-neo"
+      ],
+      "Requires-Dist": [
+        "numpy<3,>=2.2",
+        "torch<3,>=2.6"
+      ],
+      "Version": [
+        "0.1.0rc2"
+      ]
+    },
+    "notice_names": [],
+    "sha256": "251a8cf7bbdcc37eb879a43adca0f8917be17126c42bd1a23a0b6bafa59bcaa2"
+  },
+  "source_comparison": {
+    "different_bytes": [],
+    "revision": "af2418ad60b6d841c0c3e942fd26fa0161b71701",
+    "tracked_members": 329,
+    "untracked_members": [
+      "PKG-INFO",
+      "nec_neo.egg-info/PKG-INFO",
+      "nec_neo.egg-info/SOURCES.txt",
+      "nec_neo.egg-info/dependency_links.txt",
+      "nec_neo.egg-info/entry_points.txt",
+      "nec_neo.egg-info/requires.txt",
+      "nec_neo.egg-info/top_level.txt",
+      "setup.cfg"
+    ]
+  },
+  "wheel": {
+    "archive": "nec_neo-0.1.0rc2-py3-none-any.whl",
+    "file_types": {
+      "(no extension)": 3,
+      ".cpp": 12,
+      ".hpp": 8,
+      ".py": 169,
+      ".txt": 2
+    },
+    "members": 194,
+    "metadata": {
+      "License": [],
+      "License-Expression": [],
+      "License-File": [],
+      "Metadata-Version": [
+        "2.4"
+      ],
+      "Name": [
+        "nec-neo"
+      ],
+      "Requires-Dist": [
+        "numpy<3,>=2.2",
+        "torch<3,>=2.6"
+      ],
+      "Version": [
+        "0.1.0rc2"
+      ]
+    },
+    "notice_names": [],
+    "sha256": "bb43ebbf3c7896cfaebfb40fabad98524daccbb2db9ead84a975ea8a02b45227"
+  }
+}
