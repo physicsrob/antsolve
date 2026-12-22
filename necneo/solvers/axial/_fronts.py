@@ -158,11 +158,19 @@ def solve(cells, rhs, elements, base, limit_bytes, max_matrix_bytes, *, boundary
     result = []
     trace = rhs.new_empty(0)
     if boundary is not None:
-        if not np.array_equal(interface, port):
+        # A flush shoulder can cap the inner part of the coax. Its PEC
+        # underside has zero normal derivative. Those radial nodes see
+        # only the line operator, with no contribution from above.
+        covered = len(port) - len(interface)
+        if covered < 0 or not len(interface) or not np.array_equal(interface, port[covered:]):
             raise ArithmeticError("missing or unordered port nodes")
+        if covered:
+            matrix = torch.nn.functional.pad(matrix, (covered, 0, covered, 0))
+            load = torch.nn.functional.pad(load, (covered, 0))
         idx = torch.from_numpy(port)
-        trace = torch.linalg.solve(matrix + operator, load + rhs[idx])
-        result.append((idx, trace))
+        aperture = torch.linalg.solve(matrix + operator, load + rhs[idx])
+        result.append((idx, aperture))
+        trace = aperture[covered:]
     root.recover(steps, trace, result)
     indices, values = zip(*result, strict=True)
     return rhs.new_zeros(rhs.shape).index_copy_(0, torch.cat(indices), torch.cat(values))

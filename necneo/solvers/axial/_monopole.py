@@ -39,8 +39,8 @@ def _geometry(height, radius, feed, jacket, screen_radius):
         raise ValueError("the coax requires pin_radius < wall_radius")
     if feed.pin_height >= height:
         raise ValueError("pin_height must be below the rod tip")
-    if feed.pin_height == 0 and radius > feed.pin_radius:
-        raise ValueError("a rod wider than the pin needs positive pin_height above the aperture")
+    if feed.pin_height == 0 and radius >= feed.wall_radius:
+        raise ValueError("a flush rod must leave part of the aperture open")
     if screen_radius is not None:
         screen_radius = _fixed(screen_radius, "screen_radius")
         if screen_radius <= feed.wall_radius:
