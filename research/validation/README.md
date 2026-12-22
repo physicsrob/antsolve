@@ -7,6 +7,8 @@ apparatus represented. The [original antenna table](expanded/comparisons.csv),
 [sphere patterns](expanded/sphere-map.csv) and [dielectric scattering readings](expanded/cube.csv)
 retain the [original model choices](expanded/README.md). The
 [two-solver study](paired/README.md) records the feed and mesh controls.
+The [report instructions](publication/README.md) reproduce the 16
+experiment pages, six-page summary and comparison CSV locally.
 
 **We can test the solver against real antennas now.** Start with two
 dipoles on a measured range. Then change one thing on an otherwise

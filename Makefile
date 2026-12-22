@@ -218,6 +218,7 @@ check-sleeve-evidence:
 	$(PY) -S -m experiments.sleeve.volume.check_copper
 	$(PY) -S -m experiments.sleeve.periodic.check
 	$(PY) -S -m experiments.sleeve.periodic.check_loop
+	$(PY) -S -m experiments.sleeve.periodic.check_turn
 	$(PY) -S -m experiments.sleeve.coverage.check
 
 # These replay recorded solves. They require no downloads or external NEC executables.
@@ -227,9 +228,11 @@ check-reconstruction-evidence:
 		research.validation.patterns.test_yagi research.validation.patterns.test_sphere \
 		research.validation.patterns.test_phase research.validation.patterns.test_cube \
 		research.validation.square.test_check \
-		research.validation.split.test_check
+		research.validation.split.test_check research.validation.split.test_scatter \
+		research.validation.publication.test_layout
 	$(PY) -S -m research.validation.roundloops.report
 	$(PY) -S -m research.validation.split.check
+	$(PY) -S -m research.validation.split.scatter_check
 	$(PY) -S -m research.validation.square.check
 	$(PY) -S -m research.validation.bond.check
 	$(PY) -S -m research.validation.coaxial.compare
@@ -238,6 +241,7 @@ check-reconstruction-evidence:
 	$(PY) -m research.validation.reconstruction.launch
 	$(PY) -m research.validation.transitions.compare
 	$(PY) -m research.validation.transitions.board
+	$(PY) -S -m research.validation.transitions.image_score
 	$(PY) -S -m research.validation.reconstruction.check
 
 .PHONY: test-lab check-lab-evidence

@@ -1,0 +1,140 @@
+@page{size:letter;margin:0}
+:root{--ink:#10293b;--navy:#082438;--mute:#395668;--teal:#006960;--line:#bbd1d5;--mint:#e7f5f1;--off:#f3f7f8;--sand:#ae4417;--sans:'Noto Sans','Liberation Sans',sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:white;color:var(--ink);font:11.4pt/1.35 "Liberation Serif",serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+article{width:612pt;height:791.8pt;position:relative;break-after:page;padding:28pt 39pt 0}
+article:last-child{break-after:auto}
+header,footer{font-family:var(--sans);display:flex;justify-content:space-between;align-items:baseline}
+header{border-bottom:1.3pt solid var(--ink);padding-bottom:8.5pt;margin:0 0 14.5pt}
+header div{line-height:1;font-weight:850;font-size:14.2pt;letter-spacing:-.64pt;color:var(--ink)}
+header span{color:var(--teal)}
+header small,header b{font-size:8.1pt;text-transform:uppercase;letter-spacing:1.12pt;color:var(--mute);font-weight:700}
+header b{color:var(--teal);font-size:9.1pt}
+header a{color:var(--ink);text-decoration:none}
+footer{position:absolute;bottom:24pt;left:39pt;right:39pt;font-size:8.1pt;border-top:.8pt solid var(--line);padding-top:7pt;line-height:1.32;color:var(--mute);gap:12pt}
+footer div:last-child{white-space:nowrap;font-size:8.1pt;letter-spacing:.15pt}
+h1,h2,h3,p,figure,figcaption,ol,ul{margin:0}
+h1,h2,h3,.subhead,.note,figcaption,table{font-family:var(--sans)}
+h1{font-size:22.2pt;font-weight:800;color:var(--navy);line-height:1.16;letter-spacing:-.83pt;text-wrap:balance;margin-bottom:12pt}
+h2{font-size:13pt;line-height:1.22;letter-spacing:-.3pt;color:var(--teal);margin:13pt 0 5pt;font-weight:740}
+h3,.subhead{font-size:10.2pt;line-height:1.26;letter-spacing:-.06pt;font-weight:700;margin:9pt 0 4.5pt}
+h3{color:var(--navy)}
+h2+h3,h2+.subhead{margin-top:7pt}
+p{margin:0 0 6pt;text-wrap:pretty;hyphens:none}
+a{color:var(--teal);text-decoration:underline;text-decoration-color:#71aaa0;text-underline-offset:1.4pt;text-decoration-thickness:.65pt}
+p:last-child{margin-bottom:0}
+sup{vertical-align:super;font-size:7pt;line-height:0;letter-spacing:0}
+sub{font-size:72%;line-height:0}
+b,strong{font-weight:700}
+code{font:9pt/1.25 'Liberation Mono',monospace;color:var(--ink);background:#f0f5f6;padding:.5pt 2.25pt;border-radius:2pt}
+.models{border-top:.8pt solid var(--line);border-bottom:.8pt solid var(--line);margin:6pt 0}
+.models>div{display:grid;grid-template-columns:103pt auto;gap:10pt;align-items:baseline;padding:5.7pt 2pt 5.7pt 1pt}
+.models>div+div{border-top:.55pt solid #d4e2e5}
+.models strong{font:700 9.6pt/1.31 var(--sans);color:var(--ink)}
+.models p{font-size:11pt;line-height:1.27}
+.note,figcaption{color:var(--mute);font-size:9.05pt;line-height:1.39;text-wrap:pretty}
+.note{margin:6pt 0 0}
+.note+.note{margin-top:5pt}
+.note strong,figcaption strong{color:var(--ink)}
+figure{margin:8pt auto}
+svg,img{width:100%;height:auto;display:block}
+figcaption{margin-top:4pt}
+figcaption:empty{display:none}
+table{border-collapse:collapse;font-size:9.9pt;line-height:1.24;font-variant-numeric:tabular-nums;width:100%;margin:6pt 0}
+th,td{text-align:right;vertical-align:middle;white-space:nowrap;padding:5.1pt 6.3pt;border-bottom:.65pt solid #cbdcde}
+th{font-weight:700;background:var(--ink);color:white;border-bottom:none;padding-top:5.2pt;padding-bottom:5.5pt}
+th:first-child,td:first-child{text-align:left}
+tbody tr:nth-child(even){background:#f4f8f9}
+td.win{background:#e8f6f1;color:#00534b}
+td.win b{font-weight:800}
+td.meas{color:var(--navy);border-right:.85pt solid #c2d2d7}
+td.control,td.missing{color:#526b78}
+td.control sup{margin-left:1.3pt;font-weight:700;font-size:7.2pt}
+tr .lab.l{font-weight:500}
+table.tight{font-size:9.55pt}
+table.tight td,table.tight th{padding:3.95pt 6pt}
+table.dense{font-size:9.2pt}
+table.dense th,table.dense td{padding:3.5pt 5.5pt}
+table.xdense{font-size:8.9pt}
+table.xdense th,table.xdense td{padding:2.65pt 5.3pt}
+tr.group td{border-top:1.15pt solid #8ca9b1}
+table.allleft td,table.allleft th{text-align:left}
+table.left2 td:nth-child(2),table.left2 th:nth-child(2){text-align:left}
+.hint{font:9.35pt/1.4 var(--sans);background:#eef6f5;padding:7pt 10pt;border-left:2.4pt solid var(--teal);margin:10pt 0 0}
+.hint b{color:#00534b}
+.summ h1{font-size:25pt;letter-spacing:-1pt}
+.summ .intro{font-size:12pt;line-height:1.32}
+.summ h2{font-size:14pt}
+table.list{font-size:9.4pt;margin:9pt 0 7pt}
+table.list th,table.list td{padding:4.2pt 5.5pt}
+table.list th:nth-child(2),table.list td:nth-child(2){text-align:left}
+table.list td:first-child a{text-decoration:none;color:var(--ink);font-weight:600}
+table.list a span{color:var(--teal);font-weight:750;margin-right:6pt;font-size:8.7pt}
+table.list td:nth-child(4),table.list td:nth-child(5),table.list td:nth-child(6){min-width:66pt}
+.summ .keys{font-size:9.2pt;line-height:1.43;font-family:var(--sans);color:var(--mute)}
+.summ nav{font:600 9.15pt/1.4 var(--sans);display:flex;justify-content:space-between;margin-top:11pt;border-top:.7pt solid var(--line);padding-top:8pt}
+.boxed{background:#f3f8f8;padding:8.5pt 11pt;border-left:2.3pt solid var(--teal);margin-top:10pt}
+.boxed p{font-size:10.9pt}
+.equation{font-style:italic}
+.reference p{margin:4pt 0 7pt}
+.reference .cols{display:grid;grid-template-columns:1fr 1fr;gap:16pt}
+.reference .cols p{font-size:10.95pt;line-height:1.34}
+.smallcaps{font:700 8.5pt/1.35 var(--sans);text-transform:uppercase;color:var(--teal);letter-spacing:1.1pt;}
+
+figure.band{width:478pt}
+figure.jacket{width:441pt}
+#p6 figure{width:485pt}
+#p7 .models p,#p10 .models p{font-size:10.85pt}
+#p7 table td{padding:3pt 5.3pt}
+#p7 .dia{width:420pt}
+#p9 .box{width:445pt}
+#p10 .feeder{width:429pt}
+
+#p11 .range{width:486pt}
+#p12 figure{width:488pt}
+#p14 .liquid{width:475pt}
+
+figure.sphere{width:414pt}
+figure.loop{width:422pt}
+figure.cube{width:432pt}
+
+#p17 .cube{width:407pt}
+#p15 .sphere{width:402pt}
+#p16 .loop{width:410pt}
+
+.raws h2{margin:10pt 0 4pt}
+.raws .note{margin:4pt 0}
+#p18 .trios td{padding:2.05pt 6pt;font-size:9.45pt}
+#p18 .trios th{padding-top:3.3pt;padding-bottom:3.3pt}
+#p18 .trios tr:nth-child(3n+1) td{border-top:.95pt solid #91aeb4}
+#p19 table.dense td,#p19 table.dense th{padding:2.9pt 5.5pt}
+#p19 .split-box tr:nth-child(9) td{border-top:1.2pt solid var(--teal)}
+
+table.duo{font-size:9.1pt}
+table.duo th,table.duo td{padding:3.62pt 4.5pt}
+table.duo thead tr:first-child th{text-align:center;background:#235166;font-size:9.6pt}
+table.duo thead tr:first-child th:nth-child(n+2),table.duo thead tr:last-child th:nth-child(3),table.duo thead tr:last-child th:nth-child(7){border-left:.9pt solid #bfd1da}
+table.duo td:nth-child(3),table.duo td:nth-child(7){border-left:1.15pt solid #879fa9}
+table.duo tbody tr:nth-child(3n+1) td{border-top:1pt solid #9dabb5}
+#p19 table.dense td,#p19 table.dense th{padding:2.43pt 5pt}
+
+article.reference h2{margin-top:10pt}
+article.reference p{line-height:1.3}
+article.reference .boxed{padding:7pt 10pt}
+td.control sup{vertical-align:2pt}
+
+.summarypage section{margin-top:11pt}
+.summarypage h2{margin:0 0 4.5pt;font-size:12.2pt}
+.summarypage h2 a{text-decoration:none}
+.summarypage .details>div{display:grid;grid-template-columns:99pt 1fr;gap:5pt;align-items:baseline;margin:2.1pt 0}
+.summarypage .details p{font-size:10.65pt;line-height:1.23}
+.summarypage strong{font:700 9.05pt/1.26 var(--sans)}
+.summarypage .note{font-size:8.85pt;line-height:1.29}
+.summarypage .smallband{width:467pt}
+
+#p6.summarypage .smallsphere{width:344pt}
+.summarypage table{margin:5pt 0 0}
+.summarypage h3{margin:6pt 0 3pt;font-size:9.65pt}
+
+.summarypage .dense th,.summarypage .dense td{padding:2.83pt 5.45pt}
+.summarypage .tight th,.summarypage .tight td{padding:3.28pt 6pt}

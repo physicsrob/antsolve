@@ -1,0 +1,81 @@
+"""Build tagged PDFs with the browser's print engine, then audit the files."""
+
+import argparse
+import csv
+from pathlib import Path
+import subprocess
+
+from .version import ROOT
+
+
+def generate(folder, names):
+    from ..reconstruction.check import audit
+    from . import catalog as full
+    from .compact import brief
+    from .data import allrows
+    from .layout import export
+
+    audit(allrows)
+    with (folder / "reconstructed.csv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, list(allrows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(allrows)
+    if "catalog" in names:
+        pages = (
+            full.overview,
+            full.yagi,
+            full.broadband,
+            full.jacketed,
+            full.sleeve,
+            full.insulated_loop,
+            full.diameter,
+            full.wide,
+            full.monopole,
+            full.line,
+            full.height,
+            full.radials,
+            full.screen,
+            full.tank,
+            full.sphere,
+            full.loaded_loop,
+            full.scattering,
+            full.range_data,
+            full.metal_data,
+            full.methods,
+        )
+        export(
+            folder,
+            [page() for page in pages],
+            "Antenna validation against published measurements",
+            "catalog",
+        )
+    if "brief" in names:
+        export(folder, brief(), "Antenna validation summary", "brief")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / ".build" / "accuracy-report")
+    parser.add_argument("--edition", choices=("catalog", "brief"), help="default is both")
+    parser.add_argument("--html-only", action="store_true", help="omit Chromium and PDF checks")
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error("run without -O to keep the checks active")
+    folder = args.output.resolve()
+    folder.mkdir(exist_ok=True, parents=True)
+    names = [args.edition] if args.edition else ["catalog", "brief"]
+    generate(folder, names)
+    if args.html_only:
+        return
+    from .audit import verify
+    from .finish import finish
+
+    script = Path(__file__).with_name("render.js")
+    for name in names:
+        subprocess.run(["node", script, folder, name], cwd=ROOT, check=True)
+        finish(folder, name)
+        verify(folder, name)
+
+
+if __name__ == "__main__":
+    main()

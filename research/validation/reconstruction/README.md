@@ -46,6 +46,29 @@ of the apparatus unspecified.
   calculation. The general surface solver still requires clearance above
   soil. The wire insulation and soil profile are important unknowns.
 
+## How the errors changed
+
+These are mean absolute errors against the same readings in both
+reconstructions. The superscript c marks a control with the material
+omitted. Bold marks the smallest comparable error across these four
+columns. The [reports](../publication/README.md) rank only the models
+printed on the corresponding row.
+
+| Measurement | Readings | NEC-2 | OpenNEC | Earlier Modern | Updated Modern |
+|---|---:|---:|---:|---:|---:|
+| Insulated loop, admittance components, mS | 5 | 5.03ᶜ | 1.35 | — | **0.82** |
+| Uniform blocks, resonance decrease, percentage points | 2 | 5.45ᶜ | 5.45ᶜ | **0.54** | 0.60 |
+| Rods on square screen, equivalent dipole resistance, Ω | 12 | 13.94 | 13.94 | 13.46 | **2.10** |
+| Monopole on box, complex admittance, mS | 16 | 14.13 | 14.14 | **4.37** | 4.84 |
+| Dipoles above liquid, complex impedance, Ω | 6 | 12.01 | 12.01 | 13.75 | **8.20** |
+| Same dipoles, change between liquids, Ω | 3 | 1.14 | 1.14 | 1.37 | **1.11** |
+
+On the box, the offset mount improved while the center mount got
+worse. The liquid study relies on an assumed wall permittivity.
+The loop zero shifts with the bend radius and drive width. The new
+models give ways to investigate these assumptions. The two regressions
+remain part of the comparison.
+
 ## Regenerate the joined table
 
 Run from the repository root. The replay uses the standard library and

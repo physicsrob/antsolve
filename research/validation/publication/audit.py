@@ -1,0 +1,288 @@
+"""Independent checks using saved raw rows and text extracted from the PDFs."""
+
+import csv
+import hashlib
+import json
+import math
+import re
+import statistics
+import subprocess
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+
+import pikepdf
+from bs4 import BeautifulSoup
+
+from .version import rev
+
+source = Path(__file__).resolve().parents[1] / "expanded"
+fileMap = {"catalog": "NEC-Neo-antenna-accuracy.pdf", "brief": "NEC-Neo-brief.pdf"}
+
+
+def norm(text):
+    return re.sub(r"\s", "", text).replace("−", "-").replace(" ", "")
+
+
+def vals(text):
+    text = norm(text).replace("≈", "").replace("≥", "")
+    if text in ("—", ""):
+        return None
+    if "j" not in text:
+        return float(text)
+    r, i = re.split(r"(?<=[\d.])(?=[+-]j)", text)
+    return complex(float(r), float(i.replace("j", "")))
+
+
+def ndigits(s):
+    t = norm(s).replace("≈", "")
+    a = re.search(r"\d+(?:\.(\d+))?", t)
+    return len(a[1] or "")
+
+
+def rounded(t, d):
+    return Decimal(str(round(t, 11))).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
+
+
+def check_marks(article):
+    count = 0
+    for index, tr in enumerate(article.select("tbody tr")):
+        cells = tr.select("td")
+        if not tr.select_one(".lab"):
+            continue
+        target = 0
+        comp = {}
+
+        def verify():
+            champion = min((x[1] for x in comp.values()), default=None) if len(comp) >= 2 else None
+            for j, (cell, err) in comp.items():
+                assert bool(cell.b) == (err == champion), (
+                    article["id"],
+                    index,
+                    cell,
+                    tr.get_text(" "),
+                    err,
+                    champion,
+                )
+                assert bool(cell.b) == ("win" in cell["class"])
+            return int(champion is not None)
+
+        for j, c in enumerate(cells):
+            txt = c.get_text()
+            if "lab" in c["class"]:
+                continue
+            if "meas" in c["class"]:
+                count += verify()
+                comp.clear()
+                target = vals(txt)
+                if "≥" in txt or "≤" in txt:
+                    target = None
+            elif c.select_one("sup") or norm(txt) == "—" or "≥" in txt or target is None:
+                assert not c.b, (c, index)
+            else:
+                v = vals(txt)
+                comp[j] = (c, rounded(abs(v - target), ndigits(txt)))
+        count += verify()
+    return count
+
+
+def records(f):
+    return list(csv.DictReader((source / f).open()))
+
+
+def vec(r, name):
+    return complex(float(r[name + "_re"]), float(r[name + "_im"] or "0"))
+
+
+def reconfirm(work, article):
+    source_rows = records("comparisons.csv")
+    updated = list(csv.DictReader((work / "reconstructed.csv").open()))
+    assert len(updated) == len(source_rows) == 487
+    for old, new in zip(source_rows, updated, strict=True):
+        assert all(new[k] == v for k, v in old.items() if not k.startswith("modern_"))
+        assert all(new["previous_" + k] == v for k, v in old.items() if k.startswith("modern_"))
+        if new["modern_re"]:
+            assert (
+                abs(
+                    abs(vec(new, "measured") - vec(new, "modern"))
+                    - float(new["modern_abs_difference"])
+                )
+                < 1e-5
+            )
+    source_rows = updated
+    specs = [
+        ("NBS TN 688", "Forward gain relative to folded dipole"),
+        ("Hertel", "Feed impedance"),
+        ("Peters and Richmond", "G|B"),
+        ("Popovic et al.", "G|B"),
+        ("Ohio State via Stearns", "G|B"),
+        ("Brown and Woodward", "Upper X zero height"),
+        ("Brown and Woodward", "Impedance"),
+        ("Bhattacharya et al. via Burke", "Feed admittance"),
+        ("Iizuka and King", "Terminal reflection"),
+        ("NBS TN 1089", "Minimum loss"),
+        ("N6LF QEX 2009", "Feed impedance"),
+        ("Mann", "Image resistance"),
+        ("SPEAG 2013", "Feed impedance"),
+        ("SPEAG 2013", "Liquid substitution"),
+        None,
+        ("Tulyathan", "Resonance shift"),
+        None,
+        None,
+    ]
+    lines = article.select("table.list tbody tr")
+    assert len(lines) == len(specs) == 18
+    n = 0
+    for idx, (spec, row) in enumerate(zip(specs, lines, strict=True)):
+        cells = row.select("td")
+        num = int(cells[2].text)
+        if spec:
+            ss, q = spec
+            a = [v for v in source_rows if v["source"] == ss and v["quantity"] in q.split("|")]
+            if idx == 3:
+                a = [v for v in a if v["case"].startswith("coated")]
+            if idx == 5:
+                a = [v for v in a if float(v["case"].split("=")[1].split()[0]) <= 7]
+            if idx == 7:
+                a = [v for v in a if v["published_model"] == "NEC-5 model 1"]
+            if idx == 8:
+                a = [v for v in a if v["modern_model"] == "tube m=3"]
+        elif idx == 14:
+            a = records("sphere-map.csv")
+        else:
+            a = [v for v in records("cube.csv") if v["figure"] == str(idx - 10)]
+        assert len(a) == num, (idx, num, len(a))
+        for j, (key, c) in enumerate(zip(["nec2", "opennec", "modern"], cells[3:], strict=True)):
+            if idx == 14:
+                k = ["nec2_omitted_dB", "opennec_omitted_dB", "modern_dB"][j]
+                diffs = [abs(float(v["measured_dB"]) - float(v[k])) for v in a]
+            elif idx >= 16:
+                if key != "modern":
+                    assert c.text == "—"
+                    continue
+                diffs = [abs(float(v["measured_dBsm"]) - float(v["modern_kernel_dBsm"])) for v in a]
+            else:
+                if any(not v[key + "_re"] for v in a):
+                    assert c.text == "—"
+                    continue
+                diffs = [abs(vec(v, key) - vec(v, "measured")) for v in a]
+            mean = (
+                math.sqrt(statistics.mean(e**2 for e in diffs))
+                if idx == 8
+                else statistics.mean(diffs)
+            )
+            if idx == 5:
+                mean *= 299800000 / (60000000 * 360) * 100
+            actual = c.get_text().rstrip("cs")
+            assert Decimal(actual) == rounded(mean, ndigits(actual)), (
+                idx,
+                key,
+                actual,
+                mean,
+            )
+            n += 1
+    return n
+
+
+def verify(work, name):
+    file = work / fileMap[name]
+    doc = BeautifulSoup((work / (name + ".html")).read_text(), "html.parser")
+    art = doc.find_all("article")
+    txt = subprocess.check_output(["pdftotext", "-layout", str(file), "-"], text=True)
+    pages = [s for s in txt.split("\f") if s.strip()]
+    assert len(pages) == len(art) == (20 if name == "catalog" else 6)
+    assert all(z not in txt for z in ["file://", "/home/", "�", "@@", "undefined", "NaN"])
+    assert all(
+        w not in txt
+        for w in [
+            "Where the choice of model matters",
+            "Gain looks right",
+            "Two resonances, both",
+            "What changes when",
+            "?",
+        ]
+    )
+    layout = json.loads((work / (name + ".layout.json")).read_text())
+    assert not layout["bugs"] and min(x["gap"] for x in layout["layout"]) >= 10
+    internal = 0
+    ext = set()
+    nr = 0
+    nb = 0
+    with pikepdf.open(file) as pdf:
+        assert len(pdf.pages) == len(pages) and not pdf.check()
+        assert (
+            pdf.Root.Lang == "en-US"
+            and pdf.Root.MarkInfo.Marked
+            and pdf.Root.StructTreeRoot
+            and pdf.docinfo.Title == doc.title.text
+        )
+        assert not pdf.is_encrypted and "/OpenAction" not in pdf.Root
+        with pdf.open_outline() as ol:
+            for i, (pg, article, node, plain) in enumerate(
+                zip(pdf.pages, art, ol.root, pages, strict=True), start=1
+            ):
+                assert (
+                    list(pg.MediaBox) == [0, 0, 612, 792]
+                    and f"{i:02} / {len(art):02}" in plain
+                    and plain.count(rev) == 1
+                )
+                assert (
+                    norm(article.h1.get_text()) in norm(plain)
+                    and str(node.title).startswith(str(i).zfill(2))
+                    and node.destination[0].objgen == pg.obj.objgen
+                )
+                assert pdf.Root.Dests["/" + article["id"]][0].objgen == pg.obj.objgen
+                assert "/AA" not in pg
+                for _, font in pg.Resources.Font.items():
+                    assert "/ToUnicode" in font
+                    desc = (
+                        font.DescendantFonts[0].FontDescriptor
+                        if "/DescendantFonts" in font
+                        else font.FontDescriptor
+                    )
+                    assert any(v in desc for v in ["/FontFile", "/FontFile2", "/FontFile3"])
+                expected = {a["href"] for a in article.find_all("a")}
+                actual = set()
+                for x in pg.Annots:
+                    assert x.Subtype == "/Link"
+                    x0, y0, x1, y1 = map(float, x.Rect)
+                    assert 0 < x0 < x1 < 612 and 0 < y0 < y1 < 792
+                    if "/Dest" in x:
+                        assert str(x.Dest) in pdf.Root.Dests
+                        actual.add("#" + str(x.Dest)[1:])
+                        internal += 1
+                    else:
+                        assert x.A.S == "/URI" and str(x.A.URI).startswith("https://")
+                        ext.add(str(x.A.URI))
+                        actual.add(str(x.A.URI))
+                assert expected == actual, (i, expected - actual, actual - expected)
+                if i == 1:
+                    assert {"#p" + str(j) for j in range(2, len(art) + 1)} <= actual
+                else:
+                    assert "#p1" in actual
+                if name == "catalog" and 2 <= i <= 17:
+                    assert [h.get_text() for h in article.find_all("h2")] == [
+                        "Experimental setup",
+                        "Solver models",
+                        "Measurements and predictions",
+                    ]
+                    assert all(
+                        k in article.select_one(".models").get_text()
+                        for k in ["NEC-2", "OpenNEC", "Modern"]
+                    )
+                    assert "Measured" in article.get_text()
+                for tr in article.select("table tr"):
+                    row = norm(tr.get_text())
+                    assert row in norm(plain), (
+                        i,
+                        row,
+                        [s for s in plain.split("\n") if norm(s).startswith(row[:5])],
+                    )
+                    nr += 1
+                nb += check_marks(article)
+    n = reconfirm(work, art[0])
+    print(
+        f"{file.name} · {len(art)} pages · {nr} table rows incl. headings · {nb} ranked comparisons · {n} overview values independently recomputed"
+    )
+    print(
+        f"{len(ext)} distinct external links verified against page sources. {internal} internal annotations and all outlines verified. Embedded fonts. SHA-256 {hashlib.sha256(file.read_bytes()).hexdigest()[:16]}"
+    )
