@@ -12,7 +12,7 @@ class GroundLayer:
     """One isotropic, nonmagnetic slab parallel to the xy plane.
 
     Give its thickness in metres, relative permittivity and conductivity
-    in S/m. Zero thickness omits the slab. Air is (epsilon_r=1, sigma=0).
+    in S/m. Zero thickness omits the slab. GroundLayer(d, 1) gives air.
     """
 
     thickness_m: float
