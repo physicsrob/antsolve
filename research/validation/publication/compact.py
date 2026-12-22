@@ -468,15 +468,20 @@ def currents():
     )
     frequency = entry(
         12,
-        "Resonant frequency from rod dimensions",
+        "Rod resonance and cut length",
         mann_url,
-        "Mann swept twelve rods on a 1.22 m square screen. The table gives three of the resonances in MHz.",
+        "The shortest and longest of Mann’s twelve rods on a 1.22 m square screen. We predict frequency, then solve for length at the measured frequency.",
         "Wire rod and connected grid. Both programs search for a rising zero of reactance.",
         "Tube on a sheet. All three use the same source width and omit the connector.",
-        raw("Height, mm", [tuning.frequency_row(tuning.specimens[i]) for i in (0, 5, 11)], "dense")
+        raw(
+            "Height, mm",
+            [tuning.frequency_row(tuning.specimens[i]) for i in (0, 11)],
+            "dense brief-frequency",
+            ["NEC-2, MHz", "OpenNEC, MHz", "Modern, MHz"],
+        )
+        + tuning.cut_table((0, 11))
         + note(
-            "Resistance on the overview is evaluated at each solver’s own zero. "
-            "Both wire grids miss the 1% power check on ten of twelve rods. Modern passes all twelve."
+            "The 1 mm cutting tolerance can reverse the ranking. Both wire grids fail the 1% power check on ten predicted frequencies and twelve cuts. Modern passes all."
         ),
     )
     return group(8, "Feeder currents and rod resonance", "19 and 12", [rods, frequency])

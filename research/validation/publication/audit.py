@@ -551,11 +551,41 @@ def tuning_records(work, measured, inverse=False):
     return checked
 
 
+def check_numeric_rows(shown, expected):
+    for tr, row in zip(shown, expected, strict=True):
+        for cell, number in zip(tr.select("td"), row, strict=True):
+            assert Decimal(norm(cell.text)) == rounded(number, ndigits(cell.text))
+
+
+def check_pins(work, doc, measured, inverse):
+    controls = csv_rows(work / "rod-feeds.csv")
+    original = [
+        r for stem in ("york", "pins", "refined") for r in records(f"../feedstudy/{stem}.csv")
+    ]
+    fields = set().union(*original)
+    assert controls == [{key: r.get(key, "") for key in fields} for r in original]
+    selected = {r["case"]: r for r in controls if r["height_mm"] == "74"}
+    if not doc.select_one("#p26"):
+        return
+    model = inverse["74", "modern"]
+    label = doc.select("#p26 .pin-test th")[2].text
+    assert Decimal(label.split()[0]) == rounded(float(model["cut_mm"]), 2)
+    for tr, name in zip(doc.select("#p26 .pin-test tbody tr"), ("R", "X"), strict=True):
+        lead, *cells = tr.select("td")
+        assert lead.text == name
+        ref = float(measured["74"]["measured_image_R_ohm"]) if name == "R" else 0
+        expected = [ref, float(model[f"image_{name}_ohm"])]
+        expected.extend(float(selected[k][name + "_ohm"]) for k in ("coax", "pin1", "pin2"))
+        assert [Decimal(norm(c.text)) for c in cells] == [rounded(v, 2) for v in expected]
+
+
 def check_tuning(work, doc, lines):
     measured = {r["height_mm"]: r for r in records("../york/table.csv")}
     solvers = ("nec2", "opennec", "modern")
     forward = tuning_records(work, measured)
-    expected, errors = [], [[], []]
+    inverse = tuning_records(work, measured, True)
+    check_pins(work, doc, measured, inverse)
+    expected, lengths, errors = [], [], [[], [], []]
     for h, r in measured.items():
         row = [int(h)]
         for i, (observed, predicted) in enumerate(
@@ -566,21 +596,37 @@ def check_tuning(work, doc, lines):
             row += [ref, *vals]
             errors[i].append([abs(v - ref) * (100 / ref if i == 0 else 1) for v in vals])
         expected.append(row)
+        cuts = [float(inverse[h, s]["cut_mm"]) for s in solvers]
+        lengths.append([float(r["MHz"]), int(h), *cuts])
+        errors[2].append([abs(v - int(h)) for v in cuts])
     full = doc.select_one("#p25")
     if full:
         shown = full.select(".resonances tbody tr")
     else:
-        shown = doc.select("#p8 section:last-child tbody tr")
-        expected = [expected[i][:5] for i in (0, 5, 11)]
-    for tr, row in zip(shown, expected, strict=True):
-        for cell, number in zip(tr.select("td"), row, strict=True):
-            assert Decimal(cell.text) == rounded(number, ndigits(cell.text))
+        shown = doc.select("#p8 .brief-frequency tbody tr")
+        expected = [expected[i][:5] for i in (0, 11)]
+        lengths = [lengths[i] for i in (0, 11)]
+    check_numeric_rows(shown, expected)
+    check_numeric_rows(doc.select(".rod-cuts tbody tr"), lengths)
     for i, (tr, e) in enumerate(zip(lines, errors, strict=True)):
         means = [rounded(statistics.mean(series), 2) for series in zip(*e, strict=True)]
         assert [Decimal(c.text) for c in tr.select("td")[-3:]] == means
         if full:
-            summary = full.select(".tuning-errors tbody tr")[i]
+            summary = (
+                full.select(".tuning-errors tbody tr")[:2] + doc.select(".cut-errors tbody tr")
+            )[i]
             assert [Decimal(c.text) for c in summary.select("td")[-3:]] == means
+    if full:
+        for kind, selector, shift_row, power_row in (
+            ("comparison", ".tuning-errors", 2, 4),
+            ("cuts", ".cut-errors", 1, 2),
+        ):
+            scores = records("../resonance/" + kind + ".csv")
+            for i, flag in ((shift_row, "mesh_flag"), (power_row, "power_flag")):
+                row = doc.select(selector + " tbody tr")[i]
+                for cell, solver in zip(row.select("td")[-3:], solvers, strict=True):
+                    count = sum(int(r[flag]) for r in scores if r["solver"] == solver)
+                    assert cell.text == f"{count} / 12"
     return len(solvers) * len(errors)
 
 
@@ -624,7 +670,7 @@ def reconfirm(work, article):
     ]
     lines = article.select("table.list tbody tr")
     check_overview(work, article, lines)
-    assert len(lines) == 25
+    assert len(lines) == 26
     n = check_currents(work, article, lines[21:23])
     n += check_tuning(work, article, lines[23:])
     lines = lines[:21]
@@ -691,7 +737,7 @@ def verify(work, name):
     art = doc.find_all("article")
     txt = subprocess.check_output(["pdftotext", "-layout", str(file), "-"], text=True)
     pages = [s for s in txt.split("\f") if s.strip()]
-    assert len(pages) == len(art) == (26 if name == "catalog" else 8)
+    assert len(pages) == len(art) == (27 if name == "catalog" else 8)
     assert all(z not in txt for z in ["file://", "/home/", "�", "@@", "undefined", "NaN"])
     assert all(
         w not in txt
@@ -783,7 +829,7 @@ def verify(work, name):
                     nr += 1
                 nb += check_marks(article)
     n = reconfirm(work, doc)
-    assert n == 71
+    assert n == 74
     print(
         f"{file.name} · {len(art)} pages · {nr} table rows incl. headings · {nb} ranked comparisons · {n} overview values independently recomputed"
     )

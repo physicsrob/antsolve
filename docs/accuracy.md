@@ -227,7 +227,27 @@ was 886.73 MHz. Both grids predicted 913.78 MHz and Modern predicted
 0.47 Ω, but it gives −16.12 Ω of reactance where the measurement gives
 zero. As above, all values are twice the monopole impedance.
 
-At that measured frequency we can lengthen the rod to cancel the
+## Cut length for a given frequency
+
+Give each solver the measured resonance as a target. How long would
+it make the rod if we left the square sheet, the diameter and the
+width of the drive unchanged? We solved again at each proposed cut.
+
+| Error against the nominal cut | NEC-2 | OpenNEC | Modern |
+|---|---:|---:|---:|
+| Mean absolute error | **2.11 mm** | **2.11 mm** | 2.32 mm |
+| Largest absolute error | 9.21 mm | 9.21 mm | **7.35 mm** |
+| Cuts outside the 1 mm tolerance | **7 of 12** | **7 of 12** | 11 of 12 |
+
+The published lengths are nominal. We allowed each physical rod to
+differ by up to 1 mm, using the same length for every solver. Within
+those bounds Modern's mean absolute error can be **0.27 mm smaller to
+0.33 mm larger** than either grid's. Mesh refinement moved a proposed
+cut by as much as 2.00 mm for the grids and 0.22 mm for Modern. Both
+wire grids missed the 1% power check on all twelve cuts. Modern passed
+all twelve.
+
+For the shortest rod at 886.73 MHz we can lengthen the rod to cancel the
 reactance, or keep the original height and vary the connector. The
 research calculation resolves the center pin and outer conductor
 of an air line through the sheet.

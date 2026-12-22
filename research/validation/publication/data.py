@@ -28,6 +28,7 @@ assert (len(allrows), len(sph), len(cube)) == (487, 114, 81)
 coupled = read("../ladder/comparison.csv")
 specimens = read("../york/table.csv")
 resonances = {(r["height_mm"], r["solver"]): r for r in read("../resonance/comparison.csv")}
+cut_lengths = {(r["height_mm"], r["solver"]): r for r in read("../resonance/cuts.csv")}
 
 
 def rod_values(results, specimen, key):
@@ -352,6 +353,15 @@ def metrics():
             "R at predicted f, Ω",
             12,
             tuning_errors(resonances, "image_R_ohm"),
+            2,
+            "",
+        ),
+        (
+            26,
+            "Rods, target frequency",
+            "Cut length, mm",
+            12,
+            tuning_errors(cut_lengths, "error_mm"),
             2,
             "",
         ),

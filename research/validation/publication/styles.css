@@ -155,3 +155,5 @@ table.resonances thead tr:first-child th:nth-child(n+2),table.resonances thead t
 table.resonances td:nth-child(2),table.resonances td:nth-child(6){border-left:1.15pt solid #879fa9}
 .resonance .dense td,.resonance .dense th{padding:3pt 5pt}
 .tuning-errors tr:nth-child(3) td{border-top:1.1pt solid #91aeb4}
+.cut-errors tr:nth-child(2) td{border-top:1.1pt solid #91aeb4}
+.resonance .rod-cuts td,.resonance .rod-cuts th{padding:2.55pt 5pt}

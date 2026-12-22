@@ -11,6 +11,12 @@ The [finite wire controls](wire.md) also give NEC-2 and OpenNEC the
 plane to 5.55 and 5.56 Ω respectively. Both grid models miss the 1%
 power criterion on ten rods.
 
+This comparison supplies the measured frequency. The
+[resonance study](../resonance/README.md) instead predicts frequency
+from dimensions and separately solves for a cut at a target frequency.
+The [feed study](../feedstudy/york.md) changes the exposed pin under the
+shortest tube while keeping its tip at 74 mm.
+
 ![Measured resistance and predictions above the power fraction radiated below the sheet. The square follows the measured drop beyond 346 mm.](comparison.svg)
 
 Lines join the twelve individual calculations to guide the eye.

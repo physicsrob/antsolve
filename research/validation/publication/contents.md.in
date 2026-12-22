@@ -55,6 +55,19 @@ The measurements and units vary by experiment. Keep the scores separate.
   retains all trial frequencies. Level 2 is scored. A flag marks a
   frequency change over 0.25% between meshes or a radiated power
   discrepancy over 1%. All predictions enter the averages.
+* [Rod cuts](NEC-Neo-rod-cuts.csv) takes the same frequencies as
+  targets. `error_mm` is the proposed length minus the published cut.
+  The rods had a 1 mm cutting tolerance. The [length search](NEC-Neo-length-search.csv)
+  records direct evaluations. The flags check for a shift over 1 mm
+  between meshes and a power discrepancy over 1%. The two searches
+  use the same specimens. They provide no new measurement of an
+  antenna built to a proposed cut.
+* [Feed variants](NEC-Neo-rod-feeds.csv) contains separate calculations
+  at the published frequencies, in equivalent dipole ohms. `band` uses
+  a voltage band and `coax` a flush full-radius line. `cap` closes the tip
+  and `disk` also changes the screen outline. On the 74 mm tube, `pin1`
+  and `pin2` expose 3.175 and 6.350 mm of a narrower pin. `refined`
+  repeats `pin2` on a finer mesh. The original hardware is unknown.
 * [Disk models](NEC-Neo-disk-comparisons.csv) gives 19 predictions and
   controls per geometry. Filter to `variant=nominal` and the three
   programs on page 19. Reflection is referenced to 50 Ω. Impedances

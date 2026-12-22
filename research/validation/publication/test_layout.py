@@ -16,6 +16,19 @@ def winners(row):
 
 
 class ReportTables(unittest.TestCase):
+    def test_frequency_and_cut_answer_different_questions(self):
+        from . import tuning
+        from .data import metrics
+
+        rod = tuning.specimens[0]
+        f = tuning.frequency_row(rod)
+        length = tuning.cut_row(rod)
+        self.assertEqual(f[:2], [("74", "lab l"), ("886.73", "meas")])
+        self.assertEqual(length[:2], [("886.73", "lab l"), ("74", "meas")])
+        self.assertEqual([f[-1][0], length[-1][0]], ["917.40", "76.84"])
+        rows = [r for r in overview_rows(metrics()) if r["catalog_page"] in (25, 26)]
+        self.assertEqual([r["statistic"] for r in rows], ["MAPE"] * 3 + ["MAE"] * 6)
+
     def test_download_ranks_only_comparable_errors_at_printed_precision(self):
         spec = [
             (2, "Example", "Error", 1, [0.122, 0.121, 0.09], 2, "__C"),

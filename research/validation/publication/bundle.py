@@ -25,6 +25,9 @@ TABLES = {
     "pickup-signals": "pickup-signals",
     "rod-resonances": "rod-resonances",
     "frequency-search": "frequency-search",
+    "rod-cuts": "rod-cuts",
+    "length-search": "length-search",
+    "rod-feeds": "rod-feeds",
 }
 
 

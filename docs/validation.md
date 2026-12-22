@@ -274,6 +274,17 @@ surface accounts for little of the susceptance discrepancy. On
 with no box, including the finite screen reduced the mean resistance
 error from 13.46 to 2.10 Ω at the measured resonance frequencies.
 
+We also tested [resonance from the dimensions](../research/validation/resonance/README.md).
+For the forward prediction we sized the mesh as though each rod were
+0.225 wavelengths high. No measured frequency enters the sweep.
+Two meshes, three solvers and twelve rods gave 72 crossings in 566
+direct calculations. At each proposed resonance the solver had to give
+at most 0.005 Ω absolute reactance in Mann’s doubled convention, with
+a change of sign within 0.02% of the frequency. We scored every finer
+mesh against the [measurements](accuracy.md#resonance-from-dimensions).
+The [additional feed controls](../research/validation/feedstudy/york.md)
+keep the tip fixed and change the transition at the screen.
+
 On the two-wire feeder, both the tube shape and the allowed current
 distribution change relative to the original wire model. The [controlled
 comparison](../research/validation/paired/README.md#two-wire-feed)
@@ -402,7 +413,10 @@ in ohms. The center discrepancy therefore looks much larger in mS.
 [Two readings of the experiment](../research/validation/feedstudy/sources.md)
 differ by as much as 7 mS in center susceptance at 1100 MHz.
 They also leave the position of the measurement plane unresolved.
-The study keeps the original readings for every model. The explicit
+The study keeps the original readings for every model. With an assumed
+±1 mS allowance for each measured component, a matched 50 Ω delay
+cannot account for ten of the sixteen discrepancies. A more general
+passive connector is still possible. The explicit
 air line remains a research calculation. The installed
 [coaxial monopole solver](coaxial-feed.md) requires rotational symmetry.
 

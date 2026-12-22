@@ -31,6 +31,13 @@ def generate(folder, names):
     resonance = Path(__file__).parents[1] / "resonance"
     copyfile(resonance / "comparison.csv", folder / "rod-resonances.csv")
     copyfile(resonance / "frequency.csv", folder / "frequency-search.csv")
+    copyfile(resonance / "cuts.csv", folder / "rod-cuts.csv")
+    copyfile(resonance / "length.csv", folder / "length-search.csv")
+    with (folder / "rod-feeds.csv").open("w", newline="") as stream:
+        fields = list(dict.fromkeys(k for r in tuning.feed_variants for k in r))
+        writer = csv.DictWriter(stream, fields, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(tuning.feed_variants)
     with (folder / "box-comparisons.csv").open("w", newline="") as stream:
         comparisons = list(feeds.comparison())
         writer = csv.DictWriter(stream, list(comparisons[0]), lineterminator="\n")
@@ -75,6 +82,7 @@ def generate(folder, names):
             full.metal_data,
             feeds.box_feed,
             tuning.frequencies,
+            tuning.lengths,
             full.methods,
         )
         export(

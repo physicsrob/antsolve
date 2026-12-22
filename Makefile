@@ -230,6 +230,8 @@ check-reconstruction-evidence:
 		research.validation.square.test_check research.validation.square.test_wire \
 		research.validation.coaxial.test_height research.validation.coaxial.test_peak \
 		research.validation.monopole.test_score \
+		research.validation.feedstudy.test_check \
+		research.validation.resonance.test_search research.validation.resonance.test_check \
 		research.validation.ladder.test_rods research.validation.ladder.test_pickup.RecordedProbe \
 		research.validation.ladder.test_site \
 		research.validation.split.test_check research.validation.split.test_scatter \
@@ -245,6 +247,8 @@ check-reconstruction-evidence:
 	$(PY) -S -m research.validation.coaxial.height
 	$(PY) -S -m research.validation.coaxial.peak
 	$(PY) -S -m research.validation.monopole.score
+	$(PY) -S -m research.validation.feedstudy.check
+	$(PY) -S -m research.validation.resonance.check
 	$(PY) -m unittest research.validation.ladder.test_pickup.ParallelPair
 	$(PY) -S -m research.validation.ladder.rod_check
 	$(PY) -S -m research.validation.ladder.response
@@ -261,7 +265,8 @@ check-reconstruction-evidence:
 
 .PHONY: test-measurement-models
 test-measurement-models:
-	$(PY) -m unittest research.validation.ladder.test_edge research.validation.feedstudy.test_launch
+	$(PY) -m unittest research.validation.ladder.test_edge research.validation.feedstudy.test_launch \
+		research.validation.resonance.test_cut
 	$(SCI) -m unittest research.validation.ladder.test_line
 
 .PHONY: test-lab check-lab-evidence
