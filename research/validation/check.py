@@ -14,6 +14,8 @@ from .loop.read import landmark, read
 from .loop.components import EXTRA
 from .loop.width import report
 from .monopole.broadband import FREQUENCIES, target_level
+from .expanded.figures import render as expanded_figures
+from .expanded.report import check as expanded
 from .paired.dataset import check as dataset
 from .paired.figures import render as paired_figures
 from .paired.report import check as paired
@@ -377,6 +379,8 @@ if __name__ == "__main__":
         paired,
         dataset,
         paired_figures,
+        expanded,
+        expanded_figures,
     ):
         run()
     print("Saved comparison checks passed.")

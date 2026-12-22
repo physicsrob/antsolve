@@ -1,8 +1,9 @@
 # NEC-2 and Modern on the same measurements
 
-The [accuracy guide](../../../docs/accuracy.md) gives the main results.
-The [comparison CSV](comparisons.csv) puts the readings and the predictions
-used in the guide side by side. Each row identifies its study, case,
+The [expanded comparison](../expanded/README.md) adds OpenNEC, thick
+cylinders, sleeves and separate material tests. The [accuracy guide](../../../docs/accuracy.md)
+gives the main results. This [earlier CSV](comparisons.csv) keeps the
+original two-solver calculations. Each row identifies its study, case,
 quantity, units and Modern model. The 278 rows include multiple
 observables, lengths and model variants from the same experiments.
 
@@ -47,7 +48,7 @@ measured a 60 mm monopole of radius 0.8 mm on a 100 mm conducting cube.
 The second mounting is 51.5 mm along a diagonal from the center of the
 top. We used the [16 approximate readings](../../../compatibility/validation/evidence/box.csv)
 from G. J. Burke, *NEC-5 Validation Manual*, LLNL-SM-791163 (2019),
-`3.1, figures 3.1.3–4, printed page 33. These are the **measurement
+Section 3.1, figures 3.1.3–4, printed page 33. These are the **measurement
 curves**. Burke read them from the paper and we read his replot.
 The [transcription notes](../../../compatibility/validation/README.md)
 describe the two steps. Neither the instrument uncertainty nor the

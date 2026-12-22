@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="422" viewBox="0 0 920 422" role="img" aria-labelledby="title desc">
+<title id="title">What a 79.9 mm polyethylene cube scatters at 2 GHz</title>
+<desc id="desc">The dielectric calculation follows the main co-polarized lobe. The cross-polarized minimum is measured near minus ten degrees and predicted at zero degrees. Triangles mark the plot floor.</desc>
+<rect width="920" height="422" rx="16" fill="#f6f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<circle cx="253.00" cy="29.00" r="6.4" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<text x="269.00" y="35.00" font-size="18" fill="#10293b" text-anchor="start" font-weight="700">Measured</text>
+<path d="M397.00 29.00 L433.00 29.00" stroke="#006d67" fill="none" stroke-width="3.8" stroke-linejoin="round"/>
+<text x="443.00" y="35.00" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">Modern dielectric solver</text>
+<text x="65.00" y="86.00" font-size="20" fill="#10293b" text-anchor="start" font-weight="700">Co-polarized, face-on (dBsm)</text>
+<path d="M65.00 336.00 L424.00 336.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="53.00" y="342.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−50</text>
+<path d="M65.00 279.25 L424.00 279.25" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="53.00" y="285.25" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−40</text>
+<path d="M65.00 222.50 L424.00 222.50" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="53.00" y="228.50" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−30</text>
+<path d="M65.00 165.75 L424.00 165.75" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="53.00" y="171.75" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−20</text>
+<path d="M65.00 109.00 L424.00 109.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="53.00" y="115.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−10</text>
+<path d="M78.81 336.00 L78.81 341.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="78.81" y="362.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">−120</text>
+<path d="M161.65 336.00 L161.65 341.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="161.65" y="362.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">−60</text>
+<path d="M244.50 336.00 L244.50 341.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="244.50" y="362.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">0</text>
+<path d="M327.35 336.00 L327.35 341.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="327.35" y="362.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">60</text>
+<path d="M410.19 336.00 L410.19 341.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="410.19" y="362.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">120</text>
+<text x="244.50" y="391.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Receiver angle (degrees)</text>
+<path d="M65.00 220.98 L78.81 269.62 L92.62 252.26 L106.42 209.18 L120.23 184.82 L134.04 167.54 L147.85 153.88 L161.65 142.54 L175.46 133.08 L189.27 125.34 L203.08 119.32 L216.88 115.01 L230.69 112.43 L244.50 111.58 L258.31 112.43 L272.12 115.01 L285.92 119.32 L299.73 125.34 L313.54 133.08 L327.35 142.54 L341.15 153.88 L354.96 167.54 L368.77 184.82 L382.58 209.18 L396.38 252.26 L410.19 269.62 L424.00 220.98" stroke="#006d67" fill="none" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="65.00" cy="216.20" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="78.81" cy="252.24" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="92.62" cy="260.81" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="106.42" cy="202.41" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="120.23" cy="189.93" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="134.04" cy="167.23" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="147.85" cy="155.42" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="161.65" cy="141.91" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="175.46" cy="130.79" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="189.27" cy="125.91" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="203.08" cy="117.46" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="216.88" cy="113.37" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="230.69" cy="110.82" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="244.50" cy="109.79" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="258.31" cy="110.19" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="272.12" cy="113.94" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="285.92" cy="117.29" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="299.73" cy="121.88" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="313.54" cy="130.62" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="327.35" cy="139.53" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="341.15" cy="153.38" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="354.96" cy="165.92" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="368.77" cy="178.63" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="382.58" cy="209.33" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="396.38" cy="260.18" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="410.19" cy="281.12" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="424.00" cy="217.62" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<text x="521.00" y="86.00" font-size="20" fill="#10293b" text-anchor="start" font-weight="700">Cross-polarized, tilted (dBsm)</text>
+<path d="M521.00 336.00 L880.00 336.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="509.00" y="342.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−50</text>
+<path d="M521.00 279.25 L880.00 279.25" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="509.00" y="285.25" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−40</text>
+<path d="M521.00 222.50 L880.00 222.50" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="509.00" y="228.50" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−30</text>
+<path d="M521.00 165.75 L880.00 165.75" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="509.00" y="171.75" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−20</text>
+<path d="M521.00 109.00 L880.00 109.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="509.00" y="115.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−10</text>
+<path d="M534.81 336.00 L534.81 341.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="534.81" y="362.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">−120</text>
+<path d="M617.65 336.00 L617.65 341.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="617.65" y="362.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">−60</text>
+<path d="M700.50 336.00 L700.50 341.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="700.50" y="362.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">0</text>
+<path d="M783.35 336.00 L783.35 341.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="783.35" y="362.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">60</text>
+<path d="M866.19 336.00 L866.19 341.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="866.19" y="362.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">120</text>
+<text x="700.50" y="391.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Receiver angle (degrees)</text>
+<path d="M521.00 233.34 L534.81 219.68 L548.62 206.95 L562.42 195.71 L576.23 186.59 L590.04 180.05 L603.85 176.30 L617.65 175.47 L631.46 177.72 L645.27 183.45 L659.08 193.65 L672.88 210.83 L686.69 243.32 L700.50 336.00 L714.31 243.32 L728.12 210.83 L741.92 193.65 L755.73 183.45 L769.54 177.72 L783.35 175.47 L797.15 176.30 L810.96 180.05 L824.77 186.59 L838.58 195.71 L852.38 206.95 L866.19 219.68 L880.00 233.34" stroke="#006d67" fill="none" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="521.00" cy="252.46" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="534.81" cy="210.75" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="548.62" cy="198.15" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="562.42" cy="185.04" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="576.23" cy="180.73" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="590.04" cy="176.59" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="603.85" cy="169.38" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="617.65" cy="169.16" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="631.46" cy="176.53" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="645.27" cy="184.36" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="659.08" cy="201.33" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="672.88" cy="240.43" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<path d="M681.69 333.00 L691.69 333.00 L686.69 342.00 L681.69 333.00" stroke="#10293b" fill="#10293b" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="700.50" cy="233.57" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<path d="M695.50 333.00 L705.50 333.00 L700.50 342.00 L695.50 333.00" stroke="#006d67" fill="#006d67" stroke-width="1" stroke-linejoin="round"/>
+<circle cx="714.31" cy="208.88" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="728.12" cy="198.55" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="741.92" cy="196.22" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="755.73" cy="197.70" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="769.54" cy="196.11" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="783.35" cy="190.49" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="797.15" cy="188.56" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="810.96" cy="184.08" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="824.77" cy="180.96" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="838.58" cy="183.91" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="852.38" cy="196.62" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="866.19" cy="216.65" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+<circle cx="880.00" cy="231.24" r="4.8" fill="#10293b" stroke="#f6f9fa" stroke-width="1.3"/>
+</g>
+</svg>

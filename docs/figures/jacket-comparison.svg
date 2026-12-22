@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="419" viewBox="0 0 920 419" role="img" aria-labelledby="title desc">
+<title id="title">What the insulation changes on an eight-inch dipole</title>
+<desc id="desc">Ohio State measurements are dots. The jacket brings the falling zero of susceptance down from about 702 to about 630 MHz. Both jacket models dip below the measurements above resonance.</desc>
+<rect width="920" height="419" rx="16" fill="#f6f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<circle cx="76.00" cy="28.00" r="6.4" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<text x="92.00" y="34.00" font-size="18" fill="#10293b" text-anchor="start" font-weight="700">Measured</text>
+<path d="M240.00 28.00 L276.00 28.00" stroke="#647c89" fill="none" stroke-width="3.8" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<text x="286.00" y="34.00" font-size="18" fill="#647c89" text-anchor="start" font-weight="700">NEC-2, bare metal</text>
+<path d="M510.00 28.00 L546.00 28.00" stroke="#5b4ca8" fill="none" stroke-width="3.8" stroke-linejoin="round"/>
+<text x="556.00" y="34.00" font-size="18" fill="#5b4ca8" text-anchor="start" font-weight="700">OpenNEC, LD 7</text>
+<path d="M743.00 28.00 L779.00 28.00" stroke="#006d67" fill="none" stroke-width="3.8" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<text x="789.00" y="34.00" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">Modern</text>
+<text x="62.00" y="88.00" font-size="20" fill="#10293b" text-anchor="start" font-weight="700">Conductance, G (mS)</text>
+<path d="M62.00 346.00 L430.00 346.00" stroke="#839da6" fill="none" stroke-width="1.7" stroke-linejoin="round"/>
+<text x="50.00" y="352.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">0</text>
+<path d="M62.00 287.25 L430.00 287.25" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="50.00" y="293.25" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">5</text>
+<path d="M62.00 228.50 L430.00 228.50" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="50.00" y="234.50" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">10</text>
+<path d="M62.00 169.75 L430.00 169.75" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="50.00" y="175.75" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">15</text>
+<path d="M62.00 111.00 L430.00 111.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="50.00" y="117.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">20</text>
+<path d="M84.30 346.00 L84.30 351.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="84.30" y="372.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">500</text>
+<path d="M167.94 346.00 L167.94 351.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="167.94" y="372.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">575</text>
+<path d="M251.58 346.00 L251.58 351.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="251.58" y="372.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">650</text>
+<path d="M335.21 346.00 L335.21 351.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="335.21" y="372.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">725</text>
+<path d="M418.85 346.00 L418.85 351.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="418.85" y="372.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">800</text>
+<text x="246.00" y="401.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Frequency (MHz)</text>
+<path d="M62.00 343.28 L67.58 343.05 L73.15 342.81 L78.73 342.54 L84.30 342.25 L89.88 341.93 L95.45 341.58 L101.03 341.20 L106.61 340.77 L112.18 340.31 L117.76 339.79 L123.33 339.23 L128.91 338.60 L134.48 337.90 L140.06 337.12 L145.64 336.25 L151.21 335.29 L156.79 334.20 L162.36 332.99 L167.94 331.62 L173.52 330.08 L179.09 328.34 L184.67 326.37 L190.24 324.13 L195.82 321.57 L201.39 318.66 L206.97 315.33 L212.55 311.51 L218.12 307.12 L223.70 302.09 L229.27 296.32 L234.85 289.71 L240.42 282.17 L246.00 273.63 L251.58 264.04 L257.15 253.44 L262.73 241.95 L268.30 229.86 L273.88 217.64 L279.45 205.94 L285.03 195.57 L290.61 187.37 L296.18 182.05 L301.76 180.03 L307.33 181.33 L312.91 185.60 L318.48 192.22 L324.06 200.47 L329.64 209.63 L335.21 219.12 L340.79 228.51 L346.36 237.51 L351.94 245.94 L357.52 253.72 L363.09 260.82 L368.67 267.26 L374.24 273.08 L379.82 278.32 L385.39 283.04 L390.97 287.29 L396.55 291.12 L402.12 294.57 L407.70 297.70 L413.27 300.52 L418.85 303.09 L424.42 305.42 L430.00 307.55" stroke="#647c89" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M62.00 341.64 L67.58 341.18 L73.15 340.67 L78.73 340.09 L84.30 339.43 L89.88 338.68 L95.45 337.82 L101.03 336.84 L106.61 335.71 L112.18 334.41 L117.76 332.90 L123.33 331.14 L128.91 329.08 L134.48 326.64 L140.06 323.76 L145.64 320.33 L151.21 316.21 L156.79 311.25 L162.36 305.24 L167.94 297.92 L173.52 289.00 L179.09 278.13 L184.67 264.94 L190.24 249.14 L195.82 230.66 L201.39 209.96 L206.97 188.31 L212.55 168.12 L218.12 152.62 L223.70 144.82 L229.27 146.10 L234.85 155.53 L240.42 170.52 L246.00 188.10 L251.58 205.95 L257.15 222.66 L262.73 237.57 L268.30 250.53 L273.88 261.64 L279.45 271.09 L285.03 279.12 L290.61 285.96 L296.18 291.80 L301.76 296.81 L307.33 301.12 L312.91 304.86 L318.48 308.11 L324.06 310.96 L329.64 313.47 L335.21 315.69 L340.79 317.66 L346.36 319.41 L351.94 320.98 L357.52 322.40 L363.09 323.67 L368.67 324.83 L374.24 325.88 L379.82 326.83 L385.39 327.71 L390.97 328.51 L396.55 329.25 L402.12 329.93 L407.70 330.56 L413.27 331.14 L418.85 331.68 L424.42 332.18 L430.00 332.64" stroke="#5b4ca8" fill="none" stroke-width="3.6" stroke-linejoin="round"/>
+<path d="M62.00 338.71 L67.58 337.92 L73.15 337.03 L78.73 336.03 L84.30 334.89 L89.88 333.59 L95.45 332.10 L101.03 330.39 L106.61 328.42 L112.18 326.14 L117.76 323.50 L123.33 320.41 L128.91 316.80 L134.48 312.57 L140.06 307.57 L145.64 301.66 L151.21 294.67 L156.79 286.38 L162.36 276.58 L167.94 265.04 L173.52 251.62 L179.09 236.25 L184.67 219.14 L190.24 200.88 L195.82 182.57 L201.39 165.88 L206.97 152.76 L212.55 144.98 L218.12 143.50 L223.70 148.14 L229.27 157.71 L234.85 170.52 L240.42 184.90 L246.00 199.55 L251.58 213.60 L257.15 226.57 L262.73 238.26 L268.30 248.65 L273.88 257.79 L279.45 265.82 L285.03 272.84 L290.61 279.00 L296.18 284.40 L301.76 289.15 L307.33 293.34 L312.91 297.06 L318.48 300.36 L324.06 303.30 L329.64 305.93 L335.21 308.30 L340.79 310.43 L346.36 312.35 L351.94 314.10 L357.52 315.69 L363.09 317.14 L368.67 318.46 L374.24 319.68 L379.82 320.79 L385.39 321.82 L390.97 322.77 L396.55 323.65 L402.12 324.47 L407.70 325.23 L413.27 325.93 L418.85 326.59 L424.42 327.21 L430.00 327.79" stroke="#006d67" fill="none" stroke-width="3.6" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<circle cx="79.02" cy="337.39" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="137.74" cy="318.25" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="162.48" cy="291.59" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="194.62" cy="227.35" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="212.35" cy="162.77" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="232.09" cy="173.02" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="247.89" cy="197.27" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="275.33" cy="257.06" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="305.67" cy="284.39" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="357.63" cy="313.09" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="420.61" cy="326.06" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<text x="519.00" y="88.00" font-size="20" fill="#10293b" text-anchor="start" font-weight="700">Susceptance, B (mS)</text>
+<path d="M519.00 346.00 L887.00 346.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="507.00" y="352.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−8</text>
+<path d="M519.00 299.00 L887.00 299.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="507.00" y="305.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">−4</text>
+<path d="M519.00 252.00 L887.00 252.00" stroke="#839da6" fill="none" stroke-width="1.7" stroke-linejoin="round"/>
+<text x="507.00" y="258.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">0</text>
+<path d="M519.00 205.00 L887.00 205.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="507.00" y="211.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">4</text>
+<path d="M519.00 158.00 L887.00 158.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="507.00" y="164.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">8</text>
+<path d="M519.00 111.00 L887.00 111.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="507.00" y="117.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">12</text>
+<path d="M541.30 346.00 L541.30 351.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="541.30" y="372.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">500</text>
+<path d="M624.94 346.00 L624.94 351.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="624.94" y="372.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">575</text>
+<path d="M708.58 346.00 L708.58 351.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="708.58" y="372.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">650</text>
+<path d="M792.21 346.00 L792.21 351.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="792.21" y="372.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">725</text>
+<path d="M875.85 346.00 L875.85 351.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="875.85" y="372.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">800</text>
+<text x="703.00" y="401.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Frequency (MHz)</text>
+<path d="M519.00 215.72 L524.58 214.76 L530.15 213.77 L535.73 212.73 L541.30 211.66 L546.88 210.53 L552.45 209.36 L558.03 208.14 L563.61 206.86 L569.18 205.52 L574.76 204.12 L580.33 202.65 L585.91 201.11 L591.48 199.49 L597.06 197.79 L602.64 196.00 L608.21 194.12 L613.79 192.14 L619.36 190.06 L624.94 187.87 L630.52 185.57 L636.09 183.15 L641.67 180.62 L647.24 177.96 L652.82 175.19 L658.39 172.31 L663.97 169.34 L669.55 166.30 L675.12 163.24 L680.70 160.21 L686.27 157.30 L691.85 154.62 L697.42 152.34 L703.00 150.66 L708.58 149.88 L714.15 150.31 L719.73 152.36 L725.30 156.44 L730.88 162.92 L736.45 172.04 L742.03 183.81 L747.61 197.92 L753.18 213.69 L758.76 230.22 L764.33 246.49 L769.91 261.59 L775.48 274.87 L781.06 285.99 L786.64 294.87 L792.21 301.65 L797.79 306.59 L803.36 309.97 L808.94 312.10 L814.52 313.25 L820.09 313.63 L825.67 313.44 L831.24 312.83 L836.82 311.91 L842.39 310.77 L847.97 309.48 L853.55 308.10 L859.12 306.66 L864.70 305.19 L870.27 303.72 L875.85 302.26 L881.42 300.81 L887.00 299.39" stroke="#647c89" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M519.00 207.78 L524.58 206.19 L530.15 204.51 L535.73 202.72 L541.30 200.81 L546.88 198.78 L552.45 196.60 L558.03 194.28 L563.61 191.78 L569.18 189.10 L574.76 186.22 L580.33 183.11 L585.91 179.77 L591.48 176.16 L597.06 172.28 L602.64 168.11 L608.21 163.66 L613.79 158.94 L619.36 153.99 L624.94 148.93 L630.52 143.94 L636.09 139.33 L641.67 135.63 L647.24 133.63 L652.82 134.48 L658.39 139.65 L663.97 150.72 L669.55 168.79 L675.12 193.59 L680.70 222.91 L686.27 252.97 L691.85 279.94 L697.42 301.35 L703.00 316.54 L708.58 326.17 L714.15 331.44 L719.73 333.58 L725.30 333.60 L730.88 332.27 L736.45 330.12 L742.03 327.51 L747.61 324.66 L753.18 321.74 L758.76 318.83 L764.33 315.99 L769.91 313.26 L775.48 310.66 L781.06 308.18 L786.64 305.83 L792.21 303.62 L797.79 301.53 L803.36 299.55 L808.94 297.69 L814.52 295.93 L820.09 294.27 L825.67 292.69 L831.24 291.20 L836.82 289.79 L842.39 288.45 L847.97 287.18 L853.55 285.97 L859.12 284.82 L864.70 283.72 L870.27 282.67 L875.85 281.67 L881.42 280.71 L887.00 279.79" stroke="#5b4ca8" fill="none" stroke-width="3.6" stroke-linejoin="round"/>
+<path d="M519.00 194.51 L524.58 192.44 L530.15 190.25 L535.73 187.93 L541.30 185.47 L546.88 182.84 L552.45 180.05 L558.03 177.08 L563.61 173.92 L569.18 170.55 L574.76 166.97 L580.33 163.17 L585.91 159.16 L591.48 154.95 L597.06 150.56 L602.64 146.07 L608.21 141.56 L613.79 137.18 L619.36 133.20 L624.94 129.95 L630.52 127.96 L636.09 127.91 L641.67 130.67 L647.24 137.19 L652.82 148.32 L658.39 164.49 L663.97 185.32 L669.55 209.45 L675.12 234.70 L680.70 258.74 L686.27 279.68 L691.85 296.53 L697.42 309.13 L703.00 317.86 L708.58 323.42 L714.15 326.51 L719.73 327.78 L725.30 327.75 L730.88 326.82 L736.45 325.28 L742.03 323.36 L747.61 321.21 L753.18 318.94 L758.76 316.61 L764.33 314.28 L769.91 311.99 L775.48 309.76 L781.06 307.59 L786.64 305.51 L792.21 303.50 L797.79 301.58 L803.36 299.74 L808.94 297.98 L814.52 296.30 L820.09 294.70 L825.67 293.16 L831.24 291.69 L836.82 290.29 L842.39 288.94 L847.97 287.66 L853.55 286.42 L859.12 285.24 L864.70 284.10 L870.27 283.01 L875.85 281.96 L881.42 280.95 L887.00 279.98" stroke="#006d67" fill="none" stroke-width="3.6" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<circle cx="537.55" cy="191.89" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="598.29" cy="161.36" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="626.94" cy="141.59" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="653.21" cy="132.55" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="674.40" cy="191.75" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="689.70" cy="251.82" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="706.90" cy="292.57" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="734.52" cy="307.57" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="766.95" cy="302.38" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="819.98" cy="292.89" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+<circle cx="878.62" cy="277.38" r="5.5" fill="#10293b" stroke="#f6f9fa" stroke-width="1.5"/>
+</g>
+</svg>

@@ -61,7 +61,7 @@ def check_build(build, onec):
 
 
 def original(onec, text):
-    """Run our generated decks in isolation using OpenNEC's original backend."""
+    """Run our generated decks in isolation with the Fortran-style listing."""
     with TemporaryDirectory() as temp:
         path = Path(temp)
         (path / "model.nec").write_text(text, encoding="ascii")

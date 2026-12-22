@@ -44,7 +44,7 @@ def pattern(report, angles):
         if "POWER GAINS" not in block:
             raise ValueError("expected power gain")
         for line in block.split("\n ***** DATA CARD NO.")[0].splitlines():
-            if not re.match(r"^\s*\d+\.\d+\s+\d+\.", line):
+            if not re.match(r"^\s*\d+\.\d+\s+-?\d+\.", line):
                 continue
             key = float(line[1:8]), float(line[8:17])
             db = float(line[36:44])

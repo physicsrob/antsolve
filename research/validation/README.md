@@ -1,11 +1,11 @@
 # Antenna measurements we can use without a lab
 
-The [accuracy guide](../../docs/accuracy.md) compares NEC-2 and Modern
-against published measurements. The [side-by-side calculations](paired/README.md)
-give the Fortran runs, the same cases with Modern, the effects of mesh
-and feed choices and the differences that survive reading the old graphs.
-You can [download the measurements alongside the predictions](paired/comparisons.csv)
-and check each error directly.
+The [accuracy guide](../../docs/accuracy.md) compares NEC-2, OpenNEC
+and Modern against published measurements. Download the [antenna
+comparisons](expanded/comparisons.csv), [sphere patterns](expanded/sphere-map.csv)
+and [dielectric scattering readings](expanded/cube.csv), or go to the [study and reproduction
+steps](expanded/README.md). The [initial two-solver comparison](paired/README.md)
+keeps the original feed, mesh and measurement controls.
 
 **We can test the solver against real antennas now.** Start with two
 dipoles on a measured range. Then change one thing on an otherwise
@@ -14,8 +14,8 @@ jacket. The change often tells us more about the physics than a single
 impedance reading.
 
 The most instructive result came from a wire loop. A dielectric block
-lowered the measured resonant frequency by about **9.4%**. Our model
-predicted **9.5%**. At a measured frequency near resonance it also
+lowered the measured resonant frequency by about **9.4%**. Our strip
+approximation predicted **9.5%**. At a measured frequency near resonance it also
 predicted **28.9 mS** conductance where the graph reads about **23.5 mS**.
 This is why every comparison below names the quantity we tested.
 
@@ -23,6 +23,7 @@ This is why every comparison below names the quantity we tested.
 
 | Experiment | What we learned | Evidence |
 |---|---|---|
+| [A dipole and a sphere](expanded/sphere.md) | Changing frequency reverses the main beam at 10 mm spacing. The model reproduces the reversal but favors the wrong side in one of the two 20 mm runs. | [Rolly et al.](https://www.nature.com/articles/srep03063), Figs. 2–3. The 114 readings from the color map and the 72 polar radii include two views of the same patterns. |
 | [Three or five Yagi elements](yagi/README.md) | Modern predicts 2.24 dB more forward gain. NBS measured 2.1 dB. The model picks the wrong antenna for front-to-back ratio in five variations. We also checked the [strongest rear lobes on all six arrays](yagi/sector.md). | [NBS TN 688](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17). Same campaign as the six-array comparison. |
 | [NBS dipole range](nbs/README.md) | Across 36 measured losses, Modern's mean absolute error was 0.26 dB horizontal and 0.75 dB vertical. Two vertical readings missed the facility's worst-case measurement budget. | [FitzGerrell, Table 1](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=14). Direct numerical table, specified scan limits and port impedance. |
 | [Georgia Tech dipole](dipole/README.md) | The broadside gain shape tracks the measurement. The first reactance zero is about 930 MHz predicted versus 948 MHz measured. Feed mismatch matters more than gain alone suggests. | [Hertel, Figs. 7.28–32](https://www.hertel.us/publications/thesis.pdf#page=188). Digitized vector plots. The plotted gain, impedance and realized gain do not fully reconcile. |

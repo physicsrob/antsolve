@@ -77,3 +77,50 @@ directly. This is a component check. The public assembly API requires a
 metal port and the wire engines have no input for a finite dielectric cube.
 Do not insert a dummy wire. The cube alone tests neither a feed nor the
 back-reaction on a nearby conductor.
+
+## A wire beside a separate solid
+
+The [Rolly et al. experiment](https://www.nature.com/articles/srep03063#Fig3)
+uses a 19 mm sphere beside a dipole. We have seen the paper, including
+the forward and backward lobes. A useful question for Modern is whether
+**the same object in the same place reverses the beam** when frequency
+alone changes. This also avoids the modified metal cross section of the
+loop comparison. We will compare normalized E-plane patterns, which
+do not depend on an absolute calibration of the source.
+
+* Use both polar plots, 8.70 and 9.74 GHz, at 10 mm from the dipole
+  center to the sphere surface. Use all visible measured angles on a
+  10° grid. Preserve both measurement passes where they overlap.
+  Read the blue measurements separately from the authors' red calculation
+  with a point source. Compare linear field amplitudes divided by each
+  pattern's maximum. Report the difference between the levels toward
+  and away from the sphere and the mean absolute pattern error.
+* Use the specified 9 mm arms and nominal relative permittivity 6.
+  Use an air background, a 0.5 mm assumed wire radius, a 2 mm ideal
+  voltage span on continuous metal, perfect conductors, no connector
+  and zero loss in the sphere. Check radii of 0.25 and 0.75 mm,
+  a narrower drive, permittivities 5.7 and 6.3 and loss tangent 0.02.
+  Do not fit these values to the patterns.
+* Keep the sphere in Modern with its actual volume. Refine the surface
+  mesh and check the change when the facets lie inside the sphere.
+  Run the bare wire in each program as an omission control. A symmetric
+  bare dipole has identical forward and backward amplitudes. No
+  artificial reflector or passive wire stands in for the sphere.
+
+### Scale check and extra gaps
+
+After the first solves we found a problem in how to interpret the polar
+plots. The Methods section describes field magnitude. The 10 mm panel
+in Fig. 2 and a separate calculation of the authors' point-source model
+both suggest that Fig. 3 plots **squared** normalized field. Preserve
+the drawn radii without alteration. Show the two interpretations and
+compare squared fields to Fig. 3 only after the scale check. Retain
+the originally planned amplitude comparison as well. Average the two
+measurement traces where both exist so each angle has the same weight.
+
+Use the same frequencies with the remaining 5 and 20 mm gaps from
+Fig. 2. Use 0° to 180° every 10°, as printed, and use the map's dB
+scale directly. Clip both predictions and observations to the displayed
+range for that comparison. This gives a lower bound on errors caused by
+clipping, subject to color quantization. Keep these separately because
+the 10 mm map and polar plots describe the same measurements.

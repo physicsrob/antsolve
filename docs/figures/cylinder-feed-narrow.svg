@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="470" height="781" viewBox="0 0 470 781" role="img" aria-labelledby="title desc">
+<title id="title">Thicker cylinders and the importance of the feed</title>
+<desc id="desc">The upper reactance zero moves to shorter heights as the cylinder widens. NEC-2 follows the first few diameters closely, then loses the crossing. A different experiment uses a broad metal base above a screen.</desc>
+<rect width="470" height="781" rx="16" fill="#f6f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<circle cx="25.00" cy="28.00" r="6.4" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<text x="41.00" y="34.00" font-size="18" fill="#10293b" text-anchor="start" font-weight="700">Measured</text>
+<path d="M134.00 28.00 L170.00 28.00" stroke="#ac4215" fill="none" stroke-width="3.8" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<text x="180.00" y="34.00" font-size="18" fill="#ac4215" text-anchor="start" font-weight="700">NEC-2 / OpenNEC</text>
+<path d="M345.00 28.00 L381.00 28.00" stroke="#006d67" fill="none" stroke-width="3.8" stroke-linejoin="round"/>
+<text x="391.00" y="34.00" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">Modern</text>
+<text x="68.00" y="84.00" font-size="20" fill="#10293b" text-anchor="start" font-weight="700">Height at upper reactance zero (m)</text>
+<path d="M68.00 329.00 L430.00 329.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="56.00" y="335.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">1.4</text>
+<path d="M68.00 284.60 L430.00 284.60" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="56.00" y="290.60" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">1.6</text>
+<path d="M68.00 240.20 L430.00 240.20" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="56.00" y="246.20" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">1.8</text>
+<path d="M68.00 195.80 L430.00 195.80" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="56.00" y="201.80" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">2.0</text>
+<path d="M68.00 151.40 L430.00 151.40" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="56.00" y="157.40" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">2.2</text>
+<path d="M68.00 107.00 L430.00 107.00" stroke="#c8d9dd" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="56.00" y="113.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">2.4</text>
+<path d="M68.00 329.00 L68.00 334.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="68.00" y="355.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">0</text>
+<path d="M137.62 329.00 L137.62 334.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="137.62" y="355.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">25</text>
+<path d="M207.23 329.00 L207.23 334.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="207.23" y="355.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">50</text>
+<path d="M276.85 329.00 L276.85 334.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="276.85" y="355.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">75</text>
+<path d="M346.46 329.00 L346.46 334.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="346.46" y="355.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">100</text>
+<path d="M416.08 329.00 L416.08 334.00" stroke="#405b6b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<text x="416.08" y="355.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">125</text>
+<text x="249.00" y="384.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Cylinder diameter (mm)</text>
+<path d="M87.32 142.13 L106.65 156.23 L145.30 178.57 L183.95 198.72 L222.60 218.63 L261.25 239.23 L299.90 261.25 L338.55 285.49 L377.20 313.57" stroke="#ac4215" fill="none" stroke-width="3.8" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M87.32 143.56 L106.65 159.60 L145.30 185.05 L183.95 207.36 L222.60 228.02 L261.25 247.44 L299.90 265.77 L338.55 283.13 L377.20 299.72 L415.84 315.86" stroke="#006d67" fill="none" stroke-width="3.8" stroke-linejoin="round"/>
+<circle cx="87.32" cy="134.78" r="5.8" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="106.65" cy="148.34" r="5.8" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="145.30" cy="171.45" r="5.8" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="183.95" cy="192.40" r="5.8" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="222.60" cy="211.19" r="5.8" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="261.25" cy="229.07" r="5.8" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="299.90" cy="245.09" r="5.8" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="338.55" cy="261.42" r="5.8" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="377.20" cy="277.75" r="5.8" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<circle cx="415.84" cy="295.62" r="5.8" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
+<g transform="translate(4 387)">
+<text x="235.00" y="35.00" font-size="20" fill="#10293b" text-anchor="middle" font-weight="700">A second test at 60 MHz</text>
+<text x="235.00" y="66.00" font-size="18" fill="#10293b" text-anchor="middle" font-weight="400">286 mm diameter</text>
+<path d="M75.00 94.00 L75.00 79.00 L355.00 79.00 L355.00 94.00" stroke="#405b6b" fill="none" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="75" y="100" width="280" height="129" fill="#dce8ec"/>
+<path d="M75.00 99.00 L75.00 229.00 L355.00 229.00 L355.00 99.00" stroke="#10293b" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M75.00 219.00 L355.00 219.00" stroke="#10293b" fill="none" stroke-width="1" stroke-linejoin="round"/>
+<path d="M215.00 230.00 L215.00 327.00" stroke="#ac4215" fill="none" stroke-width="7" stroke-linejoin="round"/>
+<path d="M26.00 286.00 L201.00 286.00" stroke="#10293b" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M229.00 286.00 L412.00 286.00" stroke="#10293b" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M201.00 286.00 L201.00 327.00" stroke="#10293b" fill="none" stroke-width="2" stroke-linejoin="round"/>
+<path d="M229.00 286.00 L229.00 327.00" stroke="#10293b" fill="none" stroke-width="2" stroke-linejoin="round"/>
+<text x="215.00" y="144.00" font-size="20" fill="#10293b" text-anchor="middle" font-weight="700">Metal cylinder</text>
+<text x="215.00" y="174.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">with a flat base</text>
+<text x="242.00" y="262.00" font-size="18" fill="#ac4215" text-anchor="start" font-weight="700">14 mm gap</text>
+<text x="30.00" y="265.00" font-size="18" fill="#10293b" text-anchor="start" font-weight="400">Screen</text>
+<text x="26.00" y="321.00" font-size="18" fill="#ac4215" text-anchor="start" font-weight="700">6.35 mm pin</text>
+<path d="M146.00 315.00 L178.00 315.00 L209.00 275.00" stroke="#ac4215" fill="none" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="232.00" y="368.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">Feed detail, gap enlarged</text>
+</g>
+</g>
+</svg>

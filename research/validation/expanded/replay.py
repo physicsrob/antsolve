@@ -19,6 +19,32 @@ def extended(build, decks):
     return run(build, [d.replace("\nEX ", "\nEK 0\nEX ", 1) for d in decks])
 
 
+def widths(paths, smoke):
+    import numpy as np
+    from compatibility.validation.nbs import CUTS, INPUTS, beamwidth
+
+    build, onec = paths
+    angles = np.linspace(-90, 90, 721)
+    e = [(90, float(p)) for p in angles]
+    h = [(90 + float(t), 0) for t in angles]
+    for n in (3, 5):
+        cards = (INPUTS / "free" / f"yagi_{n:02}.nec").read_text().splitlines()
+        text = "\n".join(cards[:-2]) + "\n" + CUTS + "EN\n"
+        for solver, engine, runner in (
+            ("nec2", build, run),
+            ("ek", build, extended),
+            ("opennec", onec, open_batch),
+        ):
+            gain = wires.pattern(runner(engine, [text]), e + h)
+
+            def width(points):
+                return beamwidth(angles, np.array([gain[pt] for pt in points]))
+
+            yield dict(elements=n, solver=solver, E_deg=width(e), H_deg=width(h))
+        if smoke:
+            return
+
+
 def scan(onec, smoke):
     from ..paired import range as site
 
@@ -72,7 +98,8 @@ def box(onec, smoke):
 
 def main():
     studies = {
-        f.__name__: f for f in (wires.yagi, wires.hertel, media, feeder, box, scan)
+        f.__name__: f
+        for f in (wires.yagi, wires.hertel, media, feeder, box, scan, widths)
     }
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
@@ -90,6 +117,8 @@ def main():
         emit(fn(directory, args.smoke, runner=runner))
     elif args.ek:
         parser.error("use the existing paired runs for the other EK comparisons")
+    elif fn is widths:
+        emit(widths((args.build, args.onec), args.smoke))
     else:
         emit(fn(args.onec, args.smoke))
 

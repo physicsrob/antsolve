@@ -1,7 +1,7 @@
 # What has been validated?
 
-Start with [How accurate are NEC-2 and Modern?](accuracy.md)
-for the measured comparisons. This page gives the results behind them.
+Start with [NEC-2, OpenNEC and Modern against measurements](accuracy.md).
+This page gives the results behind the comparisons.
 A historical calculation, a second numerical method and a real antenna
 give us three different comparisons. The distinction matters most when
 the methods agree with each other and both miss a measurement.
@@ -126,17 +126,19 @@ The [backend scope](backend.md#current-scope) describes other input and executio
 
 ## How close is the prediction to a real antenna?
 
-The [side-by-side study](../research/validation/paired/README.md)
-matches original Fortran NEC2DX calculations to Modern predictions
-at the same frequencies, feeds and reference planes. It gives the
-raw observations, assumptions, numerical controls and reproduction
-commands behind the [accuracy guide](accuracy.md). All of these are
-published measurements. We did the reconstructions and calculations.
-The [comparison CSV](../research/validation/paired/comparisons.csv)
-puts each measured value alongside the predictions and their errors.
+The [comparison CSV](../research/validation/expanded/comparisons.csv)
+puts published measurements beside original Fortran NEC2DX, OpenNEC
+2.5.1 and Modern predictions. It also includes NEC-2's extended kernel
+and selected calculations from the literature. The [study notes and
+replay commands](../research/validation/expanded/README.md) identify
+which physical inputs each run accepts, which parts were omitted and
+which comparisons depend on a reconstruction choice. The [dipole
+and sphere](../research/validation/expanded/sphere.md) test how a
+nearby dielectric changes the beam. The [cube data](../research/validation/expanded/cube.csv)
+test the dielectric calculation separately.
 
 The guide uses gradual changes of segment length around the feed on
-the dipoles and vertical. The earlier studies below use one short feed
+the range and liquid dipoles and the vertical. The earlier studies below use one short feed
 and equal cuts along each arm. We also checked uniform cuts including
 the feed and NEC-2's extended thin-wire kernel. For the [box](../research/validation/paired/README.md#monopole-on-a-box)
 the guide uses 11 cells across the top and eight wire intervals.
@@ -152,23 +154,23 @@ check a [vertical over real soil](../research/validation/radials/README.md)
 and test the loading of a [loop by a solid dielectric](../research/validation/loop/README.md).
 [Paired measurements](../research/validation/liquid/README.md) show
 how the impedance changes when the liquid beside a dipole is replaced.
-Both solvers approximate the liquid as a homogeneous half-space. A
+All three solvers approximate the liquid as a homogeneous half-space. A
 separate layered-medium calculation puts the effect of the omitted
 2 mm wall at 6.89–8.32 Ω.
 
 We ran each method on six existing Yagi reconstructions from [NBS Technical Note 688](https://doi.org/10.6028/NBS.TN.688). The measured and simulated gains are relative to a matched folded dipole at 400 MHz. Each simulation uses the same method for the array and its reference. The nominal decks assume free space and omit the boom, supporting structures and matching hardware. Some driver dimensions are reconstruction choices.
 
-| Measurement | Range | NEC-2 | Modern |
-| --- | ---: | ---: | ---: |
-| Three elements, forward gain relative to the reference | 7.10 dB | 6.77 dB | 6.70 dB |
-| Three elements, H-plane half-power beamwidth | 72° | 88.07° | 89.09° |
-| Three elements, front to back | 8 dB | 14.47 dB | 14.94 dB |
-| Five elements, forward gain relative to the reference | 9.20 dB | 8.97 dB | 8.93 dB |
-| Five elements, H-plane half-power beamwidth | 56° | 57.21° | 58.24° |
-| Five elements, front to back | 15 dB | 12.84 dB | 14.17 dB |
+| Measurement | Range | NEC-2 | OpenNEC | Modern |
+| --- | ---: | ---: | ---: | ---: |
+| Three elements, forward gain relative to the reference | 7.10 dB | 6.77 dB | 6.77 dB | 6.70 dB |
+| Three elements, H-plane half-power beamwidth | 72° | 88.1° | 88.0° | 89.1° |
+| Three elements, front to back | 8 dB | 14.47 dB | 14.47 dB | 14.94 dB |
+| Five elements, forward gain relative to the reference | 9.20 dB | 8.97 dB | 8.97 dB | 8.93 dB |
+| Five elements, H-plane half-power beamwidth | 56° | 57.2° | 57.2° | 58.2° |
+| Five elements, front to back | 15 dB | 12.84 dB | 12.84 dB | 14.17 dB |
 
 Going from three elements to five increased the measured front-to-back
-ratio by 7 dB. Both solvers predicted a decrease. The
+ratio by 7 dB. All three predicted a decrease. The
 [driver and mesh checks](../research/validation/yagi/README.md) with
 Modern gave decreases between 0.74 and 1.01 dB in all five versions.
 This ratio uses the direction directly behind the antenna. For the
@@ -183,7 +185,58 @@ the largest difference was about 1.4 dB. We read the printed curves
 to roughly 0.5 dB. The uncertainty of the measurements themselves is
 unknown. These comparisons all come from the same NBS report.
 
-On [all six arrays](../compatibility/validation/nbs.md), the methods both predict too little forward gain. The mean absolute differences are **0.266 dB for NEC-2** and **0.293 dB for Modern**. Their predictions differ by less than 0.072 dB, well below the 0.2 dB repeatability estimated for gain on the range. This experiment gives no basis for ranking the solvers. The larger beamwidth and front-to-back discrepancies are good reasons to check the actual quantity you plan to use.
+On [all six arrays](../compatibility/validation/nbs.md), the three methods predict too little forward gain. Mean absolute differences are **0.266 dB for NEC-2**, **0.265 dB for OpenNEC** and **0.293 dB for Modern**. The differences between methods are below the 0.2 dB repeatability estimated for gain on the range. The larger beamwidth and front-to-back discrepancies are good reasons to check the quantity you plan to use.
+
+### How we read the sphere pattern
+
+[Figure 3 of Rolly et al.](https://www.nature.com/articles/srep03063.pdf#page=4)
+describes the radius in terms of field magnitude. We checked it against
+the [dB scale in figure 2](https://arxiv.org/pdf/1309.6286#page=5).
+Treating a radius of 0.1 as −10 dB (power) instead of −20 dB (field)
+reduced the mean disagreement across 38 shared directions from
+3.30 to 0.41 dB. An independent calculation with the paper's ideal
+point dipole also reproduced the plotted theoretical curve much more
+closely on the power scale. The [comparison notes](../research/validation/expanded/sphere.md)
+include both readings. We use figure 2 directly for the pattern errors,
+with a floor at −15 dB.
+
+### Where does the choice of model matter?
+
+On the NBS range, replace the eight graded intervals on each arm
+with eight equal intervals while keeping the short 10 mm feed fixed.
+Mean loss error rises from **0.56 to 1.12 dB** for NEC-2. Modern
+stays at **0.50 dB**. The largest change in one prediction is
+2.71 dB versus under 0.005 dB. Changing the feed width as well as
+the mesh can reverse a comparison. On the vertical, widening the
+driven section from 10 to 60 cm to make the vertical segments equal
+gave 1.82 Ω error for NEC-2 and 2.32 Ω for Modern. The [original
+controls](../research/validation/paired/README.md) document both tests.
+
+On a 60 mm monopole mounted on a 100 mm metal box, current spreads
+across the top. At 1140 MHz with the wire in the center the measured
+admittance was about 44.5 + j0 mS. NEC-2 and OpenNEC both gave about
+20.5 + j23.1 mS. Modern gave 45.3 + j11.4 mS. The two published NEC-5
+models gave about 39.2 + j20.4 and 41.5 + j17.0 mS. The measured trace
+and the NEC-5 traces come from the same replot. The
+[mesh comparison](../research/validation/expanded/metal.md#wire-on-a-box)
+explains which differences we can attribute to the solver.
+
+<picture>
+  <source media="(max-width: 720px)" srcset="figures/monopole-box-narrow.svg">
+  <img src="figures/monopole-box.svg" alt="Center mounting. Modern follows the conductance peak more closely. Both calculations put the susceptance zero above the measured crossing. OpenNEC overlaps NEC-2 at this scale.">
+</picture>
+
+On the two-wire feeder, both the tube shape and the allowed current
+distribution change relative to the original wire model. The [controlled
+comparison](../research/validation/paired/README.md#two-wire-feed)
+below changes only the angular orders on identical tubes. It shows
+simulated current halfway down the line, followed by errors against
+the measured reflection at five lengths.
+
+<picture>
+  <source media="(max-width: 720px)" srcset="figures/feeder-current-narrow.svg">
+  <img src="figures/feeder-current.svg" alt="On the 86 mm half-length antenna, simulated axial current density is 2.8 times as high on the facing surfaces. Allowing it to vary reduces reflection error at four of the five lengths.">
+</picture>
 
 ### Can a bent, insulated line share a calculation with a wall and soil?
 
