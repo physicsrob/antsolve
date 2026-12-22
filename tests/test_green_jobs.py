@@ -11,9 +11,9 @@ import torch
 from compatibility import frozen, ngf, patch_join
 from compatibility.acceptance.compare import compare
 from compatibility.surface_reports import read_report
-from necneo import DeckError, GreenResult, Unsupported, backend, parse_program
-from necneo.compat import execute, read_green, simulate
-from necneo.kernels import Plan, somnec
+from antsolve import DeckError, GreenResult, Unsupported, backend, parse_program
+from antsolve.compat import execute, read_green, simulate
+from antsolve.kernels import Plan, somnec
 from tests.test_ground_lifetime import WIRE as SOIL
 
 DIPOLE = "CE Fixed source-free system\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\nFR 0 1 0 0 299.8\n"

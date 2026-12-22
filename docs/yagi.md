@@ -6,7 +6,7 @@ Our starting point is [DK7ZB’s 14-element, 50 Ω Yagi](https://dk7zb.darc.de/P
 
 ## Cut list
 
-Run `python examples/yagi_rejection.py` from the source directory after [installation](../README.md#install-and-run-the-optimizer). The [script](../examples/yagi_rejection.py) starts at the published dimensions and prints the right-hand columns below. You can also run the [original geometry](../examples/yagi-dk7zb.nec) or the [redesign](../examples/yagi-modern.nec) in a NEC-2 program.
+Run `python examples/yagi_rejection.py` from the source directory after [installation](../README.md#install-and-run-the-optimizer). The [script](../examples/yagi_rejection.py) starts at the published dimensions and prints the right-hand columns below. You can also run the [original geometry](../examples/yagi-dk7zb.nec) or the [redesign](../examples/yagi-default.nec) in a NEC-2 program.
 
 All dimensions are in **millimetres**. Measure positions from the reflector and lengths from tip to tip. The driven element includes a 12 mm centre gap. The two arms of the redesign are **163 mm each**.
 
@@ -33,7 +33,7 @@ The [tolerance study](tolerances.md) applies the same optimization tools to a se
 
 ## What changed across the band
 
-We took the rounded dimensions, requested 23 segments per element and calculated the horizontal pattern every 250 kHz with Modern. Here are five of the 41 frequencies. Each pair goes from the original to the redesign.
+We took the rounded dimensions, requested 23 segments per element and calculated the horizontal pattern every 250 kHz with Antsolve. Here are five of the 41 frequencies. Each pair goes from the original to the redesign.
 
 | Frequency | Front-to-rear, dB | Forward realized gain, dBi | SWR on 50 Ω |
 | ---: | ---: | ---: | ---: |
@@ -47,7 +47,7 @@ At 435 MHz the match gets worse and rear rejection still improves by 9.4 dB. Fro
 
 The [figure](../README.md#suppress-the-rear-lobes-of-a-14-element-yagi) uses unrounded gains. Each polar trace has 0 dB forward and a floor at −40 dB. The [plot generator](figures/generate_rejection.py) draws one point per degree. To include mismatch in forward gain, compute `ρ = |(Z − 50)/(Z + 50)|` from the impedance in ohms and add `10 log₁₀(1 − ρ²)` to forward gain in dBi.
 
-**Does another solver agree?** The [Fortran NEC2DX comparison](validation.md#a-complete-report-comparison) used the same two files. Its lowest front-to-rear ratio rose from 18.93 to 25.79 dB, both at 440 MHz. Modern puts the new minimum at 430 MHz. Fortran predicts a minimum realized gain of 16.27 dBi and a maximum SWR of 1.44:1 for the new geometry. Both solvers clear the three search targets on this mesh. We have no measurement that decides between their predictions.
+**Does another solver agree?** The [Fortran NEC2DX comparison](validation.md#a-complete-report-comparison) used the same two files. Its lowest front-to-rear ratio rose from 18.93 to 25.79 dB, both at 440 MHz. Antsolve puts the new minimum at 430 MHz. Fortran predicts a minimum realized gain of 16.27 dBi and a maximum SWR of 1.44:1 for the new geometry. Both solvers clear the three search targets on this mesh. We have no measurement that decides between their predictions.
 
 For a check against real antennas, compare the [rear lobes of six
 measured Yagis](#rear-lobes-on-the-range) with the same prediction.
@@ -62,16 +62,16 @@ We timed two searches for a design with **at least 25 dB of rear rejection, at l
 | 24 dB | 9 trials, 17.6 s | 157 trials, 97.4 s |
 | 25 dB | 12 trials, 23.5 s | 206 trials, 126.9 s |
 
-Both searches use the same starting geometry, 26 dimensionless variables, mesh, Modern solver, sample points and objective. A backward pass costs extra time per trial. Here it supplied the derivatives for all 26 variables at once and cut time to 25 dB by about 81%. We checked every derivative against a centered difference of ±0.00001 in its variable at the starting geometry.
+Both searches use the same starting geometry, 26 dimensionless variables, mesh, default solver, sample points and objective. A backward pass costs extra time per trial. Here it supplied the derivatives for all 26 variables at once and cut time to 25 dB by about 81%. We checked every derivative against a centered difference of ±0.00001 in its variable at the starting geometry.
 
-To repeat the [benchmark](../benchmarks/yagi_search.py), use Python 3.12 and install SciPy in the same environment. The antenna example itself needs only the regular NEC-Neo dependencies.
+To repeat the [benchmark](../benchmarks/yagi_search.py), use Python 3.12 and install SciPy in the same environment. The antenna example itself needs only the regular Antsolve dependencies.
 
 ```sh
 python -m pip install scipy==1.16.3
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python benchmarks/yagi_search.py
 ```
 
-The [individual runs](../benchmarks/results/yagi_modern.json) used Python 3.12.3, PyTorch 2.13.0, NumPy 2.5.5 and SciPy 1.16.3 on one performance core of an Intel Core Ultra 5 125H under Linux. We warmed both methods, alternated their order and took the median of five runs each. Peak resident memory of the process was 2.54 GiB. We kept the initial trust radius of 0.4 chosen for [earlier runs in compatibility mode](../benchmarks/results/yagi_search.json). These numbers compare two searches on one model.
+The [individual runs](../benchmarks/results/yagi_default.json) used Python 3.12.3, PyTorch 2.13.0, NumPy 2.5.5 and SciPy 1.16.3 on one performance core of an Intel Core Ultra 5 125H under Linux. We warmed both methods, alternated their order and took the median of five runs each. Peak resident memory of the process was 2.54 GiB. We kept the initial trust radius of 0.4 chosen for [earlier runs in compatibility mode](../benchmarks/results/yagi_search.json). These numbers compare two searches on one model.
 
 ## How the optimizer works
 
@@ -82,16 +82,16 @@ The [individual runs](../benchmarks/results/yagi_modern.json) used Python 3.12.3
 
 ## Changing the mesh
 
-Repeat the band check at 1 MHz intervals. The entries below are minimum front-to-rear ratios in dB. The source spans the same 12 mm on every mesh. Modern resolves the 28 free ends internally, adding 112 intervals on all four meshes.
+Repeat the band check at 1 MHz intervals. The entries below are minimum front-to-rear ratios in dB. The source spans the same 12 mm on every mesh. Antsolve resolves the 28 free ends internally, adding 112 intervals on all four meshes.
 
-| Requested per element | Modern original | Modern redesign | NEC2DX original | NEC2DX redesign |
+| Requested per element | Antsolve original | Antsolve redesign | NEC2DX original | NEC2DX redesign |
 | ---: | ---: | ---: | ---: | ---: |
 | 15 | 19.73 | 28.96 | 19.51 | 28.24 |
 | 19 | 19.73 | 28.96 | 19.15 | 26.75 |
 | 23 | 19.73 | 28.96 | 18.93 | 25.79 |
 | 27 | 19.73 | 28.96 | 18.77 | 25.12 |
 
-Modern is less sensitive to the mesh here. NEC2DX's peak SWR on the redesign reaches 1.56:1 with 15 and 1.51:1 with 27 segments per element. A design that needs to meet a strict limit in both models should allow more margin.
+Antsolve is less sensitive to the mesh here. NEC2DX's peak SWR on the redesign reaches 1.56:1 with 15 and 1.51:1 with 27 segments per element. A design that needs to meet a strict limit in both models should allow more margin.
 
 ## Cutting and drilling errors
 
@@ -102,17 +102,17 @@ We applied the same 32 sets of random errors to both cut lists. Each length and 
 | ±0.5 mm | 6.52 dB | 3.20 dB |
 | ±1.0 mm | 5.89 dB | 0.92 dB |
 
-The worst SWR in the ±1 mm sample was 2.36:1 for the redesign. A particular build can fall outside the sample. Mounts and feed arrangements can shift the pattern too. The [research checkout](../experiments/design/README.md#rear-rejection-on-a-14-element-yagi) includes the [individual checks](../experiments/design/evidence/yagi-modern.csv).
+The worst SWR in the ±1 mm sample was 2.36:1 for the redesign. A particular build can fall outside the sample. Mounts and feed arrangements can shift the pattern too. The [research checkout](../experiments/design/README.md#rear-rejection-on-a-14-element-yagi) includes the [individual checks](../experiments/design/evidence/yagi-default.csv).
 
 ## Rear lobes on the range
 
 The National Bureau of Standards [measured six Yagis at 400 MHz](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17).
 The two shortest booms illustrate how much the answer depends on
-which part of the pattern we ask about. Modern came within 0.14 dB of
+which part of the pattern we ask about. Antsolve came within 0.14 dB of
 the improvement in forward gain and got the direction of the change
 in front-to-back ratio wrong.
 
-![From three to five elements, forward gain rose 2.1 dB on the range and 2.24 dB in Modern. Front-to-back ratio improved by 7 dB on the range and fell by 0.77 dB in Modern.](figures/yagi-comparison.svg)
+![From three to five elements, forward gain rose 2.1 dB on the range and 2.24 dB in Antsolve. Front-to-back ratio improved by 7 dB on the range and fell by 0.77 dB in Antsolve.](figures/yagi-comparison.svg)
 
 The optimization above targets the strongest lobe anywhere in the rear
 half of the horizontal cut. Our elements are vertical, so that cut is
@@ -120,7 +120,7 @@ perpendicular to them, the H plane. NBS mounted its elements horizontally.
 The dashed vertical pattern in [Figures 14–19](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=22)
 gives the corresponding cut.
 
-![Approximate H-plane rear rejection was 8, 14, 14, 17, 19 and 19 dB in order of boom length. Modern predicted 15, 11, 15, 18, 18 and 18 dB.](figures/yagi-sector.svg)
+![Approximate H-plane rear rejection was 8, 14, 14, 17, 19 and 19 dB in order of boom length. Antsolve predicted 15, 11, 15, 18, 18 and 18 dB.](figures/yagi-sector.svg)
 
 On the four longest booms the largest difference was about 1.4 dB.
 On the shortest it was nearly 7 dB. We can read those curves to

@@ -9,7 +9,7 @@ Both historical programs echo all four integer and six real fields on an `FR` ca
 | `FR 0 3 0 0 220 0 360` | 220, 220, 220 |
 | `FR 1 3 0 0 200 1.1 355` | 200, 220, 242 |
 
-Put `FR` before the first action that should use the new frequency. Modern
+Put `FR` before the first action that should use the new frequency. Antsolve
 warns when `FR` follows the last action in a job and names the frequency
 actually used. Without an earlier `FR`, an ordinary deck starts at
 [299.8 MHz](https://www.nec2.org/part_3/cards/fr.html). On imported decks
@@ -25,7 +25,7 @@ The [15 small dipole controls](../tests/test_frequency_cards.py) passed all 30 p
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  NECNEO_NATIVE=.build python -m unittest tests.test_frequency_cards
+  ANTSOLVE_NATIVE=.build python -m unittest tests.test_frequency_cards
 ```
 
-Without `NECNEO_NATIVE` the tests run against the recorded schedules and skip launching Fortran.
+Without `ANTSOLVE_NATIVE` the tests run against the recorded schedules and skip launching Fortran.

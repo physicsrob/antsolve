@@ -13,8 +13,8 @@ from time import monotonic
 
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import (
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import (
     RoundTube,
     coupling,
     cube,
@@ -24,9 +24,9 @@ from necneo.solvers.joint import (
     sheet,
     solid,
 )
-from necneo.solvers.joint._system import reverse
-from necneo.solvers.joint.solve import _materials, _translations
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint._system import reverse
+from antsolve.solvers.joint.solve import _materials, _translations
+from antsolve.solvers.joint.types import ETA
 
 from .records import N, P, Q, ZERO, cache, complex_columns, far, save
 from .volume.check import CENTERS, EPS
@@ -77,7 +77,7 @@ def prepare(g, centers):
         feed = round_dipole(*wire, m=g.modes, arm=12 * g.level, parts=2 * g.level)
     plate = sheet((-0.15, 0, 0), 0.5, g.plate)
     blocks = tuple(cube(x, 0.08, g.cells) for x in centers)
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         feed,
         sheets=(plate,),
         solids=blocks,

@@ -10,7 +10,7 @@ import torch
 from experiments.galerkin import checks, compare, meshes, run, sensitivity
 from experiments.galerkin.compare import Key, change, read, records, z
 from experiments.galerkin.meshes import F0, WIDTH
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -29,7 +29,7 @@ No object touches another. Keep the port span fixed as the mesh changes.
 ## Two predictions from the same fields
 
 For each metal configuration $p$ (0 without the plate, 1 with it), compute the
-electric field per complex [feed ampere](../../necneo/design/solver.py#L208)
+electric field per complex [feed ampere](../../antsolve/design/solver.py#L208)
 $e_p=E_p/I_p$ with air in $D$. Put $g_p=e_p\cdot e_p$ **without conjugation**.
 For a lossless block with $\chi=\epsilon_r-1$, the [reciprocity identity
 of Pávó et al., Eq. 10](https://real.mtak.hu/85341/1/Efficient_Perturbation_Method_for_Computing_Two_Port_Parameter_Changes_u.pdf#page=2)
@@ -63,7 +63,7 @@ translation along $z$ for a separate prediction after fixing the method.
    [triangle solution](../../experiments/bends/rwg.py#L138) for both pieces
    of metal, after the [disk check](conducting-surfaces.md). Integrate the
    full near field from the currents and charge at independent sample
-   points. The existing [wire exterior projector](../../necneo/kernels/exterior.py#L102)
+   points. The existing [wire exterior projector](../../antsolve/kernels/exterior.py#L102)
    omits sheet currents. Vary cross-section geometry separately from
    current resolution, as in the [polygon study](../../experiments/bends/radius.md).
 2. **Test the new coupling.** Differentiate the coupled impedance on fixed

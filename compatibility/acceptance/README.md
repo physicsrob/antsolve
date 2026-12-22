@@ -4,7 +4,7 @@ Compare the backend with historical Fortran on exactly the same input bytes. A m
 
 See [Phase 3](../../docs/phase3.md) for the current [inventory](evidence/phase3/inventory/summary.tsv), [smoke](evidence/phase3/smoke/summary.tsv), [variant](evidence/phase3/variants/summary.tsv) and [native](evidence/phase3/native/) results. The earlier [Phase 1](../../docs/phase1.md) and [Phase 2](../../docs/phase2.md) baselines remain available. The [qualification protocol](qualification.md) governs independent public models. The [first decision](evidence/phase3/qualification/decision.json) and [second decision](evidence/phase3/fresh/decision.json) remain separate from [regression runs](evidence/phase3/dev6/README.md). See the [interpretation by program and profile](../../docs/qualification.md).
 
-The [second release candidate verification](evidence/rc2/README.md) includes the frozen comparison, the 14-element Yagi and the installed package. The [physical validation](../../experiments/solvers/modern/README.md) checks Modern separately.
+The [second release candidate verification](evidence/rc2/README.md) includes the frozen comparison, the 14-element Yagi and the installed package. The [physical validation](../../experiments/solvers/default/README.md) checks Antsolve separately.
 
 ## Run
 
@@ -24,7 +24,7 @@ STUDY=../../.build/recovered-run
   --output .build/selected --require-all
 ```
 
-The command calls `necneo.compat.simulate` once per selected profile and model with a verified reference. It never executes Fortran, substitutes native output for the candidate or opens the reserved examples. The default profile is `both`. Choose `fixed` for the January 1981 reconstruction (`fixed-bz`, `nec1981`) or `free` for NEC2DX (`free`, `nec2d`). Repeat `--case` to select models. A bare `crossed` includes both `core/crossed` and `network/crossed`.
+The command calls `antsolve.compat.simulate` once per selected profile and model with a verified reference. It never executes Fortran, substitutes native output for the candidate or opens the reserved examples. The default profile is `both`. Choose `fixed` for the January 1981 reconstruction (`fixed-bz`, `nec1981`) or `free` for NEC2DX (`free`, `nec2d`). Repeat `--case` to select models. A bare `crossed` includes both `core/crossed` and `network/crossed`.
 
 | Suite | Model IDs per profile | Purpose |
 | --- | ---: | --- |

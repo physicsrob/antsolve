@@ -1,4 +1,4 @@
-"""Record the Modern surface predictions without loading the independent answers.
+"""Record the Antsolve surface predictions without loading the independent answers.
 
 Use --mesh smoke for a small two-body/three-body check. Each other mesh
 writes its own table. A final design check takes a displacement in mm on
@@ -16,9 +16,9 @@ import time
 import torch
 from torch.autograd import forward_ad as ad
 
-from necneo import Modern
-from necneo.solvers.joint import cube, dipole, sheet
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import cube, dipole, sheet
+from antsolve.solvers.joint.types import ETA
 
 HERE = Path(__file__).resolve().parent
 HZ = 299_792_458
@@ -52,7 +52,7 @@ def prepare(grid, center):
     port = dipole((0, 0, -0.25), (0, 0, 0.25), 0.001, 0.5 / 21, around=grid.sides, level=grid.level)
     plate = sheet((-0.15, 0.0, 0.0), 0.5, grid.plate)
     block = cube(center, 0.08, grid.solid)
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         port,
         sheets=(plate,),
         solid=block,

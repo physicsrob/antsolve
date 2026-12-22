@@ -4,8 +4,8 @@ from unittest import TestCase
 
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import round_dipole
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import round_dipole
 
 F = 1.8e9
 CU = 58e6
@@ -23,7 +23,7 @@ def shifts(x):
 
 class RoundSolve(TestCase):
     def test_matrix_currents_and_loss(self):
-        s = Modern().prepare_surfaces(pair(), frequency_hz=F, order=8, conductivity=(CU, CU))
+        s = DefaultSolver().prepare_surfaces(pair(), frequency_hz=F, order=8, conductivity=(CU, CU))
         y = s.admittance_matrix()
         torch.testing.assert_close(y.T, y)
         self.assertGreater(torch.linalg.eigvalsh(y.real).min(), 0)
@@ -47,7 +47,7 @@ class RoundSolve(TestCase):
             s.solve(voltage=voltage, shifts=shifts(-0.0012))
 
     def test_live_spacing(self):
-        s = Modern().prepare_surfaces(pair(), frequency_hz=F, order=8, conductivity=(CU, None))
+        s = DefaultSolver().prepare_surfaces(pair(), frequency_hz=F, order=8, conductivity=(CU, None))
 
         def measure(x):
             state = s.solve(voltage=(1, -1), shifts=shifts(x))
@@ -69,4 +69,4 @@ class RoundSolve(TestCase):
             dict(conductivity=(0, None)),
         ):
             with self.assertRaises(ValueError):
-                Modern().prepare_surfaces((a, b), frequency_hz=F, **options)
+                DefaultSolver().prepare_surfaces((a, b), frequency_hz=F, **options)

@@ -5,9 +5,9 @@ from math import ceil
 
 import numpy as np
 
-from necneo.solvers.joint import mesh
-from necneo.solvers.joint.bond import bonded_rod
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import mesh
+from antsolve.solvers.joint.bond import bonded_rod
+from antsolve.solvers.joint.types import K_PER_HZ
 
 from .observe import solve
 from .sector import eighth

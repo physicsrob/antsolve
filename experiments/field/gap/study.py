@@ -8,9 +8,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo.solvers.axial._meridian import solve
-from necneo.solvers.axial._types import Section
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.axial._meridian import solve
+from antsolve.solvers.axial._types import Section
+from antsolve.solvers.joint.types import K_PER_HZ
 
 
 RODS = Section(0.5, 0.001, 0.002, 0.0005, 0.00105, 0.0015, 0.0, 0.002)

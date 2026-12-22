@@ -1,7 +1,7 @@
 # Source work on a half meridian
 
 Use metres, peak phasors $e^{j\omega t}$ and $Q=2\pi r H_\phi$ in amperes.
-The [source implementation](../../../necneo/solvers/axial/_feed.py)
+The [source implementation](../../../antsolve/solvers/axial/_feed.py)
 uses the physical grid before identifying traces in connected air.
 Set $f=2\pi jk/\eta$, let $g$ be the gap or voltage span, and keep
 $z\ge0$ by symmetry. All reactions use an ordinary transpose.
@@ -91,7 +91,7 @@ them and $ka$ well below the first zero of $J_0$.
 
 ## An inexpensive check in the solver
 
-The [installed check](../../../necneo/solvers/axial/_feed.py) obtains the
+The [installed check](../../../antsolve/solvers/axial/_feed.py) obtains the
 same local work by propagating $\overline Q$ in radius. It needs one
 additional trace of the existing solution and no extra field solve.
 

@@ -2,8 +2,8 @@
 
 import numpy as np
 import torch
-from necneo import Modern
-from necneo.solvers.joint import ring_current
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import ring_current
 
 from experiments.lab.bench.model import FREQUENCY, NOMINAL, port
 from .native import ROOT, emit, rows
@@ -50,7 +50,7 @@ def density():
         if r["trial"] == "nominal" and float(r["beta_h"]) == 1.5
     ]
     result = (
-        Modern()
+        DefaultSolver()
         .prepare_surfaces(
             port(1.5, NOMINAL), frequency_hz=FREQUENCY, order=NOMINAL.order
         )

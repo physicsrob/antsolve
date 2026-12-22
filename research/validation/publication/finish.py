@@ -11,12 +11,12 @@ def finish(work, name):
     doc = BeautifulSoup((work / (name + ".html")).read_text(), "html.parser")
     with pikepdf.open(work / (name + ".raw.pdf")) as pdf:
         pdf.docinfo["/Title"] = doc.title.get_text()
-        pdf.docinfo["/Author"] = "NEC-Neo project"
+        pdf.docinfo["/Author"] = "Antsolve project"
         pdf.docinfo["/Subject"] = (
-            f"NEC-2, OpenNEC and NEC-Neo Modern compared with published measurements. December 2026, revision {rev}."
+            f"NEC-2, OpenNEC and Antsolve compared with published measurements. December 2026, revision {rev}."
         )
         pdf.docinfo["/Keywords"] = (
-            "Antenna validation, NEC-2, OpenNEC, NEC-Neo Modern, empirical data, wire antennas, dielectric scattering"
+            "Antenna validation, NEC-2, OpenNEC, Antsolve, empirical data, wire antennas, dielectric scattering"
         )
         pdf.Root.Lang = "en-US"
         with pdf.open_outline() as outline:

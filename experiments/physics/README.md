@@ -23,7 +23,7 @@ Moving the cube 10 mm toward the wire raises the latter to **4.97 Ω**.
 [Equations and derivatives](joint/method.md) ·
 [Original proposals](../../research/physics/README.md)
 
-These are numerical research prototypes. They leave the installed Modern
+These are numerical research prototypes. They leave the installed Antsolve
 and NEC-2 solvers, input decks and public Python interface unchanged.
 
 ## Why trust that change?
@@ -69,7 +69,7 @@ resolving the rim mattered for impedance.
 
 ## What I would build first
 
-1. **Get a wire and a thin reflector right in Modern.** Use an electric
+1. **Get a wire and a thin reflector right in Antsolve.** Use an electric
    field equation with currents crossing shared triangle edges. Test the mutual
    interaction both ways. On a [public TV antenna](reflector/README.md)
    this changed the ratio of radiated to accepted power from 56.58%
@@ -116,4 +116,4 @@ reference also used mpmath 1.3.0. For figures and PDF readings we used
 Python 3.13.12 with Matplotlib 3.11, Pillow 13, NumPy 2.5, SciPy 1.18 and
 Poppler 24.02. Set one thread per worker for BLAS and OpenMP. These are
 the environments used for the research, separate from the runtime
-dependencies of NECNeo.
+dependencies of Antsolve.

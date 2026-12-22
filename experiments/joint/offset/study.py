@@ -7,8 +7,8 @@ import sys
 import torch
 from torch.autograd import forward_ad
 
-from necneo import Modern
-from necneo.solvers.joint import dipole, sheet, surface
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import dipole, sheet, surface
 
 from ...physics.offset_line.mesh import ALONG, CENTER, GAP, Grid
 
@@ -31,7 +31,7 @@ def reflector(grid):
 
 
 def prepare(port, plate, *, order=12, mutual_order=6, modes=None):
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         port,
         frequency_hz=FREQUENCY,
         sheets=[plate],

@@ -81,7 +81,7 @@ convergence to a finer mesh are separate questions.
 (0, 1) for the [straight cylinders](../wirecheck/protocol.md#two-close-wires).
 It reconstructs axial and hoop currents directly from the free
 coefficients. A backward continued fraction evaluates the same Bessel
-ratios used in the [loss model](../../../necneo/solvers/joint/loss.py).
+ratios used in the [loss model](../../../antsolve/solvers/joint/loss.py).
 The mean hoop term uses order one. Integrating complex current products
 around each cylinder retains phase-dependent heating on each conductor.
 The audit checks the same inequalities and returns a JSON-ready record.

@@ -18,7 +18,7 @@ from compatibility.intermediates import capture as dx
 from compatibility.lineage.cards import fixed_records
 from compatibility.models import corpus
 from compatibility.trace_1981 import capture as printed
-from necneo.kernels.discontinuity import excitation, solve
+from antsolve.kernels.discontinuity import excitation, solve
 from tests.test_discontinuity_kernel import controls, guide, prepare
 from tests.test_incident_kernel_trace import run
 from tests.test_mixed_combinations_reference import _card
@@ -178,10 +178,10 @@ def measure(build, root):
 
 
 class NativeDiscontinuityTests(unittest.TestCase):
-    @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "requires native builds and a replay")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "requires native builds and a replay")
     def test_unrounded_corrections_and_starred_ports(self):
         with TemporaryDirectory() as folder:
-            rows = list(measure(Path(os.environ["NECNEO_NATIVE"]).resolve(), Path(folder)))
+            rows = list(measure(Path(os.environ["ANTSOLVE_NATIVE"]).resolve(), Path(folder)))
         for profile in ("fixed", "free"):
             subset = [r for r in rows if r["profile"] == profile]
             self.assertEqual(len(subset), 8)

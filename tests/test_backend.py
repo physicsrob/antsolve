@@ -11,9 +11,9 @@ import zipfile
 import numpy as np
 import torch
 
-import necneo
-from necneo.__main__ import main
-from necneo.kernels import Plan
+import antsolve
+from antsolve.__main__ import main
+from antsolve.kernels import Plan
 from compatibility.reports import read_report
 from compatibility.smoke import check
 
@@ -24,8 +24,8 @@ WIRE = "CE\nGW 1 21 0 0 -.25 0 0 .25 .001\nGE\nEX 0 1 11 0 1.0\n"
 
 class BackendTests(unittest.TestCase):
     def test_execute_accepts_a_parsed_program_across_both_methods(self):
-        program = necneo.parse_program(HALF)
-        for execute in (necneo.execute, necneo.NEC2().execute, necneo.Galerkin().execute):
+        program = antsolve.parse_program(HALF)
+        for execute in (antsolve.execute, antsolve.NEC2().execute, antsolve.Galerkin().execute):
             with self.subTest(execute=execute):
                 for raw in (HALF, HALF.decode("ascii")):
                     with self.assertRaisesRegex(TypeError, "execute requires a parsed Program"):
@@ -45,13 +45,13 @@ class BackendTests(unittest.TestCase):
                 for name, rows in expected.items():
                     with self.subTest(profile=dialect, case=name):
                         deck = z.read(f"decks/{name}.nec")
-                        run = necneo.compat.simulate(deck, dialect=dialect)
+                        run = antsolve.compat.simulate(deck, dialect=dialect)
                         self.assertEqual(run.program.source, deck)
                         check.compare(rows, run.listing)
 
     def test_unrounded_data_and_independent_layout(self):
         deck = HALF.replace(b"\n", b"\r\n")
-        run = necneo.compat.simulate(deck)
+        run = antsolve.compat.simulate(deck)
         self.assertEqual(run.program.source, deck)
         (result,) = run.results
         self.assertEqual(result.frequency_mhz, 299.792458)
@@ -78,7 +78,7 @@ class BackendTests(unittest.TestCase):
 
     def test_results_cannot_mutate_live_fields_or_the_report(self):
         deck = WIRE + "XQ\nRP 0 1 1 0 90 0\nEN\n"
-        stream = necneo.compat.execute(necneo.parse_program(deck))
+        stream = antsolve.compat.execute(antsolve.parse_program(deck))
         first = next(stream)
         geom = first.solution.geometry
         for array in (
@@ -100,13 +100,13 @@ class BackendTests(unittest.TestCase):
                 array.flat[0] = 0
             with self.assertRaises(ValueError):
                 array.setflags(write=True)
-        again = necneo.compat.simulate(deck).results[1].observations[0]
+        again = antsolve.compat.simulate(deck).results[1].observations[0]
         np.testing.assert_array_equal(obs.values, again.values)
 
     def test_guide_example_one_and_charge(self):
         for style, dialect in (("fixed", "fixed-bz"), ("free", "free")):
             deck = (ROOT / f"benchmarks/guide/example1_{style}.nec").read_bytes()
-            run = necneo.compat.simulate(deck, dialect=dialect)
+            run = antsolve.compat.simulate(deck, dialect=dialect)
             first, second = run.results
             self.assertAlmostEqual(first.impedances[0], 82.6979 + 46.3060j, delta=1e-4)
             self.assertAlmostEqual(second.impedances[0], 92.6979 + 41.9407j, delta=1e-4)
@@ -132,7 +132,7 @@ class BackendTests(unittest.TestCase):
     def test_reuse_lifetime_across_drive_change_observations_and_jobs(self):
         deck = WIRE + "XQ\nEX 0 1 11 0 2.\nXQ\nRP 0 1 1 0 90. 0.\nNX\n" + WIRE + "XQ\nEN\n"
         with patch("torch.linalg.lu_factor", wraps=torch.linalg.lu_factor) as factor:
-            run = necneo.compat.simulate(deck)
+            run = antsolve.compat.simulate(deck)
         self.assertEqual(factor.call_count, 2)
         a, b, c, d = run.results
         self.assertIs(b.solution, c.solution)
@@ -155,7 +155,7 @@ class BackendTests(unittest.TestCase):
                 deck = f"CE\nGW 1 7 {' '.join(ends)} .003\nGE 1\nGN 1\nFR 0 1 0 0 149.9\nEK\n"
                 deck += f"EX 0 1 {feed} 0 1\nNE 0 1 1 1 -.14 -.25 1.08\nEN\n"
                 with self.subTest(side=side, x=x):
-                    (result,) = necneo.compat.simulate(deck).results
+                    (result,) = antsolve.compat.simulate(deck).results
                     self.assertAlmostEqual(result.impedances[0], expected, delta=0.0001)
                     plan = Plan(result.execution.model)
                     self.assertEqual(bool(plan.ek_ends[side][feed - 1]), x == 0)
@@ -163,28 +163,28 @@ class BackendTests(unittest.TestCase):
     def test_parse_before_solving_even_across_jobs(self):
         deck = WIRE + "XQ\nNX\n" + WIRE + "GN 2 4 0 0 13 .005\nXQ\nEN\n"
         with patch.object(Plan, "assemble", side_effect=AssertionError("solved too soon")):
-            with self.assertRaises(necneo.Unsupported) as caught:
-                necneo.compat.simulate(deck)
+            with self.assertRaises(antsolve.Unsupported) as caught:
+                antsolve.compat.simulate(deck)
         self.assertEqual((caught.exception.line, caught.exception.code), (11, "GN"))
 
     def test_no_silent_coercion_or_unknown_dialect(self):
-        with self.assertRaisesRegex(necneo.DeckError, "missing EN"):
-            necneo.compat.simulate(WIRE + "XQ\n")
-        with self.assertRaisesRegex(necneo.DeckError, "uppercase"):
-            necneo.parse_program(b"ce\n", dialect="fixed-bz")
-        with self.assertRaisesRegex(necneo.DeckError, "ASCII"):
-            necneo.parse_program(b"CE\n\xff\n")
+        with self.assertRaisesRegex(antsolve.DeckError, "missing EN"):
+            antsolve.compat.simulate(WIRE + "XQ\n")
+        with self.assertRaisesRegex(antsolve.DeckError, "uppercase"):
+            antsolve.parse_program(b"ce\n", dialect="fixed-bz")
+        with self.assertRaisesRegex(antsolve.DeckError, "ASCII"):
+            antsolve.parse_program(b"CE\n\xff\n")
         with self.assertRaises(ValueError):
-            necneo.parse_program(HALF, dialect="guess")
+            antsolve.parse_program(HALF, dialect="guess")
         with self.assertRaises(TypeError):
-            necneo.parse_program(Path("half.nec"))
+            antsolve.parse_program(Path("half.nec"))
         # A 35 micrometre gap qualifies for only the longer segment.
-        with self.assertRaisesRegex(necneo.Unsupported, "segment connection"):
-            necneo.parse_program(
+        with self.assertRaisesRegex(antsolve.Unsupported, "segment connection"):
+            antsolve.parse_program(
                 WIRE.replace("GE", "GW 2 5 0 0 .250035 0 0 .5 .001\nGE") + "XQ\nEN\n"
             )
-        with self.assertRaisesRegex(necneo.DeckError, "network terminal outside geometry"):
-            necneo.parse_program(WIRE + "TL 1 11 2 9 50 .2\nXQ\nEN\n")
+        with self.assertRaisesRegex(antsolve.DeckError, "network terminal outside geometry"):
+            antsolve.parse_program(WIRE + "TL 1 11 2 9 50 .2\nXQ\nEN\n")
 
     def test_file_protocol_no_overwrite_or_partial_output(self):
         with (

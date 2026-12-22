@@ -10,8 +10,8 @@ import numpy as np
 import torch
 
 from experiments.galerkin.sinusoidal import _response
-from necneo.kernels import Geometry
-from necneo.solvers import sinusoidal
+from antsolve.kernels import Geometry
+from antsolve.solvers import sinusoidal
 
 from .derivatives import NAMES, audit
 from .pairs import integrate

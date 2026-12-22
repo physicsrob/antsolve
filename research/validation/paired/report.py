@@ -1,4 +1,4 @@
-"""Reconcile NEC2DX, Modern and published measurements without running any solver."""
+"""Reconcile NEC2DX, Antsolve and published measurements without running any solver."""
 
 import cmath
 import json
@@ -77,7 +77,7 @@ def feeder():
     primary = {}
     require(len(rows(HERE / "feeder.csv")) == 45, "line cases")
     for n in ("36", "24", "45"):
-        for solver in ("dx", "ek", "modern"):
+        for solver in ("dx", "ek", "default"):
             data = table(HERE / "feeder.csv", "beta_h", leg=n, solver=solver)
             g = {float(k): value(r, "gamma_re", "gamma_im") for (k,), r in data.items()}
             same_keys(g, target)
@@ -93,9 +93,9 @@ def feeder():
                 f"{math.sqrt(mean(x * x for x in diff)):.4f} {max(diff):.4f} "
                 f"{residual:.4f} {movement:.4f}"
             )
-    line_sensitivity(observations, primary["dx"], primary["modern"], "wire method")
+    line_sensitivity(observations, primary["dx"], primary["default"], "wire method")
     tubes = {r["station"]: bench.reflection(r["predicted"]) for r in observations}
-    line_sensitivity(observations, primary["modern"], tubes, "wire to tube")
+    line_sensitivity(observations, primary["default"], tubes, "wire to tube")
 
 
 def medium():
@@ -119,7 +119,7 @@ def medium():
     ]:
         original = {}
         for mesh in MESHES:
-            for solver in ("dx", "ek", "modern"):
+            for solver in ("dx", "ek", "default"):
                 if mesh == "original" and solver != "ek":
                     selected = historical if solver == "dx" else current
                 else:
@@ -160,11 +160,11 @@ def site_data():
     truth = {k: float(row["measured_db"]) for k, row in baseline.items()}
     paths = {
         ("dx", "original"): HERE / "site.csv",
-        ("modern", "original"): DATA / "nbs/scan.csv",
+        ("default", "original"): DATA / "nbs/scan.csv",
     }
     runs = {}
     for mesh in MESHES:
-        for solver in ("dx", "ek", "modern"):
+        for solver in ("dx", "ek", "default"):
             if mesh == "equal" and solver == "ek":
                 continue
             path = paths.get((solver, mesh), HERE / f"{solver}-{mesh}.csv")
@@ -202,10 +202,10 @@ def site():
 def dipole():
     obs = table(DATA / "dipole/measured.csv", "MHz")
     native = table(HERE / "hertel.csv", "MHz")
-    modern = table(DATA / "dipole/predicted.csv", "MHz", pins="1", factor="1")
+    default = table(DATA / "dipole/predicted.csv", "MHz", pins="1", factor="1")
     freq = [(str(i),) for i in range(500, 3751, 50)]
     require(sorted(obs, key=lambda x: int(x[0])) == freq, "Hertel frequencies")
-    for name, data in [("Measured", obs), ("NEC2DX", native), ("Modern", modern)]:
+    for name, data in [("Measured", obs), ("NEC2DX", native), ("Antsolve", default)]:
         same_keys(data, obs)
         errors, gains, zeros = [], [], []
         for k in freq:
@@ -214,7 +214,7 @@ def dipole():
             gain = (
                 10 ** (float(r["G_y_dBi"]) / 10)
                 if name == "NEC2DX"
-                else float(r["G_y" if name == "Modern" else "G"])
+                else float(r["G_y" if name == "Antsolve" else "G"])
             )
             gains.append(abs(gain - float(obs[k]["G"])))
         for a, b in pairwise(freq):
@@ -232,9 +232,9 @@ def dipole():
 def yagi():
     evidence = ROOT / "compatibility/validation/evidence/nbs.csv"
     hist = table(evidence, "elements", scenario="nominal", solver="nec2")
-    modern = table(evidence, "elements", scenario="nominal", solver="modern")
+    default = table(evidence, "elements", scenario="nominal", solver="default")
     native = table(HERE / "yagi.csv", "elements")
-    for data in (hist, modern):
+    for data in (hist, default):
         same_keys(data, native)
     target = {key: float(r["NBS_dBd"]) for key, r in hist.items()}
     require(len(target) == 6, "Yagi gains")
@@ -246,7 +246,7 @@ def yagi():
             val = hist[key][other]
             if val:
                 require(abs(float(val) - float(r[label])) <= 0.01001, key)
-    for name, data in [("NEC2", hist), ("Modern", modern)]:
+    for name, data in [("NEC2", hist), ("Antsolve", default)]:
         gain = {key: float(r["relative_dBd"]) for key, r in data.items()}
         require(sorted(gain, key=gain.get) == sorted(target, key=target.get), name)
         fb = [float(data[n,]["front_back_db"]) for n in ("3", "5")]
@@ -321,12 +321,12 @@ def box_data():
     same_keys(truth, native)
     require(len(truth) == 16, "box cases")
     previous = ROOT / "experiments/solvers/validation/evidence/cube.csv"
-    current = ROOT / "experiments/solvers/modern/evidence/box.csv"
+    current = ROOT / "experiments/solvers/default/evidence/box.csv"
     variants = {}
     for top in ("11", "21"):
         for segments, width in (("8", "7.5"), ("16", "7.5"), ("16", "3.75")):
             group = {}
-            for name, path in (("nec2", previous), ("modern", current)):
+            for name, path in (("nec2", previous), ("default", current)):
                 subset = table(
                     path, *keys, solver=name, top=top, segments=segments, drive_mm=width
                 )
@@ -358,7 +358,7 @@ def box():
                 f"Box {' '.join(key)} {name} center / corner {center:.2f} {corner:.2f}, "
                 f"all {mae(data, truth):.2f} mS"
             )
-    cases = rows(ROOT / "experiments/solvers/modern/evidence/box-power.csv")
+    cases = rows(ROOT / "experiments/solvers/default/evidence/box-power.csv")
     ratio = [float(r["ratio_72"]) for r in cases if r["position"] != "bare"]
     require(len(ratio) == 12, "box power")
     print(f"Box power {min(ratio) - 1:.2%} to {max(ratio) - 1:.2%} excess")

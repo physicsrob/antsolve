@@ -4,8 +4,8 @@ import csv
 
 import numpy as np
 
-from necneo.solvers.joint import Port
-from necneo.solvers.joint.feeder import pair_currents
+from antsolve.solvers.joint import Port
+from antsolve.solvers.joint.feeder import pair_currents
 
 # Each of the two central panels covers 1.26 m on each leg, meeting at z=8 m.
 HALF = 1.26

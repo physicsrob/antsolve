@@ -1,6 +1,6 @@
 """TM0 wave on a round wire. Complex permittivities, exp(jωt - jβz).
 
-Independent of NEC-Neo. Requires NumPy and SciPy. The optional check integrates the
+Independent of Antsolve. Requires NumPy and SciPy. The optional check integrates the
 two radial field equations numerically instead of expanding the annular field.
 """
 

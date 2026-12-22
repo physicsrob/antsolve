@@ -7,9 +7,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.axial import _meridian, _radiation
-from necneo.solvers.axial._types import Field, Section
-from necneo.solvers.joint.types import ETA, K_PER_HZ
+from antsolve.solvers.axial import _meridian, _radiation
+from antsolve.solvers.axial._types import Field, Section
+from antsolve.solvers.joint.types import ETA, K_PER_HZ
 
 _MOMENT = 0.021 - 0.043j  # peak amperes times metres
 _VIEW = np.array([[1.0, 0, 0], [0, 0.8, -0.6], [0.48, 0.64, 0.6], [0, 0, 1], [0, 0, -1]])

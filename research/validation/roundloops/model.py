@@ -37,7 +37,7 @@ def square(loop, mesh=Mesh(), *, bend=2.0, span=1.0):
     add up to one quarter circle per side. Keep arclength fixed, including
     all four bends. Span is a multiplier on the nominal physical drive width.
     """
-    from necneo.solvers.joint import TubePath
+    from antsolve.solvers.joint import TubePath
 
     radius = bend * (loop.jacket_radius or loop.radius)
     straight = loop.perimeter / 4 - pi * radius / 2
@@ -78,8 +78,8 @@ SOLVER_C = 299.8e6
 
 def solve(load, x, variant="main"):
     """Evaluate one driven system. x is the centerline perimeter in wavelengths."""
-    from necneo import Modern
-    from necneo.solvers.joint import Jacket, box
+    from antsolve import DefaultSolver
+    from antsolve.solvers.joint import Jacket, box
 
     loop, setting = LOADS[load], SETTINGS[variant]
     mesh = setting.mesh
@@ -89,7 +89,7 @@ def solve(load, x, variant="main"):
         size = tuple(v * INCH for v in (2.36, 1.02, 2.60))
         d = mesh.level
         solid = box((0, 0, 0), size, (2 * d, d, 2 * d))
-    return Modern().solve_surfaces(
+    return DefaultSolver().solve_surfaces(
         port,
         frequency_hz=x * SOLVER_C / loop.perimeter,
         order=mesh.order,

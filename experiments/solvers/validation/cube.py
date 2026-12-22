@@ -10,7 +10,7 @@ import numpy as np
 from compatibility.patch_join import CORNERS
 from compatibility.validation import score
 from experiments.integration.study import LineControl
-from necneo import NEC2
+from antsolve import NEC2
 
 from .controls import collect, write
 

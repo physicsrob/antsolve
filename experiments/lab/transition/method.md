@@ -161,7 +161,7 @@ gives the air symbol $I_m(|p|)K_m(|p|)$. The cutoff is $|p|h=4096$.
 
 ## Transferring a sinusoidal current
 
-[The rim study](spline.py) uses the actual Modern first trial
+[The rim study](spline.py) uses the actual Antsolve first trial
 function at $L/\lambda=0.435$. Each piece has the form
 $A+B\sin(\kappa t)+C(\cos(\kappa t)-1)$, with local coordinate $t$.
 Use the cubic trace at the same four equidistant points per field cell

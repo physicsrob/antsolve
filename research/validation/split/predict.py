@@ -15,13 +15,13 @@ MESHES.update(coarse=Mesh(level=2), reversed=Mesh())
 
 
 def solve(variant, role, x):
-    from necneo import Modern
-    from necneo.solvers.joint import LayeredBox
+    from antsolve import DefaultSolver
+    from antsolve.solvers.joint import LayeredBox
 
     mesh = MESHES[variant]
     d = mesh.level
     block = LayeredBox((0, 0, 0), SIZE, (2 * d, d, 2 * d), axis=0, interfaces=(0.0,))
-    answer = Modern().solve_surfaces(
+    answer = DefaultSolver().solve_surfaces(
         square(BLOCK, mesh),
         frequency_hz=SOLVER_C * x / BLOCK.perimeter,
         solid=block,

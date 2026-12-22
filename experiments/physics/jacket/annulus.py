@@ -64,12 +64,12 @@ def sensitivities(x, d, eps, order=48):
 
 
 def charge_energy(intervals, terminal=True, cutoff=2048):
-    """Rayleigh quotient of the charge on an actual Modern trial spline."""
+    """Rayleigh quotient of the charge on an actual Antsolve trial spline."""
     import torch
 
-    from necneo.solvers import ends, sinusoidal
-    from necneo.solvers.kernels import _wire_plan
-    from necneo.solvers.problem import Sampling, Wires
+    from antsolve.solvers import ends, sinusoidal
+    from antsolve.solvers.kernels import _wire_plan
+    from antsolve.solvers.problem import Sampling, Wires
 
     points = tuple(torch.tensor([0, 0, z], dtype=torch.float64) for z in (0.0, LENGTH))
     wire = Wires(points, ((0, 1),), (torch.tensor(METAL, dtype=torch.float64),))

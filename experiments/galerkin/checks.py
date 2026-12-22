@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from compatibility.validation.mesh.theory import account
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 from .meshes import F0, cases, dipole, feeder, graded
 from .run import identify, methods, solve, write

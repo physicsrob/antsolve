@@ -1,9 +1,9 @@
-"""Use the actual Modern solver, keeping feed location and active span fixed."""
+"""Use the actual default solver, keeping feed location and active span fixed."""
 
 import numpy as np
 import torch
-from necneo import Modern
-from necneo.design import Point, Voltage, mesh_for, wire
+from antsolve import DefaultSolver
+from antsolve.design import Point, Voltage, mesh_for, wire
 
 from .reference import Dipole, slopes
 
@@ -22,7 +22,7 @@ class BareWire:
             wires, source, counts={name: (arm_cuts,) for name in wires}, drive_parts=drive_cuts
         )
         with torch.inference_mode():
-            self.state = Modern().solve(wires, source, mesh=mesh, frequency_hz=dipole.frequency_hz)
+            self.state = DefaultSolver().solve(wires, source, mesh=mesh, frequency_hz=dipole.frequency_hz)
         self.impedance = self.state.impedance_ohm.item()
 
     def field(self, points_m):

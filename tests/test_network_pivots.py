@@ -11,9 +11,9 @@ from compatibility.acceptance import compare
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
-from necneo.compat import simulate
-from necneo.kernels.factr import factr
-from necneo.networks import _network_pivots
+from antsolve.compat import simulate
+from antsolve.kernels.factr import factr
+from antsolve.networks import _network_pivots
 from tests.native import readers
 from tests.test_mixed_combinations_reference import _card as c
 
@@ -86,7 +86,7 @@ class NetworkPivots(unittest.TestCase):
 
     def test_diagnostic_leaves_solution_and_reused_observations_alone(self):
         data = _decks()["pair"].replace(b"XQ\n", b"XQ\nRP 0 1 1 0 90 0\n")
-        with patch("necneo.networks._network_pivots", return_value=()):
+        with patch("antsolve.networks._network_pivots", return_value=()):
             control = simulate(data)
         run = simulate(data)
         self.assertIs(run.results[0].solution, run.results[1].solution)
@@ -96,7 +96,7 @@ class NetworkPivots(unittest.TestCase):
             run.results[0].solution.currents, control.results[0].solution.currents
         )
 
-    @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "needs both pinned Fortran builds")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
     def test_native_row_values_and_positions(self):
         for dialect, reference in readers():
             for name, data in _decks().items():

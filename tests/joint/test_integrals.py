@@ -7,12 +7,12 @@ from unittest.mock import patch
 
 import numpy as np
 
-from necneo.solvers.joint.coupling import mutual
-from necneo.solvers.joint.integrals import _outer, self_matrix, smooth_rule
-from necneo.solvers.joint.mesh import surface
-from necneo.solvers.joint.metal import sheet
-from necneo.solvers.joint.solid import sphere
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint.coupling import mutual
+from antsolve.solvers.joint.integrals import _outer, self_matrix, smooth_rule
+from antsolve.solvers.joint.mesh import surface
+from antsolve.solvers.joint.metal import sheet
+from antsolve.solvers.joint.solid import sphere
+from antsolve.solvers.joint.types import ETA
 from .fixtures import tetrahedron, tile
 
 
@@ -230,7 +230,7 @@ class TriangleIntegrals(unittest.TestCase):
         moved = replace(m, points=0.25 * m.points + [0.7, 0.3, -0.2])
         np.testing.assert_allclose(self_matrix(moved, 4 * K), z, rtol=1e-12)
 
-    @patch("necneo.solvers.joint.integrals._kernel")
+    @patch("antsolve.solvers.joint.integrals._kernel")
     def test_reject_before_native_call(self, kernel):
         m = tile()
         bad = np.iinfo(np.int32).min

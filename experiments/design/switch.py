@@ -6,7 +6,7 @@ import sys
 
 import torch
 
-from necneo.kernels import NEC2, Plan
+from antsolve.kernels import NEC2, Plan
 
 from .problems import PROBLEMS
 from .rebuild import frequencies, readout, rebuild, training

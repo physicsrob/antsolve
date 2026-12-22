@@ -5,7 +5,7 @@ from unittest import TestCase
 
 import numpy as np
 
-from necneo.solvers.joint import _cap_pair, round
+from antsolve.solvers.joint import _cap_pair, round
 
 X, Y, Z = np.eye(3)
 

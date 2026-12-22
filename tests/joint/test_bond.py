@@ -7,11 +7,11 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.design import PerfectGround
-from necneo.solvers.joint import metal, Port
-from necneo.solvers.joint.bond import bonded_rod
-from necneo.solvers.joint.types import ETA, Currents
+from antsolve import DefaultSolver
+from antsolve.design import PerfectGround
+from antsolve.solvers.joint import metal, Port
+from antsolve.solvers.joint.bond import bonded_rod
+from antsolve.solvers.joint.types import ETA, Currents
 
 
 ROD = dict(width=0.1, depth=0.1, length=0.060, radius=0.0008, span=0.0075)
@@ -157,7 +157,7 @@ class Geometry(unittest.TestCase):
 class Grounded(unittest.TestCase):
     def test_restrictions(self):
         p = bonded_rod(**ROD, height=0.1, grounded=True, divisions=2, vertical=2, axial=8, rings=2)
-        prepare = Modern().prepare_surfaces
+        prepare = DefaultSolver().prepare_surfaces
         for other in (dict(ground=PerfectGround()), dict(modes=(8, 1)), dict(sheets=(p.surface,))):
             with self.assertRaisesRegex(ValueError, "grounded"):
                 prepare(p, frequency_hz=1140e6, **other)
@@ -174,7 +174,7 @@ class Grounded(unittest.TestCase):
         self.assertEqual(len(set(abs(labels)) - {0}), 8)
         self.assertEqual((p.surface.mapping == 0).sum(), 16)
         pair = (p, p.with_drive(0.0225, 0.0075))
-        system = Modern().prepare_surfaces(pair, frequency_hz=1140e6, order=8)
+        system = DefaultSolver().prepare_surfaces(pair, frequency_hz=1140e6, order=8)
         low, high, mixed = system.solve_drives(((1, 0), (0, 1), (1, 0.75j)))
         y = torch.stack((low.current, high.current)).T
         torch.testing.assert_close(y, y.T, rtol=1e-10, atol=1e-13)
@@ -226,7 +226,7 @@ class FiniteScreen(unittest.TestCase):
             rings=3,
         )
         pair = (cls.rod, cls.rod.with_drive(0.0225, 0.0075))
-        assembly = Modern().prepare_surfaces(pair, frequency_hz=1180e6, order=6)
+        assembly = DefaultSolver().prepare_surfaces(pair, frequency_hz=1180e6, order=6)
         cls.low, cls.high = assembly.solve_drives(((1, 0), (0, 1)))
 
     def test_offset_reciprocity_and_power(self):

@@ -1,6 +1,6 @@
 # Sampling the reflected plane waves
 
-The [angular rule](../../../necneo/solvers/joint/_spectrum.py) integrates
+The [angular rule](../../../antsolve/solvers/joint/_spectrum.py) integrates
 the real propagating and evanescent spectra above a homogeneous plane.
 Its [point tests](protocol.md) isolate this part of the problem from the
 choice of wire or sheet currents. They apply to the electric field of

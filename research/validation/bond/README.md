@@ -33,7 +33,7 @@ uncertainty for the two stages of graph digitization.
 
 ## What effect does the finite sheet have?
 
-The [full Modern solves](public.csv) keep the tube, box and ports
+The [full Antsolve solves](public.csv) keep the tube, box and ports
 fixed and change just the return conductor. Admittances are in mS.
 
 | Mounting | MHz | Measured | Infinite PEC plane | 780 mm square |
@@ -101,11 +101,11 @@ currents. The [mirror reduction](../square/sector.py) checks the images
 of every triangle and impressed field before restricting the centered
 problem to 212 coefficients or the diagonal mounting to 974. These
 mirrors preserve the axial excitation. They use the same triangle
-integrals as Modern.
+integrals as Antsolve.
 
 - `sweep` solves all sixteen points. The smallest eigenvalue of the
   three-port conductance matrix across the sweep was +40.59 pS.
-- `public` solves the full mesh with Modern at 1,140 MHz for the center
+- `public` solves the full mesh with Antsolve at 1,140 MHz for the center
   and 1,180 MHz for the offset rod. It also replaces the sheet by an
   infinite PEC plane with a continuous image of the box below z=0.
   The radiation integral uses the full sphere for the finite sheet and

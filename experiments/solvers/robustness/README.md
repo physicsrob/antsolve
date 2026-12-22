@@ -1,4 +1,4 @@
-# Where can NEC-Neo give a convincing wrong answer?
+# Where can Antsolve give a convincing wrong answer?
 
 Review of `0.1.0rc2` at `9045fa6`, 20 December 2026 UTC. The first three
 findings reproduced on both the [checkout](evidence/measurements.json)
@@ -11,7 +11,7 @@ with Python 3.10 and PyTorch 2.6. Both used double precision on CPU.
 The measurements and recommendations below describe RC2. The follow-up
 records which results changed and which limitations remain.
 
-**Keep Modern as the default. Fix the cases that let an invalid result
+**Keep the current solver as the default. Fix the cases that let an invalid result
 pass as a good design.** The first two changes can preserve NEC-2 input,
 connectivity, segment numbers and historical output. The third needs a
 decision about the ground calculation before changing its derivatives.
@@ -29,7 +29,7 @@ Put a 22 cm branch at `x = 0.13 m` on the right arm of a 50 cm dipole at
 300 MHz. Hold the 20 mm driven span, left arm, branch, radius and source
 fixed. Only the segment count on the right arm changes.
 
-| Cuts on right arm | Resolved ends at the tap | Modern input impedance, Ω | Fortran NEC2DX, Ω |
+| Cuts on right arm | Resolved ends at the tap | Antsolve input impedance, Ω | Fortran NEC2DX, Ω |
 | --- | ---: | ---: | ---: |
 | 9 | 1 | 86.57 + j65.83 | 83.76 + j56.64 |
 | 10 | 3 | 112.72 + j256.49 | 110.92 + j254.33 |
@@ -37,17 +37,17 @@ fixed. Only the segment count on the right arm changes.
 | 40 | 3 | 112.74 + j256.51 | 119.15 + j266.07 |
 | Explicit joint, 5 + 5 | 3 | 112.72 + j256.49 | 110.92 + j254.33 |
 
-The deck gives no warning. [GE](../../../necneo/topology.py#L129) reconciles
+The deck gives no warning. [GE](../../../antsolve/topology.py#L129) reconciles
 existing segment ends. Odd counts leave the branch electrically open.
 Both answers follow the historical convention. With the Python API,
-[physical contact validation](../../../necneo/design/physical.py#L184)
+[physical contact validation](../../../antsolve/design/physical.py#L184)
 rejects the undeclared tap. Sharing a `Point` reproduces the [connected
 deck](evidence/straight.csv) to within `3e-12` Ω.
 
 **A duplicate wire can escape validation.** Enter the same 50 cm wire
-twice. Modern rejects 11 + 11 segments. At 11 + 12 it gives only a
+twice. Antsolve rejects 11 + 11 segments. At 11 + 12 it gives only a
 close-wire warning and returns **111 million A** peak segment current
-for a 1 V source. The [existing check](../../../necneo/solvers/kernels.py#L47)
+for a 1 V source. The [existing check](../../../antsolve/solvers/kernels.py#L47)
 depends on two generated boundaries coinciding. The
 [test for reversed wires](../../../tests/test_solver_accuracy.py#L37)
 uses equal cuts.
@@ -56,11 +56,11 @@ The [matrix measurements](evidence/internal.json) explain why a successful
 solve is a weak safeguard. The 2-norm condition number rose from 263 to
 `4.52e14`. The residual divided by the right-hand-side norm was `5.14e-4`,
 yet dividing by `‖A‖F ‖x‖ + ‖b‖` gave `2.97e-17`. The [response
-checks](../../../necneo/solvers/problem.py#L321) accept finite currents of
+checks](../../../antsolve/solvers/problem.py#L321) accept finite currents of
 the expected shape. A perpendicular crossing missed by both sets of nodes
 even had a condition number near 263.
 
-**Recommendation.** In Modern, after GE and before refinement, detect
+**Recommendation.** In Antsolve, after GE and before refinement, detect
 coincident conductor intervals in either direction, including partial
 overlap. For a tap or crossing with no shared node, report both resolved
 span IDs, the location and how to specify a joint. Never weld the wires
@@ -69,11 +69,11 @@ estimates for an additional diagnostic.
 
 **How often might this matter?** The [geometry screen](public_geometry.py)
 examined the first resolved geometry of 192 public programs. It found
-two exact duplicate cases that Modern already rejects. Nine other programs
+two exact duplicate cases that Antsolve already rejects. Nine other programs
 had spans within the sum of their radii without a common endpoint. Two
 of the nine had axes within `1e-11` m. In `xnec2c-1563d467e1911612`,
 span 58 ends at (1.4, 0, 0.79) m inside span 12. The earlier
-[public replay](../modern/evidence/programs.csv) recorded a warning and a
+[public replay](../default/evidence/programs.csv) recorded a warning and a
 sphere power discrepancy of just `4e-6` on that program. Power alone
 cannot establish intended connectivity.
 
@@ -96,28 +96,28 @@ P_air = ∫ (|rEθ|² + |rEφ|²) / (2η) dΩ
 0 ≤ P_air ≤ P_accepted − P_wire_loss − P_network_loss
 ```
 
-[Solution.radiated](../../../necneo/results.py#L75) calculates the
+[Solution.radiated](../../../antsolve/results.py#L75) calculates the
 right-hand budget by subtraction. The CLI prints 4.825 mW for both
 `INPUT POWER` and `RADIATED POWER` without a warning. Look at `AVERAGE POWER
 GAIN` in the same report. Its linear value of 3.62392, averaged over 2π
 steradians, gives an upward fraction of `3.62392 × 2π / 4π = 1.81196`.
 
 ```sh
-python -m necneo experiments/solvers/robustness/low-dipole.nec
+python -m antsolve experiments/solvers/robustness/low-dipole.nec
 ```
 
-The existing [power balance](../../../necneo/design/diagnostics.py#L86)
+The existing [power balance](../../../antsolve/design/diagnostics.py#L86)
 correctly limits its equality test to free space and perfect ground.
 Finite soil can absorb the difference.
 
-| Modern ground model | Requested segments | Input, mW | Upward, mW | Upward / input |
+| Antsolve ground model | Requested segments | Input, mW | Upward, mW | Upward / input |
 | --- | ---: | ---: | ---: | ---: |
 | Reflection, default | 21 | 4.825 | 8.742 | 181.19% |
 | Reflection, same feed width | 161 | 4.806 | 8.802 | 183.13% |
 | Sommerfeld | 21 | 12.868 | 4.930 | 38.31% |
 | Perfect conductor | 21 | 3.307 | 3.307 | 100.00% |
 
-[Mesh selection](../../../necneo/design/selection.py#L197) met a 1%
+[Mesh selection](../../../antsolve/design/selection.py#L197) met a 1%
 target on the 21-segment model. The largest change in impedance or
 gain at the two chosen directions was 0.81%. Doubling angular resolution
 from 24 × 48 to 48 × 96 changed upward power by `4.52e-11` W. A uniform
@@ -127,9 +127,9 @@ resistance. A second soil, εr = 20 and σ = 0.03 S/m, at 0.45 m gave
 warning appeared in these tests.
 
 The failure survives a conventional single `GW` with 21 equal cuts.
-[Fortran NEC2DX and Modern](evidence/straight.csv) gave 181.21% and
+[Fortran NEC2DX and Antsolve](evidence/straight.csv) gave 181.21% and
 181.36% respectively. This implicates the shared [reflection
-approximation](../../../necneo/solvers/integrals/soil.py#L47).
+approximation](../../../antsolve/solvers/integrals/soil.py#L47).
 For low wires, compare `ground_model="sommerfeld"` or `GN 2` at a fixed
 frequency. Passing the bound establishes only one necessary condition.
 
@@ -168,9 +168,9 @@ gives identical impedances. A centered difference is zero, while the
 values as the step shrinks. This is evidence of a kink. Setting the
 gradient to zero would conceal the ambiguity.
 
-The [ground assembly](../../../necneo/solvers/integrals/assembly.py#L133)
-can sample a [Sommerfeld table correction](../../../necneo/solvers/integrals/soil.py#L79).
-This correction uses a [radius displacement](../../../necneo/kernels/ground.py#L160)
+The [ground assembly](../../../antsolve/solvers/integrals/assembly.py#L133)
+can sample a [Sommerfeld table correction](../../../antsolve/solvers/integrals/soil.py#L79).
+This correction uses a [radius displacement](../../../antsolve/kernels/ground.py#L160)
 whose sign depends on the vertical component of a cross product.
 [Reversing just this displacement](gradients.py) in a temporary test
 flipped the slope exactly while preserving the impedance. At 30 cm
@@ -191,16 +191,16 @@ geometry in both directions and verify the actual objective decreases.
 
 ## 4. Make large jobs predictable
 
-* [Requested intervals](../../../necneo/solvers/problem.py#L204) are
-  limited before [corner and end refinement](../../../necneo/solvers/ends.py#L16).
+* [Requested intervals](../../../antsolve/solvers/problem.py#L204) are
+  limited before [corner and end refinement](../../../antsolve/solvers/ends.py#L16).
   A 512-leg right-angle zigzag becomes 5,120 internal intervals. With
-  finite soil the [blocked path](../../../necneo/solvers/integrals/blocked.py#L21)
-  is ineligible. One [dense 3n × 3n complex128 array](../../../necneo/solvers/integrals/pairs.py#L184)
+  finite soil the [blocked path](../../../antsolve/solvers/integrals/blocked.py#L21)
+  is ineligible. One [dense 3n × 3n complex128 array](../../../antsolve/solvers/integrals/pairs.py#L184)
   alone needs 3.52 GiB. This is a size calculation. The probe stops before
   assembly. Report internal counts and the selected assembly method, then
   check an optional memory budget. Preserve [legitimate large blocked
-  solves](../modern/README.md#large-wire-grids).
-* **Correction to the original survey.** RC2 [already limits](../../../necneo/program.py)
+  solves](../default/README.md#large-wire-grids).
+* **Correction to the original survey.** RC2 [already limits](../../../antsolve/program.py)
   the product of frequency and incidence counts to 100,000 per trigger.
   Repeated triggers and `NX` jobs can still accumulate many more actions.
   `parse_program` retains every action before `execute` can stream any results.
@@ -215,14 +215,14 @@ geometry in both directions and verify the actual objective decreases.
 | Weak point | Reproduction and remedy |
 | --- | --- |
 | [Replay instructions](../../../docs/design.md#keep-the-cuts-fixed-while-changing-dimensions) | The snapshot recipe omits `ground_model=s.ground_model`. Replaying the low Sommerfeld case by the listed fields alone changed impedance by 28.54%. Supplying the model reproduced the original exactly. Include the keyword and correct the introductory suggestion that Sommerfeld requires a deck. |
-| [Parallel-wire warning](../../../necneo/solvers/accuracy.py#L31) | Two 50 cm wires of 1 mm radius, 4 mm apart, warn. Moving one far end by 0.8 µm silences the warning. Test separation over the facing length as well as alignment. Exclude ordinary joints. |
-| [Corner classification](../../../necneo/kernels/domain.py#L18) | Translating a 45° inverted V by 1 m changed which corners received additional cuts. Impedance moved by 0.00288 Ω on rebuilt meshes and less than `1.1e-11` Ω on fixed cuts. Use a consistent tie rule. This is low priority. |
+| [Parallel-wire warning](../../../antsolve/solvers/accuracy.py#L31) | Two 50 cm wires of 1 mm radius, 4 mm apart, warn. Moving one far end by 0.8 µm silences the warning. Test separation over the facing length as well as alignment. Exclude ordinary joints. |
+| [Corner classification](../../../antsolve/kernels/domain.py#L18) | Translating a 45° inverted V by 1 m changed which corners received additional cuts. Impedance moved by 0.00288 Ω on rebuilt meshes and less than `1.1e-11` Ω on fixed cuts. Use a consistent tie rule. This is low priority. |
 | [Release checklist](../../../docs/release.md#check-numerical-behavior) | Add [`make test-galerkin`](../../../Makefile#L177) and require the separate scientific reference tests to run. [RC2 ran them](../../../compatibility/acceptance/evidence/rc2/README.md). Following the shorter published checklist alone could miss those tests next time. |
 
 ## One complicated area I would leave alone
 
-[Card grouping and restart stages](../../../necneo/program.py#L516)
-interact with [matrix and drive reuse](../../../necneo/backend.py#L211).
+[Card grouping and restart stages](../../../antsolve/program.py#L516)
+interact with [matrix and drive reuse](../../../antsolve/backend.py#L211).
 A new input affecting the operator or source must be reflected in both
 places. Keep the independent reuse checks when changing this code.
 
@@ -261,7 +261,7 @@ interpreter passed all 12 reference tests, including the seven skipped
 above. This survey changes no runtime or packaged files.
 
 The optional commands below use the [local reference build](../../../compatibility/fortran/README.md)
-and [public model cache](../modern/README.md#public-models). Set `COMPAT_CACHE`
+and [public model cache](../default/README.md#public-models). Set `COMPAT_CACHE`
 to the workspace `.build` directory. The CSVs contain derived measurements
 and case IDs. The external models and binaries stay in the cache.
 
@@ -273,5 +273,5 @@ python -m experiments.solvers.robustness.public_soil --cache "$COMPAT_CACHE" --j
 
 [Checkout measurements](evidence/measurements.json) ·
 [Minimum-version wheel](evidence/minimum.json) ·
-[Modern validation](../modern/README.md) ·
+[Antsolve validation](../default/README.md) ·
 [Compatibility evidence](../../../compatibility/acceptance/evidence/rc2/README.md)

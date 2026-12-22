@@ -1,7 +1,7 @@
 """Replay revised predictions against the original laboratory observations.
 
-Write a complete comparison table to stdout. Only the predeclared Modern
-cells change. Keep the original Modern prediction and its model alongside.
+Write a complete comparison table to stdout. Only the predeclared Antsolve
+cells change. Keep the original Antsolve prediction and its model alongside.
 """
 
 import csv
@@ -38,10 +38,10 @@ def update(row, model, value):
         raise ValueError(f"invalid prediction for {row['case']}")
     return dict(
         row,
-        modern_model=model,
-        modern_re=str(z.real),
-        modern_im=str(z.imag) if row["measured_im"] else "",
-        modern_abs_difference=str(abs(z - measured)),
+        default_model=model,
+        default_re=str(z.real),
+        default_im=str(z.imag) if row["measured_im"] else "",
+        default_abs_difference=str(abs(z - measured)),
     )
 
 
@@ -130,7 +130,7 @@ def comparison():
             elif source == BOX:
                 current = bonded(row, boxes)
         previous = {
-            f"previous_{key}": value for key, value in row.items() if key.startswith("modern_")
+            f"previous_{key}": value for key, value in row.items() if key.startswith("default_")
         }
         rows.append(current | previous)
     if seen != CHANGED or len(archive) != 487:
@@ -138,7 +138,7 @@ def comparison():
     return rows
 
 
-def errors(rows, columns=("nec2", "opennec", "previous_modern", "modern")):
+def errors(rows, columns=("nec2", "opennec", "previous_default", "default")):
     """Keep unevaluable models blank. Omission controls retain their model label."""
 
     def result(column):

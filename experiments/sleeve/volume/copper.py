@@ -10,8 +10,8 @@ from time import process_time
 import numpy as np
 
 from examples.feeder_clearance import COPPER
-from necneo.solvers.joint import Jacket, _jacket, loss
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import Jacket, _jacket, loss
+from antsolve.solvers.joint.types import ETA
 from tests.joint import test_loss
 
 from ...assembly.records import save

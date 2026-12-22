@@ -1,26 +1,26 @@
 # Run NEC-2 decks from the command line
 
-The installed command `nec-neo` and `python -m necneo` accept the same arguments. Supply the deck path or `-` for standard input. Reports go to standard output unless you give a new file name with `-o`. Include the file name even when writing to a subdirectory, for example `-o reports/antenna.out`. The directory must already exist.
+The installed command `antsolve` and `python -m antsolve` accept the same arguments. Supply the deck path or `-` for standard input. Reports go to standard output unless you give a new file name with `-o`. Include the file name even when writing to a subdirectory, for example `-o reports/antenna.out`. The directory must already exist.
 
 ## Use a model from an antenna editor
 
-Export a complete, plain NEC-2 deck. Have the editor resolve variables, formulas and any instructions specific to that editor. Keep the original segments if you want to compare with a previous calculation. The [published geometry](../examples/yagi-dk7zb.nec) and the [redesign](../examples/yagi-modern.nec) from the [14-element Yagi example](yagi.md) use free-field input.
+Export a complete, plain NEC-2 deck. Have the editor resolve variables, formulas and any instructions specific to that editor. Keep the original segments if you want to compare with a previous calculation. The [published geometry](../examples/yagi-dk7zb.nec) and the [redesign](../examples/yagi-default.nec) from the [14-element Yagi example](yagi.md) use free-field input.
 
 ```sh
-nec-neo examples/yagi-dk7zb.nec -o original.out
-nec-neo examples/yagi-modern.nec -o redesign.out
+antsolve examples/yagi-dk7zb.nec -o original.out
+antsolve examples/yagi-default.nec -o redesign.out
 ```
 
-You can read the output as text or use [Python to access the results](worked-examples.md#read-a-nec-2-report-and-its-numerical-results). A GUI that can import NEC-2 listings may also be able to display the report. The [compatibility tests](qualification.md#first-independent-assessment) cover the numerical programs behind files such as the xnec2c examples. They do not test a specific GUI’s import or solver-launch conventions. NEC-Neo has no GUI plug-in.
+You can read the output as text or use [Python to access the results](worked-examples.md#read-a-nec-2-report-and-its-numerical-results). A GUI that can import NEC-2 listings may also be able to display the report. The [compatibility tests](qualification.md#first-independent-assessment) cover the numerical programs behind files such as the xnec2c examples. They do not test a specific GUI’s import or solver-launch conventions. Antsolve has no GUI plug-in.
 
 ## CPU threads
 
-NEC-Neo leaves PyTorch’s thread settings alone. For small models, giving
+Antsolve leaves PyTorch’s thread settings alone. For small models, giving
 one solve every available core can slow it down. Try one thread per process
 when running several independent decks. For example, on Linux or macOS run
 
 ```sh
-OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 nec-neo examples/yagi-modern.nec -o yagi.out
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 antsolve examples/yagi-default.nec -o yagi.out
 ```
 
 For a single large model, try several thread counts on your machine. The
@@ -31,12 +31,14 @@ For a single large model, try several thread counts on your machine. The
 From a checkout, run the same dipole with both methods. The third command doubles the internal resolution of each wire segment.
 
 ```sh
-nec-neo --compat benchmarks/models/half.nec -o historical.out
-nec-neo benchmarks/models/half.nec -o modern.out
-nec-neo --subdivisions 2 benchmarks/models/half.nec -o finer.out
+antsolve --compat benchmarks/models/half.nec -o historical.out
+antsolve benchmarks/models/half.nec -o default.out
+antsolve --subdivisions 2 benchmarks/models/half.nec -o finer.out
 ```
 
-The defaults are `--solver modern --subdivisions 1`. The solver integrates the wire field equation and places additional knots near ends and corners. `--solver galerkin` remains an alias for `--solver modern`. `--compat` and `--solver nec2` select the same historical method. For NEC-2 reproduction, keep the original cuts and omit `--subdivisions`. The default modern report identifies the solver in its heading.
+With no solver flag, Antsolve integrates the wire field equation and places additional knots near ends and corners. The report heading reads “Antsolve, default solver”. Both `--solver default` and the earlier spelling `--solver galerkin` select this calculation.
+
+Use `--compat` or `--solver nec2` for the historical method. To keep the original cuts, omit `--subdivisions` or set it to `1`.
 
 A known model limitation can trigger an [accuracy warning](galerkin.md#where-to-check-a-result) on standard error while the calculation completes. The warning stays out of the report. An [unused frequency card](frequency-cards.md) after the last calculation also triggers a warning. The runner preserves card order.
 
@@ -49,7 +51,7 @@ observation of an existing solution and each `WG` save also counts.
 The default is 1,000,000. Individual card limits still apply.
 
 `--max-matrix-mib N` sets a limit in MiB on the largest main dense matrix
-that Modern plans to allocate. For example, `--max-matrix-mib 512` allows
+that Antsolve plans to allocate. For example, `--max-matrix-mib 512` allows
 a 512 MiB matrix. The check accounts for internal cuts and block assembly.
 Allow additional memory for temporary arrays, saved factors and results.
 This option is unavailable with `--compat`.
@@ -73,7 +75,7 @@ Save a dipole at 299.8 MHz and drive it in a second process. Start with a fresh 
 
 ```sh
 mkdir dipole-run
-nec-neo --subdivisions 2 - -o dipole-run/save.out <<'DECK'
+antsolve --subdivisions 2 - -o dipole-run/save.out <<'DECK'
 CE Save a dipole
 GW 1 7 0 0 -.25 0 0 .25 .001
 GE
@@ -81,7 +83,7 @@ FR 0 1 0 0 299.8
 WG
 EN
 DECK
-nec-neo --subdivisions 2 --green-file dipole-run/NGF2D.NEC - <<'DECK'
+antsolve --subdivisions 2 --green-file dipole-run/NGF2D.NEC - <<'DECK'
 CE Drive the saved dipole
 GF
 GE
@@ -91,7 +93,7 @@ EN
 DECK
 ```
 
-Within one deck, a job after `NX` can read the preceding save with `GF`. Only `--compat` on the original cuts writes [native NEC-2 factors](ngf.md). Modern and refined NEC-2 use method-specific [checkpoints](../experiments/solvers/checkpoints.md). Keep the solver, subdivisions and input dialect the same at restart. Rerun `WG` with Modern for Galerkin preview saves and version 4 saves of `GN 2` wire systems without an explicit `KH`.
+Within one deck, a job after `NX` can read the preceding save with `GF`. Only `--compat` on the original cuts writes [native NEC-2 factors](ngf.md). Antsolve and refined NEC-2 use method-specific [checkpoints](../experiments/solvers/checkpoints.md). Keep the solver, subdivisions and input dialect the same at restart. Rerun `WG` with Antsolve for Galerkin preview saves and version 4 saves of `GN 2` wire systems without an explicit `KH`.
 
 ## Exit status
 

@@ -7,7 +7,7 @@ import sys
 
 import numpy as np
 
-from necneo.kernels import NEC2, Plan, fields
+from antsolve.kernels import NEC2, Plan, fields
 
 from .subdivision import refined
 

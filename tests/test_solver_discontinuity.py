@@ -11,11 +11,11 @@ import numpy as np
 import torch
 
 from experiments.solvers.replay import _shared_nec2
-from necneo import NEC2, Galerkin, Unsupported, parse_program
-from necneo.kernels import NEC2 as profile
-from necneo.kernels.extension import Dense
-from necneo.solvers.integrals import assembly, cylinder
-from necneo.solvers.problem import (
+from antsolve import NEC2, Galerkin, Unsupported, parse_program
+from antsolve.kernels import NEC2 as profile
+from antsolve.kernels.extension import Dense
+from antsolve.solvers.integrals import assembly, cylinder
+from antsolve.solvers.problem import (
     ChargeDiscontinuity,
     Conditions,
     Conductivity,
@@ -132,7 +132,7 @@ class DiscontinuityDeck(unittest.TestCase):
                 self.subTest(method=method.name),
                 patch.object(Dense, "factor", wraps=Dense.factor) as factor,
                 patch.object(assembly, "wire_map", wraps=assembly.wire_map) as tested,
-                patch("necneo.backend.execute", side_effect=AssertionError),
+                patch("antsolve.backend.execute", side_effect=AssertionError),
             ):
                 ordinary, first, same, moved, rotated = method.simulate(
                     text, subdivisions=UNEQUAL

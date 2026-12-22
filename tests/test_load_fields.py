@@ -8,8 +8,8 @@ from compatibility.contracts.probes import record
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
-from necneo import DeckError, Unsupported, parse_program
-from necneo.compat import simulate
+from antsolve import DeckError, Unsupported, parse_program
+from antsolve.compat import simulate
 from tests.native import readers
 
 # Space-separated fixed-column records are accepted by both profiles.
@@ -79,7 +79,7 @@ class LoadFields(unittest.TestCase):
             with self.subTest(card=card), self.assertRaises(DeckError):
                 parse_program(BASE + card + "\nXQ\nEN\n")
 
-    @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "needs both pinned Fortran builds")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
     def test_native_listings(self):
         key = sha(b"".join(data for pair in CASES.values() for data in pair))
         if key != "542b9e2034d0d28d55ad94f245dba40d36fa6d7bf5e74b747001232c3ac1490f":

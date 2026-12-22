@@ -8,8 +8,8 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo.solvers.axial import _fronts
-from necneo.solvers.axial._meridian import (
+from antsolve.solvers.axial import _fronts
+from antsolve.solvers.axial._meridian import (
     _Elements,
     _basis,
     _check_power,
@@ -19,7 +19,7 @@ from necneo.solvers.axial._meridian import (
     grid,
     solve,
 )
-from necneo.solvers.axial._types import Section
+from antsolve.solvers.axial._types import Section
 
 
 DIPOLE = Section(0.2032, 0.000315, 0.002, None, 0.000315, 0.00185, 0.0, 0.1016)

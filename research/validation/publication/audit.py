@@ -101,7 +101,7 @@ def check_cylinders(work, original):
         "nec2": "nec2",
         "opennec": "opennec",
         "nec2_EK": "ek",
-        "modern_gap": "modern",
+        "default_gap": "default",
     }
     stations = [r for r in original if r["source"] == "Brown and Woodward"]
     with (work / "cylinder-controls.csv").open() as f:
@@ -131,7 +131,7 @@ def check_cylinders(work, original):
                 else:
                     assert not row[new]
     for surface in ("plane", "disk"):
-        key = "modern_coax_" + surface
+        key = "default_coax_" + surface
         heights = [
             r for r in records(f"../coaxial/height-{surface}.csv") if r["role"] == "crossing"
         ]
@@ -156,10 +156,10 @@ def disk_inputs():
     """Index predictions by physical inputs, independently of the scoring program's ordering."""
     cases = {r["OSF_id"]: r for r in records("../monopole/reserve.csv")}
     inputs = {}
-    for file in ("grid", "plane", "modern", "predictions"):
+    for file in ("grid", "plane", "default", "predictions"):
         for r in records(f"../monopole/{file}.csv"):
             key = r["OSF_id"]
-            solver = r.get("solver", "modern" if file == "modern" else "research")
+            solver = r.get("solver", "default" if file == "default" else "research")
             if file == "grid":
                 variant = {"2": "nominal", "1": "coarser"}[r["level"]]
             elif file == "plane":
@@ -234,7 +234,7 @@ def check_disks(work, doc, lines):
             primary[key, solver] = response
     assert not inputs and len(primary) == 56
 
-    names = ("nec2", "opennec", "modern")
+    names = ("nec2", "opennec", "default")
     known = records("../../../experiments/lab/screen/measured.csv")
     z = {}
     for r in records("../monopole/open-grid.csv"):
@@ -242,7 +242,7 @@ def check_disks(work, doc, lines):
             z[r["disk_mm"], r["solver"]] = complex(float(r["R_ohm"]), float(r["X_ohm"]))
     for r in records("../coaxial/hynes.csv"):
         if int(r["level"]) == 1:
-            z[r["station"], "modern"] = complex(float(r["R_ohm"]), float(r["X_ohm"]))
+            z[r["station"], "default"] = complex(float(r["R_ohm"]), float(r["X_ohm"]))
     assert len(known) == 4 and len(z) == 12
     previous = []
     for r in known:
@@ -252,7 +252,7 @@ def check_disks(work, doc, lines):
     new = []
     for key, r in cases.items():
         dims = [float(r[k]) for k in ("table_MHz", "radius_mm", "length_mm", "disk_mm")]
-        new.append((dims, [primary[key, "modern"][0]] + [primary[key, s][1] for s in names]))
+        new.append((dims, [primary[key, "default"][0]] + [primary[key, s][1] for s in names]))
     for sel, values, line in zip(
         (".rod-table", ".disk-trials"), (previous, new), lines, strict=True
     ):
@@ -276,7 +276,7 @@ def check_squares(work, doc, lines):
     """Match the screen and image of each rod to the same measurement and feed."""
     measured = {r["height_mm"]: r for r in records("../york/table.csv")}
     images = {}
-    for label, level in (("native", "1"), ("modern", "2")):
+    for label, level in (("native", "1"), ("default", "2")):
         for r in records(f"rods-{label}.csv"):
             if r["case"] == "york" and r["level"] == level and r["solver"] != "ek":
                 images[r["x"], r["solver"]] = r
@@ -284,7 +284,7 @@ def check_squares(work, doc, lines):
     for path, name, level in [("predictions", "square", "2"), ("controls", "coarse", "1")]:
         for r in records(f"../square/{path}.csv"):
             if r["case"] == name:
-                square[r["height_mm"], "modern", level] = r
+                square[r["height_mm"], "default", level] = r
     with (work / "square-comparisons.csv").open() as stream:
         out = {(r["height_mm"], r["solver"]): r for r in csv.DictReader(stream)}
     assert len(measured) == 12 and len(square) == 72 and len(out) == 36 and set(images) == set(out)
@@ -304,11 +304,11 @@ def check_squares(work, doc, lines):
             assert r[key + "_power_ratio"] == source_row.get("power_ratio", "")
             expected = (
                 float(source_row["balance"])
-                if s == "modern"
+                if s == "default"
                 else abs(float(source_row["power_ratio"]) - 1)
             )
             assert math.isclose(float(r[key + "_abs_defect"]), expected)
-    solvers = ("nec2", "opennec", "modern")
+    solvers = ("nec2", "opennec", "default")
     for model, line in zip(("infinite", "square"), lines, strict=True):
         cells = line.select("td")
         assert int(cells[2].text) == len(measured)
@@ -343,7 +343,7 @@ def check_overview(work, doc, lines):
         title = a.get_text().removeprefix(a.span.get_text())
         assert len(cells) == 3
         ranked = any(cell.b for cell in cells)
-        for j, (solver, cell) in enumerate(zip(("NEC-2", "OpenNEC", "Modern"), cells, strict=True)):
+        for j, (solver, cell) in enumerate(zip(("NEC-2", "OpenNEC", "Antsolve"), cells, strict=True)):
             record = rows[3 * i + j]
             if doc.select_one("#p20"):
                 assert record["catalog_page"] == a.a["href"][2:]
@@ -380,8 +380,8 @@ def check_feeds(work, doc, original):
                 k: vec(row, k) for k in ("measured", "nec2", "opennec")
             }
     for algorithm, path, kind in (
-        ("modern_band", "../bond/sweep.csv", "finite"),
-        ("modern_coax", "../feedstudy/sweep.csv", "nominal"),
+        ("default_band", "../bond/sweep.csv", "finite"),
+        ("default_coax", "../feedstudy/sweep.csv", "nominal"),
     ):
         for r in records(path):
             if r["case"] == kind:
@@ -405,7 +405,7 @@ def check_feeds(work, doc, original):
         assert abs(float(r["error_ohm"]) - difference) < 1e-10
     if not doc.select_one("#p24"):
         return
-    methods = ("nec2", "opennec", "modern_band", "modern_coax")
+    methods = ("nec2", "opennec", "default_band", "default_coax")
     for pg, cut in (("#p23", None), ("#p24", 1140)):
         printed = doc.select(pg + " .split-box tbody tr")
         inputs = [(k, v) for k, v in cases.items() if cut is None or k[1] == cut]
@@ -433,7 +433,7 @@ def check_currents(work, doc, lines):
     """Recover the two modes separately from the plots and complex leg currents."""
     from ..ladder.probe import observations
 
-    keys = ("nec2", "opennec", "modern")
+    keys = ("nec2", "opennec", "default")
     ladder = source.parent / "ladder"
     legs = csv_rows(work / "rod-phasors.csv")
     assert legs == csv_rows(ladder / "rods.csv") and len(legs) == 235
@@ -567,7 +567,7 @@ def check_pins(work, doc, measured, inverse):
     selected = {r["case"]: r for r in controls if r["height_mm"] == "74"}
     if not doc.select_one("#p26"):
         return
-    model = inverse["74", "modern"]
+    model = inverse["74", "default"]
     label = doc.select("#p26 .pin-test th")[2].text
     assert Decimal(label.split()[0]) == rounded(float(model["cut_mm"]), 2)
     for tr, name in zip(doc.select("#p26 .pin-test tbody tr"), ("R", "X"), strict=True):
@@ -581,7 +581,7 @@ def check_pins(work, doc, measured, inverse):
 
 def check_tuning(work, doc, lines):
     measured = {r["height_mm"]: r for r in records("../york/table.csv")}
-    solvers = ("nec2", "opennec", "modern")
+    solvers = ("nec2", "opennec", "default")
     forward = tuning_records(work, measured)
     inverse = tuning_records(work, measured, True)
     check_pins(work, doc, measured, inverse)
@@ -637,13 +637,13 @@ def reconfirm(work, article):
     updated = list(csv.DictReader((work / "reconstructed.csv").open()))
     assert len(updated) == len(source_rows) == 487
     for old, new in zip(source_rows, updated, strict=True):
-        assert all(new[k] == v for k, v in old.items() if not k.startswith("modern_"))
-        assert all(new["previous_" + k] == v for k, v in old.items() if k.startswith("modern_"))
-        if new["modern_re"]:
+        assert all(new[k] == v for k, v in old.items() if not k.startswith("default_"))
+        assert all(new["previous_" + k] == v for k, v in old.items() if k.startswith("default_"))
+        if new["default_re"]:
             assert (
                 abs(
-                    abs(vec(new, "measured") - vec(new, "modern"))
-                    - float(new["modern_abs_difference"])
+                    abs(vec(new, "measured") - vec(new, "default"))
+                    - float(new["default_abs_difference"])
                 )
                 < 1e-5
             )
@@ -693,21 +693,21 @@ def reconfirm(work, article):
             if idx == 7:
                 a = [v for v in a if v["published_model"] == "NEC-5 model 1"]
             if idx == 8:
-                a = [v for v in a if v["modern_model"] == "tube m=3"]
+                a = [v for v in a if v["default_model"] == "tube m=3"]
         elif idx == 14:
             a = records("sphere-map.csv")
         else:
             a = [v for v in records("cube.csv") if v["figure"] == str(idx - 10)]
         assert len(a) == num, (idx, num, len(a))
-        for j, (key, c) in enumerate(zip(["nec2", "opennec", "modern"], cells[3:], strict=True)):
+        for j, (key, c) in enumerate(zip(["nec2", "opennec", "default"], cells[3:], strict=True)):
             if idx == 14:
-                k = ["nec2_omitted_dB", "opennec_omitted_dB", "modern_dB"][j]
+                k = ["nec2_omitted_dB", "opennec_omitted_dB", "default_dB"][j]
                 diffs = [abs(float(v["measured_dB"]) - float(v[k])) for v in a]
             elif idx >= 16:
-                if key != "modern":
+                if key != "default":
                     assert c.text == "—"
                     continue
-                diffs = [abs(float(v["measured_dBsm"]) - float(v["modern_kernel_dBsm"])) for v in a]
+                diffs = [abs(float(v["measured_dBsm"]) - float(v["default_kernel_dBsm"])) for v in a]
             else:
                 if any(not v[key + "_re"] for v in a):
                     assert c.text == "—"
@@ -816,7 +816,7 @@ def verify(work, name):
                     ]
                     assert all(
                         k in article.select_one(".models").get_text()
-                        for k in ["NEC-2", "OpenNEC", "Modern"]
+                        for k in ["NEC-2", "OpenNEC", "Antsolve"]
                     )
                     assert "Measured" in article.get_text()
                 for tr in article.select("table tr"):

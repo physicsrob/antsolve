@@ -14,8 +14,8 @@ from experiments.assembly.records import cache, complex_columns, save
 from experiments.assembly.site import leg
 from experiments.field.earth import EARTH
 from experiments.sleeve.site.study import SITE, SLEEVE
-from necneo import Modern
-from necneo.solvers.joint import Port, ring_current
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, ring_current
 
 HERE = Path(__file__).parent
 # The 40 mm bridge has four original panels on the 98-panel wire.
@@ -113,7 +113,7 @@ def solve(name, folder):
     start = monotonic()
     sources = ports(name)
     grid, _ = GRIDS[name]
-    system = Modern().prepare_surfaces(
+    system = DefaultSolver().prepare_surfaces(
         sources,
         frequency_hz=7.1e6,
         solid=grid.wall(),

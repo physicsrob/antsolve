@@ -18,7 +18,7 @@ The open circles on the [Smith chart in Fig. 34.7b](https://chchhamradio.org.nz/
 help confirm the signs of the reactances, particularly the faint
 minus at 4 rad.
 
-| $kh$ (rad) | Measured | Modern | Absolute error in $\\Gamma$ |
+| $kh$ (rad) | Measured | Antsolve | Absolute error in $\\Gamma$ |
 |---:|---:|---:|---:|
 | 2.2 (open) | 293 + j181 | 269 + j189 | 0.0382 |
 | 2.6 | 625 + j172 | 574 + j241 | 0.0520 |
@@ -95,7 +95,7 @@ the simulated arm changed the ratio by less than 0.00001.
 ## Reproduce
 
 The [offline replay](image_score.py) uses Python alone. To run
-the Modern predictions again supply a fresh CSV path.
+the Antsolve predictions again supply a fresh CSV path.
 
 ~~~sh
 python -m research.validation.transitions.image_score

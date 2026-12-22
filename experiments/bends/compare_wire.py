@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 from experiments.galerkin import flux, observe, run
 
 from . import fields, wire

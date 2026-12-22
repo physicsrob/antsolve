@@ -13,13 +13,13 @@ H-plane width error also shrinks.
 | Three elements | Gain vs folded dipole (dB) | Front/back (dB) | E width | H width |
 |---|---:|---:|---:|---:|
 | NBS | 7.10 | 8 | 57° | 72° |
-| Modern, Table 1 | 6.70 | 14.94 | 58.9° | 89.1° |
-| Modern, Fig. 9 | 7.38 | 9.07 | 54.1° | 75.0° |
+| Antsolve, Table 1 | 6.70 | 14.94 | 58.9° | 89.1° |
+| Antsolve, Fig. 9 | 7.38 | 9.07 | 54.1° | 75.0° |
 | Fortran NEC-2, Fig. 9 | 7.40 | 8.54 | 53.7° | 73.8° |
 | OpenNEC 2.5.1, Fig. 9 | 7.40 | 8.54 | 53.7° | 73.8° |
 
-For five elements the measured ratio is 15 dB. Modern gives 14.17 dB
-and both native programs give 12.84 dB. Modern now predicts a **5.10 dB**
+For five elements the measured ratio is 15 dB. Antsolve gives 14.17 dB
+and both native programs give 12.84 dB. Antsolve now predicts a **5.10 dB**
 increase against the measured **7 dB**. The change in forward gain
 moves farther from observation (+1.55 dB, previously +2.24, measured
 +2.1), and the three-element E width gets worse.
@@ -46,7 +46,7 @@ first directors and all reflectors agree within our visual allowance
 of 0.001λ (about seven pixels). The tests keep those dimensions and
 every later director fixed. Widths use the numbers printed in Figs. 14–19.
 
-| Modern mean absolute error | Gain, six | E width, six | H width, six | Strongest rear lobe, 12 cuts |
+| Antsolve mean absolute error | Gain, six | E width, six | H width, six | Strongest rear lobe, 12 cuts |
 |---|---:|---:|---:|---:|
 | Table 1 | 0.29 dB | 1.6° | 4.7° | 1.85 dB |
 | One director changed | 0.27 dB | 1.8° | 2.4° | 0.87 dB |
@@ -59,7 +59,7 @@ the patterns. Its 0.5 dB gain accuracy cannot rank these solvers.
 
 ## Why the rear lobe changes
 
-Sum Modern's center currents times segment length projected along the
+Sum Antsolve's center currents times segment length projected along the
 rods. Relative to the folded driver, the director's current moment
 changes from 0.599 at −145° to 0.683 at −162°. Both parasitics respond.
 With reflector and director moments R and D, approximate the H-plane
@@ -90,7 +90,7 @@ full transverse electric dipole field at 320 m changes both front/back
 ratios by less than 0.005 dB and both H widths by less than 0.003°.
 This isolates wavefront curvature in free space.
 
-[Modern controls](controls.csv) separate other assumptions.
+[Antsolve controls](controls.csv) separate other assumptions.
 
 * With [the previous feed and mesh changes](../yagi/README.md), the
   chart case gives 9.02–9.09 dB. Reading 0.441λ or 0.443λ gives
@@ -115,7 +115,7 @@ This isolates wavefront curvature in free space.
 Run from the checkout. The [offline tests](test_yagi.py) use only
 the standard library. For fresh [solutions](yagi.py) set the
 [reference executable paths](../expanded/replay.md#executables).
-Omit `--native` and both paths for Modern alone.
+Omit `--native` and both paths for Antsolve alone.
 
 ~~~sh
 python -S -m unittest research.validation.patterns.test_yagi

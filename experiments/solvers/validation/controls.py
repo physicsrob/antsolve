@@ -9,8 +9,8 @@ import sys
 import torch
 
 from experiments.galerkin import observe
-from necneo.kernels import Plan
-from necneo.solvers.problem import Sampling, Wires
+from antsolve.kernels import Plan
+from antsolve.solvers.problem import Sampling, Wires
 
 
 @torch.no_grad()

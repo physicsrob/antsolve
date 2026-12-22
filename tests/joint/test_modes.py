@@ -6,8 +6,8 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint.modes import projection
-from necneo.solvers.joint.tube import dipole
+from antsolve.solvers.joint.modes import projection
+from antsolve.solvers.joint.tube import dipole
 from tests.joint.fixtures import tile
 
 

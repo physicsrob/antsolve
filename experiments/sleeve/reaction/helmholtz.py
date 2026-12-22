@@ -5,9 +5,9 @@ from math import pi
 import numpy as np
 from scipy import sparse, special
 
-from necneo.solvers._conventions import ETA
-from necneo.solvers.axial._meridian import _basis
-from necneo.solvers.joint._polarization import _POLES
+from antsolve.solvers._conventions import ETA
+from antsolve.solvers.axial._meridian import _basis
+from antsolve.solvers.joint._polarization import _POLES
 
 
 class Axis:

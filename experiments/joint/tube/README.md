@@ -8,7 +8,7 @@ drive vector recovers the axial current to eleven decimal places.
 
 ## What the drive represents
 
-The [geometry](../../../necneo/solvers/joint/tube.py) places rings at
+The [geometry](../../../antsolve/solvers/joint/tube.py) places rings at
 the endpoints of a straight open tube and both boundaries of its
 central driven span. On the driven faces let $E_d=\hat t/\ell$, with
 $\ell$ the driven length and $\hat t$ the unit vector toward the end.

@@ -4,8 +4,8 @@ from math import pi
 
 import numpy as np
 
-from necneo.solvers._conventions import ETA
-from necneo.solvers.axial import _meridian
+from antsolve.solvers._conventions import ETA
+from antsolve.solvers.axial import _meridian
 
 
 def components(field, lo, hi):

@@ -6,7 +6,7 @@ import numpy as np
 from scipy.sparse import csr_matrix
 
 from experiments.bends import geometry, surface
-from necneo.solvers.joint import round as wire
+from antsolve.solvers.joint import round as wire
 
 
 def compare_lifts():

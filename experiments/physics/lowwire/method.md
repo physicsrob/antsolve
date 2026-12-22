@@ -1,6 +1,6 @@
 # A spectrum for the full length of a low tube
 
-Keep the [registered straight dipole](../../solvers/modern/ground-protocol.md)
+Keep the [registered straight dipole](../../solvers/default/ground-protocol.md)
 and [open-rim current space](../../galerkin/reference.md). The old
 [polar spectrum](../../galerkin/earth_reference.md) truncates reflection
 at 80 modes. Large horizontal wave numbers contribute much closer to
@@ -102,7 +102,7 @@ therefore measures inconsistency with the ring model.
 
 ## Comparison on the same mesh
 
-[The local study](splines.py) takes Modern's open-end grading, trial
+[The local study](splines.py) takes Antsolve's open-end grading, trial
 coefficients, free-space matrix and drive weights. It uses even
 combinations of mirror-related columns and integrates each local
 $1,\sin kt,\cos kt-1$ against $\cos(qx/L)$ by shifted sinc functions.
@@ -110,7 +110,7 @@ Adding the spectral matrix above replaces **all** reflected terms,
 including the image contribution of the cylinder correction. Check
 the unrestricted and symmetry-reduced free-space admittances first.
 
-The GN 2 rows use the unmodified Modern port and field samples. The
+The GN 2 rows use the unmodified Antsolve port and field samples. The
 air integral uses its line-current convention. Reconstruct the even
 transform on the same polar panels as the reference and check its two
 field samples against the public solver. Ground power for GN 2 is

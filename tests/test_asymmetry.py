@@ -16,9 +16,9 @@ from compatibility.fortran.build import sha
 from compatibility.fortran.pilot import listing_hash
 from compatibility.lifetimes import EVIDENCE, deck
 from compatibility.network_reports import read_report
-from necneo.compat import simulate
-from necneo.listing.solution import asymmetry_records
-from necneo.networks import Asymmetry, _asymmetry, solve_network
+from antsolve.compat import simulate
+from antsolve.listing.solution import asymmetry_records
+from antsolve.networks import Asymmetry, _asymmetry, solve_network
 from tests.test_network_adapter import fixture, prepare
 
 
@@ -110,9 +110,9 @@ class AsymmetryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(read_report(altered))
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "requires archived native reports")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "requires archived native reports")
     def test_historical_controls(self):
-        root = Path(os.environ["NECNEO_STUDY"])
+        root = Path(os.environ["ANTSOLVE_STUDY"])
         for case in fixtures("public", names=("guide05",)):
             data, original = case.load(root)
             run = simulate(data, dialect=PROFILES[case.profile][0])

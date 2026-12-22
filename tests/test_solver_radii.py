@@ -10,14 +10,14 @@ import torch
 
 from experiments.galerkin import sinusoidal as reference_wire
 from experiments.integration.study import line_map
-from necneo import Galerkin, parse_program
-from necneo.design import mesh_for
-from necneo.design.diagnostics import power_balance
-from necneo.design.physical import PerfectGround
-from necneo.kernels import Plan
-from necneo.solvers import sinusoidal
-from necneo.solvers.integrals import assembly
-from necneo.solvers.problem import Conditions, Sampling, Wires
+from antsolve import Galerkin, parse_program
+from antsolve.design import mesh_for
+from antsolve.design.diagnostics import power_balance
+from antsolve.design.physical import PerfectGround
+from antsolve.kernels import Plan
+from antsolve.solvers import sinusoidal
+from antsolve.solvers.integrals import assembly
+from antsolve.solvers.problem import Conditions, Sampling, Wires
 from tests.test_solver_design import _doublet
 from tests.test_solver_ground import wire_matrix
 

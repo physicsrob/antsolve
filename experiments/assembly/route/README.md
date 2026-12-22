@@ -35,7 +35,7 @@ peak in the direction of increasing $z$ from −50 to −25 mm at
 299.792458 MHz. The [fixture](geometry.py) keeps the geometry and
 source fixed when changing the axial mesh and angular order.
 
-The [study](elbow.py) uses the installed Modern surface solver. Every
+The [study](elbow.py) uses the installed Antsolve surface solver. Every
 panel carries the same angular order. The mean axial current includes
 a quadratic term. Each nonzero order adds both angular phases. The
 inside and outside values in [the data](elbow.csv) are the local axial
@@ -71,7 +71,7 @@ and reverse derivatives of the complex transmit and receive signals
 are checked against a centered change in position, direction and current.
 
 For observation away from the metal use $g=e^{-jkR}/R$. The
-[near-field integral](../../../necneo/solvers/joint/_round_fields.cpp)
+[near-field integral](../../../antsolve/solvers/joint/_round_fields.cpp)
 uses the integrated surface divergence and one derivative of $g$.
 
 $$
@@ -89,7 +89,7 @@ The axial rule subdivides where the strip is large compared with
 the distance to the observation or the wavelength. Close to a ring the
 angular rule concentrates points near the observer. Even at large
 distances it must still resolve phase variation around the ring.
-The [plane-wave rule](../../../necneo/solvers/joint/round_fields.py)
+The [plane-wave rule](../../../antsolve/solvers/joint/round_fields.py)
 uses the bound $|J_l(ka)| \le (ka/2)^l/l!$ to set a minimum angular
 sample count. The surface itself is excluded from the near-field
 diagnostic. The hollow interior of an open tube is accessible.

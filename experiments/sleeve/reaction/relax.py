@@ -9,9 +9,9 @@ import numpy as np
 import torch
 from scipy import sparse
 
-from necneo import Modern
-from necneo.solvers._conventions import ETA, K_PER_HZ
-from necneo.solvers.joint import Jacket, _jacket, _polarization
+from antsolve import DefaultSolver
+from antsolve.solvers._conventions import ETA, K_PER_HZ
+from antsolve.solvers.joint import Jacket, _jacket, _polarization
 
 from ..axial.routed import CASES, EPS, MESHES, make_port
 from ..endfaces.flux import _line
@@ -66,7 +66,7 @@ def measure(grid):
     chi = eps - 1
     count, parts, order = MESHES[grid]
     port = make_port(length, span, a, count, parts)
-    problem = Modern().prepare_surfaces(port, frequency_hz=hz, order=order)
+    problem = DefaultSolver().prepare_surfaces(port, frequency_hz=hz, order=order)
     (tube,) = problem._metal
     layers = _jacket.layers((tube,), k, Jacket(b, eps))
     bound, link, projection, (metric,) = _jacket._blocks(

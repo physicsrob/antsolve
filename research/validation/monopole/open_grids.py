@@ -39,14 +39,14 @@ def from_listing(level, listing):
 
 def same_grid():
     import torch
-    from necneo import Modern
+    from antsolve import DefaultSolver
 
     torch.set_num_threads(1)
     with torch.no_grad():
         for level in (1, 2):
             deck = grid(0.100, 599.6, 0.0005, 0.125, level)[0]
             cards = deck.render("nec2", 599.6).replace("\nXQ\n", "\nRP 0 121 21 0 0 0 1.5 2.25\n")
-            result = Modern(max_matrix_bytes=1536 * 1024**2).simulate(fortran_cards(cards))
+            result = DefaultSolver(max_matrix_bytes=1536 * 1024**2).simulate(fortran_cards(cards))
             yield from_listing(level, result.listing)
 
 
@@ -61,7 +61,7 @@ def reference():
             raise ValueError("unexpected measured disk")
 
         def get(name, level):
-            if name == "modern":
+            if name == "default":
                 (r,) = (
                     x
                     for x in metal_disk
@@ -78,7 +78,7 @@ def reference():
             return complex(float(r["R_ohm"]), float(r["X_ohm"]))
 
         values = [complex(float(row["deembed_R"]), float(row["deembed_X"]))]
-        values += [get("nec2", 2), get("opennec", 2), get("modern", 1)]
+        values += [get("nec2", 2), get("opennec", 2), get("default", 1)]
         yield radius, values
 
 
@@ -90,8 +90,8 @@ def matched():
         raise ValueError("missing common wire-grid comparison")
     for level, n in (("1", 191), ("2", 319)):
         group = []
-        for solver in ("nec2", "opennec", "modern"):
-            if solver == "modern":
+        for solver in ("nec2", "opennec", "default"):
+            if solver == "default":
                 (r,) = (x for x in metal_disk if x["level"] == level)
             else:
                 (r,) = (x for x in wires if x["level"] == level and x["solver"] == solver)

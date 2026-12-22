@@ -10,7 +10,7 @@ Keep NEC-2 deck behavior intact throughout.
 
 ## What has to change
 
-The [design clearance check](../../necneo/design/mesh.py#L248) rejects
+The [design clearance check](../../antsolve/design/mesh.py#L248) rejects
 contact, including [tangency of the wire surface](../../tests/test_design_mesh.py#L220).
 The [radial screen](../../docs/terrain.md#historical-calculation) modifies
 reflection coefficients. It solves no individual radial currents.
@@ -29,13 +29,13 @@ transmission and wire penetration. I propose two separate experiments.
    vertical wavenumbers. Use the same kernels for fields and port reactions.
    Extend the [nine-moment comparison](../../tests/test_solver_spectrum.py)
    to both transmission directions. Check raw reciprocal reactions before
-   [averaging](../../necneo/solvers/integrals/assembly.py#L254), tangential
+   [averaging](../../antsolve/solvers/integrals/assembly.py#L254), tangential
    field continuity away from metal and disappearance of the interface as
    the media match.
 2. **Join the two regions through metal.** Split the stake at the plane.
    For a bare, uniform cylinder crossing normally, keep axial current
    continuous. Allow independent one-sided slopes by releasing one
-   [spline constraint](../../necneo/solvers/sinusoidal.py#L97) there.
+   [spline constraint](../../antsolve/solvers/sinusoidal.py#L97) there.
    Use real basis shapes with complex amplitudes. For $e^{j\omega t}$ set
    $\tilde\epsilon=\epsilon-j\sigma/\omega$. In a common axial direction,
    [NEC-4 equation 3-45](https://kirkmcd.princeton.edu/examples/NEC_Manuals/NEC4TheoryMan.pdf#page=27)
@@ -55,7 +55,7 @@ $$
    =(\sigma/\epsilon+j\omega)q_f .
 $$
 
-The [existing charge sampler](../../necneo/solvers/kernels.py#L142)
+The [existing charge sampler](../../antsolve/solvers/kernels.py#L142)
 returns $-I'/(j\omega)$ and can average one-sided traces. In soil that
 quantity includes conduction. Report both free-charge traces separately.
 Count soil conduction once through the complex permittivity.
@@ -77,7 +77,7 @@ with $\epsilon_r=13$, $\sigma=0.005$ S/m. Match the impressed axial field
 and mean-current port in an axisymmetric finite-element calculation
 resolving the cylinder and caps. Refine both models independently. For
 perfect metal and peak phasors, compare accepted power with
-[upward radiation](../../necneo/design/diagnostics.py#L83) plus
+[upward radiation](../../antsolve/design/diagnostics.py#L83) plus
 $\frac12\int_{\rm soil}\sigma|\mathbf E|^2\,dV$, bounding the omitted
 tail. Cross-check soil loss against net downward Poynting flux at the
 interface outside the rod, including fields from the buried current.

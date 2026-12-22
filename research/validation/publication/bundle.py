@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from .layout import headers, rnd
 from .version import rev
 
-PDFS = {"catalog": "NEC-Neo-antenna-accuracy.pdf", "brief": "NEC-Neo-brief.pdf"}
+PDFS = {"catalog": "Antsolve-antenna-accuracy.pdf", "brief": "Antsolve-brief.pdf"}
 TABLES = {
     "overview": "overview",
     "comparisons": "reconstructed",
@@ -75,8 +75,8 @@ def contents(folder):
     for name in PDFS.values():
         data[name] = (folder / name).read_bytes()
     for name, stem in TABLES.items():
-        data["NEC-Neo-" + name + ".csv"] = (folder / (stem + ".csv")).read_bytes()
-    linked = set(re.findall(r"\]\((NEC-Neo-[^)]+)\)", guide))
+        data["Antsolve-" + name + ".csv"] = (folder / (stem + ".csv")).read_bytes()
+    linked = set(re.findall(r"\]\((Antsolve-[^)]+)\)", guide))
     if linked != set(data) - {"README.md"}:
         raise ValueError("the report guide and included files disagree")
     data["SHA256SUMS"] = "".join(
@@ -87,7 +87,7 @@ def contents(folder):
 
 def package(folder):
     data = contents(folder)
-    target = folder / "NEC-Neo-validation.zip"
+    target = folder / "Antsolve-validation.zip"
     with TemporaryDirectory(dir=folder) as temp:
         partial = Path(temp) / target.name
         with ZipFile(partial, "w") as out:

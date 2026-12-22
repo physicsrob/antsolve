@@ -5,9 +5,9 @@ import sys
 
 import numpy as np
 
-from necneo import Modern
-from necneo.solvers.joint import Port, cube, fields, power, surface
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, cube, fields, power, surface
+from antsolve.solvers.joint.types import ETA
 
 FREQUENCY = 55e6
 CENTERS = ((-0.26, 0.04, 0.10), (0.29, -0.06, 0.02))
@@ -62,7 +62,7 @@ def direct_work(body, others, k, wave=None, *, order=6):
 
 def measurements():
     port, solids = geometry()
-    system = Modern().prepare_surfaces(
+    system = DefaultSolver().prepare_surfaces(
         port, frequency_hz=FREQUENCY, solids=solids, order=8, mutual_order=8
     )
     for case, wave, epsilon in (

@@ -1,13 +1,13 @@
-# NEC-Neo validation against published antenna measurements
+# Antsolve validation against published antenna measurements
 
-The [eight-page summary](NEC-Neo-brief.pdf) and the
-[experiment catalog](NEC-Neo-antenna-accuracy.pdf) cover the same
+The [eight-page summary](Antsolve-brief.pdf) and the
+[experiment catalog](Antsolve-antenna-accuracy.pdf) cover the same
 19 experiments. Select an experiment on page 1 for the apparatus,
 model assumptions and readings. The sources are linked in the PDFs.
 
 ## Comparing the errors
 
-The [overview](NEC-Neo-overview.csv) gives one row per quantity and
+The [overview](Antsolve-overview.csv) gives one row per quantity and
 solver. Read `quantity` for the unit. The errors are means of absolute
 differences (MAE). Rod frequencies use mean absolute percentage error
 (MAPE) and two-wire reflection uses root mean square error (RMSE).
@@ -28,47 +28,47 @@ The measurements and units vary by experiment. Keep the scores separate.
 
 ## Data behind the tables
 
-* [Original and revised models](NEC-Neo-comparisons.csv) contains
+* [Original and revised models](Antsolve-comparisons.csv) contains
   487 rows. Filter by source, quantity and model. A complex value uses
-  matching real and imaginary columns. The earlier Modern predictions
-  remain under `previous_modern_`. Blank cells mean no result. Alternative
+  matching real and imaginary columns. The earlier Antsolve predictions
+  remain under `previous_default_`. Blank cells mean no result. Alternative
   models can repeat a measurement. The original wire predictions for
   Mann use an infinite plane.
-* [Cylinders](NEC-Neo-cylinder-controls.csv) gives ten height crossings
-  and the two components of twelve impedances. Modern uses three
+* [Cylinders](Antsolve-cylinder-controls.csv) gives ten height crossings
+  and the two components of twelve impedances. Antsolve uses three
   models, a gap over an infinite plane, a coaxial aperture on that
   plane and an aperture on a disk. EK is the NEC-2 extended wire kernel.
-* [Monopole on a box](NEC-Neo-box-comparisons.csv) gives four predictions
-  at each of sixteen stations. The overview uses `modern_band`.
-  `modern_coax` uses a capped rod and an explicit air line through the
+* [Monopole on a box](Antsolve-box-comparisons.csv) gives four predictions
+  at each of sixteen stations. The overview uses `default_band`.
+  `default_coax` uses a capped rod and an explicit air line through the
   roof. Impedance and admittance are two views of the same observations.
-* [Square screens](NEC-Neo-square-comparisons.csv) gives twelve heights
+* [Square screens](Antsolve-square-comparisons.csv) gives twelve heights
   and three solvers. Compare `infinite_` across all programs and then
   `square_`. All impedances are equivalent dipole ohms, twice the monopole
   values. The frequency came from the measurement. The wire power ratio
   is radiated power divided by accepted power. For the surface model the
   file gives the largest absolute power discrepancy over three drive widths.
-* [Rod resonances](NEC-Neo-rod-resonances.csv) uses the same twelve
+* [Rod resonances](Antsolve-rod-resonances.csv) uses the same twelve
   rods and the finite screen. Here the measured frequency is the
   comparison value. Each solver predicts a zero of input reactance
-  and the resistance at its own zero. The [search trace](NEC-Neo-frequency-search.csv)
+  and the resistance at its own zero. The [search trace](Antsolve-frequency-search.csv)
   retains all trial frequencies. Level 2 is scored. A flag marks a
   frequency change over 0.25% between meshes or a radiated power
   discrepancy over 1%. All predictions enter the averages.
-* [Rod cuts](NEC-Neo-rod-cuts.csv) takes the same frequencies as
+* [Rod cuts](Antsolve-rod-cuts.csv) takes the same frequencies as
   targets. `error_mm` is the proposed length minus the published cut.
-  The rods had a 1 mm cutting tolerance. The [length search](NEC-Neo-length-search.csv)
+  The rods had a 1 mm cutting tolerance. The [length search](Antsolve-length-search.csv)
   records direct evaluations. The flags check for a shift over 1 mm
   between meshes and a power discrepancy over 1%. The two searches
   use the same specimens. They provide no new measurement of an
   antenna built to a proposed cut.
-* [Feed variants](NEC-Neo-rod-feeds.csv) contains separate calculations
+* [Feed variants](Antsolve-rod-feeds.csv) contains separate calculations
   at the published frequencies, in equivalent dipole ohms. `band` uses
   a voltage band and `coax` a flush full-radius line. `cap` closes the tip
   and `disk` also changes the screen outline. On the 74 mm tube, `pin1`
   and `pin2` expose 3.175 and 6.350 mm of a narrower pin. `refined`
   repeats `pin2` on a finer mesh. The original hardware is unknown.
-* [Disk models](NEC-Neo-disk-comparisons.csv) gives 19 predictions and
+* [Disk models](Antsolve-disk-comparisons.csv) gives 19 predictions and
   controls per geometry. Filter to `variant=nominal` and the three
   programs on page 19. Reflection is referenced to 50 Ω. Impedances
   are physical monopole values. The signed errors subtract measurement
@@ -77,16 +77,16 @@ The measurements and units vary by experiment. Keep the scores separate.
   The [measurement files](https://doi.org/10.17605/OSF.IO/PKE4B)
   were read after the predictions were saved. Page 18 uses four
   separate cases already studied in the same campaign.
-* [Sphere patterns](NEC-Neo-sphere-patterns.csv) gives the six E-plane
+* [Sphere patterns](Antsolve-sphere-patterns.csv) gives the six E-plane
   patterns at 19 angles each. The plot floor is −15 dB. The two controls
-  omit the sphere. [Cube scattering](NEC-Neo-cube-scattering.csv)
+  omit the sphere. [Cube scattering](Antsolve-cube-scattering.csv)
   includes the two co-polar cuts in the overview and a cross-polar cut.
   Values below the graph floor retain the inequality.
-* [Parallel rods](NEC-Neo-parallel-rods.csv) gives common and differential
+* [Parallel rods](Antsolve-parallel-rods.csv) gives common and differential
   current magnitudes in mA/V at five heights on each of three pairs.
-  [Complex metal currents](NEC-Neo-rod-phasors.csv) gives the two signed
+  [Complex metal currents](Antsolve-rod-phasors.csv) gives the two signed
   legs before taking the half-sum and half-difference. Use `variant=nominal`
-  for the report. The [pickup signals](NEC-Neo-pickup-signals.csv)
+  for the report. The [pickup signals](Antsolve-pickup-signals.csv)
   are from a separate sensitivity calculation. For each geometry,
   resolution and orientation multiply both signals by the driven
   current divided by the first probe reading at zero height.
@@ -100,4 +100,4 @@ from that revision to recreate the HTML and tables offline.
 build. Use `sha256sum -c SHA256SUMS` in the extracted directory to
 verify the files.
 
-NEC-Neo is independent of Lawrence Livermore National Laboratory.
+Antsolve is independent of Lawrence Livermore National Laboratory.

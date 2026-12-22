@@ -6,7 +6,7 @@ from math import pi
 import numpy as np
 import torch
 
-from necneo.solvers.joint._cap_self import gram
+from antsolve.solvers.joint._cap_self import gram
 
 
 def disk_pair(a, b, k):

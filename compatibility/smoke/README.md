@@ -7,7 +7,7 @@ to 299.79 MHz. Keep the full input frequency when solving.
 
 Unzip `nec2dx-smoke.zip` into an empty folder. Run your solver once per free-field
 file in `decks/`. Save listings in a separate folder as `NAME.out`. Keep each
-sweep in one run. The kit needs no NEC-Neo installation. Compare directly with
+sweep in one run. The kit needs no Antsolve installation. Compare directly with
 [expected.csv](expected.csv) or use the optional [checker](check.py) with
 Python 3.10+ on NEC2DX-style listings.
 
@@ -58,7 +58,7 @@ The ZIP contains generic inputs, measurements and the checker. Its
 `reference.json` records source and executable hashes, compiler flags, grid
 digest and listing hashes excluding timing lines. No solver is bundled.
 
-From the NEC-Neo repository root, verify the archive offline with
+From the Antsolve repository root, verify the archive offline with
 `python3 -m compatibility.smoke.kit`. To reproduce both files from the pinned
 build, use a fresh output directory. The replay requires the same build
 manifest as the archived GNU Fortran run, including executable hashes.

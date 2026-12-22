@@ -14,8 +14,8 @@ import numpy as np
 from compatibility.validation.ladder import measure
 from compatibility.validation.mesh.subdivision import _split
 from compatibility.validation.mesh.theory import E_SCALE, K, account, dyadic
-from necneo import parse_program
-from necneo.kernels import Plan
+from antsolve import parse_program
+from antsolve.kernels import Plan
 
 ROOT = Path(__file__).resolve().parents[2]
 DECK = ROOT / "compatibility/validation/evidence/doublet.nec"

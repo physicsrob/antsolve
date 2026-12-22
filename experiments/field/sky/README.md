@@ -69,7 +69,7 @@ let $v=\sqrt{\epsilon-1+\mu^2}$ on the outgoing branch. The
 [reflection coefficients](../../physics/earth/derivation.md) are
 $r_s=(\mu-v)/(\mu+v)$ and $r_p=(\epsilon\mu-v)/(\epsilon\mu+v)$.
 
-For an outgoing field at $n^+$, the [sky calculation](../../../necneo/solvers/joint/_sky.py)
+For an outgoing field at $n^+$, the [sky calculation](../../../antsolve/solvers/joint/_sky.py)
 asks the ordinary free-space field evaluator for both $n^+$ and $n^-$.
 It adds the upward field to the downward field after reflection.
 The reflected $s$ amplitude scales by $r_s$. The $p^-$ amplitude scales
@@ -92,10 +92,10 @@ zero reflection.
 
 With $F=r\exp(+jkr)E$, sky power is
 $\int_{n_z>0}|F|^2\,d\Omega/(2\eta)$.
-For downward flux, [transform](../../../necneo/solvers/joint/_ground_modes.py)
+For downward flux, [transform](../../../antsolve/solvers/joint/_ground_modes.py)
 the solved currents against the two downward polarizations and sum
 **complex** contributions from all conductors before squaring.
-[Transmitted admittances](../../../necneo/solvers/joint/_spectrum.py)
+[Transmitted admittances](../../../antsolve/solvers/joint/_spectrum.py)
 weight these squared amplitudes separately on the propagating and
 evanescent parts of the [spectrum](../../assembly/ground/README.md#power-for-every-drive).
 
@@ -118,7 +118,7 @@ this first derivative.
 
 On a closed surface let $m=M/\eta$ in the same basis as $J$. On each
 downward ray, $n^-\times s=-p^-$ and $n^-\times p^-=s$. Thus the
-[two polarizations](../../../necneo/solvers/joint/_equivalent.py)
+[two polarizations](../../../antsolve/solvers/joint/_equivalent.py)
 of $J-n^-\times m$ have columns
 
 $$

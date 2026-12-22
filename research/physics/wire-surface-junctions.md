@@ -7,14 +7,14 @@
 metal bond. Then introduce a feed with a specified return conductor, gap
 and reference plane. A [coaxial pin emerging through a clearance hole](https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2001RS002566)
 and a rod welded to a roof have different electrical connections.
-Both can look like a [line ending at a patch center](../../necneo/surfaces.py#L225).
+Both can look like a [line ending at a patch center](../../antsolve/surfaces.py#L225).
 
 ## What the box already tells us
 
 [Burke, NEC-5 §3.1, Figs. 3.1.3–4](https://www.scribd.com/document/628476707/NEC5-Validation-Manual-092419)
 compared a 60 mm monopole of radius 0.8 mm on a 100 mm conducting cube
 at the center and 51.5 mm toward a corner. At 1,140 MHz the centered
-[Modern result](../../experiments/solvers/modern/evidence/box-power.csv)
+[Antsolve result](../../experiments/solvers/default/evidence/box-power.csv)
 with 16 wire intervals and a 21 × 21 top gives 44.87 + j11.27 mS and
 3.03% excess radiated power. The [digitized curve](../../compatibility/validation/evidence/box.csv)
 reads about 44.5 + j0 mS. Energy conservation rules out the power result
@@ -30,10 +30,10 @@ and finite plane separately.
 
 ## A diagnostic before changing the equations
 
-Modern [integrates radial spreading](../../necneo/solvers/contact.py#L42)
-in the [electric wire tests](../../necneo/solvers/surfaces.py#L24).
+Antsolve [integrates radial spreading](../../antsolve/solvers/contact.py#L42)
+in the [electric wire tests](../../antsolve/solvers/surfaces.py#L24).
 The magnetic patch rows retain the historical model. The
-[far field](../../necneo/kernels/mixed.py#L238) radiates area-weighted
+[far field](../../antsolve/kernels/mixed.py#L238) radiates area-weighted
 patch-center currents. Freeze one solution and integrate the same
 bilinear and radial reconstruction used in the wire tests into the
 far field, including its image. Replace the corresponding moments once.
@@ -61,8 +61,8 @@ where ordinary sheet functions can still carry current. Its integrated
 surface divergence is $+I$, balancing $-I$ on a wire mode tapering to
 zero. This permits distributed charge and removes artificial line charge
 at the seam. Use the same combined function for testing, excitation and
-field recovery. Replace the [self-link](../../necneo/kernels/wire.py#L71)
-that currently enforces a [zero end slope](../../necneo/solvers/sinusoidal.py#L97).
+field recovery. Replace the [self-link](../../antsolve/kernels/wire.py#L71)
+that currently enforces a [zero end slope](../../antsolve/solvers/sinusoidal.py#L97).
 
 **High difficulty.** The cylindrical and annular integrals share a rim.
 Extract the static $1/R$ singularity before integrating the bounded

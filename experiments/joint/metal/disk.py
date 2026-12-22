@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import Delaunay
 
-from necneo.solvers.joint import mesh, metal
-from necneo.solvers.joint.types import ETA, Port
+from antsolve.solvers.joint import mesh, metal
+from antsolve.solvers.joint.types import ETA, Port
 from ...physics.disk.reference import series
 
 GRIDS = ((24, 5), (48, 9), (80, 15))

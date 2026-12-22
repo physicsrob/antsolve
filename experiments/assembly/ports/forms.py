@@ -9,7 +9,7 @@ from math import pi
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint.types import ETA
 
 
 def hermitian(a):

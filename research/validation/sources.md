@@ -14,7 +14,7 @@ the primary PDFs we used.
 several legitimate comparisons for computational electromagnetics.
 [Dawson, Robinson and Konefal (2004)](https://eprints.whiterose.ac.uk/id/eprint/180108/)
 discuss matching the experiment and metric to the specific question.
-The following is our application to NEC-Neo. It does not claim standards
+The following is our application to Antsolve. It does not claim standards
 certification.
 
 | Question | Practical test | What could still be wrong? |

@@ -10,8 +10,8 @@ def figure():
     measured = {int(r["height_mm"]): float(r["measured_image_R_ohm"]) for r in rods}
     image = {
         int(r["x"]): float(r["real"])
-        for r in rows(HERE.parent / "expanded/rods-modern.csv")
-        if r["case"] == "york" and r["solver"] == "modern" and r["level"] == "2"
+        for r in rows(HERE.parent / "expanded/rods-default.csv")
+        if r["case"] == "york" and r["solver"] == "default" and r["level"] == "2"
     }
     square = {int(r["height_mm"]): r for r in rows(HERE / "predictions.csv")}
     heights = sorted(measured)

@@ -84,7 +84,7 @@ where the current solution must satisfy the boundary condition.
 At 71 kHz a [static magnetic identity](static/README.md) exposed a
 wrong sign in the response of a dielectric wall. [A driven antenna,
 a block and a torus](loops/README.md) test the correction used in
-Modern, including the material derivative and heating.
+Antsolve, including the material derivative and heating.
 
 ## Reproduce the comparisons
 
@@ -101,7 +101,7 @@ including the diagrams. The second prints the underlying tables.
 Both use only the Python standard library. A successful replay can
 include a failed physical prediction. The third command exercises
 the runtime and independent controls. Set `PY` to a Python with
-NEC-Neo's dependencies and `SCI` to one with NumPy and SciPy. The
+Antsolve's dependencies and `SCI` to one with NumPy and SciPy. The
 feeder test also needs a C++17 compiler. Each study documents its own
 procedure for generating fresh solutions.
 

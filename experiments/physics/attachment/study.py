@@ -22,7 +22,7 @@ def save(name, rows):
 
 
 def boxes(full):
-    with (HERE.parents[1] / "solvers/modern/evidence/box-power.csv").open() as f:
+    with (HERE.parents[1] / "solvers/default/evidence/box-power.csv").open() as f:
         archive = {
             (r["position"], int(r["frequency_mhz"]), int(r["top"]), int(r["segments"])): r
             for r in DictReader(f)

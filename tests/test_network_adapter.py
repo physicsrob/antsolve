@@ -7,10 +7,10 @@ from pathlib import Path
 
 import torch
 
-from necneo.backend import execute
-from necneo.kernels import Plan
-from necneo.networks import Circuit, Network, solve_network
-from necneo.program import parse_program
+from antsolve.backend import execute
+from antsolve.kernels import Plan
+from antsolve.networks import Circuit, Network, solve_network
+from antsolve.program import parse_program
 
 BASE = Path(__file__).resolve().parents[1] / "benchmarks/networks"
 

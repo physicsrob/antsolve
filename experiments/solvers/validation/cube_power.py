@@ -7,8 +7,8 @@ from math import pi
 import numpy as np
 
 from experiments.integration.study import LineControl
-from necneo import NEC2
-from necneo.kernels import NEC2 as constants
+from antsolve import NEC2
+from antsolve.kernels import NEC2 as constants
 
 from .controls import collect, write
 from .cube import deck

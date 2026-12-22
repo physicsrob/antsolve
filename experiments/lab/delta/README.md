@@ -1,6 +1,6 @@
 # Why does the insulated dipole miss resonance?
 
-**Modern predicts 623.5 MHz. The two published plots suggest about
+**Antsolve predicts 623.5 MHz. The two published plots suggest about
 634 and 645 MHz. Moving the model's resonance cannot fix the shape of
 the measured admittance curve.** The clearest remaining error is on
 the high-frequency side, where the model predicts too much negative
@@ -92,7 +92,7 @@ another 0.05 mS of numerical error.
 
 On the Jiao plot, nominal conductance is **3.67 mS too high** at
 0.39385 wavelengths and **3.94 mS too low** at 0.44825. Near 0.42923
-the observed susceptance is +5.15 mS and Modern gives −3.37 mS.
+the observed susceptance is +5.15 mS and Antsolve gives −3.37 mS.
 On the Miller and Burke plot the three changes that miss only two
 points all miss the **same two upper-side susceptances**.
 The [signed residuals](ordinates.csv) also cover the outer wings and

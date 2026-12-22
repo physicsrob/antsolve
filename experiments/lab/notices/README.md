@@ -38,9 +38,9 @@ Omitting `--check` keeps the original archive-only inspection mode below.
 
 The search lowercases each file, removes numeric Hollerith prefixes attached to letters, then takes runs of six ASCII words of at least two letters each, spanning at most three lines. A run needs 30 characters counting the five spaces. Each row groups matches by wheel file and first line. This is a way to locate shared wording. An absent match offers no assurance about translated code, algorithms or provenance.
 
-The 42 locations comprise 41 report headings, labels or diagnostics and one technical docstring in [electric.py](../../../necneo/kernels/electric.py#L67). Several matches appear only in the C++ column of the search because historical format statements split words across records or use repeated fields. These are the manually checked counterparts in the raw [1981 transcription](../../../compatibility/printed/build.json), before host changes.
+The 42 locations comprise 41 report headings, labels or diagnostics and one technical docstring in [electric.py](../../../antsolve/kernels/electric.py#L67). Several matches appear only in the C++ column of the search because historical format statements split words across records or use repeated fields. These are the manually checked counterparts in the raw [1981 transcription](../../../compatibility/printed/build.json), before host changes.
 
-| Wheel location in `necneo/` | `nec.f` lines | Content |
+| Wheel location in `antsolve/` | `nec.f` lines | Content |
 | --- | --- | --- |
 | `kernels/electric.py` 67 | 2546–2547 | Three current terms, described in a different order |
 | `listing/fields.py` 19–20, 91 | 6741–6745, 5963–5968 | Pattern units and near-field column labels |
@@ -50,11 +50,11 @@ The 42 locations comprise 41 report headings, labels or diagnostics and one tech
 
 One useful exception is `listing/geometry.py` line 49. The helix report is present at `nec2dx.f` line 2552 and [`nec2dxs.f` line 3226](https://github.com/yeti01/nec2/blob/b91085ea98bdaf1fbdc43a7c97f0d0fcc2225396/nec2dxs.f#L3226-L3228). The 1981 dialect lacks [GH](../../../docs/wire-shapes.md).
 
-For a separate check on the numerical lineage, the [ground cutoff](../../../necneo/kernels/ground.py#L262) at squared range 0.95 occurs in `nec.f` line 2726 and [NEC2++](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/nec_context.cpp#L3005). The [short-segment threshold](../../../necneo/kernels/wire.py#L299) of 0.015 occurs in `nec.f` lines 7138 and 7651 and [NEC2++](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/c_geometry.cpp#L2822). Neither number identifies which source was consulted.
+For a separate check on the numerical lineage, the [ground cutoff](../../../antsolve/kernels/ground.py#L262) at squared range 0.95 occurs in `nec.f` line 2726 and [NEC2++](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/nec_context.cpp#L3005). The [short-segment threshold](../../../antsolve/kernels/wire.py#L299) of 0.015 occurs in `nec.f` lines 7138 and 7651 and [NEC2++](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/c_geometry.cpp#L2822). Neither number identifies which source was consulted.
 
 ## Reproduce without running a solver
 
-Run from the full repository. Point `candidate` to a directory with one trusted NEC-Neo wheel and matching source archive, and `printed` to the [transcribed files](../../../compatibility/printed/README.md#rebuild-and-check). The first command requires only the archives and Git. For another candidate, change `--revision` to its source commit or omit it.
+Run from the full repository. Point `candidate` to a directory with one trusted Antsolve wheel and matching source archive, and `printed` to the [transcribed files](../../../compatibility/printed/README.md#rebuild-and-check). The first command requires only the archives and Git. For another candidate, change `--revision` to its source commit or omit it.
 
 ```sh
 here=experiments/lab/notices

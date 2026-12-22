@@ -8,7 +8,7 @@ Use the [batch backend](../__main__.py) on a fixed input with the historical col
 .venv/bin/python -m compatibility --dialect fixed-bz --layout nec1981 benchmarks/fixed/half.nec
 ```
 
-The backend identifies itself as NEC-Neo. The `nec1981` option changes only report formatting. It leaves the mathematical model, solver, capacity and file behavior unchanged. The prior batch defaults are preserved.
+The backend identifies itself as Antsolve. The `nec1981` option changes only report formatting. It leaves the mathematical model, solver, capacity and file behavior unchanged. The prior batch defaults are preserved.
 
 ## How the study is constructed
 

@@ -1,4 +1,4 @@
-"""Predict the wall response with Modern before opening the volume comparison."""
+"""Predict the wall response with Antsolve before opening the volume comparison."""
 
 from argparse import ArgumentParser
 from dataclasses import dataclass, replace
@@ -11,8 +11,8 @@ from torch.autograd import forward_ad as ad
 
 from examples.feeder_clearance import doublet
 from examples.feeder_wall import EPS, panel
-from necneo import Modern
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.solvers.joint.types import ETA
 from ..assembly.records import N, P, Q, ZERO, cache, complex_columns, far, save
 
 
@@ -31,7 +31,7 @@ class Grid:
         return panel((self.nx, self.ny, self.nz), centered=self.centered)
 
     def system(self, *, ground=None, ground_order=10):
-        return Modern().prepare_surfaces(
+        return DefaultSolver().prepare_surfaces(
             doublet(self.level, m=self.m),
             frequency_hz=7.1e6,
             solid=self.wall(),

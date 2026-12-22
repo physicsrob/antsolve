@@ -291,14 +291,14 @@ test-bends:
 		experiments.bends.test_scan experiments.bends.test_transition experiments.bends.test_boundary \
 		experiments.bends.test_facets experiments.bends.test_rwg experiments.bends.test_results
 measure-backend:
-	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m compatibility.acceptance.mode
-	NECNEO_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest \
+	ANTSOLVE_STUDY="$(BACKEND_STUDY)" $(PY) -m compatibility.acceptance.mode
+	ANTSOLVE_STUDY="$(BACKEND_STUDY)" $(PY) -m unittest \
 		tests.test_somnec tests.test_ground_lifetime tests.test_mixed \
 		tests.test_surface_adapter_symmetry tests.test_incident_reports tests.test_ground_wave_reports \
 		tests.test_asymmetry tests.test_normalized_reports tests.test_impedance_reports tests.test_screen_ground \
 		tests.test_green_reports tests.test_wire_geometry tests.test_wire_shapes tests.test_terrain tests.test_plot_reference \
 		tests.test_listing_controls
-	NECNEO_TRACE_1981="$(BACKEND_STUDY)/trace-1981" $(PY) -m unittest tests.test_kernels_trace
+	ANTSOLVE_TRACE_1981="$(BACKEND_STUDY)/trace-1981" $(PY) -m unittest tests.test_kernels_trace
 	$(PY) -m compatibility.acceptance --study "$(BACKEND_STUDY)" \
 		--suite smoke --require-all --check-baseline --output "$(BACKEND_REPORTS)/smoke"
 	$(PY) -m compatibility.acceptance --study "$(BACKEND_STUDY)" \
@@ -307,8 +307,8 @@ measure-backend:
 measure-variants:
 	$(PY) -m compatibility.acceptance --study "$(BACKEND_VARIANTS)" \
 		--suite variants --require-all --check-baseline --output "$(BACKEND_REPORTS)/variants"
-VERSION := $(shell sed -n 's/^__version__ = "\([^"]*\)"/\1/p' necneo/_version.py)
-WHEEL := dist/nec_neo-$(VERSION)-py3-none-any.whl
+VERSION := $(shell sed -n 's/^__version__ = "\([^"]*\)"/\1/p' antsolve/_version.py)
+WHEEL := dist/antsolve-$(VERSION)-py3-none-any.whl
 wheel check-release: export SOURCE_DATE_EPOCH ?= 1797500769
 wheel:
 	$(PY) -m tests.build_wheel dist
@@ -327,11 +327,11 @@ check-release: test-release-packaging wheel
 .PHONY: measure-native
 measure-native:
 	mkdir -p "$(BACKEND_REPORTS)/native"
-	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_frequency_cards \
+	ANTSOLVE_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_frequency_cards \
 		tests.test_near_axis tests.test_network_pivots tests.test_observation_order \
 		tests.test_kernel_control tests.test_load_fields tests.test_impedance_reports \
 		tests.test_excitation_fields tests.test_report_options tests.test_signed_power
-	NECNEO_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_mixed_trace tests.test_incident_kernel_trace \
+	ANTSOLVE_NATIVE="$(BACKEND_NATIVE)" $(PY) -m unittest tests.test_mixed_trace tests.test_incident_kernel_trace \
 		tests.test_ground_wave_kernel_trace tests.test_discontinuity_kernel_trace
 	$(PY) -m tests.test_discontinuity_kernel_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/discontinuity.tsv"
 	$(PY) -m tests.test_ground_wave_kernel_trace "$(BACKEND_NATIVE)" > "$(BACKEND_REPORTS)/native/ground-wave.tsv"
@@ -349,7 +349,7 @@ measure-native:
 		> "$(BACKEND_REPORTS)/native/ground-kernel.tsv"
 	$(PY) -m tests.test_plot_reference --build "$(BACKEND_NATIVE)/reference" --study "$(BACKEND_STUDY)" \
 		> "$(BACKEND_REPORTS)/native/plots.tsv"
-	NECNEO_PLOT_BUILD="$(BACKEND_NATIVE)/reference" $(PY) -m unittest \
+	ANTSOLVE_PLOT_BUILD="$(BACKEND_NATIVE)/reference" $(PY) -m unittest \
 		tests.test_listing_controls.ListingControls.test_native_plot_controls
 	$(PY) -m tests.test_wire_shapes_reference --printed "$(BACKEND_NATIVE)/printed" --build "$(BACKEND_NATIVE)/reference" \
 		> "$(BACKEND_REPORTS)/native/wire-shapes.tsv"

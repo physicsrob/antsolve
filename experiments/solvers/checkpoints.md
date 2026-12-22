@@ -2,12 +2,14 @@
 
 Both solvers accept `WG` to save a single-frequency system and `GF` to start a new job from it. A save can precede any excitation. It contains the structure and its factors. A subsequent drive supplies its own voltage, incident field or circuit.
 
+Antsolve writes its own checkpoints with an `ANTSOLVE` header. The reader also accepts the earlier `NECNEOLU` header and maps the old `modern` method ID to `default` after verifying the checksum. The numerical version and solver must still match. Native NEC-2 files retain their original format.
+
 ## Restart in another call
 
 The following example prepares an unloaded dipole at 299.8 MHz. It reads the actual file bytes in a second call and checks that the result matches a direct solve. Run it in the repository root.
 
 ```python
-from necneo import Modern, NEC2
+from antsolve import DefaultSolver, NEC2
 
 body = """CE Dipole
 GW 1 7 0 0 -.25 0 0 .25 .001
@@ -18,7 +20,7 @@ drive = """EX 0 1 4 0 1
 XQ
 EN
 """
-for solver, parts in ((NEC2(), 1), (NEC2(), 2), (Modern(), 1)):
+for solver, parts in ((NEC2(), 1), (NEC2(), 2), (DefaultSolver(), 1)):
     save = solver.simulate(body + "WG\nEN\n", subdivisions=parts)
     data = save.artifacts["NGF2D.NEC"]
     saved = solver.read_green(data, dialect="free")
@@ -38,21 +40,21 @@ In one program, follow `WG` with `NX` and a new job containing `GF`. The schedul
 
 | Calculation | File contents | Reader |
 | --- | --- | --- |
-| NEC-2, original wire cuts | [Native NEC-2 NGF](../../docs/ngf.md) | `necneo.compat.read_green` or `NEC2().read_green` |
+| NEC-2, original wire cuts | [Native NEC-2 NGF](../../docs/ngf.md) | `antsolve.compat.read_green` or `NEC2().read_green` |
 | NEC-2, refined cuts | Collocation checkpoint, including subdivisions | `NEC2().read_green` with the saved cuts on continuation |
-| Modern with wires, `GN 2` and no explicit `KH` | Version 5, with paired radius samples | `necneo.read_green` or `Modern().read_green` |
-| Other Modern jobs | Version 4 | `necneo.read_green` or `Modern().read_green` |
+| Antsolve with wires, `GN 2` and no explicit `KH` | Version 5, with paired radius samples | `antsolve.read_green` or `DefaultSolver().read_green` |
+| Other Antsolve jobs | Version 4 | `antsolve.read_green` or `DefaultSolver().read_green` |
 
 Use the same solver to write and read a checkpoint. It rejects another solver's factors. The continuation checks the subdivisions of every retained interval before preparing an operator. A native file requires the original cuts. Keep separate files when comparing methods. A checkpoint retains the dialect's file name for the benefit of the job schedule, and its listing identifies it as a solver checkpoint. Only the native row is interchangeable with the historical programs.
 
 **Rerun `WG` for version 4 Sommerfeld wire saves without an explicit `KH`.**
-The [wire equation](../../docs/ground.md#modern-wire-reactions) changed.
+The [wire equation](../../docs/ground.md#default-wire-reactions) changed.
 The dimensions alone cannot tell the two operators apart. A version 4
 save remains usable for free space, perfect ground, `GN 0`, a patch-only
 system or an explicit `KH`. If a turn at exactly 45° now produces a
 different internal mesh, the reader also asks for a fresh `WG`.
 
-**Regenerate every Galerkin preview save with `WG`.** Versions 1–3, including `galerkin_edges`, describe an earlier operator. The [reader](../../necneo/solvers/checkpoint.py) rejects those files even with a valid checksum. The Modern checkpoint records the requested subdivisions. The loader reconstructs the additional knots, validates the dimensions and restores the factors. Native NEC-2 and refined NEC-2 version 1 files retain their original formats.
+**Regenerate every Galerkin preview save with `WG`.** Versions 1–3, including `galerkin_edges`, describe an earlier operator. The [reader](../../antsolve/solvers/checkpoint.py) rejects those files even with a valid checksum. The Antsolve checkpoint records the requested subdivisions. The loader reconstructs the additional knots, validates the dimensions and restores the factors. Native NEC-2 and refined NEC-2 version 1 files retain their original formats.
 
 The header precedes JSON metadata for the method, frequency, numerical controls, ground, connectivity, sampling, patches and load laws. Optional ground table bytes precede the little-endian integer pivots and complex128 LU factors. The reader checks lengths, integrity with SHA-256, metadata, matrix dimensions, pivots and finite entries. Treat inputs as trusted local data. The digest detects accidental damage. It does not identify an author. A change in the numerical operator requires a new format version.
 

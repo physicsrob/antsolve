@@ -19,7 +19,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo.solvers.joint import _shell, coupling, curved, metal, mixed, solid
+from antsolve.solvers.joint import _shell, coupling, curved, metal, mixed, solid
 
 HERE = Path(__file__).resolve().parent
 N = torch.tensor([2.0, -1.0, 2.0], dtype=torch.float64) / 3

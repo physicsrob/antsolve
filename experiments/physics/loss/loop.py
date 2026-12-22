@@ -6,9 +6,9 @@ from math import pi
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.kernels import NEC2
-from necneo.solvers.problem import Conditions, Conductivity, Distributed, Sampling, Wires
+from antsolve import DefaultSolver
+from antsolve.kernels import NEC2
+from antsolve.solvers.problem import Conditions, Conductivity, Distributed, Sampling, Wires
 
 from .solid import RADIUS, SIGMA, SPEED, shipped
 
@@ -63,7 +63,7 @@ def loop(f, law, cuts, order=8):
         # Recompute LD 2 for each frequency, compensating its independent jw scale.
         inductance = z.imag * (SPEED / f) / NEC2.load_scale
         loads = tuple(Distributed(i, z.real, inductance, 0.0) for i in range(n))
-    system = Modern().prepare(wires, mesh, f, conditions=Conditions(loads=loads))
+    system = DefaultSolver().prepare(wires, mesh, f, conditions=Conditions(loads=loads))
     result = system.excite((mesh.voltage_on_segment(2, 1),))
     current = result.port_currents_a[0].item()
     heat, radiation = _integrate(result, z.real, order)

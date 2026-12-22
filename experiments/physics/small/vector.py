@@ -1,13 +1,13 @@
-"""Cycle testing in the small-argument regime of the Modern wire kernel."""
+"""Cycle testing in the small-argument regime of the Antsolve wire kernel."""
 
 from math import comb, factorial
 
 import torch
 
-from necneo.solvers.integrals import cylinder, edges, pairs
-from necneo.solvers.integrals.moments import difference
-from necneo.solvers.integrals.source import SCALE
-from necneo.solvers.sinusoidal import K
+from antsolve.solvers.integrals import cylinder, edges, pairs
+from antsolve.solvers.integrals.moments import difference
+from antsolve.solvers.integrals.source import SCALE
+from antsolve.solvers.sinusoidal import K
 
 
 def _moments(x, p, b2, r, H):
@@ -81,7 +81,7 @@ def _vector(*args):
             parts.append(_near(*(q[i] for q in args)))
     reactive = torch.cat(parts)[torch.cat(indices).argsort()]
 
-    # In the regular (radiating) part use Modern's degree-eight cutoff
+    # In the regular (radiating) part use Antsolve's degree-eight cutoff
     # and four-point grid. The omitted constant integrates to zero against
     # a closed test or source. This is ONLY for blocks touching a cycle.
     radiation = []

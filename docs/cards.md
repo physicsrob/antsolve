@@ -6,7 +6,7 @@ The two count columns show how many passing programs contain the card in the [de
 
 | Card | Fixed | Free | Behavior and limits |
 | --- | ---: | ---: | --- |
-| `CM` | 92 | 88 | [Comment record](../necneo/cards.py). Preserve the source text. Use uppercase labels for fixed input. |
+| `CM` | 92 | 88 | [Comment record](../antsolve/cards.py). Preserve the source text. Use uppercase labels for fixed input. |
 | `CE` | 141 | 147 | End the comment block before geometry, including after a [job change](../tests/test_guide_controls.py). |
 | `GW` | 137 | 143 | Straight wire, segment count, endpoints and radius. [Connections](wire-geometry.md) include existing interior segment nodes. |
 | `GC` | 0 | 0 | [Taper](wire-shapes.md) directly after a zero-radius `GW`. Both endpoint radii and the length ratio must be positive. |
@@ -24,14 +24,14 @@ The two count columns show how many passing programs contain the card in the [de
 | `LD` | 7 | 12 | [Loading](load-fields.md) types 0 through 5 on selected wires, with separate rules for saved segments. |
 | `GN` | 41 | 40 | Free space, perfect ground, reflection approximation or [Sommerfeld ground](ground.md). A radial screen requires reflection ground. |
 | `GD` | 0 | 0 | [Second medium and cliff](terrain.md) for subsequent patterns. Reuse the solution when the matrix is unchanged. |
-| `KH` | 1 | 1 | [Interaction cutoff](solver-interface.md#what-is-shared) carried through solve and restart. If omitted, Modern uses full integration and NEC-2 uses one wavelength. |
-| `EK` | 14 | 15 | [Extended wire kernel](wire-geometry.md#connections-and-ek) for NEC-2, [higher-order transverse correction](solver-interface.md#what-is-shared) for Modern. Only `EK -1` disables it. Guarded at patch connections. |
+| `KH` | 1 | 1 | [Interaction cutoff](solver-interface.md#what-is-shared) carried through solve and restart. If omitted, Antsolve uses full integration and NEC-2 uses one wavelength. |
+| `EK` | 14 | 15 | [Extended wire kernel](wire-geometry.md#connections-and-ek) for NEC-2, [higher-order transverse correction](solver-interface.md#what-is-shared) for Antsolve. Only `EK -1` disables it. Guarded at patch connections. |
 | `EX` | 141 | 147 | [Voltage sources](excitation-fields.md), [incident waves 1–3](incident-kernel.md) and limited [discontinuity feed 5](discontinuity.md). See [single-frequency summaries](single-frequency-ex.md). Excitation 4 is outside the implementation. |
 | `NT` | 2 | 2 | Reciprocal [two-port networks](networks.md) on wire terminals. |
 | `TL` | 6 | 6 | [Transmission lines](networks.md), including inferred lengths. Singular line admittances are rejected. |
 | `CP` | 1 | 1 | [Isolation](coupling.md) between wire ports through successive single-source calculations. |
-| `PT` | 4 | 9 | [Current selection](../necneo/requests.py) and limited [receiving patterns](incident-reports.md). |
-| `PQ` | 3 | 3 | [Charge selection](../necneo/requests.py) using a segment range or suppression. |
+| `PT` | 4 | 9 | [Current selection](../antsolve/requests.py) and limited [receiving patterns](incident-reports.md). |
+| `PQ` | 3 | 3 | [Charge selection](../antsolve/requests.py) using a segment range or suppression. |
 | `NE` | 8 | 8 | [Electric samples](near-axis.md) on Cartesian or spherical grids. A sweep can defer the request. |
 | `NH` | 3 | 3 | [Magnetic samples](near-axis.md). A pending electric or magnetic request can be [replaced](../tests/test_observation_order.py). |
 | `RP` | 133 | 139 | Far fields, [ground wave](ground-wave-kernel.md), [terrain modes](terrain.md), [averages and normalization](normalized-reports.md). |

@@ -6,9 +6,9 @@ import sys
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import LayeredBox, round_dipole
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import LayeredBox, round_dipole
+from antsolve.solvers.joint.types import ETA
 
 FREQUENCY = 300e6
 
@@ -41,7 +41,7 @@ def surface(solver, wire, subdivisions):
 
 
 def main():
-    solver = Modern()
+    solver = DefaultSolver()
     wire = round_dipole((0, 0, -0.22), (0, 0, 0.22), radius=0.001, span=0.005, m=0, arm=7, parts=1)
     bare = solver.solve_surfaces(wire, frequency_hz=FREQUENCY, order=8, mutual_order=7)
     out = csv.writer(sys.stdout, lineterminator="\n")

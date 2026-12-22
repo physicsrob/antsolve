@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from necneo import NEC2
+from antsolve import NEC2
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 TURN, TILT = np.radians([22, 20])

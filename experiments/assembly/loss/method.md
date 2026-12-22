@@ -1,6 +1,6 @@
 # Local impedance of a round conductor
 
-[Results](README.md) · [Implementation](../../../necneo/solvers/joint/loss.py) · [Checks](study.py)
+[Results](README.md) · [Implementation](../../../antsolve/solvers/joint/loss.py) · [Checks](study.py)
 
 ## Which current multiplies the impedance?
 

@@ -10,8 +10,8 @@ from torch.autograd import forward_ad as ad
 
 from examples.feeder_wall import EPS
 from experiments.assembly.records import _digest, cache, complex_columns, save
-from necneo.solvers.joint import Jacket
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import Jacket
+from antsolve.solvers.joint.types import ETA
 
 from ..born.measure import B
 from ..site.study import EARTH, GRIDS, model as site_model

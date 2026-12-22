@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 from compatibility.validation.mesh import compare, fixtures, signed, theory
 from compatibility.validation.mesh.subdivision import refined
 

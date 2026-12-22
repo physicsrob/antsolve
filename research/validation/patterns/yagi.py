@@ -86,7 +86,7 @@ def points():
 def main_runs(paths):
     import numpy as np
     import torch
-    from necneo import Modern
+    from antsolve import DefaultSolver
     from ..expanded.engines import check_build
     from ..expanded.replay import open_batch
     from ..paired.wires import pattern
@@ -94,7 +94,7 @@ def main_runs(paths):
     torch.set_num_threads(1)
     if paths:
         check_build(*paths)
-    methods = [("modern", Modern(), None)]
+    methods = [("default", DefaultSolver(), None)]
     if paths:
         methods += [("nec2", paths[0], run), ("opennec", paths[1], open_batch)]
     reference = (FREE / "reference.nec").read_text().splitlines()
@@ -140,10 +140,10 @@ def moments(solution):
 def controls():
     """Three-element length ambiguity and the same five-element comparison throughout."""
     import torch
-    from necneo import Modern
+    from antsolve import DefaultSolver
 
     torch.set_num_threads(1)
-    method = Modern()
+    method = DefaultSolver()
     for n, source, first in designs():
         if n > 5:
             continue

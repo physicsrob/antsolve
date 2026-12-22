@@ -7,8 +7,8 @@ import unittest
 
 import numpy as np
 
-from necneo import parse_program
-from necneo.kernels import Plan
+from antsolve import parse_program
+from antsolve.kernels import Plan
 
 from compatibility.validation.mesh import compare, drive, evaluate, fixtures, regions
 from compatibility.validation.mesh import replay, sensitivity, subdivision

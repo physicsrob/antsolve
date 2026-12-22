@@ -21,7 +21,7 @@ def require(ok, message):
 
 
 def guard():
-    """Small check independent of saved data and Modern."""
+    """Small check independent of saved data and Antsolve."""
     try:
         reflected(A, 1)
     except ValueError:
@@ -109,7 +109,7 @@ def anchor(own):
     eps = dielectric("soil")
     spec = reflected(h, eps, cutoff=128, order=18)
     (r,) = reference(h, eps, spec, own[:512, :512], order=24)
-    old = OUTPUT.parents[1] / "solvers/modern/evidence/earth-reference.csv"
+    old = OUTPUT.parents[1] / "solvers/default/evidence/earth-reference.csv"
     with old.open() as src:
         (row,) = [
             data
@@ -197,7 +197,7 @@ def references():
 
 
 def comparisons():
-    from .splines import direct, modern
+    from .splines import direct, default
 
     refs = dict(read_reference())
     for name, height in CASES:
@@ -206,7 +206,7 @@ def comparisons():
         runs = {}
         for arm in (12, 24, 48):
             methods = ("ring", "axis", "static", "dynamic") if arm == 48 else ("ring",)
-            runs[arm] = {"modern": modern(arm, height, name)}
+            runs[arm] = {"default": default(arm, height, name)}
             runs[arm].update(direct(arm, h, eps, spec, methods))
         for arm, cases in runs.items():
             for method, result in cases.items():

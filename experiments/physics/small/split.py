@@ -5,9 +5,9 @@ from math import pi
 import numpy as np
 import torch
 
-from necneo.kernels import NEC2
-from necneo.solvers.integrals.edges import basis
-from necneo.solvers.sinusoidal import K
+from antsolve.kernels import NEC2
+from antsolve.solvers.integrals.edges import basis
+from antsolve.solvers.sinusoidal import K
 
 from .vector import circulation_rows
 

@@ -19,7 +19,7 @@ q = \frac{2\pi a}{k}\nabla_s\!\cdot J_s
 $$
 
 Here $H$ is the hoop **current coefficient** called $aH$ in
-[the tube basis](../../../necneo/solvers/joint/round.py).
+[the tube basis](../../../antsolve/solvers/joint/round.py).
 Each quantity is expanded in $1,\cos m\phi,\sin m\phi$.
 The implementation maps the original coefficients with
 *round.triplets* and accounts for the reversed path on one leg.
@@ -75,7 +75,7 @@ by parts. Each ring contributes $[q]_c=q(z_c^+)-q(z_c^-)$, taking
 zero outside the selected straight part at its two extremities.
 The second line differentiates around a periodic circle, where
 there is no endpoint term. Add the fields from the rest of the
-assembly using [the ordinary exterior integral](../../../necneo/solvers/joint/_round_fields.cpp)
+assembly using [the ordinary exterior integral](../../../antsolve/solvers/joint/_round_fields.cpp)
 on its own source panels, retaining all original endpoint currents.
 Those panels stay a finite distance from the observed locations.
 

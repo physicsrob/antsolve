@@ -5,9 +5,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import dipole, junction, metal
-from necneo.solvers.joint.types import ETA, Currents
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import dipole, junction, metal
+from antsolve.solvers.joint.types import ETA, Currents
 
 X, Y, Z = np.eye(3)
 
@@ -217,7 +217,7 @@ class Exchange(unittest.TestCase):
         arm = junction.TubeProfile(0.002).line(0.008, 1).step(0.0015)
         arm.line(0.010, 1, drive=True).line(0.10, 4, graded=True)
         tee = junction.welded_tubes(0 * Z, ((Z, lead), (-X, arm), (X, arm)))
-        system = Modern().prepare_surfaces(tee.ports, frequency_hz=600e6, order=10)
+        system = DefaultSolver().prepare_surfaces(tee.ports, frequency_hz=600e6, order=10)
         v = torch.eye(3, dtype=torch.complex128)
         states = system.solve_drives(v)
         y = torch.stack([s.current for s in states], dim=1)

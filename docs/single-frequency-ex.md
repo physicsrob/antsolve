@@ -59,7 +59,7 @@ and binary hashes before running only the small synthetic controls in
 temporary directories.
 
 ```sh
-NECNEO_NATIVE=.build \
+ANTSOLVE_NATIVE=.build \
   python -m unittest tests.test_impedance_reports.NativeSingleFrequencyTests
 ```
 

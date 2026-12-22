@@ -24,7 +24,7 @@ def pack(g, basis):
     return segments, source, weights
 
 
-@torch.library.custom_op("necneo::wire_fill", mutates_args=(), device_types="cpu")
+@torch.library.custom_op("antsolve::wire_fill", mutates_args=(), device_types="cpu")
 def wire_fill(
     segments: Tensor, source: Tensor, weights: Tensor, order: int, workers: int
 ) -> Tensor:
@@ -107,7 +107,7 @@ def pullback(segments, source, weights, order, upstream, rows=32):
 
 # Adaptive subdivision has data-dependent loop exits. Keep its tensor VJP
 # inside an operator so compiler capture never has to speculate about them.
-@torch.library.custom_op("necneo::wire_vjp", mutates_args=(), device_types="cpu")
+@torch.library.custom_op("antsolve::wire_vjp", mutates_args=(), device_types="cpu")
 def wire_vjp(
     segments: Tensor, source: Tensor, weights: Tensor, order: int, upstream: Tensor
 ) -> tuple[Tensor, Tensor]:

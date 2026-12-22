@@ -1,6 +1,6 @@
 # EX 5 charge-discontinuity source
 
-[The kernel](../necneo/kernels/discontinuity.py) covers one EX 5 source on an interior segment of a single, uniformly segmented, straight GW wire in free space. It supports the ordinary thin-wire kernel and optional LD 5 conductivity loading. It assumes no networks or patches. Geometry and current evaluation use float64 and complex128 PyTorch tensors at one frequency.
+[The kernel](../antsolve/kernels/discontinuity.py) covers one EX 5 source on an interior segment of a single, uniformly segmented, straight GW wire in free space. It supports the ordinary thin-wire kernel and optional LD 5 conductivity loading. It assumes no networks or patches. Geometry and current evaluation use float64 and complex128 PyTorch tensors at one frequency.
 
 ## Source and port
 
@@ -28,7 +28,7 @@ The [native diagnostic](../tests/test_discontinuity_kernel_trace.py) extracts on
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 .venv/bin/python -m unittest tests.test_discontinuity_kernel
 # With both pinned builds and the recovered study in .build
-NECNEO_NATIVE=.build .venv/bin/python -m unittest tests.test_discontinuity_kernel_trace
+ANTSOLVE_NATIVE=.build .venv/bin/python -m unittest tests.test_discontinuity_kernel_trace
 .venv/bin/python -m tests.test_discontinuity_kernel_trace .build > .build/discontinuity.tsv
 ```
 

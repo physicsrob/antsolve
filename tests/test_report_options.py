@@ -8,8 +8,8 @@ from compatibility.contracts.probes import record
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
-from necneo import DeckError, Unsupported, parse_program
-from necneo.compat import simulate
+from antsolve import DeckError, Unsupported, parse_program
+from antsolve.compat import simulate
 from tests.native import readers
 from tests.test_acceptance_coverage import drop_row
 
@@ -105,7 +105,7 @@ class ReportOptions(unittest.TestCase):
                 self.assertNotEqual(good, bad)
                 self.assertFalse(compare(bad, bad, deck=data).passed)
 
-    @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "needs both pinned Fortran builds")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
     def test_native_controls(self):
         if (
             sha(b"".join(CASES.values()))

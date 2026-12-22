@@ -7,10 +7,10 @@ from fractions import Fraction
 import numpy as np
 import torch
 
-from necneo import NEC2, Galerkin
-from necneo.design import Soil
-from necneo.design.physical import PerfectGround
-from necneo.solvers.problem import Conditions, Sampling, Series, Voltage, Wires
+from antsolve import NEC2, Galerkin
+from antsolve.design import Soil
+from antsolve.design.physical import PerfectGround
+from antsolve.solvers.problem import Conditions, Sampling, Series, Voltage, Wires
 
 
 def _pieces(counts, parts):

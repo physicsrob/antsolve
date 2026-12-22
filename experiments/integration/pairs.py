@@ -2,7 +2,7 @@
 
 from functools import partial
 
-from necneo.solvers.integrals import pairs
+from antsolve.solvers.integrals import pairs
 
 from .quadrature import weak
 

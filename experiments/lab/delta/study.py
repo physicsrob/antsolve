@@ -5,8 +5,8 @@ import csv
 from dataclasses import dataclass
 from pathlib import Path
 
-from necneo import Modern
-from necneo.solvers.axial import AirGap, Jacket, VoltageSpan
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import AirGap, Jacket, VoltageSpan
 
 from .curves import tracks
 
@@ -67,7 +67,7 @@ LOCAL = (0.41, 0.42, 0.43, 0.44)
 
 def evaluate(name, x, level, power):
     f = x * 299.8e6 / 0.2032
-    ans = Modern().solve_dipole(frequency_hz=f, level=level, **CASES[name].arguments())
+    ans = DefaultSolver().solve_dipole(frequency_hz=f, level=level, **CASES[name].arguments())
     y = ans.current.item() * 1000
     out = dict(
         case=name,

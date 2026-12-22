@@ -11,9 +11,9 @@ import re
 
 import torch
 
-from necneo import Modern
-from necneo.design import PerfectGround
-from necneo.solvers.problem import Conditions, Sampling, Voltage, Wires
+from antsolve import DefaultSolver
+from antsolve.design import PerfectGround
+from antsolve.solvers.problem import Conditions, Sampling, Voltage, Wires
 from ..nbs.replay import Z0, model, pairs, transmission
 from .native import emit, run, verify, wire
 
@@ -60,7 +60,7 @@ def graded_model(pair, solver=None):
     ends = tuple((i, i + 1) for i in range(35) if i != 17)
     radii = (torch.tensor(pair.radius_m, dtype=torch.float64),) * 34
     sampling = Sampling.from_counts((1,) * 34, 1)
-    solver = Modern() if solver is None else solver
+    solver = DefaultSolver() if solver is None else solver
     conditions = Conditions(ground=PerfectGround(), jump_positions=())
     drives = (Voltage(8, 1.0), Voltage(25, 1.0))
 
@@ -157,7 +157,7 @@ if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument("--build", type=Path, help="Fortran build directory")
-    group.add_argument("--modern", action="store_true")
+    group.add_argument("--default", action="store_true")
     p.add_argument(
         "--mesh", choices=("original", "graded", "equal"), default="original"
     )

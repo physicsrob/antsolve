@@ -4,9 +4,9 @@ import unittest
 
 import torch
 
-from necneo import Modern, NEC2
-from necneo.solvers.coated import LineSection, RoundConductor
-from necneo.solvers.refinement import RefinementSample, Tolerance, check_refinement
+from antsolve import DefaultSolver, NEC2
+from antsolve.solvers.coated import LineSection, RoundConductor
+from antsolve.solvers.refinement import RefinementSample, Tolerance, check_refinement
 
 
 class LineInterface(unittest.TestCase):
@@ -17,10 +17,10 @@ class LineInterface(unittest.TestCase):
         args = dict(spacing=d, frequency_hz=10e6)
         self.assertFalse(hasattr(NEC2(), "line_parameters"))
         with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
-            Modern(max_matrix_bytes=32767).line_parameters(left, right, order=32, **args)
+            DefaultSolver(max_matrix_bytes=32767).line_parameters(left, right, order=32, **args)
         readings = []
         for order in (64, 96, 128):
-            line = Modern().line_parameters(left, right, order=order, **args)
+            line = DefaultSolver().line_parameters(left, right, order=order, **args)
             self.assertIsInstance(line, LineSection)
             readings.append(
                 RefinementSample(

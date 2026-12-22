@@ -1,6 +1,6 @@
 # From metal currents to ground waves
 
-Each column of the [ground transform](../../../necneo/solvers/joint/_ground_modes.py)
+Each column of the [ground transform](../../../antsolve/solvers/joint/_ground_modes.py)
 answers one question. If this current coefficient is one ampere, how much
 does the current contribute to each of the two polarizations of a particular
 plane wave? The same transform feeds the reaction matrix and the power

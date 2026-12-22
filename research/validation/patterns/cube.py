@@ -8,8 +8,8 @@ from ..paired.native import emit
 def predict(n):
     import numpy as np
     import torch
-    from necneo.solvers.joint import fields, solid
-    from necneo.solvers.joint.types import Currents, K_PER_HZ
+    from antsolve.solvers.joint import fields, solid
+    from antsolve.solvers.joint.types import Currents, K_PER_HZ
 
     k = K_PER_HZ * 2e9
     zero = torch.zeros(3, dtype=torch.float64)

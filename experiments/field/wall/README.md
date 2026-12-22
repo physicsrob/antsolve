@@ -36,7 +36,7 @@ intervals and twelve z intervals gave a smaller air residual.
 ## Choosing the cuts
 
 ~~~python
-from necneo.solvers.joint import box
+from antsolve.solvers.joint import box
 
 wall = box((0, 0.301, 2.5), (1.20, 0.15, 2.40), (8, 1, 16))
 ~~~

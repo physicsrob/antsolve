@@ -8,13 +8,36 @@ from unittest.mock import patch
 
 import torch
 
-from necneo import NEC2, Galerkin
-from necneo.kernels.extension import Dense
-from necneo.solvers.checkpoint import _HEADER
-from tests.test_green_jobs import DIPOLE, FEED, SAVE
+from antsolve import NEC2, DefaultSolver, Galerkin
+from antsolve.kernels.extension import Dense
+from antsolve.solvers.checkpoint import _HEADER
+from tests.test_green_jobs import DIPOLE, FEED, READ, SAVE
 
 
 class SavedIdentity(unittest.TestCase):
+    def test_pre_rename_saves_keep_their_bytes_and_solver_checks(self):
+        for method, parts in ((DefaultSolver(), 1), (NEC2(), 2)):
+            with self.subTest(solver=method.name):
+                run = method.simulate(SAVE, subdivisions=parts)
+                data = run.saves[0].file.to_bytes()
+                magic, version, size, grid, n = _HEADER.unpack_from(data)
+                self.assertEqual(magic, b"ANTSOLVE")
+                end = _HEADER.size + size
+                info = data[_HEADER.size : end].replace(b'"solver":"default"', b'"solver":"modern"')
+                body = _HEADER.pack(b"NECNEOLU", version, len(info), grid, n) + info + data[end:-32]
+                previous = body + sha256(body).digest()
+                saved = method.read_green(previous)
+                self.assertEqual(saved.solver, method.name)
+                self.assertEqual(saved.to_bytes(), previous)
+                (resumed,) = method.simulate(READ, green=saved, subdivisions=parts).results
+                (direct,) = method.simulate(DIPOLE + FEED + "EN\n", subdivisions=parts).results
+                self.assertAlmostEqual(resumed.impedances[0], direct.impedances[0])
+                other = NEC2() if method.name == "default" else DefaultSolver()
+                with self.assertRaisesRegex(ValueError, "cannot import"):
+                    other.read_green(previous)
+                with self.assertRaisesRegex(ValueError, "checksum"):
+                    method.read_green(previous[:-1] + bytes([previous[-1] ^ 1]))
+
     def test_run_rejects_foreign_file_even_with_original_action_labels(self):
         cases = [
             solver.simulate(data, subdivisions=parts)
@@ -84,7 +107,7 @@ FR 0 1 0 0 300
                 altered = _HEADER.pack(magic, 4 if version == 5 else 5, *sizes)
                 altered += data[_HEADER.size : -32]
                 with self.assertRaisesRegex(
-                    ValueError, "incompatible modern checkpoint .*rerun WG"
+                    ValueError, "incompatible default checkpoint .*rerun WG"
                 ):
                     solver.read_green(altered + sha256(altered).digest())
 
@@ -93,8 +116,8 @@ FR 0 1 0 0 300
         data = solver.simulate(SAVE).saves[0].file.to_bytes()
         magic, version, size, grid, n = _HEADER.unpack_from(data)
         info = data[_HEADER.size : _HEADER.size + size]
-        self.assertIn(b'"solver":"modern"', info)
-        prior = info.replace(b'"modern"', b'"galerkin_edges"')
+        self.assertIn(b'"solver":"default"', info)
+        prior = info.replace(b'"default"', b'"galerkin_edges"')
         body = _HEADER.pack(magic, 3, len(prior), grid, n) + prior
         body += data[_HEADER.size + size : -32]
         previous = body + sha256(body).digest()

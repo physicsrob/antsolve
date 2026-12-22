@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="382" viewBox="0 0 900 382" role="img" aria-labelledby="title desc">
 <title id="title">A 60 mm monopole at the center of a metal cube</title>
-<desc id="desc">Measurements at eight frequencies. Modern follows the conductance peak more closely. Both predict positive susceptance at the measured zero near 1140 MHz.</desc>
+<desc id="desc">Measurements at eight frequencies. Antsolve follows the conductance peak more closely. Both predict positive susceptance at the measured zero near 1140 MHz.</desc>
 <rect width="900" height="382" rx="16" fill="#f6f9fa"/>
 <g font-family="Liberation Sans, Arial, sans-serif">
 <circle cx="218.00" cy="30.00" r="7" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
@@ -8,7 +8,7 @@
 <path d="M392.00 30.00 L436.00 30.00" stroke="#ac4215" fill="none" stroke-width="4" stroke-linejoin="round" stroke-dasharray="9 6"/>
 <text x="447.00" y="37.00" font-size="20" fill="#ac4215" text-anchor="start" font-weight="700">NEC-2</text>
 <path d="M553.00 30.00 L597.00 30.00" stroke="#006d67" fill="none" stroke-width="4" stroke-linejoin="round"/>
-<text x="608.00" y="37.00" font-size="20" fill="#006d67" text-anchor="start" font-weight="700">Modern</text>
+<text x="608.00" y="37.00" font-size="20" fill="#006d67" text-anchor="start" font-weight="700">Antsolve</text>
 <text x="62.00" y="81.00" font-size="21" fill="#10293b" text-anchor="start" font-weight="700">Conductance  (mS)</text>
 <path d="M62.00 309.00 L403.60 309.00" stroke="#859eaa" fill="none" stroke-width="1.6" stroke-linejoin="round"/>
 <text x="50.00" y="315.00" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">0</text>

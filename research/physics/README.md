@@ -27,8 +27,8 @@ interactions and radiation.
 
 That experiment can tell us where a cheap wire description works. It
 can also expose the cost of using different descriptions of the current
-in different parts of a calculation. Today's [cylinder correction](../../necneo/solvers/integrals/cylinder.py)
-affects the local interaction while the [radiation calculation](../../necneo/solvers/kernels.py#L199)
+in different parts of a calculation. Today's [cylinder correction](../../antsolve/solvers/integrals/cylinder.py)
+affects the local interaction while the [radiation calculation](../../antsolve/solvers/kernels.py#L199)
 uses a line. Whether that split is accurate enough near another object
 is an open question.
 
@@ -41,7 +41,7 @@ reason to solve for polarization throughout its interior.
 
 | Question | First calculation | What would change the plan |
 | --- | --- | --- |
-| Can we trust a conducting sheet? | [Illuminate a disk](conducting-surfaces.md) and compare its scattering and radius derivative with the analytical series. Then repeat the [thin-reflector experiment](../../experiments/solvers/modern/README.md#open-reflector). | If the disk fails, resolve the sheet equation and edge integration before using it as a reference. |
+| Can we trust a conducting sheet? | [Illuminate a disk](conducting-surfaces.md) and compare its scattering and radius derivative with the analytical series. Then repeat the [thin-reflector experiment](../../experiments/solvers/default/README.md#open-reflector). | If the disk fails, resolve the sheet equation and edge integration before using it as a reference. |
 | Can we trust a wire beside a solid? | [Predict the cube's initial effect](first-experiment.md) using the bare field. Independently [check a dielectric sphere](dielectric-boundaries.md) against its multipole solution. | A correct initial slope with a failing sphere points to finite-contrast physics or integration inside the dielectric calculation. |
 | How many current modes does the wire need? | [Test two round conductors](close-conductors.md) against exact differential line impedance, its spacing derivative and [surface loss](conductor-loss.md). | If a compact basis misses the resolved solution, retain more angular modes where conductors interact strongly. |
 

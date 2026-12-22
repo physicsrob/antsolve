@@ -7,7 +7,7 @@ import torch
 
 from compatibility.validation.mesh.fixtures import cases
 from compatibility.validation.mesh.theory import ETA, K, account, doublet_regions, spectrum
-from necneo.kernels import Geometry, Plan
+from antsolve.kernels import Geometry, Plan
 
 
 class PowerIdentityTests(unittest.TestCase):

@@ -14,7 +14,7 @@ from pathlib import Path
 from .decks import ARCHIVE, BASE, ROOT, assets, pack, supplement
 from .reference.listing import render
 
-OUTPUT = ROOT / "research/nec-neo-study.zip"
+OUTPUT = ROOT / "research/antsolve-study.zip"
 NOTES = """compatibility evidence findings gradients ground measurements numerics
 performance pytorch replay reproduce sources speed""".split()
 TABLES = """angular backends band batch boundaries cebik challenge circuit compile
@@ -26,7 +26,7 @@ scale scattering spectral updates whole_sweep torch_parity torch_grad_cost torch
 torch_listings torch_timings torch_circuit torch_slopes torch_networks""".split()
 EXAMPLES = ("half", "horizontal_g0", "phased")
 LINK = re.compile(r"\[([^]]+)\]\(([^)]+)\)")
-INTRO = """# NEC-Neo research kit • December 2026
+INTRO = """# Antsolve research kit • December 2026
 
 Start with the [eight-page brief](research/brief.pdf), then the [PyNEC comparison](research/speed.md),
 [PyTorch study](research/pytorch.md),
@@ -41,7 +41,7 @@ Extract the study ZIP first. From the folder containing this file, run the follo
 with Python 3.10 or newer. No third-party packages are needed.
 
 ```sh
-python3 experiments/check_reports.py benchmarks/nec-neo-decks.zip examples half horizontal_g0 phased
+python3 experiments/check_reports.py benchmarks/antsolve-decks.zip examples half horizontal_g0 phased
 ```
 
 Expect three `ok` rows. The example reports are selected sections written by the experimental
@@ -56,7 +56,7 @@ Use [the instructions](research/reproduce.md) for thresholds and known limits.
 - [Case catalogue](benchmarks/README.md) and [core inventory](benchmarks/inventory.csv).
   Start with [half](benchmarks/models/half.nec), [horizontal_g0](benchmarks/models/horizontal_g0.nec)
   and [phased](benchmarks/models/phased.nec).
-- [Main deck pack](benchmarks/nec-neo-decks.zip) includes network, two-execution and height supplements.
+- [Main deck pack](benchmarks/antsolve-decks.zip) includes network, two-execution and height supplements.
   [NBS supplement](benchmarks/nbs-688.zip) adds six Yagis and a folded dipole.
   You can pass these smaller archives on separately. Their contents are also available
   directly under `benchmarks/` and `benchmarks/nbs/`.
@@ -70,17 +70,17 @@ Use [the instructions](research/reproduce.md) for thresholds and known limits.
 """
 
 
-def adapt_note(path):
+def adapt_note(path, files):
     def replace(match):
         label, url = match.groups()
-        target = posixpath.normpath(posixpath.join(posixpath.dirname(path), url))
-        if target == "experiments/check_reports.py":
+        if url.startswith(("https://", "http://", "#")):
             return match[0]
-        # Source paths remain visible in the offline edition without dead links.
-        if target.startswith(("experiments/", "tests/")) or target in (
-            "Makefile",
-            "requirements.txt",
-        ):
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(path), url.split("#")[0]))
+        if target in files or any(p.startswith(target + "/") for p in files):
+            return match[0]
+        # Keep references to omitted sources readable offline. An unknown
+        # path stays a link so validate_links still reports a broken reference.
+        if (ROOT / target).exists():
             return f"{label} (`{target}`)"
         return match[0]
 
@@ -100,8 +100,7 @@ def validate_links(files):
 
 def snapshot():
     files = {"README.md": INTRO.encode()}
-    for name in ["ARCHITECTURE.md", "ROADMAP.md", *(f"research/{k}.md" for k in NOTES)]:
-        files[name] = adapt_note(name)
+    notes = ["ARCHITECTURE.md", "ROADMAP.md", *(f"research/{k}.md" for k in NOTES)]
     for name in [
         "experiments/check_reports.py",
         "research/brief.pdf",
@@ -133,6 +132,9 @@ def snapshot():
     for name in EXAMPLES:
         deck = files[f"benchmarks/models/{name}.nec"].decode()
         files[f"examples/{name}.out"] = render(deck).encode()
+    members = files.keys() | set(notes)
+    for name in notes:
+        files[name] = adapt_note(name, members)
     files["SHA256SUMS"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())
     ).encode()
@@ -152,7 +154,7 @@ def check_archive(path):
             "-I",
             "-S",
             "experiments/check_reports.py",
-            "benchmarks/nec-neo-decks.zip",
+            "benchmarks/antsolve-decks.zip",
             "examples",
             *EXAMPLES,
         ]

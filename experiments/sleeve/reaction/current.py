@@ -6,9 +6,9 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers._conventions import ETA, K_PER_HZ
-from necneo.solvers.joint import Jacket, _jacket, _polarization, _sheets
+from antsolve import DefaultSolver
+from antsolve.solvers._conventions import ETA, K_PER_HZ
+from antsolve.solvers.joint import Jacket, _jacket, _polarization, _sheets
 
 from .. import static
 from ..axial.routed import CASES, EPS, MESHES, make_port
@@ -54,7 +54,7 @@ def solve(grid):
     n, parts, order = MESHES[grid]
     port = make_port(length, span, a, n, parts)
     tube = port.surface
-    problem = Modern().prepare_surfaces(port, frequency_hz=hz, order=order)
+    problem = DefaultSolver().prepare_surfaces(port, frequency_hz=hz, order=order)
     bare = problem.solve().impedance.item()
     eps = EPS["lossy"]
     captured = []

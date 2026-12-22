@@ -6,11 +6,11 @@ from unittest.mock import patch
 
 import torch
 
-from necneo import Modern
-from necneo.design import PerfectGround, Soil
-from necneo.solvers.joint import box, round_dipole, sheet
-from necneo.solvers.joint import fields
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.design import PerfectGround, Soil
+from antsolve.solvers.joint import box, round_dipole, sheet
+from antsolve.solvers.joint import fields
+from antsolve.solvers.joint.types import ETA
 
 
 def antenna(z=0.55):
@@ -24,7 +24,7 @@ SURFACE = PerfectGround()
 
 class Inputs(unittest.TestCase):
     def test_geometry_and_material(self):
-        solver = Modern()
+        solver = DefaultSolver()
         for ground in (True, object(), Soil(0.3, 0.1)):
             with self.subTest(ground=ground), self.assertRaises(ValueError):
                 solver.prepare_surfaces(antenna(), frequency_hz=HZ, ground=ground)
@@ -45,7 +45,7 @@ class Inputs(unittest.TestCase):
             solver.prepare_surfaces(antenna(), frequency_hz=HZ, ground=SOIL, limit_bytes=4 * 2**20)
 
     def test_reject_before_illumination(self):
-        system = Modern().prepare_surfaces(antenna(), frequency_hz=HZ, ground=SOIL)
+        system = DefaultSolver().prepare_surfaces(antenna(), frequency_hz=HZ, ground=SOIL)
         with patch.object(fields, "incident", side_effect=AssertionError):
             with self.assertRaisesRegex(ValueError, "ground"):
                 system.solve(voltage=0, shifts=((0, 0, -1),), incident=((0, 0, 1), (0, 1, 0)))
@@ -65,7 +65,7 @@ class WholeSystem(unittest.TestCase):
             (1 + 2**-52, (0.6, 0, 0.8), (0.8, 0, -0.6)),
         ):
             with self.subTest(eps=eps):
-                rx = Modern().solve_surfaces(
+                rx = DefaultSolver().solve_surfaces(
                     antenna(),
                     frequency_hz=HZ,
                     ground=Soil(eps, 0),
@@ -75,7 +75,7 @@ class WholeSystem(unittest.TestCase):
                 self.assertGreater(abs(rx.current).item(), 0)
 
     def test_reflected_near_fields_use_relative_horizontal_phase(self):
-        model = Modern().prepare_surfaces(antenna(), frequency_hz=HZ, ground=SURFACE)
+        model = DefaultSolver().prepare_surfaces(antenna(), frequency_hz=HZ, ground=SURFACE)
         points = torch.tensor([[0.125, 0.0625, 0.25]], dtype=torch.float64)
         move = torch.tensor([2.0**40, -(2.0**40), 0.0], dtype=torch.float64)
         original = model.solve()
@@ -88,8 +88,8 @@ class WholeSystem(unittest.TestCase):
                 original.near_field(points + move)
 
     def test_perfect_plane_image_both_fields_and_enclosing_flux(self):
-        tx = Modern().solve_surfaces(antenna(), frequency_hz=HZ, ground=SURFACE, ground_order=12)
-        image = Modern().solve_surfaces(
+        tx = DefaultSolver().solve_surfaces(antenna(), frequency_hz=HZ, ground=SURFACE, ground_order=12)
+        image = DefaultSolver().solve_surfaces(
             (antenna(), antenna(-0.55)), frequency_hz=HZ, voltage=(1, -1)
         )
         torch.testing.assert_close(tx.current, image.current[0], rtol=5e-7, atol=1e-12)
@@ -118,7 +118,7 @@ class WholeSystem(unittest.TestCase):
             tx.inward_flux((0, 0, 0.5), 0.5)
 
     def test_real_earth_work_height_and_reception(self):
-        system = Modern().prepare_surfaces(
+        system = DefaultSolver().prepare_surfaces(
             antenna(0.24),
             frequency_hz=HZ,
             ground=SOIL,
@@ -163,13 +163,13 @@ class WholeSystem(unittest.TestCase):
 
     def test_multiple_ports_and_free_space(self):
         ports = (antenna(0.23), antenna(0.43))
-        system = Modern().prepare_surfaces(ports, frequency_hz=HZ, ground=SOIL)
+        system = DefaultSolver().prepare_surfaces(ports, frequency_hz=HZ, ground=SOIL)
         y = system.admittance_matrix()
         torch.testing.assert_close(y, y.T)
         plus, minus = system.solve_drives(((1, 1), (1, -1)))
         torch.testing.assert_close(plus.current, y[:, 0] + y[:, 1])
         torch.testing.assert_close(minus.current, y[:, 0] - y[:, 1])
-        free = Modern().solve_surfaces(ports[0], frequency_hz=HZ)
+        free = DefaultSolver().solve_surfaces(ports[0], frequency_hz=HZ)
         split = free.power_split(order=8)
         self.assertEqual(split.ground, 0)
         torch.testing.assert_close(split.total, free.radiated_power(order=8))

@@ -3,8 +3,8 @@
 from argparse import ArgumentParser
 from math import pi
 
-from necneo import Modern
-from necneo.solvers.joint import junction
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import junction
 
 
 def step(level, around):
@@ -35,7 +35,7 @@ def pin(level, around):
 
 def measure(case, level, around, order):
     tube, hz, start, stop = case(level, around)
-    state = Modern().solve_surfaces(tube.ports, frequency_hz=hz, order=order)
+    state = DefaultSolver().solve_surfaces(tube.ports, frequency_hz=hz, order=order)
     z = state.impedance.item() / (2 if case is pin else 1)
     j = tube.current(state.currents[0])
     q = (j[start] - j[stop]) / (2j * pi * hz)
@@ -55,7 +55,7 @@ def tee(level, around, order):
     arms = (((0, 0, 1), lead), ((-1, 0, 0), arm), ((1, 0, 0), arm))
     tube = junction.welded_tubes((0, 0, 0), arms, around=around)
     hz = 600e6
-    system = Modern().prepare_surfaces(tube.ports, frequency_hz=hz, order=order)
+    system = DefaultSolver().prepare_surfaces(tube.ports, frequency_hz=hz, order=order)
     a, b = system.solve_drives(((1, 0, 0), (0, 1, 0)))
     j = [tube.current(a.currents[0], i)[2 * level] for i in range(3)]
     q = -sum(j) / (2j * pi * hz)
@@ -84,7 +84,7 @@ def vertical(level, around):
 def radials(level, around, order):
     tube = vertical(level, around)
     hz = 7.2e6
-    state = Modern().solve_surfaces(tube.ports, frequency_hz=hz, order=order)
+    state = DefaultSolver().solve_surfaces(tube.ports, frequency_hz=hz, order=order)
     # Positive current leaves the block, including on the mast.
     cuts = [tube.current(state.currents[0], i) for i in range(5)]
     j = [arm[0] for arm in cuts]

@@ -4,7 +4,7 @@ We replace the [voltage band at the bottom of the rod](../bond/README.md)
 with a short section of coax inside the 100 mm box. All currents,
 including those on the shield, belong to the same surface integral
 equation. The rest of the conducting assembly can be asymmetric.
-This [research code](launch.py) uses Modern's PEC triangle integrals
+This [research code](launch.py) uses Antsolve's PEC triangle integrals
 and the [existing mirror projection](../square/method.md#symmetry-and-the-matrix).
 The centered mount retains eight images. The offset mount retains two.
 
@@ -60,7 +60,7 @@ $$
 I(s)=I_0\cos(ks)+j(V_0/Z_c)\sin(ks).
 $$
 
-Use Modern's [wave speed and impedance](../../../necneo/solvers/_conventions.py),
+Use Antsolve's [wave speed and impedance](../../../antsolve/solvers/_conventions.py),
 299.8 Mm/s and 376.73 Ω. We set $k=2\pi f/c$.
 
 Read both complex coefficients by linear least squares and report
@@ -191,7 +191,7 @@ python -S -m unittest "$m.test_check"
 For new calculations use NumPy, SciPy, PyTorch and C++17. Output files
 are created exclusively. Each completed station is flushed to disk.
 The four line and band studies reuse the mirror sectors and the same
-triangle kernels as Modern. The two axial solves use the installed
+triangle kernels as Antsolve. The two axial solves use the installed
 Python interface and an independent field equation. Given a fresh output
 directory, the last command verifies that the computed terminal components
 match the saved results to 0.0001 mS or 0.0001 Ω as applicable. This is a

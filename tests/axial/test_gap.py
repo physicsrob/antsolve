@@ -7,9 +7,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.axial import _feed, _meridian
-from necneo.solvers.axial._types import Section
-from necneo.solvers.joint.types import ETA, K_PER_HZ
+from antsolve.solvers.axial import _feed, _meridian
+from antsolve.solvers.axial._types import Section
+from antsolve.solvers.joint.types import ETA, K_PER_HZ
 
 
 K = 285e6 * K_PER_HZ

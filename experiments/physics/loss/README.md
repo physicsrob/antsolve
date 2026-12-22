@@ -4,7 +4,7 @@
 as frequency crosses 26.404505 MHz.** On a 1.12 m loop that step reaches
 the feed as a 0.595% drop in input resistance. Both sides balance power
 to within three parts per billion. The cause is the high-frequency
-approximation in [ZINT](../../../necneo/kernels/loads.py).
+approximation in [ZINT](../../../antsolve/kernels/loads.py).
 
 This tests the [conductor-loss proposal](../../../research/physics/conductor-loss.md).
 The fixtures are synthetic. The study leaves both shipped solvers unchanged.
@@ -64,7 +64,7 @@ depths and both ratios are within $5\times10^{-7}$ of unity.
 
 [Drive a regular 16-gon](loop.py) in free space with 1 V peak across
 the middle third of one 70 mm side. Each side has three equal intervals.
-Modern refines them internally. Each entry uses the same physical feed
+Antsolve refines them internally. Each entry uses the same physical feed
 at the two frequencies $f_0(1\pm10^{-8})$, a span of 0.528 Hz. The
 diffusion control replaces LD 5 by an equivalent distributed series
 resistance and inductance at each frequency.
@@ -106,7 +106,7 @@ At $x=1.01, u=110$ the gap is only 1.56 skin depths. The limiting
 slope is −350.918, over twice the finite-depth magnitude. A spacing
 multiplier independent of drive also misses the common-mode result.
 
-**Recommendation.** Evaluate the smooth isolated-wire law for Modern
+**Recommendation.** Evaluate the smooth isolated-wire law for Antsolve
 while retaining ZINT for NEC-2 compatibility. For straight differential
 pairs the [compact radius approximation](method.md#an-approximation-for-differential-pairs)
 is a useful independent check. With eight reflection coefficients

@@ -6,8 +6,8 @@ import unittest
 
 import numpy as np
 
-from necneo.solvers.joint import curved, round
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import curved, round
+from antsolve.solvers.joint.types import ETA
 
 
 def gauss(order):

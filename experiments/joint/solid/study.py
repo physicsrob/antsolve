@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from necneo.solvers.joint import solid
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import solid
+from antsolve.solvers.joint.types import ETA
 
 from ...physics.boundary.reference import mie, plane, point_source, source_slope
 from ...physics.mie import reaction, self_slopes

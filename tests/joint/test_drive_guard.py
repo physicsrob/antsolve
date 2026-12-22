@@ -7,15 +7,15 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Port, budget, cube, sheet
-from necneo.solvers.joint._system import Operators
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, budget, cube, sheet
+from antsolve.solvers.joint._system import Operators
 
 
 def system(*, max_matrix_bytes=None, **kwargs):
     # One shared edge per body. Two ports keep the matrix tiny.
     ports = tuple(Port(sheet((x, 0, 0), 0.1, 1), [[0, 0, 10]] * 2) for x in (0.0, 0.08))
-    return Modern(max_matrix_bytes=max_matrix_bytes).prepare_surfaces(
+    return DefaultSolver(max_matrix_bytes=max_matrix_bytes).prepare_surfaces(
         ports, frequency_hz=300e6, order=4, mutual_order=5, **kwargs
     )
 
@@ -65,8 +65,8 @@ class Preflight(unittest.TestCase):
         # A manufactured two-by-two identity avoids integration in a budget test.
         with (
             torch.no_grad(),
-            patch("necneo.solvers.joint.metal.matrix", return_value=np.eye(1, dtype=complex)),
-            patch("necneo.solvers.joint.coupling.mutual", return_value=np.zeros((1, 1), complex)),
+            patch("antsolve.solvers.joint.metal.matrix", return_value=np.eye(1, dtype=complex)),
+            patch("antsolve.solvers.joint.coupling.mutual", return_value=np.zeros((1, 1), complex)),
         ):
             result = model.solve_drives(v)
             self.assertEqual(len(result), 4)

@@ -14,7 +14,7 @@ class AirTest(unittest.TestCase):
         import numpy as np
         import torch
 
-        from necneo import Modern
+        from antsolve import DefaultSolver
 
         from .model import HZ, Mesh, System
 
@@ -29,7 +29,7 @@ class AirTest(unittest.TestCase):
                 result = s.evaluate(plate)
                 eps = torch.tensor(1.0, dtype=torch.float64, requires_grad=True)
                 shifts = torch.zeros((2 + int(plate), 3), dtype=torch.float64, requires_grad=True)
-                direct = Modern().solve_surfaces(
+                direct = DefaultSolver().solve_surfaces(
                     s.port,
                     sheets=(s.sheet,) if plate else (),
                     solid=s.block,

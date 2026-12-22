@@ -32,7 +32,7 @@
 <text x="436.00" y="375.00" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">14</text>
 <text x="243.50" y="404.00" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Height above ground, m</text>
 <path d="M105.54 129.00 L105.54 349.00" stroke="#809da9" fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="9 6"/>
-<text x="85.00" y="75.00" font-size="17" fill="#ac4215" text-anchor="start" font-weight="700">Modern</text>
+<text x="85.00" y="75.00" font-size="17" fill="#ac4215" text-anchor="start" font-weight="700">Antsolve</text>
 <circle cx="51.00" cy="336.50" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
 <circle cx="67.04" cy="342.13" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>
 <circle cx="83.08" cy="339.13" r="5.5" fill="#f6f9fa" stroke="#ac4215" stroke-width="2.2"/>

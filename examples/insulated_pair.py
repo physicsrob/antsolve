@@ -2,13 +2,13 @@
 
 import torch
 
-from necneo import Modern
-from necneo.solvers.coated import RoundConductor
-from necneo.solvers.refinement import RefinementSample, Tolerance, check_refinement
+from antsolve import DefaultSolver
+from antsolve.solvers.coated import RoundConductor
+from antsolve.solvers.refinement import RefinementSample, Tolerance, check_refinement
 
 LEFT = RoundConductor(radius=0.5e-3, outer_radius=1.0e-3, epsilon_r=2.3 - 0.04j)
 RIGHT = RoundConductor(radius=0.8e-3, outer_radius=1.3e-3, epsilon_r=4.0 - 0.16j)
-SOLVER = Modern()
+SOLVER = DefaultSolver()
 
 
 def section(spacing_mm, order=64):

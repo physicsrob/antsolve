@@ -37,8 +37,8 @@ def volume(n):
 
 def surface(n):
     import torch
-    from necneo.solvers.joint import composite, fields
-    from necneo.solvers.joint.types import Currents
+    from antsolve.solvers.joint import composite, fields
+    from antsolve.solvers.joint.types import Currents
 
     obj = composite.LayeredBox((0, 0, 0), (SIDE,) * 3, (n,) * 3, axis=0, interfaces=(0,))
     body = composite.snapshot(obj)

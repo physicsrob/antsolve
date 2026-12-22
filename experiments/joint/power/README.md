@@ -27,7 +27,7 @@ currents. With $b$ the tested incident electric and scaled magnetic fields,
 the solid solves $(D_0 + D_1)u=b$. Here $D_0$ uses air and $D_1$ uses the
 interior material.
 
-The [power calculation](../../../necneo/solvers/joint/power.py) subtracts
+The [power calculation](../../../antsolve/solvers/joint/power.py) subtracts
 scattered radiation in air from the work done by the incident field.
 For **lossless** media the work on either side can also be integrated
 over a far sphere in the corresponding unbounded medium. Up to integration
@@ -40,7 +40,7 @@ $$
 
 Set $s=\sqrt{\epsilon_r}$ for real positive relative permittivity. To
 measure the last term, evaluate radiation at wave number $s k$ and
-impedance $\eta_0/s$. The [field routine](../../../necneo/solvers/joint/fields.py)
+impedance $\eta_0/s$. The [field routine](../../../antsolve/solvers/joint/fields.py)
 uses $\eta_0$, so multiply its magnetic coefficient by $s$ and divide
 the integrated power by $s$. Reversing the signs of both currents has no
 effect on power. The resulting leakage should fall with mesh refinement.

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from necneo.kernels import NEC2
+from antsolve.kernels import NEC2
 
 _K = NEC2.two_pi
 

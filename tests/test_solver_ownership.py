@@ -7,11 +7,11 @@ from unittest.mock import patch
 import torch
 
 from experiments.design.antennas import dipole
-from necneo import NEC2, Galerkin
-from necneo.design import mesh_for
-from necneo.design.physical import SeriesLoad
-from necneo.kernels import Plan
-from necneo.solvers.problem import Sampling, Wires
+from antsolve import NEC2, Galerkin
+from antsolve.design import mesh_for
+from antsolve.design.physical import SeriesLoad
+from antsolve.kernels import Plan
+from antsolve.solvers.problem import Sampling, Wires
 
 
 class BoundMeasurements(unittest.TestCase):

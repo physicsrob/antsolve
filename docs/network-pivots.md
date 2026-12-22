@@ -11,13 +11,13 @@ terminals in order of first appearance, and `s` their segment lengths in
 wavelengths. The historical `NETWK` routine uses unit applied fields.
 After accounting for its transposed storage, the matrix passed to
 `FACTR` is `-Y[F,F] @ diag(s)`. Thus each column has its own scale.
-The [shared elimination routine](../necneo/kernels/factr.py) selects the
+The [shared elimination routine](../antsolve/kernels/factr.py) selects the
 last row attaining the largest squared modulus at each step. The reported
 integer is the one-based step. The value uses eight decimal places in
 exponential notation.
 
 `result.solution.network_pivots` contains the unrounded warning pairs.
-The [network solver](../necneo/networks.py) computes them from a detached
+The [network solver](../antsolve/networks.py) computes them from a detached
 copy of the small block. The voltage solve, its derivatives and the
 conditioning checks still use the physical admittance matrix. The listing
 places warnings after any asymmetry diagnostic and before the connection
@@ -48,7 +48,7 @@ systems with the two native programs. All 12 synthetic checks passed,
 covering all five storage cases. The segment counts ranged from 7 to 94.
 
 Run the offline checks with `python -m unittest tests.test_network_pivots`.
-Setting `NECNEO_NATIVE=.build` also runs the two pinned native programs on
+Setting `ANTSOLVE_NATIVE=.build` also runs the two pinned native programs on
 the six synthetic controls in temporary directories.
 
 ## Development reader extension

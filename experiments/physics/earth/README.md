@@ -2,7 +2,7 @@
 
 **Prototype a direct Sommerfeld integral for low wire pairs and a separate
 finite-radius image correction.** In a horizontal tube test three radii above
-a highly conductive half-space, Modern missed the complex reflected reaction
+a highly conductive half-space, Antsolve missed the complex reflected reaction
 by only 0.35% but missed the work by **39.7%**. Most of the reaction is
 imaginary. Both its real part and the slope of the real part matter.
 
@@ -13,7 +13,7 @@ The backend is unchanged.
 ## One open wire with a known current
 
 Put a horizontal tube of radius $r=0.001\lambda$ and length $L=0.02\lambda$ at center
-height $H$. Use its [single open basis](../../../necneo/solvers/sinusoidal.py),
+height $H$. Use its [single open basis](../../../antsolve/solvers/sinusoidal.py),
 $I(t)=[\cos(kt)-\cos(kL/2)]/[1-\cos(kL/2)]$ A. Current is uniform around
 each circle, peaks at 1 A and vanishes at the ends. This fixes the current
 while we change just the reflected field. Add the **same** free-space
@@ -24,7 +24,7 @@ the air and soil. Each medium is a synthetic relative permittivity in the
 $e^{+i\omega t}$ convention. The middle seawater case matches the project's
 $\epsilon_r=81$, 5 S/m convention at 299.8 MHz. The last medium stresses high loss.
 
-| Medium | $H/r$ | Modern | Direct axis | + exact static rings | + dynamic term |
+| Medium | $H/r$ | Antsolve | Direct axis | + exact static rings | + dynamic term |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | $13-0.2998i$ | 3 | 0.537% | 1.39% | 0.00056% | 0.0000078% |
 | $13-0.2998i$ | 1.05 | 6.33% | 2.80% | 0.00048% | 0.000022% |
@@ -34,14 +34,14 @@ $\epsilon_r=81$, 5 S/m convention at 299.8 MHz. The last medium stresses high lo
 | $80-5064i$ | 1.05 | 50.8% | 1.54% | 0.415% | 0.00342% |
 
 [Ten tube cases](tubes.csv) include $H/r=1.25$ and 12. Across them the
-worst relative error in $dP/d\log H$ fell from 63.1% in Modern to 0.00484%
-with the dynamic term. [Modern](modern.py) uses the package trial map,
+worst relative error in $dP/d\log H$ fell from 63.1% in Antsolve to 0.00484%
+with the dynamic term. [Antsolve](default.py) uses the package trial map,
 `assembly.fields`, the image part of `cylinder.correct` and forward-mode
 differentiation. Increasing its integration order from 12 to 20 changed
 work by less than $5\times 10^{-13}$ of reference power.
 
 **The error has two sources.** At 1.05 radii over ordinary soil the
-[local image and cylinder](../../../necneo/solvers/integrals/cylinder.py)
+[local image and cylinder](../../../antsolve/solvers/integrals/cylinder.py)
 contribution was 0.487 Ω low in the real part. The table contribution was
 only 0.0031 Ω below a direct integral on the same displaced ray. In the
 high-loss stress case those differences were 0.063 Ω and 1.157 Ω. There
@@ -115,7 +115,7 @@ the imaginary part of permittivity at fixed conductivity.
    and cost on practical meshes. Revisit whether the second subtraction
    pays for itself after tiling.
 3. Compare the [driven low dipole](../lowwire/README.md) with the
-   [original protocol](../../solvers/modern/ground-protocol.md).
+   [original protocol](../../solvers/default/ground-protocol.md).
    The driven study checks impedance, radiated fields and power.
    Neither study establishes the accuracy of a uniform-ring model
    near contact or resolves current crowding. Every tube had positive

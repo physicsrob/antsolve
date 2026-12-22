@@ -14,9 +14,9 @@ import numpy as np
 import torch
 
 from experiments.galerkin.sinusoidal import reactions
-from necneo.kernels import NEC2, ground_wave
-from necneo.solvers import sinusoidal
-from necneo.solvers.integrals import assembly
+from antsolve.kernels import NEC2, ground_wave
+from antsolve.solvers import sinusoidal
+from antsolve.solvers.integrals import assembly
 from tests.test_solver_ground_integrals import _cubic
 from tests.test_solver_ground_reflection import _ray
 

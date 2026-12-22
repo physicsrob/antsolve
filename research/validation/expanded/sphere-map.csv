@@ -1,4 +1,4 @@
-MHz,gap_mm,angle,measured_dB,measured_floor,nec2_omitted_dB,opennec_omitted_dB,modern_dB,modern_floor,authors_dB,authors_floor
+MHz,gap_mm,angle,measured_dB,measured_floor,nec2_omitted_dB,opennec_omitted_dB,default_dB,default_floor,authors_dB,authors_floor
 8700,5,0,-0.3516,False,0.0000,0.0000,0.0000,False,-0.1172,False
 8700,5,10,-0.3516,False,-0.2200,-0.2200,-0.3905,False,-0.3516,False
 8700,5,20,-1.7578,False,-0.8700,-0.8700,-1.5040,False,-1.5234,False

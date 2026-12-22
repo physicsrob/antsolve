@@ -8,8 +8,8 @@ import numpy as np
 
 from compatibility import frozen, lifetimes
 from compatibility.sequences import probes
-from necneo import parse_program
-from necneo.compat import execute, simulate
+from antsolve import parse_program
+from antsolve.compat import execute, simulate
 
 
 def _programs():

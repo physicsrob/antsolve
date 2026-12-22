@@ -1,6 +1,6 @@
 # Will the clearance check miss an intersection?
 
-The [surface validator](../../../necneo/solvers/joint/mesh.py) projects
+The [surface validator](../../../antsolve/solvers/joint/mesh.py) projects
 each pair of triangles onto candidate separating axes. One important
 case is a pair on the same plane. Their face normals alone cannot tell
 two overlapping panels from two separated ones. The validator therefore

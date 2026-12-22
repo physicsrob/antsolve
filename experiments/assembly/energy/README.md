@@ -8,7 +8,7 @@ incomplete check on how the solver divides the power.
 ## Local and global accounting
 
 Let $u_i=(J_i,M_i/\eta_0)$ denote the equivalent currents on block $i$.
-For peak phasors, the [local calculation](../../../necneo/solvers/joint/power.py)
+For peak phasors, the [local calculation](../../../antsolve/solvers/joint/power.py)
 uses the incident field $b_i$ tested against the electric and magnetic
 basis functions. It includes the external wave, if any, and the fields
 of every other object, including the other block.

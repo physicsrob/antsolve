@@ -1,4 +1,4 @@
-"""Replay quantitative checks on the stored Modern predictions (stdlib only)."""
+"""Replay quantitative checks on the stored Antsolve predictions (stdlib only)."""
 
 from collections import Counter
 import csv

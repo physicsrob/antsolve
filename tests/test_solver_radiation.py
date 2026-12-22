@@ -4,9 +4,9 @@ import unittest
 
 import torch
 
-import necneo
+import antsolve
 from compatibility.validation import native, protocol
-from necneo.solvers.integrals.pairs import _radiation, direct
+from antsolve.solvers.integrals.pairs import _radiation, direct
 
 
 class SmallStructures(unittest.TestCase):
@@ -33,7 +33,7 @@ class SmallStructures(unittest.TestCase):
                 deck = native.deck(t)
                 results = []
                 for source in (deck, native.translated_loop(deck)):
-                    (result,) = necneo.simulate(source).results
+                    (result,) = antsolve.simulate(source).results
                     (z,) = result.impedances
                     results.append(z)
                     self.assertGreater(z.imag, 0)

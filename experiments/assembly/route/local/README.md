@@ -113,7 +113,7 @@ project $C$ onto the phase of $b$. This diagnostic retains the phase
 reversal that an RMS magnitude loses. The PEC test itself uses the
 entire field without subtracting the fit.
 
-The [tube current basis](../../../../necneo/solvers/joint/round.py)
+The [tube current basis](../../../../antsolve/solvers/joint/round.py)
 allows a hoop current proportional to $\cos\phi$ on one straight panel,
 constant along its length, with zero axial current. Testing against that
 current asks for the panel mean of $C$ to vanish. A linear variation about

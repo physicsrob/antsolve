@@ -34,7 +34,7 @@ freedom than shifting both planes by one common distance.
 | 900 MHz | 5.08 | 2.60 | 5.36 | 4.76 |
 | 2450 MHz | 14.45 | 6.76 | 14.73 | 9.04 |
 
-These numbers use Modern's round tubes and the assumed wall. Another
+These numbers use Antsolve's round tubes and the assumed wall. Another
 characteristic impedance gives another circle. A discontinuity at an
 aperture can excite fields beyond the uniform line mode. The result
 only addresses propagation along an ideal matched line.
@@ -65,14 +65,14 @@ nonzero transmission preserves it. The test runs from modeled loads
 toward measured readings. An inverse calibration adjustment need
 not be passive in that direction.
 
-| MHz | 2013 measured | NEC-2 | OpenNEC | Modern wire | Modern tube and wall | 2014 check |
+| MHz | 2013 measured | NEC-2 | OpenNEC | Antsolve wire | Antsolve tube and wall | 2014 check |
 |---|---:|---:|---:|---:|---:|---:|
 | 835 | 0.05253 | 0.04834 | 0.04834 | 0.04834 | 0.04780 | 0.02677 |
 | 900 | 0.03784 | 0.04955 | 0.04955 | 0.04955 | 0.04905 | 0.02655 |
 | 2450 | 0.03521 | 0.03746 | 0.03745 | 0.03763 | 0.03818 | 0.04075 |
 
 All four predictions put the 835 MHz pair closer than the 2013 readings.
-The two Modern predictions deliberately use different physical models.
+The two Antsolve predictions deliberately use different physical models.
 At least one reading must remain off by 0.236 Ω with the wall model
 under the passive connection assumption. The corresponding bounds for
 900 and 2450 MHz are zero. If the connection must be lossless, the
@@ -90,7 +90,7 @@ even after moving the rod. The first five columns of numbers give
 separations. The final column gives the minimum error on at least one
 of the two admittances for the bonded model under this hypothesis.
 
-| MHz | Measured | NEC-2 | OpenNEC | Modern wire | Modern bonded | Passive lower bound, mS |
+| MHz | Measured | NEC-2 | OpenNEC | Antsolve wire | Antsolve bonded | Passive lower bound, mS |
 |---|---:|---:|---:|---:|---:|---:|
 | 1060 | 0.5012 | 0.4828 | 0.4828 | 0.4921 | 0.4793 | 0.438 |
 | 1120 | 0.4171 | 0.3963 | 0.3963 | 0.4077 | 0.3958 | 0.695 |

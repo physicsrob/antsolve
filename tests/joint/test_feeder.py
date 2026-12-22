@@ -6,10 +6,10 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import TubePath, ring_current
-from necneo.solvers.joint.feeder import fit_current_waves, pair_current_rms, pair_currents
-from necneo.solvers.joint.types import Currents
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import TubePath, ring_current
+from antsolve.solvers.joint.feeder import fit_current_waves, pair_current_rms, pair_currents
+from antsolve.solvers.joint.types import Currents
 
 
 class WaveFit(unittest.TestCase):
@@ -155,7 +155,7 @@ class Solved(unittest.TestCase):
             path.line(0.20 - offset, 8).arc(0.01, (1, 0, 0), 2)
             path.line(0.03, 2, drive=True).arc(0.01, (0, 0, 1), 2).line(0.20 + offset, 8)
             port = path.port(0.0005, m=0)
-            state = Modern().solve_surfaces(port, frequency_hz=310e6, order=6)
+            state = DefaultSolver().solve_surfaces(port, frequency_hz=310e6, order=6)
             with self.assertRaisesRegex(ValueError, "straight"):
                 pair_currents(state, (0, 1), (0, 4), places, direction=(0, 0, 1))
             return pair_currents(state, (0, 4), (0, 0), places, direction=(0, 0, 1))

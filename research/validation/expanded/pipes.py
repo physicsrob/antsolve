@@ -39,7 +39,7 @@ def observations():
 
 def model(paths, solver, d, a, level):
     radius = d * DEGREE / 2
-    if solver == "modern":
+    if solver == "default":
         z, residual = axial(60, 2 * a * DEGREE, radius, 2 * DEGREE, level, pin=PIN)
         return z / 2, "", residual
     # Keep n fixed within the upper-zero search. The last series has a
@@ -80,7 +80,7 @@ def trial(paths, solver, d, a, level):
         )
 
     yield record("reading", a)
-    if d >= 10 or level == 2 and solver == "modern":
+    if d >= 10 or level == 2 and solver == "default":
         return
     # Check direction, residual and multiplicity. Do not select the crossing
     # nearest the data. If there is no sign change, keep the scan as evidence.
@@ -98,7 +98,7 @@ def generate(paths):
         import torch
 
         torch.set_num_threads(1)
-    for solver in WIRES if paths else ("modern",):
+    for solver in WIRES if paths else ("default",):
         for d, a, _ in observations():
             for level in (1, 2):
                 yield from trial(paths, solver, d, a, level)

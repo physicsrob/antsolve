@@ -15,7 +15,7 @@ waves and the radiation from the line.
 
 ## Compare with a uniform line calculation
 
-[The sweep](sweep.csv) calls [Modern.line_parameters](../../../docs/line-parameters.md)
+[The sweep](sweep.csv) calls [DefaultSolver.line_parameters](../../../docs/line-parameters.md)
 for each cross section and frequency. It compares the index $p=\beta/k_0$
 with a full Maxwell solution on the branch carrying opposing currents.
 The imbalance is $|I_1+I_2|/|I_1-I_2|$. Let $D$ be centre spacing,

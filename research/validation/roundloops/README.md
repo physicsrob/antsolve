@@ -241,7 +241,7 @@ with geometry matters when interpreting agreement with a graph.
 
 [solves.csv](solves.csv) preserves the normalized x of every direct
 solve. The MHz column converts x to physical frequency with c =
-299.792458 Mm/s. The solver_MHz column uses Modern's historical 299.8
+299.792458 Mm/s. The solver_MHz column uses Antsolve's historical 299.8
 Mm/s, preserving the same electrical perimeter as the wire controls.
 Each row gives both computed components, the magnitude of current at
 the joined ring, peak-phasor powers in mW and the linear system residual.

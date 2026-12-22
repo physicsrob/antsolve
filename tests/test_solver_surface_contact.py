@@ -7,11 +7,11 @@ import numpy as np
 import torch
 
 from compatibility import patch_join
-from necneo import Galerkin, parse_program
-from necneo.kernels import mixed
-from necneo.solvers import contact, surfaces
-from necneo.solvers.deck import _conditions, _wires
-from necneo.solvers.problem import Sampling
+from antsolve import Galerkin, parse_program
+from antsolve.kernels import mixed
+from antsolve.solvers import contact, surfaces
+from antsolve.solvers.deck import _conditions, _wires
+from antsolve.solvers.problem import Sampling
 from tests.test_solver_ground import _prepare, wire_matrix
 from tests.test_solver_ground_reflection import _Quadrature, _ray
 

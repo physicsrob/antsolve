@@ -5,7 +5,7 @@ from pathlib import Path
 
 import torch
 
-from necneo.solvers.joint import _reflection, _spectrum
+from antsolve.solvers.joint import _reflection, _spectrum
 from tests.joint.test_reflection import K, SEA, SOIL, dense, panels
 
 

@@ -107,8 +107,8 @@ def dipole():
         ("Broadside gain", "Realized gain with a 100 Ω reference"),
         [
             Line2D([], [], c=INK, ls="--", lw=1.9, label="Hertel’s measured curve"),
-            Line2D([], [], c=TEAL, lw=2.0, label="Modern, isolated dipole"),
-            Line2D([], [], c=AMBER, lw=1.6, label="Modern, two dipoles 1.19 m apart"),
+            Line2D([], [], c=TEAL, lw=2.0, label="Antsolve, isolated dipole"),
+            Line2D([], [], c=AMBER, lw=1.6, label="Antsolve, two dipoles 1.19 m apart"),
         ],
     )
 

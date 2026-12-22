@@ -17,8 +17,8 @@ from compatibility.fortran.build import digest, sha
 from compatibility.fortran.pilot import listing_hash
 from compatibility.intermediates import capture as dx
 from compatibility.trace_1981 import capture as printed
-from necneo.kernels import Geometry, mixed
-from necneo.kernels.incident import PlaneWave, plane_rhs
+from antsolve.kernels import Geometry, mixed
+from antsolve.kernels.incident import PlaneWave, plane_rhs
 from tests.test_mixed_combinations_reference import _card, _grid, preflight
 
 # Append diagnostics after the specified lines of the pinned NEC and NEC2DX
@@ -196,10 +196,10 @@ def measure(build, root):
 
 
 class NativeIncidentTests(unittest.TestCase):
-    @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "requires native builds and a replay")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "requires native builds and a replay")
     def test_excitation_and_unrounded_currents(self):
         with TemporaryDirectory() as folder:
-            rows = list(measure(Path(os.environ["NECNEO_NATIVE"]).resolve(), Path(folder)))
+            rows = list(measure(Path(os.environ["ANTSOLVE_NATIVE"]).resolve(), Path(folder)))
         for profile in ("fixed", "free"):
             subset = [r for r in rows if r["profile"] == profile]
             self.assertEqual(len(subset), 23)

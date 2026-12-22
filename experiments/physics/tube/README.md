@@ -1,6 +1,6 @@
 # How much does a telescoping shoulder change the cut?
 
-**Keep Modern for tuning these dipoles.** Against a resolved, axisymmetric
+**Keep Antsolve for tuning these dipoles.** Against a resolved, axisymmetric
 metal surface, its largest errors across five shapes and two wire meshes
 were **0.324% in complex impedance** and **0.0333% in resonance**. Both
 meet the [design targets](../../../research/physics/diameter-steps.md) of
@@ -8,10 +8,10 @@ meet the [design targets](../../../research/physics/diameter-steps.md) of
 
 At fixed frequency, move both open tips equally until the input reactance
 vanishes. Keep the feed, shoulders and radii fixed. A positive
-[extension](tips.csv) lengthens **each** tip. On the high taper, Modern
+[extension](tips.csv) lengthens **each** tip. On the high taper, Antsolve
 calls for about **1.03 mm more metal per tip** than the surface calculation.
 
-| Shape | Target MHz | Resolved mm | Modern 3× mm | Tied mm | Bridge mm |
+| Shape | Target MHz | Resolved mm | Antsolve 3× mm | Tied mm | Bridge mm |
 |---|---:|---:|---:|---:|---:|
 | Step 14 | 300 | −9.145 | −9.115 | −9.127 | −9.144 |
 | Step 19 | 300 | −11.677 | −11.616 | −11.670 | −11.671 |
@@ -33,9 +33,9 @@ from the [repository transcription](../../../compatibility/validation/protocol.p
 with PEC throughout. In every case a uniform 1 V peak drive covers the
 original central interval of intact metal. Its width stays at 23.810 mm,
 281.354 mm or 203.200 mm for the steps, low taper or high taper respectively.
-The port current is its spatial average. Modern 3× triples the original
+The port current is its spatial average. Antsolve 3× triples the original
 cuts with its ordinary rim refinement. All ten stock impedances agree
-with the [archived wide-port runs](../../solvers/modern/evidence/steps.csv)
+with the [archived wide-port runs](../../solvers/default/evidence/steps.csv)
 to within 0.000001 Ω.
 
 Three [Galerkin solutions](surface.py) share the same axial mesh, full
@@ -49,14 +49,14 @@ phase and angular integrals. Their differences separate two effects.
 * **Tied** also removes the radial vector-potential term. Both cylinder
   ends share one current without artificial endpoint charges, following
   the approximation in [Butler et al., §III](https://summa.unm.edu/notes/In/0238.pdf#page=47).
-  Modern uses a different [wire basis](../../../necneo/solvers/sinusoidal.py)
-  and [kernel correction](../../../necneo/solvers/integrals/cylinder.py).
+  Antsolve uses a different [wire basis](../../../antsolve/solvers/sinusoidal.py)
+  and [kernel correction](../../../antsolve/solvers/integrals/cylinder.py).
 
 The table compares [nominal impedances and rising half-wave zeros](comparison.csv).
 Errors use the magnitude of the complex difference from the finer shell
-solution. The frequency offset is Modern 3× relative to that solution.
+solution. The frequency offset is Antsolve 3× relative to that solution.
 
-| Shape | Shell Ω | Zero MHz | Modern 3× Δf | Modern 3× error Ω | Tied error Ω | Bridge error Ω |
+| Shape | Shell Ω | Zero MHz | Antsolve 3× Δf | Antsolve 3× error Ω | Tied error Ω | Bridge error Ω |
 |---|---:|---:|---:|---:|---:|---:|
 | Step 14 | 84.275 + j30.645 | 289.002 | +0.0117% | 0.091 | 0.066 | 0.0033 |
 | Step 11 | 86.853 + j47.063 | 284.033 | +0.0066% | 0.054 | 0.080 | 0.0040 |
@@ -70,27 +70,27 @@ charge constraint then contributes **−j0.0275 Ω**. At step 19 the charge
 term matters more, accounting for +j0.0150 of the +j0.0224 Ω shift.
 These are paired differences. The change in either difference under
 mesh refinement was below 0.0001 Ω, even when absolute impedance moved
-by 0.038 Ω. Applying these shifts directly to Modern would mix models.
+by 0.038 Ω. Applying these shifts directly to Antsolve would mix models.
 
 ## Fields and design derivatives
 
 At the step plane the [electric-field error](fields.csv) is
 $\|\mathbf E-\mathbf E_{shell}\|_2/\|\mathbf E_{shell}\|_2$ for the same
 1 V drive. Each entry below gives **4 mm / 10 mm** from the axis.
-[Grading](../../../necneo/solvers/ends.py) adds five dyadic knots on each
+[Grading](../../../antsolve/solvers/ends.py) adds five dyadic knots on each
 side of a step. Ring projection spreads the **same** sinusoidal current
 and charge over the tube circumference. The ordinary
-[line calculation](../../../necneo/kernels/exterior.py) is checked by
+[line calculation](../../../antsolve/kernels/exterior.py) is checked by
 collapsing those rings to the axis.
 
-| Shape | Modern 3× | Rings only | Grading only | Grading + rings |
+| Shape | Antsolve 3× | Rings only | Grading only | Grading + rings |
 |---|---:|---:|---:|---:|
 | Step 14 | 10.84 / 1.68% | 8.86 / 1.47% | 4.95 / 0.54% | 1.19 / 0.17% |
 | Step 11 | 16.55 / 3.35% | 13.36 / 2.55% | 8.37 / 1.51% | 2.08 / 0.50% |
 | Step 19 | 10.85 / 1.66% | 8.91 / 1.47% | 5.04 / 0.60% | 1.28 / 0.21% |
 
 The shell field changed by less than 0.06% on refinement. At step 14,
-4 mm out, the axial component alone misses by 40.3% with Modern 3×
+4 mm out, the axial component alone misses by 40.3% with Antsolve 3×
 and 3.1% with both changes. The corresponding azimuthal magnetic
 errors are 0.156% and 0.061%. Test this combination next for exterior
 fields, including closer probes. Extra cuts alone increased the high
@@ -98,13 +98,13 @@ taper impedance error from 0.238 to 0.309 Ω.
 
 For step 14 the [fixed-mesh slopes](slopes.csv) are in Ω/mm. Increasing
 the left radius gives −0.811 − j13.608 in the shell and −0.809 − j13.741
-by Modern 3× autograd. Moving the shoulder right gives −0.04709 − j0.14838
+by Antsolve 3× autograd. Moving the shoulder right gives −0.04709 − j0.14838
 and −0.04726 − j0.14899. The relative differences are 0.98% and 0.41%.
 Halving the centered steps to 0.005 and 0.25 mm changes each shell
 slope by less than 0.001% on the coarser mesh. At equal radii the
 one-sided shell reactance slopes approach one another. Halving the radius
 increment from 0.010 to 0.005 mm narrows their spread from 0.307 to
-0.153 Ω/mm. The finer-mesh pair brackets Modern's −28.636 Ω/mm.
+0.153 Ω/mm. The finer-mesh pair brackets Antsolve's −28.636 Ω/mm.
 
 ## Independent checks
 
@@ -153,7 +153,7 @@ From the repository root with NumPy, SciPy and PyTorch installed, run
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m experiments.physics.tube.study --check
-python -m experiments.physics.tube.study --write /tmp/necneo-tube --check
+python -m experiments.physics.tube.study --write /tmp/antsolve-tube --check
 ```
 
 The first command checks the five tables and replays focused controls.

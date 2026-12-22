@@ -9,8 +9,8 @@ from compatibility.contracts.probes import record
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
-from necneo import DeckError, Unsupported, parse_program
-from necneo.compat import simulate
+from antsolve import DeckError, Unsupported, parse_program
+from antsolve.compat import simulate
 from tests.native import readers
 
 GEOMETRY = "CE\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\n"
@@ -82,7 +82,7 @@ class FrequencyCards(unittest.TestCase):
 
     def test_invalid_consumed_frequencies_fail_before_any_matrix_work(self):
         for cards in ("FR\nXQ\n", "FR 0 3 0 0 220 -110 500\n" + PATTERN, "FR\nWG\n"):
-            with self.subTest(cards=cards), patch("necneo.backend.prepare") as prepare:
+            with self.subTest(cards=cards), patch("antsolve.backend.prepare") as prepare:
                 with self.assertRaisesRegex(DeckError, "invalid frequency") as caught:
                     simulate(GEOMETRY + SOURCE + "XQ\n" + cards + "EN\n")
                 self.assertEqual((caught.exception.line, caught.exception.code), (6, "FR"))
@@ -95,7 +95,7 @@ class FrequencyCards(unittest.TestCase):
             with self.subTest(fields=fields), self.assertRaises(DeckError):
                 parse_program(GEOMETRY + "FR " + fields + "\nEN\n")
 
-    @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "needs both pinned Fortran builds")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
     def test_native_frequency_cards(self):
         for dialect, reference in readers():
             for name, data in _decks(dialect).items():

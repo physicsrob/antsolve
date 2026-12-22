@@ -18,8 +18,8 @@ from compatibility.fortran.driver import invoke
 from compatibility.fortran.pilot import listing_hash
 from compatibility.intermediates.stages import relative, residual
 from compatibility.trace_1981.capture import compile_trace
-from necneo.compat import simulate
-from necneo.kernels import Plan, mixed
+from antsolve.compat import simulate
+from antsolve.kernels import Plan, mixed
 
 # CMSET stores the transpose. Emit only active columns of each block and
 # append blocks in increasing observer order. 1426 follows CMSW and CMSS.
@@ -123,10 +123,10 @@ def measure(base, folder):
 
 
 class MixedTraceTests(unittest.TestCase):
-    @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "requires both pinned private builds")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "requires both pinned private builds")
     def test_all_blocks_and_unrounded_observations(self):
         with TemporaryDirectory() as temp:
-            rows = list(measure(Path(os.environ["NECNEO_NATIVE"]).resolve(), Path(temp)))
+            rows = list(measure(Path(os.environ["ANTSOLVE_NATIVE"]).resolve(), Path(temp)))
         self.assertEqual(len(rows), 13)
         self.assertEqual(len({r["name"] for r in rows}), 11)
         for row in rows:

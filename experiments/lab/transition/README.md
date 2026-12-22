@@ -77,12 +77,12 @@ reduced the uniform basis error bound from 0.087% to 0.028%. Moving
 the boundary to $64a$ gave the table above. Accuracy near the step
 alone would have missed that exterior error.
 
-## The first Modern wire spline
+## The first Antsolve wire spline
 
 The [older local correction](../../physics/jacket/energy.csv) gave
 −0.96953 on the first graded current basis function of a dipole with
 21 requested intervals. The [new calculation](spline.csv) uses
-[Modern's sinusoidal coefficients](spline.py) and includes an allowance
+[Antsolve's sinusoidal coefficients](spline.py) and includes an allowance
 for representing that current by cubics. Here energy is divided by
 the squared charge norm, as in the older comparison.
 
@@ -109,8 +109,8 @@ angular charge redistribution matters for feed lines.
 
 For bends or neighbours, start with a **shared 3D potential mesh**
 and include all mutual terms. Check the actual bare matrix against
-the air lower bound before adding a correction. Modern's
-[static correction](../../../necneo/solvers/integrals/cylinder.py)
+the air lower bound before adding a correction. Antsolve's
+[static correction](../../../antsolve/solvers/integrals/cylinder.py)
 has a distance window, so the full Coulomb proof needs that check.
 The [method notes](method.md#bends-and-coupled-wires) cover the
 extension and open risks. Retardation, polarization currents,

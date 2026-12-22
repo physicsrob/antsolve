@@ -51,12 +51,12 @@ class Figure:
 
 def box(narrow):
     obs, dx, variants = box_data()
-    modern = variants["11", "8", "7.5"]["modern"]
+    default = variants["11", "8", "7.5"]["default"]
     freq = sorted(int(f) for pos, f in obs if pos == "center")
     a = Figure(
         (494, 707) if narrow else (900, 382),
         "A 60 mm monopole at the center of a metal cube",
-        "Measurements at eight frequencies. Modern follows the conductance peak "
+        "Measurements at eight frequencies. Antsolve follows the conductance peak "
         "more closely. Both predict positive susceptance at the measured zero near 1140 MHz.",
     )
     if narrow:
@@ -65,7 +65,7 @@ def box(narrow):
     a.label(236, 37, "Measured", 20, INK, "start", True)
     for name, x, color, dash in (
         ("NEC-2", 392, RUST, True),
-        ("Modern", 553, TEAL, False),
+        ("Antsolve", 553, TEAL, False),
     ):
         a.path([(x, 30), (x + 44, 30)], color, 4, dotted=dash)
         a.label(x + 55, 37, name, 20, color, "start", True)
@@ -102,7 +102,7 @@ def box(narrow):
         a.label(x(1200), 363, "Frequency (MHz)", 18)
         for data, color, dashed in (
             (dx, RUST, True),
-            (modern, TEAL, False),
+            (default, TEAL, False),
             (obs, INK, False),
         ):
             points = [(x(f), y(getattr(data["center", str(f)], part))) for f in freq]

@@ -296,7 +296,7 @@ def replay(printed, build, output, candidate):
                 raise ValueError(f"native disagreement in {name}")
             if candidate:
                 from compatibility.acceptance import compare
-                from necneo.compat import simulate
+                from antsolve.compat import simulate
 
                 listing = simulate(data, dialect=dialect).listing
                 (folder / "candidate.out").write_text(listing, "ascii")
@@ -314,7 +314,7 @@ def replay(printed, build, output, candidate):
 
 class WireControls(unittest.TestCase):
     def test_vertical_segment_azimuths(self):
-        from necneo.compat import simulate
+        from antsolve.compat import simulate
 
         # Segment number and printed beta in both native listings.
         expected = {
@@ -336,7 +336,7 @@ class WireControls(unittest.TestCase):
         self.assertEqual(tuple(preflight()), tuple(_expected()))
 
     def test_printed_checkpoints(self):
-        from necneo.compat import simulate
+        from antsolve.compat import simulate
 
         expected = _expected()
         for name, data in preflight().items():

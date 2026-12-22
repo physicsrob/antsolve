@@ -5,8 +5,8 @@ import unittest
 
 import numpy as np
 
-from necneo.solvers.joint import _shell_pair, mixed, round
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import _shell_pair, mixed, round
+from antsolve.solvers.joint.types import ETA
 from tests.joint.test_shell import X, Y, Z, kernel, panel
 
 

@@ -34,7 +34,7 @@ $0.5b$, the magnetic field difference is 5.5 times the jacket term.
 
 ## Hold the solution fixed
 
-The [projection](../../../necneo/solvers/joint/_projected.py) puts the
+The [projection](../../../antsolve/solvers/joint/_projected.py) puts the
 leading moments of the polarization current on the original metal tube.
 Compare its fields with those of the current throughout the annulus.
 Keep every solved coefficient fixed. Both calculations have the same

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import torch
 
-from necneo.kernels import NEC2, Plan
+from antsolve.kernels import NEC2, Plan
 
 from . import cylinder, meshes, observe, sinusoidal
 

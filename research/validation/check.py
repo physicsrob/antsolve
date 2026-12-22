@@ -233,7 +233,7 @@ def liquids():
         return max(abs(x - y) for x, y in zip(a, b, strict=True))
 
     actual = [ohms(r) for r in measured]
-    modern = [ohms(r) for r in bare if r["refine"] == "2"]
+    default = [ohms(r) for r in bare if r["refine"] == "2"]
     results = group(film, "level", "wall_mm", "shift_mm", "drive_mm")
 
     def reference(level="2", wall="2"):
@@ -242,7 +242,7 @@ def liquids():
     liquid = reference(wall="0")
     tank = reference()
     print(
-        f"Six dipole impedances, largest Modern vs independent half-space difference {largest(modern, liquid):.4f} ohm"
+        f"Six dipole impedances, largest Antsolve vs independent half-space difference {largest(default, liquid):.4f} ohm"
     )
     print(
         f"Shell effect on Z up to {largest(tank, liquid):.3f} ohm, on the paired change up to {largest(delta(tank), delta(liquid)):.3f} ohm"

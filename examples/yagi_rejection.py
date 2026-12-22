@@ -2,8 +2,8 @@
 
 import torch
 
-from necneo import Modern
-from necneo.design import Point, Voltage, mesh_for, wire
+from antsolve import DefaultSolver
+from antsolve.design import Point, Voltage, mesh_for, wire
 
 # DK7ZB's 4 mm rods, https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
 # Positions along the boom and tip-to-tip lengths, both in millimetres.
@@ -55,7 +55,7 @@ def dimensions(u):
     return position_mm, length_mm
 
 
-def response(position_mm, length_mm, cuts, mhz, azimuth_deg, *, solver=Modern()):
+def response(position_mm, length_mm, cuts, mhz, azimuth_deg, *, solver=DefaultSolver()):
     rods, feed = yagi(position_mm, length_mm)
     antenna = solver.solve(rods, feed, mesh=cuts, frequency_hz=mhz * 1e6)
     gain_dbi = 10 * antenna.gain(azimuth_deg=azimuth_deg, elevation_deg=0).log10()
@@ -67,7 +67,7 @@ def response(position_mm, length_mm, cuts, mhz, azimuth_deg, *, solver=Modern())
     return rejection_db, realized_dbi, swr
 
 
-def objective(u, cuts, *, solver=Modern()):
+def objective(u, cuts, *, solver=DefaultSolver()):
     rejection, forward, swr = response(*dimensions(u), cuts, TARGET_MHZ, TARGET_DEG, solver=solver)
     # Smooth maximum of rear gain relative to forward gain over angles and frequencies.
     worst = 0.6 * torch.logsumexp(-rejection.flatten() / 0.6, dim=0)
@@ -76,7 +76,7 @@ def objective(u, cuts, *, solver=Modern()):
     return worst + penalty, rejection.min(), forward.min(), swr.max()
 
 
-def optimize(cuts, on_trial=None, *, solver=Modern()):
+def optimize(cuts, on_trial=None, *, solver=DefaultSolver()):
     u = torch.nn.Parameter(torch.zeros(26, dtype=torch.float64))
     optimizer = torch.optim.LBFGS([u], max_iter=44, line_search_fn="strong_wolfe")
 

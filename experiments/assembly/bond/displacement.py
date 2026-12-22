@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from scipy.linalg import eigvalsh
 
-from necneo.solvers.joint import fields
+from antsolve.solvers.joint import fields
 from . import check, model, sector
 from .model import CUT, K, RADIUS, ROOF, fixture, raised_drive
 from .observations import _cut, _gauss, circulation

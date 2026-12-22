@@ -10,7 +10,7 @@ import torch
 
 from compatibility.validation.mesh.regions import JUNCTION, SOURCE, _face
 from compatibility.validation.mesh.thin_wire import nodes
-from necneo.kernels import NEC2, Plan
+from antsolve.kernels import NEC2, Plan
 
 from . import observe, run
 from .meshes import feeder

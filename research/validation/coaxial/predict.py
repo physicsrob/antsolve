@@ -1,4 +1,4 @@
-"""Run Modern's coaxial aperture on published fixtures, in physical monopole ohms."""
+"""Run Antsolve's coaxial aperture on published fixtures, in physical monopole ohms."""
 
 from argparse import ArgumentParser
 import csv
@@ -6,8 +6,8 @@ import math
 from pathlib import Path
 import sys
 
-from necneo import Modern
-from necneo.solvers.axial import CoaxialFeed, Jacket
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import CoaxialFeed, Jacket
 
 from ..expanded.pipes import DEGREE, PIN, observations
 
@@ -16,7 +16,7 @@ LAB = VALIDATION.parents[1] / "experiments/lab"
 
 
 def york():
-    # Keep the analyzer frequency, under Modern's 299.8 Mm/s convention.
+    # Keep the analyzer frequency, under Antsolve's 299.8 Mm/s convention.
     rod = 0.003175
     feed = CoaxialFeed(rod, rod * math.exp(50 / 60))
     with (VALIDATION / "york/table.csv").open() as f:
@@ -106,7 +106,7 @@ CASES = {f.__name__: f for f in (york, hynes, belgrade, brown)}
 
 
 def write(group):
-    solver = Modern()
+    solver = DefaultSolver()
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow("case station screen_m level R_ohm X_ohm residual power_defect".split())
     for name, station, level, kw in CASES[group]():

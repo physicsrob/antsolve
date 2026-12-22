@@ -9,11 +9,11 @@ import numpy as np
 import torch
 
 from experiments.integration.study import LineControl
-from necneo import Galerkin, parse_program
-from necneo.kernels import Plan, somnec
-from necneo.solvers.deck import _conditions, _wires
-from necneo.solvers.integrals import windows
-from necneo.solvers.problem import Sampling
+from antsolve import Galerkin, parse_program
+from antsolve.kernels import Plan, somnec
+from antsolve.solvers.deck import _conditions, _wires
+from antsolve.solvers.integrals import windows
+from antsolve.solvers.problem import Sampling
 from tests.test_solver_ground_integrals import SCREEN, SOMMERFELD
 
 

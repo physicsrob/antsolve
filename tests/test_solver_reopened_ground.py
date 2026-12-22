@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from necneo import NEC2, Galerkin, Unsupported
+from antsolve import NEC2, Galerkin, Unsupported
 from tests.test_green_jobs import DRIVE, FINITE, MONOPOLE, PARASITIC, RESTART, splice
 
 WRITER = MONOPOLE + FINITE + b"WG\nEN\n"

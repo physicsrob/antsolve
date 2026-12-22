@@ -10,15 +10,15 @@ import tempfile
 
 import numpy as np
 
-from necneo.solvers.joint import integrals
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import integrals
+from antsolve.solvers.joint.types import ETA
 from ..wall.loops import loops
 
 
 @lru_cache(maxsize=1)
 def _kernel():
     src = Path(__file__).with_name("loops.cpp").resolve()
-    native = src.parents[3] / "necneo" / "solvers" / "joint"
+    native = src.parents[3] / "antsolve" / "solvers" / "joint"
     with tempfile.TemporaryDirectory() as d:
         dest = Path(d) / "projection.so"
         subprocess.run(

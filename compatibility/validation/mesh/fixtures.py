@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from necneo import parse_program
+from antsolve import parse_program
 
 from ..ladder import doublet
 

@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import _shell, round
+from antsolve.solvers.joint import _shell, round
 
 
 X, Y, Z = np.eye(3)

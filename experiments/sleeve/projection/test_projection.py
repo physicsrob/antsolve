@@ -5,8 +5,8 @@ from unittest import TestCase
 
 import numpy as np
 
-from necneo.solvers.joint import TubePath, _polarization
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import TubePath, _polarization
+from antsolve.solvers.joint.types import ETA
 
 from ..extension import recover
 from .sources import samples

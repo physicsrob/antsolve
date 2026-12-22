@@ -9,8 +9,8 @@ import warnings
 
 import torch
 
-from necneo import Galerkin, NEC2, design
-from necneo.design import MeshStudy, PerfectGround, Point, StabilityWarning, Voltage, wire
+from antsolve import Galerkin, NEC2, design
+from antsolve.design import MeshStudy, PerfectGround, Point, StabilityWarning, Voltage, wire
 
 
 class DesignSelectionTests(unittest.TestCase):
@@ -35,14 +35,14 @@ class DesignSelectionTests(unittest.TestCase):
         free = scope["study"]
         self.assertIsInstance(free, MeshStudy)
         self.assertTrue(free.met)
-        self.assertEqual((free.solution.solver, free.mesh.segment_count), ("modern", 9))
+        self.assertEqual((free.solution.solver, free.mesh.segment_count), ("default", 9))
         self.assertEqual(len(free.trials), 4)
         self.assertAlmostEqual(free.selected.impedance.fraction, 0.000495, places=7)
         self.assertAlmostEqual(free.selected.gain.fraction, 0.00000876, places=8)
 
         for name, dz, dg, extra, residual in (
             ("nec2", 0.06673, 0.05452, 0.06188, 0.022046),
-            ("modern", 0.000403, 0.0000515, 0.000598, 0.00000955),
+            ("default", 0.000403, 0.0000515, 0.000598, 0.00000955),
         ):
             with self.subTest(method=name):
                 result = scope["studies"][name]
@@ -53,8 +53,8 @@ class DesignSelectionTests(unittest.TestCase):
                     (result.mesh.segment_count, len(result.trials)),
                     (18, 7) if name == "nec2" else (9, 4),
                 )
-                self.assertEqual(result.stop, "target" if name == "modern" else "max_solves")
-                self.assertEqual(result.met, name == "modern")
+                self.assertEqual(result.stop, "target" if name == "default" else "max_solves")
+                self.assertEqual(result.met, name == "default")
                 self.assertAlmostEqual(result.selected.impedance.fraction, dz, places=5)
                 self.assertAlmostEqual(result.selected.gain.fraction, dg, places=5)
                 self.assertEqual(scope["other"].segment_count, 43)

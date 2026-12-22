@@ -51,10 +51,10 @@ Both programs return to their card reader after a near request during a sweep. A
 
 All 12 synthetic programs matched the backend in each profile, including all 4,416 printed fields per build. Five programs per build ended with only geometry and controls. Those comparisons check the nine segment rows, echoes, any warnings and the trailer. They supply no impedance or field evidence. The diagnostic reader requires evidence for every job separated by `NX` and rejects missing solves, premature fields and incomplete deferred listings. These checks leave the frozen qualification and numerical criteria unchanged.
 
-To rerun the paired controls with the [NEC2DX](../fortran/README.md) and [fixed-column](../printed/README.md) builds installed locally, use the command below. Without `NECNEO_NATIVE`, the tests run offline against the recorded table order, row counts and warning locations.
+To rerun the paired controls with the [NEC2DX](../fortran/README.md) and [fixed-column](../printed/README.md) builds installed locally, use the command below. Without `ANTSOLVE_NATIVE`, the tests run offline against the recorded table order, row counts and warning locations.
 
 ```sh
-NECNEO_NATIVE=.build python3 -m unittest tests.test_observation_order
+ANTSOLVE_NATIVE=.build python3 -m unittest tests.test_observation_order
 ```
 
 ## Reproduce

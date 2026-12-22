@@ -6,9 +6,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import (
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import (
     Jacket,
     LadderFedDoublet,
     Port,
@@ -17,7 +17,7 @@ from necneo.solvers.joint import (
     box,
     ladder_fed_doublet,
 )
-from necneo.solvers.joint.feeder import pair_currents
+from antsolve.solvers.joint.feeder import pair_currents
 
 
 def antenna(separation=0.050, **changes):
@@ -164,7 +164,7 @@ class DoubletSolve(unittest.TestCase):
         )
         ground = Soil(epsilon_r=13, conductivity_s_per_m=0.005)
         wall = box((0, 0.07, 0.3), (0.1, 0.02, 0.16), (2, 1, 2))
-        site = Modern().prepare_surfaces(
+        site = DefaultSolver().prepare_surfaces(
             port, frequency_hz=300e6, ground=ground, solid=wall, order=6
         )
         cover = Jacket(0.00075, 2.3 - 0.01j)

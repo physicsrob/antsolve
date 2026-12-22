@@ -6,7 +6,7 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo.solvers.joint import TubePath, _jacket, _polarization, _projected, round, round_fields
+from antsolve.solvers.joint import TubePath, _jacket, _polarization, _projected, round, round_fields
 
 A = 0.001
 K = 2.0

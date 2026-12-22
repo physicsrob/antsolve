@@ -19,7 +19,7 @@ This is an unconjugated product. Independently integrate it over the cube. As co
 
 ## Coupled boundary equations
 
-[Modern's wire matrix and feed projection](../../necneo/solvers/kernels.py#L520) supply $W$ and $v$. Today's [patch rows](../../necneo/solvers/surfaces.py#L79) test a magnetic field on a conductor. A dielectric requires continuity of both tangential fields. With outward normal $\mathbf n$, represent their traces by equivalent currents $\mathbf J=\mathbf n\times\mathbf H$ and $\mathbf M=-\mathbf n\times\mathbf E$. Expand both in oriented triangular edge functions, following the [existing RWG experiment](../../experiments/bends/rwg.py#L94), and require a watertight surface.
+[Antsolve's wire matrix and feed projection](../../antsolve/solvers/kernels.py#L520) supply $W$ and $v$. Today's [patch rows](../../antsolve/solvers/surfaces.py#L79) test a magnetic field on a conductor. A dielectric requires continuity of both tangential fields. With outward normal $\mathbf n$, represent their traces by equivalent currents $\mathbf J=\mathbf n\times\mathbf H$ and $\mathbf M=-\mathbf n\times\mathbf E$. Expand both in oriented triangular edge functions, following the [existing RWG experiment](../../experiments/bends/rwg.py#L94), and require a watertight surface.
 
 Use tangential PMCHWT testing. Outside, add the fields radiated by these currents to the wire fields. Inside, radiate the opposite currents in the dielectric medium alone. Use outgoing $e^{-jkr}$ waves with $\operatorname{Im} k\le0$. Match the limiting tangential fields, retaining the principal values as the jump terms cancel. [Nazari et al., §2](https://ietresearch.onlinelibrary.wiley.com/doi/10.1049/mia2.12340) use the conjugate time convention.
 

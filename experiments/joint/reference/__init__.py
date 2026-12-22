@@ -1,1 +1,1 @@
-"""Independent volume calculation for the Modern surface design challenge."""
+"""Independent volume calculation for the Antsolve surface design challenge."""

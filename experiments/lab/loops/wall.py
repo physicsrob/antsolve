@@ -6,7 +6,7 @@ import sys
 from unittest.mock import patch
 
 import torch
-from necneo.solvers.joint import solid
+from antsolve.solvers.joint import solid
 from ...assembly.records import complex_columns
 from ...field import panel
 from ...field.earth import EARTH

@@ -5,8 +5,8 @@ from math import pi
 import numpy as np
 import torch
 
-from necneo.solvers.joint import Jacket, TubePath, _jacket, _polarization, _sheets
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import Jacket, TubePath, _jacket, _polarization, _sheets
+from antsolve.solvers.joint.types import K_PER_HZ
 from ...physics.jacket.pair import potential
 
 A, B, D = 0.001, 0.0015, 0.0031
@@ -14,7 +14,7 @@ A, B, D = 0.001, 0.0015, 0.0031
 
 def evaluate(length, m, eps, order=8):
     """Charge ±1 C/m with free nonuniform metal harmonics to make each metal equipotential."""
-    from necneo.solvers.joint import _shell_pair
+    from antsolve.solvers.joint import _shell_pair
 
     bodies = tuple(
         TubePath((x, 0, 0), (0, 0, 1), (1, 0, 0)).line(length, 1).tube(A, m=m) for x in (0, D)

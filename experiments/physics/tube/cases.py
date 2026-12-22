@@ -5,8 +5,8 @@ from dataclasses import replace
 import torch
 
 from compatibility.validation.protocol import TAPERS
-from necneo import Modern
-from necneo.solvers.problem import Sampling, Voltage, Wires
+from antsolve import DefaultSolver
+from antsolve.solvers.problem import Sampling, Voltage, Wires
 
 from .surface import Dipole
 
@@ -35,7 +35,7 @@ def taper(name):
     return Dipole((*(-z for z in positive[::-1]), *positive), radii, counts, len(arms), 14.175)
 
 
-def modern(shape, scale, mhz, graded=False):
+def default(shape, scale, mhz, graded=False):
     def scalar(x):
         return torch.as_tensor(x, dtype=torch.float64)
 
@@ -50,6 +50,6 @@ def modern(shape, scale, mhz, graded=False):
             i + 1 for i, (a, b) in enumerate(zip(shape.radii, shape.radii[1:])) if a != b
         )
         sampling = replace(sampling, corner_joints=joints)
-    system = Modern().prepare(wires, sampling, mhz * 1e6)
+    system = DefaultSolver().prepare(wires, sampling, mhz * 1e6)
     response = system.excite((Voltage(shape.feed, 1),))
     return 1 / response.port_currents_a[0], response

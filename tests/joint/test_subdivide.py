@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo.solvers.joint import Jacket, Port, align_jacket, subdivide_tube
+from antsolve.solvers.joint import Jacket, Port, align_jacket, subdivide_tube
 from tests.joint.test_closed import square
 from tests.joint.test_doublet import antenna
 from tests.joint.test_round import elbow
@@ -87,7 +87,7 @@ class PanelCuts(TestCase):
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 subdivide_tube(port, bad)
-        with patch("necneo.solvers.joint._subdivide.np.repeat", side_effect=AssertionError):
+        with patch("antsolve.solvers.joint._subdivide.np.repeat", side_effect=AssertionError):
             with self.assertRaisesRegex(ValueError, "panels after subdivision"):
                 subdivide_tube(port, 32768)
 

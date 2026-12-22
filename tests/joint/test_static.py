@@ -6,9 +6,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import gradients, mesh, solid
-from necneo.solvers.joint.assembly import Reactions
-from necneo.solvers.joint.types import ETA, K_PER_HZ
+from antsolve.solvers.joint import gradients, mesh, solid
+from antsolve.solvers.joint.assembly import Reactions
+from antsolve.solvers.joint.types import ETA, K_PER_HZ
 from .fixtures import tetrahedron
 
 

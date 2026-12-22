@@ -12,8 +12,8 @@ import torch
 from experiments.design.problems import PROBLEMS
 from experiments.design.search import search
 from experiments.meshing import optimize_mesh
-from necneo.design import mesh_for
-from necneo.design.diagnostics import power_balance
+from antsolve.design import mesh_for
+from antsolve.design.diagnostics import power_balance
 
 from . import Galerkin, NEC2, SeriesLoad
 

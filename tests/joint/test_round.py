@@ -7,8 +7,8 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import round as wire
-from necneo.solvers.joint.types import Currents, Port
+from antsolve.solvers.joint import round as wire
+from antsolve.solvers.joint.types import Currents, Port
 
 
 ORIGIN, X, Y, Z = np.zeros(3), *np.eye(3)

@@ -9,8 +9,8 @@ from scipy.integrate import quad_vec
 from scipy.special import j0
 import torch
 
-from necneo.solvers.joint import _sky, mesh, round
-from necneo.solvers.joint.types import Currents
+from antsolve.solvers.joint import _sky, mesh, round
+from antsolve.solvers.joint.types import Currents
 
 from ...assembly.ground.panels import ETA, K, MEDIA, PANELS
 from .replay import DATA, check

@@ -25,14 +25,14 @@ test. These data cannot tell us how currents flow inside an open pipe.
   warns about abrupt radius changes and the interval length relative
   to radius. `EK` changes the thin-wire kernel. The junction remains
   a change in radius. The incoming geometry is identical for OpenNEC.
-* [Modern](pipes-modern.csv) uses the cylindrical [`AirGap`
+* [Antsolve](pipes-default.csv) uses the cylindrical [`AirGap`
   formulation](../../../docs/insulation.md). Reflect in the ground
   plane, solve a dipole of length 2A and radius D/2 with a gap 2H,
   then halve the impedance. The imposed current fills a circular
   area of radius 3.175 mm. That idealized source differs from an
   excitation on a wire pin. Levels 1 and 2 control numerical resolution.
 * The [digitized observations](brown.csv) come from printed traces.
-  We knew the example on p. 261 and tried a Modern solve there before
+  We knew the example on p. 261 and tried an Antsolve solve there before
   selecting the full sweep. We supplied no reactance correction or
   fitted feed dimensions.
 
@@ -48,12 +48,12 @@ in electrical length than the first quarter-wave resonance.
 Keep 12 body segments at each height A, then repeat with 16 segments.
 Scan A = 66° through 198° at 6° intervals. Bisect every descending
 sign change 12 times, and retain the reactance at the measured height
-even when the scan finds no crossing. Modern uses level 1 for the
+even when the scan finds no crossing. Antsolve uses level 1 for the
 crossings and both levels at the measured heights. The scan interval
 can miss closely spaced crossings. A blank in this table means that
 the scan did not bracket one.
 
-| D (degrees) | Measured A | NEC-2 | OpenNEC | NEC-2 EK | Modern |
+| D (degrees) | Measured A | NEC-2 | OpenNEC | NEC-2 EK | Antsolve |
 |---:|---:|---:|---:|---:|---:|
 | 0.5 | 163.9 | 161.5 | 161.5 | 161.5 | 161.1 |
 | 3 | 145.2 | 143.1 | 143.1 | 143.1 | 140.3 |
@@ -63,9 +63,9 @@ the scan did not bracket one.
 
 The first eight stations through D = 7° have crossings in every
 variant. Mean absolute height errors on these eight are 3.51° with
-NEC-2 and OpenNEC, 3.92° with EK and 5.12° with Modern. With 16
+NEC-2 and OpenNEC, 3.92° with EK and 5.12° with Antsolve. With 16
 body segments the two wire results move to 5.65° and EK to 6.67°.
-Modern puts all ten crossings too low. At D = 8° NEC-2 moves from
+Antsolve puts all ten crossings too low. At D = 8° NEC-2 moves from
 105.9° to 96.4° and EK loses the crossing. This experiment shows why
 a thickness cutoff alone cannot grade an antenna model.
 
@@ -81,7 +81,7 @@ at 540 MHz, E is calculated. We use none of those curves.
 | NEC-2 stepped wire | 391 − j397 | 296 − j1201 | 371 / 1049 |
 | OpenNEC stepped wire | 391 − j397 | 296 − j1201 | 371 / 1049 |
 | NEC-2 EK | 344 − j385 | 146 − j814 | 346 / 695 |
-| Modern, flat ends | 27.76 − j35.45 | 27.76 − j35.44 | 7.11 / 7.11 |
+| Antsolve, flat ends | 27.76 − j35.45 | 27.76 − j35.44 | 7.11 / 7.11 |
 
 Use max(1, round((A−1)/24)) body segments and double that count in
 the second run. At A = 100° this means four and eight segments.
@@ -143,7 +143,7 @@ The author did not supply the original complex samples or reading errors.
 | OpenNEC | 22.08 | 6.19 | 14.14 |
 | NEC-5 model 1, published | 12.38 | 3.21 | 7.80 |
 | NEC-5 model 2, published | 9.85 | 2.67 | 6.26 |
-| Modern | 6.73 | 2.01 | 4.37 |
+| Antsolve | 6.73 | 2.01 | 4.37 |
 
 Our runs use 11 × 11 cells on the top and sides and eight wire
 segments with a 7.5 mm drive. The [OpenNEC runs](onec-box.csv)
@@ -169,7 +169,7 @@ measured frequency and compare resistance. The saved residual X is
 a diagnostic. We neither divide these image resistances by two nor
 claim an independent prediction of the frequency.
 
-| Mean resistance error (Ω) | NEC-2 | OpenNEC | NEC-2 EK | Modern |
+| Mean resistance error (Ω) | NEC-2 | OpenNEC | NEC-2 EK | Antsolve |
 |---|---:|---:|---:|---:|
 | Six shortest | 3.02 | 3.03 | 2.53 | 2.28 |
 | All twelve | 13.94 | 13.94 | 13.63 | 13.46 |
@@ -203,11 +203,11 @@ share those generators. Keep each observable separate.
   intervals along each leg and the same wave fit as [the original
   comparison](../paired/README.md#two-wire-feed). RMS reflection
   differences are 0.147 for both wire programs, 0.146 for EK and
-  0.112 for Modern wires. Identical Modern tubes give 0.117 with
+  0.112 for Antsolve wires. Identical Antsolve tubes give 0.117 with
   uniform circumferential current and 0.089 with orders through 3.
 * **Broadband dipole.** On [Hertel's fixture](../dipole/README.md),
   the 66 complex impedance differences average 71.8, 71.8 and
-  63.4 Ω for NEC-2, OpenNEC and Modern. Mean absolute differences
+  63.4 Ω for NEC-2, OpenNEC and Antsolve. Mean absolute differences
   in linear broadside gain are 0.085, 0.085 and 0.057. The first
   measured rising X zero is near 948 MHz. The models put it near
   930 MHz.
@@ -217,7 +217,7 @@ share those generators. Keep each observable separate.
   and conductivity above a homogeneous half-space with a 2 mm drive.
   At 900 MHz, replacing head liquid by body liquid changed Z by
   −3.53 − j1.14 Ω measured, −3.50 − j1.76 Ω in Fortran, −3.50 − j1.77 Ω
-  in OpenNEC and −3.56 − j1.99 Ω in Modern. The 2 mm tank wall
+  in OpenNEC and −3.56 − j1.99 Ω in Antsolve. The 2 mm tank wall
   is absent from these models. The [independent layer check](../liquid/README.md)
   estimates up to 8.32 Ω effect on absolute Z and up to 0.51 Ω on its
   change.

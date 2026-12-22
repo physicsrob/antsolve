@@ -8,9 +8,9 @@ import torch
 from experiments.design.antennas import dipole
 from experiments.design.problems import PROBLEMS
 from experiments.design.search import search
-from necneo import NEC2, Galerkin
-from necneo.design import mesh_for
-from necneo.design.diagnostics import mesh_change
+from antsolve import NEC2, Galerkin
+from antsolve.design import mesh_for
+from antsolve.design.diagnostics import mesh_change
 
 
 def tune(solver, mesh):

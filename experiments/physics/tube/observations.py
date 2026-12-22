@@ -63,8 +63,8 @@ def surface_samples(mesh, current, model, order=8):
     )
 
 
-def modern_samples(response, mhz, order=28):
-    """Reproject Modern's own piecewise sinusoidal currents and charge on rings."""
+def default_samples(response, mhz, order=28):
+    """Reproject Antsolve's own piecewise sinusoidal currents and charge on rings."""
     g = response._geometry
     a, b, c = (v.detach().numpy()[:, None] for v in response._abc)
     k = wavenumber(mhz)

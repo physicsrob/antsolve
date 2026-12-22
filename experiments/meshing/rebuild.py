@@ -6,8 +6,8 @@ from itertools import pairwise
 import math
 from numbers import Integral
 
-from necneo import Model, Wire
-from necneo.kernels import Plan
+from antsolve import Model, Wire
+from antsolve.kernels import Plan
 
 
 @dataclass(frozen=True)

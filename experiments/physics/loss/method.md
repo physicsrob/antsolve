@@ -28,7 +28,7 @@ large-argument result by $p^3(10-15p+6p^2)$. Both end slopes and
 curvatures of the weight vanish. Clamp unused arguments too, so tensor
 derivatives never see a reciprocal at zero.
 
-For a like-for-like comparison with [the historical profile](../../../necneo/kernels/profile.py),
+For a like-for-like comparison with [the historical profile](../../../antsolve/kernels/profile.py),
 use $\lambda=299.8\times10^6/f$ in metres with $f$ in Hz. Replace
 $t$ by $2368.705\,\sigma a^2/\lambda$ and $R_0$ by
 $2\sqrt{60/2368.705}/(\sigma a^2)$, retaining even the historical
@@ -168,4 +168,4 @@ on eight Gauss directions in cosine of polar angle and 16 equally
 spaced azimuths. The last case repeats with orders 12 and 24, changing
 heat and radiation by less than $10^{-9}$ relative. Compare their sum
 to $\Re(VI_{\mathrm{port}}^*)/2$. The independent integrals use
-the same solved current and free-space constants as Modern.
+the same solved current and free-space constants as Antsolve.

@@ -8,9 +8,9 @@ the antenna in the first place?
 
 ![Measured and modeled broadside gain peak near 2.4 GHz. Adding mismatch produces two peaks and larger disagreements.](gain.png)
 
-Modern tracks the broadside gain shape, including the falling response
+Antsolve tracks the broadside gain shape, including the falling response
 above 2.5 GHz. The **first measured rising reactance zero is about
-948 MHz. Modern gives about 930 MHz**. That 1.9% difference survives
+948 MHz. Antsolve gives about 930 MHz**. That 1.9% difference survives
 refinement. In the second band the corresponding figures are about
 2,949 and 2,869 MHz. At either resonance a good gain prediction alone
 would miss a tuning error.
@@ -24,7 +24,7 @@ would miss a tuning error.
   and 1.19 m apart. [The calibration discussion](https://www.hertel.us/publications/thesis.pdf#page=168)
   places the reference at the connectors. The [feed](https://www.hertel.us/publications/thesis.pdf#page=172)
   uses two 50 Ω cables and a balun. We assume 100 Ω differential.
-* [predict.py](predict.py) uses the Modern wire solver in free space,
+* [predict.py](predict.py) uses the Antsolve wire solver in free space,
   with ideal conductors, square bends, uniform pin radius equal to the
   arm radius and a uniform drive over the gap at the bottoms of the pins.
   The connectors, coax exterior, balun, absorbers and room are omitted.

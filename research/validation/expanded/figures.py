@@ -65,7 +65,7 @@ def coatings(narrow):
             ("Measured", None, False),
             ("NEC-2, bare metal", GRAY, True),
             ("OpenNEC, LD 7", INDIGO, False),
-            ("Modern", TEAL, True),
+            ("Antsolve", TEAL, True),
         )
     ):
         x = (27, 218, 27, 218)[index] if narrow else (68, 240, 510, 743)[index]
@@ -95,7 +95,7 @@ def coatings(narrow):
         for name, color, dash in (
             ("bare", GRAY, True),
             ("opennec", INDIGO, False),
-            ("modern", TEAL, True),
+            ("default", TEAL, True),
         ):
             pts = [(x(float(r["MHz"])), y(float(r[f"{name}_{key}"]))) for r in samples]
             f.path(pts, color, 3.6 if name != "bare" else 2.6, dotted=dash)
@@ -116,7 +116,7 @@ def crossed(narrow):
     )
     dx = 0 if narrow else 207
     legend(f, 38 + dx, 29, "Measured", None)
-    legend(f, 190 + dx, 29, "Modern dielectric solver", TEAL)
+    legend(f, 190 + dx, 29, "Antsolve dielectric solver", TEAL)
     samples = rows(HERE / "cube.csv")
     for i, (part, title) in enumerate(
         (("6", "Co-polarized, face-on"), ("8", "Cross-polarized, tilted"))
@@ -142,9 +142,9 @@ def crossed(narrow):
             require(-50 <= db <= -10 and isfinite(db), "RCS display range")
             return x(angle), y(db)
 
-        f.path([point(r, "modern_kernel_dBsm") for r in case], TEAL, 3.5)
+        f.path([point(r, "default_kernel_dBsm") for r in case], TEAL, 3.5)
         for r in case:
-            for k, color in (("measured_dBsm", INK), ("modern_kernel_dBsm", TEAL)):
+            for k, color in (("measured_dBsm", INK), ("default_kernel_dBsm", TEAL)):
                 u, v = point(r, k)
                 if r[k].startswith("<"):
                     f.path(
@@ -168,7 +168,7 @@ def cylinders(narrow):
     )
     legend(f, 17, 28, "Measured")
     legend(f, 134, 28, "NEC-2 / OpenNEC", RUST, True)
-    legend(f, 345, 28, "Modern", TEAL)
+    legend(f, 345, 28, "Antsolve", TEAL)
     x, y = axis(
         f,
         68,
@@ -188,7 +188,7 @@ def cylinders(narrow):
             r["nec2"] == r["opennec"] or abs(r["nec2"] - r["opennec"]) < 0.01,
             "separate the two traces",
         )
-    for key, color in (("nec2", RUST), ("modern", TEAL)):
+    for key, color in (("nec2", RUST), ("default", TEAL)):
         f.path(
             [(x(d), y(DEGREE * r[key])) for d, r in pts if r[key] is not None],
             color,
@@ -227,7 +227,7 @@ def sphere(narrow):
         "A dielectric sphere reverses the dipole beam when frequency changes",
         "Polar radius is the fraction of peak power. The sphere is to the right. "
         "At 8.70 GHz the strongest radiation points right and at 9.74 GHz it points left. "
-        "Modern overpredicts the side lobes at 8.70 GHz. The bare dipole is symmetric.",
+        "Antsolve overpredicts the side lobes at 8.70 GHz. The bare dipole is symmetric.",
     )
     dense = rows(HERE / "sphere-curves.csv")
     observed = list(beam.traces())
@@ -235,7 +235,7 @@ def sphere(narrow):
     legend(fig, 33 if narrow else 112, 29, "Measured")
     legend(fig, 185 if narrow else 296, 29, "NEC-2 / OpenNEC, bare", GRAY, True)
     legend(
-        fig, 120 if narrow else 604, 61 if narrow else 29, "Modern with sphere", TEAL
+        fig, 120 if narrow else 604, 61 if narrow else 29, "Antsolve with sphere", TEAL
     )
     radius = 142
     for i, (f, title) in enumerate(((8700, "8.70 GHz"), (9740, "9.74 GHz"))):
@@ -260,7 +260,7 @@ def sphere(narrow):
 
         for key, model, color in (
             ("nec2_bare", "nec2", GRAY),
-            ("modern", "fine", TEAL),
+            ("default", "fine", TEAL),
         ):
             require(
                 all(

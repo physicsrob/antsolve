@@ -1,4 +1,4 @@
-"""Zero-shell control. Modern above one lossy half-space in place of the tank."""
+"""Zero-shell control. Antsolve above one lossy half-space in place of the tank."""
 
 import argparse
 import csv
@@ -7,10 +7,10 @@ import sys
 
 import torch
 
-from necneo import Modern
-from necneo.design import Soil
-from necneo.kernels import somnec
-from necneo.solvers.problem import Conditions, Sampling, Voltage, Wires
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.kernels import somnec
+from antsolve.solvers.problem import Conditions, Sampling, Voltage, Wires
 
 
 def dipole(row, refine, table):
@@ -31,7 +31,7 @@ def dipole(row, refine, table):
         sommerfeld_table=table,
         jump_positions=(),
     )
-    system = Modern().prepare(metal, cuts, mhz * 1e6, conditions=conditions)
+    system = DefaultSolver().prepare(metal, cuts, mhz * 1e6, conditions=conditions)
     y = system.multiport((Voltage(1, 1),)).admittance_s[0, 0]
     if not torch.isfinite(y) or y.real <= 0:
         raise ValueError("invalid port admittance")

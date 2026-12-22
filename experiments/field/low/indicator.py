@@ -7,7 +7,7 @@ import numpy as np
 from numpy.linalg import norm
 from scipy.linalg import eigvalsh, lu_factor, lu_solve
 
-from necneo.solvers.joint import solid
+from antsolve.solvers.joint import solid
 from ..wall import control, study
 from .projection import correction
 from .study import COUNTS, FREQUENCIES

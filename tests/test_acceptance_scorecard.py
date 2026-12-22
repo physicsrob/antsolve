@@ -164,7 +164,7 @@ class Scorecard(unittest.TestCase):
         fake = SimpleNamespace(Unsupported=Unsupported)
         compat = SimpleNamespace(simulate=self.simulate)
         with (
-            patch.dict("sys.modules", {"necneo": fake, "necneo.compat": compat}),
+            patch.dict("sys.modules", {"antsolve": fake, "antsolve.compat": compat}),
             redirect_stdout(io.StringIO()),
             patch("compatibility.acceptance.__main__.fixtures", return_value=[self.case]),
         ):

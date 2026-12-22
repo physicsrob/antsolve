@@ -8,9 +8,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo.solvers.joint import coupling, mesh, metal
-from necneo.solvers.joint._system import Operators
-from necneo.solvers.joint.types import Currents, Port, Surface
+from antsolve.solvers.joint import coupling, mesh, metal
+from antsolve.solvers.joint._system import Operators
+from antsolve.solvers.joint.types import Currents, Port, Surface
 from ...physics.bond import model as fixture
 
 BASE = fixture.Case(half_width=2, height=4, rings=3, axial=16, sides=8, dipole=True)

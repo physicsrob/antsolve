@@ -8,8 +8,8 @@ from argparse import ArgumentParser
 
 import torch
 
-from necneo import Modern
-from necneo.design import Soil
+from antsolve import DefaultSolver
+from antsolve.design import Soil
 
 if __package__:
     from .feeder_clearance import COPPER, doublet, support
@@ -19,7 +19,7 @@ else:
 
 def antenna(*, refine=False, copper=False, ground_order=10):
     """The primary mesh and a check with finer cuts along the doublet."""
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         doublet(3 if refine else 2, m=2),
         frequency_hz=7.1e6,
         passive_metals=(support(0.050, m=2, panels=40),),

@@ -15,7 +15,7 @@ r  = sqrt(dx² + 0.10² + 6.125² + 0.001²)
 
 The last term accounts for the observation wire's radius. At selection, r is 1.00000710436 wavelengths at 28.4 MHz. Solving for r = 299.8 / 28.4 m places the boundary **120.550 µm below the selected guide** or **129.245 µm below the selected arm length** when varying one coordinate at a time.
 
-At or beyond KH the [electric field calculation](../../necneo/kernels/electric.py) replaces the segment by a lumped current element. Its sine-current response vanishes. The [probe](switch.py) checks the projected sine response in both directions against the geometric prediction. It also checks all direct and image distances at both endpoints. Only those two directed interactions switch, both direct. Neither lower band crosses KH.
+At or beyond KH the [electric field calculation](../../antsolve/kernels/electric.py) replaces the segment by a lumped current element. Its sine-current response vanishes. The [probe](switch.py) checks the projected sine response in both directions against the geometric prediction. It also checks all direct and image distances at both endpoints. Only those two directed interactions switch, both direct. Neither lower band crosses KH.
 
 ## The jump accounts for the slope discrepancy
 

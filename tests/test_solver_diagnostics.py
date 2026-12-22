@@ -7,10 +7,10 @@ import warnings
 import numpy as np
 import torch
 
-import necneo
-from necneo.design import PerfectGround, SeriesLoad
-from necneo.design import diagnostics as wire_checks
-from necneo.solvers import diagnostics as checks
+import antsolve
+from antsolve.design import PerfectGround, SeriesLoad
+from antsolve.design import diagnostics as wire_checks
+from antsolve.solvers import diagnostics as checks
 from tests.test_solver_design import _doublet
 from tests.test_solver_power_guard import SOIL, dipole
 
@@ -86,7 +86,7 @@ class Observable(unittest.TestCase):
 
 class WirePower(unittest.TestCase):
     def test_known_doublet_excess_uses_fields(self):
-        for method, expected in ((necneo.NEC2(), 1.62066916), (necneo.Modern(), 1.0)):
+        for method, expected in ((antsolve.NEC2(), 1.62066916), (antsolve.DefaultSolver(), 1.0)):
             solution = method.solve(*_doublet(), frequency_hz=7.1e6, max_length_m=2.0)
             with patch.object(type(method), "prepare", side_effect=AssertionError("new solve")):
                 power = checks.power_balance(solution)
@@ -110,7 +110,7 @@ class WirePower(unittest.TestCase):
                 half = torch.autograd.forward_ad.make_dual(width, torch.ones_like(width))
             wires, source = dipole(0.3, half)
             resistor = SeriesLoad(source.minus, source.plus, resistance_ohm=12)
-            solution = necneo.design.solve(
+            solution = antsolve.design.solve(
                 wires,
                 source,
                 ground=PerfectGround(),
@@ -142,8 +142,8 @@ class WirePower(unittest.TestCase):
 
     def test_soil_only_tests_the_air_bound_and_warns_on_nonpositive_input(self):
         for height, warning in ((0.7, "upward radiation"), (0.6, "nonpositive")):
-            with self.assertWarnsRegex(necneo.AccuracyWarning, warning):
-                state = necneo.design.solve(*dipole(height), frequency_hz=14.2e6, ground=SOIL)
+            with self.assertWarnsRegex(antsolve.AccuracyWarning, warning):
+                state = antsolve.design.solve(*dipole(height), frequency_hz=14.2e6, ground=SOIL)
             p = checks.power_balance(state, orders=(24, 48))
             self.assertIsInstance(p, checks.AirPower)
             self.assertFalse(hasattr(p, "residual_w"))

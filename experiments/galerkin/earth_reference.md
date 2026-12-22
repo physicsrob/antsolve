@@ -1,8 +1,8 @@
 # An independent solution for a horizontal tube above ground
 
-The [experiment](../solvers/modern/ground-protocol.md) specifies the geometry,
+The [experiment](../solvers/default/ground-protocol.md) specifies the geometry,
 source, samples and tolerances. The [reference implementation](earth_reference.py)
-uses NumPy and SciPy. It imports neither NEC-Neo nor a ground table. All
+uses NumPy and SciPy. It imports neither Antsolve nor a ground table. All
 currents are longitudinal and uniform around each cross section. The check
 tests this thin-wire model, including the finite drive width. It cannot
 validate soil parameters, feed hardware or current crowding.
@@ -80,12 +80,12 @@ to 64, propagating Gauss order from 24 to 48, and evanescent order per
 panel from 16 to 32. Split around the soil branch point and extend the
 evanescent tail from $2K(h-a)s=40$ to 56.
 
-The [additional ground tests](../solvers/modern/ground-protocol.md#predictions-after-selecting-the-spectral-integral)
+The [additional ground tests](../solvers/default/ground-protocol.md#predictions-after-selecting-the-spectral-integral)
 use the same operator and source. For the highly conducting medium also
 split both integration axes at 0.04, 0.16 and 0.5 to resolve the TM
 transition near grazing incidence.
 
-In the [24 calculations](../solvers/modern/evidence/earth-reference.csv)
+In the [24 calculations](../solvers/default/evidence/earth-reference.csv)
 the largest relative image error was below $10^{-14}$ and the energy
 residual below $3\times10^{-14}$. The changes in impedance, the complex
 field vector and air power were each below 0.001%. Run

@@ -26,9 +26,9 @@ TARGET = HERE / "comparisons.csv"
 
 def arrays():
     gains = ROOT / "compatibility/validation/evidence/nbs.csv"
-    dx, modern = (
+    dx, default = (
         table(gains, "elements", scenario="nominal", solver=s)
-        for s in ("nec2", "modern")
+        for s in ("nec2", "default")
     )
     actual = dict(measurements())
     historical = table(HERE / "yagi.csv", "elements")
@@ -47,7 +47,7 @@ def arrays():
                     "wire",
                     float(r[obs]),
                     float(r[key]),
-                    float(modern[n,][key]),
+                    float(default[n,][key]),
                 )
         for plane in ("H", "E"):
             yield (
@@ -74,7 +74,7 @@ def primary():
             "wire graded",
             loss,
             runs["dx", "graded"][k],
-            runs["modern", "graded"][k],
+            runs["default", "graded"][k],
         )
     media = table(HERE / "medium.csv", "medium", "case", "solver", mesh="graded")
     for medium, source, data in (
@@ -91,7 +91,7 @@ def primary():
     ):
         for k, r in data.items():
             name = "-".join(k)
-            dx, new = (ohms(media[medium, name, s]) for s in ("dx", "modern"))
+            dx, new = (ohms(media[medium, name, s]) for s in ("dx", "default"))
             if medium == "vertical":
                 setup, obs = (
                     f"7.2 MHz, {k[0]} inches",
@@ -110,7 +110,7 @@ def primary():
             "wire and patches",
             obs,
             native[k],
-            variants["11", "8", "7.5"]["modern"][k],
+            variants["11", "8", "7.5"]["default"][k],
         )
     line = table(HERE / "feeder.csv", "beta_h", "solver", leg="36")
     circles = tube_series()
@@ -124,7 +124,7 @@ def primary():
         )
         g = reflection(r["observed"])
         a, b = (
-            value(line[str(h), s], "gamma_re", "gamma_im") for s in ("dx", "modern")
+            value(line[str(h), s], "gamma_re", "gamma_im") for s in ("dx", "default")
         )
         yield (*head, "wire", g, a, b)
         for order in (0, 3):
@@ -206,28 +206,28 @@ def csv_text():
             "case",
             "quantity",
             "unit",
-            "modern_model",
+            "default_model",
             "measured_re",
             "measured_im",
             "nec2_re",
             "nec2_im",
-            "modern_re",
-            "modern_im",
+            "default_re",
+            "default_im",
             "nec2_abs_error",
-            "modern_abs_error",
+            "default_abs_error",
         ]
     )
     seen = set()
-    for *label, obs, dx, modern in (*primary(), *additions()):
+    for *label, obs, dx, default in (*primary(), *additions()):
         require(tuple(label) not in seen, label)
         seen.add(tuple(label))
         values = []
-        for z in (obs, dx, modern):
+        for z in (obs, dx, default):
             if z is None:
                 values.extend([None, None])
             else:
                 values.extend([z.real, z.imag if isinstance(z, complex) else None])
-        values.extend([abs(dx - obs) if dx is not None else None, abs(modern - obs)])
+        values.extend([abs(dx - obs) if dx is not None else None, abs(default - obs)])
         require(all(x is None or math.isfinite(x) for x in values), label)
         writer.writerow([*label, *["" if x is None else f"{x:.10g}" for x in values]])
     return out.getvalue()

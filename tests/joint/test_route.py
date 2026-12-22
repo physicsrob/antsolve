@@ -7,8 +7,8 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import fields, power, round
-from necneo.solvers.joint.types import Currents, ETA
+from antsolve.solvers.joint import fields, power, round
+from antsolve.solvers.joint.types import Currents, ETA
 
 from .fixtures import tile
 

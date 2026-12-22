@@ -5,9 +5,9 @@ import unittest
 
 import torch
 
-from necneo import Model, Wire
-from necneo.kernels import Plan
-from necneo.kernels.extension import Blocks, Partition
+from antsolve import Model, Wire
+from antsolve.kernels import Plan
+from antsolve.kernels.extension import Blocks, Partition
 
 
 class RecordedFactor:

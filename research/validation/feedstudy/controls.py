@@ -7,10 +7,10 @@ from pathlib import Path
 import numpy as np
 from scipy import linalg
 
-from necneo import Modern
-from necneo.solvers.axial import CoaxialFeed
-from necneo.solvers.joint import metal
-from necneo.solvers.joint.types import Port, K_PER_HZ
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import CoaxialFeed
+from antsolve.solvers.joint import metal
+from antsolve.solvers.joint.types import Port, K_PER_HZ
 from ..square import sector
 from .launch import A, B, HEIGHT, Fixture, build, power, solve
 
@@ -86,7 +86,7 @@ def band(position, cap=True):
 
 
 def axis(level):
-    tx = Modern().solve_monopole(
+    tx = DefaultSolver().solve_monopole(
         height=HEIGHT,
         radius=A,
         frequency_hz=F * 1e6,

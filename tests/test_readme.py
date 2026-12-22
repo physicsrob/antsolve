@@ -15,8 +15,8 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import torch
 
-from necneo import NEC2, Modern, __version__
-from necneo.__main__ import main
+from antsolve import NEC2, DefaultSolver, __version__
+from antsolve.__main__ import main
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text("utf-8")
@@ -79,7 +79,7 @@ class Readme(unittest.TestCase):
     def test_trim_gradient(self):
         # Check the printed objective against separate solves along each length.
         demo = runpy.run_path(str(ROOT / "examples/trim_yagi.py"))
-        solver, cuts = Modern(), demo["mesh"](7)
+        solver, cuts = DefaultSolver(), demo["mesh"](7)
         start = demo["ORIGINAL_MM"]
 
         def readings(lengths):
@@ -104,7 +104,7 @@ class Readme(unittest.TestCase):
         torch.testing.assert_close(lengths.grad, centered, rtol=1e-5, atol=1e-6)
 
     def test_yagi_listing(self):
-        (command,) = re.findall(r"^nec-neo .+$", TRIM, re.MULTILINE)
+        (command,) = re.findall(r"^antsolve .+$", TRIM, re.MULTILINE)
         _, mode, deck, flag, filename = shlex.split(command)
         self.assertEqual(mode, "--compat")
         self.assertIn(f"cd examples\n{command}", TRIM)
@@ -143,7 +143,7 @@ class Readme(unittest.TestCase):
             os.chdir(previous)
         self.assertEqual(lines, IMPEDANCES.splitlines())
         run = env["run"]
-        self.assertEqual(run.solver, "modern")
+        self.assertEqual(run.solver, "default")
         self.assertEqual([r.frequency_mhz for r in run.results], [144, 146, 148])
         self.assertEqual(sum(r.observations[0].pattern.total_db.size for r in run.results), 273)
         self.assertIn("ANTENNA INPUT PARAMETERS", run.listing)
@@ -196,7 +196,7 @@ class Readme(unittest.TestCase):
         self.assertAlmostEqual((gain(13, 15) - gain(12, 15)).item(), 0.44, delta=0.005)
 
     def test_file_commands(self):
-        commands = re.findall(r"^nec-neo .+$", GUIDE, re.MULTILINE)
+        commands = re.findall(r"^antsolve .+$", GUIDE, re.MULTILINE)
         self.assertEqual(len(commands), 2)
         with TemporaryDirectory() as folder:
             for command in commands:
@@ -207,7 +207,7 @@ class Readme(unittest.TestCase):
                     self.assertEqual(main([*flags, str(ROOT / deck), flag, str(output)]), 0)
                     report = output.read_text("ascii")
                     self.assertEqual(report.count("ANTENNA INPUT PARAMETERS"), 3)
-                    self.assertEqual("NEC-Neo, modern" in report, "--compat" not in flags)
+                    self.assertEqual("Antsolve, default solver" in report, "--compat" not in flags)
 
     def test_dipole_figure(self):
         path = ROOT / "docs/figures/dipole.svg"

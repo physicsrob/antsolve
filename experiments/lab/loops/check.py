@@ -12,10 +12,10 @@ import numpy as np
 import torch
 from torch.autograd import forward_ad
 
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import Port, box, solid, surface
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import Port, box, solid, surface
+from antsolve.solvers.joint.types import ETA
 from ...field.low.topology import torus
 
 
@@ -56,7 +56,7 @@ def prepare(hz, order, ground, second=False):
     bodies = [box(CENTER, SIZE, (2, 1, 2))]
     if second:
         bodies.append(ring())
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         strip(),
         frequency_hz=hz,
         order=order,

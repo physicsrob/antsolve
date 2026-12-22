@@ -1,4 +1,4 @@
-# Building and checking NEC-Neo
+# Building and checking Antsolve
 
 The [release notes](../CHANGELOG.md) describe the candidate. The
 [validation guide](validation.md) separates agreement with NEC-2,
@@ -15,16 +15,16 @@ PyTorch. Start in a checkout or an unpacked source distribution.
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install .
-nec-neo --version
-python -I -m necneo --version
-nec-neo examples/vertical.nec -o vertical.out
-nec-neo --compat examples/vertical.nec -o historical.out
+antsolve --version
+python -I -m antsolve --version
+antsolve examples/vertical.nec -o vertical.out
+antsolve --compat examples/vertical.nec -o historical.out
 ```
 
-Use fresh output names on each run. The two reports use Modern and
-NEC-2 respectively. The isolated Python command excludes the checkout
+Use fresh output names on each run. The first report uses the default solver.
+The second uses the NEC-2 compatibility solver. The isolated Python command excludes the checkout
 from the import path. To see exactly which package it found, run
-`python -I -c 'import necneo; print(necneo.__file__)'`.
+`python -I -c 'import antsolve; print(antsolve.__file__)'`.
 
 To try a particular wheel, set `wheel` to the path of that file. In a
 fresh environment, use `python -m pip install "$wheel"` in place of
@@ -48,9 +48,9 @@ tracked files. Builds use the local environment offline.
 unset PYTHONPATH SOURCE_DATE_EPOCH
 PY=$(command -v python)
 make check-release PY="$PY"
-version=$(sed -n 's/^__version__ = "\([^"]*\)"/\1/p' necneo/_version.py)
-wheel="dist/nec_neo-${version}-py3-none-any.whl"
-(cd dist && sha256sum -c "nec_neo-${version}.sha256")
+version=$(sed -n 's/^__version__ = "\([^"]*\)"/\1/p' antsolve/_version.py)
+wheel="dist/antsolve-${version}-py3-none-any.whl"
+(cd dist && sha256sum -c "antsolve-${version}.sha256")
 "$PY" -S -m experiments.lab.notices.inventory dist .build/inventory --check --revision HEAD
 ```
 
@@ -93,7 +93,7 @@ optional compiled surface solver has its own tests below.
 
 ### Optional surface calculations
 
-Modern's [three-dimensional surface solver](assemblies.md) requires
+Antsolve's [three-dimensional surface solver](assemblies.md) requires
 Linux or macOS and a C++17 compiler. Set `CXX` to the compiler executable
 if it is not `c++`. The [isolated check](../tests/joint/check_installed.py)
 tests the missing-compiler diagnostic, compiles from the wheel and
@@ -189,7 +189,7 @@ and the [model provenance records](../compatibility/models/README.md).
    in both packages. They also flag unlisted conventional notice files
    at the project root and under `licenses/`.
 2. Review the actual inventories before signing off. Both packages include
-   the C++ sources and headers for Modern. Neither includes compiled
+   the C++ sources and headers for Antsolve. Neither includes compiled
    solvers, third-party source archives, the research corpus or personal
    designs. The source archive adds the [vertical](../examples/vertical.nec),
    both dialects of the [half-wave dipole](../benchmarks/models/half.nec),

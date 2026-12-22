@@ -8,7 +8,7 @@ import unittest
 
 import torch
 
-from necneo.kernels.somnec import generate, interpolate, read_grid
+from antsolve.kernels.somnec import generate, interpolate, read_grid
 
 
 class GridTests(unittest.TestCase):
@@ -169,9 +169,9 @@ class RecordTests(unittest.TestCase):
             with self.subTest(case=i), self.assertRaises(ValueError):
                 read_grid(data)
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs the native replay")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs the native replay")
     def test_recovered_grids(self):
-        study = Path(os.environ["NECNEO_STUDY"])
+        study = Path(os.environ["ANTSOLVE_STUDY"])
         for args, folder in (
             ((13, 0.005, 7.15), "horizontal_g2"),
             ((13, 0.005, 299.792458), "sloped_0_g2"),

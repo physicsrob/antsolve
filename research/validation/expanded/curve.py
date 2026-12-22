@@ -7,7 +7,7 @@ from .rods import OSU, SLEEVE, WIRE, arguments, axial, ohio
 
 def samples(paths):
     import torch
-    from necneo.solvers.axial import Jacket
+    from antsolve.solvers.axial import Jacket
 
     torch.set_num_threads(1)
     check_build(*paths)
@@ -31,8 +31,8 @@ def samples(paths):
             bare_B=raw.imag,
             opennec_G=onec.real,
             opennec_B=onec.imag,
-            modern_G=y.real,
-            modern_B=y.imag,
+            default_G=y.real,
+            default_B=y.imag,
         )
 
 

@@ -8,10 +8,10 @@ import warnings
 
 import numpy as np
 
-from necneo import AccuracyWarning, Modern, Unsupported
-from necneo.design.physical import _distance
-from necneo.solvers import deck
-from ..modern.programs import programs
+from antsolve import AccuracyWarning, DefaultSolver, Unsupported
+from antsolve.design.physical import _distance
+from antsolve.solvers import deck
+from ..default.programs import programs
 from .public_soil import load
 
 
@@ -42,11 +42,11 @@ def candidates(wires):
 
 def preflight(cache, writer):
     """Compare resolved schedules and early refusals with the original full replay."""
-    reference = Path(__file__).resolve().parents[1] / "modern/evidence/programs.csv"
+    reference = Path(__file__).resolve().parents[1] / "default/evidence/programs.csv"
     with reference.open() as stream:
         previous = {(r["panel"], r["id"]): r for r in csv.DictReader(stream)}
     writer.writerow(["panel", "id", "actions", "status", "diagnostic"])
-    solver = Modern()
+    solver = DefaultSolver()
     for case in programs(cache):
         panel, name = case[:2]
         before = previous.pop((panel, name))
@@ -76,7 +76,7 @@ def main():
     parser.add_argument(
         "--preflight",
         action="store_true",
-        help="run the current Modern deck checks without assembling a matrix",
+        help="run the current Antsolve deck checks without assembling a matrix",
     )
     args = parser.parse_args()
     writer = csv.writer(sys.stdout, lineterminator="\n")

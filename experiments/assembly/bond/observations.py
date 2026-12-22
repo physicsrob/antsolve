@@ -4,8 +4,8 @@ from math import pi
 
 import numpy as np
 
-from necneo.solvers.joint import fields
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import fields
+from antsolve.solvers.joint.types import ETA
 from .model import CUT, K, LIFT, RADIUS, ROOF, raised_drive
 
 

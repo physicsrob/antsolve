@@ -85,7 +85,7 @@ tolerances.
   The original calculation omitted both. The split reconstruction now
   includes the internal interface. The water case still lacks a
   description of the vessel and dispersion.
-* [model.py](model.py) uses `Modern.prepare_surfaces` for a continuous
+* [model.py](model.py) uses `DefaultSolver.prepare_surfaces` for a continuous
   flat square strip and, where applicable, a solid box. The original
   tube model was open-ended and the sheet solver required a free edge.
   For wire radius $a$ take strip width $4a = 1.6256$ mm.
@@ -174,7 +174,7 @@ crossings to within 0.05 mS of the target.
 | Result | Rising through 10 mS | Falling through 10 mS | Width in x |
 |---|---:|---:|---:|
 | Measured graph | 0.9535 | 1.0242 | 0.0707 |
-| Modern | 0.9644 | 1.0241 | 0.0596 |
+| Antsolve | 0.9644 | 1.0241 | 0.0596 |
 
 The difference appears mainly on the low side. The width discrepancy
 of 0.0111 in x is comparable to the reading allowance of **one** dot.

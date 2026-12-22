@@ -5,9 +5,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern, NEC2
-from necneo.design import Point, Voltage, mesh_for, optimize_mesh, solve, wire
-from necneo.design.diagnostics import mesh_change
+from antsolve import DefaultSolver, NEC2
+from antsolve.design import Point, Voltage, mesh_for, optimize_mesh, solve, wire
+from antsolve.design.diagnostics import mesh_change
 from tests.test_solver_components import F, SOIL, _deck, _horizontal, _mesh
 
 
@@ -23,7 +23,7 @@ class SoilModel(unittest.TestCase):
     def test_loaded_design_sweep_uses_the_table_of_each_deck(self):
         wires, drive, loads = _horizontal()
         opts = dict(ground=SOIL, loads=loads, mesh=_mesh(wires, drive))
-        for solver in (Modern(), NEC2()):
+        for solver in (DefaultSolver(), NEC2()):
             result = solver.solve(
                 wires, drive, frequency_hz=[F, 2 * F], ground_model="sommerfeld", **opts
             )
@@ -88,7 +88,7 @@ class SoilModel(unittest.TestCase):
             voltage(h)
         with self.assertRaisesRegex(ValueError, "fixed frequencies"):
             torch.func.jvp(voltage, (h.detach(),), (torch.ones_like(h),))
-        for solver in (NEC2(), Modern()):
+        for solver in (NEC2(), DefaultSolver()):
             s = solver.solve(*args, ground=SOIL, frequency_hz=h, ground_model="reflection")
             self.assertEqual(s.ground_model, "reflection")
             self.assertTrue(torch.isfinite(torch.autograd.grad(s.impedance_ohm.real, h)[0]))

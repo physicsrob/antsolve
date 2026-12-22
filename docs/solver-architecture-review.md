@@ -4,16 +4,16 @@ This review records an earlier development build. See the [current solver interf
 
 **Keep the antenna, the excitation and the requested measurements independent of the numerical method.** Put both methods in the installable backend. Choose the method when asking for a calculation. Keep mesh selection, parameter fitting and physical validation separate from each solve.
 
-This review took place in two steps. [Development build 12](../compatibility/acceptance/evidence/dev12/README.md) settled state ownership and corrected two Galerkin inconsistencies. [The first release candidate](../CHANGELOG.md) moved the numerical code into `necneo.solvers`, made mesh selection explicit in `necneo.design` and exposed both methods to installed callers. NEC-2 was still the default in that build.
+This review took place in two steps. [Development build 12](../compatibility/acceptance/evidence/dev12/README.md) settled state ownership and corrected two Galerkin inconsistencies. [The first release candidate](../CHANGELOG.md) moved the numerical code into `antsolve.solvers`, made mesh selection explicit in `antsolve.design` and exposed both methods to installed callers. NEC-2 was still the default in that build.
 
 ## Follow a voltage source
 
 A deck says `EX 0 1 11 0 1`. A Python design puts a one-volt rise between two points. Either can describe the same driven part of a dipole.
 
-1. The [interpreter](../necneo/program.py) resolves the tag and segment in the geometry after `GE`. The [physical adapter](../necneo/solvers/design.py) takes the same endpoints directly. The span has an orientation, a radius and a length. Passive metal continues on either side.
-2. The [sampling rule](../necneo/solvers/problem.py) distinguishes the span being driven, the places where results are requested and the internal pieces used for the equation. A split into three equal pieces applies a third of a volt to each. The corresponding feed current is the mean of the three port currents. This preserves the work of the sources. A current requested at the center of the original segment is a separate measurement.
+1. The [interpreter](../antsolve/program.py) resolves the tag and segment in the geometry after `GE`. The [physical adapter](../antsolve/solvers/design.py) takes the same endpoints directly. The span has an orientation, a radius and a length. Passive metal continues on either side.
+2. The [sampling rule](../antsolve/solvers/problem.py) distinguishes the span being driven, the places where results are requested and the internal pieces used for the equation. A split into three equal pieces applies a third of a volt to each. The corresponding feed current is the mean of the three port currents. This preserves the work of the sources. A current requested at the center of the original segment is a separate measurement.
 3. The method prepares the structure at a frequency, solves for the drive and evaluates fields. NEC-2 tests the wire equation at selected points. Galerkin tests it over intervals. Each method owns its coefficients and their projection to physical currents and fields. The [alternative basis test](../tests/test_solver_basis.py) solves a 20-unknown problem and returns 21 requested wire samples. Neither caller has to infer the size of the linear system.
-4. [Deck results](../necneo/results.py) retain host arrays for the requested outputs. The [writer](../necneo/writer.py) formats these without another solve. A [design solution](../necneo/design/solver.py) binds the geometry, drive, tensors and field evaluation together so a new direction or a gradient can use the original computation.
+4. [Deck results](../antsolve/results.py) retain host arrays for the requested outputs. The [writer](../antsolve/writer.py) formats these without another solve. A [design solution](../antsolve/design/solver.py) binds the geometry, drive, tensors and field evaluation together so a new direction or a gradient can use the original computation.
 
 This is why the API has two ways in. A deck preserves numbering, control flow, report order and file effects. A physical design preserves identity at joints, live dimensions and a fixed connection graph. In particular, model a radiating two-wire line as two conductors. A `TL` card describes a network relation and does not introduce those conductors into space.
 
@@ -21,14 +21,14 @@ This is why the API has two ways in. A deck preserves numbering, control flow, r
 
 | Decision | Owner | How the boundary is checked |
 | --- | --- | --- |
-| Which solver and which internal cuts | [Solver API](../necneo/solvers/api.py) | Matching [signatures and return types](../tests/test_solver_architecture.py) for both methods |
-| Which drives, fields and restarts belong to an action | [Deck scheduler](../necneo/backend.py) | Counts of preparations, solves and saves in [schedule tests](../tests/test_solver_schedule.py) |
-| How to evaluate each wire, surface and coupling term | [Numerical implementation](../necneo/solvers/kernels.py) | [Independent integrals](../experiments/solvers/radii.md) and [surface comparisons](../experiments/solvers/surfaces.md) |
-| Floating terminal voltages, loss and network reporting | [Circuit calculation](../necneo/networks.py) | [Bare antenna drives and an independent termination](../tests/test_solver_termination.py) |
-| Choices about stability, budget and warnings | [Mesh study](../necneo/design/selection.py) | [Checks on other cuts](meshing.md#challenge-the-result-on-unused-cuts) |
-| Shapes, units and power accounting | [Solution and diagnostics](../necneo/design/diagnostics.py) | [Cross-method measurement tests](../tests/test_solver_measurements.py) |
+| Which solver and which internal cuts | [Solver API](../antsolve/solvers/api.py) | Matching [signatures and return types](../tests/test_solver_architecture.py) for both methods |
+| Which drives, fields and restarts belong to an action | [Deck scheduler](../antsolve/backend.py) | Counts of preparations, solves and saves in [schedule tests](../tests/test_solver_schedule.py) |
+| How to evaluate each wire, surface and coupling term | [Numerical implementation](../antsolve/solvers/kernels.py) | [Independent integrals](../experiments/solvers/radii.md) and [surface comparisons](../experiments/solvers/surfaces.md) |
+| Floating terminal voltages, loss and network reporting | [Circuit calculation](../antsolve/networks.py) | [Bare antenna drives and an independent termination](../tests/test_solver_termination.py) |
+| Choices about stability, budget and warnings | [Mesh study](../antsolve/design/selection.py) | [Checks on other cuts](meshing.md#challenge-the-result-on-unused-cuts) |
+| Shapes, units and power accounting | [Solution and diagnostics](../antsolve/design/diagnostics.py) | [Cross-method measurement tests](../tests/test_solver_measurements.py) |
 
-`necneo.design.solve` and the default mesh study bind the same `NEC2().solve`. The validated historical path still batches unloaded designs in free space or over homogeneous soil. Other cases prepare each frequency with the chosen method. Validation of the live layout, radio frequencies, requested sampling and limit of 4,096 internal wire intervals precedes this choice. The limit applies to the shared wire representation. Dense memory use can become impractical much earlier.
+`antsolve.design.solve` and the default mesh study bind the same `NEC2().solve`. The validated historical path still batches unloaded designs in free space or over homogeneous soil. Other cases prepare each frequency with the chosen method. Validation of the live layout, radio frequencies, requested sampling and limit of 4,096 internal wire intervals precedes this choice. The limit applies to the shared wire representation. Dense memory use can become impractical much earlier.
 
 The [dependency tests](../tests/test_architecture.py) permit the public design entry points to select a method. The layout, cuts, measurements and low-level kernels remain independent of that selection. Production code imports no experiments or reference programs. The checkout studies use the installed numerics.
 
@@ -38,7 +38,7 @@ The scheduler retains a prepared operator when the structure and numerical contr
 
 A `WG` action retains what the corresponding `GF` needs. Native saves need the assembled matrix, so the historical path requests it only when it will write a save. Repeated saves can share immutable bytes. Streaming execution can release an old file after its final reader, while a collected `Run` keeps its own saves. Checkpoint methods validate method, file version, frequency, cuts, geometry and effective numerical controls. The details are in the [save rules](../experiments/solvers/checkpoints.md#what-gets-reused).
 
-[Extension](../necneo/solvers/extension.py) reuses the unaffected block of the matrix and updates the changed rows and columns. Adding wire can change a basis function, a kernel mask or an existing contact. In Galerkin each wire pair has its own quadrature. Only wire tests of patch fields still depend on the common receiver grid. A change to that grid triggers a fresh solve.
+[Extension](../antsolve/solvers/extension.py) reuses the unaffected block of the matrix and updates the changed rows and columns. Adding wire can change a basis function, a kernel mask or an existing contact. In Galerkin each wire pair has its own quadrature. Only wire tests of patch fields still depend on the common receiver grid. A change to that grid triggers a fresh solve.
 
 * On the [offset pair](../tests/test_solver_extension.py), adding a very slender wire once changed the receiving panels enough for a restart to miss the fresh calculation by 14.55 Ω. The current solver retains the 14 original equations, factors only the three-equation addition and matches the fresh solve.
 * In [manual example 10](../experiments/integration/paths.md#isolate-the-ground-term), adding a monopole to six radials over Sommerfeld ground gives the same feed impedance to within 10⁻⁹ Ω whether the radials were saved first or the entire antenna was assembled together.

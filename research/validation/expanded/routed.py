@@ -16,14 +16,14 @@ MAX_MHZ = 0.05 * C / (2 * pi * SLEEVE * sqrt(EPS))
 
 def samples(grid):
     import torch
-    from necneo import Modern
-    from necneo.solvers.joint import Jacket
+    from antsolve import DefaultSolver
+    from antsolve.solvers.joint import Jacket
     from experiments.sleeve.axial.routed import MESHES, make_port
 
     torch.set_num_threads(1)
     panels, drive, order = MESHES[grid]
     port = make_port(OSU, 0.002, WIRE, panels, drive)
-    solver = Modern()
+    solver = DefaultSolver()
 
     def admittance(f):
         with torch.no_grad():

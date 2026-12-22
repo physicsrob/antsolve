@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from necneo.kernels import NEC2, Plan
+from antsolve.kernels import NEC2, Plan
 
 from .drive import drives
 from .evaluate import sphere

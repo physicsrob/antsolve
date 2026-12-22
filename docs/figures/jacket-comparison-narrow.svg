@@ -10,7 +10,7 @@
 <path d="M27.00 62.00 L63.00 62.00" stroke="#5b4ca8" fill="none" stroke-width="3.8" stroke-linejoin="round"/>
 <text x="73.00" y="68.00" font-size="18" fill="#5b4ca8" text-anchor="start" font-weight="700">OpenNEC, LD 7</text>
 <path d="M218.00 62.00 L254.00 62.00" stroke="#006d67" fill="none" stroke-width="3.8" stroke-linejoin="round" stroke-dasharray="9 6"/>
-<text x="264.00" y="68.00" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">Modern</text>
+<text x="264.00" y="68.00" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">Antsolve</text>
 <text x="62.00" y="106.00" font-size="20" fill="#10293b" text-anchor="start" font-weight="700">Conductance, G (mS)</text>
 <path d="M62.00 364.00 L430.00 364.00" stroke="#839da6" fill="none" stroke-width="1.7" stroke-linejoin="round"/>
 <text x="50.00" y="370.00" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">0</text>

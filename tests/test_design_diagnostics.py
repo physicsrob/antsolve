@@ -10,12 +10,12 @@ import torch
 from torch.autograd import forward_ad
 
 from experiments.design.antennas import dipole, doublet
-from necneo.design import Point, Soil, Voltage, mesh_for, wire
+from antsolve.design import Point, Soil, Voltage, mesh_for, wire
 
 # Reproduce the archived NEC-2 measurements, including signed power failures.
-from necneo.compat import solve
-from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
-from necneo.kernels import Plan
+from antsolve.compat import solve
+from antsolve.design.diagnostics import mesh_change, power_balance, surface_ring
+from antsolve.kernels import Plan
 
 HZ = 299_792_458.0
 SOIL = Soil(13, 0.005)
@@ -142,7 +142,7 @@ class DiagnosticTests(unittest.TestCase):
             around = np.cross(axis, normal)
             return 3j * axis + 4 * around, 2j * around
 
-        with patch("necneo.design.solver.fields", observe):
+        with patch("antsolve.design.solver.fields", observe):
             r = surface_ring(s, wire="line_a", leg=1, position_m=2.5, samples=17)
         self.assertAlmostEqual(r.axial_rms_v_per_m, 3)
         self.assertAlmostEqual(r.circumferential_rms_v_per_m, 4)

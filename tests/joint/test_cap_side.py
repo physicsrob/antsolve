@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from necneo.solvers.joint import _cap_side, round
+from antsolve.solvers.joint import _cap_side, round
 from tests.joint.test_shell import X, Y, Z, gauss, panel
 
 

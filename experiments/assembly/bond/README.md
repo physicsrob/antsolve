@@ -35,7 +35,7 @@ by less than 0.01% on the three-ring roof. The
 The [fixture](model.py) uses a 60 mm open-ended tube of radius 0.8 mm
 on a 100 mm cube at 1,140 MHz. The hole in the roof shares its eight
 edges with the tube. Each edge carries an independent signed electric
-current. In the [installed metal equation](../../../necneo/solvers/joint/metal.py)
+current. In the [installed metal equation](../../../antsolve/solvers/joint/metal.py)
 each basis function spans both triangles meeting at that edge. The
 disconnected control lifts the tube by 10 mm, leaving **both rims
 open**. The older lifted example filled the hole.
@@ -66,7 +66,7 @@ midpoint suffices for a linear shape. A second cut crosses the rod
 the outgoing current at that cut and the incoming current at the rim
 equals the integrated surface divergence between the cuts.
 
-On the second cut, integrate the [magnetic field](../../../necneo/solvers/joint/fields.py)
+On the second cut, integrate the [magnetic field](../../../antsolve/solvers/joint/fields.py)
 around an octagon of circumradius 2.4 mm, counterclockwise from above.
 Sample the electric field through its interior, splitting the quadrature
 at the rod perimeter. No sample lies on metal. For peak phasors with

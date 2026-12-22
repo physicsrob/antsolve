@@ -39,7 +39,7 @@ matrix changed by $2.47\times10^{-6}$ of its peak. Its
 a triangle. Each choice of collapse vertex gives the same exact integral
 but different quadrature nodes at finite order.
 
-The [implementation](../../../necneo/solvers/joint/_triangles.hpp) chooses
+The [implementation](../../../antsolve/solvers/joint/_triangles.hpp) chooses
 the vertex opposite the shortest edge. For sides tied within a relative
 $10^{-12}$, give each choice equal weight. This costs a second rule on
 isosceles panels with two short sides and a third on equilateral panels.

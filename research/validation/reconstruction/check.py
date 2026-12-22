@@ -16,7 +16,7 @@ GROUPS = (
     ("Liquid impedance (ohms)", TANK, {"Feed impedance"}, 6),
     ("Liquid change (ohms)", TANK, {"Liquid substitution"}, 3),
 )
-COLUMNS = ("nec2", "opennec", "previous_modern", "modern")
+COLUMNS = ("nec2", "opennec", "previous_default", "default")
 
 
 def phasor(row, name):
@@ -28,19 +28,19 @@ def audit(rows):
     counts = Counter()
     for a, b in zip(original, rows, strict=True):
         for k, v in a.items():
-            changed = k.startswith("modern_")
+            changed = k.startswith("default_")
             if b["previous_" + k if changed else k] != v:
                 raise ValueError(f"archived column {k} changed for {a['case']}")
         if a["source"] in CHANGED:
             counts[a["source"]] += 1
-            if a["modern_model"] == b["modern_model"]:
+            if a["default_model"] == b["default_model"]:
                 raise ValueError(f"model not identified for {a['case']}")
         elif any(b[k] != v for k, v in a.items()):
             raise ValueError(f"outside the planned comparison for {a['case']}")
-        if not b["modern_re"]:
-            raise ValueError(f"absent updated Modern prediction at {a['case']}")
-        err = abs(phasor(b, "modern") - phasor(b, "measured"))
-        if not math.isfinite(err) or abs(float(b["modern_abs_difference"]) - err) > 1e-6:
+        if not b["default_re"]:
+            raise ValueError(f"absent updated Antsolve prediction at {a['case']}")
+        err = abs(phasor(b, "default") - phasor(b, "measured"))
+        if not math.isfinite(err) or abs(float(b["default_abs_difference"]) - err) > 1e-6:
             raise ValueError(f"incorrect prediction error for {a['case']}")
     if counts != CHANGED:
         raise ValueError(f"changed cases {counts}")

@@ -6,7 +6,7 @@ import sys
 
 import numpy as np
 
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 from .drive import work
 from .evaluate import far, sphere

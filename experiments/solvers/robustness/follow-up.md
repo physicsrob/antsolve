@@ -3,15 +3,15 @@
 The [original measurements](README.md) describe RC2. Running the same
 [controls](check.py) on the updated backend leaves one group of failures.
 The simple ground reflection model still violates the passive power bound
-for some low wires. Modern now identifies those results. It keeps the
+for some low wires. Antsolve now identifies those results. It keeps the
 ground model chosen by the caller.
 
 ## Checks on the combined solver
 
 | Control | Observed behavior |
 | --- | --- |
-| [Duplicate conductor](../../../tests/test_solver_geometry_guard.py) | Modern rejects 11 + 11 and 11 + 12 cuts before assembly. The earlier unequal case returned 111 million A. |
-| [Tap on a dipole](README.md#1-validate-the-circuit-before-solving-it) | Modern locates the missing joint on 9, 11 and 39 cuts. The model stays electrically open at that location. Ten cuts and a 5 + 5 split still agree. |
+| [Duplicate conductor](../../../tests/test_solver_geometry_guard.py) | Antsolve rejects 11 + 11 and 11 + 12 cuts before assembly. The earlier unequal case returned 111 million A. |
+| [Tap on a dipole](README.md#1-validate-the-circuit-before-solving-it) | Antsolve locates the missing joint on 9, 11 and 39 cuts. The model stays electrically open at that location. Ten cuts and a 5 + 5 split still agree. |
 | [Low dipole](low-dipole.nec) | A 1% mesh target is met. `GN 0` still gives 8.742 mW into the air with 4.825 mW available. The warning gives both powers. At 60 cm it reports nonpositive input separately. |
 | [Reversed wire](soil-gradients.md) | At 5 cm height the straight dipole’s sideways derivative is below `2e-18` Ω/m in both orders with 5, 10 and 15 cuts per arm. The independent skew-wire derivative check exercises a nonzero slope. |
 | [Close wires and bends](../../../tests/test_solver_safeguards.py) | Moving one tip by 0.8 µm no longer silences the warning. Shifting a 45° inverted V by 1 m now changes impedance by less than `1e-11` Ω on rebuilt meshes. |
@@ -29,7 +29,7 @@ check the proposed geometry step in both directions. To restart, see
 
 ## Scope of the comparison
 
-* Preflight of [192 archived programs](../modern/README.md#public-models)
+* Preflight of [192 archived programs](../default/README.md#public-models)
   found the same two duplicate-conductor rejections. Three programs
   reported a missing joint, `xnec2c-1563d467e1911612`,
   `xnec2c-387696cb9377cd04` and `xnec2c-f0165dd9d9ade3bf`. The check
@@ -54,8 +54,8 @@ check the proposed geometry step in both directions. To restart, see
   also apply to compatibility mode. The existing 100,000 limit applies
   per trigger. The new default of 1,000,000 applies across `NX` jobs.
   Set `max_actions=None` in Python to remove the aggregate cap. The
-  [matrix limit](../../../docs/solver-interface.md#how-modern-integrates-the-field)
-  applies only to Modern and bounds a single main allocation.
+  [matrix limit](../../../docs/solver-interface.md#how-the-default-solver-integrates-the-field)
+  applies only to Antsolve and bounds a single main allocation.
 
 ## Verification of the combined changes
 

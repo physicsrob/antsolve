@@ -11,7 +11,7 @@ The independent current uses the global, azimuthally uniform
 uses the axial Fourier transform of an outgoing ring. A second evaluation
 integrates the dyadic Green function in physical space on the same cylinder.
 A projection onto the axis using the same current isolates the error
-from the radius of the emitter. Compare Modern's exterior field on three
+from the radius of the emitter. Compare Antsolve's exterior field on three
 axial meshes with fixed drive span.
 
 Before running I expect the absolute complex differences on the prescribed
@@ -21,7 +21,7 @@ cube to have the following scales.
   off-metal sample points should agree within $10^{-6}$ relative vector error.
 - At 34 mm clearance, two independent cube rules should agree to $10^{-5}$
   relative in each nonzero slope on the same current.
-- At that clearance, Modern on 84 requested cuts should predict $S$ to
+- At that clearance, Antsolve on 84 requested cuts should predict $S$ to
   0.5% and $T_x$ to 1% in magnitude of the complex error relative to the
   cylinder. I expect smaller clearance to degrade slopes faster than bare
   impedance, which is invariant. Test 10 mm, 4 mm and 1 mm clearance.

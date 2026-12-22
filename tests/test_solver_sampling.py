@@ -10,9 +10,9 @@ import torch
 
 from compatibility.reports import read_report
 from experiments.galerkin import observe
-from necneo import NEC2, Galerkin, parse_program
-from necneo.kernels import Plan
-from necneo.solvers.problem import Sampling, Voltage, Wires
+from antsolve import NEC2, Galerkin, parse_program
+from antsolve.kernels import Plan
+from antsolve.solvers.problem import Sampling, Voltage, Wires
 
 HALF = Path(__file__).resolve().parents[1] / "benchmarks/models/half.nec"
 

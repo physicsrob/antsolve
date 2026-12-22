@@ -10,7 +10,7 @@ from itertools import combinations
 
 import numpy as np
 
-from necneo.solvers.joint import mesh
+from antsolve.solvers.joint import mesh
 
 
 def feasible(a, b, dimension, shared):

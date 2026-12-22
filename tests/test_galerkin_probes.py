@@ -10,8 +10,8 @@ from compatibility.validation.mesh.fixtures import cases
 from compatibility.validation.mesh.thin_wire import dyadic
 from experiments.galerkin.probes import residual
 from experiments.galerkin.rooftop import solve
-from necneo import Model, Wire
-from necneo.kernels import NEC2, Plan
+from antsolve import Model, Wire
+from antsolve.kernels import NEC2, Plan
 
 K = NEC2.two_pi
 SCALE = NEC2.eta / (4 * np.pi * K)

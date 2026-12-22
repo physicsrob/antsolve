@@ -6,9 +6,9 @@ from dataclasses import replace
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import LayeredBox, box, round_dipole
-from necneo.solvers.joint import composite
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import LayeredBox, box, round_dipole
+from antsolve.solvers.joint import composite
 
 
 def block(**options):
@@ -81,13 +81,13 @@ class Geometry(unittest.TestCase):
 
     def test_external_budget_counts_hidden_interfaces(self):
         body = block()
-        ref = Modern().prepare_surfaces(
+        ref = DefaultSolver().prepare_surfaces(
             rod(), frequency_hz=300e6, solid=box(body.center, body.size, body.divisions)
         )
         limit = 16 * ref.unknowns**2
         with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
-            Modern(max_matrix_bytes=limit).prepare_surfaces(rod(), frequency_hz=300e6, solid=body)
-        prepared = Modern().prepare_surfaces(rod(), frequency_hz=300e6, solid=body)
+            DefaultSolver(max_matrix_bytes=limit).prepare_surfaces(rod(), frequency_hz=300e6, solid=body)
+        prepared = DefaultSolver().prepare_surfaces(rod(), frequency_hz=300e6, solid=body)
         self.assertEqual(prepared.unknowns, ref.unknowns + 2)
         self.assertEqual(prepared.without_solid().unknowns, rod().surface.n)
         with self.assertRaisesRegex(ValueError, "2 finite values"):
@@ -95,7 +95,7 @@ class Geometry(unittest.TestCase):
 
 
 def system(solid, port=None):
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         rod() if port is None else port, frequency_hz=300e6, solid=solid, order=8, mutual_order=7
     )
 
@@ -196,7 +196,7 @@ class Interfaces(unittest.TestCase):
     def test_multiple_objects_place_and_remove_one_composite(self):
         spec = block(interfaces=(0.07, 0.09))
         far = box((-0.10, 0, 0), (0.04, 0.04, 0.04), (1, 1, 1))
-        p = Modern().prepare_surfaces(rod(), frequency_hz=300e6, solids=(spec, far), order=8)
+        p = DefaultSolver().prepare_surfaces(rod(), frequency_hz=300e6, solids=(spec, far), order=8)
         eps = (2, 3, 4, 5)
         z = p.solve(epsilon_r=eps)
         self.assertEqual(len(z.absorbed_powers()), 2)

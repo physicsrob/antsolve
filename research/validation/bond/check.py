@@ -33,7 +33,7 @@ def reference():
         if key in values or r["quantity"] != "Feed admittance" or r["unit"] != "mS":
             raise ValueError(f"duplicate or mislabeled box reading at {key}")
         values[key] = tuple(
-            complex(float(r[t + "_re"]), float(r[t + "_im"])) for t in ("measured", "modern")
+            complex(float(r[t + "_re"]), float(r[t + "_im"])) for t in ("measured", "default")
         )
         measurement, prediction = values[key]
         if measurement != readings.get(key) or not isfinite(abs(prediction)):

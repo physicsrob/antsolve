@@ -12,7 +12,7 @@ from compatibility.validation.mesh.theory import account, E_SCALE
 from compatibility.validation.mesh.thin_wire import dyadic
 from experiments.galerkin import observe, sinusoidal
 from experiments.galerkin.meshes import dipole, feeder
-from necneo.kernels import NEC2, Plan
+from antsolve.kernels import NEC2, Plan
 
 
 class SinusoidalTests(unittest.TestCase):

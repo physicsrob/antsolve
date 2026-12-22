@@ -12,7 +12,7 @@ import sys
 
 import numpy as np
 
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 from .fixtures import NAMES, groups
 from .subdivision import refined

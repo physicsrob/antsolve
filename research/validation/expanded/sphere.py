@@ -31,7 +31,7 @@ GAPS = {
 }
 
 
-def modern(
+def default(
     f,
     case,
     *,
@@ -48,8 +48,8 @@ def modern(
 ):
     import numpy as np
     import torch
-    from necneo import Modern
-    from necneo.solvers.joint import round_dipole, sphere
+    from antsolve import DefaultSolver
+    from antsolve.solvers.joint import round_dipole, sphere
 
     port = round_dipole(
         (0, 0, -0.009), (0, 0, 0.009), radius, span, arm=arm, parts=parts, m=m
@@ -59,7 +59,7 @@ def modern(
         ball = sphere((center, 0, 0), 0.0095, level, match_volume=match)
         body = dict(solid=ball, epsilon_r=epsilon)
     with torch.no_grad():
-        answer = Modern().solve_surfaces(port, frequency_hz=f * 1e6, **body)
+        answer = DefaultSolver().solve_surfaces(port, frequency_hz=f * 1e6, **body)
         # E-plane. Measure from the ray from the feed toward the sphere.
         a = np.deg2rad(np.arange(360))
         unit = np.stack([np.cos(a), 0 * a, np.sin(a)], axis=1)
@@ -115,7 +115,7 @@ def sweep(f, cases):
 
     torch.set_num_threads(1)
     for case, params in cases.items():
-        yield from modern(f, case, **params)
+        yield from default(f, case, **params)
 
 
 def curves(paths):
@@ -129,14 +129,14 @@ def curves(paths):
         for r in controls(paths, angles)
     }
     for f in FREQUENCIES:
-        for r in modern(f, "fine", angles=angles, **CASES["fine"]):
+        for r in default(f, "fine", angles=angles, **CASES["fine"]):
             a = r["angle"]
             yield dict(
                 MHz=f,
                 angle=a,
                 nec2_bare=bare[f, a, "nec2"],
                 opennec_bare=bare[f, a, "opennec"],
-                modern=r["normalized_E"],
+                default=r["normalized_E"],
             )
 
 

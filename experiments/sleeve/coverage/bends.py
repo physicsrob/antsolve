@@ -10,9 +10,9 @@ import torch
 from torch.autograd import forward_ad
 
 from experiments.assembly.records import complex_columns, save
-from necneo import Modern
-from necneo.solvers.joint import Jacket, TubePath, align_jacket
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket, TubePath, align_jacket
+from antsolve.solvers.joint.types import ETA
 
 from ..born.measure import B, sample
 from .check import EPS
@@ -39,7 +39,7 @@ def setup(panels, m):
         inner_radius=INNER,
     )
     port = align_jacket(path.port(METAL, m=m), layer)
-    return Modern().prepare_surfaces(port, frequency_hz=HZ, order=8), layer
+    return DefaultSolver().prepare_surfaces(port, frequency_hz=HZ, order=8), layer
 
 
 def direct(bare, rule):

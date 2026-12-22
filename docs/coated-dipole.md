@@ -1,7 +1,7 @@
 # Why 4 mm of insulation matters at the tip
 
 Take a 203.2 mm dipole, cover it in plastic and leave the ends flush.
-Then expose 4 mm at each tip without cutting the wire. NEC-Neo predicts
+Then expose 4 mm at each tip without cutting the wire. Antsolve predicts
 that resonance rises **9.37 MHz**. Take the same amount of insulation
 off at the feed instead and resonance **falls 0.34 MHz**.
 

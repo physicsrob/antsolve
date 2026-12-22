@@ -1,16 +1,16 @@
 # Ground in the integrated wire experiment
 
-The numerical tables isolate the earlier integrated line calculation. Modern includes a local surface correction with its image and averages the two directions of the ground reaction for full integration. The [solver guide](../../docs/solver-interface.md) covers the current method and controls.
+The numerical tables isolate the earlier integrated line calculation. Antsolve includes a local surface correction with its image and averages the two directions of the ground reaction for full integration. The [solver guide](../../docs/solver-interface.md) covers the current method and controls.
 
-The `Modern()` calculation supports a perfectly conducting plane (`GN 1`), reflection coefficients with or without a radial wire screen (`GN 0`) and Sommerfeld/Norton ground (`GN 2`). The plane is at `z = 0`. The installed NEC-2 calculation is unchanged.
+The `DefaultSolver()` calculation supports a perfectly conducting plane (`GN 1`), reflection coefficients with or without a radial wire screen (`GN 0`) and Sommerfeld/Norton ground (`GN 2`). The plane is at `z = 0`. The installed NEC-2 calculation is unchanged.
 
 ## How the images enter
 
-Reflect each source location and tangent across the plane, keeping its local current coefficients in the original wire order. Subtract its image field from the direct field. The [Galerkin assembly](../../necneo/solvers/integrals/assembly.py) subtracts the integrated image interaction before projection. The trial functions, mean current map, drive work and number of unknowns all refer to the original wires.
+Reflect each source location and tangent across the plane, keeping its local current coefficients in the original wire order. Subtract its image field from the direct field. The [Galerkin assembly](../../antsolve/solvers/integrals/assembly.py) subtracts the integrated image interaction before projection. The trial functions, mean current map, drive work and number of unknowns all refer to the original wires.
 
-For `GN 0` the [NEC-2 reflection rules](../../necneo/kernels/wire.py) use the ray from the center of each image segment to the receiving point. The scalar distance includes the receiving radius for wire testing. If `s` is the horizontal unit vector perpendicular to the ray, the electric image operator is `TM I + (TE − TM) s sᵀ`. This symmetric tensor can act on the receiving tangent before projection. Near vertical incidence the existing axial rule applies. In the perfect-conductor case both factors are one.
+For `GN 0` the [NEC-2 reflection rules](../../antsolve/kernels/wire.py) use the ray from the center of each image segment to the receiving point. The scalar distance includes the receiving radius for wire testing. If `s` is the horizontal unit vector perpendicular to the ray, the electric image operator is `TM I + (TE − TM) s sᵀ`. This symmetric tensor can act on the receiving tangent before projection. Near vertical incidence the existing axial rule applies. In the perfect-conductor case both factors are one.
 
-The [far-field calculation](../../necneo/solvers/kernels.py) projects the two complex image components with TM on θ and TE on φ, using the same integrated current moments and normalization as the free-space calculation. The deck's ordinary `RP 0` grid keeps the upper half-space and the NEC-2 horizon tolerance. [Near fields](../../necneo/kernels/near.py) retain the existing Cartesian observation and on-axis conventions. Magnetic reflection exchanges TM and TE. The integrated projector uses the full source field unless a [distance cutoff](controls.md#integrated-wire-calculation) is explicit. It rejects points below the plane.
+The [far-field calculation](../../antsolve/solvers/kernels.py) projects the two complex image components with TM on θ and TE on φ, using the same integrated current moments and normalization as the free-space calculation. The deck's ordinary `RP 0` grid keeps the upper half-space and the NEC-2 horizon tolerance. [Near fields](../../antsolve/kernels/near.py) retain the existing Cartesian observation and on-axis conventions. Magnetic reflection exchanges TM and TE. The integrated projector uses the full source field unless a [distance cutoff](controls.md#integrated-wire-calculation) is explicit. It rejects points below the plane.
 
 `GE 1` controls electrical connections at wire ends on the plane. `GN` selects the environment independently. An elevated model can use `GN -1` after `GN 1`. The [connection tests](../../tests/test_solver_ground.py) keep the same current basis on the plane even with `GN -1`. They verify that `GN 0` with unit relative permittivity and zero conductivity produces no image on the tested wire. `GN 2` requires wires strictly above the plane.
 
@@ -56,21 +56,21 @@ At the coarsest resolution over soil, the absolute transfer difference is 0.152 
 
 ## Radial wire screens
 
-A `GN 0` screen changes the matrix and near fields through the impedance at the specular point. The [screen calculation](../../necneo/kernels/terrain.py) uses a radial offset equal to the number of wires times their radius. The projected radius squared plus this offset squared determines whether the ray hits the screen. The ordinary `RP 0` pattern uses the homogeneous reflection coefficients with currents solved in the presence of the screen. Explicitly modeled radial wires, such as those in [guide 10](../../docs/screen-ground.md), are a separate geometry.
+A `GN 0` screen changes the matrix and near fields through the impedance at the specular point. The [screen calculation](../../antsolve/kernels/terrain.py) uses a radial offset equal to the number of wires times their radius. The projected radius squared plus this offset squared determines whether the ray hits the screen. The ordinary `RP 0` pattern uses the homogeneous reflection coefficients with currents solved in the presence of the screen. Explicitly modeled radial wires, such as those in [guide 10](../../docs/screen-ground.md), are a separate geometry.
 
-The [receiver quadrature](../../necneo/solvers/integrals/soil.py) splits panels where the reflection point crosses the screen rim. For a 0.5 m horizontal dipole 0.24 m above a 32-wire screen of length 0.103 m and wire radius 1 mm, the [independent integral](../integration/ground_controls.py) gave relative image-matrix error 4.65 × 10⁻¹². The calculation used seven wire intervals and one metre wavelength.
+The [receiver quadrature](../../antsolve/solvers/integrals/soil.py) splits panels where the reflection point crosses the screen rim. For a 0.5 m horizontal dipole 0.24 m above a 32-wire screen of length 0.103 m and wire radius 1 mm, the [independent integral](../integration/ground_controls.py) gave relative image-matrix error 4.65 × 10⁻¹². The calculation used seven wire intervals and one metre wavelength.
 
 The [tilted dipole check](../../tests/test_solver_ground_screen.py) uses the existing terrain example. It independently integrates both polarizations for current and field comparisons, including near-field rays inside and outside the rim. A centered vertical monopole has zero radial screen impedance on every wire-to-wire ray. Its currents agree with the perfect-plane solution while its ordinary `RP 0` pattern differs.
 
 ## Sommerfeld/Norton ground
 
-Modern uses the [spectral reaction](modern/spectrum.md) between elevated
+Antsolve uses the [spectral reaction](default/spectrum.md) between elevated
 wires over `GN 2` soil. A [separate half-space reference](../galerkin/earth_reference.md)
 tests the change. The controls below isolate the table and Norton terms
 retained near the surface, at shallow angles, at large horizontal
 separations and with explicit `KH`.
 
-In this branch the integrated wire equation uses `E_direct − FRATI E_image + E_correction`, with `FRATI = (ε − 1) / (ε + 1)`. Galerkin evaluates the direct and constant image terms with the same weak integral as in free space. The [source correction](../../necneo/solvers/integrals/table.py) splits the source at changes of SOMNEC interpolation stencil. Receiver panels follow stencil crossings and the switch at squared image distance 0.95 in wavelengths, before the observation-radius shift. Beyond the switch the Norton approximation uses the source moment at the image center. NEC-2 and the point-field calculation keep their [historical integration](../../necneo/kernels/ground.py).
+In this branch the integrated wire equation uses `E_direct − FRATI E_image + E_correction`, with `FRATI = (ε − 1) / (ε + 1)`. Galerkin evaluates the direct and constant image terms with the same weak integral as in free space. The [source correction](../../antsolve/solvers/integrals/table.py) splits the source at changes of SOMNEC interpolation stencil. Receiver panels follow stencil crossings and the switch at squared image distance 0.95 in wavelengths, before the observation-radius shift. Beyond the switch the Norton approximation uses the source moment at the image center. NEC-2 and the point-field calculation keep their [historical integration](../../antsolve/kernels/ground.py).
 
 The [independent integral](../integration/overlap.py) uses the overlap of two horizontal segments to reduce the dimension of the soil integral. The [comparison](../integration/ground_controls.py) isolates the image matrix for a seven-interval wire at 299.8 MHz with εᵣ = 13 and conductivity 0.005 S/m. Errors are relative Frobenius norms against the order-36 reference.
 

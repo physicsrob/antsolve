@@ -10,8 +10,8 @@ from torch.autograd import forward_ad as ad
 
 from examples.feeder_clearance import COPPER, doublet
 from examples.feeder_wall import EPS
-from necneo import Modern
-from necneo.solvers.joint import Jacket
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket
 from ...assembly.records import ZERO, cache, complex_columns, save
 from ...assembly.site import leg
 from ...field.earth import EARTH
@@ -37,7 +37,7 @@ SITE = {
 
 def model(label):
     grid = SITE[label]
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         doublet(grid.level, m=grid.m),
         frequency_hz=7.1e6,
         solid=grid.wall(),

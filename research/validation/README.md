@@ -1,7 +1,7 @@
 # Antenna measurements we can use without a lab
 
 The [accuracy guide](../../docs/accuracy.md) compares NEC-2, OpenNEC
-and Modern against published measurements. The [fixture comparison](reconstruction/README.md)
+and Antsolve against published measurements. The [fixture comparison](reconstruction/README.md)
 keeps both the original predictions and the results with more of the
 apparatus represented. The [original antenna table](expanded/comparisons.csv),
 [sphere patterns](expanded/sphere-map.csv) and [dielectric scattering readings](expanded/cube.csv)
@@ -28,17 +28,17 @@ models predicted 28.1 and 28.9 mS of conductance at a point where the
 graph reads 23.5 mS. Agreement on resonance leaves a substantial
 discrepancy in feed impedance.
 
-## What we tested with Modern
+## What we tested with Antsolve
 
 | Experiment | What we learned | Evidence |
 |---|---|---|
 | [A dipole and a sphere](expanded/sphere.md) | Changing frequency reverses the main beam at 10 mm spacing. The model reproduces the reversal but favors the wrong side in one of the two 20 mm runs. | [Rolly et al.](https://www.nature.com/articles/srep03063), Figs. 2–3. The 114 readings from the color map and the 72 polar radii include two views of the same patterns. |
-| [Three or five Yagi elements](yagi/README.md) | Modern predicts 2.24 dB more forward gain. NBS measured 2.1 dB. The model picks the wrong antenna for front-to-back ratio in five variations. We also checked the [strongest rear lobes on all six arrays](yagi/sector.md). | [NBS TN 688](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17). Same campaign as the six-array comparison. |
-| [NBS dipole range](nbs/README.md) | Across 36 measured losses, Modern's mean absolute error was 0.26 dB horizontal and 0.75 dB vertical. Two vertical readings missed the facility's worst-case measurement budget. | [FitzGerrell, Table 1](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=14). Direct numerical table, specified scan limits and port impedance. |
+| [Three or five Yagi elements](yagi/README.md) | Antsolve predicts 2.24 dB more forward gain. NBS measured 2.1 dB. The model picks the wrong antenna for front-to-back ratio in five variations. We also checked the [strongest rear lobes on all six arrays](yagi/sector.md). | [NBS TN 688](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17). Same campaign as the six-array comparison. |
+| [NBS dipole range](nbs/README.md) | Across 36 measured losses, Antsolve's mean absolute error was 0.26 dB horizontal and 0.75 dB vertical. Two vertical readings missed the facility's worst-case measurement budget. | [FitzGerrell, Table 1](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=14). Direct numerical table, specified scan limits and port impedance. |
 | [Georgia Tech dipole](dipole/README.md) | The broadside gain shape tracks the measurement. The first reactance zero is about 930 MHz predicted versus 948 MHz measured. Feed mismatch matters more than gain alone suggests. | [Hertel, Figs. 7.28–32](https://www.hertel.us/publications/thesis.pdf#page=188). Digitized vector plots. The plotted gain, impedance and realized gain do not fully reconcile. |
 | [HF vertical with four radials](radials/README.md) | Raising the base and radials from 6 to 48 inches reduced resistance by 8.2 Ω measured and 5.7 Ω modeled. | [Severns, Table 1](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2). The soil estimate comes from a probe. Radial insulation and the exact base are unresolved. |
-| [Loop around a dielectric block](loop/README.md) | Strong loading shifts the resonance substantially. The conductance and bandwidth deserve separate tests. | [Tulyathan, Section III](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=18). Five physical cases. Modern's surface solver ran three of them with a flat strip and image-plane approximation. |
-| [Dipoles beside two lossy liquids](liquid/README.md) | Modern gets the direction of the change in R and X at three frequencies. Absolute impedance misses by 8.7–22.3 Ω. A separate calculation shows a 2 mm tank wall moves Z by as much as 8.3 Ω and the change between liquids by at most 0.51 Ω. | [SPEAG calibration certificates and later checks](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53). Measured material properties and feed impedances. Modern uses a homogeneous half-space. |
+| [Loop around a dielectric block](loop/README.md) | Strong loading shifts the resonance substantially. The conductance and bandwidth deserve separate tests. | [Tulyathan, Section III](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=18). Five physical cases. Antsolve's surface solver ran three of them with a flat strip and image-plane approximation. |
+| [Dipoles beside two lossy liquids](liquid/README.md) | Antsolve gets the direction of the change in R and X at three frequencies. Absolute impedance misses by 8.7–22.3 Ω. A separate calculation shows a 2 mm tank wall moves Z by as much as 8.3 Ω and the change between liquids by at most 0.51 Ω. | [SPEAG calibration certificates and later checks](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53). Measured material properties and feed impedances. Antsolve uses a homogeneous half-space. |
 
 ![Differences between predicted and measured loss at each frequency, polarization and distance. Both large discrepancies are at 30 m.](nbs/error.png)
 
@@ -54,7 +54,7 @@ calculation misses in the same direction on each of those two rows.
 | Question | Result and scope |
 |---|---|
 | Can a finite sheet explain an apparent error in wire resistance? | [York's twelve rods](york/README.md) show that a circular approximation to a square sheet helps on the four longest rods and hurts on the six shortest. The research finite-element model exposes sensitivity to the edges. |
-| Can we score a measured antenna without guessing its reference-plane delay? | Magnitude is invariant under a matched lossless delay. On [14 configurations predicted before opening the traces](monopole/results.md), mean absolute magnitude error was 0.01140 for Modern and 0.03337 for both wire programs. The finite wire screens fail the energy check. |
+| Can we score a measured antenna without guessing its reference-plane delay? | Magnitude is invariant under a matched lossless delay. On [14 configurations predicted before opening the traces](monopole/results.md), mean absolute magnitude error was 0.01140 for Antsolve and 0.03337 for both wire programs. The finite wire screens fail the energy check. |
 | Can we separate wire coating from the feed? | [Cambridge cutback measurements](cutback/README.md) on three wire lengths isolate phase velocity. A cylindrical Maxwell solution reproduces the change in phase index to 0.00145 mean absolute difference. Both bare and coated predictions are systematically low. |
 | Can the reporting plane explain the reflection error? | On a [750 MHz image line](transitions/image-line.md) six of seven reserved rows miss the 0.05 target at the arm axes. A 1.73–4.57 mm shift toward the source could account for the errors. [Another line](../../experiments/lab/bench/README.md) misses even in magnitude. |
 | Can we measure conversion from balanced to common mode? | [Cambridge's two- and three-wire measurements](modes/README.md) let us reconstruct the received common power fraction. The medians below 1 GHz differ by 8.54 dB. A [2° source change](modes/README.md#how-well-balanced-is-the-source) can shrink that difference to 0.36 dB. A [model of the tapered launchers](transitions/README.md) missed the three-wire common fraction by 10.3 dB on average over 11 frequencies. |
@@ -101,7 +101,7 @@ assumptions and numerical convergence.
 
 From the checkout, the first command checks the saved records in under
 a second with standard Python. It prints the main comparisons without
-running solvers or downloading data. The second runs the [short Modern
+running solvers or downloading data. The second runs the [short Antsolve
 comparison](quick.py) from step 1 above. It took 22 seconds on one local
 CPU and reports both the measurement difference and the change since
 the saved run. Each linked study gives its full replay, assumptions
@@ -113,7 +113,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m research.validation.quick
 ~~~
 
-Use the project Python environment for Modern, NumPy for the measured
+Use the project Python environment for Antsolve, NumPy for the measured
 wire matrices and SciPy for the independent cylinder and disk comparisons.
 The plots can be regenerated with Matplotlib via
 `python -m research.validation.figures`. Only the explicit `--fetch`
@@ -134,7 +134,7 @@ Each worker used one BLAS and OpenMP thread.
 | NBS, 36 complete height scans | 3 | 3 min 56 s |
 | Georgia Tech dipole, 66 frequencies | 1 | 2 min 01 s |
 | HF vertical, all height and soil variants | 3 | 4 min 54 s |
-| Dipoles beside liquids, Modern on two meshes | 1 | 44 s |
+| Dipoles beside liquids, Antsolve on two meshes | 1 | 44 s |
 | Independent calculation with and without the tank wall | 1 | 40 s |
 | Ohio State loop, medium mesh, three loads | 1 | 9 min 00 s |
 | Cambridge, 15 frequencies, both cylindrical solutions | 1 | 2 s |

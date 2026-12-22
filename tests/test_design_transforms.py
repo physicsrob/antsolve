@@ -7,7 +7,7 @@ import warnings
 import torch
 
 from experiments.design.antennas import dipole, doublet
-from necneo.design import Soil, mesh_for, solve
+from antsolve.design import Soil, mesh_for, solve
 
 
 class DesignTransformTests(unittest.TestCase):

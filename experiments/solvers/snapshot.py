@@ -11,7 +11,7 @@ import json
 
 import numpy as np
 
-import necneo
+import antsolve
 from . import Galerkin, NEC2, coverage, replay
 
 
@@ -30,7 +30,7 @@ def arrays(key, item):
         for field in fields(item):
             if field.name not in {"fill_seconds", "factor_seconds", "execution", "file"}:
                 yield from arrays(f"{key}/{field.name}", getattr(item, field.name))
-        if isinstance(item, necneo.Result):
+        if isinstance(item, antsolve.Result):
             yield from arrays(f"{key}/impedances", item.impedances)
     elif isinstance(item, tuple):
         for index, child in enumerate(item):
@@ -45,7 +45,7 @@ def arrays(key, item):
 def record(method, case, parts):
     try:
         run = method.simulate(case.data, dialect=case.dialect, subdivisions=parts)
-    except necneo.Unsupported as error:
+    except antsolve.Unsupported as error:
         return {"refused": error.reason}
     stream = BytesIO()
     np.savez(stream, **dict(arrays("actions", run.actions)))

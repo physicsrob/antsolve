@@ -12,7 +12,7 @@ Measure distance in metres from the first ring along the centreline.
 For these symmetric cuts on a path of length $L$, retain material where
 $\mathrm{start}\leq |s-L/2|\leq \mathrm{end}$. A sleeve occupies
 one contiguous interval, with a separate expansion on each interval.
-The [mesh helper](../../../necneo/solvers/joint/_coverage.py) inserts
+The [mesh helper](../../../antsolve/solvers/joint/_coverage.py) inserts
 cuts in straight or curved panels at those physical distances. It
 preserves the transported frames and copies each parent's imposed
 voltage gradient to its children.
@@ -36,7 +36,7 @@ bend as at an open metal rim.
 * At $c=a$ the inner trace shares the metal's charge sheet. For $c>a$
   there are three distinct cylindrical sheets. Only the material sheets
   have zero bound charge on the bare panels. Include every metal charge
-  and every cut face in the [Green integrals](../../../necneo/solvers/joint/_coverage_gram.py).
+  and every cut face in the [Green integrals](../../../antsolve/solvers/joint/_coverage_gram.py).
 * Starting at each cut, integrate the cap against the side panels in
   **both directions**. The local kernel resolves the shared edge,
   an air layer between the cap and metal and changes in tangent.
@@ -48,7 +48,7 @@ bend as at an open metal rim.
   coefficients by $c/a$. This preserves $aD_1$ and $aI_1$. The axial
   mean current stays fixed. The Cartesian moment test uses two sleeves
   cut on bends with exposed metal and an air layer.
-* Compute the [local radial magnetic reaction](../../../necneo/solvers/joint/_jacket.py)
+* Compute the [local radial magnetic reaction](../../../antsolve/solvers/joint/_jacket.py)
   over $c\leq r\leq b$. Average the axial potential drop from $a$ to $r$
   with weight $2r\,dr/(b^2-c^2)$. For the first harmonic divide the
   weighted average of $a/r$ by that of $r/a$. The two coefficients are

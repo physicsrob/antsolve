@@ -5,8 +5,8 @@ test points. The signed edge fluxes and their shapes in local coordinates
 stay fixed. That makes it possible to differentiate both field interactions
 with the same integration nodes used for the forward solve.
 
-[Code](../../../necneo/solvers/joint/_coupling.cpp) ·
-[Python interface](../../../necneo/solvers/joint/coupling.py) ·
+[Code](../../../antsolve/solvers/joint/_coupling.cpp) ·
+[Python interface](../../../antsolve/solvers/joint/coupling.py) ·
 [Tests](../../../tests/joint/test_coupling.py) ·
 [Coupled equations](../../../research/physics/joint.md#one-electromagnetic-problem)
 

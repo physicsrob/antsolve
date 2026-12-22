@@ -5,7 +5,7 @@ from dataclasses import replace
 from itertools import chain
 from pathlib import Path
 
-from necneo.design import mesh_for
+from antsolve.design import mesh_for
 from .search import _limiting, cases, observations, write_rows
 from .selection import _choose, _probes, _sweep
 

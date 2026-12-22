@@ -1,4 +1,4 @@
-# Can Modern integrate the reflected field down to the soil?
+# Can Antsolve integrate the reflected field down to the soil?
 
 [Reflected reaction](../../experiments/physics/earth/README.md) ·
 [Driven low wire](../../experiments/physics/lowwire/README.md)
@@ -6,18 +6,18 @@
 **Try the wire matrix first.** A direct Sommerfeld integral could give an
 optimizer smooth geometry and frequency derivatives for wires above a
 homogeneous, passive, nonmagnetic half-space. The accuracy bar is high.
-On [eight horizontal tube cases](../../experiments/solvers/modern/README.md#eight-more-predictions)
-the existing Modern calculation stayed within 0.015% of an independent
+On [eight horizontal tube cases](../../experiments/solvers/default/README.md#eight-more-predictions)
+the existing Antsolve calculation stayed within 0.015% of an independent
 impedance estimate. The lowest tube center was 55 radii above ground.
 The open question is what happens within a few radii.
 
 ## Where the present calculation changes
 
-For GN 2 without explicit KH, [assembly](../../necneo/solvers/integrals/assembly.py#L132)
-blends two answers. The [elevated integral](../../necneo/solvers/integrals/spectrum.py)
+For GN 2 without explicit KH, [assembly](../../antsolve/solvers/integrals/assembly.py#L132)
+blends two answers. The [elevated integral](../../antsolve/solvers/integrals/spectrum.py)
 transforms both wires analytically. Its contour needs more nodes as
 height falls and can amplify roundoff exponentially with lateral span.
-Low or distant pairs use [two displaced rays](../../necneo/solvers/integrals/soil.py#L99),
+Low or distant pairs use [two displaced rays](../../antsolve/solvers/integrals/soil.py#L99),
 SOMNEC interpolation and a Norton approximation. The paired rays resolved
 [a derivative that changed with wire order](../../experiments/solvers/robustness/soil-gradients.md).
 Interpolation boundaries remain. Keep NEC-2, explicit KH, point fields
@@ -26,7 +26,7 @@ soil require separate models.
 
 ## Why one image leaves a long tail
 
-Use the [solver conventions](../../experiments/solvers/modern/spectrum.md)
+Use the [solver conventions](../../experiments/solvers/default/spectrum.md)
 of wavelengths, $K=2\pi$, $e^{+i\omega t}$ and $\operatorname{Im}\epsilon\le0$.
 Let $u$ be horizontal wavenumber divided by the air wavenumber,
 $\mu=\sqrt{1-u^2}$ and $v=\sqrt{\epsilon-u^2}$ with outgoing, decaying
@@ -95,7 +95,7 @@ $u^2\gg|\epsilon|$, yet the subtraction applies at small $u$ too.
 The restored terms remain
 singular at $R=0$. The hardest part is reconciling axial moments with
 finite circumference. Count the local image and its
-[cylinder correction](../../necneo/solvers/integrals/cylinder.py#L325)
+[cylinder correction](../../antsolve/solvers/integrals/cylinder.py#L325)
 once each. An axial subtraction alone cannot establish accuracy near contact.
 
 ## Implementation and rejection tests
@@ -109,8 +109,8 @@ discuss contour deformation and branch cuts.
 
 Freeze quadrature decisions while differentiating physical coordinates,
 wavelength and permittivity. Pass permittivity explicitly through
-[reverse replay](../../necneo/solvers/integrals/differentiation.py).
-The [design API](../../necneo/solvers/design.py#L107) currently fixes
+[reverse replay](../../antsolve/solvers/integrals/differentiation.py).
+The [design API](../../antsolve/solvers/design.py#L107) currently fixes
 frequency and builds a table from a scalar.
 
 1. Compare separated interface fields with [Koh’s total fields](https://ietresearch.onlinelibrary.wiley.com/doi/full/10.1049/mia2.12208), including
@@ -122,5 +122,5 @@ frequency and builds a table from a scalar.
 3. Lower the [independent tube](../../experiments/galerkin/earth_reference.md)
    toward one radius. Check source work against upward and transmitted
    flux including evanescent waves. Reject replacement if the existing
-   [accuracy budgets](../../experiments/solvers/modern/ground-protocol.md)
+   [accuracy budgets](../../experiments/solvers/default/ground-protocol.md)
    fail or slopes drift under refinement.

@@ -4,7 +4,7 @@
 <rect width="1140" height="600" fill="#ffffff"/>
 <g font-family="DejaVu Sans, sans-serif">
 <text x="62.00" y="40.00" text-anchor="start" fill="#173348" font-size="25" font-weight="700">Insulated dipole  ·  203.2 mm</text>
-<text x="62.00" y="78.00" text-anchor="start" fill="#173348" font-size="15" font-weight="700">Modern</text>
+<text x="62.00" y="78.00" text-anchor="start" fill="#173348" font-size="15" font-weight="700">Antsolve</text>
 <path d="M146.00,73.00 L188.00,73.00" fill="none" stroke="#005d62" stroke-width="3"/>
 <text x="198.00" y="78.00" text-anchor="start" fill="#173348" font-size="15" font-weight="400">Flush</text>
 <path d="M295.00,73.00 L337.00,73.00" fill="none" stroke="#758020" stroke-width="3" stroke-dasharray="9 5"/>

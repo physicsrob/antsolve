@@ -3,7 +3,7 @@
 An 80 mm block fits between a half-wave dipole and a square reflector.
 Where should it sit to add 4.50 Ω of feed reactance? The current on the
 reflector changes when the block moves. That changes the field driving
-both the block and the wire. Modern solves for all three together.
+both the block and the wire. Antsolve solves for all three together.
 
 ![The first gradient step overshoots. Two corrections reach the target after 6.55 mm of travel.](figures/place_block.svg)
 
@@ -18,21 +18,21 @@ second block, see [nearby conductors and materials](assemblies.md).
 
 ## Measure the effect of moving the block
 
-Run the following snippets in order with NEC-Neo installed. All coordinates
+Run the following snippets in order with Antsolve installed. All coordinates
 and dimensions are in metres. Here the wire runs along z, the reflector
 is parallel to the yz plane, and positive x moves the block toward the wire.
 The frequency is fixed by the one-metre wavelength test case.
 
 ```python
 import torch
-from necneo import Modern
-from necneo.solvers.joint import cube, dipole, sheet
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import cube, dipole, sheet
 
 feed = dipole((0, 0, -0.25), (0, 0, 0.25), radius=0.001, span=0.5 / 21)
 plate = sheet((-0.15, 0, 0), side=0.50, cells=12)
 center = (-0.075, 0.025, 0.155)
 block = cube(center, side=0.08, divisions=4)
-system = Modern().prepare_surfaces(
+system = DefaultSolver().prepare_surfaces(
     feed, frequency_hz=299_792_458, sheets=(plate,), solid=block
 )
 bare = system.without_solid().solve()
@@ -135,7 +135,7 @@ the inferred heating is comparable to numerical error.
 
 ## Solve and sample
 
-For a single configuration, `Modern().solve_surfaces(feed, frequency_hz=...,
+For a single configuration, `DefaultSolver().solve_surfaces(feed, frequency_hz=...,
 sheets=..., solid=..., epsilon_r=...)` prepares and solves in one call.
 Use `prepare_surfaces` to vary voltage, incidence, translations or
 permittivity at one frequency. The default drive is 1 V peak. Each
@@ -190,7 +190,7 @@ wire jackets adds to the memory estimate while leaving this count
 unchanged. `limit_bytes` defaults to a 4 GiB estimate for
 one assembly and solve. Live derivatives require more workspace. The
 estimate excludes library memory, field sampling and other retained
-solutions. `Modern(max_matrix_bytes=...)` separately caps a single
+solutions. `DefaultSolver(max_matrix_bytes=...)` separately caps a single
 matrix. Use small test meshes first.
 
 The reference uses the wire benchmarks' constants, with a wave speed

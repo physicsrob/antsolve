@@ -42,10 +42,10 @@ def model(count, length, gap):
 def run(smoke):
     import numpy as np
     import torch
-    from necneo import Modern
+    from antsolve import DefaultSolver
 
     torch.set_num_threads(1)
-    solver = Modern()
+    solver = DefaultSolver()
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow("case elements forward_dBi back_dBi front_back_db".split())
     for name, (length, gap, parts) in CASES.items():

@@ -6,10 +6,10 @@ from unittest.mock import patch
 
 import numpy as np
 
-import necneo
+import antsolve
 from experiments.solvers.replay import _SharedNEC2, _untimed
-from necneo import NEC2, Galerkin, backend
-from necneo.kernels.extension import Dense
+from antsolve import NEC2, Galerkin, backend
+from antsolve.kernels.extension import Dense
 
 WIRE = "CE Schedule\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\nFR 0 1 0 0 299.8\n"
 FEED = "EX 0 1 4 0 1\nXQ\n"
@@ -32,7 +32,7 @@ class Schedule(unittest.TestCase):
                     if resume:
                         data += reader + unrelated + reader
                     stream = solver.execute(
-                        necneo.parse_program(data + WIRE + FEED + "EN\n"), subdivisions=k
+                        antsolve.parse_program(data + WIRE + FEED + "EN\n"), subdivisions=k
                     )
                     saved = weakref.ref(next(stream).file)
                     first = next(stream)
@@ -49,11 +49,11 @@ class Schedule(unittest.TestCase):
                     self.assertIsNone(next(stream, None))
 
     def test_stream_reuses_then_drops_factors_between_frequencies(self):
-        program = necneo.parse_program(
+        program = antsolve.parse_program(
             WIRE + FEED + NEAR + "EX 0 1 2 0 .5 -.25\nXQ\nFR 0 2 0 0 301 5\n" + PATTERN + "EN\n"
         )
         factor = Dense.factor
-        for solver in (necneo, _SharedNEC2(), Galerkin()):
+        for solver in (antsolve, _SharedNEC2(), Galerkin()):
             factors = []
 
             def track(matrix):
@@ -87,7 +87,7 @@ class Schedule(unittest.TestCase):
 
     def test_shared_collocation_checks_actual_fields_listing_and_plot_without_delegation(self):
         data = WIRE + "EX 0 1 4 0 1\nPL 1 1 0 0\n" + PATTERN + "EN\n"
-        expected = necneo.compat.simulate(data)
+        expected = antsolve.compat.simulate(data)
         solver = _SharedNEC2()
         with (
             patch.object(backend, "prepare", side_effect=AssertionError("historical bypass")),
@@ -108,15 +108,15 @@ class Schedule(unittest.TestCase):
             )
 
     def test_late_save_has_its_own_geometry_and_no_excitation(self):
-        program = necneo.parse_program(WIRE + FEED + "NX\n" + WIRE + "WG\nEN\n")
+        program = antsolve.parse_program(WIRE + FEED + "NX\n" + WIRE + "WG\nEN\n")
         for solver in (_SharedNEC2(), Galerkin()):
             with (
                 self.subTest(solver=solver),
-                patch("necneo.backend.execute", side_effect=AssertionError),
+                patch("antsolve.backend.execute", side_effect=AssertionError),
             ):
                 first, second = solver.execute(program)
-                self.assertIsInstance(first, necneo.Result)
-                self.assertIsInstance(second, necneo.GreenResult)
+                self.assertIsInstance(first, antsolve.Result)
+                self.assertIsInstance(second, antsolve.GreenResult)
                 self.assertIs(second.execution, program.executions[-1])
                 self.assertEqual(second.solver, solver.name)
                 self.assertEqual(second.file.model.sources, ())
@@ -127,30 +127,30 @@ class Schedule(unittest.TestCase):
         malformed = np.zeros((1, 3), dtype=np.complex128)
         with (
             patch.object(backend, "project_nec2", return_value=malformed),
-            self.assertRaisesRegex(necneo.Unsupported, "field vector per observation") as error,
+            self.assertRaisesRegex(antsolve.Unsupported, "field vector per observation") as error,
         ):
-            necneo.compat.simulate(data)
+            antsolve.compat.simulate(data)
         self.assertEqual(error.exception.code, "NE")
 
     def test_source_free_save_and_continuation(self):
         data = WIRE + "WG\nNX\nCE Restart\nGF\nGE\n" + FEED + "EN\n"
-        stream = necneo.compat.execute(necneo.parse_program(data))
+        stream = antsolve.compat.execute(antsolve.parse_program(data))
         with patch.object(backend, "_solve", side_effect=AssertionError("unrequested drive")):
             save = next(stream)
-        self.assertIsInstance(save, necneo.GreenResult)
+        self.assertIsInstance(save, antsolve.GreenResult)
         self.assertEqual(save.execution.model.sources, ())
         (continuation,) = stream
         self.assertEqual(continuation.added_unknowns, 0)
-        (regular,) = necneo.compat.simulate(WIRE + FEED + "EN\n").results
+        (regular,) = antsolve.compat.simulate(WIRE + FEED + "EN\n").results
         np.testing.assert_allclose(continuation.impedances, regular.impedances)
 
     def test_intervening_save_preserves_the_bound_response(self):
-        control = necneo.compat.simulate(WIRE + FEED + NEAR + "EN\n")
+        control = antsolve.compat.simulate(WIRE + FEED + NEAR + "EN\n")
         with patch.object(backend, "prepare", wraps=backend.prepare) as builds:
-            run = necneo.compat.simulate(WIRE + FEED + "WG\n" + NEAR + "EN\n")
+            run = antsolve.compat.simulate(WIRE + FEED + "WG\n" + NEAR + "EN\n")
             builds.assert_called_once()
         drive, save, near = run.actions
-        self.assertIsInstance(save, necneo.GreenResult)
+        self.assertIsInstance(save, antsolve.GreenResult)
         self.assertIs(near.solution, drive.solution)
         np.testing.assert_array_equal(
             near.observations[0].values,

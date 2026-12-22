@@ -9,15 +9,15 @@ from argparse import ArgumentParser
 
 import torch
 
-from necneo import Modern
-from necneo.solvers.axial import AirGap, Jacket
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import AirGap, Jacket
 
 
 def dipole(epsilon_r=None, *, level=1, voltage=1.0):
     layer = None
     if epsilon_r is not None:
         layer = Jacket(outer_radius=0.0015, epsilon_r=epsilon_r, start=0.003, end=0.245)
-    return Modern().solve_dipole(
+    return DefaultSolver().solve_dipole(
         length=0.5,
         radius=0.001,
         frequency_hz=285e6,

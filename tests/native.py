@@ -26,7 +26,7 @@ def _listing(executable, fixed, data):
 
 def readers():
     """Authenticate both programs. Each caller pins its test inputs separately."""
-    build = Path(os.environ["NECNEO_NATIVE"]).resolve()
+    build = Path(os.environ["ANTSOLVE_NATIVE"]).resolve()
     build_hashes(build)
     yield "free", partial(_listing, build / "reference/nec2dx", False)
     yield "fixed-bz", partial(_listing, build / "printed/nec", True)

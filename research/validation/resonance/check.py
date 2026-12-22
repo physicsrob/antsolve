@@ -28,7 +28,7 @@ KEYS = [(h, s, n) for h in HEIGHTS for s in SOLVERS for n in (1, 2)]
 
 def size(h, solver, level, f):
     """Reconstruct the fixed screen size without a solver or a measured frequency search."""
-    if solver != "modern":
+    if solver != "default":
 
         def steps(n):
             return max((4, 6)[n - 1], ceil((8, 10)[n - 1] * 610 * f / LIGHT - 1e-10))
@@ -55,7 +55,7 @@ def validate(row, key, count):
     if "cut_mm" in row:
         common = (*common, "cut_mm")
     wire, sheet = ("power_ratio", "coarse_power_ratio"), ("residual", "reciprocity")
-    wanted, blank = (sheet, wire) if solver == "modern" else (wire, sheet)
+    wanted, blank = (sheet, wire) if solver == "default" else (wire, sheet)
     if any(row[k] != "" for k in blank) or any(
         not isfinite(float(row[k])) for k in (*common, *wanted)
     ):
@@ -66,7 +66,7 @@ def validate(row, key, count):
     defect = float(row["power_defect"])
     if float(row["image_R_ohm"]) <= 0 or defect < 0:
         raise ValueError(f"invalid passive terminal or power defect {key}")
-    if solver == "modern":
+    if solver == "default":
         if not (
             0 <= float(row["residual"]) < 1e-7
             and 0 <= float(row["reciprocity"]) < 1e-4
@@ -199,7 +199,7 @@ def cut_sensitivity(data, wire):
     errors = {(r["height_mm"], r["solver"]): r["error_mm"] for r in data}
     bounds = []
     for h in HEIGHTS:
-        m, w = errors[h, "modern"], errors[h, wire]
+        m, w = errors[h, "default"], errors[h, wire]
         # |m - offset| - |w - offset| is monotone between the two predictions
         # and constant outside them, so both extremes occur at endpoints.
         endpoints = [abs(m - offset) - abs(w - offset) for offset in (-1, 1)]
@@ -235,7 +235,7 @@ def report(data, inverse):
     if inverse and all(r["status"] == "ok" for r in data):
         for wire in ("nec2", "opennec"):
             lo, hi = cut_sensitivity(data, wire)
-            print(f"  Modern minus {wire} mean absolute cut error, {lo:+.4f} to {hi:+.4f} mm")
+            print(f"  Antsolve minus {wire} mean absolute cut error, {lo:+.4f} to {hi:+.4f} mm")
 
 
 def main():

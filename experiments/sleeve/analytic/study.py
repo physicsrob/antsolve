@@ -83,8 +83,8 @@ def _cartesian(a, b, m):
 
 
 def _solver(a, b, lengths, m, order):
-    from necneo.solvers.joint import _shell
-    from necneo.solvers.joint.round import Path
+    from antsolve.solvers.joint import _shell
+    from antsolve.solvers.joint.round import Path
 
     path = Path([0, 0, 0], [0, 0, 1])
     for width in lengths:

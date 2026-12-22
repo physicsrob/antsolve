@@ -11,10 +11,10 @@ from time import process_time_ns
 
 import torch
 
-from necneo import parse_program
-from necneo.kernels import Plan
-from necneo.solvers import sinusoidal
-from necneo.solvers.integrals.parallel import parallel
+from antsolve import parse_program
+from antsolve.kernels import Plan
+from antsolve.solvers import sinusoidal
+from antsolve.solvers.integrals.parallel import parallel
 
 from .pairs import integrate
 from .quadrature import basis

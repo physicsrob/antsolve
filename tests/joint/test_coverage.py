@@ -7,8 +7,8 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import (
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import (
     Jacket,
     Port,
     TubePath,
@@ -165,7 +165,7 @@ class CoverageSolve(TestCase):
             )
             for x, cover in zip((0, 0.02), covers, strict=True)
         )
-        system = Modern().prepare_surfaces(
+        system = DefaultSolver().prepare_surfaces(
             ports, frequency_hz=190e6, order=8, conductivity=(58e6, None)
         )
         y = system.admittance_matrix(jacket=covers)
@@ -185,7 +185,7 @@ class CoverageSolve(TestCase):
     def test_outer_radius_material_derivative_and_cache(self):
         port = round_dipole((0, 0, 0), (0, 0, 0.3), A, 0.01, arm=5, parts=2, m=0)
         spec = Jacket(B, EPS, start=0.005, end=0.145, inner_radius=1.1 * A)
-        system = Modern().prepare_surfaces(align_jacket(port, spec), frequency_hz=190e6, order=8)
+        system = DefaultSolver().prepare_surfaces(align_jacket(port, spec), frequency_hz=190e6, order=8)
         bare = system.solve()
         air = system.solve(jacket=replace(spec, epsilon_r=1))
         torch.testing.assert_close(air.current, bare.current, rtol=0, atol=0)
@@ -256,7 +256,7 @@ class ClosedCoverage(TestCase):
             # Cuts 2 and 6 are opposite along the same square. Leave
             # 3 mm bare in each direction from the start of its first bend.
             spec = Jacket(B, EPS, end=half - 0.003) if first == 2 else Jacket(B, EPS, start=0.003)
-            return Modern().solve_surfaces(
+            return DefaultSolver().solve_surfaces(
                 align_jacket(port, spec), frequency_hz=500e6, order=8, jacket=spec
             )
 

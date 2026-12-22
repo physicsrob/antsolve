@@ -7,7 +7,7 @@ This reduction is specific to straight horizontal wires with equal lengths.
 
 import numpy as np
 
-from necneo.kernels import NEC2
+from antsolve.kernels import NEC2
 from tests.test_solver_ground_integrals import _cubic, _dipole_x, _norton_x, _table_x
 
 K = NEC2.two_pi

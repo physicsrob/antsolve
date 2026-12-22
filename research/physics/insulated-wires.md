@@ -27,22 +27,22 @@ $$
 
 Here $s$ is in metres and the real $f_n$ are current basis functions.
 Continuity gives line charge $q=-I'/(j\omega)$. This explains why a
-[distributed series load](../../necneo/solvers/loading.py#L117), which
-weights current itself, misses the spatial dependence. Modern's
-[sinusoidal basis](../../necneo/solvers/sinusoidal.py#L97) admits exact
+[distributed series load](../../antsolve/solvers/loading.py#L117), which
+weights current itself, misses the spatial dependence. Antsolve's
+[sinusoidal basis](../../antsolve/solvers/sinusoidal.py#L97) admits exact
 derivative products after converting lengths from wavelengths.
 
 ## Why refinement matters
 
 The following is a deduction for our solver. Hold $a$ fixed. Compress a
 smooth, zero-net-charge profile into length $h$ while keeping
-$\int |q|^2 ds=1$. The bare [static ring potential](../../necneo/solvers/integrals/cylinder.py#L16)
+$\int |q|^2 ds=1$. The bare [static ring potential](../../antsolve/solvers/integrals/cylinder.py#L16)
 has a logarithmic singularity. In common electrostatic units its energy
 is bounded by $O((h/a)\log(a/h))$. For zero net charge the leading log
 cancels. The local correction subtracts a **fixed**
 amount when $\epsilon_r>1$. Eventually the combined electrostatic energy
 turns negative. This probes a length scale where the radial approximation
-has failed. It matters because [rim grading](../../necneo/solvers/ends.py#L16)
+has failed. It matters because [rim grading](../../antsolve/solvers/ends.py#L16)
 already introduces cuts as short as 1/256 of a terminal child. A purely
 reactive error can escape every real-power check.
 
@@ -65,7 +65,7 @@ $$
 $$
 
 Subtract the bare potential at $a$ and apply the difference to charge only,
-using the [overlap integrals](../../necneo/solvers/integrals/cylinder.py#L67)
+using the [overlap integrals](../../antsolve/solvers/integrals/cylinder.py#L67)
 after separating current from derivative terms. Two checks follow directly.
 As $p\to0$, the difference must approach
 $(\epsilon_r^{-1}-1)\log(b/a)/(2\pi\epsilon_0)$.
@@ -96,13 +96,13 @@ The proposal omits dynamic polarization and end fringing.
 3. **Loss and derivatives.** Recover bare wire for $b=a$ or $\epsilon_r=1$.
    For $\epsilon_r=\epsilon'_r-j\epsilon''_r$, compare dissipated work with
    an independent volume integral of $\omega\epsilon_0\epsilon''_r|E|^2/2$.
-   Account for jacket heat even [without discrete loads](../../necneo/solvers/design.py#L150).
+   Account for jacket heat even [without discrete loads](../../antsolve/solvers/design.py#L150).
    Require accepted power to equal radiation plus metal and dielectric heat.
    Extend the [power and derivative checks](../../tests/test_solver_load_laws.py#L253)
    to thickness, permittivity and loss tangent on fixed and refined meshes.
 
 Difficulty is moderate for the straight prototype and high at terminations.
-Keep [metal radius and source span](../../necneo/design/physical.py#L58)
+Keep [metal radius and source span](../../antsolve/design/physical.py#L58)
 physical, check clearance at $b$, and leave the source bare. A stripped
 end can change charge abruptly [as Burke discusses](https://kirkmcd.princeton.edu/examples/NEC_Manuals/NEC4TheoryMan.pdf#page=27).
 Check the complete coupled energy there. Separate positive self-energies

@@ -7,8 +7,8 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo.solvers.joint import _reflection as reflect, _spectrum, coupling, mixed, round
-from necneo.solvers.joint.types import ETA, K_PER_HZ
+from antsolve.solvers.joint import _reflection as reflect, _spectrum, coupling, mixed, round
+from antsolve.solvers.joint.types import ETA, K_PER_HZ
 from tests.joint.fixtures import tetrahedron, tile
 from tests.joint.test_coupling import samples
 

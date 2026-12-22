@@ -9,7 +9,7 @@ from math import pi, sqrt
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 
-from necneo.solvers.joint.types import ETA, K_PER_HZ
+from antsolve.solvers.joint.types import ETA, K_PER_HZ
 
 from .assess import assess, mixture
 from .forms import angular, hermitian, radiation

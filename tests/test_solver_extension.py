@@ -9,13 +9,13 @@ import numpy as np
 import torch
 
 from compatibility import patch_join
-from necneo import NEC2, Galerkin, Model, Wire, parse_program
-from necneo.design.physical import PerfectGround
-from necneo.kernels import Plan, mixed
-from necneo.kernels.extension import Dense
-from necneo.solvers.deck import _wires
-from necneo.solvers.extension import Reuse
-from necneo.solvers.problem import Conditions, Sampling
+from antsolve import NEC2, Galerkin, Model, Wire, parse_program
+from antsolve.design.physical import PerfectGround
+from antsolve.kernels import Plan, mixed
+from antsolve.kernels.extension import Dense
+from antsolve.solvers.deck import _wires
+from antsolve.solvers.extension import Reuse
+from antsolve.solvers.problem import Conditions, Sampling
 
 
 class ReceivingPanels(unittest.TestCase):

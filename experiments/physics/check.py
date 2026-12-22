@@ -124,7 +124,7 @@ def reception():
 
 def conductors():
     public = one("reflector/public.csv", subdivisions=1, cells=16, graded=1, flip=0)
-    prior = one("../solvers/modern/evidence/reflector.csv", solver="modern", patches=256)
+    prior = one("../solvers/default/evidence/reflector.csv", solver="default", patches=256)
     radiated = float(public["air_w"])
     components = sum(float(public[k + "_w"]) for k in ("wire", "sheet", "interference"))
     require(abs(components / radiated - 1) < 1e-8, "check interference power")
@@ -175,7 +175,7 @@ def ground():
         "field": ("phi_real", "phi_imag", "theta_real", "theta_imag"),
         "air": ("air_w",),
     }
-    for method in ("modern", "ring"):
+    for method in ("default", "ring"):
         passed = 0
         for ref in cases:
             medium, h = ref["medium"], ref["height_mm"]

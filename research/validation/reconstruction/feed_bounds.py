@@ -111,11 +111,11 @@ def repeats():
 
 def report():
     print("Repeat separation in 2014", repeats())
-    print("MHz   separation: read, NEC-2, OpenNEC, earlier Modern, current Modern")
-    print("      floors for Modern: passive, lossless, 50-ohm line on either case")
+    print("MHz   separation: read, NEC-2, OpenNEC, earlier Antsolve, current Antsolve")
+    print("      floors for Antsolve: passive, lossless, 50-ohm line on either case")
     for source, f, ref, values in trials():
         pair = values["measured"]
-        model = values["modern"]
+        model = values["default"]
         d = separation(*model)
         print(
             "tank" if source == TANK else "box ",

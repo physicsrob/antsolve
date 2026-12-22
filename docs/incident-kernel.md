@@ -1,9 +1,9 @@
 # Plane-wave excitation
 
-[ETMNS in PyTorch](../necneo/kernels/incident.py) builds the complex right-hand side for one incident wave on a wire, patch or mixed model. It follows the plane-wave branch in the [January 1981 listing](../compatibility/printed/README.md) and [NEC2DX](../compatibility/fortran/README.md). Both builds use the same field signs, angle conversion and incident admittance.
+[ETMNS in PyTorch](../antsolve/kernels/incident.py) builds the complex right-hand side for one incident wave on a wire, patch or mixed model. It follows the plane-wave branch in the [January 1981 listing](../compatibility/printed/README.md) and [NEC2DX](../compatibility/fortran/README.md). Both builds use the same field signs, angle conversion and incident admittance.
 
 ```python
-from necneo.kernels.incident import PlaneWave, plane_rhs
+from antsolve.kernels.incident import PlaneWave, plane_rhs
 
 wave = PlaneWave(kind=2, theta=32, phi=70, eta=17, axial_ratio=0.45)
 rhs = plane_rhs(wave, geometry, surface, ground=0, soil=(13, 0.005))
@@ -21,7 +21,7 @@ Let **w** point along propagation, opposite the radial unit vector at (θ, φ). 
 | 2 | Right-handed | −j F6 |
 | 3 | Left-handed | +j F6 |
 
-Each center **r** receives the factor exp(−j 6.283185308 **w** · **r**). A wire equation uses the negative electric field along the wire. A patch equation uses the magnetic field in the signed T2 then T1 directions. The [mixed matrix](../necneo/kernels/mixed.py) stores the opposite of those directions in `surface.tests`. ETMNS scales the magnetic polarization by its independent admittance 2.654420938 × 10⁻³ S. No patch area factor enters the excitation.
+Each center **r** receives the factor exp(−j 6.283185308 **w** · **r**). A wire equation uses the negative electric field along the wire. A patch equation uses the magnetic field in the signed T2 then T1 directions. The [mixed matrix](../antsolve/kernels/mixed.py) stores the opposite of those directions in `surface.tests`. ETMNS scales the magnetic polarization by its independent admittance 2.654420938 × 10⁻³ S. No patch area factor enters the excitation.
 
 For perfect ground both reflection coefficients are −1. Ordinary finite ground and Sommerfeld ground use identical incident-wave reflection coefficients. The reflected wave reverses its vertical propagation component. The reflected magnetic polarization interchanges the horizontal and vertical coefficients and reverses the image sign relative to the electric polarization. A [Sommerfeld table](somnec.md) affects the interaction matrix separately.
 
@@ -37,7 +37,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 The [native comparison](../tests/test_incident_kernel_trace.py) uses the two pinned builds and a [recovered study](../compatibility/reproduce.md) under `.build`. It adds diagnostic writes to temporary source copies and verifies the original listings after removing timing lines. The test reads normalized geometry at ETMNS, the unfactored native matrix, the right-hand side, solved coefficients, wire basis terms and Cartesian currents. It checks the computed drive directly and solves the native matrix with that drive in PyTorch. Using the captured matrix and wire basis isolates the excitation from operator assembly, input scheduling and reported scattering quantities.
 
 ```sh
-NECNEO_NATIVE=.build .venv/bin/python -m unittest tests.test_incident_kernel_trace
+ANTSOLVE_NATIVE=.build .venv/bin/python -m unittest tests.test_incident_kernel_trace
 .venv/bin/python -m tests.test_incident_kernel_trace .build > .build/incident.tsv
 ```
 

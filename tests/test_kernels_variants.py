@@ -18,7 +18,7 @@ from compatibility.intermediates.stages import relative
 from compatibility.program import parse_program
 from experiments.reference.challenge import sample
 from experiments.reference.deck import real_token
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 
 def free_deck(name, model):

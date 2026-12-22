@@ -1,13 +1,13 @@
 # Numerical Green files
 
-This page covers the **native NEC-2 files** produced by `--compat` on the original cuts. For the default solver use [Modern checkpoints](../experiments/solvers/checkpoints.md) and `necneo.read_green`.
+This page covers the **native NEC-2 files** produced by `--compat` on the original cuts. For the default solver use [Antsolve checkpoints](../experiments/solvers/checkpoints.md) and `antsolve.read_green`.
 
 A `WG` job saves the factored structure at one frequency. A `GF` job uses it as
 the original block of a larger system. The same program can pass the file
 across `NX`, or a separate call can load a file produced by a historical run.
 
 ```python
-from necneo.compat import read_green, simulate
+from antsolve.compat import read_green, simulate
 
 writer = simulate(writer_deck, dialect="fixed-bz")
 payload = writer.artifacts["fort.20"]
@@ -21,7 +21,7 @@ returns the exact input, including inactive padding.
 
 ## File boundaries
 
-[The codec](../necneo/ngf/codec.py) targets the two pinned little-endian GNU
+[The codec](../antsolve/ngf/codec.py) targets the two pinned little-endian GNU
 builds. Each sequential record has four-byte length markers at both ends.
 Reals have eight bytes and complex values have sixteen bytes.
 
@@ -38,7 +38,7 @@ and the storage partition. The decoder caps the number of unknowns at 4096.
 The 1981 build also limits the sum of wires' segment counts and patches to 300.
 Other compilers, endianness and precision conventions need separate evidence.
 
-[Geometry records](../necneo/ngf/geometry.py) carry normalized wire centers,
+[Geometry records](../antsolve/ngf/geometry.py) carry normalized wire centers,
 lengths and radii, unit directions, signed connections and tags. Patch slots
 run in reverse order. `saved.geometry` preserves read-only normalized wire
 data. `saved.segments` holds the endpoints in metres used by `GF 1`.
@@ -85,7 +85,7 @@ records the controls for investigating that difference.
 
 ## From native factors to a solve
 
-[The factor reader](../necneo/ngf/factors.py) distinguishes the five storage cases.
+[The factor reader](../antsolve/ngf/factors.py) distinguishes the five storage cases.
 
 | Case | Layout | Factored quantity |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ recovering the equivalent operator for checks.
 
 A solve can differentiate with respect to its drive. Serialization freezes
 the original structure and carries no geometry gradient through the file.
-[The extension solver](../necneo/kernels/extension.py) applies the saved
+[The extension solver](../antsolve/kernels/extension.py) applies the saved
 factors to the added coupling columns and drives. It retains the old block
 when enforcing replacement conditions at changed contacts.
 
@@ -124,11 +124,11 @@ for each native replay.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-export NECNEO_STUDY=.build/recovered-run
+export ANTSOLVE_STUDY=.build/recovered-run
 python -m unittest tests.test_ngf_codec tests.test_green_reports tests.test_green_jobs tests.test_extension
-python -m tests.test_ngf_interop --build .build --runs "$NECNEO_STUDY" --output .build/wg-pairs
-python -m tests.test_green_reference --study "$NECNEO_STUDY" --interop .build/wg-pairs
-python -m tests.test_green_restart_reference --build .build --runs "$NECNEO_STUDY"
+python -m tests.test_ngf_interop --build .build --runs "$ANTSOLVE_STUDY" --output .build/wg-pairs
+python -m tests.test_green_reference --study "$ANTSOLVE_STUDY" --interop .build/wg-pairs
+python -m tests.test_green_restart_reference --build .build --runs "$ANTSOLVE_STUDY"
 ```
 
 The [restart replay](../tests/test_green_restart_reference.py) checks six

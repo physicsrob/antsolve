@@ -98,12 +98,12 @@ def check_nominal(rows):
     """The nominal pickup exercise must retain the solution in the experiment."""
     values, ports = records(SAVED.with_name("rods.csv"))
     for case in rods.HEIGHT:
-        z = complex(*ports["modern", "nominal", case][:2])
+        z = complex(*ports["default", "nominal", case][:2])
         if abs(rows[case, "nominal", "side", 0.0]["feed"] * z - 1000) > 1e-7:
             raise ValueError("different drive in the two experiments")
         for beta, _ in rods.cuts(case):
             direct = response(rows, case, "nominal", beta)
-            recorded = values["modern", "nominal", case, beta]
+            recorded = values["default", "nominal", case, beta]
             if any(abs(a - b) > 1e-7 for a, b in zip(direct, recorded, strict=True)):
                 raise ValueError("different currents in the two experiments")
 

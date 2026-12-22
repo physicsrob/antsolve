@@ -5,8 +5,8 @@ import unittest
 
 import torch
 
-from necneo.solvers.joint import power
-from necneo.solvers.joint.types import ETA, Currents
+from antsolve.solvers.joint import power
+from antsolve.solvers.joint.types import ETA, Currents
 from .fixtures import tetrahedron, tile
 
 
@@ -87,7 +87,7 @@ class Flux(unittest.TestCase):
     def test_lossy_body_inward_flux(self):
         # A prescribed metal current illuminates one homogeneous block. Both
         # source and scattered fields contribute to the flux through the box.
-        from necneo.solvers.joint import coupling, solid
+        from antsolve.solvers.joint import coupling, solid
 
         k = 1.0
         center = (0.5, 0.5, 0.0)
@@ -112,7 +112,7 @@ class Flux(unittest.TestCase):
         torch.testing.assert_close(wrong, -scattered, rtol=1e-4, atol=1e-12)
 
     def test_plane_wave_adds_incident_field(self):
-        from necneo.solvers.joint import fields, solid
+        from antsolve.solvers.joint import fields, solid
 
         wave = ((2 / 3, -1 / 3, 2 / 3), (1 + 2j, 2 + 4j, 0))
         k, center = 1.0, (0.25, -0.5, 0.25)
@@ -131,7 +131,7 @@ class Flux(unittest.TestCase):
         # On an approximate mesh, the residual absorption equals their leaked
         # radiation in the fictitious infinite interior medium. Its impedance
         # is ETA/s, so the magnetic coefficient is s*M/ETA and watts scale by 1/s.
-        from necneo.solvers.joint import coupling, solid
+        from antsolve.solvers.joint import coupling, solid
 
         sheet = _sheet(1 + 2j, z=-1.8)
         ratio = 2.0**0.5

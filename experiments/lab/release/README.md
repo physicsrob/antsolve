@@ -4,7 +4,7 @@ A version string was insufficient to identify a local candidate. The
 [original rc2 replay](../../../compatibility/acceptance/evidence/rc2/summary.json)
 tested a wheel whose SHA-256 starts with `ec30fc182597`. The retained
 field candidate at `0e0ff92` used exactly the same filename,
-`nec_neo-0.1.0rc2-py3-none-any.whl`, and starts with `2be472a8cf3a`.
+`antsolve-0.1.0rc2-py3-none-any.whl`, and starts with `2be472a8cf3a`.
 Both summaries recorded zero regressions. The second wheel
 matched all 152 package inputs at `b09e836`. Four shipped documents
 changed between the field candidate and that checkout. The reader accepted
@@ -64,7 +64,7 @@ with a different digest, a failed or incomplete replay and a changed archive.
 
 ## Changes following the review
 
-* [Shared conventions](../../../necneo/solvers/_conventions.py) now
+* [Shared conventions](../../../antsolve/solvers/_conventions.py) now
   hold the constants, tensor conversions, drive and work checks. The
   [dependency tests](../../../tests/test_solver_architecture.py) guard
   the axial and coated-line packages against a dependency on the 3D

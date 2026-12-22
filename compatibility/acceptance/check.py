@@ -39,7 +39,12 @@ def verify_rules():
             # No native executable or prior wheel is run in a regression.
             if name.startswith(("dist/", ".build/")):
                 continue
-            if capture._digest(ROOT / name) != expected:
+            # The original control program lives with the frozen evidence so
+            # normal test discovery never imports the retired package name.
+            source = (
+                DEV6 / "backend_replay.py" if name == "tests/test_backend_replay.py" else ROOT / name
+            )
+            if capture._digest(source) != expected:
                 raise ValueError(f"frozen dev6 file changed: {name}")
 
 
@@ -86,16 +91,16 @@ def build_wheel(output):
 def development(cache, output, wheel):
     """Check the same wheel through the in-memory API and historical controls."""
     sys.path.insert(0, str(wheel))
-    import necneo
+    import antsolve
 
-    if not Path(necneo.__file__).is_relative_to(wheel):
-        raise ImportError(f"wrong candidate imported: {necneo.__file__}")
+    if not Path(antsolve.__file__).is_relative_to(wheel):
+        raise ImportError(f"wrong candidate imported: {antsolve.__file__}")
     study = cache / "recovered-run"
     status = {}
     for suite in ("smoke", "inventory", "variants"):
         source = cache / "variants" if suite == "variants" else study
         results = [
-            scorecard.evaluate(f, source, necneo.compat.simulate, unsupported=necneo.Unsupported)
+            scorecard.evaluate(f, source, antsolve.compat.simulate, unsupported=antsolve.Unsupported)
             for f in inventory.fixtures(suite)
         ]
         counts = scorecard.write(output / suite, results)
@@ -111,7 +116,7 @@ def development(cache, output, wheel):
 
     # Keep the 12 guarded cases outside the historical pass count, while still
     # testing their candidate-only behavior alongside the 81 order probes.
-    os.environ["NECNEO_STUDY"] = str(study)
+    os.environ["ANTSOLVE_STUDY"] = str(study)
     controls()
     return status
 

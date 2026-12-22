@@ -6,8 +6,8 @@ import sys
 
 import torch
 
-from necneo.solvers.joint import coupling, mesh, power, solid
-from necneo.solvers.joint.types import Currents
+from antsolve.solvers.joint import coupling, mesh, power, solid
+from antsolve.solvers.joint.types import Currents
 
 CENTER = (0.5, 0.5, 0.0)
 HALF = 0.9

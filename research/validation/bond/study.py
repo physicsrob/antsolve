@@ -8,10 +8,10 @@ from pathlib import Path
 import numpy as np
 from scipy import linalg
 
-from necneo import Modern
-from necneo.solvers.joint import metal
-from necneo.solvers.joint.bond import bonded_rod
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import metal
+from antsolve.solvers.joint.bond import bonded_rod
+from antsolve.solvers.joint.types import K_PER_HZ
 
 from ..square import sector
 
@@ -58,7 +58,7 @@ def reduced(p, hz, diagonal, order):
 
 def full(p, hz, order):
     """Exercise the public solve and integrate radiation independently."""
-    system = Modern().prepare_surfaces(drives(p), frequency_hz=hz, order=order)
+    system = DefaultSolver().prepare_surfaces(drives(p), frequency_hz=hz, order=order)
     tx = system.solve_drives(np.eye(3))
     y = np.column_stack([s.current.numpy() for s in tx])
     ratio = (tx[0].radiated_power(order=24) / tx[0].accepted_power).item()

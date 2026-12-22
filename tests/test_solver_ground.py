@@ -7,12 +7,12 @@ import torch
 
 from experiments.galerkin import flux
 from experiments.solvers.replay import _SharedNEC2
-from necneo import Galerkin, parse_program
-from necneo.kernels import NEC2 as constants
-from necneo.solvers.deck import _conditions, _wires
-from necneo.solvers.integrals import assembly
-from necneo.solvers.problem import Sampling
-from necneo.system import program_grids
+from antsolve import Galerkin, parse_program
+from antsolve.kernels import NEC2 as constants
+from antsolve.solvers.deck import _conditions, _wires
+from antsolve.solvers.integrals import assembly
+from antsolve.solvers.problem import Sampling
+from antsolve.system import program_grids
 
 # Position, reflected position in the original order, cuts and driven interval.
 HORIZONTAL = ("-.25 0 .17 .25 0 .17", "-.25 0 -.17 .25 0 -.17", 21, 11)

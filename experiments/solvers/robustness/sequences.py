@@ -10,7 +10,7 @@ import json
 import random
 import warnings
 
-import necneo
+import antsolve
 from ..replay import _independent
 
 PREFIX = "CE\nGW 1 5 -.23 0 .4 .23 0 .4 .001\nGE\nFR 0 1 0 0 300\n"
@@ -126,14 +126,14 @@ def exercise(solver, text, counts):
 
 def main():
     parse = Counter()
-    solvers = (necneo.Modern(), necneo.NEC2())
+    solvers = (antsolve.DefaultSolver(), antsolve.NEC2())
     runs = {method.name: Counter() for method in solvers}
     seen = set()
     for index, key in enumerate(samples(32000)):
         text = deck(key)
         try:
-            program = necneo.parse_program(text)
-        except necneo.DeckError:
+            program = antsolve.parse_program(text)
+        except antsolve.DeckError:
             parse["rejected"] += 1
             continue
         validate(program)
@@ -143,7 +143,7 @@ def main():
         seen.add(key)
         for method in solvers:
             with warnings.catch_warnings():
-                warnings.simplefilter("ignore", necneo.AccuracyWarning)
+                warnings.simplefilter("ignore", antsolve.AccuracyWarning)
                 try:
                     exercise(method, text, runs[method.name])
                 except Exception as exc:

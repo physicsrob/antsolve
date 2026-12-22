@@ -13,7 +13,7 @@ We tested three situations where the *change* is easy to miss.
 Try the [feeder examples](../../docs/feeder-site.md) or the
 [insulated dipole](../../docs/insulation.md). For the basic idea,
 [follow the current around a bend](../../docs/how-it-works.md).
-The optional methods in these studies belong to the Modern Python API.
+The optional methods in these studies belong to the Antsolve Python API.
 A NEC-2 input file retains the wire and patch model selected for its run.
 
 ## What would count as a failure?

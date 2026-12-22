@@ -168,7 +168,7 @@ def verify(first, second):
         if f.read_bytes() != (other / f.relative_to(base)).read_bytes():
             raise AssertionError(f"Different file {f}")
     packages = []
-    for name in ("nec-neo-decks.zip", "nbs-688.zip"):
+    for name in ("antsolve-decks.zip", "nbs-688.zip"):
         a, b = (d / name for d in (base, other))
         if a.read_bytes() != b.read_bytes():
             raise AssertionError(f"Archive mismatch for {name}")

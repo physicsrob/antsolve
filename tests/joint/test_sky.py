@@ -8,8 +8,8 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import _equivalent, _sky, fields, mesh, power, round
-from necneo.solvers.joint.types import Currents, ETA, K_PER_HZ
+from antsolve.solvers.joint import _equivalent, _sky, fields, mesh, power, round
+from antsolve.solvers.joint.types import Currents, ETA, K_PER_HZ
 
 from .fixtures import tetrahedron, tile
 
@@ -261,8 +261,8 @@ class EquivalentRadiation(unittest.TestCase):
         torch.testing.assert_close(jac @ direction, centered, atol=1e-8, rtol=2e-5)
 
     def test_reflected_work_with_both_current_kinds(self):
-        from necneo.solvers.joint import _reflection
-        from necneo.solvers.joint._system import Operators
+        from antsolve.solvers.joint import _reflection
+        from antsolve.solvers.joint._system import Operators
 
         a, b = panel(), solid()
         shifts = (a.shift, b.shift)

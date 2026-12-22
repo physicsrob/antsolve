@@ -10,7 +10,7 @@ magnetic surface currents. Prescribe those currents on one body, then test
 both fields on the other. That checks the interaction independently of any
 feed, material model or linear solve.
 
-The [coupling kernel](../../../necneo/solvers/joint/_coupling.cpp) integrates
+The [coupling kernel](../../../antsolve/solvers/joint/_coupling.cpp) integrates
 the same two [electric-source reactions](../../joint/coupling/README.md)
 $L,-K$ once. With the magnetic current divided by the air impedance $\eta$,
 duality gives all four blocks

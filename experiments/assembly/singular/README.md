@@ -18,9 +18,9 @@ $$
 Z = j \eta k \left(V^T G_v V - D^T G_s D\right).
 $$
 
-The [sparse lifts](../../../necneo/solvers/joint/round.py) map global
+The [sparse lifts](../../../antsolve/solvers/joint/round.py) map global
 coefficients to vector moments V and charge moments D on each panel.
-[Assembly](../../../necneo/solvers/joint/_curved.cpp) holds one local
+[Assembly](../../../antsolve/solvers/joint/_curved.cpp) holds one local
 block at a time, projects it immediately and adds its transpose by
 reciprocity. The final dense matrix remains quadratic in the number
 of unknowns. This avoids keeping another quadratic table of unprojected
@@ -38,7 +38,7 @@ moments on a long graded wire.
   δ = (d/a) sinh u, where a is wire radius and d is a separation scale.
   Tight turns need a smaller d, as shown below. A distant portion of the
   same path can pass close to the wire with unrelated azimuths. It uses
-  the [disjoint ring transform](../../../necneo/solvers/joint/_separated.hpp)
+  the [disjoint ring transform](../../../antsolve/solvers/joint/_separated.hpp)
   shared with coupling between conductors.
 
 ## Independent numerical controls

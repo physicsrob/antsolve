@@ -58,7 +58,7 @@ count as independent validation experiments.
 ## Height sensitivity check
 
 The nominal test exceeded the ceiling on three diameters for the disk,
-one for the two infinite-plane Modern models and one for each wire
+one for the two infinite-plane Antsolve models and one for each wire
 model. Before using that result, repeat the level 1 test for **all six
 models and all three diameters** at the Fig. 5 height plus and minus
 one electrical degree (13.88 mm). Keep the peak ceiling fixed. This
@@ -74,7 +74,7 @@ reactance at the measured height. The first column of observations is
 the peak read from Fig. 2. The next column is its upper allowance.
 These are one-sided tests, so there is no "closest" model.
 
-| Diameter | Fig. 2 peak | Ceiling | NEC-2 | OpenNEC | NEC-2 EK | Modern gap | Coax, plane | Coax, disk |
+| Diameter | Fig. 2 peak | Ceiling | NEC-2 | OpenNEC | NEC-2 EK | Antsolve gap | Coax, plane | Coax, disk |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 0.5° | 980 | 1,000 | 735 | 735 | 735 | 1,125 | 1,125 | 1,377 |
 | 1° | 860 | 880 | 694 | 694 | 694 | 855 | 855 | 1,067 |
@@ -90,7 +90,7 @@ the nominal solve changes the inferred resistance by less than 0.01 Ω.
 * The disk exceeds the ceiling on all three diameters. Across the
   center and the two [neighboring heights](peak-edges.csv) the smallest
   excesses are 369, 179 and 46 Ω respectively.
-* On the infinite plane the two Modern feeds differ by less than
+* On the infinite plane the two Antsolve feeds differ by less than
   0.25 Ω in required resistance at all three centers. Both exceed
   the ceiling by at least 114 Ω on the thinnest cylinder. The two
   feeds give different reactances at that height.
@@ -120,7 +120,7 @@ python -S -m unittest research.validation.coaxial.test_peak
 
 For the extra 36 direct solves, set `ref` and `onec` as in the
 [executable instructions](../expanded/replay.md#executables) and use
-the NEC-Neo project environment.
+the Antsolve project environment.
 
 ```sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1

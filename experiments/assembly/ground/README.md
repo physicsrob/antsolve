@@ -54,7 +54,7 @@ In a separate exploratory test, lower the flat 15 mm square from 12
 to 6 to 3 mm. Against a perfect plane at 3 mm, using six Gauss points
 per triangle coordinate on the point dyad misses the height slope by
 0.0993%. The same quadrature on the weak form misses by 0.0221%.
-The [existing adaptive mutual kernel](../../../necneo/solvers/joint/coupling.py)
+The [existing adaptive mutual kernel](../../../antsolve/solvers/joint/coupling.py)
 with an explicit mirror at order 6 misses by **0.0000086%**.
 [The controls](clearance.csv) include weak quadrature at orders 14 and
 18 and adaptive integration at order 10. The factor of two in the

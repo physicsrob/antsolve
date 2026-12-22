@@ -2,7 +2,7 @@
 
 [Telescoping element results](../../experiments/physics/tube/README.md)
 
-**Measure the effect of the shoulder before changing Modern.** Where a
+**Measure the effect of the shoulder before changing Antsolve.** Where a
 thicker tube meets a thinner one, the exposed ring of metal can carry
 radial current and store charge. The open question for a Yagi designer is
 how much this changes the required cut length. A substantial error in the
@@ -10,20 +10,20 @@ electric field at the rim could coexist with a good resonance prediction.
 
 ## What we know
 
-Modern's [sinusoidal basis](../../necneo/solvers/sinusoidal.py#L97)
+Antsolve's [sinusoidal basis](../../antsolve/solvers/sinusoidal.py#L97)
 conserves total wire current and ties the slopes across a junction using
-logarithmic radius factors. A [common potential](../../necneo/solvers/integrals/assembly.py#L206)
+logarithmic radius factors. A [common potential](../../antsolve/solvers/integrals/assembly.py#L206)
 cancels spurious endpoint charges before reciprocal averaging. The
-[cylindrical correction](../../necneo/solvers/integrals/cylinder.py#L16)
+[cylindrical correction](../../antsolve/solvers/integrals/cylinder.py#L16)
 integrates the local static interaction between coaxial rings. There is
-no radial current path across the shoulder. [Local grading](../../necneo/solvers/ends.py#L16)
+no radial current path across the shoulder. [Local grading](../../antsolve/solvers/ends.py#L16)
 responds to bends, branches and free ends. A straight step alone gets
 no extra cuts.
 
-The [54 recorded checks](../../tests/test_solver_modern.py#L179) establish
+The [54 recorded checks](../../tests/test_solver_default.py#L179) establish
 reciprocity and power balance. On the [high-taper dipole](../../compatibility/validation/protocol.py#L26)
 at 14.175 MHz, with a fixed 203.2 mm drive, the
-[reactance](../../experiments/solvers/modern/evidence/steps.csv) changes
+[reactance](../../experiments/solvers/default/evidence/steps.csv) changes
 from −14.02 to −14.07 Ω going from 51 to 153 segments. Narrowing the drive
 by a factor of three on that same fine mesh gives −14.94 Ω. The feed
 definition can easily obscure a small step effect. Absolute impedance
@@ -64,7 +64,7 @@ propagation remainder. That improvement alone supplies no shoulder geometry.
    Refine each model separately. Compare complex impedance, the first
    zero of reactance and exterior fields 4 and 10 mm from the axis
    in the step plane. Reproject the same wire current on
-   rings to isolate error in the [line field](../../necneo/kernels/exterior.py#L102).
+   rings to isolate error in the [line field](../../antsolve/kernels/exterior.py#L102).
    Compare radius and step-position gradients on fixed meshes with
    centered differences of the independent solution. Keep the step clear
    of the drive while differentiating.

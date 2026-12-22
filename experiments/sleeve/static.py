@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import torch
 
-from necneo.solvers.joint import _jacket, _polarization, _sheets
+from antsolve.solvers.joint import _jacket, _polarization, _sheets
 
 
 def solve(problem, jacket, *, gram=None, trace=None, metric=None):

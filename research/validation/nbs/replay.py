@@ -15,9 +15,9 @@ from pathlib import Path
 
 import torch
 
-from necneo import Modern
-from necneo.design import PerfectGround
-from necneo.solvers.problem import Conditions, Sampling, Voltage, Wires
+from antsolve import DefaultSolver
+from antsolve.design import PerfectGround
+from antsolve.solvers.problem import Conditions, Sampling, Voltage, Wires
 
 HERE = Path(__file__).resolve().parent
 Z0 = 100.0
@@ -91,7 +91,7 @@ def model(pair, factor=1, span_mm=10, radius_mm=None, *, solver=None):
     sampling = Sampling.from_counts((8, 1, 8) * 2, factor)
     conditions = Conditions(ground=PerfectGround(), jump_positions=())
     if solver is None:
-        solver = Modern()
+        solver = DefaultSolver()
 
     def sample(cm):
         wire = Wires(tx + dipole(pair.distance_m, cm / 100), ends, radii)

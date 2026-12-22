@@ -4,8 +4,8 @@ from unittest import TestCase
 
 import numpy as np
 
-from necneo.solvers.joint import metal
-from necneo.solvers.joint.types import Port
+from antsolve.solvers.joint import metal
+from antsolve.solvers.joint.types import Port
 
 from ..square import model, sector
 from .controls import _weights, controls

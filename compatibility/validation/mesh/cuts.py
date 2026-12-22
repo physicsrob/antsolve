@@ -6,7 +6,7 @@ import sys
 
 import numpy as np
 
-from necneo.kernels import NEC2, Plan
+from antsolve.kernels import NEC2, Plan
 
 from ..local_power import gaussian
 from .evaluate import far

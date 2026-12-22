@@ -9,16 +9,16 @@ import numpy as np
 
 from compatibility import joins
 from compatibility.acceptance import compare
-from necneo import DeckError, Unsupported, Wire, parse_program
-from necneo.compat import simulate
-from necneo.geometry import endpoints, segment_rows
-from necneo.kernels import Plan
-from necneo.listing.geometry import geometry_records
-from necneo.topology import vertices
+from antsolve import DeckError, Unsupported, Wire, parse_program
+from antsolve.compat import simulate
+from antsolve.geometry import endpoints, segment_rows
+from antsolve.kernels import Plan
+from antsolve.listing.geometry import geometry_records
+from antsolve.topology import vertices
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPAT = ROOT / "compatibility"
-STUDY = os.environ.get("NECNEO_STUDY")
+STUDY = os.environ.get("ANTSOLVE_STUDY")
 
 
 def wire_model(cards, commands=""):

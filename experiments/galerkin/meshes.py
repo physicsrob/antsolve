@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 
 from compatibility.validation.ladder import doublet
 from compatibility.validation.mesh.drive import drives
-from necneo import Model, Wire
+from antsolve import Model, Wire
 
 F0 = 299_792_458
 FREQUENCIES = (275_000_000, 285_000_000, F0, 525_000_000, 550_000_000, 575_000_000, 600_000_000)

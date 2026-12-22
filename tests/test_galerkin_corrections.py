@@ -11,10 +11,10 @@ import torch
 from experiments.integration import derivative_controls, ground_controls, guide_reference
 from experiments.integration.overlap import radial_reference
 from experiments.integration.study import line_map
-from necneo import parse_program
-from necneo.kernels import NEC2, Plan, somnec
-from necneo.solvers.integrals import assembly, extended, soil, source
-from necneo.solvers.integrals.windows import Pair, clipped, pairs, radial
+from antsolve import parse_program
+from antsolve.kernels import NEC2, Plan, somnec
+from antsolve.solvers.integrals import assembly, extended, soil, source
+from antsolve.solvers.integrals.windows import Pair, clipped, pairs, radial
 from tests.test_solver_ground_integrals import SCREEN, SOMMERFELD, horizontal
 from tests.test_solver_ground_reflection import _ray
 from tests.test_solver_radii_weak import _junction, _weak

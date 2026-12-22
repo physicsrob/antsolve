@@ -7,7 +7,7 @@ current underestimates the opposite-drive heat by 2.16% and its rate of
 change with spacing by 5.35%. Resolving nine angular harmonics of the
 metal response reduces those errors to 0.023% and 0.28%.
 
-This is a cross-sectional test of the [installed operator](../../../necneo/solvers/joint/loss.py).
+This is a cross-sectional test of the [installed operator](../../../antsolve/solvers/joint/loss.py).
 The wires are straight and infinitely long. The current on each has a fixed
 complex mean. The surface currents redistribute in response to the other
 wire. The comparison uses an independent [diffusion calculation](../../physics/loss/method.md#two-solid-parallel-conductors)

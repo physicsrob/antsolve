@@ -7,7 +7,7 @@ import sys
 
 import torch
 
-from necneo.solvers.coated._section import RoundConductor, solve
+from antsolve.solvers.coated._section import RoundConductor, solve
 
 FREQUENCY = 1e7
 _FIVE = (0.5, 1.0, 2.3 - 0.04j)

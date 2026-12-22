@@ -5,7 +5,7 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo.solvers.refinement import RefinementSample, Tolerance, check_refinement
+from antsolve.solvers.refinement import RefinementSample, Tolerance, check_refinement
 
 
 def row(level, value, setup="dipole, fixed gap, 1 V, 7.1 MHz"):
@@ -157,8 +157,8 @@ class RefinementTests(TestCase):
                 RefinementSample(1, setup="A", values=values)
 
     def test_fixed_feed_wire_readings_agree_with_design_diagnostics(self):
-        from necneo.design import Point, Voltage, mesh_for, solve, wire
-        from necneo.design.diagnostics import mesh_change
+        from antsolve.design import Point, Voltage, mesh_for, solve, wire
+        from antsolve.design.diagnostics import mesh_change
 
         a, b = Point(0, 0, -0.015), Point(0, 0, 0.015)
         wires = {

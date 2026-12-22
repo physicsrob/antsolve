@@ -5,10 +5,10 @@
 A 19 mm sphere can make the same dipole point in opposite directions at
 two nearby frequencies. [Rolly, Geffrin, Abdeddaim, Stout and Bonod](https://www.nature.com/articles/srep03063)
 measured that reversal in an anechoic chamber. We can model both the
-round wire and the sphere in Modern. This removes the need to substitute
+round wire and the sphere in Antsolve. This removes the need to substitute
 a strip for the wire, as we did in the [loaded loop](materials.md#block-inside-a-loop).
 
-**At the stated material value and a 10 mm gap, Modern gets the reversal
+**At the stated material value and a 10 mm gap, Antsolve gets the reversal
 right.** It also predicts much stronger side lobes than the experiment
 at 8.70 GHz. Changing the gap to 20 mm exposes an error in the direction
 of the stronger of the two axial signals.
@@ -23,7 +23,7 @@ This compares two fixed directions. A stronger lobe can occur elsewhere.
 Results come from the [Fig. 2 color scale](https://arxiv.org/pdf/1309.6286#page=5).
 The calculated values below have been limited to that scale too.
 
-| Frequency | Gap | Measured | NEC-2, sphere omitted | OpenNEC, sphere omitted | Modern | Authors' calculation |
+| Frequency | Gap | Measured | NEC-2, sphere omitted | OpenNEC, sphere omitted | Antsolve | Authors' calculation |
 |---|---:|---:|---:|---:|---:|---:|
 | 8.70 GHz | 5 mm | +4.7 | 0 | 0 | +0.6 | +1.4 |
 | 8.70 GHz | 10 mm | ≥+14.5 | 0 | 0 | +10.7 | +13.4 |
@@ -48,7 +48,7 @@ own peak. Compare $20\log_{10}(|E|/|E|_\mathrm{max})$ in the E-plane.
 The following are **mean absolute differences in dB**, across all 19
 angles per cut.
 
-| Frequency | Gap | NEC-2 and OpenNEC, sphere omitted | Modern | Authors |
+| Frequency | Gap | NEC-2 and OpenNEC, sphere omitted | Antsolve | Authors |
 |---|---:|---:|---:|---:|
 | 8.70 GHz | 5 mm | 2.81 | 1.95 | 1.36 |
 | 8.70 GHz | 10 mm | 5.64 | 3.13 | 2.81 |
@@ -90,7 +90,7 @@ Two checks changed that choice.
    field amplitude misses by 0.190 of full scale on average. Squaring
    the amplitude reduces the difference to **0.011**. This step uses
    the [independent Mie calculation](../../../experiments/physics/mie/README.md).
-   It is independent of Modern's surface mesh.
+   It is independent of Antsolve's surface mesh.
 
 We therefore interpret the [raw radii](polar.csv) as **fractions of
 peak power**. The table preserves the alternate reading. These are mean
@@ -98,7 +98,7 @@ absolute differences between the plotted radius and the indicated
 function of calculated field across 36 angles. The dB comparison above
 stands independently of this interpretation.
 
-| Frequency | Interpret radius as | NEC-2 and OpenNEC, bare | Modern, sphere present |
+| Frequency | Interpret radius as | NEC-2 and OpenNEC, bare | Antsolve, sphere present |
 |---|---|---:|---:|
 | 8.70 GHz | Power | 0.281 | 0.130 |
 | 9.74 GHz | Power | 0.223 | 0.053 |
@@ -128,9 +128,9 @@ Use the geometry in [Fig. 1 and the text on page 2](https://www.nature.com/artic
 * For the [bare wire](sphere-native.csv) use nine segments and drive
   the middle 2 mm. The wire radius is 0.5 mm. The two native
   programs agree at the printed resolution. A printed −999.99 dB
-  at the axis represents a null. The [Modern run](sphere.py) uses
+  at the axis represents a null. The [Antsolve run](sphere.py) uses
   the same dimensions with 16 panels per undriven arm, four on
-  the source, and angular orders through 2. The bare control in Modern
+  the source, and angular orders through 2. The bare control in Antsolve
   is also symmetric.
 * Use relative permittivity 6 and lossless material for the main
   comparison. Approximate the sphere with triangles, matching its

@@ -12,7 +12,7 @@ and **outer radius in metres**. OpenNEC [calculates distributed
 inductance internally](https://github.com/maurymarkowitz/OpenNEC/blob/8ae388e305db7d1b1e2d0f4075e449e022793405/src/calculations.c#L482-L501).
 We make no adjustment to either wire size. As a control the same card
 with relative permittivity one reproduces the bare OpenNEC deck at
-630 MHz. Modern uses [`solve_dipole` and `Jacket`](../../../docs/insulation.md)
+630 MHz. Antsolve uses [`solve_dipole` and `Jacket`](../../../docs/insulation.md)
 to solve for the fields in an axisymmetric section. We take perfect
 metal and lossless insulation throughout these wire tests.
 
@@ -25,7 +25,7 @@ preserves both axes. We drive the middle 2 mm of a continuous conductor.
 There is a single driven wire segment, and 24 or 50 equal segments
 on each side. The finer grid brings neighboring segments from 4.19
 to 2.01 mm, almost equal to the driven segment. No conductor or feed
-dimensions change. The Modern points are the [existing direct
+dimensions change. The Antsolve points are the [existing direct
 solutions](../../../experiments/lab/eight/README.md) at all 40 symbols.
 
 | Model | Falling B zero (MHz) | Mean difference in G, 16 dots (mS) | Mean difference in B, 24 dots (mS) |
@@ -33,7 +33,7 @@ solutions](../../../experiments/lab/eight/README.md) at all 40 symbols.
 | NEC-2, bare, 24 / 50 | 702.2 / 701.8 | 4.35 / 4.08 | 2.85 / 2.69 |
 | NEC-2 EK, bare, 24 / 50 | 702.3 / 701.9 | 4.34 / 4.08 | 2.85 / 2.69 |
 | OpenNEC with LD 7, 24 / 50 | 630.2 / 629.8 | 0.82 / 0.58 | 0.79 / 0.58 |
-| Modern, axial | 623.5 | 0.65 | 0.78 |
+| Antsolve, axial | 623.5 | 0.65 | 0.78 |
 
 The [illustration](../../../docs/figures/jacket-comparison.svg) uses a
 separate [5 MHz grid](curve.csv). All scoring uses the frequency of the
@@ -43,7 +43,7 @@ at $L/λ=0.42909$ gives about 633 MHz. Its horizontal reading allowance
 alone is about 9 MHz. The comparison is in electrical length. Converting
 with the solver's 299.8 Mm/s instead of 299.792458 Mm/s moves that
 marker by 0.016 MHz. An [interval check](../../../experiments/lab/eight/README.md)
-finds 11 of 40 points outside Modern's combined reading and numerical
+finds 11 of 40 points outside Antsolve's combined reading and numerical
 allowances. The central differences above are a different metric.
 
 [Stearns, Figs. 4–7 and Tables D–E](https://www.fars.k6ya.org/docs/Stearns_K6OIK-Insulated_Wire_Models_Part_1_Lossless_Insulations-QEX-Nov_Dec_2024.pdf#page=9)
@@ -59,14 +59,14 @@ The other sides have 16 or 24 segments each. Divided by wavelength,
 the measured perimeter near the B zero is 0.971 ± 0.010. The NEC-4.2
 trace is around 0.980 ± 0.010. The [wire runs](loops.csv) give 1.111
 with the jacket omitted and 0.957 with OpenNEC on either mesh.
-The original comparison left Modern blank. The [closed-loop extension](../roundloops/README.md)
-now supplies a Modern result for this round wire with its jacket.
+The original comparison left Antsolve blank. The [closed-loop extension](../roundloops/README.md)
+now supplies an Antsolve result for this round wire with its jacket.
 
 ### The general jacket model
 
 Does the result for a straight rod carry over to the calculation used
 for [bent feeders](../../../docs/insulated-doublet.md)? Repeat the same
-dipole with `Modern.solve_surfaces` and its electrically thin jacket.
+dipole with `DefaultSolver.solve_surfaces` and its electrically thin jacket.
 Keep the measured dimensions, 2 mm drive and εᵣ = 2.3. Use angular
 order zero, which is enough by rotational symmetry. Each surface mesh
 uses integration order 10. The [mesh definitions](../../../experiments/sleeve/axial/routed.py)
@@ -80,7 +80,7 @@ selection. See the [higher-frequency tests](../../../experiments/sleeve/periodic
 for the other 11 points and the new limit for full bonded jackets.
 On the same 11 G and 18 B markers, mean absolute differences from
 measurement are 4.126 mS with NEC-2 bare, 0.710 mS with OpenNEC, 0.943 mS
-with Modern axial and 0.943 mS with each Modern assembly mesh.
+with Antsolve axial and 0.943 mS with each Antsolve assembly mesh.
 
 | Metal panels | Falling B zero (MHz) | Largest difference from the axial solver at those 29 points (mS) |
 |---|---:|---:|
@@ -109,10 +109,10 @@ the exposed center. Each outer section has 10 or 15 segments.
 | Measured points | 546.80 | 528.35 | 18.45 |
 | NEC-2 sampled, sleeve omitted | 544.01 | 543.92 | 0.09 |
 | OpenNEC sampled | 544.01 | 532.56 | 11.46 |
-| Modern sampled | 546.93 | 527.05 | 19.88 |
+| Antsolve sampled | 546.93 | 527.05 | 19.88 |
 | NEC-2 on a common grid | 543.45 | 543.45 | 0 |
 | OpenNEC on a common grid | 543.45 | 526.97 | 16.48 |
-| Modern on a common grid | 546.92 | 519.29 | 27.62 |
+| Antsolve on a common grid | 546.92 | 519.29 | 27.62 |
 
 Sampled values interpolate the first pair of B readings that go from
 positive to negative. The bare pair is at 496.8 and 549.1 MHz, the
@@ -122,7 +122,7 @@ common-grid calculation bisects each curve on 445–600 MHz. Printed
 digits make the arithmetic repeatable. The instruments cannot be
 assigned that precision from this graph.
 
-For the sleeved rod, OpenNEC and Modern give mean absolute conductance
+For the sleeved rod, OpenNEC and Antsolve give mean absolute conductance
 errors of 1.00 and 0.57 mS. For susceptance the errors are 1.16 and
 1.42 mS. With 10 outer wire segments the sampled OpenNEC shift is
 11.52 MHz. The [previous coaxial aperture experiment](../../../experiments/lab/belgrade/README.md)
@@ -146,19 +146,19 @@ wire of diameter 0.8128 mm in the three wire controls. The unloaded
 wire zero is at perimeter/wavelength 1.106. These programs cannot
 load that loop with a separate finite block.
 
-Modern's [open sheet and solid model](../loop/model.py) uses a strip
+Antsolve's [open sheet and solid model](../loop/model.py) uses a strip
 1.6256 mm wide in place of the wire. Its response to the dielectric
 is a calculation on that geometry. The column is a strip approximation
 even where it agrees with the data. The [round conductor](../roundloops/README.md)
 is a separate reconstruction.
 
-| Change from empty | Measured | NEC-2 / OpenNEC, block omitted | Modern strip | Published calculation |
+| Change from empty | Measured | NEC-2 / OpenNEC, block omitted | Antsolve strip | Published calculation |
 |---|---:|---:|---:|---:|
 | PTFE, εᵣ = 2.1 | −1.52% | 0 | −2.46% | ≈−2.0% |
 | Eccoflo-HiK, εᵣ = 10 | −9.38% | 0 | −9.53% | ≈−10.9% |
 
 Use the final [medium empty and fine loaded zeros](../loop/solves.csv)
-for the Modern shifts. For the G and B comparisons use the [direct
+for the Antsolve shifts. For the G and B comparisons use the [direct
 samples](../loop/samples.csv) on the first mesh. At the higher
 permittivity the near-peak measured G sample was 23.48 mS. Both
 unloaded wire models give 2.91 mS at that frequency. The strip with
@@ -184,8 +184,8 @@ The [81 readings](cube.csv) sample the published solid strokes every
 paper is the authors' coupled dipole method (CDM). No restricted
 experimental archive is required.
 
-Modern's public assembly interface needs a metal port. Here we call its
-[dielectric matrix](../../../necneo/solvers/joint/solid.py) directly,
+Antsolve's public assembly interface needs a metal port. Here we call its
+[dielectric matrix](../../../antsolve/solvers/joint/solid.py) directly,
 with the installed incident and far-field routines. The [calculation](polyethylene.py)
 uses a unit plane wave, with zero phase at the cube center. For a
 source angle $t$ from the vertical take arrival direction
@@ -203,18 +203,18 @@ split into triangles. Repeating at 6 × 6 changes the comparable readings
 by less than 0.05 dB. The [raw results](polyethylene.csv) include
 the 4 × 4 mesh and complex amplitudes.
 
-| Figure, incidence and object angle | Ordinary points | Mean / largest difference, Modern | Mean difference, published CDM |
+| Figure, incidence and object angle | Ordinary points | Mean / largest difference, Antsolve | Mean difference, published CDM |
 |---|---:|---:|---:|
 | 6, 90° and 0°, same polarization | 27 | 0.65 / 3.06 dB | 0.45 dB |
 | 7, 30° and −45°, same polarization | 27 | 0.92 / 2.72 dB | 0.96 dB |
 | 8, 30° and −45°, perpendicular | 25 | 1.80 / 6.07 dB | 1.97 dB |
 
 **The two remaining cross-polarized points are the worst misses.**
-At −10° the measurement is below −50 dBsm and Modern gives −33.7.
+At −10° the measurement is below −50 dBsm and Antsolve gives −33.7.
 At 0° the measurement is −32.0 and the symmetric model has a null.
 The [graph reader](scattering.py) preserves both off-scale values.
 Bounding every off-scale value at −50 dBsm gives a **lower bound**
-on the 27-point mean absolute difference, 2.94 dB for Modern and
+on the 27-point mean absolute difference, 2.94 dB for Antsolve and
 3.15 dB for CDM. Do not interpret a numerical roundoff value at the
 symmetry null as a measured depth. We compare magnitudes only.
 The paper's complex-field metric also depends on phase.

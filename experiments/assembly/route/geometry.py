@@ -1,6 +1,6 @@
 """Open circular metal with one quarter turn."""
 
-from necneo.solvers.joint.round import Path
+from antsolve.solvers.joint.round import Path
 
 WIRE_RADIUS = 0.001
 

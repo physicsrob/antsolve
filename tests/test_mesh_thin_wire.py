@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from compatibility.validation.mesh.thin_wire import STATIONS, control, dyadic, observations, ring
-from necneo.kernels import NEC2, Geometry, Plan
+from antsolve.kernels import NEC2, Geometry, Plan
 
 
 class ThinWireTests(unittest.TestCase):

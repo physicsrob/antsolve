@@ -44,7 +44,7 @@ def from_checkout(output, *, root=ROOT, timestamp=EPOCH, log=None):
     with TemporaryDirectory(dir=output) as work:
         source = Path(work)
         shutil.copytree(
-            root / "necneo", source / "necneo", ignore=shutil.ignore_patterns("__pycache__")
+            root / "antsolve", source / "antsolve", ignore=shutil.ignore_patterns("__pycache__")
         )
         for name in (
             "pyproject.toml",

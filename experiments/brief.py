@@ -59,8 +59,8 @@ class Book:
         ]:
             pdfmetrics.registerFont(TTFont(name, str(folder / (file + ".ttf"))))
         self.c = c = Canvas(str(D / "brief.pdf"), pagesize=(W, H), invariant=1, pageCompression=1)
-        c.setTitle("NEC-Neo   |   Can a modern solver reproduce NEC-2?")
-        c.setAuthor("NEC-Neo research")
+        c.setTitle("Antsolve   |   Can a modern solver reproduce NEC-2?")
+        c.setAuthor("Antsolve research")
         c.setSubject(
             "Compatibility, numerical evidence and design of an antenna simulation backend"
         )
@@ -86,7 +86,7 @@ class Book:
         self.c.bookmarkPage(f"p{self.n}")
         self.c.addOutlineEntry(topic, f"p{self.n}")
         self.box(0, 0, W, 6, TEAL)
-        self.txt(LEFT, 35, "NEC-NEO", 10, BOLD, TEAL)
+        self.txt(LEFT, 35, "ANTSOLVE", 10, BOLD, TEAL)
         self.txt(114, 35, "/   ANTENNA SIMULATION BACKEND", 8.4, REG, MUTED)
         self.txt(RIGHT, 35, "RESEARCH BRIEF    •    DEC 2026", 8.2, BOLD, MUTED, "end")
         self.box(LEFT, 48, SPAN, 0.7, RULE)
@@ -99,7 +99,7 @@ class Book:
         self.txt(
             LEFT,
             769,
-            "NEC-Neo   /   Evidence from public and generic wire antennas",
+            "Antsolve   /   Evidence from public and generic wire antennas",
             8.0,
             REG,
             MUTED,

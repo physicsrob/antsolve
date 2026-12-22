@@ -1,4 +1,4 @@
-"""Full 1 V Modern transmit and receive solves on the fixed 10 mm elbow."""
+"""Full 1 V Antsolve transmit and receive solves on the fixed 10 mm elbow."""
 
 import csv
 from math import pi, sqrt
@@ -6,9 +6,9 @@ import sys
 
 import numpy as np
 
-from necneo import Modern
-from necneo.solvers.joint import round as circular
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import round as circular
+from antsolve.solvers.joint.types import ETA
 
 from . import assess, geometry
 
@@ -34,7 +34,7 @@ def _parts(name, unit, z):
 
 def run(level, m):
     port = geometry.bend(level, m=m)
-    system = Modern().prepare_surfaces(port, frequency_hz=299_792_458, order=12)
+    system = DefaultSolver().prepare_surfaces(port, frequency_hz=299_792_458, order=12)
     tx = system.solve()
     z = tx.impedance.item()
     row = dict(

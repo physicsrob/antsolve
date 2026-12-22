@@ -8,9 +8,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo import parse_program
-from necneo.kernels import NEC2, Plan, somnec
-from necneo.solvers import sinusoidal
+from antsolve import parse_program
+from antsolve.kernels import NEC2, Plan, somnec
+from antsolve.solvers import sinusoidal
 
 from .guide_reference import _table, moved
 from .overlap import _integrate, _rims

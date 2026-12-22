@@ -2,7 +2,7 @@
 
 These checks fix the current basis and change only the integration. They
 cover two detached tubes, a tube and a sheet, and a tube beside a dielectric
-boundary. The [assembler](../../../necneo/solvers/joint/mixed.py) returns
+boundary. The [assembler](../../../antsolve/solvers/joint/mixed.py) returns
 the reaction to electric current on the tube. A dielectric target also tests
 the magnetic field.
 
@@ -52,7 +52,7 @@ separation and wavelength. The signed overlap also handles opposite
 orientations. For bends and skew axes the kernel subdivides both panels
 as needed and retains the swept-surface metric.
 
-[Periodic angular quadrature](../../../necneo/solvers/joint/_separated.hpp)
+[Periodic angular quadrature](../../../antsolve/solvers/joint/_separated.hpp)
 uses the distance to a complex singularity to select the number of
 points. For a source point at cylindrical coordinates $(\rho,0,z)$
 relative to a ring of radius $a$, the squared distance

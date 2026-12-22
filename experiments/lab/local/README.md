@@ -6,7 +6,7 @@ angular orders the wire could not represent fell from **30.63 to 0.59 mV/m**
 on a complete span. The feed alone offered little indication of the change.
 
 An undriven perfect conductor must have zero tangential electric field.
-The [local check](../../../necneo/solvers/joint/_resolution.py) estimates
+The [local check](../../../antsolve/solvers/joint/_resolution.py) estimates
 the surface RMS of the residual from one solved current. All reported
 fields are peak phasors, in V/m, averaged in mean square over area.
 
@@ -20,14 +20,14 @@ Here is a small [dipole control](dipole.py) with the sampling counts doubled
 internally from two to four axial rings and six to twelve angles.
 
 ~~~python
-from necneo import Modern
-from necneo.solvers.joint import round_dipole
+from antsolve import Antsolve
+from antsolve.solvers.joint import round_dipole
 
 wire = round_dipole(
     (0, 0, -0.5), (0, 0, 0.5), 0.0024, 0.04,
     m=0, arm=4, parts=1, grading=1,
 )
-state = Modern().solve_surfaces(wire, frequency_hz=145e6, order=6)
+state = DefaultSolver().solve_surfaces(wire, frequency_hz=145e6, order=6)
 check = state.pec_residual(1)
 print(check.total_v_m, check.ring_change_v_m, check.omitted_v_m)
 ~~~
@@ -118,7 +118,7 @@ change is the RMS complex difference on doubling $h$. The angular and
 ring changes are the absolute differences in combined RMS on independently
 doubling either sampling count, holding the other fine.
 
-The [round basis](../../../necneo/solvers/joint/round.py) allows a jump
+The [round basis](../../../antsolve/solvers/joint/round.py) allows a jump
 in $q=2\pi a\,\mathrm{div}_S J/k$ at a cut. For one angular basis function
 $b$ of order $j$, let $A=-i\eta\,\Delta q/(4\pi^2a)$ for its coefficient,
 with the jump taken in path order. Define the dimensionless distance $t$

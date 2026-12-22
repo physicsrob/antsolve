@@ -8,13 +8,13 @@ import numpy as np
 import torch
 
 from compatibility.validation.mesh import route
-from necneo.design import Point, Soil, Voltage, mesh_for, wire
+from antsolve.design import Point, Soil, Voltage, mesh_for, wire
 
 # Reproduce the archived NEC-2 measurements, including signed power failures.
-from necneo.compat import solve
+from antsolve.compat import solve
 from experiments.design.antennas import dipole, doublet, yagi
-from necneo.design.diagnostics import mesh_change
-from necneo.kernels import Plan
+from antsolve.design.diagnostics import mesh_change
+from antsolve.kernels import Plan
 
 SOIL = Soil(13, 0.005)
 LOOK = dict(azimuth_deg=60, elevation_deg=15)

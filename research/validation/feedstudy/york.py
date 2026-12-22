@@ -6,8 +6,8 @@ from math import exp
 from pathlib import Path
 import numpy as np
 
-from necneo.solvers.joint import bond
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import bond
+from antsolve.solvers.joint.types import K_PER_HZ
 
 from ..square import model, observe, sector
 from .launch import Fixture, _wedges, drives, solve

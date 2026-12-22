@@ -30,7 +30,7 @@ adjustable dimensions exposed in millimetres.
 ```python
 import torch
 from insulated_doublet import installation
-from necneo.solvers.joint import Jacket
+from antsolve.solvers.joint import Jacket
 
 model = installation()
 thickness = torch.tensor(0.50, dtype=torch.float64, requires_grad=True)
@@ -157,7 +157,7 @@ agree more closely on the 25-height profile than at some individual
 heights near the top of the wall. [Refining the wire locally](ladder-fed-doublet.md#refine-the-wire-beside-the-wall)
 helps distinguish a mesh effect from a change in the installation.
 
-Modern solves for polarization inside the jacket and charge on both
+Antsolve solves for polarization inside the jacket and charge on both
 cylindrical faces and any annular ends. The wall and ground see
 the leading moments of the polarization current combined with the
 current on the metal. Feed current and copper loss use only the metal

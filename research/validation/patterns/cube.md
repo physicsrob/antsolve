@@ -26,7 +26,7 @@ at least the difference between the two readings. For the perpendicular
 channel add 18.05 dB at 0° from −31.95 dBsm measured versus the clipped
 null. Divide by all 27 angles.
 
-| Figure | Minimum mean absolute error | Modern |
+| Figure | Minimum mean absolute error | Antsolve |
 |---|---:|---:|
 | 6, vertical | 0.39 dB | 0.65 dB |
 | 7, vertical | 0.54 dB | 0.92 dB |

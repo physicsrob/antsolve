@@ -8,8 +8,8 @@ import numpy as np
 from numpy.linalg import norm
 from scipy.linalg import lu_factor, lu_solve
 
-from necneo.solvers.joint import solid
-from necneo.solvers.joint.integrals import self_matrix
+from antsolve.solvers.joint import solid
+from antsolve.solvers.joint.integrals import self_matrix
 from ..wall import control, study
 from .projection import correction, corrected
 

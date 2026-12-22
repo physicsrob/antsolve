@@ -19,7 +19,7 @@ ETA = 376.73
 
 @lru_cache(maxsize=1)
 def _kernel():
-    with tempfile.TemporaryDirectory(prefix="nec-neo-triangles-") as path:
+    with tempfile.TemporaryDirectory(prefix="antsolve-triangles-") as path:
         lib = Path(path) / "triangle.so"
         subprocess.run(
             [

@@ -3,14 +3,14 @@
 [Mann, Table 2.3](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=100)
 gives the measured resistance of a vertical rod on a square aluminium
 sheet at each measured resonance. The [first comparison](README.md)
-replaced Modern's image dipole with a rod joined to the physical
+replaced Antsolve's image dipole with a rod joined to the physical
 sheet. Here we also give NEC-2 and OpenNEC the **finite square**
 and compare each change separately. These are the same 12 observations.
 
 ## Models
 
 * **Infinite plane.** Each solver uses its [earlier image dipole](../expanded/rods.py).
-  NEC2DX and OpenNEC use a thin wire. Modern uses a round conductor.
+  NEC2DX and OpenNEC use a thin wire. Antsolve uses a round conductor.
 * **Finite wire grids.** NEC2DX and OpenNEC solve a rod connected
   to a 1.22 m square grid of wires in free space, with smaller cells
   at the base. The [two pitches and feed rule](wire-plan.md) were
@@ -18,7 +18,7 @@ and compare each change separately. These are the same 12 observations.
   only 1.47 to 1.55 wire radii long. The sheet wires are electrically
   short, with length to radius ratio 2π. Neither the feed junction
   nor the wire grid is an exact representation of the apparatus.
-* **Finite sheet.** Modern solves the current on the wall of an open
+* **Finite sheet.** Antsolve solves the current on the wall of an open
   tube, around its bonded rim and across a continuous square sheet.
   The tube has the same height, radius and driven interval as the wire
   controls. All three omit the BNC connector and cable.
@@ -37,14 +37,14 @@ separately for each ground assumption.
 |---|---|---:|---:|---:|---:|
 | Infinite | NEC-2 | 3.02 | 33.46 | 13.94 | **10.27** |
 | Infinite | OpenNEC | 3.03 | 33.46 | 13.94 | **10.27** |
-| Infinite | Modern | **2.28** | **33.09** | **13.46** | 11.22 |
+| Infinite | Antsolve | **2.28** | **33.09** | **13.46** | 11.22 |
 | Finite | NEC-2 grid | 4.20 | 6.16 | 5.55 | **4.53** |
 | Finite | OpenNEC grid | 4.20 | 6.16 | 5.56 | **4.53** |
-| Finite | Modern sheet | **1.02** | **4.31** | **2.10** | 5.39 |
+| Finite | Antsolve sheet | **1.02** | **4.31** | **2.10** | 5.39 |
 
 On the four longest rods the finite boundary removes most of the
 resistance error in all three programs. On the six shortest, the wire
-grids increase mean error. Modern's advantage in resistance narrows
+grids increase mean error. Antsolve's advantage in resistance narrows
 when all use the same screen dimensions. A lower resistance error
 alone does not establish a better resonance prediction.
 
@@ -54,7 +54,7 @@ diagnostics for NEC-2, the integrated radiated power divided by input
 power and the absolute complex impedance change on refinement.
 [Both programs' results](wire.csv) include the two angular grids.
 
-| Height (mm) | Measured R | NEC-2 | OpenNEC | Modern | Power ratio | Mesh change (Ω) |
+| Height (mm) | Measured R | NEC-2 | OpenNEC | Antsolve | Power ratio | Mesh change (Ω) |
 |---:|---:|---:|---:|---:|---:|---:|
 | 74 | 64.30 | **64.18** | **64.18** | 63.83 | 100.98% | 3.27 |
 | 109 | 67.84 | 69.84 | 69.84 | **66.00** | 96.38% | 1.39 |
@@ -75,7 +75,7 @@ On each solver, switching from coarse to fine changes the complex
 impedance by over 1 Ω for the first nine rods on wire grids and
 none on the surface meshes. The largest changes are 5.70 Ω and
 0.50 Ω respectively. The coarser grids give mean resistance errors
-of 6.90 Ω for both wire programs, compared with 2.12 Ω for Modern's
+of 6.90 Ω for both wire programs, compared with 2.12 Ω for Antsolve's
 coarse sheet.
 
 Both wire programs exceed the 1% power discrepancy on **10 of 12**
@@ -112,6 +112,6 @@ python -S -m research.validation.square.wire --native "$ref" "$onec" > wire.csv
 ~~~
 
 The joined file has one row per height and solver. A blank power
-ratio for Modern means only the absolute discrepancy bound was stored.
+ratio for Antsolve means only the absolute discrepancy bound was stored.
 The segment counts belong to the entire wire antenna. Surface unknown
 counts are per symmetry sector.

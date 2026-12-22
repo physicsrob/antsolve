@@ -1,6 +1,6 @@
 """Check saved single-job NEC reports against the public deck pack using Python alone.
 
-    python3 check_reports.py nec-neo-decks.zip /path/to/reports half phased
+    python3 check_reports.py antsolve-decks.zip /path/to/reports half phased
     python3 check_reports.py extracted-folder /path/to/reports --style fixed
 
 Each result is expected at NAME.out. With no names, try the full 64-case

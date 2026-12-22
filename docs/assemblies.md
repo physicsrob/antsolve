@@ -7,7 +7,7 @@ The geometry, frequency and drive magnitudes are identical.
 
 Those are predictions for the short pair below. The opposing currents
 largely cancel in the far field and crowd toward the gap. To capture
-both effects, Modern solves for the currents **around** each conductor
+both effects, Antsolve solves for the currents **around** each conductor
 as well as along it.
 
 Use this part of the Python backend when cross sections, current
@@ -27,15 +27,15 @@ in millimetres, keeping the meshes fixed.
 
 ```python
 import torch
-from necneo import Modern
-from necneo.solvers.joint import round_dipole
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import round_dipole
 
 feeds = tuple(
     round_dipole((x, 0, -0.020), (x, 0, 0.020), radius=0.001,
                  span=0.004, arm=16, parts=4, m=9)
     for x in (0, 0.0022)
 )
-pair = Modern().prepare_surfaces(
+pair = DefaultSolver().prepare_surfaces(
     feeds, frequency_hz=1.8e9, conductivity=(58e6, 58e6), mutual_order=7
 )
 mm = torch.tensor(0.0, dtype=torch.float64, requires_grad=True)
@@ -82,7 +82,7 @@ support is a floating, open tube running parallel to one leg for 12 m.
 Its induced currents are free to change with the gap.
 
 Run `python examples/feeder_clearance.py --refine` from the source tree
-with NEC-Neo installed. Try `--pec` for perfect conductors. The measured
+with Antsolve installed. Try `--pec` for perfect conductors. The measured
 gap is the shortest distance **between the two metal surfaces**. At
 50 mm clearance the results are
 
@@ -105,7 +105,7 @@ using the derivative of the impedance change put the crossing near
 360.58 − j882.85 Ω. Each additional tenth of a millimetre reduces the
 change by about 0.11 percentage points locally.
 At the same gap, the [independent support model](../experiments/assembly/wirecheck/few.md)
-gives 5.0008% against Modern’s 5.0015%. Both calculations put the
+gives 5.0008% against Antsolve’s 5.0015%. Both calculations put the
 closer point above 5% and the farther one below it.
 
 ![Cross section of the two feeder wires and support. The impedance change falls from 5.256% to 4.765% as the gap widens from 4.218 to 4.662 mm.](figures/clearance.svg)
@@ -130,7 +130,7 @@ tangent. This example rises vertically, then turns toward positive x.
 The centerline radius of the turn is 10 mm. The wire radius is 1 mm.
 
 ```python
-from necneo.solvers.joint import TubePath
+from antsolve.solvers.joint import TubePath
 
 path = TubePath((0, 0, 0), (0, 0, 1))
 path.line(0.20, 12).line(0.025, 4, drive=True).line(0.015, 4)
@@ -159,8 +159,8 @@ radius bends. Its centerline length is $160 + 12\pi$ mm. Drive the
 central 4 mm of the first side with 1 V peak along positive x.
 
 ```python
-from necneo import Modern
-from necneo.solvers.joint import TubePath, ring_current
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import TubePath, ring_current
 
 east = (1, 0, 0)
 path = TubePath((-0.020, 0, 0), east)
@@ -169,7 +169,7 @@ for direction in ((0, 1, 0), (-1, 0, 0), (0, -1, 0)):
     path.arc(0.006, direction, 4).line(0.040, 8)
 path.arc(0.006, east, 4)
 feed = path.port(radius=0.0009, m=1, closed=True)
-state = Modern().solve_surfaces(feed, frequency_hz=1.5e9, order=6)
+state = DefaultSolver().solve_surfaces(feed, frequency_hz=1.5e9, order=6)
 loop = state.currents[0]
 print(state.impedance.item(), ring_current(loop, 0, 0).item())
 ```
@@ -190,7 +190,7 @@ so coincident endpoints fail the clearance check.
 
 ## Put insulation on a round conductor
 
-Import `Jacket` from `necneo.solvers.joint` and pass
+Import `Jacket` from `antsolve.solvers.joint` and pass
 `jacket=Jacket(outer_radius=0.0015, epsilon_r=2.3-0.01j)` to `solve`.
 By default the plastic follows the entire tube, including bends and the
 driven span. For several metal bodies give one entry per body in metal order.
@@ -308,7 +308,7 @@ Here are three heat predictions from a separate sequence that places
 more cells near the line. The values are in nanowatts.
 
 ```python
-from necneo.solvers.refinement import RefinementSample, Tolerance, check_refinement
+from antsolve.solvers.refinement import RefinementSample, Tolerance, check_refinement
 
 heat = [(1763, 9.80419), (2507, 9.85403), (2915, 9.87513)]
 samples = [
@@ -343,12 +343,12 @@ Measure the residual on a straight span of a round tube in a transmitting
 solution in free space.
 
 ```python
-from necneo import Modern
-from necneo.solvers.joint import round_dipole
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import round_dipole
 
 port = round_dipole((0, 0, -0.5), (0, 0, 0.5), 0.0024, 0.04,
                     m=0, arm=4, parts=1, grading=1)
-state = Modern().solve_surfaces(port, frequency_hz=145e6, order=6)
+state = DefaultSolver().solve_surfaces(port, frequency_hz=145e6, order=6)
 field = state.pec_residual(1)
 print(field.total_v_m, field.ring_change_v_m, field.omitted_v_m)
 ```
@@ -382,7 +382,7 @@ On a [71 kHz wall calculation](../experiments/lab/static/README.md)
 a small integration error reversed the sign of that change, even though
 the computed currents satisfied the matrix equations very closely.
 
-Modern now enforces the vanishing static magnetic coupling between
+Antsolve now enforces the vanishing static magnetic coupling between
 currents that circulate around mesh vertices on a closed dielectric
 surface. In a [driven assembly with two lossy bodies](../experiments/lab/loops/README.md),
 increasing integration order changed resistance by 0.009% with this

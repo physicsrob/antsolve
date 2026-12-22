@@ -10,9 +10,9 @@ from argparse import ArgumentParser
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import box, surface
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import box, surface
 
 if __package__:
     from .feeder_clearance import doublet
@@ -51,7 +51,7 @@ def antenna(
     ground_order=10,
 ):
     """A continuous PEC doublet and one detached, homogeneous panel."""
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         doublet(level, m=m),
         frequency_hz=7.1e6,
         solid=panel(divisions, centered=centered),

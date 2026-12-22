@@ -1,4 +1,4 @@
-"""Refresh two measured comparisons with Modern. No network, fitting or release gate."""
+"""Refresh two measured comparisons with Antsolve. No network, fitting or release gate."""
 
 import torch
 
@@ -29,7 +29,7 @@ def main():
     loss = float(site["loss_db"])
     print(f"NBS 143 MHz horizontal, d = 3 m, {site['samples']} height samples")
     print(
-        f"  Modern minimum {loss:.4f} dB at {int(site['rx_cm']) / 100:.2f} m, measured {case.measured_db:.1f} dB"
+        f"  Antsolve minimum {loss:.4f} dB at {int(site['rx_cm']) / 100:.2f} m, measured {case.measured_db:.1f} dB"
     )
     print(f"  Change since saved run {loss - float(saved['loss_db']):+.6f} dB")
 
@@ -45,7 +45,7 @@ def main():
     baseline = crossing(x("dipole/predicted.csv", pins="1", factor="1"))
     measured = crossing(x("dipole/measured.csv"))
     print("Georgia Tech dipole, linear interpolation between 900 and 950 MHz")
-    print(f"  Modern X zero {current:.2f} MHz, measured curve {measured:.2f} MHz")
+    print(f"  Antsolve X zero {current:.2f} MHz, measured curve {measured:.2f} MHz")
     print(f"  Change since saved run {current - baseline:+.6f} MHz")
 
 

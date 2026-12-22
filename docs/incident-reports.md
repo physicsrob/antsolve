@@ -29,6 +29,6 @@ The [reader tests](../tests/test_incident_reports.py) use short listing excerpts
 | [udel-patch03](../compatibility/models/free/udel-patch03.nec) | 1 | 0 | 17 | 0 | 703 |
 | [guide07-08](../compatibility/models/free/guide07-08.nec) | 6 | 118 | 0 | 0 | 44 |
 
-Run `python -m unittest tests.test_incident_reports`. Set `NECNEO_STUDY` to the recovered study directory to include the eight native listings and the negative checks that remove a final current row.
+Run `python -m unittest tests.test_incident_reports`. Set `ANTSOLVE_STUDY` to the recovered study directory to include the eight native listings and the negative checks that remove a final current row.
 
 Two small wire probes checked the remaining formats on both native builds. A seven-segment, 0.4 m dipole with `FR 0 2 0 0 200 10`, `EX 3 2 2 0 10 30 20 5 10 .5` and `RP 0 1 1 0 30` yielded eight solutions. A single-angle EX 3 probe at 149.9 MHz triggered NH followed by NE and RP, all sharing one set of currents. These checks establish listing structure. The acceptance comparison measures numerical agreement separately.

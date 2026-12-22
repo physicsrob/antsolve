@@ -9,9 +9,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo.solvers._conventions import ETA, K_PER_HZ
-from necneo.solvers.axial import _feed, _fronts, _meridian
-from necneo.solvers.axial._types import Section
+from antsolve.solvers._conventions import ETA, K_PER_HZ
+from antsolve.solvers.axial import _feed, _fronts, _meridian
+from antsolve.solvers.axial._types import Section
 
 from ..axial.regions import components
 from ..axial.study import CASES, EPS, GRIDS

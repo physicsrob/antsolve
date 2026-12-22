@@ -1,6 +1,6 @@
 # What has been validated?
 
-Start with [NEC-2, OpenNEC and Modern against measurements](accuracy.md).
+Start with [NEC-2, OpenNEC and Antsolve against measurements](accuracy.md).
 This page gives the results behind the comparisons.
 A historical calculation, a second numerical method and a real antenna
 give us three different comparisons. The distinction matters most when
@@ -8,7 +8,7 @@ the methods agree with each other and both miss a measurement.
 
 ## Can a solver choose where a dielectric should go?
 
-In the [block placement experiment](dielectrics.md), Modern chose a
+In the [block placement experiment](dielectrics.md), Antsolve chose a
 position to add 4.50 Ω of reactance. A separate volume calculation at
 that position gave 4.478 Ω. The [comparison](../experiments/joint/README.md)
 also checked two lossy placements, their complex radiation fields,
@@ -36,7 +36,7 @@ field in the two volumes predicts the change in admittance and heating
 as each material departs from air. On the third mesh, differentiating the
 coupled solution agreed within 0.27% for admittance and 0.19% for heat.
 For the measured loop with **touching PTFE and HiK**, the resonance
-decrease was 6.66% in the lab and 6.39% in Modern.
+decrease was 6.66% in the lab and 6.39% in Antsolve.
 
 At full contrast, we [illuminated a split cube](../research/validation/split/volume.md)
 with the electric field first perpendicular to the interface and then
@@ -64,7 +64,7 @@ A 12 m floating tube runs parallel to one leg of a ladder line.
 The first sweep down to 50 mm never reached a 5% change in feed
 impedance. In a [second sweep at smaller gaps](../experiments/assembly/README.md#below-50-mm)
 the lowest angular order missed the crossing. With higher orders
-on the support, Modern used its translation derivative to propose
+on the support, Antsolve used its translation derivative to propose
 **4.44 mm**. At that fixed gap the refined calculation predicted
 5.0015% and a [separate support model](../experiments/assembly/wirecheck/few.md)
 gave 5.0008%. The two calculations share the driven antenna basis
@@ -77,15 +77,15 @@ tests heating separately.
 
 Yes on the [87 reference programs](../experiments/solvers/coverage.md) in the capability audit. Each method completed all 171 scheduled actions on the original wire intervals. The programs cover the [35 supported card names](cards.md), including all 33 from the fixed-column grammar plus `GH` and `PL` for free fields. Passing requires all the requested results, including fields, output files and restarts. A test of one card option does not establish every combination of options.
 
-The [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs) checks execution order and reuse. Each of the 274 Modern actions agrees with a fresh calculation. Running NEC-2 through the same wire adapter, with the historical executor bypassed, reproduces its untimed listings and files. Some programs occur in both sets.
+The [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs) checks execution order and reuse. Each of the 274 Antsolve actions agrees with a fresh calculation. Running NEC-2 through the same wire adapter, with the historical executor bypassed, reproduces its untimed listings and files. Some programs occur in both sets.
 
 Both methods accepted 86 of the 87 programs when asked to split each wire interval in two. In the remaining program, two unconnected dipoles cross in the middle of their central intervals. Bisection would put endpoints at the crossing and create a joint. Both solvers rejected that mesh and completed the job with thirds. A change to the number of pieces can change what the numerical model treats as connected.
 
-The [wire integration audit](../experiments/integration/paths.md) first isolates the reduced line potential. It compares 17 feed impedances and 27 geometry derivatives with independent integrals and checks junction charges and ground corrections. For the full Modern calculation the [physical checks](../experiments/solvers/modern/README.md) also test the effects of a circular cross section, open ends and local refinement.
+The [wire integration audit](../experiments/integration/paths.md) first isolates the reduced line potential. It compares 17 feed impedances and 27 geometry derivatives with independent integrals and checks junction charges and ground corrections. For the full Antsolve calculation the [physical checks](../experiments/solvers/default/README.md) also test the effects of a circular cross section, open ends and local refinement.
 
-### How did Modern handle existing antenna models?
+### How did Antsolve handle existing antenna models?
 
-Modern [completed 190 of 192 public decks](../experiments/solvers/modern/README.md#public-models), returning 4,984,652 field samples. Two decks had wires occupying the same span twice. Modern identified the conflicting wires. We kept those inputs unchanged and counted the rejections.
+Antsolve [completed 190 of 192 public decks](../experiments/solvers/default/README.md#public-models), returning 4,984,652 field samples. Two decks had wires occupying the same span twice. Antsolve identified the conflicting wires. We kept those inputs unchanged and counted the rejections.
 
 On 149 completed models in free space or over a perfect plane we also integrated the first far-field pattern and compared it with source power after losses. Ten differed by more than 1%. Nine used surfaces that failed a closure test. One specified its intended frequency after the last calculation. All ten issued a warning. These checks measure execution and energy balance. For comparisons with measurements and independent solutions see [physical validation](galerkin.md).
 
@@ -106,11 +106,11 @@ These are the [frozen development expectations](../compatibility/acceptance/chec
 
 ## A complete report comparison
 
-For the [14-element Yagi](yagi.md), we ran the same [DK7ZB reconstruction](../examples/yagi-dk7zb.nec) and [rounded redesign](../examples/yagi-modern.nec) through NEC-Neo in compatibility mode and native Fortran NEC2DX. Each requested 41 frequencies in 250 kHz steps from 430 to 440 MHz, with a horizontal cut from 0° through 360° at 1° intervals. The last row repeats the forward direction.
+For the [14-element Yagi](yagi.md), we ran the same [DK7ZB reconstruction](../examples/yagi-dk7zb.nec) and [rounded redesign](../examples/yagi-default.nec) through Antsolve in compatibility mode and native Fortran NEC2DX. Each requested 41 frequencies in 250 kHz steps from 430 to 440 MHz, with a horizontal cut from 0° through 360° at 1° intervals. The last row repeats the forward direction.
 
 **All 29,602 radiation pattern rows and all 82 feedpoint rows matched byte for byte in compatibility mode.** Each listing had 31,150 lines. Outside the banner and timings, the only differences were the signs of zero-valued segment coordinates in the current table. There were 369 such rows on the original geometry and 123 on the redesign.
 
-NEC2DX put the improvement in minimum front-to-rear ratio at 18.93 to 25.79 dB. Both minima occurred at 440 MHz. Modern predicted 19.73 to 28.96 dB, with the new minimum at 430 MHz. The [design notes](yagi.md#what-changed-across-the-band) give the result across the band. The [earlier design](../examples/yagi-redesign.nec) optimized with NEC-2 gave a minimum of 29.12 dB in that solver and 246 signed-zero differences in its current table.
+NEC2DX put the improvement in minimum front-to-rear ratio at 18.93 to 25.79 dB. Both minima occurred at 440 MHz. Antsolve predicted 19.73 to 28.96 dB, with the new minimum at 430 MHz. The [design notes](yagi.md#what-changed-across-the-band) give the result across the band. The [earlier design](../examples/yagi-redesign.nec) optimized with NEC-2 gave a minimum of 29.12 dB in that solver and 246 signed-zero differences in its current table.
 
 On the [design optimized with construction errors](tolerances.md), all 14,801 pattern rows and 41 feed rows also matched. The current table had 328 signed-zero differences and two phase differences of 0.001° at 431 MHz. The [paired builds](../benchmarks/results/yagi_builds.csv) use the Fortran listing directly.
 
@@ -118,16 +118,16 @@ For the [extra gain margin](../examples/yagi-margin.nec) follow-up, all 41 feed 
 
 ### A smaller Yagi
 
-We gave the [original](../examples/yagi-original.nec) and [trimmed](../examples/yagi-trimmed.nec) Yagi files to the native Fortran NEC2DX executable and NEC-Neo. Each listing has 6,615 lines. We set aside the program banner, 31 matrix timings and the final run time. That leaves 6,582 lines per design, including 2,263 pattern rows.
+We gave the [original](../examples/yagi-original.nec) and [trimmed](../examples/yagi-trimmed.nec) Yagi files to the native Fortran NEC2DX executable and Antsolve. Each listing has 6,615 lines. We set aside the program banner, 31 matrix timings and the final run time. That leaves 6,582 lines per design, including 2,263 pattern rows.
 
 * For the **trimmed Yagi**, all 6,582 lines matched byte for byte, including line endings.
-* For the **original Yagi**, 6,551 lines matched. At all 31 frequencies, one segment coordinate in the current table printed as `-0.0000` in NEC2DX and `0.0000` in NEC-Neo.
+* For the **original Yagi**, 6,551 lines matched. At all 31 frequencies, one segment coordinate in the current table printed as `-0.0000` in NEC2DX and `0.0000` in Antsolve.
 
-We used NEC2DX’s printed impedance and forward power gain to [calculate SWR and realized gain](../examples/README.md#read-the-plot) at all 31 frequencies. The trimmed Yagi’s worst SWR was 1.85:1 and its lowest forward realized gain was 7.09 dBi. Using the unrounded NEC-Neo results gives 1.85:1 and 7.08 dBi. The last digit changes because NEC2DX prints power gain to two decimal places. These are predictions for the same free-space model. See the [measurement comparison](#how-close-is-the-prediction-to-a-real-antenna) for other Yagis tested on a range.
+We used NEC2DX’s printed impedance and forward power gain to [calculate SWR and realized gain](../examples/README.md#read-the-plot) at all 31 frequencies. The trimmed Yagi’s worst SWR was 1.85:1 and its lowest forward realized gain was 7.09 dBi. Using the unrounded Antsolve results gives 1.85:1 and 7.08 dBi. The last digit changes because NEC2DX prints power gain to two decimal places. These are predictions for the same free-space model. See the [measurement comparison](#how-close-is-the-prediction-to-a-real-antenna) for other Yagis tested on a range.
 
 ### A quarter-wave vertical
 
-The [vertical](../examples/vertical.nec) in the [worked examples](worked-examples.md) is a smaller direct check. We ran the free-field file through the native NEC2DX executable and through `nec-neo --compat`, both from new directories. Both wrote 603 lines. The program banner, three matrix timing records and the final run time are the only differences. The other 598 lines agree exactly on this build, including the feedpoint data and all 273 pattern rows. This example is separate from the public scores. Other models can pass with small differences in printed values.
+The [vertical](../examples/vertical.nec) in the [worked examples](worked-examples.md) is a smaller direct check. We ran the free-field file through the native NEC2DX executable and through `antsolve --compat`, both from new directories. Both wrote 603 lines. The program banner, three matrix timing records and the final run time are the only differences. The other 598 lines agree exactly on this build, including the feedpoint data and all 273 pattern rows. This example is separate from the public scores. Other models can pass with small differences in printed values.
 
 The [release verification](../compatibility/acceptance/evidence/rc2/README.md) records the build, the comparison and the commands to repeat it in the research checkout.
 
@@ -135,7 +135,7 @@ The [release verification](../compatibility/acceptance/evidence/rc2/README.md) r
 
 Three programs in the public sets remain outside the acceptance limits.
 
-* **Moxon with zero-length transmission line.** The historical reference emits a floating-point diagnostic and nonfinite data. NEC-Neo rejects the singular job.
+* **Moxon with zero-length transmission line.** The historical reference emits a floating-point diagnostic and nonfinite data. Antsolve rejects the singular job.
 * **Coastal soil.** Both historical ground generators reported underflow. The capture failed before the comparison. A [separate check](coastal-reference.md) reproduced the printed results but leaves the original failed measurement in place.
 * **Network terminal with almost zero current.** Two currents near 10⁻¹⁵ A differ by about 2.9 × 10⁻¹⁹ A. Dividing by that current amplifies the difference beyond the [terminal impedance tolerance](qualification.md#two-remaining-failures). Both main feed impedances agree to printed precision.
 
@@ -145,7 +145,7 @@ The [backend scope](backend.md#current-scope) describes other input and executio
 
 The [original comparison CSV](../research/validation/expanded/comparisons.csv)
 puts published measurements beside original Fortran NEC2DX, OpenNEC
-2.5.1 and Modern predictions. It also includes NEC-2's extended kernel
+2.5.1 and Antsolve predictions. It also includes NEC-2's extended kernel
 and selected calculations from the literature. The [study notes and
 replay commands](../research/validation/expanded/README.md) identify
 which physical inputs each run accepts, which parts were omitted and
@@ -179,7 +179,7 @@ the feed and NEC-2's extended thin-wire kernel. For the [box](../research/valida
 the original comparison uses 11 cells across the top and eight wire intervals.
 The finer comparison [below](#beyond-nec-2) uses 21 and 16.
 
-On the [NBS dipole range](../research/validation/nbs/README.md), Modern's
+On the [NBS dipole range](../research/validation/nbs/README.md), Antsolve's
 mean absolute error in minimum path loss was **0.26 dB horizontal and
 0.75 dB vertical** across 36 measurements. Both discrepancies larger than
 the facility's ±1.47 dB worst-case budget occurred with vertical dipoles
@@ -199,7 +199,7 @@ falls from 1.39 to 1.11 Ω. The wall's permittivity is assumed.
 
 We ran each method on six existing Yagi reconstructions from [NBS Technical Note 688](https://doi.org/10.6028/NBS.TN.688). The measured and simulated gains are relative to a matched folded dipole at 400 MHz. Each simulation uses the same method for the array and its reference. The nominal decks assume free space and omit the boom, supporting structures and matching hardware. Some driver dimensions are reconstruction choices.
 
-| Measurement | Range | NEC-2 | OpenNEC | Modern |
+| Measurement | Range | NEC-2 | OpenNEC | Antsolve |
 | --- | ---: | ---: | ---: | ---: |
 | Three elements, forward gain relative to the reference | 7.10 dB | 6.77 dB | 6.77 dB | 6.70 dB |
 | Three elements, H-plane half-power beamwidth | 72° | 88.1° | 88.0° | 89.1° |
@@ -211,20 +211,20 @@ We ran each method on six existing Yagi reconstructions from [NBS Technical Note
 Going from three elements to five increased the measured front-to-back
 ratio by 7 dB. All three predicted a decrease. The
 [driver and mesh checks](../research/validation/yagi/README.md) with
-Modern gave decreases between 0.74 and 1.01 dB in all five versions.
+Antsolve gave decreases between 0.74 and 1.01 dB in all five versions.
 This ratio uses the direction directly behind the antenna. For the
 [14-element design](yagi.md) we ask about the strongest lobe over
 the entire rear half of a horizontal cut.
 
 We also checked that [rear sector on all six arrays](../research/validation/yagi/sector.md).
-For the plane perpendicular to the elements, Modern overestimated
+For the plane perpendicular to the elements, Antsolve overestimated
 rejection on the three-element Yagi by about 7 dB and underestimated it
 on the five-element one by about 2 dB. On the four longer arrays
 the largest difference was about 1.4 dB. We read the printed curves
 to roughly 0.5 dB. The uncertainty of the measurements themselves is
 unknown. These comparisons all come from the same NBS report.
 
-On [all six arrays](../compatibility/validation/nbs.md), the three methods predict too little forward gain. Mean absolute differences are **0.266 dB for NEC-2**, **0.265 dB for OpenNEC** and **0.293 dB for Modern**. The differences between methods are below the 0.2 dB repeatability estimated for gain on the range. The larger beamwidth and front-to-back discrepancies are good reasons to check the quantity you plan to use.
+On [all six arrays](../compatibility/validation/nbs.md), the three methods predict too little forward gain. Mean absolute differences are **0.266 dB for NEC-2**, **0.265 dB for OpenNEC** and **0.293 dB for Antsolve**. The differences between methods are below the 0.2 dB repeatability estimated for gain on the range. The larger beamwidth and front-to-back discrepancies are good reasons to check the quantity you plan to use.
 
 ### How we read the sphere pattern
 
@@ -243,18 +243,18 @@ with a floor at −15 dB.
 
 On the NBS range, replace the eight graded intervals on each arm
 with eight equal intervals while keeping the short 10 mm feed fixed.
-Mean loss error rises from **0.56 to 1.12 dB** for NEC-2. Modern
+Mean loss error rises from **0.56 to 1.12 dB** for NEC-2. Antsolve
 stays at **0.50 dB**. The largest change in one prediction is
 2.71 dB versus under 0.005 dB. Changing the feed width as well as
 the mesh can reverse a comparison. On the vertical, widening the
 driven section from 10 to 60 cm to make the vertical segments equal
-gave 1.82 Ω error for NEC-2 and 2.32 Ω for Modern. The [original
+gave 1.82 Ω error for NEC-2 and 2.32 Ω for Antsolve. The [original
 controls](../research/validation/paired/README.md) document both tests.
 
 On a 60 mm monopole mounted on a 100 mm metal box, current spreads
 across the top. At 1140 MHz with the wire in the center the measured
 admittance was about 44.5 + j0 mS. NEC-2 and OpenNEC both gave about
-20.5 + j23.1 mS. The original Modern wire and patch model in the
+20.5 + j23.1 mS. The original Antsolve wire and patch model in the
 figure gave 45.3 + j11.4 mS. The two published NEC-5
 models gave about 39.2 + j20.4 and 41.5 + j17.0 mS. The measured trace
 and the NEC-5 traces come from the same replot. The
@@ -263,7 +263,7 @@ explains which differences we can attribute to the solver.
 
 <picture>
   <source media="(max-width: 720px)" srcset="figures/monopole-box-narrow.svg">
-  <img src="figures/monopole-box.svg" alt="Center mounting. Modern follows the conductance peak more closely. Both calculations put the susceptance zero above the measured crossing. OpenNEC overlaps NEC-2 at this scale.">
+  <img src="figures/monopole-box.svg" alt="Center mounting. Antsolve follows the conductance peak more closely. Both calculations put the susceptance zero above the measured crossing. OpenNEC overlaps NEC-2 at this scale.">
 </picture>
 
 The [bonded surface calculation](../research/validation/bond/README.md)
@@ -322,7 +322,7 @@ The change is about 4.15 µA/V.
 
 The [independent calculation](../research/validation/ladder/installation-method.md)
 uses straight line currents, a static correction for insulation,
-a volume mesh inside the wall and its own ground integration. Modern
+a volume mesh inside the wall and its own ground integration. Antsolve
 models the tube surfaces and the faces of the wall. For arms of 10 m
 each the two complex profiles differ by **0.12%**. For 9 m and 11 m
 arms the difference is **0.06%**. Both percentages use the norm of
@@ -378,7 +378,7 @@ have only numerical validation together.*
   The ordering agrees for both possible signs of the analyzer correction.
 * For [14 other rod and disk combinations](../research/validation/monopole/results.md)
   we recorded all three programs’ predictions before reading the
-  measurement files. Modern's mean absolute error in reflection
+  measurement files. Antsolve's mean absolute error in reflection
   magnitude was 0.0114. NEC-2 and OpenNEC each averaged 0.0334 with
   finite wire grids that failed the power check. The same laboratory
   supplied all 18 configurations.
@@ -391,13 +391,13 @@ uses a separate dataset from the insulated dipole.
 
 [Sixteen complex admittances](../research/validation/feedstudy/README.md)
 let us vary the description of the connector without changing the
-measurement. The standard Modern calculation uses a 7.5 mm voltage
+measurement. The standard Antsolve calculation uses a 7.5 mm voltage
 band. A separate research model follows the pin through the roof of
 the box into a short air line. We recover voltage and current at the
 roof. The line calculation also uses a capped tip and a finer rod mesh.
 The result depends on which quantity we compare.
 
-| Mean error over eight frequencies | Modern band | Modern coax |
+| Mean error over eight frequencies | Antsolve band | Antsolve coax |
 |---|---:|---:|
 | Center, admittance | 8.16 mS | **7.10 mS** |
 | Offset, admittance | **1.53 mS** | 1.72 mS |
@@ -422,15 +422,15 @@ air line remains a research calculation. The installed
 
 ## Beyond NEC-2
 
-On the [routed doublet](../examples/README.md#routed-doublet), splitting each of 49 intervals in half changes impedance by 41.26 Ω with NEC-2 and 0.09 Ω with Modern. To tell whether a stable answer is also a good one, compare it with an independent calculation or a measurement.
+On the [routed doublet](../examples/README.md#routed-doublet), splitting each of 49 intervals in half changes impedance by 41.26 Ω with NEC-2 and 0.09 Ω with Antsolve. To tell whether a stable answer is also a good one, compare it with an independent calculation or a measurement.
 
-The [default solver guide](galerkin.md) explains the choice of Modern. The [physics study](../experiments/solvers/modern/README.md) repeats 235 historical probes, compares eight single and paired cylinders with a spectral solution, and checks local power at both ends of physical feed wires.
+The [default solver guide](galerkin.md) explains the choice of Antsolve. The [physics study](../experiments/solvers/default/README.md) repeats 235 historical probes, compares eight single and paired cylinders with a spectral solution, and checks local power at both ends of physical feed wires.
 
 * **Feed lines.** The local error around passive bends was below 0.5% of accepted power across the tested boxes and frequencies. Closely spaced parallel wires can still have a large impedance bias. A spacing of 1.1 diameters gave about 91% error relative to an ideal line.
 * **Stepped diameters.** Transfer admittance agreed to numerical precision with the ports exchanged in all 54 tests, including the extended kernel. Lossless source work agreed with radiated power within 0.0033%.
-* **Wire and surface junctions.** On the center-fed cube, the mean complex admittance error fell from 31.46 mS for NEC-2 to 6.62 mS for Modern. The controls with a wire attached to the box radiate 1.5–4.8% too much power.
+* **Wire and surface junctions.** On the center-fed cube, the mean complex admittance error fell from 31.46 mS for NEC-2 to 6.62 mS for Antsolve. The controls with a wire attached to the box radiate 1.5–4.8% too much power.
 
-The [research log](../compatibility/validation/log.md) draws on the [NEC-4 theory and NEC-5 validation manuals](../compatibility/validation/history.md). NEC-Neo keeps the original NEC-2 calculation available. It implements neither later code. The raw studies live in the research checkout.
+The [research log](../compatibility/validation/log.md) draws on the [NEC-4 theory and NEC-5 validation manuals](../compatibility/validation/history.md). Antsolve keeps the original NEC-2 calculation available. It implements neither later code. The raw studies live in the research checkout.
 
 ## Can I trust an optimized design?
 
@@ -439,4 +439,4 @@ The [research log](../compatibility/validation/log.md) draws on the [NEC-4 theor
 3. **Check power conservation** separately. For free space or perfect ground, [integrate the field](design.md#check-the-numerical-result-separately), add component losses and compare with accepted power. Converge the angular quadrature. A small residual is necessary but does not establish stability of impedance or local fields.
 4. **Test the objective at additional frequencies and directions.** In the [five-parameter optimization](../examples/README.md#yagi-optimization), mean gain improves even as performance at the low end of the band drops.
 
-The [wire integration study](../experiments/integration/README.md) shows how an earlier rule predicted the wrong sign for the reactance slope on close parallel wires. The reduced line calculation now agrees with the independently integrated slope on those cuts. Modern also includes a local surface correction. The [release guide](release.md) lists the commands used to reproduce the checks. The research checkout keeps the [verification records](../compatibility/acceptance/evidence/) for each tested build.
+The [wire integration study](../experiments/integration/README.md) shows how an earlier rule predicted the wrong sign for the reactance slope on close parallel wires. The reduced line calculation now agrees with the independently integrated slope on those cuts. Antsolve also includes a local surface correction. The [release guide](release.md) lists the commands used to reproduce the checks. The research checkout keeps the [verification records](../compatibility/acceptance/evidence/) for each tested build.

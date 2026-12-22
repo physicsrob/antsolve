@@ -1,4 +1,4 @@
-"""Recount paired feed and total power gain cells in a completed NEC-Neo replay.
+"""Recount paired feed and total power gain cells in a completed Antsolve replay.
 
 Run python3 -B -S recount.py /path/to/complete-replay. Standard library only.
 Uses suite tables for inventory, paths and input digests. Reads printed values

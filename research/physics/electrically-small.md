@@ -2,15 +2,15 @@
 
 [Passive loop results](../../experiments/physics/small/README.md)
 
-**Test an unpowered loop beside a driven dipole before changing Modern.**
+**Test an unpowered loop beside a driven dipole before changing Antsolve.**
 A small numerical voltage around a closed path can dominate the entire
 induced signal while barely disturbing the antenna’s input power.
 
 ## What we know
 
-Modern’s [short-distance series](../../necneo/solvers/integrals/pairs.py#L129)
+Antsolve’s [short-distance series](../../antsolve/solvers/integrals/pairs.py#L129)
 evaluates the radiating part of the electric field kernel through eighth
-order. All [33 driven polygons](../../experiments/solvers/modern/README.md#radius-steps-and-small-loops)
+order. All [33 driven polygons](../../experiments/solvers/default/README.md#radius-steps-and-small-loops)
 had positive resistance and inductive reactance after translation.
 [Focused tests](../../tests/test_solver_radiation.py) check the magnetic
 dipole resistance limit down to a perimeter of $10^{-5}\lambda$. These
@@ -49,11 +49,11 @@ remains a proposed check here.
    change on refinement. Vary polygon order separately from cuts per edge.
 3. Tune a loop with a series capacitor and finite series resistance across
    the drive. Check the exact impedance increment against the [component
-   law](../../necneo/kernels/loads.py). Compare automatic frequency and
+   law](../../antsolve/kernels/loads.py). Compare automatic frequency and
    shape derivatives with converged centered differences on a fixed mesh
    across resonance. Keep component and feed extents fixed.
    Require passive input and compare independently integrated radiation
-   plus [load dissipation](../../necneo/solvers/loading.py#L129) to input
+   plus [load dissipation](../../antsolve/solvers/loading.py#L129) to input
    within 0.1%. Track radiation separately when losses dominate.
 
 ## A candidate remedy if the tests fail
@@ -62,7 +62,7 @@ The following derivation for ordinary free-space wire junctions is
 untested. Separate circulating currents from those carrying charge. For
 each signed graph cycle $q$, seek spline weights $u$ giving exactly
 $(q_i,0,0)$ on interval $i$ in the local basis $1,\sin x,\cos x-1$.
-In [pieces](../../necneo/solvers/sinusoidal.py#L97), let $h_i$ be electrical
+In [pieces](../../antsolve/solvers/sinusoidal.py#L97), let $h_i$ be electrical
 half-length, $d_i$ the central cosine coefficient and $r_i$ the code’s
 logarithmic radius factor. The functional $A+C(1-\cos h_i)/\cos h_i$
 on local coefficients $(A,B,C)$ annihilates each neighbor continuation.
@@ -89,13 +89,13 @@ shared edges before relying on it.
 Use independent cycles and complementary tree columns. For uniform wires
 in free space, assemble loop rows and columns directly from the vector
 potential so $O(1/\omega)$ charge terms cannot swamp $O(\omega)$
-induction. [The weak form](../../necneo/solvers/integrals/edges.py#L79)
-already separates these potentials. [Direct quadrature](../../necneo/solvers/integrals/pairs.py#L34)
+induction. [The weak form](../../antsolve/solvers/integrals/edges.py#L79)
+already separates these potentials. [Direct quadrature](../../antsolve/solvers/integrals/pairs.py#L34)
 combines them. Scale trial and test functions by $(k\ell)^{-1/2}$ on
 cycles and $(k\ell)^{1/2}$ on the complement for fixed reference length
 $\ell$. Loads can change these orders. Transform the complete load
 matrix and voltage drive too. Keep the components separate through
-[recovery](../../necneo/solvers/kernels.py#L562) and [radiation](../../necneo/solvers/fields.py).
+[recovery](../../antsolve/solvers/kernels.py#L562) and [radiation](../../antsolve/solvers/fields.py).
 For pure circulation the integrated vector current is zero, so evaluate
 the phase exponential minus one with `expm1` before summation.
 [Merlini et al.](https://usncursi.org/archive/aps-ursi/2018/papers/1636.pdf)

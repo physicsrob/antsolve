@@ -20,7 +20,7 @@ LOOP = "Ohio State via Stearns"
 
 def rod_samples(case, level="2"):
     which = "x" if case == "dipole" else "MHz"
-    paths = ("native",) if case == "dipole" else ("native", "modern")
+    paths = ("native",) if case == "dipole" else ("native", "default")
     data = {}
     for file in paths:
         for r in rows(HERE / f"rods-{file}.csv"):
@@ -38,7 +38,7 @@ def rod_zeros(case, level="2"):
     if case != "dipole":
         data.update(
             table(
-                HERE / "rods-modern.csv", "solver", case=case, level=level, role="zero"
+                HERE / "rods-default.csv", "solver", case=case, level=level, role="zero"
             )
         )
     require(all(abs(float(r["imag"])) < 0.02 for r in data.values()), case)
@@ -116,7 +116,7 @@ def belgrade(level="2"):
             q = r["component"]
             sample = [
                 float(r["Y_mS"]),
-                *(component(values[s, f], q) for s in (*WIRES, "modern")),
+                *(component(values[s, f], q) for s in (*WIRES, "default")),
             ]
             yield compare(ROD, f"{case}, {f:g} MHz", q, "mS", *sample, **model)
             if q == "B":
@@ -220,7 +220,7 @@ def blocks():
         )
     obs = read()
     published = dict(block_curves())
-    modern = {
+    default = {
         (r["load"], r["mesh"]): float(r["perimeter_over_wavelength"])
         for r in rows(p / "solves.csv")
     }
@@ -231,7 +231,7 @@ def blocks():
     for load in ("empty", "ptfe", "high"):
         names = methods if load != "empty" else dict(neo="strip approximation")
         x = landmark(obs[load])
-        new = modern[load, "medium" if load == "empty" else "fine"]
+        new = default[load, "medium" if load == "empty" else "fine"]
         yield compare(
             BLOCK,
             load,
@@ -254,7 +254,7 @@ def blocks():
                 0.0,
                 0.0,
                 0.0,
-                100 * (new / modern["empty", "medium"] - 1),
+                100 * (new / default["empty", "medium"] - 1),
                 **names,
                 published=100 * (published[load] / published["empty"] - 1),
                 method="Tulyathan calculation",

@@ -1,10 +1,10 @@
 # Wire solver conventions and validation
 
-The [wire kernels](../necneo/kernels) use float64 geometry, complex128 interactions and the ordinary dense PyTorch solve. The model, matrix, voltage drive, currents and field projections are independent of the parser and report writer. Neither a native executable nor a research package is needed at runtime.
+The [wire kernels](../antsolve/kernels) use float64 geometry, complex128 interactions and the ordinary dense PyTorch solve. The model, matrix, voltage drive, currents and field projections are independent of the parser and report writer. Neither a native executable nor a research package is needed at runtime.
 
 ## Units and order
 
-- Use `necneo.compat.wire_plan(program, index=…)` to select a parsed voltage-driven wire action. It carries forward the original matrix controls. Selecting a raw model from the execution instead can silently omit circuit and source history.
+- Use `antsolve.compat.wire_plan(program, index=…)` to select a parsed voltage-driven wire action. It carries forward the original matrix controls. Selecting a raw model from the execution instead can silently omit circuit and source history.
 - `Plan(model)` takes a single-frequency model with metre coordinates, metre radii, a frequency in MHz and one-based tag-relative source locations. Its `feeds` are zero-based global indices. A tag of zero selects an absolute segment.
 - `geometry()` returns normalized segment centers, lengths and radii, direction cosines and wavelength in metres. Its optional `frequency` argument takes Hz. Tensor overrides to `starts`, `ends` and `radii` preserve autograd for fixed connections and kernel choices.
 - Each basis column contributes constant, sine and cosine terms to its segment and joined neighbors. Matrix rows are observers. Columns are expansion unknowns. `model_loads` returns ohms per segment. Assembly divides that value by normalized length and subtracts it from the local constant and cosine responses.
@@ -13,7 +13,7 @@ The [wire kernels](../necneo/kernels) use float64 geometry, complex128 interacti
 
 ## Historical choices
 
-The [immutable profile](../necneo/kernels/profile.py) retains distinct constants from the [recovered January 1981 source](../compatibility/printed/README.md). Source locations below identify the relevant routines in the hosted listing.
+The [immutable profile](../antsolve/kernels/profile.py) retains distinct constants from the [recovered January 1981 source](../compatibility/printed/README.md). Source locations below identify the relevant routines in the hosted listing.
 
 | Routine | Convention |
 | --- | --- |
@@ -55,9 +55,9 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 For the full comparison use an existing [trace replay](../compatibility/trace_1981/README.md#trace-and-reproduction) directory or generate one with the pinned builds. Only trace generation needs the native toolchain.
 
 ```sh
-export NECNEO_TRACE_1981=.build/trace-1981
+export ANTSOLVE_TRACE_1981=.build/trace-1981
 .venv/bin/python -m unittest tests.test_kernels_trace
-.venv/bin/python -m tests.test_kernels_trace "$NECNEO_TRACE_1981"
+.venv/bin/python -m tests.test_kernels_trace "$ANTSOLVE_TRACE_1981"
 ```
 
 The last command emits one TSV row per case. The test bounds isolate regressions on this specific sample and remain independent of printed report tolerances.

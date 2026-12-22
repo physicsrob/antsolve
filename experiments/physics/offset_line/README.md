@@ -12,7 +12,7 @@ the plate toward negative $x$.
 | $P$ (V) | −0.362175 − j0.001140 | 22.7054 − j1.6153 |
 | $Q$ (V) | −0.737084 − j0.311073 | 23.0526 + j40.1867 |
 
-The [Modern line and sheet calculation](../reflector/README.md) uses
+The [Antsolve line and sheet calculation](../reflector/README.md) uses
 50 wire coefficients and [1,456 interior edges](../../../research/physics/conducting-surfaces.md)
 on 990 triangles. A rigid rotation and translation of the free-space
 dipole preserves its self interactions and mean-current drive. We

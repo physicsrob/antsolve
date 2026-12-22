@@ -6,7 +6,7 @@ The [measured dipole](https://arxiv.org/pdf/1309.6286#page=3) favors
 that becomes 1.64 dB. The sign of the total contrast is clear. The
 change of 0.14 dB lies within the color bins.
 
-| GHz | Gap (mm) | Bare (dB) | Loaded (dB) | Change (dB) | Modern (dB) | Independent (dB) | Range in 45 cases (dB) |
+| GHz | Gap (mm) | Bare (dB) | Loaded (dB) | Change (dB) | Antsolve (dB) | Independent (dB) | Range in 45 cases (dB) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 8.70 | 5 | +1.50 | +4.69 | +3.19 | +0.58 | +0.62 | −0.53 to +3.73 |
 | 8.70 | 10 | +1.50 | ≥+14.53 | ≥+12.84 | +10.75 | +10.74 | −1.61 to +12.27 |
@@ -27,7 +27,7 @@ prediction would ignore phase, interference and changes to feed current.
 
 ## Material, distance and numerical controls
 
-Use the [same geometry as Modern](../expanded/sphere.md#how-to-reconstruct-the-experiment).
+Use the [same geometry as Antsolve](../expanded/sphere.md#how-to-reconstruct-the-experiment).
 A separate [spectral tube](../../../experiments/galerkin/reference.md)
 drives [spherical waves](../../../experiments/physics/mie/formulation.md)
 and responds to the field scattered back. Keep the even axial currents
@@ -36,7 +36,7 @@ connector and foam are absent. At relative permittivity 6 and zero
 loss, increasing tube modes from 16 to 32 and sphere orders from 20
 to 32 changes normalized field by at most 0.00001. Across all 114
 [Fig. 2 readings](../expanded/sphere-map.csv), the largest difference
-from Modern is 0.0075 of peak field. Both give 2.32 dB mean absolute
+from Antsolve is 0.0075 of peak field. Both give 2.32 dB mean absolute
 error on the visible scale.
 
 For [each cut](sphere.csv), cross permittivities 5.70 to 6.30 by 0.15
@@ -66,7 +66,7 @@ Sum these differences and divide by all 36 angles. Use the
 [power interpretation](../expanded/sphere.md#what-does-the-radius-mean)
 and average the two mast orientations where they overlap.
 
-| GHz | Largest split | Angles | Minimum possible mean absolute error | Modern error |
+| GHz | Largest split | Angles | Minimum possible mean absolute error | Antsolve error |
 |---|---:|---:|---:|---:|
 | 8.70 | 0.126 | 10°, 350° | 0.020 | 0.130 |
 | 9.74 | 0.249 | 140°, 220° | 0.047 | 0.053 |

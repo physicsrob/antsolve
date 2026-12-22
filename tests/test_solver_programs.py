@@ -7,8 +7,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 
-from experiments.solvers.modern import programs
-from necneo.solvers import deck
+from experiments.solvers.default import programs
+from antsolve.solvers import deck
 
 WIRE = """CE
 GW 1 11 -.24 0 .3 .24 0 .3 .001

@@ -16,7 +16,7 @@ COLUMNS = (
 
 
 def surface_result(port, span, mhz):
-    from necneo.solvers.joint.types import K_PER_HZ
+    from antsolve.solvers.joint.types import K_PER_HZ
     from ..square.observe import solve as surface_solve
 
     data = surface_solve([port], mhz * 1e6 * K_PER_HZ)
@@ -48,7 +48,7 @@ def native_result(paths, solver, deck, span, segments, mhz):
 
 def antenna(height, solver, level, paths):
     mhz = design_mhz(height)
-    if solver == "modern":
+    if solver == "default":
         from ..square.model import geometry as sheet, grid
         from ..square.sector import eighth
 
@@ -109,7 +109,7 @@ def arguments(description=__doc__):
     cli.add_argument("--level", type=int, choices=(1, 2), nargs="+", default=(1, 2))
     args = cli.parse_args()
     if args.solver is None:
-        args.solver = ENGINES if args.native else ("modern",)
+        args.solver = ENGINES if args.native else ("default",)
     if not args.native and set(args.solver).intersection(ENGINES):
         cli.error("wire grids require --native BUILD ONEC")
     return args

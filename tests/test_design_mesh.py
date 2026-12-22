@@ -8,9 +8,9 @@ import torch
 
 from compatibility.validation.mesh import fixtures, route
 from experiments.design.antennas import dipole, doublet, yagi
-from necneo.design.mesh import compile_mesh, mesh_for
-from necneo.design.physical import Point, Soil, Voltage, wire
-from necneo.kernels import Plan
+from antsolve.design.mesh import compile_mesh, mesh_for
+from antsolve.design.physical import Point, Soil, Voltage, wire
+from antsolve.kernels import Plan
 
 
 def controls():

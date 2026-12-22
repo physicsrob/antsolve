@@ -8,8 +8,8 @@ import sys
 import numpy as np
 from scipy import linalg, sparse
 
-from necneo.solvers.joint import coupling, metal, modes, tube
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import coupling, metal, modes, tube
+from antsolve.solvers.joint.types import K_PER_HZ
 from ...physics.coupled import pair
 
 

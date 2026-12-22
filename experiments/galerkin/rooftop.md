@@ -5,7 +5,7 @@
 ```python
 from compatibility.validation.ladder import doublet
 from experiments.galerkin.rooftop import solve
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 p = Plan(doublet(5, 7, spacing=0.05))
 result = solve(p, p.geometry())

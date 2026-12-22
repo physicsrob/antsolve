@@ -10,9 +10,9 @@ from argparse import ArgumentParser
 
 import torch
 
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import Jacket
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import Jacket
 
 if __package__:
     from .feeder_clearance import COPPER, WIRE_RADIUS, doublet
@@ -24,7 +24,7 @@ else:
 
 def installation(*, refine=False):
     divisions = (10, 1, 20) if refine else (8, 1, 16)
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         doublet(level=2 if refine else 1),
         frequency_hz=7.1e6,
         conductivity=COPPER,

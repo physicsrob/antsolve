@@ -15,7 +15,7 @@ ports matched in 50 Ω. Add a third wire on one side, again with both
 its ports terminated. This gives a controlled asymmetry. No wire
 in this experiment is a floating parasitic element.
 
-We used Modern to calculate the full four- and six-port admittance
+We used Antsolve to calculate the full four- and six-port admittance
 matrices of the [metal assembly](launch.py) in air. With currents
 into the assembly, $S=(I+50Y)^{-1}(I-50Y)$. Take its transmission
 block $H$ from source to receiver. Our [protocol](protocol.md)
@@ -106,7 +106,7 @@ The [1962 dipole comparison](../../../experiments/lab/bench/README.md)
 missed four of five reflection targets using currents on the two
 vertical legs. Keep all dimensions, the original reading convention
 and the original measurements. Test the choice of observable by
-solving those same tubes with Modern and [reading the fields](terminal.py).
+solving those same tubes with Antsolve and [reading the fields](terminal.py).
 
 * At 61 heights from 90 to 360 mm below the arms, orient both
   ring-integrated currents upward. Fit their half difference to

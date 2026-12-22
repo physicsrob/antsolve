@@ -6,8 +6,8 @@ import numpy as np
 import torch
 
 from experiments.integration.study import LineControl
-from necneo.kernels import NEC2
-from necneo.solvers.problem import Sampling, Wires
+from antsolve.kernels import NEC2
+from antsolve.solvers.problem import Sampling, Wires
 
 K = NEC2.two_pi
 

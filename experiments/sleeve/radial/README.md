@@ -53,7 +53,7 @@ $\log(1+64\min(t,1-t))$ for R and $t$ for P.
 
 ## Keep the two charged surfaces fixed
 
-Use the [finite jacket](../../../necneo/solvers/joint/_polarization.py)
+Use the [finite jacket](../../../antsolve/solvers/joint/_polarization.py)
 on a straight open tube, with angular order zero. Write $x=r/a$,
 $d=b/a$, $t=(x-1)/(d-1)$ and $\eta=(x^2-1)/(d^2-1)$. In axial
 coordinate $s$ use

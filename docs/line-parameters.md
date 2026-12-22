@@ -11,17 +11,17 @@ a fixed voltage rises more than eightfold.
 Use metres for the radii and the centre spacing. Each metal core
 is a perfect conductor inside a concentric dielectric jacket.
 Omit `outer_radius` for a bare wire. The imaginary part of passive
-permittivity is nonpositive under NEC-Neo's positive-time convention.
+permittivity is nonpositive under Antsolve's positive-time convention.
 
 ```python
 import torch
-from necneo import Modern
-from necneo.solvers.coated import RoundConductor
+from antsolve import DefaultSolver
+from antsolve.solvers.coated import RoundConductor
 
 left = RoundConductor(0.5e-3, outer_radius=1.0e-3, epsilon_r=2.3 - 0.04j)
 right = RoundConductor(0.8e-3, outer_radius=1.3e-3, epsilon_r=4.0 - 0.16j)
 mm = torch.tensor(5.0, dtype=torch.float64, requires_grad=True)
-line = Modern().line_parameters(left, right, spacing=mm * 1e-3, frequency_hz=10e6)
+line = DefaultSolver().line_parameters(left, right, spacing=mm * 1e-3, frequency_hz=10e6)
 z = line.characteristic_impedance
 (slope,) = torch.autograd.grad(z.real, mm)
 print(z.item(), slope.item(), line.jacket_heat(2.0).tolist())

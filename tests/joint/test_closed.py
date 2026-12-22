@@ -6,9 +6,9 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Port, TubePath, _resolution, curved, ring_current, round as wire
-from necneo.solvers.joint.types import ETA, K_PER_HZ, Currents
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, TubePath, _resolution, curved, ring_current, round as wire
+from antsolve.solvers.joint.types import ETA, K_PER_HZ, Currents
 
 X, Y, Z = np.eye(3)
 R, A = 0.006, 0.0009
@@ -174,7 +174,7 @@ class ClosedRound(TestCase):
     def test_pec_residual_across_seam(self):
         def solve(split):
             port = racetrack(R, split=split)
-            return Modern().solve_surfaces(port, frequency_hz=1.5e9, order=6)
+            return DefaultSolver().solve_surfaces(port, frequency_hz=1.5e9, order=6)
 
         regular, split = solve(False), solve(True)
         a = regular.pec_residual([1, 2], angles=2)
@@ -200,7 +200,7 @@ class LoopFields(TestCase):
             path.arc(R, tangent, 1)
         tube = path.tube(A, m=0, closed=True)
         source = Port(tube, np.full(4, 1 / (2 * np.pi * R)))
-        tx = Modern().solve_surfaces(source, frequency_hz=k / K_PER_HZ, order=10)
+        tx = DefaultSolver().solve_surfaces(source, frequency_hz=k / K_PER_HZ, order=10)
         # Rotational symmetry forces the m=0 solution to be constant.
         # Compare both impedance components with a separate integration.
         actual, expected = tx.impedance.item(), torus_impedance(k)
@@ -222,7 +222,7 @@ class LoopFields(TestCase):
     def test_loop_refinement(self):
         def impedance(refine, *, m=1, order=6):
             port = square(refine=refine).port(A, m=m, closed=True)
-            tx = Modern().solve_surfaces(port, frequency_hz=1.5e9, order=order)
+            tx = DefaultSolver().solve_surfaces(port, frequency_hz=1.5e9, order=order)
             return torch.view_as_real(tx.impedance).numpy()
 
         coarse, mid, fine = (impedance(r) for r in (1, 2, 4))
@@ -235,7 +235,7 @@ class LoopFields(TestCase):
 
     def test_copper_power_reciprocity_and_scattering(self):
         port = square().port(A, m=1, closed=True)
-        system = Modern().prepare_surfaces(port, frequency_hz=1.5e9, conductivity=58e6, order=6)
+        system = DefaultSolver().prepare_surfaces(port, frequency_hz=1.5e9, conductivity=58e6, order=6)
         tx = system.solve()
         self.assertGreater(tx.conductor_losses[0], 0)
         torch.testing.assert_close(

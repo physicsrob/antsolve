@@ -5,8 +5,8 @@ from math import pi
 import numpy as np
 from scipy import linalg
 
-from necneo.solvers.joint import fields, metal
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import fields, metal
+from antsolve.solvers.joint.types import ETA
 
 from .sector import D4, matrix
 

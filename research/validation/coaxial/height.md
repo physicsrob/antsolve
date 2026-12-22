@@ -40,7 +40,7 @@ line. The reference plane stays at the surface.
 
 The diameter is given as electrical degrees, as in Fig. 5, and as
 millimetres. All heights are centimetres from the screen to the **top**
-of the cylinder. The last three columns are three runs of Modern.
+of the cylinder. The last three columns are three runs of Antsolve.
 The [wire results](../expanded/metal.md#vary-the-diameter) and [report
 data](../publication/README.md#html-and-data) include NEC-2, OpenNEC
 and the extended NEC-2 wire kernel.
@@ -71,7 +71,7 @@ all ten are undefined. All means use the unrounded readings.
 Changing just the gap to the pin and coax **lowers** every predicted
 height, by 0.29 to 2.62 cm. With that same feed, changing the plane
 to the disk lowers the crossing by 3.12 cm on the thinnest cylinder
-and raises it by 5.51 cm on the thickest. All three Modern calculations
+and raises it by 5.51 cm on the thickest. All three Antsolve calculations
 predict heights below the measured trace throughout. Relative to the
 gap, the disk gives a smaller absolute error on the four widest rods.
 The mean over the first eight increases by 1.63 cm.
@@ -109,7 +109,7 @@ python -S -m research.validation.coaxial.height
 python -S -m unittest research.validation.coaxial.test_height
 ```
 
-For fresh calculations use the NEC-Neo Python environment.
+For fresh calculations use the Antsolve Python environment.
 
 ```sh
 out=$(mktemp -d)

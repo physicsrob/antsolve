@@ -27,7 +27,7 @@ First test the length scale that caused trouble for a
 the central 4 mm of each with 1 V peak at 1.8 GHz. Vary the spacing at
 fixed voltage. Compare the complex current and its derivative on each
 tube against a [Fourier–Bessel calculation](wirecheck/README.md#two-wires-02-mm-apart).
-Its basis extends the full length of the wire. Modern uses local panels
+Its basis extends the full length of the wire. Antsolve uses local panels
 along the tube with both axial and hoop current.
 
 | Drives | First current, mA | Spacing derivative, A/m | Derivative discrepancy |
@@ -113,9 +113,9 @@ the results were
 
 | Calculation | ΔZ, Ω | R | $dR/dh$, per m |
 | --- | ---: | ---: | ---: |
-| Modern, perfect | 0.05617 + j0.75229 | 0.07551% | −0.03924 |
+| Antsolve, perfect | 0.05617 + j0.75229 | 0.07551% | −0.03924 |
 | Separate support basis, perfect | 0.05614 + j0.75271 | 0.07556% | −0.03930 |
-| Modern, copper | 0.04616 + j0.76023 | 0.07747% | −0.04025 |
+| Antsolve, copper | 0.04616 + j0.76023 | 0.07747% | −0.04025 |
 
 With the original angular change from 1 to 2 on the support, ΔZ moved
 by 3.14% and its slope by 4.73%. The weak current C also needed a finer
@@ -132,7 +132,7 @@ We recorded the perfect-metal prediction at `5001f0b` before exchange.
 The complex discrepancies at 50 mm were 0.055% for ΔZ, 0.141% for its
 slope and 0.018% for the change in the oblique radiation field at 1 W
 accepted. Converting the sum of absolute final changes in R to distance
-with the local slope gives 0.032 mm for Modern and 0.017 mm for the
+with the local slope gives 0.032 mm for Antsolve and 0.017 mm for the
 independent calculation. These are numerical variations at the endpoint.
 
 ### What a local field probe sees
@@ -164,18 +164,18 @@ PyTorch derivative with respect to a rigid support translation.
 From 4.6875 mm the next gaps were 4.42563 and 4.43616 mm. We rounded
 to **4.44 mm** and committed that one proposal at `dbdb99e`. Both
 calculations then tested it and two positions 5% either side. The
-[finer Modern calculation](predictions/crossing-fine.csv) uses angular
+[finer Antsolve calculation](predictions/crossing-fine.csv) uses angular
 order 9 on the support, 40 support panels and 196 antenna panels.
 
 ![Three fixed predictions near the 5% crossing](../../docs/figures/clearance.svg)
 
-| Gap between surfaces | Modern | Independent support |
+| Gap between surfaces | Antsolve | Independent support |
 | --- | ---: | ---: |
 | 4.218 mm | 5.25647% | 5.25587% |
 | 4.440 mm | 5.00146% | 5.00075% |
 | 4.662 mm | 4.76470% | 4.76392% |
 
-We recorded the three Modern points at `d522137` and all mesh checks
+We recorded the three Antsolve points at `d522137` and all mesh checks
 by `9a68c17`. The [reference values](wirecheck/narrow.csv) were
 frozen at `02c9491`. The [separate calculation](wirecheck/few.md)
 uses 96 global axial orders and angular order 16 on the support,
@@ -187,11 +187,11 @@ was 0.509% in C. The [replay](check_narrow.py) checks all three
 points and the derivatives as well as the refinement criteria.
 
 Using the local derivative to convert the summed absolute mesh changes
-in R to a distance gives **0.00267 mm** for Modern and **0.00105 mm**
+in R to a distance gives **0.00267 mm** for Antsolve and **0.00105 mm**
 for the reference. These estimates cover the changes of discretization
 tested here. They do not account for errors in the physical model.
 
-At 4.44 mm, Modern predicts ΔZ = 2.78945 + j49.88696 Ω and a local
+At 4.44 mm, Antsolve predicts ΔZ = 2.78945 + j49.88696 Ω and a local
 slope of −1.106 percentage points/mm. The induced imbalance C at the
 1 V drive rises from 0.49 µA in magnitude at 50 mm to 14.73 µA.
 The change in impedance is predominantly reactive.
@@ -249,7 +249,7 @@ A and B, leaving the metal free to respond to both. Feedback via the
 metal still couples them. Both signals exceed five times their largest
 individual mesh changes in each formulation.
 
-At 1 V peak, Modern predicts 27.186 µW of heat in A and 1.964 µW in B,
+At 1 V peak, Antsolve predicts 27.186 µW of heat in A and 1.964 µW in B,
 with 1.86024 mW radiated out of 1.88939 mW accepted. All 15 nominal
 comparisons pass. The largest discrepancy, 2.256%, is in the field
 slope for moving B by itself. We also move both together, and vary
@@ -283,13 +283,13 @@ That file matches the [digest](volume/reserved.sha256) recorded at `abec8d3`.
 mesh changes of the two slopes are below 0.70%. The extra three
 interaction comparisons remain diagnostics for this placement.
 
-| Quantity | Modern | Volume |
+| Quantity | Antsolve | Volume |
 | --- | ---: | ---: |
 | Added impedance of both blocks | 2.02106 + j4.99593 Ω | 2.02030 + j4.98592 Ω |
 | Heat in A | 27.011 µW | 26.972 µW |
 | Heat in B | 2.474 µW | 2.468 µW |
 
-The 6,541-unknown Modern calculation accepts 1.87238 mW and radiates
+The 6,541-unknown Antsolve calculation accepts 1.87238 mW and radiates
 1.84289 mW. Transmission and reception agree within $4\times10^{-15}$
 relative. The reciprocity test checks the same physical drive and two
 receive polarizations used for the placement sensitivities.

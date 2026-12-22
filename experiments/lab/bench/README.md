@@ -46,7 +46,7 @@ and the precise junction geometry remain unknown.
 
 ## Measure the model at the same end of the line
 
-The public `Modern().prepare_surfaces` interface solves one continuous
+The public `DefaultSolver().prepare_surfaces` interface solves one continuous
 open-ended tube. Each arm ends in a quarter turn of centerline radius
 4.77 mm leading into the vertical feeder. Its horizontal straight
 length is $h-11.12$ mm, preserving the specified tip reach. A 1 V

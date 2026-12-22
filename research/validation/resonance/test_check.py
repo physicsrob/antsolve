@@ -42,11 +42,11 @@ class Archive(unittest.TestCase):
                 self.assertEqual(actual["power_flag"], int(actual["power_defect"] > 0.01))
 
     def test_shared_cut_tolerance(self):
-        for modern, wire, bounds in ((0.25, 0.75, (-0.5, 0.5)), (2, 4, (-2, -2))):
+        for default, wire, bounds in ((0.25, 0.75, (-0.5, 0.5)), (2, 4, (-2, -2))):
             data = [
                 dict(height_mm=h, solver=s, error_mm=e)
                 for h in HEIGHTS
-                for s, e in (("modern", modern), ("nec2", wire))
+                for s, e in (("default", default), ("nec2", wire))
             ]
             self.assertEqual(cut_sensitivity(data, "nec2"), bounds)
 
@@ -56,7 +56,7 @@ class Archive(unittest.TestCase):
         for s, pct, mm, bad_f, bad_cut in (
             ("nec2", 0.731026, 2.108037, 10, 12),
             ("opennec", 0.731026, 2.108027, 10, 12),
-            ("modern", 0.830613, 2.321645, 0, 0),
+            ("default", 0.830613, 2.321645, 0, 0),
         ):
             f = [r for r in frequency if r["solver"] == s]
             c = [r for r in cuts if r["solver"] == s]
@@ -77,7 +77,7 @@ class Archive(unittest.TestCase):
                     replay(key, wrong)
 
     def test_search_without_measured_frequency(self):
-        key = (74, "modern", 2)
+        key = (74, "default", 2)
         data = self.frequency[key]
         self.assertEqual({r["size"] for r in data}, {"1567"})
         # The old calculation used the measured frequency to size its mesh.

@@ -6,10 +6,10 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import parse_program
-from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
-from necneo.kernels import Plan, somnec
-from necneo.solvers.integrals import assembly, soil, windows
+from antsolve import parse_program
+from antsolve.design import Point, Soil, Voltage, mesh_for, solve, wire
+from antsolve.kernels import Plan, somnec
+from antsolve.solvers.integrals import assembly, soil, windows
 from tests.test_solver_spectrum import direct
 
 

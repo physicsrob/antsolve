@@ -12,10 +12,10 @@ from scipy import linalg, optimize, sparse, special
 from scipy.sparse.linalg import spsolve
 import torch
 
-from necneo.solvers.axial import _meridian as fem
-from necneo.solvers.axial._radiation import far, radiated
-from necneo.solvers.axial._types import Field, Section
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.axial import _meridian as fem
+from antsolve.solvers.axial._radiation import far, radiated
+from antsolve.solvers.axial._types import Field, Section
+from antsolve.solvers.joint.types import ETA
 
 
 @dataclass(frozen=True)

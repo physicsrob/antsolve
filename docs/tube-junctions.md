@@ -2,18 +2,18 @@
 
 A telescoping element exposes a ring of metal where the diameter changes.
 Current can flow radially across it and charge can accumulate there. To
-resolve this path, give Modern the whole surface as one conductor.
+resolve this path, give Antsolve the whole surface as one conductor.
 
 ```python
-from necneo import Modern
-from necneo.solvers.joint.junction import TubeProfile
+from antsolve import DefaultSolver
+from antsolve.solvers.joint.junction import TubeProfile
 
 w = 0.5 / 21
 p = TubeProfile(0.002)
 p.line(10*w, 12, graded=True).line(w, 2, drive=True)
 p.line(3*w, 5, graded=True).step(0.001, 1).line(7*w, 9, graded=True)
 tube = p.build((0, 0, -0.25), (0, 0, 1), around=8)
-state = Modern().solve_surfaces(tube.ports, frequency_hz=300e6)
+state = DefaultSolver().solve_surfaces(tube.ports, frequency_hz=300e6)
 current = tube.current(state.currents[0])
 print(state.impedance, current[19], current[20])
 ```
@@ -42,7 +42,7 @@ by $-j2πf$. Shared edges conserve current exactly. The sum at cuts a finite
 distance down the arms can be nonzero.
 
 ```python
-from necneo.solvers.joint.junction import tube_hub, welded_tubes
+from antsolve.solvers.joint.junction import tube_hub, welded_tubes
 
 lead = TubeProfile(0.002).line(0.008, 2).line(0.010, 2, drive=True)
 lead.line(0.10, 6, graded=True)

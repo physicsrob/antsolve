@@ -100,7 +100,7 @@ $$
 \end{aligned}
 $$
 
-Here $\Lambda$ is the [local logarithmic drop](../../../necneo/solvers/joint/_jacket.py)
+Here $\Lambda$ is the [local logarithmic drop](../../../antsolve/solvers/joint/_jacket.py)
 for a uniform axial current density over the wall. To test that profile
 assumption, replace $2J^T\Lambda W$ by the integral of
 $2J(z)U(r,z)\log(r/a)/(2\pi)$ over volume. This intermediate also removes

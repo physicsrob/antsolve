@@ -10,8 +10,8 @@ from argparse import ArgumentParser
 
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import TubePath
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import TubePath
 
 WIRE_RADIUS = 0.001
 SUPPORT_RADIUS = 0.010
@@ -67,7 +67,7 @@ def antenna(*, copper=True, refine=False, support_order=None):
     wire = doublet(level, m=level)
     order = level if support_order is None else support_order
     mast = support(0.050, m=order, panels=40 if refine else 24)
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         wire,
         frequency_hz=7.1e6,
         passive_metals=(mast,),

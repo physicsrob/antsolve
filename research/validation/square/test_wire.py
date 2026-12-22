@@ -67,7 +67,7 @@ class WireSquare(unittest.TestCase):
         for solver, old, new, failed in [
             ("nec2", 13.94327, 5.55356, 10),
             ("opennec", 13.94422, 5.55502, 10),
-            ("modern", 13.46332, 2.09614, 0),
+            ("default", 13.46332, 2.09614, 0),
         ]:
             data = [r for r in all_rows if r["solver"] == solver]
             self.assertEqual(len(data), 12)

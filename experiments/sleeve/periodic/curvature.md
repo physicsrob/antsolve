@@ -82,7 +82,7 @@ to a first harmonic of amplitude $p_1$ is
 $-Cp_1(r-\langle r\rangle)/2$. Eliminate it by subtracting
 $C^2\operatorname{Var}(r)/4$ from $M_{11}$. This uses a continuous
 radial profile in place of the six interior shapes. The
-[local inductances](../../../necneo/solvers/joint/_jacket.py) give
+[local inductances](../../../antsolve/solvers/joint/_jacket.py) give
 the source, with $d=b/a$,
 
 $$
@@ -174,7 +174,7 @@ the uniformly driven circle.
   interactions independently. Compare finite contrast on a bent,
   charged wire with an independent solution and verify material and
   geometry derivatives. The scalar correction here has no such
-  qualification and does not enter Modern.
+  qualification and does not enter Antsolve.
 
 ## Reproduce
 

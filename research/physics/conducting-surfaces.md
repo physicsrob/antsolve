@@ -13,16 +13,16 @@ both scattering and its derivative with respect to radius.
 
 ## What mesh refinement misses
 
-At 300 MHz, [Modern's recorded radiated fraction](../../experiments/solvers/modern/README.md#open-reflector)
+At 300 MHz, [Antsolve's recorded radiated fraction](../../experiments/solvers/default/README.md#open-reflector)
 rose from 56.47% to just 56.59% as a fixed flat reflector went from 64 to
 576 patches. Removing it gave 100.003%.
 
-[Modern](../../necneo/solvers/surfaces.py#L79) still tests the magnetic
-field at patch centers. For coplanar patches, the [field kernel](../../necneo/kernels/mixed.py#L99)
+[Antsolve](../../antsolve/solvers/surfaces.py#L79) still tests the magnetic
+field at patch centers. For coplanar patches, the [field kernel](../../antsolve/kernels/mixed.py#L99)
 crosses the in-plane displacement with an in-plane current. The result is
 normal to the sheet. Every off-diagonal tangential magnetic test therefore
-vanishes in free space. Only the [half jumps](../../necneo/kernels/mixed.py#L201)
-remain in the surface block. For a sheet alone under [plane-wave illumination](../../necneo/kernels/incident.py#L70),
+vanishes in free space. Only the [half jumps](../../antsolve/kernels/mixed.py#L201)
+remain in the surface block. For a sheet alone under [plane-wave illumination](../../antsolve/kernels/incident.py#L70),
 this gives $\mathbf J=2\mathbf n\times\mathbf H_\mathrm{inc}$ up to rounded
 constants. Reversing every normal reverses the scattered field of an
 unchanged physical object. Refining the mesh cannot supply the missing
@@ -32,7 +32,7 @@ For disk radius $a$, wavenumber $k$ and incident intensity $S_i$, let
 $Q=P_\mathrm{scat}/(S_i\pi a^2)$. At normal incidence and large range $r$,
 the uniform current gives
 $|rE_s/E_i|\simeq ka^2\sin\theta/2$ for $ka\ll1$, with $\theta$ measured
-from the current. Integrating the [far field](../../necneo/kernels/mixed.py#L238)
+from the current. Integrating the [far field](../../antsolve/kernels/mixed.py#L238)
 gives $Q\sim 2(ka)^2/3$. The [independent disk series, §4.4](https://pure.tue.nl/ws/files/2315879/447139.pdf#page=56)
 starts at $128(ka)^4/(27\pi^2)$. Halving a sufficiently small radius should
 reduce $Q$ sixteenfold. The patch equation predicts only a fourfold drop.
@@ -57,7 +57,7 @@ Z_{mn}=\frac{j\eta}{k}\iint
 $$
 
 Grade triangles toward the rim to resolve [current crowding, Fig. 4](https://www.jpier.org/ac_api/download.php?id=06073102#page=26).
-Preserve actual vertices before conversion to [Patch](../../necneo/model.py#L17).
+Preserve actual vertices before conversion to [Patch](../../antsolve/model.py#L17).
 A center and area cannot recover arbitrary edges. Keep historical decks
 with unspecified contours on the existing path.
 

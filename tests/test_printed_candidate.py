@@ -134,5 +134,5 @@ class PrintedCandidate(unittest.TestCase):
             source.write_bytes(deck)
             main(["--dialect", "fixed-bz", "--layout", "nec1981", "-o", str(output), str(source)])
             text = output.read_text("ascii")
-        self.assertEqual(text.count("NUMERICAL ELECTROMAGNETICS CODE (NEC-Neo)"), 2)
+        self.assertEqual(text.count("NUMERICAL ELECTROMAGNETICS CODE (Antsolve)"), 2)
         self.assertEqual(listing_hash(text), row["candidate_hash"])

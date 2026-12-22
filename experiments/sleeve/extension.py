@@ -5,7 +5,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo.solvers.joint import _polarization as basis
+from antsolve.solvers.joint import _polarization as basis
 
 
 def _expand(matrix, fixed):

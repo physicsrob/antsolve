@@ -9,9 +9,9 @@ import numpy as np
 import torch
 
 from experiments.solvers import coverage
-from necneo import parse_program
-from necneo.kernels import Plan
-from necneo.solvers import sinusoidal
+from antsolve import parse_program
+from antsolve.kernels import Plan
+from antsolve.solvers import sinusoidal
 
 from .derivatives import reference
 

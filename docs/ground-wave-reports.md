@@ -15,7 +15,7 @@ The reader checks separators and units, retains numeric fields for comparison an
 
 ## Reproducing the checks
 
-Run `python -m unittest tests.test_ground_wave_reports`. Set `NECNEO_STUDY` to the recovered study directory for the archive checks. The [test299 wire](../compatibility/models/free/test299.nec) uses a default frequency count of one and a single point at ρ = 1,000 m, φ = 0° and Z = 1.5 m. January 1981 and NEC2DX both print 1.2840 × 10⁻⁹ V/m and −17.01° for Eθ. The Sun-4 archive prints 1.2348 × 10⁻⁹ V/m and −17.06°. Each result is checked against its own listing.
+Run `python -m unittest tests.test_ground_wave_reports`. Set `ANTSOLVE_STUDY` to the recovered study directory for the archive checks. The [test299 wire](../compatibility/models/free/test299.nec) uses a default frequency count of one and a single point at ρ = 1,000 m, φ = 0° and Z = 1.5 m. January 1981 and NEC2DX both print 1.2840 × 10⁻⁹ V/m and −17.01° for Eθ. The Sun-4 archive prints 1.2348 × 10⁻⁹ V/m and −17.06°. Each result is checked against its own listing.
 
 The archive tests also read the ground-wave section alone from [guide 3](../compatibility/models/free/guide01-04.nec). Its 100,000 m radius consumes the entire nine-column field. This check covers only the ten cylindrical field rows in that job.
 

@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import mesh
+from antsolve.solvers.joint import mesh
 from .fixtures import tetrahedron, tile
 
 

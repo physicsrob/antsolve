@@ -5,7 +5,7 @@ of the electrical change came from the missing insulation? To find
 out, we need the fields where the plastic ends, the metal begins and
 the current crosses the air gap.
 
-`Modern().solve_dipole` resolves that cross section for **one straight,
+`DefaultSolver().solve_dipole` resolves that cross section for **one straight,
 symmetric dipole in free space**. The conductor is a perfect circular
 cylinder. The jacket is a homogeneous, nonmagnetic dielectric and can
 touch the metal. All of this calculation runs in NumPy and PyTorch on
@@ -22,10 +22,10 @@ are symmetric about the midpoint.
 
 ```python
 import torch
-from necneo import Modern
-from necneo.solvers.axial import AirGap, Jacket
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import AirGap, Jacket
 
-solver = Modern()
+solver = DefaultSolver()
 rod = dict(length=0.500, radius=0.001, frequency_hz=285e6,
            feed=AirGap(width=0.002, source_radius=0.0005))
 er = torch.tensor(2.3, dtype=torch.float64, requires_grad=True)
@@ -78,7 +78,7 @@ For a continuous, hollow, open-ended tube use a voltage spread over
 unbroken metal. A 2 mm span with the same external dimensions is
 
 ```python
-from necneo.solvers.axial import VoltageSpan
+from antsolve.solvers.axial import VoltageSpan
 
 tube = dict(rod, feed=VoltageSpan(width=0.002))
 open_tube = solver.solve_dipole(**tube)
@@ -129,7 +129,7 @@ shows why a check at resonance alone can miss a large discrepancy
 in the rest of the admittance curve.
 
 Rotational symmetry is essential here. For a [bent insulated feeder](insulated-doublet.md)
-use `Modern.solve_surfaces` with its thin-jacket approximation. It
+use `DefaultSolver.solve_surfaces` with its thin-jacket approximation. It
 also supports [detached objects](assemblies.md) with an air gap to
 the wire. Neither method adds insulation to NEC cards. Use the
 [uniform line calculation](line-parameters.md) for two parallel
@@ -171,8 +171,8 @@ The sleeve starts 0.10 mm outside the metal and is 0.40 mm thick.
 
 ```python
 from math import pi
-from necneo import Modern
-from necneo.solvers.joint import Jacket, TubePath, align_jacket
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket, TubePath, align_jacket
 
 path = TubePath((-0.09, 0, 0), (1, 0, 0))
 path.line(0.09, 6, grading=2).arc(0.01, (0, 1, 0), 3)
@@ -182,7 +182,7 @@ half = 0.09 + pi * 0.01 / 2 + 0.005
 cover = Jacket(0.0015, 2.3 - 0.01j, start=0.005, end=half - 0.004,
                inner_radius=0.0011)
 port = align_jacket(path.port(0.001, m=1), cover)
-system = Modern().prepare_surfaces(port, frequency_hz=300e6, order=8)
+system = DefaultSolver().prepare_surfaces(port, frequency_hz=300e6, order=8)
 unwrapped = system.solve()
 insulated = system.solve(jacket=cover)
 print("Change in ohms", (insulated.impedance - unwrapped.impedance).item())

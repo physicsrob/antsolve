@@ -4,8 +4,8 @@ import unittest
 
 import torch
 
-from necneo.solvers.joint import budget
-from necneo.solvers.joint._system import Operators
+from antsolve.solvers.joint import budget
+from antsolve.solvers.joint._system import Operators
 
 
 class Assembly(unittest.TestCase):

@@ -41,7 +41,7 @@ For `RP 4` in free space, `RDPAT` still reports a screen with zero wires. It pri
 
 ## Historical calculation
 
-[The tensor implementation](../necneo/kernels/terrain.py) keeps the independent constants from MAIN, EFLD, HSFLD, FFLD and RDPAT. Dimensions in those calculations are expressed in wavelengths. Let `w` be the wire count times normalized wire radius, and `d` the distance from the ground origin to the specular point.
+[The tensor implementation](../antsolve/kernels/terrain.py) keeps the independent constants from MAIN, EFLD, HSFLD, FFLD and RDPAT. Dimensions in those calculations are expressed in wavelengths. Let `w` be the wire count times normalized wire radius, and `d` the distance from the ground origin to the specular point.
 
 * The EFLD and HSFLD branches use `ρ = sqrt(d² + w²)` for both the extent test and the screen impedance. They apply to a wire source in the impedance matrix and near fields, including wire-to-patch magnetic coupling.
 * FFLD compares `d` with the radial length and then uses `ρ = d + w` inside the screen. It combines the screen and soil impedances separately for each segment. Beyond a cliff, the image picks up the second medium's coefficients and a two-way height phase. The screen takes precedence wherever its extent test succeeds.

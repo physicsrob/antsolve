@@ -3,9 +3,9 @@
 from dataclasses import dataclass, field
 from typing import Callable
 
-from necneo.design.physical import PerfectGround
+from antsolve.design.physical import PerfectGround
 
-from necneo.compat import solve as default_solve  # frozen NEC-2 experiments
+from antsolve.compat import solve as default_solve  # frozen NEC-2 experiments
 from . import Soil, Solution, mesh_for
 from .antennas import dipole, doublet, yagi
 

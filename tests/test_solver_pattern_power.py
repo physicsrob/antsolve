@@ -7,9 +7,9 @@ import unittest
 
 import numpy as np
 
-from necneo import Grid, Modern, NEC2, Observation, diagnostics
-from necneo.kernels import NEC2 as conventions
-from necneo.solvers._pattern_power import _intensity, _watts
+from antsolve import Grid, DefaultSolver, NEC2, Observation, diagnostics
+from antsolve.kernels import NEC2 as conventions
+from antsolve.solvers._pattern_power import _intensity, _watts
 
 HERE = Path(__file__).resolve().parents[1]
 SHORT = """CE Reference in free space
@@ -64,7 +64,7 @@ class AngularRule(unittest.TestCase):
 class DeckPower(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        (cls.result,) = Modern().simulate(SHORT).results
+        (cls.result,) = DefaultSolver().simulate(SHORT).results
 
     def test_raw_complex_fields_ignore_range_and_directive_normalization(self):
         result = self.result
@@ -128,7 +128,7 @@ class DeckPower(unittest.TestCase):
         deck = (HERE / "compatibility/validation/evidence/doublet.nec").read_text()
         # Use fewer directions than the large published listing.
         deck = deck.replace("91 181 1002 0.0 0.0 2.0 2.0", "31 61 1002 0.0 0.0 6.0 6.0")
-        for solver, expected in [(Modern(), 1.0), (NEC2(), 1.62067)]:
+        for solver, expected in [(DefaultSolver(), 1.0), (NEC2(), 1.62067)]:
             with self.subTest(solver=solver):
                 run = solver.simulate(deck)
                 (result,) = run.results
@@ -144,7 +144,7 @@ class DeckPower(unittest.TestCase):
         )
         for over_soil, ground in ((True, "GN 0 0 0 0 13 .005"), (False, "GN 1")):
             case = deck.replace("GN 0 0 0 0 13 .005", ground)
-            (result,) = Modern().simulate(case).results
+            (result,) = DefaultSolver().simulate(case).results
             check = diagnostics.pattern_power(result)
             self.assertEqual(check.intervals, (9, 36))
             self.assertEqual(check.sky_only, over_soil)

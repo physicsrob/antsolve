@@ -1,6 +1,6 @@
 """Compatibility imports for the original design study."""
 
-from necneo.design.diagnostics import (
+from antsolve.design.diagnostics import (
     MeshChange,
     PowerBalance,
     SurfaceRing,

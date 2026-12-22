@@ -9,8 +9,8 @@ from scipy.special import ive, spherical_jn
 
 from experiments.assembly.ground.panels import K, PANELS
 from experiments.assembly.ground.spectrum import _panel_modes
-from necneo.solvers.joint import mesh, round
-from necneo.solvers.joint._ground_modes import transform
+from antsolve.solvers.joint import mesh, round
+from antsolve.solvers.joint._ground_modes import transform
 from tests.joint.fixtures import tetrahedron
 from tests.joint.test_ground_modes import direct_sheet, direct_tube, rays, sheet
 

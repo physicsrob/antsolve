@@ -1,4 +1,4 @@
-"""Diagnose the remaining ring power mismatch on the Modern free-space matrix."""
+"""Diagnose the remaining ring power mismatch on the Antsolve free-space matrix."""
 
 import numpy as np
 from scipy import special

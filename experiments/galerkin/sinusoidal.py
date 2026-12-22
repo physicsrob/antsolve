@@ -5,8 +5,8 @@ from math import pi
 
 import torch
 
-from necneo.kernels import NEC2, Geometry, Plan
-from necneo.solvers.sinusoidal import K, _observation, _rule, _trial, _weighted_tests, means
+from antsolve.kernels import NEC2, Geometry, Plan
+from antsolve.solvers.sinusoidal import K, _observation, _rule, _trial, _weighted_tests, means
 
 
 def _line(z, rho, h, x0, x1, r0, r1, order):

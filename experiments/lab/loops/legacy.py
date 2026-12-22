@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from necneo.solvers.joint import solid
+from antsolve.solvers.joint import solid
 from ...joint.air.model import K, Mesh, System, signed
 
 

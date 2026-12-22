@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 from scipy import linalg
 
-from necneo.solvers.joint import mesh, solid
-from necneo.solvers.joint.integrals import self_matrix
-from necneo.solvers.joint.types import ETA, K_PER_HZ
+from antsolve.solvers.joint import mesh, solid
+from antsolve.solvers.joint.integrals import self_matrix
+from antsolve.solvers.joint.types import ETA, K_PER_HZ
 from ...physics.boundary.body import Body
 from . import control as c
 

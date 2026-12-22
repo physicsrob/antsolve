@@ -25,7 +25,7 @@ integrals** leaves the metal current and port normalization unchanged.
 So the metal-only estimate still includes the change in current caused by
 the environment. It retains the dynamic field of that current.
 
-The [projected solver](../../../necneo/solvers/joint/_projected.py)
+The [projected solver](../../../antsolve/solvers/joint/_projected.py)
 at `188fd5e` adds the axial mean and first angular moments of jacket
 current to the surface currents that interact with the wall and ground.
 The port measures the physical metal current. At $\epsilon_j=1$ the

@@ -4,9 +4,9 @@ import unittest
 
 import numpy as np
 
-from necneo.solvers.joint import round
-from necneo.solvers.joint.mixed import mutual
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import round
+from antsolve.solvers.joint.mixed import mutual
+from antsolve.solvers.joint.types import ETA
 from tests.joint.fixtures import tetrahedron, tile
 from tests.joint.test_coupling import direct, samples
 

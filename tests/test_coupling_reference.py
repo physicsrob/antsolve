@@ -14,9 +14,9 @@ from compatibility.acceptance.inventory import PROFILES, fixtures
 from compatibility.fortran import driver
 from compatibility.fortran.pilot import listing_hash
 from experiments.reference.deck import fixed, free
-from necneo.compat import simulate
-from necneo.coupling import compute
-from necneo.listing.solution import coupling_records as records
+from antsolve.compat import simulate
+from antsolve.coupling import compute
+from antsolve.listing.solution import coupling_records as records
 from tests.test_kernels_variants import builds
 
 

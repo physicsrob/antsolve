@@ -69,7 +69,7 @@ def verify_revision_inputs(tracked, files):
     required = {
         name
         for name in tracked
-        if name.startswith(("necneo/", "licenses/"))
+        if name.startswith(("antsolve/", "licenses/"))
         or re.fullmatch(r"docs/[^/]+\.md|examples/[^/]+\.(py|md)", name)
         or ("/" not in name and NOTICES.match(name))
     }
@@ -136,8 +136,8 @@ def main():
         help="verify both packages, notices and checksums against this checkout and --revision (default HEAD). Use python -m experiments.lab.notices.inventory",
     )
     args = parser.parse_args()
-    (wheel,) = args.directory.glob("nec_neo-*.whl")
-    (sdist,) = args.directory.glob("nec_neo-*.tar.gz")
+    (wheel,) = args.directory.glob("antsolve-*.whl")
+    (sdist,) = args.directory.glob("antsolve-*.tar.gz")
     w = wheel_files(wheel)
     s = sdist_files(sdist)
     (metadata,) = (name for name in w if name.endswith(".dist-info/METADATA"))
@@ -155,11 +155,11 @@ def main():
             where = "both"
         else:
             where = "wheel" if name in w else "sdist"
-            if name.startswith("necneo/"):
+            if name.startswith("antsolve/"):
                 raise ValueError(f"package member in {where} alone: {name}")
         data = w[name] if name in w else s[name]
         rows.append(f"{name}\t{where}\t{len(data)}\t{sha256(data).hexdigest()}")
-    result["package_members"] = sum(name.startswith("necneo/") for name in w)
+    result["package_members"] = sum(name.startswith("antsolve/") for name in w)
     if args.check:
         check_pair(wheel, result)
     args.output.mkdir(exist_ok=True, parents=True)

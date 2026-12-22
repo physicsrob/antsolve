@@ -15,8 +15,8 @@ import numpy as np
 import torch
 
 from experiments.physics.volume import wave
-from necneo.solvers.joint import composite, fields, integrals
-from necneo.solvers.joint.types import Currents
+from antsolve.solvers.joint import composite, fields, integrals
+from antsolve.solvers.joint.types import Currents
 
 from .scatter import ETA, K, MATERIALS, SIDE, X, Y, Z
 

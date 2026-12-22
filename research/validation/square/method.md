@@ -14,7 +14,7 @@ The [source index](../documents.csv) records the PDF hash.
 
 In the [model](model.py), both rod and sheet are thin perfect electric
 conductors in air. The tube rises from a polygonal hole in the sheet.
-Its vertices lie 3.175 mm from the axis. Modern's [bonded rod](../../../necneo/solvers/joint/bond.py)
+Its vertices lie 3.175 mm from the axis. Antsolve's [bonded rod](../../../antsolve/solvers/joint/bond.py)
 shares each hole edge between a rod facet and a sheet facet, with one
 current coefficient across the pair. Current at an unpaired edge, such
 as the top rim or the screen perimeter, has zero normal component in
@@ -74,7 +74,7 @@ coefficients in this sector. The symmetry reduction only applies to
 a mesh with triangles ending at the mirror cuts.
 
 Let P copy the sector currents into all eight sectors, with the
-appropriate signed edge conventions. For the full Modern PEC matrix
+appropriate signed edge conventions. For the full Antsolve PEC matrix
 Z and drive b, the sector system is
 
 $$
@@ -82,7 +82,7 @@ $$
 $$
 
 The [assembly loop](sector.cpp) tests the first sector against every
-source sector, using Modern's [triangle pair integrals](../../../necneo/solvers/joint/_integrals.cpp)
+source sector, using Antsolve's [triangle pair integrals](../../../antsolve/solvers/joint/_integrals.cpp)
 with the same static subtraction, smooth rule and normalization.
 A coefficient gives the outgoing flux from one triangle across an edge.
 Reflection preserves this flux when the vertices are kept in corresponding
@@ -90,7 +90,7 @@ local order. Each inverse transformation also belongs to the group, so
 the sum over transformed pairs is symmetric. Its transpose fills the
 other half. The reported terminal current uses all eight physical sectors.
 An [unrestricted test](test_model.py) checks the reduction against
-`Modern.solve_surfaces` on a small fixture. The same method supports
+`DefaultSolver.solve_surfaces` on a small fixture. The same method supports
 a box with only the diagonal mirror, using two sectors.
 
 ## Energy and reciprocity
@@ -108,8 +108,8 @@ power divided by accepted power for the nominal drive. No factor of two
 enters this power split.
 
 For a different check, illuminate from the lower hemisphere along
-n = (2,1,−3)/√14 with unit polarization p = (1,1,1)/√3. Modern's
-[plane-wave test](../../../necneo/solvers/joint/fields.py) supplies
+n = (2,1,−3)/√14 with unit polarization p = (1,1,1)/√3. Antsolve's
+[plane-wave test](../../../antsolve/solvers/joint/fields.py) supplies
 the incoming voltages. Only their mirror-even part couples to the centered
 terminal. Solve the projected receive problem at zero port voltage and
 compare the complex short-circuit current with p·F for the unit transmit
@@ -125,7 +125,7 @@ for each 1 V transmit solution, following Mann even when a finite sheet
 precludes an exact image.
 
 The `coarse_rule` control on the 295 mm square increases the order
-of the [outer Gauss rule](../../../necneo/solvers/joint/integrals.py)
+of the [outer Gauss rule](../../../antsolve/solvers/joint/integrals.py)
 from 12 to 16 while holding the symmetric smooth rule at degree six.
 It also increases the radiation quadrature to 6 × 6 per triangle,
 24 polar nodes per hemisphere and 96 azimuths.

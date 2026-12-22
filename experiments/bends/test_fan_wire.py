@@ -8,7 +8,7 @@ import numpy as np
 
 from experiments.bends import fan_wire, tables
 from experiments.galerkin import observe, run
-from necneo.kernels import NEC2, Plan
+from antsolve.kernels import NEC2, Plan
 
 
 class FanWireTests(unittest.TestCase):

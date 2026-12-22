@@ -13,7 +13,7 @@ from unittest.mock import patch
 import torch
 
 from examples import yagi_rejection as yagi
-from necneo.solvers.integrals import pairs
+from antsolve.solvers.integrals import pairs
 
 from . import quadrature
 from .decks import programs

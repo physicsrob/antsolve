@@ -177,7 +177,7 @@ separate measurements.
 
 Run these commands from the project root. The first command checks
 committed data using the standard library. The integral calculations
-need NumPy and SciPy. The public comparison needs NECNeo's usual runtime.
+need NumPy and SciPy. The public comparison needs Antsolve's usual runtime.
 
 ```sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1

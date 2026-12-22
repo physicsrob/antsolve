@@ -1,4 +1,4 @@
-"""Compute the preregistered predictions from public NECNeo interfaces."""
+"""Compute the preregistered predictions from public Antsolve interfaces."""
 
 import argparse
 import csv

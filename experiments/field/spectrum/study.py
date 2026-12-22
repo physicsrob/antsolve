@@ -6,7 +6,7 @@ import csv
 import numpy as np
 
 from examples.feeder_clearance import doublet, support
-from necneo.solvers.joint import _spectrum as spectrum, metal
+from antsolve.solvers.joint import _spectrum as spectrum, metal
 
 from ...physics.earth import kernel, reference
 from . import replay

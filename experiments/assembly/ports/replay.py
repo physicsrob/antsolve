@@ -1,4 +1,4 @@
-"""Verify the saved three-port study without NECNeo, NumPy or PyTorch."""
+"""Verify the saved three-port study without Antsolve, NumPy or PyTorch."""
 
 import json
 from math import sqrt

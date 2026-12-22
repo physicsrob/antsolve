@@ -6,7 +6,7 @@ import sys
 
 import torch
 
-from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
+from antsolve.design import Point, Soil, Voltage, mesh_for, solve, wire
 
 # Severns, Part 3, Table 1, only the four elevated radials from segment one.
 OBS = {6: 43 + 6.4j, 12: 40.6 + 0.08j, 48: 34.8 - 9.7j}

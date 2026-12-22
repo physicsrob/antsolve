@@ -6,12 +6,12 @@ from dataclasses import replace
 import numpy as np
 import torch
 
-from necneo import Galerkin, parse_program
-from necneo.kernels import NEC2, Plan, ground_wave, somnec
-from necneo.solvers import sinusoidal
-from necneo.solvers.deck import _conditions, _wires
-from necneo.solvers.integrals import assembly, source, windows
-from necneo.solvers.problem import Sampling
+from antsolve import Galerkin, parse_program
+from antsolve.kernels import NEC2, Plan, ground_wave, somnec
+from antsolve.solvers import sinusoidal
+from antsolve.solvers.deck import _conditions, _wires
+from antsolve.solvers.integrals import assembly, source, windows
+from antsolve.solvers.problem import Sampling
 from tests.test_ground_kernel import oblique
 from tests.test_solver_ground_reflection import K, _Quadrature, _ray
 

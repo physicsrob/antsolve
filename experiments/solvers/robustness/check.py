@@ -14,8 +14,8 @@ import warnings
 import numpy as np
 import torch
 
-import necneo
-from necneo.design import PerfectGround, Point, Soil, Voltage, mesh_for, optimize_mesh, solve, wire
+import antsolve
+from antsolve.design import PerfectGround, Point, Soil, Voltage, mesh_for, optimize_mesh, solve, wire
 
 
 def _parts(z):
@@ -84,7 +84,7 @@ def power():
     soil = Soil(80, 4)
     hz = 14.2e6
     with warnings.catch_warnings(record=True) as notes:
-        warnings.simplefilter("always", necneo.AccuracyWarning)
+        warnings.simplefilter("always", antsolve.AccuracyWarning)
         seed = _mesh(layout, 10)
         study = optimize_mesh(
             *layout,
@@ -113,7 +113,7 @@ def power():
         observe(less_conductive.solution)
         # A second path through a uniform RP grid, including the horizon.
         deck = Path(__file__).with_name("low-dipole.nec").read_bytes()
-        run = necneo.simulate(deck)
+        run = antsolve.simulate(deck)
         (result,) = run.results
         pattern = result.observations[0].pattern
         fraction = pattern.average_gain * pattern.solid_angle_sr / (4 * math.pi)
@@ -276,10 +276,10 @@ def tap():
     connected = {}
     for count, text in tap_cases():
         with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always", necneo.AccuracyWarning)
+            warnings.simplefilter("always", antsolve.AccuracyWarning)
             try:
-                (result,) = necneo.simulate(text).results
-            except necneo.DeckError as exc:
+                (result,) = antsolve.simulate(text).results
+            except antsolve.DeckError as exc:
                 if count is None or count % 2 == 0:
                     raise
                 rows.append(dict(cuts=count, rejection=str(exc)))
@@ -289,7 +289,7 @@ def tap():
             for w in result.execution.model.wires
             for p in (w.a, w.b)
         )
-        alerts = [str(w.message) for w in caught if issubclass(w.category, necneo.AccuracyWarning)]
+        alerts = [str(w.message) for w in caught if issubclass(w.category, antsolve.AccuracyWarning)]
         rows.append(
             dict(
                 cuts=count or "5 + 5",
@@ -336,10 +336,10 @@ def geometry():
     rows, bad = {}, []
     for name, text in pair_cases():
         with warnings.catch_warnings(record=True) as notes:
-            warnings.simplefilter("always", necneo.AccuracyWarning)
+            warnings.simplefilter("always", antsolve.AccuracyWarning)
             try:
-                (result,) = necneo.simulate(text).results
-            except necneo.DeckError as exc:
+                (result,) = antsolve.simulate(text).results
+            except antsolve.DeckError as exc:
                 if name not in ("same_cuts", "different_cuts", "crossing"):
                     raise
                 row = dict(rejection=str(exc))
@@ -350,7 +350,7 @@ def geometry():
                 )
                 if name in ("same_cuts", "different_cuts"):
                     bad.append(f"duplicate conductor accepted with {name}")
-        notes = [str(w.message) for w in notes if issubclass(w.category, necneo.AccuracyWarning)]
+        notes = [str(w.message) for w in notes if issubclass(w.category, antsolve.AccuracyWarning)]
         row["warnings"] = notes
         if name in ("crossing", "close", "small_tilt") and not notes and "rejection" not in row:
             bad.append(f"{name} received no diagnostic")
@@ -419,7 +419,7 @@ def main():
             issues[name] = failures
     versions = dict(
         python=platform.python_version(),
-        necneo=necneo.__version__,
+        antsolve=antsolve.__version__,
         torch=torch.__version__,
         numpy=np.__version__,
     )

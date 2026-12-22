@@ -3,7 +3,7 @@
 **No.** For the centered monopole, restoring the spreading current to the
 far field changes the radiated/input power ratio from **1.030350 to
 1.030343**. The solved terminal response itself violates reciprocity and
-passivity. Keep the [wire–sheet warning](../../../necneo/solvers/accuracy.py)
+passivity. Keep the [wire–sheet warning](../../../antsolve/solvers/accuracy.py)
 and test the coupling equations before changing the field report.
 
 This experiment follows the [junction design note](../../../research/physics/wire-surface-junctions.md).
@@ -28,20 +28,20 @@ this idealized geometry, independently of the measured feed and finite plane.
 
 Each row uses identical solved currents throughout, with 16 wire intervals,
 a 21 × 21 roof and 11 × 11 walls. We independently recover the
-[stock field](../../../necneo/kernels/mixed.py) before replacing any moments.
+[stock field](../../../antsolve/kernels/mixed.py) before replacing any moments.
 The second column of results replaces the four split patches with the
-[bilinear and signed radial currents](../../../necneo/solvers/contact.py).
+[bilinear and signed radial currents](../../../antsolve/solvers/contact.py).
 The next also replaces the blended neighboring moments. The last integrates
 each remaining uniform rectangle by two sinc factors. Each substitution
 includes the PEC image and subtracts the previous contribution once.
-The [wire tests](../../../necneo/solvers/surfaces.py) themselves apply the
+The [wire tests](../../../antsolve/solvers/surfaces.py) themselves apply the
 local correction only to direct fields.
 
 Power integrates both complex polarizations over the upper hemisphere.
 Increasing the angular rule from 12 × 24 to 16 × 32 and the contact
 quadrature from 8 to 12 separately changed these ratios by less than
 $2\times10^{-12}$. The point results agree with the
-[archived Simpson integration](../../solvers/modern/evidence/box-power.csv)
+[archived Simpson integration](../../solvers/default/evidence/box-power.csv)
 within $10^{-7}$.
 
 ## What fails before radiation is calculated?

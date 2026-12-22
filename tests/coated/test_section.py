@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import torch
 
-from necneo.solvers.coated._section import RoundConductor, solve
-from necneo.solvers.joint.types import ETA, K_PER_HZ
+from antsolve.solvers.coated._section import RoundConductor, solve
+from antsolve.solvers.joint.types import ETA, K_PER_HZ
 
 _C = tau / K_PER_HZ
 _Q = tau / (ETA * _C)

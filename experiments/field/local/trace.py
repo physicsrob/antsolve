@@ -5,8 +5,8 @@ from math import pi
 
 import numpy as np
 
-from necneo.solvers.joint import curved, round_fields
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import curved, round_fields
+from antsolve.solvers.joint.types import ETA
 
 from .modal import moments
 

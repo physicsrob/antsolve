@@ -7,8 +7,8 @@ from time import process_time
 import numpy as np
 from scipy import linalg
 
-from necneo.solvers.joint import coupling, cube, dipole, metal, sheet, solid
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import coupling, cube, dipole, metal, sheet, solid
+from antsolve.solvers.joint.types import K_PER_HZ
 
 
 HZ = 299.792458e6
@@ -32,7 +32,7 @@ class System:
 
     def __init__(self, grid, base=None, log=False, *, loop_correction=False):
         # Retain the original operator for the archived air-limit study.
-        # The live cross-check uses the same static identity as Modern.
+        # The live cross-check uses the same static identity as Antsolve.
         self.loop_correction = loop_correction
         self.grid, self.base, self.log = grid, base, log
         self.entries = {}

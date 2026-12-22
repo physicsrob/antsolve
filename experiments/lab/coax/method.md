@@ -24,7 +24,7 @@ $$
 The axis has $Q=0$, and PEC faces have zero normal derivative.
 Across dielectric boundaries match $Q$ and $\epsilon_r^{-1}\partial_nQ$
 in a common direction. We use the [axial solver's cubic elements,
-grading and absorbing layer](../../../necneo/solvers/axial/_meridian.py)
+grading and absorbing layer](../../../antsolve/solvers/axial/_meridian.py)
 and assemble the upper domain in SciPy. The mesh stays fixed through
 each sweep, centred on $x=0.435$. Level 1 uses corner steps of 0.01
 rod radius and nine absorbing cells, level 2 uses 0.0015 and twelve.
@@ -72,7 +72,7 @@ P=\frac{1-|\Gamma|^2}{2Z_c}
 $$
 
 The second equality checks terminal conventions. The independent
-power check integrates [the far field](../../../necneo/solvers/axial/_radiation.py)
+power check integrates [the far field](../../../antsolve/solvers/axial/_radiation.py)
 of a vacuum contour enclosing the entire aperture and rod. Mirror this
 exterior contour and halve the resulting full-sphere power.
 

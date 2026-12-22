@@ -6,8 +6,8 @@ one-metre free-space wavelength fixture from the surface reference study.
 
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import cube, dipole, sheet
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import cube, dipole, sheet
 
 FREQUENCY_HZ = 299_792_458
 CENTER = (-0.075, 0.025, 0.155)
@@ -18,7 +18,7 @@ def antenna():
     feed = dipole((0, 0, -0.25), (0, 0, 0.25), radius=0.001, span=0.5 / 21)
     reflector = sheet((-0.15, 0, 0), side=0.5, cells=12)
     block = cube(CENTER, side=0.08, divisions=4)
-    loaded = Modern().prepare_surfaces(
+    loaded = DefaultSolver().prepare_surfaces(
         feed, frequency_hz=FREQUENCY_HZ, sheets=(reflector,), solid=block
     )
     return loaded.without_solid().solve().impedance, loaded

@@ -1,4 +1,4 @@
-"""Independent centreline EFIE for the 7.1 MHz installation. No Modern kernels."""
+"""Independent centreline EFIE for the 7.1 MHz installation. No Antsolve kernels."""
 
 from dataclasses import dataclass
 from math import ceil, pi

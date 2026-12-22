@@ -6,7 +6,7 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo.solvers.joint import TubePath, _polarization
+from antsolve.solvers.joint import TubePath, _polarization
 
 
 def line(n=1, m=0):

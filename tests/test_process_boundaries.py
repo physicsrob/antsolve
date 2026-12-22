@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from necneo import Card, DeckError, Unsupported, parse_program
-from necneo.compat import execute, simulate, wire_plan
+from antsolve import Card, DeckError, Unsupported, parse_program
+from antsolve.compat import execute, simulate, wire_plan
 
 WIRE = "CE Dipole\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE 0 1\n"
 PLOT = WIRE + "EX 0 1 4 0 1\nXQ\nPL 3 1 1\nRP 0 3 1 1500 0 0 45 0\nEN\n"
@@ -90,8 +90,8 @@ class ProcessBoundaries(unittest.TestCase):
     def test_unread_outputs_stay_lazy_during_transfer(self):
         run = simulate(PLOT, layout="nec1981")
         with (
-            patch("necneo.api.records", side_effect=AssertionError("forced report")),
-            patch("necneo.api.collect", side_effect=AssertionError("forced files")),
+            patch("antsolve.api.records", side_effect=AssertionError("forced report")),
+            patch("antsolve.api.collect", side_effect=AssertionError("forced files")),
         ):
             restored = pickle.loads(pickle.dumps(run))
         self.assertEqual(restored.layout, "nec1981")
@@ -140,9 +140,9 @@ class ProcessBoundaries(unittest.TestCase):
         run = simulate(PLOT, layout="nec1981")
         _ = run.results, run.saves, run.listing, run.artifacts
         with (
-            patch("necneo.backend.prepare", side_effect=AssertionError("repeated solve")),
-            patch("necneo.api.records", side_effect=AssertionError("repeated report")),
-            patch("necneo.api.collect", side_effect=AssertionError("repeated files")),
+            patch("antsolve.backend.prepare", side_effect=AssertionError("repeated solve")),
+            patch("antsolve.api.records", side_effect=AssertionError("repeated report")),
+            patch("antsolve.api.collect", side_effect=AssertionError("repeated files")),
         ):
             for protocol in PROTOCOLS:
                 with self.subTest(protocol=protocol):

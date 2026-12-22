@@ -19,11 +19,11 @@ still rounds to +4.478 Ω.
 
 ![Side view of the antenna and the three steps in the gradient search](../../docs/figures/place_block.svg)
 
-## What changed inside Modern
+## What changed inside Antsolve
 
 A conducting dipole, an open reflector and a dielectric block all
 illuminate one another. A current on the back of the wire can differ
-from a current on the side facing the block. [Modern](../../necneo/solvers/api.py)
+from a current on the side facing the block. [Antsolve](../../antsolve/solvers/api.py)
 can now solve for those currents together on explicit triangular meshes.
 This is an opt-in reference for small problems in air. Existing wire
 designs and decks continue through their original solvers.
@@ -31,9 +31,9 @@ designs and decks continue through their original solvers.
 The [surface formulation](../../research/physics/joint.md#one-electromagnetic-problem)
 places electric edge currents on the conducting tube and sheet. It places
 both electric and magnetic equivalent currents on the dielectric boundary.
-The [assembled matrix](../../necneo/solvers/joint/_system.py) includes
+The [assembled matrix](../../antsolve/solvers/joint/_system.py) includes
 all three pairs. PyTorch differentiates the solve and the observations,
-using [operator derivatives](../../necneo/solvers/joint/gradients.py)
+using [operator derivatives](../../antsolve/solvers/joint/gradients.py)
 for translation and permittivity. The [volume check](reference/README.md)
 instead solves for electric fields throughout 13,824 cells inside the block
 and computes heat from material loss there. It uses separate code for

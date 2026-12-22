@@ -21,7 +21,7 @@ from .layout import (
     vs,
 )
 
-models = ["NEC-2", "OpenNEC", "Modern band", "Modern coax"]
+models = ["NEC-2", "OpenNEC", "Antsolve band", "Antsolve coax"]
 coax = read_sweep(HERE)
 molina = (
     "https://upload.wikimedia.org/wikipedia/commons/0/04/"
@@ -48,7 +48,7 @@ stations = collect()
 def comparison():
     for (place, f), (measured, *predictions) in stations.items():
         for name, y in zip(
-            ("nec2", "opennec", "modern_band", "modern_coax"), predictions, strict=True
+            ("nec2", "opennec", "default_band", "default_coax"), predictions, strict=True
         ):
             z, actual = 1000 / y, 1000 / measured
             yield dict(

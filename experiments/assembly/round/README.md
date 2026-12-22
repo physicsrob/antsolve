@@ -61,7 +61,7 @@ For nonadjacent sections and separate tubes, every point in the moving
 cross section follows an arc of radius at most $R+a$. The convex hull of
 the two end disks encloses the chords. Expanding by the largest sagitta
 $2(R+a)\sin^2(\theta/4)$ within the bend plane encloses the arcs.
-[Clearance checks](../../../necneo/solvers/joint/_round_contact.py) search
+[Clearance checks](../../../antsolve/solvers/joint/_round_contact.py) search
 for a separating plane and subdivide curved pieces as needed. Checking the
 whole disks reserves the tube interior. Nested tubes, ambiguous clearances
 near oblique rims, and clearances unresolved after bounded refinement are

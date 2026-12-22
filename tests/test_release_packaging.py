@@ -17,7 +17,7 @@ from tests import build_wheel, check_release, check_wheel, release_terms
 
 
 INFO = b"""Metadata-Version: 2.4
-Name: nec-neo
+Name: antsolve
 Version: 1.0
 Requires-Python: >=3.10
 Description-Content-Type: text/markdown
@@ -26,8 +26,8 @@ Requires-Dist: torch<3,>=2.6
 
 Guide
 """
-ENTRY = b"[console_scripts]\nnec-neo = necneo.__main__:main\n"
-PREFIX = "nec_neo-1.0"
+ENTRY = b"[console_scripts]\nantsolve = antsolve.__main__:main\n"
+PREFIX = "antsolve-1.0"
 
 
 def with_header(header):
@@ -37,7 +37,7 @@ def with_header(header):
 class ReleaseGuides(unittest.TestCase):
     def test_inventory_rejects_tracked_inputs_deleted_before_staging(self):
         tracked = {
-            "necneo/kernels/wire.py",
+            "antsolve/kernels/wire.py",
             "docs/guide.md",
             "examples/feed.py",
             "NOTICE",
@@ -88,8 +88,8 @@ class ReleaseMetadata(unittest.TestCase):
         self.root = Path(directory.name)
         (self.root / "docs").mkdir()
         (self.root / "docs/package.md").write_bytes(b"Guide\n")
-        (self.root / "necneo").mkdir()
-        self.version = self.root / "necneo/_version.py"
+        (self.root / "antsolve").mkdir()
+        self.version = self.root / "antsolve/_version.py"
         self.version.write_bytes(b'__version__ = "1.0"\n')
         for target in (
             patch.object(check_wheel, "ROOT", self.root),
@@ -106,12 +106,12 @@ class ReleaseMetadata(unittest.TestCase):
             "METADATA": INFO,
             "WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
             "entry_points.txt": ENTRY,
-            "top_level.txt": b"necneo\n",
+            "top_level.txt": b"antsolve\n",
             **changes,
         }
         info = PREFIX + ".dist-info/"
         members = {info + name: data for name, data in files.items()}
-        members["necneo/_version.py"] = self.version.read_bytes()
+        members["antsolve/_version.py"] = self.version.read_bytes()
         path = self.root / (PREFIX + "-py3-none-any.whl")
         with ZipFile(path, "w") as archive:
             record = []
@@ -186,7 +186,7 @@ class ReleaseMetadata(unittest.TestCase):
                 self.wheel(changes | {"METADATA": headers.replace(b"2.4", b"2.3")})
             files = self.source_files()
             files[notice] = data
-            egg = "nec_neo.egg-info/"
+            egg = "antsolve.egg-info/"
             files["PKG-INFO"] = files[egg + "PKG-INFO"] = headers
             files[egg + "SOURCES.txt"] += ("\n" + notice).encode()
 
@@ -218,15 +218,15 @@ class ReleaseMetadata(unittest.TestCase):
     def test_clean_build_is_independent_of_checkout_modes_and_umask(self):
         (self.root / "pyproject.toml").write_text(
             '[build-system]\nrequires=["setuptools>=68"]\nbuild-backend="setuptools.build_meta"\n'
-            '[project]\nname="nec-neo"\nversion="1.0"\n'
-            '[tool.setuptools.package-data]\nnecneo=["*.cpp"]\n'
+            '[project]\nname="antsolve"\nversion="1.0"\n'
+            '[tool.setuptools.package-data]\nantsolve=["*.cpp"]\n'
         )
         (self.root / "README.md").touch()
         (self.root / "MANIFEST.in").touch()
-        (self.root / "necneo/__init__.py").touch()
-        kernel = self.root / "necneo/kernel.cpp"
+        (self.root / "antsolve/__init__.py").touch()
+        kernel = self.root / "antsolve/kernel.cpp"
         kernel.write_text("// package data\n")
-        stale = self.root / "build/lib/necneo/stale.py"
+        stale = self.root / "build/lib/antsolve/stale.py"
         stale.parent.mkdir(parents=True)
         stale.touch()
 
@@ -240,20 +240,20 @@ class ReleaseMetadata(unittest.TestCase):
                 os.umask(previous)
             self.assertEqual(kernel.stat().st_mode & 0o777, 0o666 & ~mask)
             with ZipFile(path) as wheel:
-                self.assertNotIn("necneo/stale.py", wheel.namelist())
-                self.assertEqual(wheel.getinfo("necneo/kernel.cpp").external_attr >> 16, 0o100644)
+                self.assertNotIn("antsolve/stale.py", wheel.namelist())
+                self.assertEqual(wheel.getinfo("antsolve/kernel.cpp").external_attr >> 16, 0o100644)
             return path.read_bytes()
 
         self.assertEqual(build(0o002), build(0o077))
 
     def source_files(self):
-        egg = "nec_neo.egg-info/"
+        egg = "antsolve.egg-info/"
         files = {
             "PKG-INFO": INFO,
             "setup.cfg": b"",
             egg + "PKG-INFO": INFO,
             egg + "requires.txt": b"torch>=2.6,<3\nnumpy<3,>=2.2\n",
-            egg + "top_level.txt": b"necneo\n",
+            egg + "top_level.txt": b"antsolve\n",
             egg + "entry_points.txt": ENTRY,
             egg + "dependency_links.txt": b"\n",
             egg + "SOURCES.txt": b"",
@@ -264,7 +264,7 @@ class ReleaseMetadata(unittest.TestCase):
 
     def test_generated_source_metadata_must_agree(self):
         files = self.source_files()
-        egg = "nec_neo.egg-info/"
+        egg = "antsolve.egg-info/"
 
         def verify(changes):
             data = check_release.normalized_archive(files | changes, PREFIX, 0)

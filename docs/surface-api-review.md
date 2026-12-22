@@ -24,7 +24,7 @@ opposite currents on the two wires.
 
 The [new example](../examples/ladder_fed_doublet.py) runs with the installed
 package, PyTorch and a C++17 compiler. A
-[geometry builder](../necneo/solvers/joint/doublet.py)
+[geometry builder](../antsolve/solvers/joint/doublet.py)
 converts the specified axes and bend radii into the existing circular
 arcs and straight spans. It returns a surface `Port`, just as
 [`bonded_rod`](bond.md) does. Its `legs()` method identifies the two
@@ -48,10 +48,10 @@ straight runs for the [current measurements](feeder-site.md#read-the-currents-on
 
 | Design task | Entry point | What can vary during differentiation |
 | --- | --- | --- |
-| Trim arm lengths or move a guide on bare wire | [`necneo.design.solve`](design.md) | Wire positions and radii on fixed cuts |
-| Move a panel beside an insulated feeder | [`Modern.prepare_surfaces`](ladder-fed-doublet.md) | Body translations, jacket outer radius, permittivities and voltages |
+| Trim arm lengths or move a guide on bare wire | [`antsolve.design.solve`](design.md) | Wire positions and radii on fixed cuts |
+| Move a panel beside an insulated feeder | [`DefaultSolver.prepare_surfaces`](ladder-fed-doublet.md) | Body translations, jacket outer radius, permittivities and voltages |
 | Resolve an air gap or coaxial pin on a symmetric antenna | [`solve_dipole`](insulation.md) or [`solve_monopole`](coaxial-feed.md) | Drive and jacket permittivity on fixed geometry |
-| Reproduce a historical deck and listing | [`necneo.compat.simulate`](solver-interface.md) | Use the wire interface for a live design |
+| Reproduce a historical deck and listing | [`antsolve.compat.simulate`](solver-interface.md) | Use the wire interface for a live design |
 
 Automatically switching between these routes would also change the
 source model, the available derivatives or the observations. Keep the
@@ -69,8 +69,8 @@ public contracts when sharing [numerical checks](diagnostics.md).
 ## A dependency exposed by the review
 
 The package [dependency check](../tests/test_architecture.py) failed on
-the starting revision `af2418a`. The [surface solver](../necneo/solvers/joint/solve.py)
-imported the [grounded box calculation](../necneo/solvers/joint/_image.py)
+the starting revision `af2418a`. The [surface solver](../antsolve/solvers/joint/solve.py)
+imported the [grounded box calculation](../antsolve/solvers/joint/_image.py)
 inside its constructor. That module imported the solver again to define
 its result class. Lazy loading let a normal solve proceed with the cycle
 still present.

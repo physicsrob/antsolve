@@ -109,8 +109,8 @@ def report(measured, values):
     heights = sorted(measured)
     baseline = {
         int(r["x"]): r
-        for r in rows(HERE.parent / "expanded/rods-modern.csv")
-        if r["case"] == "york" and r["solver"] == "modern" and r["level"] == "2"
+        for r in rows(HERE.parent / "expanded/rods-default.csv")
+        if r["case"] == "york" and r["solver"] == "default" and r["level"] == "2"
     }
     coax = {
         int(r["height_mm"]): r

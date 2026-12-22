@@ -19,7 +19,7 @@ from compatibility import plot_reports
 from compatibility.fortran import driver
 from compatibility.fortran.build import digest, sha
 from compatibility.fortran.pilot import listing_hash
-from necneo.compat import simulate
+from antsolve.compat import simulate
 from tests.test_mixed_combinations_reference import deck as cube_deck
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -155,9 +155,9 @@ class PlotReference(unittest.TestCase):
     def test_inputs(self):
         self.assertEqual(len(checked_inputs()), 68)
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs audited native plot data")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs audited native plot data")
     def test_public(self):
-        rows = list(public(Path(os.environ["NECNEO_STUDY"])))
+        rows = list(public(Path(os.environ["ANTSOLVE_STUDY"])))
         self.assertEqual([r["plot_rows"] for r in rows], [722, 362, 362, 362])
         self.assertTrue(all(r["max_resolved_db"] < 0.01 for r in rows))
 

@@ -63,7 +63,7 @@ class Sphere(unittest.TestCase):
     def test_spectral_reference(self):
         raw = rows(HERE / "sphere.csv")
         self.assertEqual(len(raw), 6 * 46)
-        modern = models()
+        default = models()
         data = rows(EXPANDED / "sphere-map.csv")
         error = []
         for f, gap in product(FREQUENCIES, GAPS):
@@ -86,7 +86,7 @@ class Sphere(unittest.TestCase):
             self.assertEqual(set(series), set(product(EPSILON, LOSSES, SHIFTS, [16])))
             coarse = series[6, 0, 0, 16]
             name = "fine" if gap == 10 else f"gap{gap}-8"
-            full = [modern[f, a, name] for a in ANGLES]
+            full = [default[f, a, name] for a in ANGLES]
             delta = max(abs(x - y) for x, y in zip(coarse, fine, strict=True))
             mismatch = max(abs(x - y) for x, y in zip(full, fine, strict=True))
             self.assertLess(delta, 1e-5)
@@ -102,7 +102,7 @@ class Sphere(unittest.TestCase):
             print(
                 f,
                 gap,
-                "field change and Modern difference",
+                "field change and Antsolve difference",
                 f"{delta:.2g}",
                 f"{mismatch:.4g}",
                 "F/B, range and positive count",

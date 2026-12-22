@@ -24,10 +24,10 @@ from experiments.solvers.validation import (
     taper,
 )
 from experiments.integration.study import LineControl
-from necneo import parse_program
-from necneo.kernels import NEC2 as constants
-from necneo.kernels import Plan
-from necneo.solvers import sinusoidal
+from antsolve import parse_program
+from antsolve.kernels import NEC2 as constants
+from antsolve.kernels import Plan
+from antsolve.solvers import sinusoidal
 from experiments.integration.study import line_map
 
 EVIDENCE = Path(straight.__file__).with_name("evidence")

@@ -21,7 +21,7 @@ impedance correction or selection of the best feed width.
    within 0.1% of accepted power and transmit/receive reciprocity to
    0.01%. Integrate both hemispheres. Test illumination from below the
    plate, out of all mirror planes. Compare against an unrestricted
-   Modern solution on a small mesh to check the symmetry reduction.
+   Antsolve solution on a small mesh to check the symmetry reduction.
 4. Repeat the square calculations on a coarser grid. Start finer and
    individual controls at 74, 295 and 803 mm. These cover the largest
    electrical sheet, the largest short-group disk resistance error and

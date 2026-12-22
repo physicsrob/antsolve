@@ -31,7 +31,7 @@ Keep the drive voltage fixed. Compute derivatives of all three complex
 numbers per metre of increasing $d$, including the changing phase of
 radiation from the plate. Compare with radiated and accepted power.
 
-The line calculation uses the Modern wire and an open electric sheet.
+The line calculation uses the Antsolve wire and an open electric sheet.
 The second calculation uses a facet or circular solution for the wire and
 an electric sheet. Vary the sheet resolution, especially the strip near
 the wire and the rim. Check the wire separately. Use centered differences

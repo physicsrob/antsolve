@@ -1,7 +1,7 @@
 """At each winning NEC2DX height, independently form both open drive solutions."""
 
 import torch
-from necneo import NEC2
+from antsolve import NEC2
 
 from ..nbs.replay import model, pairs
 from .native import HERE, emit, rows

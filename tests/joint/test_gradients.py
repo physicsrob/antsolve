@@ -6,7 +6,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo.solvers.joint import gradients as g
+from antsolve.solvers.joint import gradients as g
 from tests.joint.fixtures import tetrahedron, tile, two_blocks
 
 

@@ -10,8 +10,8 @@ import numpy as np
 from experiments.design.problems import PROBLEMS
 from experiments.design.results import on_mesh, rows
 from experiments.meshing.rebuild import _vertices, rebuild
-from necneo.design import Point, Voltage, wire
-from necneo.kernels import NEC2
+from antsolve.design import Point, Voltage, wire
+from antsolve.kernels import NEC2
 
 
 class RebuildTests(unittest.TestCase):

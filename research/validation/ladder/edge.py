@@ -12,7 +12,7 @@ def subdivisions(counts):
 
 
 def surface_port(port):
-    from necneo.solvers.joint import subdivide_tube
+    from antsolve.solvers.joint import subdivide_tube
 
     tube = port.surface
     # Only split sections 8 and 18, the central straights on the guide mesh.

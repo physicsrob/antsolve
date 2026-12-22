@@ -13,7 +13,7 @@ from experiments.reference.models import MODELS, RESULTS, ROOT
 
 class Screening(unittest.TestCase):
     def test_pack_and_executable(self):
-        path = MODELS.parent / "nec-neo-decks.zip"
+        path = MODELS.parent / "antsolve-decks.zip"
         with tempfile.TemporaryDirectory() as temp:
             for style, folder in [("free", MODELS), ("fixed", MODELS.parent / "fixed")]:
                 models = load_pack(path, style)

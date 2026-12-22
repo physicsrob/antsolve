@@ -1,14 +1,14 @@
 # EX 5 on a fixed wire boundary
 
-The tables record the earlier line model. Modern resolves free ends and corners without moving the discontinuity source. See the [current tests](../../tests/test_solver_discontinuity.py).
+The tables record the earlier line model. Antsolve resolves free ends and corners without moving the discontinuity source. See the [current tests](../../tests/test_solver_discontinuity.py).
 
-Both methods accept the [historical EX 5 scope](../../docs/discontinuity.md). The source is on one straight wire in free space, at the **first endpoint** of an interior segment. Optional LD 5 conductivity supports the whole wire or a selected range. The [interpreter](../../necneo/program.py) retains the restrictions on multiple sources, other loading, EK, networks, CP, patches and saved systems.
+Both methods accept the [historical EX 5 scope](../../docs/discontinuity.md). The source is on one straight wire in free space, at the **first endpoint** of an interior segment. Optional LD 5 conductivity supports the whole wire or a selected range. The [interpreter](../../antsolve/program.py) retains the restrictions on multiple sources, other loading, EK, networks, CP, patches and saved systems.
 
 If original segment 5 begins at the center of an eight-segment dipole, bisecting each segment places the source at the beginning of internal piece 9. The listing still marks segment 5 with a star. For arbitrary cuts the internal index is one plus the sum of child counts before the entered segment. The usual current and charge tables still sample the original centers.
 
 ## Prescribed current correction
 
-The [source calculation](../../necneo/solvers/discontinuity.py) follows QDSRC and TBF in [NEC2DX](../../compatibility/fortran/README.md), beginning at lines 7024 and 8561 of `nec2dx.f`. Temporarily disconnect the first end of the driven piece and suppress its end cap. The temporary function occupies this piece and the next one. Its current vanishes at the feed. It imposes a jump in the derivative there and joins continuously to the forward piece.
+The [source calculation](../../antsolve/solvers/discontinuity.py) follows QDSRC and TBF in [NEC2DX](../../compatibility/fortran/README.md), beginning at lines 7024 and 8561 of `nec2dx.f`. Temporarily disconnect the first end of the driven piece and suppress its end cap. The temporary function occupies this piece and the next one. Its current vanishes at the feed. It imposes a jump in the derivative there and joins continuously to the forward piece.
 
 For the driven and forward lengths in wavelengths, let *d* and *e* be π times those lengths. The two radii coincide. In the TBF recurrence the radius factors cancel, leaving the following junction coefficient.
 
@@ -16,7 +16,7 @@ For the driven and forward lengths in wavelengths, let *d* and *e* be π times t
 q = −(1 − cos(2d)) / (sin(2d) + cos(2d) (1 − cos(2e)) / sin(2e))
 ```
 
-Using *e* for the forward piece matters when the driven interval is left intact and the next one is split. The [reference implementation](../../necneo/kernels/discontinuity.py) specializes this relation to two equal lengths.
+Using *e* for the forward piece matters when the driven interval is left intact and the next one is split. The [reference implementation](../../antsolve/kernels/discontinuity.py) specializes this relation to two equal lengths.
 
 Let *B* and *C* be the temporary sine and cosine coefficients on the driven piece before scaling. For wire radius *a* and driven length *L* in the same units, multiply the temporary current by
 
@@ -37,7 +37,7 @@ Write the total current as *T c + p*. Here *T* maps ordinary expansion coefficie
 (Tᴴ H T) c = bᴴ V − Tᴴ H p.
 ```
 
-The [tested field map](../../necneo/solvers/integrals/assembly.py) exposes the columns before multiplication by *T*. A change of source uses six columns, three per piece, and the [integrated conductor drop](loading.md#distributed-rlc-and-conductor-loss). It reuses the same factorization, including when switching between EX 0 and EX 5.
+The [tested field map](../../antsolve/solvers/integrals/assembly.py) exposes the columns before multiplication by *T*. A change of source uses six columns, three per piece, and the [integrated conductor drop](loading.md#distributed-rlc-and-conductor-loss). It reuses the same factorization, including when switching between EX 0 and EX 5.
 
 The scheduler knows which positions a preparation will drive. With no jumps, release the map after assembly. With a few distinct positions, copy only the six columns per position. Keeping a view would retain the entire matrix. A sweep that would copy at least as much storage as the full map keeps it intact. Direct preparations without a declared schedule can also accept any legal jump. [Sweep tests](../../tests/test_solver_discontinuity.py) check the lifetimes across repeated saves and load changes.
 

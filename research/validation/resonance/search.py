@@ -3,7 +3,7 @@
 from math import isfinite, prod
 
 HEIGHTS = (74, 109, 151, 192, 243, 295, 346, 398, 499, 601, 702, 803)
-SOLVERS = ("nec2", "opennec", "modern")
+SOLVERS = ("nec2", "opennec", "default")
 LIGHT = 299800.0  # MHz mm
 MAX_X = 0.005  # equivalent dipole ohms
 MAX_STEP = 0.0002  # relative distance to a bracketing solve

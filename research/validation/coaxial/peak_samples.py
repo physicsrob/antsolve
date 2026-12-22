@@ -7,13 +7,13 @@ from ..paired.native import emit
 
 
 def generate(paths):
-    from necneo import Modern
+    from antsolve import DefaultSolver
 
     from .predict import brown
 
     if not paths:
         raise ValueError("supply --native BUILD ONEC for the paired wire controls")
-    solver = Modern()
+    solver = DefaultSolver()
     lab = peaks()
     heights = {d: a for d, a, z in observations() if z is None and d in lab}
     for case, d, level, params in brown():
@@ -25,10 +25,10 @@ def generate(paths):
         for dh in (-1, 1):
             h = heights[d] + dh
             if ground == "plane":
-                for name in (*WIRES, "modern"):
+                for name in (*WIRES, "default"):
                     z, _, residual = model(paths, name, d, h, 1)
                     yield dict(
-                        model="gap" if name == "modern" else name,
+                        model="gap" if name == "default" else name,
                         diameter=d,
                         height=h,
                         R=z.real,

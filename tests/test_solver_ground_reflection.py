@@ -7,12 +7,12 @@ import numpy as np
 import torch
 
 from experiments.integration.study import LineControl
-from necneo import NEC2 as Collocation
-from necneo import Galerkin, parse_program
-from necneo.kernels import NEC2, Plan
-from necneo.solvers.integrals import assembly
-from necneo.solvers.deck import _conditions, _wires
-from necneo.solvers.problem import Sampling
+from antsolve import NEC2 as Collocation
+from antsolve import Galerkin, parse_program
+from antsolve.kernels import NEC2, Plan
+from antsolve.solvers.integrals import assembly
+from antsolve.solvers.deck import _conditions, _wires
+from antsolve.solvers.problem import Sampling
 from tests.test_solver_ground import MONOPOLE, _decks, _prepare, wire_matrix
 
 K, ETA = NEC2.two_pi, NEC2.eta

@@ -9,9 +9,9 @@ import torch
 
 from examples.feeder_clearance import doublet
 from experiments.assembly.records import complex_columns, save
-from necneo import Modern
-from necneo.solvers.joint import ring_current
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import ring_current
+from antsolve.solvers.joint.types import ETA
 
 B = 0.0015
 # Mesh (level, m, assembly order), then quadrature (per half panel, radial, angles).
@@ -100,7 +100,7 @@ def local(state, i):
 def measure(case):
     (level, m, order), rule = CASES[case]
     port = doublet(level, m=m)
-    state = Modern().solve_surfaces(port, frequency_hz=7.1e6, order=order)
+    state = DefaultSolver().solve_surfaces(port, frequency_hz=7.1e6, order=order)
     print(case, state.impedance.item(), flush=True)
     for region, i in regions(port).items():
         terms = list(fields(state, i, rule))

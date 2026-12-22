@@ -8,10 +8,10 @@ import torch
 
 from examples.feeder_clearance import doublet
 from examples.feeder_wall import panel
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import Jacket, Port, surface
-from necneo.solvers.joint.feeder import pair_currents
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import Jacket, Port, surface
+from antsolve.solvers.joint.feeder import pair_currents
 
 from .cuts import B, COPPER, FREQUENCY, GUIDES, JACKET, WALL, Z, Balance, save
 from .edge import surface_port
@@ -35,7 +35,7 @@ def model(case):
         port = Port(port.surface, drive)
     if control == "mirror":
         solid = surface(solid.points * [-1, -1, 1], solid.triangles, closed=True)
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         (port, monitor(port.surface)) if case in TESTS else port,
         frequency_hz=FREQUENCY,
         conductivity=COPPER,

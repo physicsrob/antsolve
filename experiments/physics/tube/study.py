@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .cases import modern, single, taper
-from .observations import charge, modern_samples, surface_samples
+from .cases import default, single, taper
+from .observations import charge, default_samples, surface_samples
 from .slopes import derivatives, sweep
 
 HERE = Path(__file__).parent
@@ -82,15 +82,15 @@ def measure(case, shape, summary, fields, edges):
                     fields.append(field_row(case, name, scale, rho, value))
         if case == "step14":
             edges.append(edge_row(mesh, states["shell"], scale, depth, f))
-    for name, scale in [("modern", 1), ("modern", 3), ("graded", 3)]:
+    for name, scale in [("default", 1), ("default", 3), ("graded", 3)]:
 
         def wire(mhz):
-            return modern(shape, scale, mhz, name == "graded")
+            return default(shape, scale, mhz, name == "graded")
 
         z, response = wire(f)
         z = z.item()
         zero = roots(f, {name: z}, lambda mhz: {name: wire(mhz)[0].item()})
-        samples = modern_samples(response, f)
+        samples = default_samples(response, f)
         line = replace(samples, a=np.zeros_like(samples.a))
         summary.append(row(case, name, scale, len(response._abc[0]), z, zero[name], line.power(f)))
         if step:
@@ -139,7 +139,7 @@ def slope_rows():
 
         for scale, depth, steps in [(6, 8, [0.01, 0.005]), (12, 10, [0.005])]:
             for key, axis, h, value in sweep(center, scale, depth, steps):
-                yield slope(key, 3 if key == "modern" else scale, axis, h, value)
+                yield slope(key, 3 if key == "default" else scale, axis, h, value)
         for variable, value in zip(("radius", "position"), derivatives(center)):
             yield slope("autograd", 3, variable, 0.0, value)
 
@@ -175,9 +175,9 @@ def tip_rows():
                 yield tip(key, scale, root)
 
         def wire(length):
-            return {"modern": modern(change(length), 3, shape.mhz)[0].item()}
+            return {"default": default(change(length), 3, shape.mhz)[0].item()}
 
-        yield tip("modern", 3, roots(half, wire(half), wire)["modern"])
+        yield tip("default", 3, roots(half, wire(half), wire)["default"])
 
 
 def write(folder, name, rows):

@@ -16,8 +16,8 @@ from experiments.lab.bench.model import (
     WAVELENGTH,
     waves,
 )
-from necneo import Modern
-from necneo.solvers._conventions import K_PER_HZ
+from antsolve import DefaultSolver
+from antsolve.solvers._conventions import K_PER_HZ
 from .native import emit, run, verify, wire
 from .wires import program
 
@@ -91,9 +91,9 @@ def compare(build, smoke=False):
     for count in (36, 24, 45):
         for phase in STATIONS:
             data = antenna(phase, count)
-            for method in ("dx", "ek", "modern"):
-                if method == "modern":
-                    text = Modern().simulate(data).listing
+            for method in ("dx", "ek", "default"):
+                if method == "default":
+                    text = DefaultSolver().simulate(data).listing
                 else:
                     text = run(
                         build,

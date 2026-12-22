@@ -21,7 +21,7 @@ of the matched cable preserves this magnitude.
   models. [The mesh rule](extension.md#finite-grid-nec2dx-and-opennec-models)
   and the choice of the finer grid were fixed in advance. **Both wire
   models fail a power check** described below.
-* **Modern** uses `Modern.solve_monopole`. It resolves the circular rod,
+* **Antsolve** uses `DefaultSolver.solve_monopole`. It resolves the circular rod,
   the disk rim and a flush coaxial aperture in an axisymmetric field
   calculation. The assumed pin and inner shield radii are 0.625 and
   2.095 mm, with a lossless fill of relative permittivity 2.1. The model
@@ -36,7 +36,7 @@ Dimensions are in mm. Bold marks the smallest distance from the displayed
 measurement among the three solvers. The two wire programs tie at this
 precision. An error in a reflection magnitude is a dimensionless difference.
 
-| MHz | Rod radius | Length | Disk radius | Measured | NEC-2 | OpenNEC | Modern | Earlier model |
+| MHz | Rod radius | Length | Disk radius | Measured | NEC-2 | OpenNEC | Antsolve | Earlier model |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 599.6 | 0.5 | 115 | 100 | 0.5538 | 0.5319 | 0.5319 | **0.5567** | 0.5566 |
 | 599.6 | 0.5 | 130 | 100 | 0.4662 | **0.4679** | **0.4679** | 0.4612 | 0.4613 |
@@ -58,7 +58,7 @@ At 599.6 MHz the 130 mm rod reflects less than the 115 mm rod on the
 smallest disk. That ordering reverses on all three larger disks. All
 three solvers predict the reversal. For the 115 mm rod the measured
 minimum occurs with the 300 mm disk. Both wire models put it at 450 mm.
-Modern places it at 300 mm. For the 130 mm rod all three locate the
+Antsolve places it at 300 mm. For the 130 mm rod all three locate the
 minimum at 300 mm.
 
 ### Absolute errors by rod radius
@@ -67,14 +67,14 @@ Each cell gives the median and maximum. The rod radius, lengths and
 frequency all change between groups. This experiment cannot isolate a
 radius effect.
 
-| Radius (mm) | Cases | NEC-2 | OpenNEC | Modern | Earlier model |
+| Radius (mm) | Cases | NEC-2 | OpenNEC | Antsolve | Earlier model |
 |---:|---:|---:|---:|---:|---:|
 | 0.50 | 8 | 0.02460 / 0.11798 | 0.02460 / 0.11799 | **0.00452 / 0.02544** | 0.00443 / 0.02537 |
 | 0.35 | 3 | 0.02183 / 0.04540 | 0.02183 / 0.04541 | **0.01679 / 0.01862** | 0.01669 / 0.01852 |
 | 0.25 | 3 | 0.02397 / **0.02649** | 0.02398 / **0.02649** | **0.01738** / 0.04043 | 0.01728 / 0.04033 |
 
-Modern's largest discrepancy is on the 57.5 mm rod. On the three thinnest
-rods the mean errors are close, 0.02123 for Modern and about 0.02216 for
+Antsolve's largest discrepancy is on the 57.5 mm rod. On the three thinnest
+rods the mean errors are close, 0.02123 for Antsolve and about 0.02216 for
 the wire programs. One campaign cannot establish accuracy across other
 feeds and disk shapes.
 
@@ -89,13 +89,13 @@ errors. The table gives **mean absolute complex error, mean signed
 resistance error and mean signed reactance error**, in Ω. Signed errors
 are prediction minus measurement.
 
-| Correction | NEC-2 | OpenNEC | Modern | Earlier model |
+| Correction | NEC-2 | OpenNEC | Antsolve | Earlier model |
 |---|---:|---:|---:|---:|
 | Published distance, positive exponent | 8.96 / +7.18 / +2.13 | 8.96 / +7.18 / +2.13 | **2.71** / +1.02 / +0.39 | 2.72 / +1.03 / +0.40 |
 | None | 8.03 / +6.55 / +1.44 | 8.03 / +6.55 / +1.45 | **1.60** / +0.40 / −0.30 | 1.60 / +0.40 / −0.28 |
 | Reversed | 7.10 / +5.83 / +0.78 | 7.10 / +5.83 / +0.78 | **1.34** / −0.33 / −0.96 | 1.33 / −0.32 / −0.95 |
 
-For example, on the 65 mm rod Modern misses the magnitude by only
+For example, on the 65 mm rod Antsolve misses the magnitude by only
 0.0059. With the original delay its resistance and reactance errors
 are +6.81 and +5.13 Ω. The measurements alone leave substantial
 uncertainty about the comparison plane.
@@ -113,12 +113,12 @@ are 6.06 Ω and 0.0563. The programs agree to 0.0023 Ω with each other
 on the same geometry. That agreement does not resolve the common
 energy discrepancy.
 
-Across the [70 Modern calculations](modern.csv) the maximum relative
+Across the [70 Antsolve calculations](default.csv) the maximum relative
 power imbalance is 0.0000054 and the maximum relative algebraic residual
 is 0.00000011. Relative to the prescribed calculation, these are the
 largest changes across the 14 rods.
 
-| Change to Modern | Max change in Z (Ω) | Max change in magnitude | Mean absolute magnitude error |
+| Change to Antsolve | Max change in Z (Ω) | Max change in magnitude | Mean absolute magnitude error |
 |---|---:|---:|---:|
 | Refine the mesh once | 0.00115 | 0.000006 | 0.01140 |
 | Match the pin to the rod, preserving coax radius ratio | 0.344 | 0.00204 | 0.01188 |
@@ -128,7 +128,7 @@ In particular the paper's 855.6 MHz group uses filenames marked 857 MHz.
 The mean magnitude error in those three cases changes from 0.01215 to
 0.01206. The table frequency remains primary. In the [infinite-plane
 controls](plane.csv) the finite screen is absent. The respective mean
-errors are 0.05968, 0.05968 and 0.05999 for NEC-2, OpenNEC and Modern.
+errors are 0.05968, 0.05968 and 0.05999 for NEC-2, OpenNEC and Antsolve.
 Those controls cannot predict any variation with disk size.
 
 ## Four previously measured 125 mm rods
@@ -137,10 +137,10 @@ For this comparison we use the [earlier measurements and positive
 exponent convention](../../../experiments/lab/screen/bare.md). These
 rods have 0.5 mm radius and were measured at 599.6 MHz. Values are
 physical monopole impedances in Ω. The [wire grids](open-grid.csv)
-and [Modern circular screens](../coaxial/hynes.csv) follow the same
+and [Antsolve circular screens](../coaxial/hynes.csv) follow the same
 model choices as above. The two studies share a laboratory.
 
-| Disk radius (mm) | Measured | NEC-2 | OpenNEC | Modern |
+| Disk radius (mm) | Measured | NEC-2 | OpenNEC | Antsolve |
 |---:|---:|---:|---:|---:|
 | 100 | 23.00 + j10.94 | 25.50 + j14.25 | 25.50 + j14.25 | **23.64 + j12.29** |
 | 187 | 34.18 + j35.37 | 40.10 + j40.81 | 40.10 + j40.81 | **33.90 + j34.60** |
@@ -154,17 +154,17 @@ With the reversed translation they are 7.90, 7.90 and 1.29 Ω.
 ### Wire calculation on the same geometry
 
 On the 100 mm disk we also supplied the same connected wire grids and
-base drive to [Modern's wire solver](matched.csv). This separates the
+base drive to [Antsolve's wire solver](matched.csv). This separates the
 effect of changing wire solver from the combined effect of changing
 the disk and feed models. The last number in each cell is radiated
 power divided by accepted power. The target is 100%.
 
-| Segments | NEC-2 (Ω, %) | OpenNEC (Ω, %) | Modern wire (Ω, %) |
+| Segments | NEC-2 (Ω, %) | OpenNEC (Ω, %) | Antsolve wire (Ω, %) |
 |---:|---:|---:|---:|
 | 191 | 26.25 + j15.76, 91.091 | 26.25 + j15.76, 91.088 | 24.08 + j16.59, **100.005** |
 | 319 | 25.50 + j14.25, 92.809 | 25.50 + j14.25, 92.808 | 23.79 + j14.96, **99.996** |
 
-Modern warns about close conductors on both grids. Even on the finer
+Antsolve warns about close conductors on both grids. Even on the finer
 grid, the reactance is 4.01 Ω high. Agreement with the energy identity
 can coexist with the wrong input impedance. The coaxial calculation
 resolves the solid disk and the aperture together. These results cannot
@@ -205,8 +205,8 @@ both full wire grids and can take several minutes.
 ~~~sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -m research.validation.monopole.predict > research.csv
-python -m research.validation.monopole.modern > modern.csv
-python -S -m research.validation.monopole.modern --native "$ref" "$onec" > plane.csv
+python -m research.validation.monopole.default > default.csv
+python -S -m research.validation.monopole.default --native "$ref" "$onec" > plane.csv
 python -S -m research.validation.monopole.grid --native "$ref" "$onec" > grid.csv
 python -S -m research.validation.monopole.open_grids --native "$ref" "$onec" > open-grid.csv
 python -m research.validation.monopole.open_grids --same-grid > matched.csv

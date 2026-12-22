@@ -6,12 +6,12 @@ from unittest.mock import patch
 
 import torch
 
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers import diagnostics as checks
-from necneo.solvers.joint import Jacket, cube, round_dipole
-from necneo.solvers.joint.solve import PowerSplit
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers import diagnostics as checks
+from antsolve.solvers.joint import Jacket, cube, round_dipole
+from antsolve.solvers.joint.solve import PowerSplit
+from antsolve.solvers.joint.types import ETA
 
 
 def port(y=0.0):
@@ -21,7 +21,7 @@ def port(y=0.0):
 class SurfaceDiagnostics(unittest.TestCase):
     def test_all_heat_and_both_ground_paths(self):
         voltage = torch.tensor(1.5, dtype=torch.float64, requires_grad=True)
-        state = Modern().solve_surfaces(
+        state = DefaultSolver().solve_surfaces(
             port(),
             frequency_hz=380e6,
             conductivity=58e6,
@@ -49,7 +49,7 @@ class SurfaceDiagnostics(unittest.TestCase):
         torch.testing.assert_close(slope, 2 * total / voltage, rtol=1e-10, atol=0)
 
     def test_reciprocal_pair_and_external_illumination(self):
-        system = Modern().prepare_surfaces((port(), port(0.1)), frequency_hz=380e6, order=8)
+        system = DefaultSolver().prepare_surfaces((port(), port(0.1)), frequency_hz=380e6, order=8)
         a, b = system.solve_drives(((1, 0), (0, 1)))
         matrix = torch.stack((a.current, b.current), dim=1)
         direction = (0, 0.6, 0.8)

@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import torch
 
-from necneo import NEC2
+from antsolve import NEC2
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = (ROOT / "docs/tolerances.md").read_text("utf-8")

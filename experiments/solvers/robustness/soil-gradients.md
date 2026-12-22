@@ -3,7 +3,7 @@
 The [RC2 survey](README.md#3-a-geometry-derivative-depends-on-wire-order)
 found a cusp in the sideways motion of a straight dipole over soil. The
 cause was the sign of a radius displacement in the Sommerfeld field. The
-change below applies to the integrated `GN 2` wire correction in Modern.
+change below applies to the integrated `GN 2` wire correction in Antsolve.
 NEC-2, point fields, explicit `KH` and the elevated plane-wave integral keep
 their previous equations.
 
@@ -24,7 +24,7 @@ vertical component of `n` passes through zero the choice switches. A
 straight, horizontal wire has the same axial field on both sides, but
 the first variation of the selected field can change sign.
 
-[Modern](../../../necneo/solvers/integrals/soil.py) averages the two
+[Antsolve](../../../antsolve/solvers/integrals/soil.py) averages the two
 sampled corrections. This cancels terms odd in the displacement, preserves
 the original reduced distance on both sides and keeps each ray's own
 interpolation panels. It is a two-point approximation. The local cylinder

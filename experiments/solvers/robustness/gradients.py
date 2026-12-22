@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import torch
 
-from necneo.design import PerfectGround, Point, Soil, Voltage, mesh_for, solve, wire
-from necneo.kernels import ground as kernel
+from antsolve.design import PerfectGround, Point, Soil, Voltage, mesh_for, solve, wire
+from antsolve.kernels import ground as kernel
 
 from .check import _dipole, _mesh, _parts
 

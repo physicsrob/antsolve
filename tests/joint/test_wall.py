@@ -6,7 +6,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo.solvers.joint.solid import box, cube
+from antsolve.solvers.joint.solid import box, cube
 
 
 class RectangularBoundary(TestCase):
@@ -73,7 +73,7 @@ class RectangularBoundary(TestCase):
         )
 
     def test_rejects_invalid_counts_before_allocation(self):
-        with patch("necneo.solvers.joint.solid.np.indices", side_effect=AssertionError):
+        with patch("antsolve.solvers.joint.solid.np.indices", side_effect=AssertionError):
             for counts in (
                 1,
                 None,

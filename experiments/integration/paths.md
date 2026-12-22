@@ -1,14 +1,14 @@
 # Analytical integration of the wire equation
 
-**This study isolates the line integral.** [Modern](../../docs/galerkin.md) uses this analytical reduction and adds open-end and junction refinement, a wire-surface correction and a separate series for electrically small pairs. The numbers here compare two integration rules on the earlier reduced line problem. The [line control](study.py) holds the equations and cuts fixed. See the [current predictions and timings](../solvers/modern/README.md) for the full solver.
+**This study isolates the line integral.** [Antsolve](../../docs/galerkin.md) uses this analytical reduction and adds open-end and junction refinement, a wire-surface correction and a separate series for electrically small pairs. The numbers here compare two integration rules on the earlier reduced line problem. The [line control](study.py) holds the equations and cuts fixed. See the [current predictions and timings](../solvers/default/README.md) for the full solver.
 
 ~~~python
-from necneo import Modern
+from antsolve import Antsolve
 
-solver = Modern()
+solver = DefaultSolver()
 ~~~
 
-Use `Modern()` with either [`simulate` or `solve`](../../docs/solver-interface.md). The default result reports `modern`. `NEC2()` in compatibility mode retains the historical equations and integration. See [saved calculations](../solvers/checkpoints.md) before reusing a file from an earlier build.
+Use `DefaultSolver()` with either [`simulate` or `solve`](../../docs/solver-interface.md). The default result reports `default`. `NEC2()` in compatibility mode retains the historical equations and integration. See [saved calculations](../solvers/checkpoints.md) before reusing a file from an earlier build.
 
 ## What changes at the feed?
 
@@ -32,7 +32,7 @@ Across [17 port controls and 27 slopes](evidence/path-ports.csv) the largest dis
 
 The direct field of a radial on itself is large. In the field method, its magnitude helps set the stopping tolerance of the historical ROM2 integral of the soil correction. A small correction can pass that test even when the correction itself needs more samples. Increasing receiver order alone leaves the source tolerance in place.
 
-For the table branch, Galerkin integrates the same SOMNEC interpolant. It splits the source wherever the interpolation stencil changes, resolves the rapid rotation of the radial and azimuthal components near the image axis, and integrates each piece with Gauss quadrature. The receiver gets extra cuts near the [crossings of the stencil boundaries](corrections.md#images-and-quadrature-boundaries) with the source ends. These controls isolate the existing Norton field beyond the table switch. [Modern](../solvers/modern/spectrum.md) now replaces this approximation for elevated wire pairs.
+For the table branch, Galerkin integrates the same SOMNEC interpolant. It splits the source wherever the interpolation stencil changes, resolves the rapid rotation of the radial and azimuthal components near the image axis, and integrates each piece with Gauss quadrature. The receiver gets extra cuts near the [crossings of the stencil boundaries](corrections.md#images-and-quadrature-boundaries) with the source ends. These controls isolate the existing Norton field beyond the table switch. [Antsolve](../solvers/default/spectrum.md) now replaces this approximation for elevated wire pairs.
 
 ### Check one radial, then all 78 segments
 
@@ -146,7 +146,7 @@ The [follow-up study](../solvers/validation/README.md) checks how much error rem
 
 * **Local power remains unresolved.** On the aligned doublet the [passive box](evidence/path-power.csv) around the upper bends still has 60.78 µW flowing out of it, with 178.84 µW supplied to the antenna. Both methods balance total radiated and accepted power to within 1 pW. Resolving the wire integrals preserves the [local discrepancy](../galerkin/flux.md).
 * **Fix the mesh for differentiation.** The first variation suffices for one backward pass. [Curvature](../../tests/test_galerkin_paths.py) needs the full angular dependence, even at exactly parallel wires. PyTorch recomputes it when a derivative graph is requested. Forward differentiation also uses the full expression. These paths can use more memory. A changed contact, tangency to a discontinuous branch or a change of segmentation can invalidate a gradient.
-* **The scope here is the line potential.** Subsequent [physical validation](../solvers/modern/README.md) tests the complete solver on the passive bend, tapers, small loops and mixed geometry.
+* **The scope here is the line potential.** Subsequent [physical validation](../solvers/default/README.md) tests the complete solver on the passive bend, tapers, small loops and mixed geometry.
 
 [Mathematical notes on the corrections](corrections.md) · [Reduced-kernel derivation](derivation.md) · [Analytical edges at bends](lines.md)
 

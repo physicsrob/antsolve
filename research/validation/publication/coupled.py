@@ -148,14 +148,14 @@ def differential():
         + stations("differential")
         + errors()
         + note(
-            "For the short open pair the measured input impedance magnitude was 21.8 Ω. Modern "
+            "For the short open pair the measured input impedance magnitude was 21.8 Ω. Antsolve "
             "gives 17.08 Ω, so it draws more current per volt. At 39.8 mm, dividing by the "
-            "respective input currents gives 0.915 measured and 0.952 in Modern."
+            "respective input currents gives 0.915 measured and 0.952 in Antsolve."
         )
         + "<h2>Pickup orientation on the short open pair</h2>"
         + para(
             "A 2 × 5 mm loop samples the magnetic field on one side of the rod. "
-            "We used the finer Modern solution and changed only the loop bearing. "
+            "We used the finer Antsolve solution and changed only the loop bearing. "
             "Each pair of signals uses the same calibration to the calculated feed current."
         )
         + pickup()

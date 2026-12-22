@@ -8,13 +8,13 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-import necneo
+import antsolve
 from compatibility import frozen
 from experiments.design.antennas import dipole
 from experiments.solvers.replay import _untimed
-from necneo import NEC2, Galerkin
-from necneo.design import Soil, mesh_for
-from necneo.solvers import kernels
+from antsolve import NEC2, Galerkin
+from antsolve.design import Soil, mesh_for
+from antsolve.solvers import kernels
 
 MODELS = Path(__file__).resolve().parents[1] / "benchmarks/models"
 BASE = (MODELS / "half.nec").read_text().split("EX ")[0]
@@ -33,7 +33,7 @@ EN
 
 class ProgramContract(unittest.TestCase):
     def test_factor_reuse_and_observations(self):
-        program = necneo.parse_program(SEQUENCE)
+        program = antsolve.parse_program(SEQUENCE)
         for solver, method in ((NEC2(), kernels.Collocation), (Galerkin(), kernels.Integrated)):
             with self.subTest(solver=solver.name):
                 with (
@@ -66,10 +66,10 @@ class ProgramContract(unittest.TestCase):
 
     def test_program_is_checked_before_any_numerical_work(self):
         second = BASE.replace("GW 1 21", "GW 1 19") + "EX 0 1 10 0 1\nXQ\nEN\n"
-        program = necneo.parse_program(SEQUENCE.replace("EN\n", "NX\n") + second)
+        program = antsolve.parse_program(SEQUENCE.replace("EN\n", "NX\n") + second)
         with (
             patch.object(Galerkin, "prepare", side_effect=AssertionError),
-            patch("necneo.backend.execute", side_effect=AssertionError),
+            patch("antsolve.backend.execute", side_effect=AssertionError),
             self.assertRaisesRegex(ValueError, "one count per input interval"),
         ):
             next(Galerkin().execute(program, subdivisions=(1,) * 21))
@@ -81,20 +81,20 @@ class ProgramContract(unittest.TestCase):
             self.assertEqual(run.saves[0].solver, "nec2")
             self.assertTrue(run.artifacts)
             other = Galerkin().simulate(deck, dialect=dialect)
-            self.assertEqual(other.saves[0].solver, "modern")
+            self.assertEqual(other.saves[0].solver, "default")
             self.assertNotEqual(other.artifacts, run.artifacts)
             with self.assertRaisesRegex(ValueError, "cannot import"):
                 NEC2().simulate(frozen.deck("bare"), dialect=dialect, green=other.saves[0].file)
-            with self.assertRaisesRegex(ValueError, "cannot import modern"):
-                necneo.compat.simulate(
+            with self.assertRaisesRegex(ValueError, "cannot import default"):
+                antsolve.compat.simulate(
                     frozen.deck("bare"), dialect=dialect, green=other.saves[0].file
                 )
             with self.assertRaisesRegex(ValueError, "cannot import"):
                 Galerkin().simulate(frozen.deck("bare"), dialect=dialect, green=run.saves[0].file)
-            with self.assertRaisesRegex(necneo.Unsupported, "cannot import"):
+            with self.assertRaisesRegex(antsolve.Unsupported, "cannot import"):
                 next(
                     Galerkin().execute(
-                        necneo.parse_program(
+                        antsolve.parse_program(
                             frozen.deck("bare"), dialect=dialect, green=run.saves[0].file
                         )
                     )
@@ -107,11 +107,11 @@ class ProgramContract(unittest.TestCase):
             self.assertIn("PLTDAT.NEC", run.artifacts)
             self.assertEqual(len(run.artifacts["PLTDAT.NEC"].splitlines()), 21)
             if solver.name == "nec2":
-                original = necneo.compat.simulate(deck)
+                original = antsolve.compat.simulate(deck)
                 self.assertEqual(_untimed(run.listing), _untimed(original.listing))
                 self.assertEqual(run.artifacts, original.artifacts)
             else:
-                self.assertIn("NEC-Neo, modern", run.listing)
+                self.assertIn("Antsolve, default solver", run.listing)
                 self.assertNotIn("APPROXIMATE INTEGRATION EMPLOYED", run.listing)
             with patch.object(type(solver), "prepare", side_effect=AssertionError):
                 copy = pickle.loads(pickle.dumps(run, protocol=4))
@@ -155,10 +155,10 @@ class ProgramContract(unittest.TestCase):
     def test_no_fallback_or_electrical_changes_on_rejection(self):
         # Even an all-ones tuple means an unmodified historical calculation.
         data = (MODELS / "loaded.nec").read_bytes()
-        base = necneo.compat.simulate(data)
+        base = antsolve.compat.simulate(data)
         run = NEC2().simulate(data, subdivisions=(1,) * 21)
         self.assertEqual(_untimed(run.listing), _untimed(base.listing))
-        with patch("necneo.backend.execute", side_effect=AssertionError):
+        with patch("antsolve.backend.execute", side_effect=AssertionError):
             run = NEC2().simulate(data.replace(b"LD 0 ", b"LD 2 "), subdivisions=2)
         self.assertGreater(run.results[0].solution.loss, 0)
         with self.assertRaisesRegex(ValueError, "clear the ground"):
@@ -174,7 +174,7 @@ XQ
 EN
 """
         for solver in (NEC2(), Galerkin()):
-            with self.assertRaisesRegex(necneo.Unsupported, "contact"):
+            with self.assertRaisesRegex(antsolve.Unsupported, "contact"):
                 solver.simulate(crossing, subdivisions=2)
 
     def test_cpu_context_and_new_actions(self):

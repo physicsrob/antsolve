@@ -45,9 +45,9 @@ every impedance in ohms.
 |702|102.64|39.05|75.63|43.95|+2.63|49.4%|
 |803|91.22|38.17|79.64|44.48|+8.26|49.6%|
 
-The [infinite-plane values](../expanded/rods-modern.csv) use Modern’s
+The [infinite-plane values](../expanded/rods-default.csv) use Antsolve’s
 round image dipole. The [square calculations](predictions.csv) use
-Modern’s triangular surface equation with an open-ended tube, a shared
+Antsolve’s triangular surface equation with an open-ended tube, a shared
 current path into the sheet and radiation into free space on both sides.
 At 91.22 MHz the side of the sheet spans only 0.37 wavelengths and
 nearly half the accepted power radiates below it. At 886.73 MHz the
@@ -121,7 +121,7 @@ by 7.29 × 10⁻⁷ Ω.
 
 A [symmetry reduction](method.md#symmetry-and-the-matrix) includes all
 eight sectors of the screen in the interaction matrix and stores one
-sector of current unknowns. An unrestricted Modern solve checks it on
+sector of current unknowns. An unrestricted Antsolve solve checks it on
 a small mesh. On the twelve nominal grids, across three drive widths,
 the relative linear residual stayed below 2.07 × 10⁻¹². The difference
 between radiated and accepted power divided by accepted power stayed
@@ -162,13 +162,13 @@ grid. Full matrices for the largest screens have a much higher memory
 cost than the sector calculation.
 
 ~~~python
-from necneo import Modern
+from antsolve import Antsolve
 from research.validation.square.model import geometry, grid
 
 h = 0.295
 mhz = 238.89
 port, width = geometry(h, grid(h, mhz, 0))
-solution = Modern().solve_surfaces(port, frequency_hz=mhz * 1e6)
+solution = DefaultSolver().solve_surfaces(port, frequency_hz=mhz * 1e6)
 print(2 * solution.impedance.item())
 ~~~
 

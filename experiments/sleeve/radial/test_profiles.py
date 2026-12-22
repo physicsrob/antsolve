@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 from scipy import sparse
 
-from necneo.solvers.joint import TubePath
+from antsolve.solvers.joint import TubePath
 
 from .profiles import condensed, exact, forms, section
 

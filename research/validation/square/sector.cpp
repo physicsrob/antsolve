@@ -1,8 +1,8 @@
-// A mirror projection of Modern's PEC matrix. The input contains a fundamental
+// A mirror projection of Antsolve's PEC matrix. The input contains a fundamental
 // sector followed by its copies in the same local vertex order. Both the
 // trial and test coefficients describe outward triangle flux, so reflection
 // needs no change in their sign.
-#include "../../../necneo/solvers/joint/_integrals.cpp"
+#include "../../../antsolve/solvers/joint/_integrals.cpp"
 
 extern "C" int sector(int nt, int copies, const double *xyz, int ne, const int *map,
                       double k, int count, const double *quad,

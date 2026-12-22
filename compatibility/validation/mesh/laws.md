@@ -23,9 +23,9 @@ Pdrive = Re(V I*)/2 = ∮ Re(S) · n dA = ∫ (|rEθ|² + |rEφ|²) dΩ / (2η)
 ```
 
 Use outward normals and the current into the antenna. [The reported radiated
-power](../../../necneo/results.py) already subtracts losses from accepted
+power](../../../antsolve/results.py) already subtracts losses from accepted
 power. Comparing that number with accepted power is vacuous here. Instead,
-integrate Cartesian [near fields](../../../necneo/kernels/near.py) on spheres of
+integrate Cartesian [near fields](../../../antsolve/kernels/near.py) on spheres of
 radii 0.5λ and 0.6λ centered on the wire bounding box, plus the unrounded
 [far field](../ladder.py) over all directions. Each integral uses order *n*
 Gauss–Legendre in cos θ and 2*n* equally spaced azimuths. The spheres use
@@ -51,7 +51,7 @@ boundaries and power terms. A net balance can hide opposing local errors.
 Center a cube of side `L = λ/32` at the feed center plus `L(1,2,1)`, clear
 of all metal. Apply [Maxwell's equations, §2.3](https://ocw.mit.edu/courses/6-013-electromagnetics-and-applications-spring-2009/5d9f5c06b6e82844f59979eeb093388c_MIT6_013S09_chap02.pdf#page=11)
 to each oriented face with its right-handed loop. Use `ωμ = kη` and
-`ωε = k/η` with the solver's [wavenumber and impedance](../../../necneo/kernels/profile.py).
+`ωε = k/η` with the solver's [wavenumber and impedance](../../../antsolve/kernels/profile.py).
 
 ```text
 ∮ E · dl + j kη ∫ H · n dA = 0         ∮ H · dl − j k/η ∫ E · n dA = 0
@@ -97,7 +97,7 @@ current nodes.
 
 - **Charge.** In a finite volume, outward conduction current equals
   `−jω Q` [by continuity, §2.1](https://ocw.mit.edu/courses/6-013-electromagnetics-and-applications-spring-2009/5d9f5c06b6e82844f59979eeb093388c_MIT6_013S09_chap02.pdf#page=3).
-  The [center line charge](../../../necneo/kernels/near.py) comes directly
+  The [center line charge](../../../antsolve/kernels/near.py) comes directly
   from the sine coefficient in the [current basis](../../../research/numerics.md).
   Differentiating that same current merely reproduces the definition.
   A separate experiment could integrate `D` over a closed surface and

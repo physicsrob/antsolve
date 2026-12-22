@@ -42,7 +42,7 @@ round wire.
   compare the solid to an 8 × 4 × 8 mesh. Keep one common geometry across
   the measured markers. Report limited convergence if a refinement
   matters at the scale of the measurement discrepancies.
-* Use x = L/λ and f = x c/L. Use the historical Modern speed 299.8 Mm/s for
+* Use x = L/λ and f = x c/L. Use the historical Antsolve speed 299.8 Mm/s for
   solver inputs and 299.792458 Mm/s for physical frequencies. Locate each
   modeled descending zero with a bracket and direct solutions at interpolated
   points. Interpolate reactance for smoothness near resonance. Use

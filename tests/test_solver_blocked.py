@@ -7,10 +7,10 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo import Modern, PlaneWave, parse_program
-from necneo.design import PerfectGround
-from necneo.solvers.integrals import blocked
-from necneo.solvers.problem import Conditions, Sampling, Wires
+from antsolve import DefaultSolver, PlaneWave, parse_program
+from antsolve.design import PerfectGround
+from antsolve.solvers.integrals import blocked
+from antsolve.solvers.problem import Conditions, Sampling, Wires
 
 # A four-way joint, mixed orientations, single-interval legs, two radii,
 # and a vertical that can terminate on the image plane.
@@ -37,7 +37,7 @@ class BlockedProjection(unittest.TestCase):
 
     def build(self, limit, *, conditions=Conditions(), wires=None):
         with patch.object(blocked, "_MIN_SIZE", limit), patch.object(blocked, "_TILE", 9):
-            return Modern().prepare(
+            return DefaultSolver().prepare(
                 wires or self.wires, self.sampling, 240e6, conditions=conditions, retain=True
             )
 
@@ -74,14 +74,14 @@ class BlockedProjection(unittest.TestCase):
                 self.compare(grid.illuminate(wave), full.illuminate(wave))
 
     def test_restored_drive_uses_the_same_sparse_maps(self):
-        original = Modern().simulate(GEOMETRY).results[0]
+        original = DefaultSolver().simulate(GEOMETRY).results[0]
         restart = GEOMETRY.replace("EX 0", "WG\nNX\nCE Reuse\nGF\nGE\nEX 0")
         with (
             patch.object(blocked, "_MIN_SIZE", 1),
             patch.object(blocked, "_TILE", 8),
             patch.object(blocked, "basis", wraps=blocked.basis) as make,
         ):
-            run = Modern().simulate(restart)
+            run = DefaultSolver().simulate(restart)
         self.assertEqual(make.call_count, 2)
         self.assertAlmostEqual(original.impedances[0], run.results[0].impedances[0], places=9)
 
@@ -102,7 +102,7 @@ class BlockedProjection(unittest.TestCase):
 
 class LongIntervals(unittest.TestCase):
     def test_panels_split_within_one_interaction(self):
-        from necneo.solvers.integrals import pairs
+        from antsolve.solvers.integrals import pairs
 
         def reaction(s):
             center = s.new_tensor([[0.04, 0.12, 0.001], [6.2, 5.7, -2.1], [0.8, 0.6, -0.1]])
@@ -128,7 +128,7 @@ class LongIntervals(unittest.TestCase):
         torch.testing.assert_close(jac @ tangent, slope, rtol=2e-10, atol=2e-10)
 
     def test_power_and_currents(self):
-        from necneo.solvers.integrals import pairs
+        from antsolve.solvers.integrals import pairs
 
         text = """CE
 GW 1 9 0 0 .51 2.1 0 .51 .002
@@ -139,9 +139,9 @@ EX 0 1 5 0 1
 RP 0 4 3 1000 0 0 20 90
 EN
 """
-        a = Modern().simulate(text).results[0]
+        a = DefaultSolver().simulate(text).results[0]
         with patch.object(pairs, "_PANEL_PAIRS", 41):
-            b = Modern().simulate(text).results[0]
+            b = DefaultSolver().simulate(text).results[0]
         for left, right in (
             (a.solution.currents, b.solution.currents),
             (a.solution.accepted, b.solution.accepted),

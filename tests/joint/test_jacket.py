@@ -7,9 +7,9 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import (
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import (
     Jacket,
     TubePath,
     _jacket,
@@ -18,7 +18,7 @@ from necneo.solvers.joint import (
     cube,
     round_dipole,
 )
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint.types import K_PER_HZ
 
 A, B = 0.001, 0.0015
 F = 180e6
@@ -104,7 +104,7 @@ class ChargeAndEnergy(TestCase):
 
 class CoatedSolve(TestCase):
     def test_air_limit_and_cache(self):
-        system = Modern().prepare_surfaces(bent(), frequency_hz=F, order=8)
+        system = DefaultSolver().prepare_surfaces(bent(), frequency_hz=F, order=8)
         bare = system.solve()
         air = system.solve(jacket=Jacket(B, 1))
         torch.testing.assert_close(air.current, bare.current, rtol=0, atol=0)
@@ -123,7 +123,7 @@ class CoatedSolve(TestCase):
         self.assertEqual(system.solve(jacket=Jacket(B, 2.3)).jacket_losses.item(), 0)
 
     def test_geometry_and_material_derivatives(self):
-        system = Modern().prepare_surfaces(bent(), frequency_hz=F, order=8)
+        system = DefaultSolver().prepare_surfaces(bent(), frequency_hz=F, order=8)
 
         def response(params):
             b_mm, e, loss = params.unbind()
@@ -139,7 +139,7 @@ class CoatedSolve(TestCase):
             torch.testing.assert_close(forward[:, j], diff, rtol=2e-5, atol=1e-6)
 
     def test_bent_wire_wall_and_soil(self):
-        model = Modern().prepare_surfaces(
+        model = DefaultSolver().prepare_surfaces(
             bent(),
             frequency_hz=F,
             conductivity=58e6,
@@ -177,14 +177,14 @@ class CoatedSolve(TestCase):
 
     def test_frame_invariance(self):
         def solve(first):
-            return Modern().solve_surfaces(bent(first=first), frequency_hz=F, jacket=LAYER, order=8)
+            return DefaultSolver().solve_surfaces(bent(first=first), frequency_hz=F, jacket=LAYER, order=8)
 
         a, b = solve((0, 1, 0)), solve((0, -3, 4))
         torch.testing.assert_close(a.impedance, b.impedance, rtol=1e-8, atol=1e-10)
         torch.testing.assert_close(a.jacket_losses, b.jacket_losses, rtol=1e-8, atol=1e-15)
 
     def test_port_reciprocity_and_multiple_drives(self):
-        system = Modern().prepare_surfaces((wire(), wire(0.17)), frequency_hz=F, order=8)
+        system = DefaultSolver().prepare_surfaces((wire(), wire(0.17)), frequency_hz=F, order=8)
         layers = (None, LAYER)
         y = system.admittance_matrix(jacket=layers)
         torch.testing.assert_close(y, y.T, rtol=1e-9, atol=1e-13)
@@ -201,7 +201,7 @@ class CoatedSolve(TestCase):
             )
 
     def test_field_probes_and_placement_use_exterior(self):
-        system = Modern().prepare_surfaces(wire(), frequency_hz=F, order=8)
+        system = DefaultSolver().prepare_surfaces(wire(), frequency_hz=F, order=8)
         radius = torch.tensor(B, dtype=torch.float64)
         solution = system.solve(jacket=Jacket(radius, EPS))
         radius.fill_(A)
@@ -212,7 +212,7 @@ class CoatedSolve(TestCase):
         with self.assertRaises(ValueError):
             solution.inward_flux((0.01125, 0, 0.3), 0.01)
         self.assertTrue(torch.isfinite(solution.near_field([(0.05, 0, 0.3)])[0]).all())
-        pair = Modern().prepare_surfaces((wire(), wire(0.0031)), frequency_hz=F)
+        pair = DefaultSolver().prepare_surfaces((wire(), wire(0.0031)), frequency_hz=F)
         with self.assertRaisesRegex(ValueError, "clearance|contact|intersect"):
             pair.solve(jacket=(LAYER, LAYER), shifts=((0, 0, 0), (-0.0002, 0, 0)), voltage=(1, 0))
 
@@ -221,7 +221,7 @@ class CoatedSolve(TestCase):
             round_dipole((x, 0, 0), (x, 0, 0.3), A, 0.01, arm=2, parts=1, m=1) for x in range(4)
         )
         size = sum(port.surface.n for port in ports)
-        system = Modern(max_matrix_bytes=16 * size**2).prepare_surfaces(ports, frequency_hz=F)
+        system = DefaultSolver(max_matrix_bytes=16 * size**2).prepare_surfaces(ports, frequency_hz=F)
         drives = torch.ones((size, 4), dtype=torch.complex128)
         with patch.object(system, "_operators", side_effect=AssertionError):
             with self.assertRaisesRegex(ValueError, f"jacket matrix needs {32 * size**2} bytes"):
@@ -229,7 +229,7 @@ class CoatedSolve(TestCase):
 
     def test_preflight(self):
         port = bent()
-        model = Modern().prepare_surfaces(port, frequency_hz=F)
+        model = DefaultSolver().prepare_surfaces(port, frequency_hz=F)
         with patch.object(_shell, "gram", side_effect=AssertionError):
             for spec in (
                 Jacket(A, EPS),
@@ -247,8 +247,8 @@ class CoatedSolve(TestCase):
                     model.solve(jacket=spec)
             cap = port.surface.n**2 * 16
             with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
-                Modern(max_matrix_bytes=cap).solve_surfaces(port, frequency_hz=F, jacket=LAYER)
+                DefaultSolver(max_matrix_bytes=cap).solve_surfaces(port, frequency_hz=F, jacket=LAYER)
             with self.assertRaisesRegex(ValueError, "limit_bytes"):
-                Modern().solve_surfaces(
+                DefaultSolver().solve_surfaces(
                     port, frequency_hz=F, jacket=LAYER, limit_bytes=model._guard(False)
                 )

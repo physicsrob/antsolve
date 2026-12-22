@@ -35,7 +35,7 @@ the two susceptibilities cell by cell. All field interactions across
 the interface then use the same volume Green tensor as those inside a
 single material. No triangle mesh or junction currents enter this
 solution. Compare with 2, 4 and 6 divisions along each outer side in
-the [surface solver](../../../necneo/solvers/joint/composite.py).
+the [surface solver](../../../antsolve/solvers/joint/composite.py).
 Use angular orders 8 and 12. Keep the full complex field and powers
 from every resolution.
 

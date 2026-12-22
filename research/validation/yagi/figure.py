@@ -19,7 +19,7 @@ def changes():
         original = {
             int(r["elements"]): r
             for r in csv.DictReader(src)
-            if r["solver"] == "modern"
+            if r["solver"] == "default"
         }
     metrics = ("NBS_dBd", "NBS_front_back_db")
     values = {
@@ -58,7 +58,7 @@ def draw(values):
     out = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="464" viewBox="0 0 760 464" role="img" aria-labelledby="title desc">',
         '<title id="title">The effect of changing from three to five elements at 400 MHz</title>',
-        '<desc id="desc">The range and Modern agree about forward gain. They disagree on which antenna rejects a signal from behind more strongly relative to the front.</desc>',
+        '<desc id="desc">The range and Antsolve agree about forward gain. They disagree on which antenna rejects a signal from behind more strongly relative to the front.</desc>',
         '<rect width="760" height="464" rx="18" fill="#0c2032"/>',
         '<g font-family="DejaVu Sans, sans-serif">',
     ]
@@ -102,7 +102,7 @@ def draw(values):
             line(x, y + 15, x, y + 92, "#94afc0" if tick == 0 else LINE)
         for offset, who, key, color in (
             (35, "NBS", "range", MEASURED),
-            (73, "Modern", "original", PREDICTED),
+            (73, "Antsolve", "original", PREDICTED),
         ):
             v = values[key][idx]
             label(26, y + offset + 7, who, 21, color)

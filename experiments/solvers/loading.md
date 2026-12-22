@@ -1,12 +1,12 @@
 # Wire loading on fixed physical intervals
 
-The numerical tables below use the earlier line model. Modern keeps the load laws and source support and adds local wire intervals. See the [current loading tests](../../tests/test_solver_loading.py).
+The numerical tables below use the earlier line model. Antsolve keeps the load laws and source support and adds local wire intervals. See the [current loading tests](../../tests/test_solver_loading.py).
 
 The existing [loaded dipole](../../benchmarks/models/loaded.nec) puts a 12 Ω resistor and a 5 nH inductor in series with the source at segment 11. At 299.792458 MHz the expected change in input impedance is 12 + j9.418258 Ω. This identity tests placement, sign, total impedance and port current independently of the wire equation.
 
 ```python
 from pathlib import Path
-from necneo import NEC2, Galerkin
+from antsolve import NEC2, Galerkin
 
 dipole = Path("benchmarks/models/loaded.nec").read_text()
 bare = "\n".join(line for line in dipole.splitlines() if not line.startswith("LD ")) + "\n"
@@ -21,10 +21,10 @@ for solver in (NEC2(), Galerkin()):
 Build a horizontal dipole 0.3 m above a perfect conductor. Give the source and the series component the same two terminal points. The field integral and the circuit use the same accepted power.
 
 ```python
-from necneo import NEC2, Galerkin
-from necneo.design import PerfectGround, SeriesLoad
-from necneo.design import Point, Voltage, mesh_for, wire
-from necneo.design.diagnostics import power_balance
+from antsolve import NEC2, Galerkin
+from antsolve.design import PerfectGround, SeriesLoad
+from antsolve.design import Point, Voltage, mesh_for, wire
+from antsolve.design.diagnostics import power_balance
 
 a, b = Point(-0.01, 0, 0.3), Point(0.01, 0, 0.3)
 wires = {
@@ -50,7 +50,7 @@ These [physical attachment checks](../../tests/test_solver_components.py) also u
 
 ## One load per selected interval
 
-Both solvers accept the six historical wire loading laws in the free and fixed-column deck dialects. The [deck adapter](../../necneo/solvers/deck.py) uses the interpreter’s active load group, including replacement and cancellation by `LD -1`. A nonzero tag counts occurrences across wires sharing that tag. Zero selects absolute segment numbers. Under symmetry the historical calculation copies the first cell after checking the entered cards for overlapping loads. Modern preserves both behaviors. The physical design entry point above continues to accept `SeriesLoad`.
+Both solvers accept the six historical wire loading laws in the free and fixed-column deck dialects. The [deck adapter](../../antsolve/solvers/deck.py) uses the interpreter’s active load group, including replacement and cancellation by `LD -1`. A nonzero tag counts occurrences across wires sharing that tag. Zero selects absolute segment numbers. Under symmetry the historical calculation copies the first cell after checking the entered cards for overlapping loads. Antsolve preserves both behaviors. The physical design entry point above continues to accept `SeriesLoad`.
 
 | Card | Model on one original segment | Treatment under internal subdivision |
 | --- | --- | --- |
@@ -63,13 +63,13 @@ Both solvers accept the six historical wire loading laws in the free and fixed-c
 
 ### Lumped components
 
-The [load calculation](../../necneo/solvers/loading.py) uses the same interval endpoints and length fractions as the source calculation. Splitting the interval into pieces gives a column of weights *w* whose entries add to one. If *i* contains the current of each piece, the load sees a single current *I* = *w*ᵀ*i*. A series impedance *Z* returns the voltage drop *wZI* to the equation and dissipates ½ Re(*Z*) |*I*|² in watts. Follow the selected solver's convention for the piece currents. NEC-2 uses center samples and Galerkin uses integral means. The original current table retains the requested center samples.
+The [load calculation](../../antsolve/solvers/loading.py) uses the same interval endpoints and length fractions as the source calculation. Splitting the interval into pieces gives a column of weights *w* whose entries add to one. If *i* contains the current of each piece, the load sees a single current *I* = *w*ᵀ*i*. A series impedance *Z* returns the voltage drop *wZI* to the equation and dissipates ½ Re(*Z*) |*I*|² in watts. Follow the selected solver's convention for the piece currents. NEC-2 uses center samples and Galerkin uses integral means. The original current table retains the requested center samples.
 
 The matrix contains the load before factorization. Changes of excitation can reuse that factorization. Voltage and current use the same weights, so the work computed from the individual voltage drops sums to the work at the load. Giving each piece its own current and its own share of *Z* would change the circuit.
 
 ### Distributed RLC and conductor loss
 
-The [historical impedance functions](../../necneo/kernels/loads.py) evaluate each card on the selected **original** interval. Let *d* be its length in metres and *u* = j 1.883698955 × 10⁹ / λ, using the wavelength λ in metres. For a complete RLC circuit, the two cards use the following impedances.
+The [historical impedance functions](../../antsolve/kernels/loads.py) evaluate each card on the selected **original** interval. Let *d* be its length in metres and *u* = j 1.883698955 × 10⁹ / λ, using the wavelength λ in metres. For a complete RLC circuit, the two cards use the following impedances.
 
 - LD 2 gives *Z* = *d*(*R* + *uL*) + 1/(*udC*).
 - LD 3 gives 1/*Z* = 1/(*dR*) + 1/(*udL*) + *udC*.

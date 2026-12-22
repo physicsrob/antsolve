@@ -8,8 +8,8 @@ import torch
 from torch.autograd import forward_ad
 
 from experiments.design.antennas import dipole, doublet, yagi
-from necneo.design import solve
-from necneo.design.physical import Point, Soil, Voltage, scalar, validate, wire
+from antsolve.design import solve
+from antsolve.design.physical import Point, Soil, Voltage, scalar, validate, wire
 
 
 class PhysicalTests(unittest.TestCase):

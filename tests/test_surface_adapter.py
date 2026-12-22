@@ -8,15 +8,15 @@ import numpy as np
 
 from compatibility.patch_join import CASES, deck
 from compatibility.patch_join.replay import faces
-from necneo.cards import Card, DeckError, Unsupported, _fixed_fields, _free_fields
-from necneo.listing.geometry import (
+from antsolve.cards import Card, DeckError, Unsupported, _fixed_fields, _free_fields
+from antsolve.listing.geometry import (
     patch_currents,
     patch_data,
     patch_records,
     patch_total,
 )
-from necneo.model import Wire
-from necneo.surfaces import build_surfaces
+from antsolve.model import Wire
+from antsolve.surfaces import build_surfaces
 
 MODELS = Path(__file__).resolve().parents[1] / "compatibility/models/free"
 

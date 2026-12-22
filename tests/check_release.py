@@ -26,12 +26,12 @@ ROOT = Path(__file__).resolve().parents[1]
 GENERATED = {
     "PKG-INFO",
     "setup.cfg",
-    "nec_neo.egg-info/PKG-INFO",
-    "nec_neo.egg-info/SOURCES.txt",
-    "nec_neo.egg-info/dependency_links.txt",
-    "nec_neo.egg-info/entry_points.txt",
-    "nec_neo.egg-info/requires.txt",
-    "nec_neo.egg-info/top_level.txt",
+    "antsolve.egg-info/PKG-INFO",
+    "antsolve.egg-info/SOURCES.txt",
+    "antsolve.egg-info/dependency_links.txt",
+    "antsolve.egg-info/entry_points.txt",
+    "antsolve.egg-info/requires.txt",
+    "antsolve.egg-info/top_level.txt",
 }
 
 
@@ -44,7 +44,7 @@ def sources():
         "ROADMAP.md",
         "pyproject.toml",
         "MANIFEST.in",
-        "necneo/**/*.py",
+        "antsolve/**/*.py",
         *SURFACE_SOURCES,
         "docs/*.md",
         "docs/figures/dipole.svg",
@@ -84,7 +84,7 @@ def sources():
         "docs/figures/generate_builds.py",
         "benchmarks/yagi_search.py",
         "benchmarks/results/yagi_search.json",
-        "benchmarks/results/yagi_modern.json",
+        "benchmarks/results/yagi_default.json",
         "benchmarks/results/yagi_builds.csv",
         "benchmarks/results/yagi_swr.csv",
         "benchmarks/models/half.nec",
@@ -94,7 +94,7 @@ def sources():
         "examples/yagi-original.nec",
         "examples/yagi-trimmed.nec",
         "examples/yagi-dk7zb.nec",
-        "examples/yagi-modern.nec",
+        "examples/yagi-default.nec",
         "examples/yagi-redesign.nec",
         "examples/yagi-robust.nec",
         "examples/yagi-margin.nec",
@@ -127,15 +127,15 @@ def verified_files(archive, prefix):
             files[name] = data
     if missing := allowed - files.keys():
         raise ValueError(f"missing archive entries {sorted(missing)}")
-    egg = "nec_neo.egg-info/"
+    egg = "antsolve.egg-info/"
     for name in ("PKG-INFO", egg + "PKG-INFO"):
         version, _ = verify_metadata(files[name])
-        if prefix != f"nec_neo-{version}":
+        if prefix != f"antsolve-{version}":
             raise ValueError(f"archive prefix differs from {name}")
     verify_entry_points(files[egg + "entry_points.txt"])
     verify_requirements(files[egg + "requires.txt"].decode("utf-8").splitlines())
     if (
-        files[egg + "top_level.txt"].strip() != b"necneo"
+        files[egg + "top_level.txt"].strip() != b"antsolve"
         or files[egg + "dependency_links.txt"].strip()
     ):
         raise ValueError("unexpected package or dependency links in source metadata")
@@ -177,15 +177,15 @@ def verify_install(wheel, source, scratch):
         cwd=caller,
         check=True,
     )
-    console = target / ("Scripts/nec-neo.exe" if os.name == "nt" else "bin/nec-neo")
-    for args in ([console], [sys.executable, "-m", "necneo"]):
+    console = target / ("Scripts/antsolve.exe" if os.name == "nt" else "bin/antsolve")
+    for args in ([console], [sys.executable, "-m", "antsolve"]):
         output = subprocess.check_output(
             [*args, "--version"],
             cwd=caller,
             text=True,
             env={**os.environ, "PYTHONPATH": str(target)},
         )
-        if output.strip() != "nec-neo " + wheel.name.split("-")[1]:
+        if output.strip() != "antsolve " + wheel.name.split("-")[1]:
             raise ValueError(f"unexpected version {output!r}")
 
     # These tests resolve documentation relative to their own location.
@@ -206,9 +206,9 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0, sys.argv[1])
-import necneo
-if not Path(necneo.__file__).is_relative_to(sys.argv[1]):
-    raise ImportError(necneo.__file__)
+import antsolve
+if not Path(antsolve.__file__).is_relative_to(sys.argv[1]):
+    raise ImportError(antsolve.__file__)
 suite = unittest.defaultTestLoader.discover(sys.argv[2])
 if not suite.countTestCases() or not unittest.TextTestRunner().run(suite).wasSuccessful():
     sys.exit(1)

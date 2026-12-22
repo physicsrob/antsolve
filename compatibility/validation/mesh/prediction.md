@@ -4,7 +4,7 @@
 
 **Question.** Does the largest local departure from the perfect electric conductor (PEC) boundary condition identify a subdivision that improves independently measured quantities? This is a prospective comparison on familiar examples. The doublet in particular was studied before this plan. These results cannot qualify a solver or establish a general refinement rule.
 
-The plan uses only the five original models and eligible groups in [fixtures.py](fixtures.py) at `47e9894`. Use exactly one unmodified NEC-Neo solve per model. No trial subdivisions, impedance changes or far fields enter the predictions. Publish all predictions before evaluating any of the proposed subdivisions in this study. The evaluation will separately check power, impedance and pattern behavior.
+The plan uses only the five original models and eligible groups in [fixtures.py](fixtures.py) at `47e9894`. Use exactly one unmodified Antsolve solve per model. No trial subdivisions, impedance changes or far fields enter the predictions. Publish all predictions before evaluating any of the proposed subdivisions in this study. The evaluation will separately check power, impedance and pattern behavior.
 
 ### Two physical tests
 

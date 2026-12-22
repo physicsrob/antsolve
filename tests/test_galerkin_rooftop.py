@@ -10,8 +10,8 @@ import torch
 from compatibility.validation.ladder import doublet
 from compatibility.validation.mesh.fixtures import cases
 from experiments.galerkin.rooftop import projection, segment_blocks, solve
-from necneo import Model, Wire
-from necneo.kernels import NEC2, Plan
+from antsolve import Model, Wire
+from antsolve.kernels import NEC2, Plan
 
 
 class RooftopTests(unittest.TestCase):

@@ -91,7 +91,7 @@ The [recorded signals](pickup.csv) are complex mA/V. The two probe
 columns use the isolated-wire scale before the common complex
 calibration. The feed row supplies the reference and contains no
 ring samples. The first command needs only the standard library.
-The last regenerates the signals in a new file using Modern and
+The last regenerates the signals in a new file using Antsolve and
 the optional C++17 kernels.
 
 ```sh

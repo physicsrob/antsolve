@@ -37,12 +37,12 @@ def search(sample):
 
 
 def predict(ground, diameters):
-    from necneo import Modern
-    from necneo.solvers.axial import CoaxialFeed
+    from antsolve import DefaultSolver
+    from antsolve.solvers.axial import CoaxialFeed
 
     output = csv.writer(sys.stdout, lineterminator="\n")
     output.writerow(COLUMNS)
-    solver = Modern()
+    solver = DefaultSolver()
     feed = CoaxialFeed(PIN, 0.785 * 0.0254 / 2, pin_height=DEGREE)
     for d in diameters:
 
@@ -114,7 +114,7 @@ def replay(records, ground, diameters=DIAMETERS):
 def results(folder=HERE):
     original = {
         float(r["diameter"]): float(r["height"])
-        for r in rows(HERE.parent / "expanded/pipes-modern.csv")
+        for r in rows(HERE.parent / "expanded/pipes-default.csv")
         if r["role"] == "crossing" and r["level"] == "1"
     }
     lab = {d: h for d, h, z in observations() if z is None}

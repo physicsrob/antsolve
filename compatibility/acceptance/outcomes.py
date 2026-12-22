@@ -35,13 +35,15 @@ def _rejection(candidate, expected):
     # the candidate. Only the original, explicit rejection is acceptable.
     with (DEV6 / "first/failures.tsv").open(encoding="utf8", newline="") as f:
         (row,) = csv.DictReader(f, delimiter="\t")
+    # The executable name changed. Require every byte of the original diagnostic.
+    message = "antsolve:" + row["candidate_stderr"].removeprefix("nec-neo:")
     if (
         {p.name for p in candidate.iterdir()} != {"input.nec", "status", "stderr", "effects"}
         or any(p.is_symlink() for p in candidate.iterdir())
         or any((candidate / "effects").iterdir())
         or qualify._digest((candidate / "input.nec").read_bytes()) != expected["input_sha256"]
         or (candidate / "status").read_text().strip() != row["candidate_status"]
-        or (candidate / "stderr").read_text() != row["candidate_stderr"] + "\n"
+        or (candidate / "stderr").read_text() != message + "\n"
     ):
         raise ValueError("singular line must still be rejected with the dev6 diagnostic")
 

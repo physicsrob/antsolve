@@ -12,8 +12,8 @@ from compatibility.fortran.build import sha
 from compatibility.fortran.pilot import listing_hash
 from compatibility.frozen.replay import observe
 from compatibility.ngf.replay import solution
-from necneo.compat import read_green, simulate
-from necneo.ngf import filename
+from antsolve.compat import read_green, simulate
+from antsolve.ngf import filename
 from tests.test_ngf_interop import preflight
 
 PROFILES = (("fixed", "nec", "fixed-bz"), ("free", "nec2dx", "free"))

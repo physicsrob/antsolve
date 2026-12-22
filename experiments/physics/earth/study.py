@@ -156,7 +156,7 @@ def wires(quick=False):
         )
 
 
-def tube_case(eps, h, modern):
+def tube_case(eps, h, default):
     z, delta, pic, ray = axial(h, eps, order=24)
     static = static_image(h, eps)
     v = tube(h, eps, order=24, tail=32, resolve=2.25)
@@ -199,13 +199,13 @@ def tube_case(eps, h, modern):
     for name, candidate in [("axis", z), ("static", z + static), ("dynamic", z + static + delta)]:
         row.update({f"{name}_{key}": value for key, value in errors(candidate).items()})
     require(row["dynamic_work"] < 1e-4 and row["dynamic_slope"] < 2e-4, f"correction {eps} {h}")
-    if modern:
-        from .modern import prescribed
+    if default:
+        from .default import prescribed
 
         current, sampled, finer = prescribed(h, eps, check_order=20)
-        row.update({f"modern_{key}": value for key, value in errors(current).items()})
+        row.update({f"default_{key}": value for key, value in errors(current).items()})
         row.update(
-            modern_order=abs((finer - current[0]).real) / (2 * v.transmitted),
+            default_order=abs((finer - current[0]).real) / (2 * v.transmitted),
             table_real=sampled.real,
             local_bias=(current[0] - sampled - pic[0] - static[0]).real,
         )
@@ -249,7 +249,7 @@ def main():
         metrics = {
             "points": ("value", "height", "radial", "material", "trace", "full"),
             "wires": ("block", "max_entry", "height", "yaw", "logf", "slide", "one_sided"),
-            "tubes": ("refine", "flux_error", "static_work", "dynamic_work", "modern_work"),
+            "tubes": ("refine", "flux_error", "static_work", "dynamic_work", "default_work"),
         }
         for key in metrics[name]:
             if key not in data[0]:

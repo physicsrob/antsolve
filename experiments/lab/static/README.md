@@ -4,7 +4,7 @@ A wall filled with air should disappear. Give it a little dielectric
 contrast and its scattered field has a calculable first derivative. At
 71 kHz one coarse model predicted the **wrong sign** despite solving
 its matrix to a relative residual of $1.3\times10^{-11}$. The correction
-now used in Modern restores the sign. With eight cells across the wall concentrated
+now used in Antsolve restores the sign. With eight cells across the wall concentrated
 near the source, both the material and heat slopes come within 0.46% of
 the volume reference.
 
@@ -14,8 +14,8 @@ The low-level transmission matrix and its PyTorch wrapper now accept
 an explicit option.
 
 ```python
-from necneo.solvers.joint import solid, gradients
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import solid, gradients
+from antsolve.solvers.joint.types import K_PER_HZ
 
 k = 71_000 * K_PER_HZ
 wall = solid.box((0, 0.301, 2.5), (1.2, 0.15, 2.4), (4, 1, 8))
@@ -25,7 +25,7 @@ matrix = solid.matrix(wall, k, 1, order=8, loop_correction=True)
 For a live complex scalar permittivity, use
 `gradients.dielectric(wall, k, epsilon, order=8, loop_correction=True)`.
 The low-level default is false for reproducing the earlier studies.
-Following [the assembled tests](../loops/README.md), Modern now enables
+Following [the assembled tests](../loops/README.md), Antsolve now enables
 it in both the cached and differentiated surface solves. Deck handling
 is unchanged. The option acts on the dielectric body's self interaction.
 It requires an outward, connected, closed surface.
@@ -53,11 +53,11 @@ In particular the **static** term of this matrix block is exactly zero.
 A small error integrating that term becomes important as the physical
 coupling falls like $k^2$.
 
-The [native rule](../../../necneo/solvers/joint/_integrals.cpp) collects
+The [native rule](../../../antsolve/solvers/joint/_integrals.cpp) collects
 $C=X^T K^q(0)X$ for the same quadrature $q$ in the first medium's
 assembly. Nearby triangle pairs already have the static gradient.
 Distant pairs accumulate $-(x-y)/|x-y|^3$ at the existing sample points.
-[The correction](../../../necneo/solvers/joint/_loops.py) solves on
+[The correction](../../../antsolve/solvers/joint/_loops.py) solves on
 both sides with the grounded graph Laplacian $L=X^T X$ and forms
 
 $$

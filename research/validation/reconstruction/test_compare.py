@@ -22,13 +22,13 @@ class Cases(unittest.TestCase):
         data = self.group(compare.LOOP)[:5]
         revised = [compare.roundloop(r, self.loops) for r in data]
         for old, new in zip(data, revised, strict=True):
-            self.assertEqual(old["modern_re"], "")
-            self.assertFalse(new["modern_im"])
+            self.assertEqual(old["default_re"], "")
+            self.assertFalse(new["default_im"])
             self.assertIn("control:", new["nec2_and_ek_model"])
             for key in old:
-                if not key.startswith("modern_"):
+                if not key.startswith("default_"):
                     self.assertEqual(old[key], new[key])
-        all_three = compare.errors(revised, ("nec2", "opennec", "modern"))
+        all_three = compare.errors(revised, ("nec2", "opennec", "default"))
         for result, expected in zip(all_three, (5.027688, 1.345802, 0.822240), strict=True):
             self.assertAlmostEqual(result, expected, places=5)
         with self.assertRaises(ValueError):
@@ -40,13 +40,13 @@ class Cases(unittest.TestCase):
         rows = self.group(compare.BLOCK, "Resonance shift")
         for row, expected in zip(rows, (-2.52048, -9.59149), strict=True):
             actual = compare.roundloop(row, self.loops)
-            self.assertAlmostEqual(float(actual["modern_re"]), expected, places=4)
+            self.assertAlmostEqual(float(actual["default_re"]), expected, places=4)
 
     def test_image_convention_and_measured_frequency(self):
         rods = compare.unique(compare.read("square/predictions.csv"), lambda r: int(r["height_mm"]))
         rows = [compare.screen(r, rods) for r in self.group(compare.ROD)]
-        self.assertAlmostEqual(float(rows[0]["modern_re"]), 63.83405, places=5)
-        self.assertAlmostEqual(compare.errors(rows, ("modern",))[0], 2.096, places=3)
+        self.assertAlmostEqual(float(rows[0]["default_re"]), 63.83405, places=5)
+        self.assertAlmostEqual(compare.errors(rows, ("default",))[0], 2.096, places=3)
         rods[74]["MHz"] = "880"
         with self.assertRaises(ValueError):
             compare.screen(rows[0], rods)
@@ -55,10 +55,10 @@ class Cases(unittest.TestCase):
         first = self.group(compare.TANK, "Liquid substitution")[0]
         sols = {(835, "body"): 40 + 1j, (835, "head"): 50 - 4j}
         row = compare.tank(first, sols)
-        self.assertEqual(float(row["modern_re"]), -10)
-        self.assertEqual(float(row["modern_im"]), 5)
+        self.assertEqual(float(row["default_re"]), -10)
+        self.assertEqual(float(row["default_im"]), 5)
         z = complex(float(first["measured_re"]), float(first["measured_im"]))
-        self.assertAlmostEqual(float(row["modern_abs_difference"]), abs(-10 + 5j - z))
+        self.assertAlmostEqual(float(row["default_abs_difference"]), abs(-10 + 5j - z))
 
     def test_box_keeps_both_published_references_but_only_one_measured_case(self):
         old, another = self.group(compare.BOX)[:2]
@@ -69,8 +69,8 @@ class Cases(unittest.TestCase):
         }
         a, b = (compare.bonded(r, values) for r in (old, another))
         self.assertNotEqual(a["published_model"], b["published_model"])
-        self.assertEqual((float(a["modern_re"]), float(a["modern_im"])), (5, -7))
-        self.assertEqual(a["modern_abs_difference"], b["modern_abs_difference"])
+        self.assertEqual((float(a["default_re"]), float(a["default_im"])), (5, -7))
+        self.assertEqual(a["default_abs_difference"], b["default_abs_difference"])
 
 
 if __name__ == "__main__":

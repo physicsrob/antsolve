@@ -1,4 +1,4 @@
-source,case,quantity,unit,modern_model,measured_re,measured_im,nec2_re,nec2_im,modern_re,modern_im,nec2_abs_error,modern_abs_error
+source,case,quantity,unit,default_model,measured_re,measured_im,nec2_re,nec2_im,default_re,default_im,nec2_abs_error,default_abs_error
 NBS TN 688,"3 elements, 400 MHz",Forward gain relative to folded dipole,dB,wire,7.1,,6.766766,,6.695668,,0.333234,0.404332
 NBS TN 688,"3 elements, 400 MHz",Front to back,dB,wire,8,,14.473023,,14.93766,,6.473023,6.93766
 NBS TN 688,"3 elements, 400 MHz",Rear rejection H plane,dB,wire,8.181818182,,14.46,,14.92339694,,6.278181818,6.741578759

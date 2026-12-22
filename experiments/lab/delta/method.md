@@ -1,4 +1,4 @@
-# Comparing sparse dipole measurements with Modern
+# Comparing sparse dipole measurements with Antsolve
 
 [Results](README.md) · [Fixed inputs](protocol.md) · [Figure audit](../fixture/)
 
@@ -8,10 +8,10 @@ The [study](study.py) uses the public [insulated dipole API](../../../docs/insul
 For instance, the nominal 0.44 wavelength point is
 
 ~~~python
-from necneo import Modern
-from necneo.solvers.axial import Jacket, VoltageSpan
+from antsolve import Antsolve
+from antsolve.solvers.axial import Jacket, VoltageSpan
 
-s = Modern().solve_dipole(
+s = DefaultSolver().solve_dipole(
     length=0.2032, radius=0.000315, frequency_hz=0.44 * 299.8e6 / 0.2032,
     jacket=Jacket(0.00185, 2.3), feed=VoltageSpan(0.002), level=1,
 )

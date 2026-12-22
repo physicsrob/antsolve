@@ -21,7 +21,7 @@ we [specified the searches](protocol.md).
 * **NEC-2 and OpenNEC** connect a vertical wire to a square grid of
   wires, with smaller cells at the foot. The first segment carries
   the source. Both programs use the original wire kernel.
-* **Modern** joins an open-ended conducting tube to the continuous
+* **Antsolve** joins an open-ended conducting tube to the continuous
   square sheet around the full rim of its base. A uniform axial
   electric field drives the same length of rod as in the wire models.
 
@@ -36,7 +36,7 @@ The [method](method.md) describes the two meshes and numerical checks.
 **Measured and predicted series resonances, MHz.** Bold marks the
 closest displayed prediction. NEC-2 and OpenNEC agree to this precision.
 
-| Rod (mm) | Measured | NEC-2 | OpenNEC | Modern |
+| Rod (mm) | Measured | NEC-2 | OpenNEC | Antsolve |
 |---:|---:|---:|---:|---:|
 | 74 | 886.73 | **913.78** | **913.78** | 917.40 |
 | 109 | 622.00 | **627.72** | **627.72** | 629.21 |
@@ -56,16 +56,16 @@ difference divided by the measured frequency. Every resistance is twice
 the monopole value, following Mann. The last two rows use the same
 measured resistance at resonance. The calculation frequency changes.
 
-| Quantity | NEC-2 | OpenNEC | Modern |
+| Quantity | NEC-2 | OpenNEC | Antsolve |
 |---|---:|---:|---:|
 | Mean absolute frequency error | **0.73%** | **0.73%** | 0.83% |
 | Largest absolute frequency error | **3.05%** | **3.05%** | 3.46% |
 | Mean absolute resistance error at predicted resonance | 6.96 Ω | 6.96 Ω | **2.85 Ω** |
 | Mean absolute resistance error at supplied measured frequency | 5.55 Ω | 5.56 Ω | **2.10 Ω** |
 
-The wire grids give the closer frequency on eight rods. Modern gives
+The wire grids give the closer frequency on eight rods. Antsolve gives
 the lower average resistance error with either frequency convention.
-For the 74 mm rod, Mann measured 64.30 Ω at 886.73 MHz. Modern gives
+For the 74 mm rod, Mann measured 64.30 Ω at 886.73 MHz. Antsolve gives
 63.83 − j16.12 Ω at that frequency. Its own resonance is 917.40 MHz
 and its resistance there is 71.37 Ω.
 
@@ -77,7 +77,7 @@ frequency verifies the cut. Scaling every dimension by the frequency
 ratio would also change the diameter, feed and screen. Bold marks the
 closest displayed cut to Mann’s nominal length.
 
-| Nominal (mm) | Target (MHz) | NEC-2 | OpenNEC | Modern |
+| Nominal (mm) | Target (MHz) | NEC-2 | OpenNEC | Antsolve |
 |---:|---:|---:|---:|---:|
 | 74 | 886.73 | **76.54** | **76.54** | 76.84 |
 | 109 | 622.00 | **110.12** | **110.12** | 110.43 |
@@ -92,7 +92,7 @@ closest displayed cut to Mann’s nominal length.
 | 702 | 102.64 | 697.92 | 697.92 | **699.90** |
 | 803 | 91.22 | 793.79 | 793.79 | **795.65** |
 
-| Quantity | NEC-2 | OpenNEC | Modern |
+| Quantity | NEC-2 | OpenNEC | Antsolve |
 |---|---:|---:|---:|
 | Mean absolute difference from nominal | **2.11 mm** | **2.11 mm** | 2.32 mm |
 | Largest absolute difference | 9.21 mm | 9.21 mm | **7.35 mm** |
@@ -101,11 +101,11 @@ closest displayed cut to Mann’s nominal length.
 Mann gave nominal lengths with a tolerance of 1 mm. Allowing the
 actual cut of each rod to vary within that tolerance can reverse
 the ranking by mean absolute error. The [paired comparison](method.md#how-the-cutting-tolerance-affects-the-comparison)
-ranges from Modern ahead by 0.27 mm to the wire grids ahead by
+ranges from Antsolve ahead by 0.27 mm to the wire grids ahead by
 0.33 mm. It uses the same possible length for all three predictions
 of each rod.
 
-For the 74 mm specimen, the Modern cut of 76.84 mm brings the
+For the 74 mm specimen, the Antsolve cut of 76.84 mm brings the
 reactance to zero at 886.73 MHz. It also raises resistance from
 63.83 to 72.01 Ω. The measurement was 64.30 Ω. Changing length
 alone in this model therefore misses the measured resistance by
@@ -126,7 +126,7 @@ solvers. Each entry uses the finer discretization, including cases
 with a power discrepancy. The mesh and power checks below address
 numerical reliability separately from agreement with the laboratory.
 
-| Check at the predicted solutions | NEC-2 | OpenNEC | Modern |
+| Check at the predicted solutions | NEC-2 | OpenNEC | Antsolve |
 |---|---:|---:|---:|
 | Largest frequency change under refinement | 0.813% | 0.813% | **0.078%** |
 | Largest cut change under refinement | 2.004 mm | 2.004 mm | **0.219 mm** |
@@ -136,7 +136,7 @@ numerical reliability separately from agreement with the laboratory.
 At 886.73 MHz both wire solvers recommend 76.54 mm and predict
 radiated power about 2% above the input. Across the wire searches,
 doubling the number of angular intervals changes the ratio by less
-than 0.018 percentage points. For Modern, the largest relative
+than 0.018 percentage points. For Antsolve, the largest relative
 power discrepancy at any of the 24 scored solutions is below
 3 × 10⁻¹⁰.
 

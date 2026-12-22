@@ -1,7 +1,7 @@
 # What a dielectric cube would change at first order
 
 **The location of the wire end matters.** In the [planned experiment](../../../research/physics/first-experiment.md)
-without its plate, the Modern wire field on 84 cuts gives all three sensitivities
+without its plate, the Antsolve wire field on 84 cuts gives all three sensitivities
 within 0.007% of an independent open-cylinder calculation. Bring the cube
 to 1 mm from the metal with its top face level with the rim, and the
 sensitivity to sliding along the wire misses by **6.74%**. Averaging the
@@ -30,7 +30,7 @@ at larger and smaller Cartesian coordinates in that order. These are
 derivatives of the material response, since the empty cube can move
 without affecting $Z$. See [Pávó et al., Eq. 10](https://real.mtak.hu/85341/1/Efficient_Perturbation_Method_for_Computing_Two_Port_Parameter_Changes_u.pdf#page=2).
 
-| Quantity | Bare cylinder, 1,024 modes | Modern, 40 + 4 + 40 cuts |
+| Quantity | Bare cylinder, 1,024 modes | Antsolve, 40 + 4 + 40 cuts |
 | --- | ---: | ---: |
 | $Z$ (Ω) | 85.01334 + j49.35753 | 85.01256 + j49.35973 |
 | $S$ (Ω) | 0.652445 + j2.658798 | 0.652401 + j2.658753 |
@@ -54,7 +54,7 @@ we moved the center to $z=210$ mm. The top face now samples the strong
 field of the open edge. Here are the $T_z$ errors relative to the spectral
 tube, from [rim.csv](rim.csv).
 
-| Surface gap (mm) | Tube current placed on axis | Modern, 84 cuts | Modern field averaged over a ring |
+| Surface gap (mm) | Tube current placed on axis | Antsolve, 84 cuts | Antsolve field averaged over a ring |
 | ---: | ---: | ---: | ---: |
 | 34 | 0.0307% | 0.0328% | 0.00211% |
 | 10 | 0.366% | 0.375% | 0.00975% |
@@ -120,7 +120,7 @@ volume integral, compute the angle covered by the transverse rectangle at
 each radius, then integrate in radius and height. Grade near tangencies,
 drive boundaries and rims. Integrate $x$ faces with $y=|x|\sinh u$.
 
-- [bare.csv](bare.csv) records 128–1,024 modes, 21–168 Modern cuts, control
+- [bare.csv](bare.csv) records 128–1,024 modes, 21–168 Antsolve cuts, control
   runs and displacement steps. At both nominal and close-rim placements,
   summing changes from 512 to 1,024 modes, doubling the operator cutoff,
   changing field tail and spectral order, and raising cubature order gives
@@ -181,4 +181,4 @@ E = tube.field([[-0.075, 0.025, 0.155]])  # Cartesian V/m for 1 A
 Use `tube.slopes(center_m, side_m, order=24)` for a moved cube on one side
 of the wire in $x$ whose $y$ interval includes zero. Field points must
 have radial distance greater than the tube radius. `BareWire()` from
-[wire.py](wire.py) has the same interface on the 84-cut Modern mesh.
+[wire.py](wire.py) has the same interface on the 84-cut Antsolve mesh.

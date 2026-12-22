@@ -40,10 +40,10 @@ def measurements():
 def solve():
     import numpy as np
     import torch
-    from necneo import Modern
+    from antsolve import DefaultSolver
 
     torch.set_num_threads(1)
-    solver = Modern()
+    solver = DefaultSolver()
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(
         "elements plane forward_dBi back_dBi peak_offset_deg rejection_dB fine_dB copolar_dB".split()
@@ -89,7 +89,7 @@ def draw(rows):
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="368" viewBox="0 0 760 368" role="img" aria-labelledby="title desc">',
         '<title id="title">Front-to-rear ratio at 400 MHz in the H plane</title>',
-        '<desc id="desc">Each row compares the highest rear lobe in the NBS plot to Modern, in increasing order of boom length. The three-element antenna has the largest disagreement.</desc>',
+        '<desc id="desc">Each row compares the highest rear lobe in the NBS plot to Antsolve, in increasing order of boom length. The three-element antenna has the largest disagreement.</desc>',
         '<rect width="760" height="368" rx="18" fill="#0c2032"/>',
         '<g font-family="DejaVu Sans, sans-serif" text-anchor="middle" font-size="22">',
         f'<text x="24" y="39" fill="{TEXT}" font-size="25" font-weight="700" text-anchor="start">Front-to-rear ratio in the H plane</text>',
@@ -115,7 +115,7 @@ def draw(rows):
     circle(549, 74)
     label(590, 82, "NBS", MEASURED)
     square(644, 74)
-    label(702, 82, "Modern", PREDICTED)
+    label(702, 82, "Antsolve", PREDICTED)
     for db in (8, 12, 16, 20):
         x = position(db)
         label(x, 82, f"{db} dB", MUTED)
@@ -141,7 +141,7 @@ def check(write=False):
         records = list(csv.DictReader(f))
     with (ROOT / "compatibility/validation/evidence/nbs.csv").open() as f:
         nominal = {
-            int(r["elements"]): r for r in csv.DictReader(f) if r["solver"] == "modern"
+            int(r["elements"]): r for r in csv.DictReader(f) if r["solver"] == "default"
         }
     back = {}
     step, polarization = [], []

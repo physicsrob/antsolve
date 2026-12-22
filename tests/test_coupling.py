@@ -5,8 +5,8 @@ from dataclasses import replace
 
 from compatibility import coupling_reports as reader
 from compatibility import reports
-from necneo.coupling import compute
-from necneo.listing.solution import coupling_records as records
+from antsolve.coupling import compute
+from antsolve.listing.solution import coupling_records as records
 
 # Physical wire currents from diagnostic unit 95 divided by the complex
 # voltages of unit 96. The two parallel dipoles have different lengths.

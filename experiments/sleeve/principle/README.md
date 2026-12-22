@@ -82,7 +82,7 @@ The positive heat check is $\Im G_{\rm trial}=-\Im(\epsilon)y^* M y$.
 The energy bounds below require real materials.
 
 On a bend with parallel transported frame and longitudinal scale factor
-$h$ from [the tube basis](../../../necneo/solvers/joint/round.py), divide
+$h$ from [the tube basis](../../../antsolve/solvers/joint/round.py), divide
 the straight $P_r$ and $P_\phi$ by $h$ and keep $P_s$. This preserves
 the flux through each coordinate face and thus the divergence constraint.
 The material integral acquires weights $1/h$ for the two transverse

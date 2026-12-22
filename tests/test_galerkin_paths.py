@@ -6,10 +6,10 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo import NEC2, Galerkin
-from necneo.design import Point, Soil, Voltage, mesh_for, wire
+from antsolve import NEC2, Galerkin
+from antsolve.design import Point, Soil, Voltage, mesh_for, wire
 from experiments.integration.study import LineControl
-from necneo.solvers.integrals import assembly
+from antsolve.solvers.integrals import assembly
 from tests.test_green_jobs import DIPOLE, FEED, READ, SAVE
 from tests.test_solver_projection import _dipole
 
@@ -19,7 +19,7 @@ class IntegrationMode(unittest.TestCase):
         self.solver = Galerkin()
 
     def test_selection_and_factor_identity(self):
-        self.assertEqual(self.solver.name, "modern")
+        self.assertEqual(self.solver.name, "default")
         self.assertEqual(NEC2().name, "nec2")
         run = self.solver.simulate(SAVE)
         self.assertEqual(run.solver, self.solver.name)
@@ -88,7 +88,7 @@ class IntegrationMode(unittest.TestCase):
             response = self.solver.solve(
                 body, Voltage(a, b), frequency_hz=mhz * 1e6, ground=Soil(13, 0.005), mesh=mesh
             )
-            self.assertEqual(response.solver, "modern")
+            self.assertEqual(response.solver, "default")
             return response.impedance_ohm
 
         x = torch.tensor([0.5, 0.16, 299.8], dtype=torch.float64, requires_grad=True)

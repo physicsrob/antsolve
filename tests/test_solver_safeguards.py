@@ -4,10 +4,10 @@ import math
 import unittest
 import warnings
 
-import necneo
-from necneo.design import Point, Voltage, mesh_for, wire
-from necneo.solvers.accuracy import _close_parallel
-from necneo.solvers.problem import Wires
+import antsolve
+from antsolve.design import Point, Voltage, mesh_for, wire
+from antsolve.solvers.accuracy import _close_parallel
+from antsolve.solvers.problem import Wires
 
 
 def facing(one, other):
@@ -16,12 +16,12 @@ def facing(one, other):
         return f"GW {i} 11 {coords} .001\n"
 
     data = "CE\n" + card(1, one) + card(2, other) + "GE\nFR 0 1 0 0 300\nEX 0 1 6 0 1\nXQ\nEN\n"
-    (event,) = necneo.parse_program(data).executions
+    (event,) = antsolve.parse_program(data).executions
     return _close_parallel(Wires.from_model(event.model))
 
 
 class Safeguards(unittest.TestCase):
-    def test_tilt_warning_only_on_modern(self):
+    def test_tilt_warning_only_on_default(self):
         data = """CE
 GW 1 11 -.25 0 0 .25 0 0 .001
 GW 2 11 -.25 .004 0 .25 .0040008 0 .001
@@ -31,11 +31,11 @@ EX 0 1 6 0 1
 XQ
 EN
 """
-        with self.assertWarnsRegex(necneo.AccuracyWarning, "spans 1 and 2"):
-            necneo.simulate(data)
+        with self.assertWarnsRegex(antsolve.AccuracyWarning, "spans 1 and 2"):
+            antsolve.simulate(data)
         with warnings.catch_warnings():
-            warnings.simplefilter("error", necneo.AccuracyWarning)
-            necneo.compat.simulate(data)
+            warnings.simplefilter("error", antsolve.AccuracyWarning)
+            antsolve.compat.simulate(data)
 
     def test_projected_overlap_only_in_both_orders(self):
         # Only the first 10 cm of the tilted wire faces the other wire.

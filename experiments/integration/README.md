@@ -1,6 +1,6 @@
 # Can an optimizer trust the slope?
 
-This study fixes the earlier reduced wire model to isolate the integration rules. The model is available as a [research control](study.py). The [current solver](../solvers/modern/README.md) also resolves open ends and includes a local surface correction. Its slope for the same 700 mm offset is −0.0325 Ω/mm.
+This study fixes the earlier reduced wire model to isolate the integration rules. The model is available as a [research control](study.py). The [current solver](../solvers/default/README.md) also resolves open ends and includes a local surface correction. Its slope for the same 700 mm offset is −0.0325 Ω/mm.
 
 Slide a wire lengthwise beside a driven wire. The gap stays at 10 mm. At an offset of 700 mm, Galerkin predicts that another millimetre of travel **decreases** reactance by 0.0245 Ω. Independent integration agrees. The earlier field rule predicted an increase of 0.445 Ω and a false turning point near 736 mm.
 
@@ -18,8 +18,8 @@ This example runs directly against the installed package. To reproduce the numer
 
 ~~~python
 import torch
-from necneo import Galerkin
-from necneo.design import Point, Voltage, mesh_for, wire
+from antsolve import Galerkin
+from antsolve.design import Point, Voltage, mesh_for, wire
 
 offset_mm = torch.tensor(700.0, dtype=torch.float64, requires_grad=True)
 z = offset_mm / 1000
@@ -41,7 +41,7 @@ print(result.impedance_ohm.item(), slope.item())  # 3.922354 - 316.990469j, -0.0
 
 The results below compare the earlier field rule (labelled `installed` in the archive) with the original `Study()` hybrid. That experiment keeps the Galerkin current representation, junction treatment, sources, mesh and measurements. It covers first derivatives for the reduced wire kernel in free space and over perfect ground. The [follow-up](paths.md) adds the remaining wire paths and checks angular curvature.
 
-[The derivation](derivation.md) gives the endpoint formulas and the rule selection criteria. [The dispatcher](../../necneo/solvers/integrals/pairs.py) works on each segment pair.
+[The derivation](derivation.md) gives the endpoint formulas and the rule selection criteria. [The dispatcher](../../antsolve/solvers/integrals/pairs.py) works on each segment pair.
 
 * **Nearby parallel wires** use four endpoint combinations for all nine entries, including the self term. A separate first variation accounts for relative tilt. In the example above, rotating the second wire about its center gives a slope of 5.18483 Ω per milliradian at exact alignment.
 * **Bends, near crossings and short feeds** use analytical source potentials with all endpoint charges. Only the shorter interval needs sampled integration. It gets extra resolution around projected ends and the closest approach of the lines.
@@ -55,7 +55,7 @@ The [reference kit](reference.md) runs in NumPy independently of the solver. It 
 * The [full Jacobian check](evidence/derivatives.csv) covers translation, both tangents, both half lengths and radius. It includes both sides of each distance threshold. The largest scaled derivative discrepancy was $9.53\times10^{-12}$. Each derivative is scaled by its largest reference magnitude, with a floor of one.
 * A [separate test](../../tests/test_galerkin_integration.py) rotates four joints in 3D before reintegrating them in extended precision. All scaled differences are below $10^{-9}$. Recovering the displacement between the endpoints accurately matters here because the slope near contact is sensitive to tiny changes in displacement.
 
-To compare another PyTorch rule under the same antenna solver, supply a function with the signature of [`integrate`](../../necneo/solvers/integrals/pairs.py). The inputs are three real arrays of shape `(pairs, 3)` for the displacement and tangents and three of shape `(pairs,)` for the half lengths and receiver radius. Return an ordered complex128 array of shape `(pairs, 3, 3)`. The rule must respect transpose symmetry at a common radius.
+To compare another PyTorch rule under the same antenna solver, supply a function with the signature of [`integrate`](../../antsolve/solvers/integrals/pairs.py). The inputs are three real arrays of shape `(pairs, 3)` for the displacement and tangents and three of shape `(pairs,)` for the half lengths and receiver radius. Return an ordered complex128 array of shape `(pairs, 3, 3)`. The rule must respect transpose symmetry at a common radius.
 
 ~~~python
 from functools import partial

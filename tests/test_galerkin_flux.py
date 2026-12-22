@@ -12,7 +12,7 @@ import numpy as np
 from compatibility.validation.mesh.fixtures import cases
 from experiments.galerkin import flux, observe, run
 from experiments.galerkin.meshes import feeder
-from necneo.kernels import NEC2, Plan, fields
+from antsolve.kernels import NEC2, Plan, fields
 
 
 class DoubletFlux(unittest.TestCase):

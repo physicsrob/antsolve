@@ -9,8 +9,8 @@ from statistics import mean
 
 from .version import rev
 
-keys = ["nec2", "opennec", "modern"]
-headers = ["NEC-2", "OpenNEC", "Modern"]
+keys = ["nec2", "opennec", "default"]
+headers = ["NEC-2", "OpenNEC", "Antsolve"]
 CATALOG_PAGES = 27
 BRIEF_PAGES = 8
 
@@ -168,7 +168,7 @@ def models(*ms):
 
 
 def both(old, new):
-    return models(("NEC-2 / OpenNEC", old), ("Modern", new))
+    return models(("NEC-2 / OpenNEC", old), ("Antsolve", new))
 
 
 def three(nec, one, neo):
@@ -187,7 +187,7 @@ def article(i, category, title, main, src, classes="", count=CATALOG_PAGES):
     return f'''<article id="p{i}" class="{classes}">
  <header><div>{brand}</div><small>{label}</small><b>{i:02} / {count:02}</b></header>
  <main><h1>{title}</h1>{main}</main>
- <footer><div>{src}</div><div>{internal("Overview", 1) if i != 1 else "NEC-Neo"} &nbsp;·&nbsp; {rev}</div></footer></article>'''
+ <footer><div>{src}</div><div>{internal("Overview", 1) if i != 1 else "Antsolve"} &nbsp;·&nbsp; {rev}</div></footer></article>'''
 
 
 def exp(i, category, title, setup, solver, results, src, cls=""):
@@ -210,7 +210,7 @@ def export(out, pages, title, name):
     (out / (name + ".html")).write_text(
         '<!DOCTYPE html><html lang="en-US"><head><meta charset="utf-8"><title>'
         + title
-        + " | NEC-Neo</title><style>"
+        + " | Antsolve</title><style>"
         + css
         + "</style></head><body>"
         + "".join(pages)

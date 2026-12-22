@@ -169,12 +169,12 @@ class ImpedanceSummaryTests(unittest.TestCase):
                 self.assertFalse(impedance.verified_single(replace(single, tables=changed), deck))
 
 
-@unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "requires both pinned Fortran builds")
+@unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "requires both pinned Fortran builds")
 class NativeSingleFrequencyTests(unittest.TestCase):
     """Small straight-wire cases in free space or above finite ground."""
 
     def setUp(self):
-        self.build = Path(os.environ["NECNEO_NATIVE"]).resolve()
+        self.build = Path(os.environ["ANTSOLVE_NATIVE"]).resolve()
         self.readers = dict(readers())
         base = Path(reports.__file__).parent
         fixed = json.loads((base / "printed/build.json").read_bytes())["executables"]["nec"]
@@ -282,10 +282,10 @@ class NativeSingleFrequencyTests(unittest.TestCase):
             self.assertFalse(compare(single, bad_units, deck=one).layout)
 
 
-@unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "requires the archived native reports")
+@unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "requires the archived native reports")
 class HistoricalImpedanceTests(unittest.TestCase):
     def test_native_wire_sweeps(self):
-        root = Path(os.environ["NECNEO_STUDY"])
+        root = Path(os.environ["ANTSOLVE_STUDY"])
         examples = {
             "limits": (
                 ("nec", "nec2dx"),
@@ -324,7 +324,7 @@ class HistoricalImpedanceTests(unittest.TestCase):
         self.assertEqual(total, 164)
 
     def test_starred_discontinuity_source_in_guide_example_2(self):
-        root = Path(os.environ["NECNEO_STUDY"])
+        root = Path(os.environ["ANTSOLVE_STUDY"])
         for case in fixtures("public", names=("guide01-04",)):
             _, text = case.load(root)
             raw = reports.read_report(

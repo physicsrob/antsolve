@@ -5,10 +5,10 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.axial import VoltageSpan
-from necneo.solvers.joint import Jacket, TubePath, align_jacket, round_dipole
-from necneo.solvers.joint import _coverage
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import VoltageSpan
+from antsolve.solvers.joint import Jacket, TubePath, align_jacket, round_dipole
+from antsolve.solvers.joint import _coverage
 from tests.joint.test_closed import square
 
 A, B, EPS = 0.001, 0.0015, 2.3 - 0.01j
@@ -47,7 +47,7 @@ class CutLayout(TestCase):
             with self.assertRaisesRegex(ValueError, "midpoint"):
                 align_jacket(tube, Jacket(B, EPS, intervals=((0, 0.01),), **options))
         with self.assertRaisesRegex(ValueError, "routed RoundTube"):
-            Modern().solve_dipole(
+            DefaultSolver().solve_dipole(
                 length=0.20,
                 radius=A,
                 feed=VoltageSpan(0.002),
@@ -62,7 +62,7 @@ class PhysicalSleeves(TestCase):
         left = Jacket(B, EPS, intervals=((0.012, 0.145),))
         right = Jacket(B, EPS, intervals=((0.255, 0.388),))
         port = align_jacket(align_jacket(wire, left), right)
-        system = Modern().prepare_surfaces(port, frequency_hz=300e6, order=8)
+        system = DefaultSolver().prepare_surfaces(port, frequency_hz=300e6, order=8)
         a, b = system.solve(jacket=left), system.solve(jacket=right)
         torch.testing.assert_close(a.current, b.current, rtol=2e-8, atol=1e-13)
         torch.testing.assert_close(a.jacket_losses, b.jacket_losses, rtol=2e-8, atol=1e-15)
@@ -85,7 +85,7 @@ class PhysicalSleeves(TestCase):
             self.assertFalse(missing)
             self.assertEqual(len(intervals), 2)
             self.assertEqual(intervals[-1][1] >= len(edges), cut == 2)
-            return Modern().solve_surfaces(port, frequency_hz=500e6, order=8, jacket=coat)
+            return DefaultSolver().solve_surfaces(port, frequency_hz=500e6, order=8, jacket=coat)
 
         # The path origin moves by half the circumference, relative to
         # the fixed physical voltage source and the two pieces of plastic.

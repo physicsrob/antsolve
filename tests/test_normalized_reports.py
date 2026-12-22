@@ -201,9 +201,9 @@ class NormalizedReaderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "horizon clipping"):
             read_report(SAMPLE.replace(RP.splitlines(keepends=True)[-1], ""))
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs the native replay")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs the native replay")
     def test_guide05_native_builds_and_uncrossed_control(self):
-        root = Path(os.environ["NECNEO_STUDY"])
+        root = Path(os.environ["ANTSOLVE_STUDY"])
         for path, db in (
             ("printed-guide/runs/nec/guide05/nec.stdout", 9.75),
             ("public/nec2dx/dx/guide05/case.out", 9.75),

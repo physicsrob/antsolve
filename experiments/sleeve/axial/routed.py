@@ -6,9 +6,9 @@ from pathlib import Path
 
 import torch
 
-import necneo
-from necneo import Modern
-from necneo.solvers.joint import Jacket, TubePath, round_dipole
+import antsolve
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket, TubePath, round_dipole
 
 from .study import CASES, EPS, HERE
 
@@ -42,7 +42,7 @@ def evaluate(name, grid):
     length, span, hz, radius, outer = CASES[name]
     panels, parts, order = MESHES[grid]
     port = make_port(length, span, radius, panels, parts)
-    system = Modern().prepare_surfaces(port, frequency_hz=hz, order=order)
+    system = DefaultSolver().prepare_surfaces(port, frequency_hz=hz, order=order)
     for case, eps in EPS.items():
         jacket, slope = None, 0j
         if eps is not None:
@@ -106,7 +106,7 @@ if __name__ == "__main__":
     parser.add_argument("name", choices=CASES, nargs="+")
     parser.add_argument("--out", type=Path, default=HERE)
     args = parser.parse_args()
-    print("Using", necneo.__file__, flush=True)
+    print("Using", antsolve.__file__, flush=True)
     torch.set_num_threads(1)
     for name in args.name:
         generate(name, args.out)

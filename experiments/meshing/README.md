@@ -2,7 +2,7 @@
 
 **Use a mesh study to test specific measurements. Keep the cuts fixed when tuning geometry.** On eight familiar layouts, none of the four initial candidates kept both impedance and directional gain within 1% across all the extra checks. In a follow-up with fresh starting meshes, a search that doubled the counts met a 5% request on all eight and reported all eight as unresolved at 1%. Those decisions survived a new set of checks on local cut placement.
 
-The [wire solver](../../docs/design.md) and [optional selector](../../docs/meshing.md) ship in `necneo.design`. This experiment runs from the checkout and uses NEC-2 by default. All archived results below use this default. A stability request measures changes on specified meshes and directions. It supplies no bound on physical error.
+The [wire solver](../../docs/design.md) and [optional selector](../../docs/meshing.md) ship in `antsolve.design`. This experiment runs from the checkout and uses NEC-2 by default. All archived results below use this default. A stability request measures changes on specified meshes and directions. It supplies no bound on physical error.
 
 To select a different method, pass `solve=method.solve` to `optimize_mesh` and use the same bound method on the selected mesh. Pass any physical components separately as `loads=...` so their terminals follow the fixed layout through the probes. The [loaded dipole study](../solvers/study.py) performs a fresh geometry search with both methods and checks the chosen lengths on an unused mesh. It keeps the stability warning when the trial budget runs out.
 
@@ -13,9 +13,9 @@ The [architecture review](../../docs/wire-review.md) explains which operations m
 The [existing doublet](../design/antennas.py) has two separate feeder conductors, one voltage rise across the shack terminals and a guide 11 m above ground. The example deliberately asks for tighter agreement than the budget delivers.
 
 ```python
-from necneo.design import Soil, mesh_for, solve
+from antsolve.design import Soil, mesh_for, solve
 from experiments.design.antennas import doublet
-from necneo.design import optimize_mesh
+from antsolve.design import optimize_mesh
 
 wires, source = doublet()
 soil = Soil(13, 0.005)

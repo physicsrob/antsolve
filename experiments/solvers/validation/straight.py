@@ -2,7 +2,7 @@
 
 from experiments.galerkin import compare, meshes
 from experiments.integration.study import LineControl
-from necneo import NEC2
+from antsolve import NEC2
 
 from .controls import solve, write
 

@@ -8,8 +8,8 @@ import numpy as np
 import torch
 
 from experiments.galerkin import observe, run
-from necneo import parse_program
-from necneo.kernels import NEC2, Plan
+from antsolve import parse_program
+from antsolve.kernels import NEC2, Plan
 
 DECK = Path(__file__).resolve().parents[2] / "benchmarks/models/fan_60.nec"
 

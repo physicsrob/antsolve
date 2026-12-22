@@ -1,4 +1,4 @@
-# Should we build NEC-Neo?
+# Should we build Antsolve?
 
 **Yes, starting with a small PyTorch backend and one optional accelerated assembly operator.** The original wire formulation is tractable, small enough to inspect numerically, and useful beyond a compatibility project. The strongest product idea is a persistent electromagnetic model that answers many related questions. A single NEC deck is one way of describing those questions.
 

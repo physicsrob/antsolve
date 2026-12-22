@@ -2,7 +2,7 @@
 
 Suppose you can cut the rods and drill the boom to within a millimetre. You have time to check two dimensions twice and get them within half a millimetre. **Which two?**
 
-This study used `NEC2()` in compatibility mode and its own [14-element redesign](../examples/yagi-redesign.nec). The [Modern example](yagi.md) starts with the same antenna and produces a different cut list.
+This study used `NEC2()` in compatibility mode and its own [14-element redesign](../examples/yagi-redesign.nec). The [Antsolve example](yagi.md) starts with the same antenna and produces a different cut list.
 
 For the compatibility design, start with the **lengths of directors 1 and 2**. They account for 67% of the local SWR sensitivity by the measure [below](#how-to-choose-two-dimensions). If you have yet to drill the boom, the second cut list gives you another option. We optimized it with construction errors present throughout the search.
 
@@ -63,7 +63,7 @@ mm[15] -= 0.4
 swr, front_to_rear_db, realized_dbi = at_435(mm, yagi.mesh(23))
 ```
 
-Both NEC-Neo and Fortran NEC2DX give **1.200 SWR, 29.49 dB front-to-rear and 16.61 dBi realized gain** for those two errors together at 435 MHz, rounded as shown. The match improved while the strongest rear lobe got worse.
+Both Antsolve and Fortran NEC2DX give **1.200 SWR, 29.49 dB front-to-rear and 16.61 dBi realized gain** for those two errors together at 435 MHz, rounded as shown. The match improved while the strongest rear lobe got worse.
 
 ## How to choose two dimensions
 

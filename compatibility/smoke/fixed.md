@@ -53,4 +53,4 @@ python3 check.py "$reports"
 
 These values were regenerated from a GNU Fortran reconstruction of the [January 1981 Part II listing](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt2.pdf). We have no authenticated CDC executable. The same selected results were independently obtained using free-field inputs on NEC2DX. The archive contains generic decks, a ground-generator input, the checker and measurements. `reference.json` records scan, source, compiler, binary, grid and untimed listing hashes. No historical code or solver is included.
 
-In the NEC-Neo repository, verify the archive offline with `python3 -B -S -m compatibility.smoke.fixed`. Add `--printed .build/printed` to regenerate the table from the pinned executables and compare it to the packaged observations.
+In the Antsolve repository, verify the archive offline with `python3 -B -S -m compatibility.smoke.fixed`. Add `--printed .build/printed` to regenerate the table from the pinned executables and compare it to the packaged observations.

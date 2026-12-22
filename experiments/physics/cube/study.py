@@ -71,7 +71,7 @@ def cylinder():
         yield result(f"fd_{step}_mm", model, n, 12, values=displaced_slopes(model, step, 12))
 
 
-def modern():
+def default():
     from .wire import BareWire
 
     for scale in (1, 2, 4, 8):
@@ -80,9 +80,9 @@ def modern():
             order = 12 if gap >= 10 else 20
             if z == 210:
                 order = 10  # Additional panels clustered around the rim.
-            yield result("modern", model, 21 * scale, order, gap, z)
+            yield result("default", model, 21 * scale, order, gap, z)
             if scale == 4:
-                yield result("modern_cubature", model, 21 * scale, order + 6, gap, z)
+                yield result("default_cubature", model, 21 * scale, order + 6, gap, z)
 
 
 def ilic():
@@ -98,12 +98,12 @@ def ilic():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("table", choices=("bare", "cylinder", "modern", "ilic", "rim"))
+    parser.add_argument("table", choices=("bare", "cylinder", "default", "ilic", "rim"))
     table = parser.parse_args().table
     methods = {
-        "bare": [cylinder, modern],
+        "bare": [cylinder, default],
         "cylinder": [cylinder],
-        "modern": [modern],
+        "default": [default],
         "ilic": [ilic],
         "rim": [rim],
     }

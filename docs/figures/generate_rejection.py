@@ -14,7 +14,7 @@ INK = "#0c2032"
 
 
 def simulate(name):
-    from necneo import simulate as run_deck
+    from antsolve import simulate as run_deck
 
     deck = (EXAMPLES / f"yagi-{name}.nec").read_bytes()
     runs = run_deck(deck).results
@@ -142,7 +142,7 @@ def figure(before, after, *, narrow=False):
 
 
 def figures():
-    before, after = (simulate(name) for name in ("dk7zb", "modern"))
+    before, after = (simulate(name) for name in ("dk7zb", "default"))
     before = before - before[:, :1]
     after = after - after[:, :1]
     return {

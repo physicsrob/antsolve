@@ -4,9 +4,9 @@ import unittest
 
 import torch
 
-from necneo.kernels import Plan
-from necneo.kernels.ground_wave import field
-from necneo.model import Model, Wire
+from antsolve.kernels import Plan
+from antsolve.kernels.ground_wave import field
+from antsolve.model import Model, Wire
 
 SLOPE = Wire(1, 9, (-0.125, -0.25, 0.625), (0.625, 0.25, 1.125), 0.002)
 MEDIA = {

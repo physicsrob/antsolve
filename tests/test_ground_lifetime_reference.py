@@ -9,8 +9,8 @@ import tempfile
 from compatibility.fortran import driver
 from compatibility.fortran.build import digest
 from compatibility.reports import compare_reports, read_report
-from necneo import Unsupported, parse_program, read_grid
-from necneo.compat import simulate
+from antsolve import Unsupported, parse_program, read_grid
+from antsolve.compat import simulate
 
 # Identical fixed-width bytes are also whitespace-delimited for NEC2DX.
 _HEADER = """CE

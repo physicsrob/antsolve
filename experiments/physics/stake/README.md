@@ -134,7 +134,7 @@ python -m experiments.physics.stake.study --output experiments/physics/stake/evi
 This supports a prototype for a bare, perpendicular, straight crossing,
 as studied more generally by [Burke and Miller](https://doi.org/10.1109/TAP.1984.1143220).
 The next test is to reproduce the free slopes and both power partitions
-with the solver's [compact sinusoidal basis](../../../necneo/solvers/sinusoidal.py)
+with the solver's [compact sinusoidal basis](../../../antsolve/solvers/sinusoidal.py)
 and a fixed physical feed. Keep the crossing current continuous, release
 one slope constraint and compare the one-sided charge traces separately.
 Sloping wires, a branched radial hub, contact films and real return leads

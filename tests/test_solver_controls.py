@@ -10,11 +10,11 @@ import torch
 from compatibility.sequences import probes
 from experiments.solvers.controls import CASES, KH, MODELS, deck, effect
 from experiments.solvers.replay import _independent, _SharedNEC2
-from necneo import NEC2, Galerkin, parse_program
-from necneo.compat import wire_plan
-from necneo.kernels import fields
-from necneo.solvers import sinusoidal
-from necneo.solvers.integrals import source, windows
+from antsolve import NEC2, Galerkin, parse_program
+from antsolve.compat import wire_plan
+from antsolve.kernels import fields
+from antsolve.solvers import sinusoidal
+from antsolve.solvers.integrals import source, windows
 from tests.test_solver_ground import _prepare, wire_matrix
 
 
@@ -226,7 +226,7 @@ class WireControls(unittest.TestCase):
 
     def test_explicit_one_wavelength_control_and_reset_at_next_job(self):
         text = deck("single", "KH 0 0 0 0 1").replace("EN\n", "NX\n") + deck("single")
-        with patch("necneo.backend.execute", side_effect=AssertionError):
+        with patch("antsolve.backend.execute", side_effect=AssertionError):
             run = Galerkin().simulate(text)
         e1, h1, e2, h2 = run.results
         self.assertTrue(e1.execution.kh_explicit)

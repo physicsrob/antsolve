@@ -23,7 +23,7 @@ calculation and carries no additional measurement weight.
 * The NEC-2 and OpenNEC versions of the unloaded wire have no input
   for a separate block. Their zero change with the block omitted is a
   control. We give no credit for an adjusted wire or artificial load.
-* Modern uses the [round-wire loop](../roundloops/model.py). Hold fixed
+* Antsolve uses the [round-wire loop](../roundloops/model.py). Hold fixed
   the 0.032 inch diameter, total arclength, bend radius twice the wire
   radius, and a 1/8 inch drive at the right. Mirror the half-loop and
   block in the conducting sheet. This idealizes the coax and the sheet
@@ -43,7 +43,7 @@ calculation and carries no additional measurement weight.
 
 ## Measurements and predictions
 
-| Observable | Measured | NEC-2 and OpenNEC | Modern |
+| Observable | Measured | NEC-2 and OpenNEC | Antsolve |
 |---|---:|---:|---:|
 | Resonance decrease relative to each empty loop | 6.66% | 0% with the block omitted | 6.39% |
 | Loaded resonance, perimeter in wavelengths | 1.01909 | — | 1.03045 |
@@ -51,7 +51,7 @@ calculation and carries no additional measurement weight.
 | Susceptance at 1.01909, mS | ≈0 | — | +5.09 |
 
 The measured and calculated resonance changes differ by 0.27 percentage
-points. Each uses its **own** empty-loop resonance. Modern places the
+points. Each uses its **own** empty-loop resonance. Antsolve places the
 empty resonance at 1.10078 and the loaded one 0.01137 above the
 measured value. The latter discrepancy is comparable with the reading
 allowance of 0.012, large enough here to move susceptance by several

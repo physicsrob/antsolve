@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-from necneo import NEC2, Galerkin
+from antsolve import NEC2, Galerkin
 
 HERE = Path(__file__).resolve().parent
 INPUTS = HERE.parents[1] / "benchmarks" / "nbs"

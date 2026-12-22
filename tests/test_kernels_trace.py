@@ -9,8 +9,8 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.compat import simulate
-from necneo.kernels import Plan
+from antsolve.compat import simulate
+from antsolve.kernels import Plan
 
 
 def measure(root):
@@ -86,10 +86,10 @@ def measure(root):
 
 class TraceTests(unittest.TestCase):
     @unittest.skipUnless(
-        os.environ.get("NECNEO_TRACE_1981"), "needs the historical trace directory"
+        os.environ.get("ANTSOLVE_TRACE_1981"), "needs the historical trace directory"
     )
     def test_unrounded(self):
-        rows = list(measure(Path(os.environ["NECNEO_TRACE_1981"])))
+        rows = list(measure(Path(os.environ["ANTSOLVE_TRACE_1981"])))
         self.assertEqual(len(rows), 14)
         self.assertEqual(sum(row["segments"] for row in rows), 617)
         self.assertEqual(sum(row["directions"] for row in rows), 38008)

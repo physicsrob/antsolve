@@ -4,8 +4,8 @@
 
 ## What a designer can rely on
 
-1. Create a [wire plan](../necneo/system.py) from a parsed, voltage-driven wire action. Share a design variable across every occurrence of the same physical endpoint. Rebuild [geometry and currents](../necneo/kernels/wire.py) in each objective evaluation. A retained factorization is useful for multiple drives on one structure. After a geometry change, its matrix and derivatives are stale.
-2. Keep [domain checks](../necneo/kernels/domain.py) active. Changing contacts, mesh, feed ordinals or EK end choices requires a new plan. Use [separate axes](gradients.md#segment-and-observation-axes) for independent designs and frequencies. A negative conductivity field is [converted at setup](ground-lifetime.md#negative-conductivity-field). A frequency override on the resulting plan retains that conductivity. Reissuing the negative field in a new job can describe different soil. GN 2 requires a separate fixed-frequency plan.
+1. Create a [wire plan](../antsolve/system.py) from a parsed, voltage-driven wire action. Share a design variable across every occurrence of the same physical endpoint. Rebuild [geometry and currents](../antsolve/kernels/wire.py) in each objective evaluation. A retained factorization is useful for multiple drives on one structure. After a geometry change, its matrix and derivatives are stale.
+2. Keep [domain checks](../antsolve/kernels/domain.py) active. Changing contacts, mesh, feed ordinals or EK end choices requires a new plan. Use [separate axes](gradients.md#segment-and-observation-axes) for independent designs and frequencies. A negative conductivity field is [converted at setup](ground-lifetime.md#negative-conductivity-field). A frequency override on the resulting plan retains that conductivity. Reissuing the negative field in a new job can describe different soil. GN 2 requires a separate fixed-frequency plan.
 3. Keep optimization losses in float64 tensors through the reverse pass. Check perturbed designs with the ordinary deck API, especially near a change in integration rule, ground branch or KH approximation. Check mesh and frequency sensitivity before trusting a design. Reject nonpositive input power when ranking passive antennas. The [Yagi example](gradients.md) and [multifrequency tests](../tests/test_ground_batches.py) cover concrete objectives. Network, mixed-surface and saved-system actions remain outside this gradient interface.
 
 ### Keep currents with their geometry
@@ -16,8 +16,8 @@ Keep the solve and projection together in one objective today. If optimization b
 
 ```python
 from compatibility.gradient_check import INITIAL, TUNED, deck
-from necneo import parse_program
-from necneo.compat import wire_plan
+from antsolve import parse_program
+from antsolve.compat import wire_plan
 
 plan = wire_plan(parse_program(deck(INITIAL)))
 tuned = wire_plan(parse_program(deck(TUNED)))
@@ -43,7 +43,7 @@ Each slope agreed with a central difference of two independently reparsed decks 
 
 ### Trade time for memory when necessary
 
-The standard 64-row assembly loop bounds the size of one block. Autograd can still retain intermediate tensors across *all* blocks. In the alternative calculation, PyTorch activation checkpointing recomputed each [matrix block](../necneo/kernels/wire.py) during the reverse pass. The objective and slope stayed identical on this CPU.
+The standard 64-row assembly loop bounds the size of one block. Autograd can still retain intermediate tensors across *all* blocks. In the alternative calculation, PyTorch activation checkpointing recomputed each [matrix block](../antsolve/kernels/wire.py) during the reverse pass. The objective and slope stayed identical on this CPU.
 
 | Case | Ordinary saved MiB | Checkpointed saved MiB | Checkpointed step, ms |
 | --- | ---: | ---: | ---: |
@@ -67,7 +67,7 @@ Both modes gave identical objective values and slopes for each antenna. On the l
 
 ### When an extension would help
 
-For a throughput problem, profile [interaction fields](../necneo/kernels/electric.py) and [adaptive quadrature](../necneo/kernels/quadrature.py) inside assembly before choosing a kernel. The [earlier native experiment](../research/performance.md#a-matched-compatibility-benchmark) covered a narrower workload. A future implementation should preserve double precision and historical branch choices, support reverse derivatives, and beat the full warm design step at matching accuracy. Keep PyTorch's dense solve and the existing compatibility checks.
+For a throughput problem, profile [interaction fields](../antsolve/kernels/electric.py) and [adaptive quadrature](../antsolve/kernels/quadrature.py) inside assembly before choosing a kernel. The [earlier native experiment](../research/performance.md#a-matched-compatibility-benchmark) covered a narrower workload. A future implementation should preserve double precision and historical branch choices, support reverse derivatives, and beat the full warm design step at matching accuracy. Keep PyTorch's dense solve and the existing compatibility checks.
 
 ## Reproduce
 
@@ -89,8 +89,8 @@ for trial in 1 2 3; do
 from pathlib import Path
 from resource import getrusage, RUSAGE_SELF
 import sys
-from necneo import parse_program
-from necneo.compat import wire_plan
+from antsolve import parse_program
+from antsolve.compat import wire_plan
 from compatibility.review_tensors import _step
 
 deck = Path("benchmarks/nbs/free") / f"yagi_{sys.argv[1]}.nec"

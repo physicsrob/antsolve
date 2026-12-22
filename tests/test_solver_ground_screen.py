@@ -6,10 +6,10 @@ from dataclasses import replace
 import numpy as np
 import torch
 
-import necneo
+import antsolve
 from experiments.solvers.replay import _SharedNEC2, _untimed
-from necneo import Galerkin
-from necneo.kernels import NEC2, Plan
+from antsolve import Galerkin
+from antsolve.kernels import NEC2, Plan
 from tests.test_solver_ground import MONOPOLE, _decks, _prepare, wire_matrix
 from tests.test_solver_ground_reflection import ANGLES, _Quadrature
 from tests.test_terrain import DRIVE, SCREEN, SOIL, deck, rp
@@ -47,11 +47,11 @@ class ScreenTests(unittest.TestCase):
             "NH 0 2 1 2 -.05 .1 .15 .45 0 .27",
             rp(0),
         )
-        reference = necneo.compat.simulate(data)
+        reference = antsolve.compat.simulate(data)
         actual = _SharedNEC2().simulate(data)
         self.assertEqual(_untimed(reference.listing), _untimed(actual.listing))
         self.assertEqual(
-            reference.results[0].execution.model.screen, necneo.RadialScreen(32, 0.3, 0.001)
+            reference.results[0].execution.model.screen, antsolve.RadialScreen(32, 0.3, 0.001)
         )
 
     def test_tilted_wire_and_screen_both_polarizations(self):

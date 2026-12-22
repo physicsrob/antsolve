@@ -10,13 +10,13 @@ import numpy as np
 
 from compatibility.acceptance import compare
 from compatibility.contracts import probes
-from necneo import DeckError, Unsupported, parse_program
-from necneo.compat import simulate
-from necneo.geometry import endpoints
+from antsolve import DeckError, Unsupported, parse_program
+from antsolve.compat import simulate
+from antsolve.geometry import endpoints
 from tests.test_wire_shapes_reference import cases
 
 CONTROLS = {case.name: case.deck() for case in cases()}
-STUDY = os.environ.get("NECNEO_STUDY")
+STUDY = os.environ.get("ANTSOLVE_STUDY")
 
 
 def first_model(geometry):

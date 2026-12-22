@@ -9,11 +9,11 @@ us how a cable, balun or pair of solder tabs excites those rods.
 
 ## What the present tests establish
 
-The [terminal points](../../necneo/design/physical.py#L71) define a straight
-active span of length $g$. Modern distributes voltage by
-[length fraction](../../necneo/solvers/problem.py#L224) and measures the
-[same weighted sum](../../necneo/solvers/kernels.py#L342) of
-[interval means](../../necneo/solvers/sinusoidal.py#L69). Thus the current
+The [terminal points](../../antsolve/design/physical.py#L71) define a straight
+active span of length $g$. Antsolve distributes voltage by
+[length fraction](../../antsolve/solvers/problem.py#L224) and measures the
+[same weighted sum](../../antsolve/solvers/kernels.py#L342) of
+[interval means](../../antsolve/solvers/sinusoidal.py#L69). Thus the current
 paired with peak voltage $V$ is $I_p=g^{-1}\int_{\rm span} I(z)\,dz$.
 The [unequal-cut test](../../tests/test_solver_design.py#L157) checks this
 pairing. The [independent cylinder calculation](../../experiments/galerkin/reference.md#scope)

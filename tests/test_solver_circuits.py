@@ -8,11 +8,11 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-import necneo
+import antsolve
 from experiments.solvers.replay import _SharedNEC2, _untimed
-from necneo import NEC2, Galerkin
-from necneo.coupling import compute
-from necneo.solvers.problem import Conditions, Sampling, Series, Voltage, Wires
+from antsolve import NEC2, Galerkin
+from antsolve.coupling import compute
+from antsolve.solvers.problem import Conditions, Sampling, Series, Voltage, Wires
 from tests.test_coupling_reference import probes
 from tests.test_network_pivots import _decks
 
@@ -95,10 +95,10 @@ class Circuits(unittest.TestCase):
             cases.update({f"cp-{name}": data for name, data, *_ in probes(style == "fixed")})
             for name, data in cases.items():
                 with self.subTest(dialect=dialect, name=name):
-                    expected = necneo.compat.simulate(data, dialect=dialect)
+                    expected = antsolve.compat.simulate(data, dialect=dialect)
                     with (
-                        patch("necneo.backend.execute", side_effect=AssertionError),
-                        patch("necneo.backend.solve_network", side_effect=AssertionError),
+                        patch("antsolve.backend.execute", side_effect=AssertionError),
+                        patch("antsolve.backend.solve_network", side_effect=AssertionError),
                     ):
                         got = _SharedNEC2().simulate(data, dialect=dialect)
                     self.assertEqual(_untimed(got.listing), _untimed(expected.listing))
@@ -219,7 +219,7 @@ EN
                     self.assertEqual(run.results[-1].coupling, (expected,))
             for change in ("EK -1\n", "KH 0 0 0 0 1\n"):
                 with self.subTest(solver=solver.name, control=change):
-                    with self.assertRaisesRegex(necneo.Unsupported, "structure changed"):
+                    with self.assertRaisesRegex(antsolve.Unsupported, "structure changed"):
                         solver.simulate(first + change + last, **options)
 
     def test_cp_native_restart_only_applies_controls_to_extensions(self):
@@ -233,14 +233,14 @@ EN
                 expected = solver.simulate(writer + first + last).results[-1]
                 actual = solver.simulate(writer + first + change + last).results[-1]
                 self.assertEqual(actual.coupling, expected.coupling)
-                with self.assertRaisesRegex(necneo.Unsupported, "structure changed"):
+                with self.assertRaisesRegex(antsolve.Unsupported, "structure changed"):
                     solver.simulate(writer + extra + first + change + last)
 
     def test_cp_distinguishes_explicit_kh_from_an_unlimited_default(self):
         first = DIPOLES + "CP 1 6 2 6\nEX 0 1 6 0 1\nXQ\n"
         last = "EX 0 2 6 0 1\nXQ\nEN\n"
         explicit = first + "KH 0 0 0 0 1\n" + last
-        with self.assertRaisesRegex(necneo.Unsupported, "structure changed"):
+        with self.assertRaisesRegex(antsolve.Unsupported, "structure changed"):
             Galerkin().simulate(explicit)
         for cuts in (1, 2):
             with self.subTest(cuts=cuts):
@@ -313,5 +313,5 @@ EN
             with self.subTest(method=solver.name):
                 with self.assertRaisesRegex(ArithmeticError, "Half-wave"):
                     solver.simulate(singular, subdivisions=PARTS)
-                with self.assertRaisesRegex(necneo.Unsupported, "structure changed"):
+                with self.assertRaisesRegex(antsolve.Unsupported, "structure changed"):
                     solver.simulate(changed, subdivisions=PARTS)

@@ -5,8 +5,8 @@ import unittest
 
 import numpy as np
 
-from necneo.solvers.joint import _spectrum as spectrum, metal
-from necneo.solvers.joint.round import Path
+from antsolve.solvers.joint import _spectrum as spectrum, metal
+from antsolve.solvers.joint.round import Path
 
 
 class Fresnel(unittest.TestCase):

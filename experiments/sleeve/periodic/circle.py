@@ -8,8 +8,8 @@ import numpy as np
 import torch
 
 from experiments.assembly.records import complex_columns, save
-from necneo import Modern
-from necneo.solvers.joint import Jacket, Port, TubePath
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket, Port, TubePath
 
 from .check import A, B, K_PER_HZ, LENGTH
 from .torus import reference
@@ -34,7 +34,7 @@ def system(radius, modes, order, *, wave=K):
         path.arc(radius, tangent, 1)
     tube = path.tube(A, m=modes, closed=True)
     port = Port(tube, np.full(tube.panels, 1 / (2 * pi * radius)))
-    return Modern().prepare_surfaces(port, frequency_hz=wave / K_PER_HZ, order=order)
+    return DefaultSolver().prepare_surfaces(port, frequency_hz=wave / K_PER_HZ, order=order)
 
 
 def routed(radius, modes, order):

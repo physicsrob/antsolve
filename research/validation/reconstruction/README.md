@@ -2,8 +2,8 @@
 
 The [first comparison](../expanded/README.md) kept unsupported materials
 out of the wire models. In the second comparison we kept every measured
-value, the two external solver runs and the original Modern prediction.
-We changed a Modern model when we could specify a previously missing
+value, the two external solver runs and the original Antsolve prediction.
+We changed an Antsolve model when we could specify a previously missing
 part of the laboratory setup.
 
 The observations were already known. These are **retrospective**
@@ -13,7 +13,7 @@ the calculation and a physical control checks the assumed apparatus.
 
 ## Which calculations changed?
 
-| Experiment | Earlier Modern | Updated Modern | What the comparison can establish |
+| Experiment | Earlier Antsolve | Updated Antsolve | What the comparison can establish |
 |---|---|---|---|
 | [Insulated square loop](../roundloops/README.md) | No result | Closed round tube with continuous insulation | One conductance and four susceptance readings, plus a separate zero crossing |
 | [Block inside a different loop](../roundloops/README.md) | Flat strip | Closed round tube of the stated diameter | Shifts from the empty loop and admittance at the measured frequencies |
@@ -54,7 +54,7 @@ omitted. Bold marks the smallest comparable error across these four
 columns. The [reports](../publication/README.md) rank only the models
 printed on the corresponding row.
 
-| Measurement | Readings | NEC-2 | OpenNEC | Earlier Modern | Updated Modern |
+| Measurement | Readings | NEC-2 | OpenNEC | Earlier Antsolve | Updated Antsolve |
 |---|---:|---:|---:|---:|---:|
 | Insulated loop, admittance components, mS | 5 | 5.03ᶜ | 1.35 | — | **0.82** |
 | Uniform blocks, resonance decrease, percentage points | 2 | 5.45ᶜ | 5.45ᶜ | **0.54** | 0.60 |
@@ -96,8 +96,8 @@ measurement archive and has its own command.
 
 [compare.py](compare.py) joins by the physical case, including each
 measurement's frequency and component. It produces all 487 rows of the
-original study. The `previous_modern_*` columns retain the previous
-prediction, model and error. The `modern_*` columns describe the updated
+original study. The `previous_default_*` columns retain the previous
+prediction, model and error. The `default_*` columns describe the updated
 calculation. An empty prediction stays empty when the earlier model could
 not represent the object. All columns for measurement, NEC-2, OpenNEC,
 the extended kernel and published calculations must be unchanged.

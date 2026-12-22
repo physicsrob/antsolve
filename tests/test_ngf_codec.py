@@ -9,12 +9,12 @@ import numpy as np
 import torch
 
 from compatibility.printed.replay import records
-from necneo import GroundTable, Model, Patch, Wire
-from necneo.compat import read_green
-from necneo.geometry import endpoints
-from necneo.kernels import Plan
-from necneo.model import RadialScreen
-from necneo.ngf import filename, save_green
+from antsolve import GroundTable, Model, Patch, Wire
+from antsolve.compat import read_green
+from antsolve.geometry import endpoints
+from antsolve.kernels import Plan
+from antsolve.model import RadialScreen
+from antsolve.ngf import filename, save_green
 
 
 def _wire(tag, n, x):

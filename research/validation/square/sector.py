@@ -12,8 +12,8 @@ import tempfile
 import numpy as np
 from scipy.spatial import cKDTree
 
-from necneo.solvers.joint import integrals, mesh
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import integrals, mesh
+from antsolve.solvers.joint.types import ETA
 
 # Row-vector transforms from x >= y >= 0, fixing the vertical coordinate.
 D4 = np.array(

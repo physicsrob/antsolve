@@ -15,7 +15,7 @@ run 14 m down to the feed. The turns are smooth and the drive is 1 V
 peak over 40 mm of continuous metal. The entire antenna, including both
 sides of the feeder, participates in the solution.
 
-These examples use [Modern's Python surface solver](assemblies.md). It
+These examples use [Antsolve's Python surface solver](assemblies.md). It
 needs a C++17 compiler on Linux or macOS. The scripts share the geometry
 in [feeder_clearance.py](../examples/feeder_clearance.py). Keep that file
 in the same directory if you copy the examples. The wires here are bare.
@@ -94,11 +94,11 @@ Try unbalancing the doublet itself in free space. Give one arm a
 ```python
 import numpy as np
 from feeder_clearance import doublet
-from necneo import Modern
-from necneo.solvers.joint.feeder import pair_currents, pair_current_rms, fit_current_waves
+from antsolve import DefaultSolver
+from antsolve.solvers.joint.feeder import pair_currents, pair_current_rms, fit_current_waves
 
 drive = doublet(exchange=1.0)
-tx = Modern().solve_surfaces(drive, frequency_hz=7.1e6, order=8)
+tx = DefaultSolver().solve_surfaces(drive, frequency_hz=7.1e6, order=8)
 right, left = (0, 18), (0, 8)
 up = (0, 0, 1)
 z = np.linspace(2, 14, 61)
@@ -172,7 +172,7 @@ print("Power imbalance in watts", (split.total - tx.accepted_power).item())
 
 `ground=Soil(epsilon_r=13, conductivity_s_per_m=0.005)` selects a
 uniform half-space below z=0. `PerfectGround()` selects an ideal
-reflecting plane. Both types come from `necneo.design`. With no
+reflecting plane. Both types come from `antsolve.design`. With no
 `ground` argument the entire space is air. Keep every body strictly
 above the plane when using ground. An elevated support is electrically
 isolated. A grounded mast, ground rods and buried wires would require
@@ -207,8 +207,8 @@ also varies the number of cuts and angular orders on the mast.
 
 ### Add a dielectric cover above a half-space
 
-Use `LayeredGround` in `Modern().solve_surfaces` or
-`Modern().prepare_surfaces`. Each `GroundLayer` is a flat, laterally
+Use `LayeredGround` in `DefaultSolver().solve_surfaces` or
+`DefaultSolver().prepare_surfaces`. Each `GroundLayer` is a flat, laterally
 infinite slab. List the slabs from the outer face at z=0 down to the
 `Soil` substrate. The same reflection calculation applies to excitation,
 coupling, near fields and radiation.
@@ -218,9 +218,9 @@ the tube axis is 10 mm from the liquid. A nominal 2 mm wall occupies the
 last part of that distance. Put the tube axis **8 mm above z=0**.
 
 ```python
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import GroundLayer, LayeredGround, round_dipole
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import GroundLayer, LayeredGround, round_dipole
 
 tank = LayeredGround(
     layers=(GroundLayer(thickness_m=0.002, epsilon_r=3.7),),
@@ -230,7 +230,7 @@ port = round_dipole(
     (-0.02575, 0, 0.008), (0.02575, 0, 0.008),
     radius=0.0018, span=0.002, m=0, arm=12, parts=2,
 )
-tx = Modern().solve_surfaces(port, frequency_hz=2450e6, ground=tank)
+tx = DefaultSolver().solve_surfaces(port, frequency_hz=2450e6, ground=tank)
 print(tx.impedance.item(), tx.power_split(order=12).ground.item())
 ```
 
@@ -285,7 +285,7 @@ Electrically small panels deserve a separate check. At fixed geometry,
 increase the surface integration `order` and compare the material
 response. In a [low-frequency control](../experiments/field/low/README.md)
 at 71 kHz, order 8 even gave the wrong sign for the material slope.
-Modern now [corrects the static magnetic interaction](assemblies.md#check-the-dielectric-response).
+Antsolve now [corrects the static magnetic interaction](assemblies.md#check-the-dielectric-response).
 At 7.1 MHz the dominant error for this wall came from the triangle layout.
 
 See the [independent comparisons](../experiments/field/README.md) for

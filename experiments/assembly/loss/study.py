@@ -9,9 +9,9 @@ import sys
 import numpy as np
 from scipy.special import binom, ive
 
-from necneo.solvers.joint import loss
-from necneo.solvers.joint.round import Path as TubePath
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import loss
+from antsolve.solvers.joint.round import Path as TubePath
+from antsolve.solvers.joint.types import K_PER_HZ
 from experiments.physics.loss import section
 
 MU = 4e-7 * pi

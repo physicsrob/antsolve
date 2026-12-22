@@ -6,8 +6,8 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo.solvers.joint import Jacket, TubePath, _jacket, loss
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import Jacket, TubePath, _jacket, loss
+from antsolve.solvers.joint.types import K_PER_HZ
 from . import copper, study
 
 

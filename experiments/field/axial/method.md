@@ -15,7 +15,7 @@ $$
 (-\partial_z Q,\partial_r Q).
 $$
 
-The [meridian solver](../../../necneo/solvers/axial/_meridian.py)
+The [meridian solver](../../../antsolve/solvers/axial/_meridian.py)
 uses real continuous test functions $v$ on each connected part of the
 domain. The complex symmetric form on the upper half is
 
@@ -35,7 +35,7 @@ at each open rim. A pair of rods instead removes all cells inside the
 solid metal. The two traces coincide in air across the physical gap
 and above the tips. A physical source has a direct contribution to its
 work voltage. See the [port equations](../../physics/feed/method.md#the-magnetic-field-solve)
-and [source implementation](../../../necneo/solvers/axial/_feed.py).
+and [source implementation](../../../antsolve/solvers/axial/_feed.py).
 The output is normalized to one volt in either case.
 
 ## Mesh and exterior
@@ -89,7 +89,7 @@ elimination on an irregular cutout with a dense complex solve.
 
 ## Solving without a full dense matrix
 
-[Split a rectangular set of elements](../../../necneo/solvers/axial/_fronts.py)
+[Split a rectangular set of elements](../../../antsolve/solvers/axial/_fronts.py)
 in two along its longer dimension. Repeat until each group spans at most
 three by three cells. A node becomes internal when all cells that touch
 it belong to that group. This rule includes duplicated traces, attached

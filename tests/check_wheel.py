@@ -21,26 +21,26 @@ ROOT = Path(__file__).resolve().parents[1]
 # The optional surface solver ships source code only. Keep an explicit
 # inventory so a stale shared library or stray prototype fails verification.
 SURFACE_SOURCES = (
-    "necneo/solvers/joint/_cap.hpp",
-    "necneo/solvers/joint/_cap_pair.cpp",
-    "necneo/solvers/joint/_cap_ring.hpp",
-    "necneo/solvers/joint/_cap_self.cpp",
-    "necneo/solvers/joint/_cap_side.cpp",
-    "necneo/solvers/joint/_coupling.cpp",
-    "necneo/solvers/joint/_curved.cpp",
-    "necneo/solvers/joint/_curved.hpp",
-    "necneo/solvers/joint/_fields.cpp",
-    "necneo/solvers/joint/_ground_modes.cpp",
-    "necneo/solvers/joint/_integrals.cpp",
-    "necneo/solvers/joint/_mixed.cpp",
-    "necneo/solvers/joint/_radial.hpp",
-    "necneo/solvers/joint/_round_fields.cpp",
-    "necneo/solvers/joint/_separated.hpp",
-    "necneo/solvers/joint/_shell.cpp",
-    "necneo/solvers/joint/_shell_pair.cpp",
-    "necneo/solvers/joint/_swept.hpp",
-    "necneo/solvers/joint/_triangles.hpp",
-    "necneo/solvers/joint/_tube_pair.hpp",
+    "antsolve/solvers/joint/_cap.hpp",
+    "antsolve/solvers/joint/_cap_pair.cpp",
+    "antsolve/solvers/joint/_cap_ring.hpp",
+    "antsolve/solvers/joint/_cap_self.cpp",
+    "antsolve/solvers/joint/_cap_side.cpp",
+    "antsolve/solvers/joint/_coupling.cpp",
+    "antsolve/solvers/joint/_curved.cpp",
+    "antsolve/solvers/joint/_curved.hpp",
+    "antsolve/solvers/joint/_fields.cpp",
+    "antsolve/solvers/joint/_ground_modes.cpp",
+    "antsolve/solvers/joint/_integrals.cpp",
+    "antsolve/solvers/joint/_mixed.cpp",
+    "antsolve/solvers/joint/_radial.hpp",
+    "antsolve/solvers/joint/_round_fields.cpp",
+    "antsolve/solvers/joint/_separated.hpp",
+    "antsolve/solvers/joint/_shell.cpp",
+    "antsolve/solvers/joint/_shell_pair.cpp",
+    "antsolve/solvers/joint/_swept.hpp",
+    "antsolve/solvers/joint/_triangles.hpp",
+    "antsolve/solvers/joint/_tube_pair.hpp",
 )
 
 
@@ -60,11 +60,11 @@ def verify_requirements(requirements):
 
 def verify_metadata(data):
     """Compare the wheel and both source metadata records to the same release contract."""
-    version_file = (ROOT / "necneo/_version.py").read_text("utf-8")
+    version_file = (ROOT / "antsolve/_version.py").read_text("utf-8")
     (version,) = re.findall(r'^__version__ = "([^"]+)"$', version_file, re.MULTILINE)
     headers = BytesParser().parsebytes(data)
     for key, expected in (
-        ("Name", "nec-neo"),
+        ("Name", "antsolve"),
         ("Version", version),
         ("Requires-Python", ">=3.10"),
         ("Description-Content-Type", "text/markdown"),
@@ -80,7 +80,7 @@ def verify_metadata(data):
 
 
 def verify_entry_points(data):
-    if not re.fullmatch(rb"\s*\[console_scripts\]\s+nec-neo\s*=\s*necneo\.__main__:main\s*", data):
+    if not re.fullmatch(rb"\s*\[console_scripts\]\s+antsolve\s*=\s*antsolve\.__main__:main\s*", data):
         raise ValueError("unexpected console entry points")
 
 
@@ -94,7 +94,7 @@ def verify_tracked(source):
 
 
 def verify_contents(path):
-    source = {p.relative_to(ROOT).as_posix() for p in (ROOT / "necneo").rglob("*.py")}
+    source = {p.relative_to(ROOT).as_posix() for p in (ROOT / "antsolve").rglob("*.py")}
     source.update(SURFACE_SOURCES)
     notices = notice_paths(ROOT)
     verify_tracked(source | notices)
@@ -109,8 +109,8 @@ def verify_contents(path):
             raise ValueError("wheel does not match the package source")
         version, description = verify_metadata(wheel.read(metadata))
         if (
-            path.name != f"nec_neo-{version}-py3-none-any.whl"
-            or info != f"nec_neo-{version}.dist-info/"
+            path.name != f"antsolve-{version}-py3-none-any.whl"
+            or info != f"antsolve-{version}.dist-info/"
         ):
             raise ValueError("wheel name and distribution metadata disagree")
         expected = {"METADATA", "WHEEL", "entry_points.txt", "top_level.txt", "RECORD"}
@@ -123,7 +123,7 @@ def verify_contents(path):
         tags = BytesParser().parsebytes(wheel.read(info + "WHEEL"))
         if tags.get_all("Root-Is-Purelib") != ["true"] or tags.get_all("Tag") != ["py3-none-any"]:
             raise ValueError("expected a pure Python wheel tagged py3-none-any")
-        if wheel.read(info + "top_level.txt").strip() != b"necneo":
+        if wheel.read(info + "top_level.txt").strip() != b"antsolve":
             raise ValueError("unexpected top-level package")
         verify_entry_points(wheel.read(info + "entry_points.txt"))
         record = info + "RECORD"
@@ -179,7 +179,7 @@ def check(path):
             raise ValueError(completed.stderr.decode())
         result = completed.stdout.decode("ascii")
         for expected in (
-            f"nec-neo {path.name.split('-')[1]}",
+            f"antsolve {path.name.split('-')[1]}",
             "146 MHz   37.4 +5.2j ohm",
             "6 m   0.2 dBi",
             "12 m   6.3 dBi",

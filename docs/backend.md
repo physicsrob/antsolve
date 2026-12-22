@@ -1,17 +1,17 @@
-# NEC-Neo antenna simulation backend
+# Antsolve antenna simulation backend
 
-NEC-Neo runs a subset of NEC-2 wire, surface and mixed antenna programs on the CPU. It accepts free-field NEC2DX decks and fixed-column January 1981 decks, solves in double precision with PyTorch, returns unrounded numerical results and writes ordered NEC-2 reports. The [command line](cli.md) and Python calls use the same interpreter and report writer.
+Antsolve runs a subset of NEC-2 wire, surface and mixed antenna programs on the CPU. It accepts free-field NEC2DX decks and fixed-column January 1981 decks, solves in double precision with PyTorch, returns unrounded numerical results and writes ordered NEC-2 reports. The [command line](cli.md) and Python calls use the same interpreter and report writer.
 
 For an antenna built from physical dimensions, see the [installed wire API](design.md). It supports differentiable geometry, separate feed conductors and a fixed mesh. This guide covers the historical program interface.
 
-`Run` and each streamed action carry the solver name and subdivision counts. `simulate(deck)` gives `run.solver == "modern"` and `run.subdivisions == 1`. `Modern().simulate(deck)` runs the same calculation. Use `necneo.compat.simulate(deck)`, `NEC2().simulate(deck)` or `nec-neo --compat` to reproduce a historical deck. The [two solvers](solver-interface.md) share the scheduler, result types and writer.
+`Run` and each streamed action carry the solver name and subdivision counts. `simulate(deck)` gives `run.solver == "default"` and `run.subdivisions == 1`. `DefaultSolver().simulate(deck)` runs the same calculation. Use `antsolve.compat.simulate(deck)`, `NEC2().simulate(deck)` or `antsolve --compat` to reproduce a historical deck. The [two solvers](solver-interface.md) share the scheduler, result types and writer.
 
 ## Install and solve a dipole
 
 Install from the repository with `python -m pip install .` in an environment with Python 3.10 or newer. The runtime uses PyTorch and NumPy. The Fortran reconstructions, PyNEC and the research packages are separate development tools.
 
 ```python
-from necneo import simulate
+from antsolve import simulate
 
 run = simulate("""CE 0.5 m centre-fed dipole in free space
 GW 1 21 0 0 -0.25 0 0 0.25 0.001
@@ -33,8 +33,8 @@ Expect approximately **85.0002 + j49.3462 Ω** at segment 11 and **2.18 dBi** pe
 The file adapter also accepts a deck on standard input with `-` and writes to standard output by default. In a checkout, try
 
 ```sh
-nec-neo benchmarks/models/half.nec -o half.out
-python -m necneo --dialect fixed-bz benchmarks/fixed/half.nec -o half-fixed.out
+antsolve benchmarks/models/half.nec -o half.out
+python -m antsolve --dialect fixed-bz benchmarks/fixed/half.nec -o half-fixed.out
 ```
 
 Input dialects and output layouts are independent. Choose them explicitly when mixing profiles. A report can be rendered again with `run.render(layout="nec1981")` without repeating the numerical work.
@@ -63,7 +63,7 @@ For a large sweep, iterate over `execute(program)`. This keeps one active system
 
 ```python
 from pathlib import Path
-from necneo import execute, parse_program
+from antsolve import execute, parse_program
 
 deck = Path("benchmarks/models/half.nec").read_bytes()
 program = parse_program(deck.replace(b"FR 0 1 0 0 299.792458 0.0", b"FR 0 3 0 0 290 5"))
@@ -73,12 +73,12 @@ for action in execute(program):
 
 ### Use a wire calculation in PyTorch
 
-The low-level `necneo.compat.wire_plan` returns a historical tensor plan. It preserves the active voltage drives, geometry, loads, `EK`, `KH` and ground settings. The original `necneo.wire_plan` name remains available and emits a `DeprecationWarning`. For a sweep or multiple actions, select an explicit zero-based `index` in `program.executions`. For modern geometry derivatives use [`necneo.design.solve`](design.md).
+The low-level `antsolve.compat.wire_plan` returns a historical tensor plan. It preserves the active voltage drives, geometry, loads, `EK`, `KH` and ground settings. The original `antsolve.wire_plan` name remains available and emits a `DeprecationWarning`. For a sweep or multiple actions, select an explicit zero-based `index` in `program.executions`. For default geometry derivatives use [`antsolve.design.solve`](design.md).
 
 ```python
 from pathlib import Path
-from necneo import parse_program
-from necneo.compat import wire_plan
+from antsolve import parse_program
+from antsolve.compat import wire_plan
 
 dipole = parse_program(Path("benchmarks/models/half.nec").read_bytes())
 plan = wire_plan(dipole)
@@ -128,7 +128,7 @@ From the checkout the following examples run a horizontal dipole above lossy soi
 
 ```python
 from pathlib import Path
-from necneo.compat import simulate
+from antsolve.compat import simulate
 
 ground, = simulate(Path("benchmarks/models/horizontal_g2.nec").read_bytes()).results
 print(ground.impedances[0])  # about 49.7710 - j15.5037 ohms
@@ -146,7 +146,7 @@ In Python, `run.artifacts` maps output names to bytes. It includes requested emp
 
 ```python
 from pathlib import Path
-from necneo.compat import read_green, simulate
+from antsolve.compat import read_green, simulate
 
 deck = Path("compatibility/models/free/guide10.nec").read_bytes()
 first, second = deck.split(b"NX\n")
@@ -180,7 +180,7 @@ The card support below applies to the NEC-2 interface.
 These capabilities depend on options and combinations. See the [phase report](phase3.md) for measured coverage.
 
 * The interpreter handles `CM CE`, straight and tapered `GW GC`, `GA` arcs, free-field `GH` helices, `GS GM GR GX` wire transforms, `GE`, [surface construction](surfaces.md), [`FR` sweeps](frequency-cards.md), `NX` and `EN`. Connections include outer endpoints, [existing interior nodes](wire-geometry.md) and selected patch-center contacts. See the [wire-shape conventions](wire-shapes.md) for the expansion rules. The limit is 4,096 unknowns after expansion, counting two per patch.
-* Supported ground modes are free space, perfect ground, simple reflection and [Sommerfeld ground](ground.md#modern-wire-reactions) (`GN −1, 1, 0, 2`). The [mixed operator](mixed.md) retains NEC-2's separate patch image rules. On or inside a wire, [near-field samples](near-axis.md) follow the historical observation-radius convention. They do not resolve the conductor interior. Guarded cases include buried wires, ambiguous near-contacts, `EK` at patch contacts and `RP 1` following a change from finite to perfect ground.
+* Supported ground modes are free space, perfect ground, simple reflection and [Sommerfeld ground](ground.md#default-wire-reactions) (`GN −1, 1, 0, 2`). The [mixed operator](mixed.md) retains NEC-2's separate patch image rules. On or inside a wire, [near-field samples](near-axis.md) follow the historical observation-radius convention. They do not resolve the conductor interior. Guarded cases include buried wires, ambiguous near-contacts, `EK` at patch contacts and `RP 1` following a change from finite to perfect ground.
 * Voltage jobs cover `EX 0`, ordinary `LD 0–5`, compatible `EK`, `KH`, reciprocal `NT TL`, selected `CP` sequences and [`EX 5`](discontinuity.md) on a single free-space wire. The optional `EX` diagnostic with fourth integer 10 also accepts a single ordinary feed without a network. Supported print and observation controls include ordinary `PT PQ` selections, `XQ` cuts, `NE NH` and the listed `RP` modes. An impedance summary requires one wire feed and at most 40 frequencies. Normalized patterns require at most 1,200 points for fixed input or 20,000 for free input, without horizon clipping.
 * [`EX 1–3`](incident-kernel.md) cover linearly and elliptically polarized incidence. Multiple incident angles share a structure factorization. Plain `XQ` with `PT 2` can report a single segment across at most 200 incidences at one frequency. The backend rejects zero counts for that table, a plane wave appended to an already solved open excitation group, and incident sweeps combined with networks or near fields.
 * Saved systems support single-frequency `WG` and `GF` jobs with verified wire and patch continuations. `GF` needs a supplied or earlier saved structure and a calculation. A new `FR`, `GN` or `WG` in the same `GF` job and a discontinuity feed after `GF` are unsupported. The 1981 layout emulates the historical matrix partitions without writing scratch tapes. Timing fields measure this backend.
@@ -189,4 +189,4 @@ Invalid input raises `DeckError`. An unsupported combination raises its subclass
 
 ## Implementation provenance
 
-The package adapts the repository's earlier wire experiments, card interpreter and report writer. The 1981 listing and NEC2DX runs supply the historical numerical conventions, layouts and checks. The wheel includes the Python package, source for Modern's optional surface kernels and metadata. It excludes upstream solver binaries, solver source archives, the native research extension, the test corpus and user files. The [release checklist](release.md#before-publication) records outstanding provenance and distribution decisions.
+The package adapts the repository's earlier wire experiments, card interpreter and report writer. The 1981 listing and NEC2DX runs supply the historical numerical conventions, layouts and checks. The wheel includes the Python package, source for Antsolve's optional surface kernels and metadata. It excludes upstream solver binaries, solver source archives, the native research extension, the test corpus and user files. The [release checklist](release.md#before-publication) records outstanding provenance and distribution decisions.

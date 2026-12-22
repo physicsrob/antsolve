@@ -12,12 +12,12 @@ export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 make test-bends
 out=$(mktemp -d)
 THREADS=2 JOBS=2 bash experiments/bends/replay.sh "$out"
-NECNEO_BEND_RESULTS="$out" make test-bends
+ANTSOLVE_BEND_RESULTS="$out" make test-bends
 "$SCI" -m experiments.bends.figure --data "$out" "$out/bends.png"
 "$SCI" -m experiments.bends.shapes "$out/shapes.png"
 ~~~
 
-Set both Python variables to the same interpreter if it has all dependencies. `make test-bends` includes live solves and checks the archived tables by default. With `NECNEO_BEND_RESULTS` it checks regenerated tables. The [replay](replay.sh) accepts an optional group name after the output directory. Only the full replay produces every input for the second test command. The wire and smooth surface groups use up to `JOBS` processes. `THREADS` caps OpenMP teams in the replay. The boundary and infinite-line controls request up to two threads. Set both to 1 to minimize concurrency. Dense matrices still require several GiB for the largest cases. The largest fixed-face control has 14,088 edge coefficients and one full complex matrix alone occupies about 3 GiB. Use the example below to try the calculation without the full replay.
+Set both Python variables to the same interpreter if it has all dependencies. `make test-bends` includes live solves and checks the archived tables by default. With `ANTSOLVE_BEND_RESULTS` it checks regenerated tables. The [replay](replay.sh) accepts an optional group name after the output directory. Only the full replay produces every input for the second test command. The wire and smooth surface groups use up to `JOBS` processes. `THREADS` caps OpenMP teams in the replay. The boundary and infinite-line controls request up to two threads. Set both to 1 to minimize concurrency. Dense matrices still require several GiB for the largest cases. The largest fixed-face control has 14,088 edge coefficients and one full complex matrix alone occupies about 3 GiB. Use the example below to try the calculation without the full replay.
 
 ~~~sh
 "$SCI" - <<'PY'

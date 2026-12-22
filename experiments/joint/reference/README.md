@@ -1,7 +1,7 @@
 # Test a position without a dielectric boundary mesh
 
 The [protocol](protocol.md) specifies the nominal and reserved lossy cases
-and the lossless placement test. We use the position selected by Modern
+and the lossless placement test. We use the position selected by Antsolve
 unchanged. Only the physical geometry, material and feed need to cross
 between the design and its check.
 
@@ -60,7 +60,7 @@ part in the volume calculation.
 The [metal calculation](../../physics/plate/model.py) resolves tangential
 current around the open tube and across the sheet using the earlier
 triangle code. It shares the conductor equation, feed definition and
-some integration techniques with Modern. This is a separate check of
+some integration techniques with Antsolve. This is a separate check of
 dielectric physics, coupling, differentiation and assembly. It cannot
 resolve a bias common to both conductor descriptions.
 

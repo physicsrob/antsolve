@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 # Run the same evidence tests on an external replay without editing the checkout.
-EVIDENCE = Path(os.environ.get("NECNEO_BEND_RESULTS", Path(__file__).with_name("evidence")))
+EVIDENCE = Path(os.environ.get("ANTSOLVE_BEND_RESULTS", Path(__file__).with_name("evidence")))
 
 
 def save(directory, name, rows):

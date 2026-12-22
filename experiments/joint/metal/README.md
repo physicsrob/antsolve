@@ -2,7 +2,7 @@
 
 [The disk series](../../physics/disk/reference.py) predicts how a perfectly
 conducting disk in air scatters a wave at normal incidence. This [test](disk.py)
-uses the full matrix from [Modern's surface solver](../../../necneo/solvers/joint/metal.py).
+uses the full matrix from [Antsolve's surface solver](../../../antsolve/solvers/joint/metal.py).
 Every interior edge of the mesh carries a free complex current, with zero
 flux across the rim. The calculation uses no azimuthal symmetry.
 
@@ -84,7 +84,7 @@ the square about z, preserving the numbered edges, then translate it.
 
 ~~~python
 import numpy as np
-from necneo.solvers.joint import mesh, metal
+from antsolve.solvers.joint import mesh, metal
 
 square = metal.sheet((0, 0, 0), side=0.5, cells=12)
 a = np.deg2rad(20)

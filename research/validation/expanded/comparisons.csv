@@ -1,4 +1,4 @@
-source,case,quantity,unit,measured_re,measured_im,nec2_re,nec2_im,opennec_re,opennec_im,modern_re,modern_im,ek_re,ek_im,published_re,published_im,nec2_and_ek_model,opennec_model,modern_model,published_model,nec2_abs_difference,opennec_abs_difference,modern_abs_difference,ek_abs_difference,published_abs_difference
+source,case,quantity,unit,measured_re,measured_im,nec2_re,nec2_im,opennec_re,opennec_im,default_re,default_im,ek_re,ek_im,published_re,published_im,nec2_and_ek_model,opennec_model,default_model,published_model,nec2_abs_difference,opennec_abs_difference,default_abs_difference,ek_abs_difference,published_abs_difference
 NBS TN 688,"3 elements, 400 MHz",Forward gain relative to folded dipole,dB,7.1,,6.766766,,6.77,,6.695668,,6.73,,,,wire,wire,wire,,0.333234,0.33,0.404332,0.37,
 NBS TN 688,"3 elements, 400 MHz",Front to back,dB,8,,14.473023,,14.47,,14.93766,,14.73,,,,wire,wire,wire,,6.473023,6.47,6.93766,6.73,
 NBS TN 688,"3 elements, 400 MHz",Rear rejection H plane,dB,8.181818182,,14.46,,14.46,,14.92339694,,14.72,,,,wire,wire,wire,,6.278181818,6.278181818,6.741578759,6.538181818,

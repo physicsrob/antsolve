@@ -12,7 +12,7 @@ give the dimensions. Set the frequency using the *labelled* length
 203.2 mm and the solver convention 299.8 Mm/s for every case, even when
 perturbing the metal. Record the full complex admittance in mS, with
 positive susceptance on the low-frequency side of the first resonance.
-Use the public `Modern().solve_dipole` at 1 V peak in air. All metal is
+Use the public `DefaultSolver().solve_dipole` at 1 V peak in air. All metal is
 perfectly conducting. Use the first local downward crossing of
 susceptance, distinct from peak conductance.
 

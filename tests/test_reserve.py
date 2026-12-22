@@ -9,7 +9,7 @@ import unittest
 from compatibility.acceptance import qualify, reserve
 from compatibility.models.corpus import records, sha
 
-SOURCES = os.environ.get("NECNEO_RESERVE_SOURCES")
+SOURCES = os.environ.get("ANTSOLVE_RESERVE_SOURCES")
 BUILDS = {"fixed": "a" * 64, "free": "b" * 64}
 WHEEL = "c" * 64
 TEST = b"""CE Private title

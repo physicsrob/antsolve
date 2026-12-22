@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from experiments.galerkin import meshes, rims, sinusoidal
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 
 def impedance(row):

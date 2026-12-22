@@ -7,7 +7,7 @@ At 7.1 MHz, compare a copper doublet with equal arms to one with
 clearance from the nearest jacket is 199.5 mm. Use the same 1 V
 peak drive before and after installing the panel.
 
-Modern solves for currents on circular metal surfaces and for
+Antsolve solves for currents on circular metal surfaces and for
 polarization in the coating, with a triangular boundary mesh for
 the panel. A second calculation uses a centreline current, a
 quasistatic treatment of the coating, cubic cells throughout
@@ -26,7 +26,7 @@ columns give the spatial RMS of each profile of peak phasors in
 **µA per volt**. The last column gives the RMS of the **complex
 difference** divided by the RMS of the second calculation.
 
-| Arm reaches | Quantity | Modern | Centreline + volume | Relative difference |
+| Arm reaches | Quantity | Antsolve | Centreline + volume | Relative difference |
 |---|---|---:|---:|---:|
 | 10 m, 10 m | C without panel | < 0.0001 | < 0.0001 | Symmetry |
 | | C with panel | 2.4454 | 2.4431 | 0.1195% |
@@ -40,7 +40,7 @@ difference** divided by the RMS of the second calculation.
 | | D with panel | 1617.53 | 1617.07 | 0.0371% |
 
 With unequal arms, the common current is already large before
-installing the panel. At 8 m Modern gives $-21.702+j411.221$ µA/V
+installing the panel. At 8 m Antsolve gives $-21.702+j411.221$ µA/V
 without the panel and $-20.596+j407.225$ µA/V with it. Subtracting
 produces $1.106-j3.996$ µA/V at that cut. Subtracting magnitudes
 or RMS values would lose the phase information.
@@ -52,7 +52,7 @@ The wall contribution ΔC changes by less than 0.15% over the
 
 | Change | Equal arms | Unequal arms |
 |---|---:|---:|
-| Guide to refined Modern mesh | 0.126% | 0.133% |
+| Guide to refined Antsolve mesh | 0.126% | 0.133% |
 | Coarser to finer centreline | 0.074% | 0.144% |
 | Six to eight cells through panel | 0.148% | 0.062% |
 
@@ -69,13 +69,13 @@ difference between methods on equal arms and 1.686 µA/V with
 In the primary comparison, the largest pointwise differences in ΔC
 were at z = 4 m, just above the top of the panel. The differences
 were **2.44%** (8.11 nA/V) on equal arms and **2.20%** (11.84 nA/V)
-on unequal arms. The largest pointwise change on refining the Modern
+on unequal arms. The largest pointwise change on refining the Antsolve
 mesh was 3.90% on equal arms and 5.06% on unequal arms.
 
 In a follow-up we split only the straight wire panels near the
 wall. We kept the bridge, arms, coating and soil fixed. We left
 each panel model unchanged, using the original guide mesh for
-Modern's wall and the finer volume grid for the line calculation.
+Antsolve's wall and the finer volume grid for the line calculation.
 Each new wire mesh had its own run without the wall.
 
 | Arm reaches | Wire resolution | Profile difference in ΔC | Worst single cut |
@@ -114,14 +114,14 @@ actual errors. The solves preserve much of the symmetry, so errors
 on the two legs can cancel. It explains why checking the larger
 differential current alone tells us little about common current.
 
-Representing the panel with the permittivity of air in Modern gives
+Representing the panel with the permittivity of air in Antsolve gives
 a peak spurious signal of **6.33 nA/V** and a norm 0.164% of the
 actual guide-panel result. That is comparable with the separation
 between the methods. It gives a scale for numerical leakage in this
 mesh. It gives no rigorous upper bound, and we subtract none of it.
 
 With the same metal bridge and only the central 20 mm driven,
-Modern's common profile changes 0.00342% on the guide mesh. The line
+Antsolve's common profile changes 0.00342% on the guide mesh. The line
 calculation changes 0.00344%. These ideal drives omit any current
 return through a feed enclosure or cable.
 

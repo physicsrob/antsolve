@@ -16,7 +16,7 @@ from compatibility.fortran import driver
 from compatibility.fortran.build import digest, sha
 from compatibility.fortran.pilot import listing_hash
 from compatibility.reports import read_report
-from necneo.compat import simulate
+from antsolve.compat import simulate
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = "9a067257dc53a08aace9e1a86ff45b6f40af37f5fdb534fb90239790f94e5181"

@@ -75,7 +75,7 @@ of the outer sheet on the $3a$ panel for energy and the $1600a$ panel
 for its derivative. The solver rows use the kernel in `e8b98b9`.
 
 The first command needs NumPy and SciPy. The second also needs the
-NECNeo dependencies and a C++17 compiler.
+Antsolve dependencies and a C++17 compiler.
 
 ~~~sh
 python -m experiments.sleeve.analytic.study

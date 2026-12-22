@@ -6,7 +6,7 @@ import sys
 
 import numpy as np
 
-from necneo.solvers.joint import curved, round
+from antsolve.solvers.joint import curved, round
 
 
 def quarter(ratio, first, order):

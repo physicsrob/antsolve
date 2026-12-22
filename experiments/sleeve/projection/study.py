@@ -8,8 +8,8 @@ import numpy as np
 import torch
 
 from experiments.assembly.records import cache, save
-from necneo.solvers.joint import _sky, fields, round_fields
-from necneo.solvers.joint.types import ETA, Currents
+from antsolve.solvers.joint import _sky, fields, round_fields
+from antsolve.solvers.joint.types import ETA, Currents
 
 from ..extension import recover
 from .sources import problem, samples, solve

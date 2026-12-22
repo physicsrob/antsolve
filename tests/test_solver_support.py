@@ -4,9 +4,9 @@ import unittest
 
 import torch
 
-from necneo import Model, Wire
-from necneo.kernels import Plan
-from necneo.solvers.sinusoidal import open_trial, restrict
+from antsolve import Model, Wire
+from antsolve.kernels import Plan
+from antsolve.solvers.sinusoidal import open_trial, restrict
 
 
 class CurrentSupport(unittest.TestCase):

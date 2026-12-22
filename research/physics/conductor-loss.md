@@ -9,13 +9,13 @@ closely spaced feeder. These are predictions from the equations, pending tests.
 
 ## One round wire
 
-Both solvers use [ZINT](../../necneo/kernels/loads.py#L59) for a deck's
-conductivity load. Modern [integrates the squared current](../../necneo/solvers/loading.py#L116)
+Both solvers use [ZINT](../../antsolve/kernels/loads.py#L59) for a deck's
+conductivity load. Antsolve [integrates the squared current](../../antsolve/solvers/loading.py#L116)
 along each interval and uses the same impedance for the voltage drop and
 the power budget. The [load tests](../../tests/test_solver_load_laws.py#L149)
 use historical values for three conductivity ranges. Agreement establishes
 the loading convention. Conservation of power can still hold with an
-incorrect resistance. The [Python design path](../../necneo/solvers/design.py#L68)
+incorrect resistance. The [Python design path](../../antsolve/solvers/design.py#L68)
 currently accepts lumped series loads only.
 
 For a long solid nonmagnetic wire of radius $a$ and conductivity $\sigma$,
@@ -46,7 +46,7 @@ scaled complex Bessel functions. Hold wavelength conventions fixed.
 Check $Z'\to 1/(\pi a^2\sigma)+j\omega\mu_0/(8\pi)$ through first order
 at low frequency. If the steps vanish and slopes converge, retain ZINT.
 Otherwise try a [continued fraction](https://dlmf.nist.gov/10.33.E2)
-at fixed depth and a matched asymptotic expansion for Modern. This is
+at fixed depth and a matched asymptotic expansion for Antsolve. This is
 moderate work. Reject a new splice with inconsistent one-sided slopes
 or negative dissipation. Preserve NEC-2 results.
 

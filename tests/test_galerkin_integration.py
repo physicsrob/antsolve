@@ -17,9 +17,9 @@ from experiments.integration.pairs import integrate
 from experiments.integration.ports import cases
 from experiments.integration.score_wire import fixtures
 from experiments.integration.study import Study, hybrid
-from necneo import Galerkin
-from necneo.design import PerfectGround
-from necneo.solvers.problem import Conditions, Sampling, Wires
+from antsolve import Galerkin
+from antsolve.design import PerfectGround
+from antsolve.solvers.problem import Conditions, Sampling, Wires
 
 from .test_solver_radii import _mirror
 

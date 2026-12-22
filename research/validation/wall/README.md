@@ -17,7 +17,7 @@ The lossless wall has assumed relative permittivity 3.7, as in the
 infinite in the two horizontal directions. The feed hardware, end tuning,
 tank edges and exact as-built lengths remain unknown.
 
-* Use Modern's round tube above one half-space as a control. Insert the
+* Use Antsolve's round tube above one half-space as a control. Insert the
   wall without moving the liquid or changing the drive. Score both
   absolute complex impedance and the body-minus-head change in impedance.
 * Compare uniform circumferential current (order 0) against the independent
@@ -40,7 +40,7 @@ adjusted to improve agreement.
 
 ## Measurements and predictions
 
-The entries are feed impedances in ohms. The two Modern columns use
+The entries are feed impedances in ohms. The two Antsolve columns use
 the same round tube. Only the first 2 mm of air next to the liquid
 changes to wall material.
 
@@ -53,7 +53,7 @@ changes to wall material.
 | 2450 | Head | 53.39 + j3.71 | 35.96 − j9.75 | **40.53 − j2.89** |
 | 2450 | Body | 50.12 + j5.33 | 33.32 − j9.69 | **37.59 − j2.41** |
 
-| Mean magnitude of the error | NEC-2 | OpenNEC | Modern wire | Modern tube | Modern tube and wall |
+| Mean magnitude of the error | NEC-2 | OpenNEC | Antsolve wire | Antsolve tube | Antsolve tube and wall |
 |---|---:|---:|---:|---:|---:|
 | Six impedances, Ω | 12.01 | 12.01 | 13.75 | 13.71 | **8.20** |
 | Three body-minus-head changes, Ω | 1.14 | 1.14 | 1.37 | 1.39 | **1.11** |
@@ -96,7 +96,7 @@ interface. The calculation does not partition heating by layer.
 
 [Liquid only](no-wall.csv) and [wall and liquid](wall.csv) contain the
 individual controls. The first command checks them with the standard
-library. The other two regenerate the solutions with Modern. Run in
+library. The other two regenerate the solutions with Antsolve. Run in
 the repository root and use one BLAS thread.
 
 ```sh

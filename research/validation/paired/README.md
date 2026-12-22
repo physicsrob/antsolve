@@ -1,10 +1,10 @@
-# NEC-2 and Modern on the same measurements
+# NEC-2 and Antsolve on the same measurements
 
 The [expanded comparison](../expanded/README.md) adds OpenNEC, thick
 cylinders, sleeves and separate material tests. The [accuracy guide](../../../docs/accuracy.md)
 gives the main results. This [earlier CSV](comparisons.csv) keeps the
 original two-solver calculations. Each row identifies its study, case,
-quantity, units and Modern model. The 278 rows include multiple
+quantity, units and Antsolve model. The 278 rows include multiple
 observables, lengths and model variants from the same experiments.
 
 For a scalar use the `_re` column. For a complex number use both `_re`
@@ -20,12 +20,12 @@ of a graph. [Check the comparisons offline](#reproduce-the-comparison)
 using the saved numerical rows.
 
 We used double-precision [Fortran NEC2DX](../../../compatibility/fortran/README.md)
-and the public Modern solver. We kept the measured observable, frequency,
+and the public default solver. We kept the measured observable, frequency,
 geometry, reference plane and requested wire cuts together wherever the
-two methods allow it. Modern can refine a wire internally. The separate
+two methods allow it. Antsolve can refine a wire internally. The separate
 surface and material calculations require a Python description.
 
-This is a retrospective study. We knew the earlier Modern results, the
+This is a retrospective study. We knew the earlier Antsolve results, the
 Yagi gains and the box comparison when we wrote the [comparison plan](plan.md).
 The [controls](controls.md) followed the first comparisons. We report
 every variant. For the guide we use gradual steps at a fixed feed for
@@ -59,7 +59,7 @@ Mean error in complex admittance, mS, over the same eight frequencies
 from 1060 to 1340 MHz at each position. Each side wall has 11 × 11 cells.
 The contact splits one cell on the top into four.
 
-| Top | Rod cuts | Drive | NEC-2 center | Modern center | NEC-2 corner | Modern corner |
+| Top | Rod cuts | Drive | NEC-2 center | Antsolve center | NEC-2 corner | Antsolve corner |
 |---|---:|---:|---:|---:|---:|---:|
 | 11 × 11 | 8 | 7.5 mm | 22.07 | 6.73 | 6.19 | 2.01 |
 | 11 × 11 | 16 | 7.5 mm | 31.74 | 6.70 | 18.79 | 2.00 |
@@ -69,18 +69,18 @@ The contact splits one cell on the top into four.
 | 21 × 21 | 16 | 3.75 mm | 31.39 | 7.48 | 18.71 | 3.21 |
 
 The first row uses [native NEC2DX](box-native.csv), averaging 14.13 mS
-over both placements against [Modern's 4.37 mS](../../../experiments/solvers/modern/evidence/box.csv).
-All 16 native values agree with [NEC-Neo's NEC2 calculation](../../../experiments/solvers/validation/evidence/cube.csv)
+over both placements against [Antsolve's 4.37 mS](../../../experiments/solvers/default/evidence/box.csv).
+All 16 native values agree with [Antsolve's NEC2 calculation](../../../experiments/solvers/validation/evidence/cube.csv)
 within 0.001% in complex admittance. The remaining rows use the
 compatibility calculation. The shorter drive changes the excitation.
 The older `galerkin` rows in the historical CSV predate the integration
-of spreading current. The current solver is labeled `modern`.
+of spreading current. The current solver is labeled `default`.
 
 ![In-phase and reactive current for the center attachment with a one-volt drive.](../../../docs/figures/monopole-box.svg)
 
 At 1140 MHz the centered configuration reads approximately 44.5 + j0 mS.
-NEC2DX gives 20.55 + j23.14 and Modern 45.34 + j11.37 mS. The susceptance
-bias survives refinement. In [three lossless controls](../../../experiments/solvers/modern/evidence/box-power.csv)
+NEC2DX gives 20.55 + j23.14 and Antsolve 45.34 + j11.37 mS. The susceptance
+bias survives refinement. In [three lossless controls](../../../experiments/solvers/default/evidence/box-power.csv)
 across four discretizations the integrated radiation exceeded accepted
 power by 1.53–4.73%. The [field reconstruction check](../../../experiments/physics/attachment/README.md)
 traced the imbalance to the coupled solution. Accurate conductance alone
@@ -106,7 +106,7 @@ the arms the voltage reflection is $-B/A$. The reported source impedance
 was 0.62%. Restricting the fit to either overlapping 180 mm window
 moved the inferred reflection by less than 0.005.
 
-| Intervals per leg | NEC-2 RMS / peak | NEC-2 extended kernel RMS / peak | Modern wires RMS / peak |
+| Intervals per leg | NEC-2 RMS / peak | NEC-2 extended kernel RMS / peak | Antsolve wires RMS / peak |
 |---:|---:|---:|---:|
 | 24 | 0.163 / 0.226 | 0.163 / 0.216 | 0.112 / 0.146 |
 | 36 | 0.147 / 0.218 | 0.146 / 0.206 | 0.112 / 0.146 |
@@ -114,7 +114,7 @@ moved the inferred reflection by less than 0.005.
 
 Our main comparison uses 36 intervals per leg, each about the length
 of the bridge. Both ordinary wire approximations are strained at this
-spacing. Modern warns about current crowding. We keep the warning.
+spacing. Antsolve warns about current crowding. We keep the warning.
 
 The [rounded tube model](../../../experiments/lab/bench/model.py)
 uses 4.77 mm upper bends and a 3.50 mm driven section. It samples
@@ -152,8 +152,8 @@ RMS have the same ordering here.
 
 | Comparison | Reduction in sum of squares | Largest change allowed by reading bound |
 |---|---:|---:|
-| NEC2DX to Modern wires, 36 intervals | 0.04613 | 0.02663 |
-| Modern wires to rounded tubes | 0.02298 | 0.01634 |
+| NEC2DX to Antsolve wires, 36 intervals | 0.04613 | 0.02663 |
+| Antsolve wires to rounded tubes | 0.02298 | 0.01634 |
 | Same tubes, angular order 0 to 3 | 0.02863 | 0.01742 |
 
 All three differences survive this test. The bound covers reading the
@@ -180,7 +180,7 @@ receiver. The available power is $1/(8R)$ and the received power is
 $R|I_r|^2/2$. The loss is $-20\log_{10}(2R|I_r|)$ in dB.
 [At each native optimum](transfer.csv) we separately formed the two
 port admittance matrix with the NEC2 compatibility solver and converted
-it to transmission. The largest difference was 0.00022 dB. Modern uses
+it to transmission. The largest difference was 0.00022 dB. Antsolve uses
 the same matrix conversion at every height.
 
 All variants request 17 intervals per dipole. `Original` means a 10 mm
@@ -194,16 +194,16 @@ extended thin-wire kernel in NEC2DX.
 |---|---:|---:|---:|---:|---:|
 | Original [NEC2DX](site.csv) | 1.122 | 3.569 | 1.057 | 1.188 | 28/36 |
 | Original [EK](ek-original.csv) | 1.005 | 3.132 | 0.917 | 1.093 | 29/36 |
-| Original [Modern](../nbs/scan.csv) | 0.504 | 1.802 | 0.258 | 0.749 | 34/36 |
+| Original [Antsolve](../nbs/scan.csv) | 0.504 | 1.802 | 0.258 | 0.749 | 34/36 |
 | Graded [NEC2DX](dx-graded.csv) | 0.558 | 1.902 | 0.328 | 0.788 | 34/36 |
 | Graded [EK](ek-graded.csv) | 0.537 | 1.886 | 0.297 | 0.776 | 34/36 |
-| Graded [Modern](modern-graded.csv) | 0.504 | 1.800 | 0.258 | 0.750 | 34/36 |
+| Graded [Antsolve](default-graded.csv) | 0.504 | 1.800 | 0.258 | 0.750 | 34/36 |
 | Equal [NEC2DX](dx-equal.csv) | 0.520 | 1.813 | 0.282 | 0.759 | 34/36 |
-| Equal [Modern](modern-equal.csv) | 0.504 | 1.820 | 0.259 | 0.748 | 34/36 |
+| Equal [Antsolve](default-equal.csv) | 0.504 | 1.820 | 0.259 | 0.748 | 34/36 |
 
 All differences are in dB. Grading at a fixed drive moved a prediction
 by at most **2.7144 dB** in NEC2DX, **2.2686 dB** with EK and
-**0.0047 dB** in Modern. With conventional equal cuts the methods
+**0.0047 dB** in Antsolve. With conventional equal cuts the methods
 give almost the same average error. The [±1.47 dB budget](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=12)
 is the authors' worst-case sum of measurement allowances. It supplies
 neither a confidence interval nor a solver tolerance.
@@ -221,7 +221,7 @@ The original meshes use equal arm intervals. Grade from each feed as
 on the range, keeping the 17 vertical and 16 radial cuts per wire,
 or 25 total on each dipole. Equal cuts change the feed width.
 
-| Mean complex impedance distance | NEC2DX | EK | Modern |
+| Mean complex impedance distance | NEC2DX | EK | Antsolve |
 |---|---:|---:|---:|
 | Vertical, original | 10.18 Ω | 10.08 Ω | 2.23 Ω |
 | Vertical, graded | 3.68 Ω | 3.66 Ω | 2.23 Ω |
@@ -231,18 +231,18 @@ or 25 total on each dipole. Equal cuts change the feed width.
 | Liquids, equal | 9.64 Ω | 12.14 Ω | 13.32 Ω |
 
 [Native vertical](radials.csv) and [liquid](liquid.csv) predictions use
-the [same baseline](../radials/results.csv) as [Modern](../liquid/uncovered.csv),
+the [same baseline](../radials/results.csv) as [Antsolve](../liquid/uncovered.csv),
 taking `nominal` and `refine=1` respectively. The [controls](medium.csv)
 include every method and mesh variant above. Changing only the cut
 distribution moved the vertical results by up to 7.14 Ω in NEC2DX and
-0.020 Ω in Modern. For the liquids it was 16.53 and 0.134 Ω. A stable
+0.020 Ω in Antsolve. For the liquids it was 16.53 and 0.134 Ω. A stable
 model can still be wrong about the feed or the material.
 
 From 6 to 48 inches the measured change was −8.20 − j16.10 Ω. The
 graded models gave −5.60 − j17.00 Ω and −5.74 − j19.83 Ω. On replacing
 one liquid by the other, the errors in the change were 1.60, 0.62
 and 1.21 Ω for graded NEC2DX and 1.59, 0.85 and 1.66 Ω for graded
-Modern at 835, 900 and 2450 MHz. The [independent layer study](../liquid/README.md)
+Antsolve at 835, 900 and 2450 MHz. The [independent layer study](../liquid/README.md)
 puts the omitted wall's effect on absolute impedance as high as 8.32 Ω
 and its effect on these changes below 0.52 Ω.
 
@@ -259,14 +259,14 @@ and its effect on these changes below 0.52 Ω.
   plane, 2.04 and 2.02 dB in H. Reading precision is about 0.5 dB.
   Straight back, the measured ratios were 8 and 15 dB for three and five
   elements, compared with 14.47 and 12.84 in NEC2DX and 14.94 and 14.17
-  in Modern. Matching hardware, the physical boom and ground were omitted.
+  in Antsolve. Matching hardware, the physical boom and ground were omitted.
 * [Hertel's dipole](https://www.hertel.us/publications/thesis.pdf#page=191).
   Use the [two feed pins and 8 mm drive](../dipole/README.md) and all
   66 measured frequencies. Split the volt between two adjacent cuts,
   then average both currents. The two rising reactance zeros, interpolated
   on the same 50 MHz grid, are near 948 and 2949 MHz measured,
   929 and 2869 MHz in [NEC2DX](hertel.csv), and 930 and 2869 MHz in
-  [Modern](../dipole/predicted.csv). Mean absolute complex impedance errors
+  [Antsolve](../dipole/predicted.csv). Mean absolute complex impedance errors
   were 71.8 and 63.4 Ω, with nearly identical medians of 52.2 and 52.3 Ω.
   The larger impedance peaks influence the means. Broadside gain errors
   averaged 0.085 and 0.057 in the original linear units.
@@ -275,7 +275,7 @@ and its effect on these changes below 0.52 Ω.
 
 The [Ohio State loop](../loop/README.md) uses a flat conducting strip,
 an image plane and a finite dielectric. The [eight-inch dipole](../../../experiments/lab/eight/README.md)
-uses a cylindrical conductor and jacket. Both use Modern's Python
+uses a cylindrical conductor and jacket. Both use Antsolve's Python
 formulations. Neither experiment has a directly comparable NEC-2 entry.
 Replacing plastic with air or selecting a fictitious wire radius would
 test a different physical problem. The [combined installation](../../../docs/insulated-doublet.md)
@@ -329,8 +329,8 @@ do
 done
 for mesh in graded equal
 do
-  python3 -m "$p.range" --modern --jobs 4 --mesh "$mesh" > "$out/modern-$mesh.csv"
-  python3 -m "$p.medium" --modern --mesh "$mesh" > "$out/medium-$mesh-modern.csv"
+  python3 -m "$p.range" --default --jobs 4 --mesh "$mesh" > "$out/default-$mesh.csv"
+  python3 -m "$p.medium" --default --mesh "$mesh" > "$out/medium-$mesh-default.csv"
 done
 python3 -m "$p.verify_site" > "$out/transfer.csv"
 ```
@@ -338,7 +338,7 @@ python3 -m "$p.verify_site" > "$out/transfer.csv"
 `dx-original.csv` corresponds to [site.csv](site.csv). The transfer
 control reads the saved `site.csv`. Compare output from the medium
 and tube commands by key against the combined tables. To regenerate
-the original Modern predictions follow the individual studies linked
+the original Antsolve predictions follow the individual studies linked
 above. `--smoke` selects a small check in `wires`, `feeder` and `box`.
 For `range` it samples one height per selected case. It cannot replace
 a full scan. Append `--write` to the `dataset` or `figures` command

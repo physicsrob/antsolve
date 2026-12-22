@@ -9,10 +9,10 @@ from unittest.mock import patch
 
 import numpy as np
 
-import necneo
-from necneo.kernels import Plan
+import antsolve
+from antsolve.kernels import Plan
 
-ROOT = Path(__file__).resolve().parents[1] / "necneo"
+ROOT = Path(__file__).resolve().parents[1] / "antsolve"
 WIRE = "CE Common case\nGW 1 11 0 0 -.24 0 0 .24 .001\nGE\n"
 
 
@@ -52,22 +52,22 @@ def _dependencies(path, names):
 
 
 def _internal(deps):
-    return {name for name in deps if name.partition(".")[0] == "necneo"}
+    return {name for name in deps if name.partition(".")[0] == "antsolve"}
 
 
 class Boundaries(unittest.TestCase):
     def test_package_root_imports_are_visible_to_dependency_checks(self):
         path = ROOT / "kernels" / "wire.py"
-        names = {"necneo", "necneo.program"}
-        for source in ("import necneo", "from necneo import simulate", "from .. import Program"):
+        names = {"antsolve", "antsolve.program"}
+        for source in ("import antsolve", "from antsolve import simulate", "from .. import Program"):
             with self.subTest(source=source), patch.object(Path, "read_text", return_value=source):
-                self.assertEqual(_internal(_dependencies(path, names)), {"necneo"})
+                self.assertEqual(_internal(_dependencies(path, names)), {"antsolve"})
         with patch.object(Path, "read_text", return_value="from .. import program"):
-            self.assertEqual(_internal(_dependencies(path, names)), {"necneo.program"})
+            self.assertEqual(_internal(_dependencies(path, names)), {"antsolve.program"})
 
     def test_only_direct_type_imports_are_excluded_from_runtime_cycles(self):
         path = ROOT / "kernels" / "wire.py"
-        names = {"necneo.program", "necneo.model", "necneo.results"}
+        names = {"antsolve.program", "antsolve.model", "antsolve.results"}
         source = """from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import experiments
@@ -83,20 +83,20 @@ def run():
         self.assertIn(("experiments", False), edges)
         self.assertEqual(_internal(d for d, _ in edges), names)
         runtime = _internal(d for d, active in edges if active)
-        self.assertEqual(runtime, {"necneo.program", "necneo.results"})
+        self.assertEqual(runtime, {"antsolve.program", "antsolve.results"})
 
     def test_package_dependencies_are_acyclic_and_research_is_external(self):
         modules = {_module(p): p for p in ROOT.rglob("*.py")}
         graph = {}
         # Only the public design entry points may choose a solver. Physical
         # layout, meshing, solutions and measurements remain independent.
-        design_callers = {"necneo.design", "necneo.design.selection"}
+        design_callers = {"antsolve.design", "antsolve.design.selection"}
         views = (
-            "necneo.listing",
-            "necneo.writer",
-            "necneo.plots",
-            "necneo.products",
-            "necneo.files",
+            "antsolve.listing",
+            "antsolve.writer",
+            "antsolve.plots",
+            "antsolve.products",
+            "antsolve.files",
         )
         for name, path in modules.items():
             edges = set(_imports(path, modules))
@@ -109,39 +109,39 @@ def run():
             internal = _internal(deps)
             # An import through __init__ can bypass a layer boundary even
             # if the public name is re-exported by another module.
-            self.assertNotIn("necneo", internal, name)
+            self.assertNotIn("antsolve", internal, name)
             # All imports count for layer boundaries. Only imports that
             # can execute, including those inside functions, create cycles.
             graph[name] = _internal(d for d, active in edges if active)
-            if name.startswith("necneo.kernels"):
-                self.assertFalse({d for d in internal if not d.startswith("necneo.kernels")}, name)
-            if name.startswith("necneo.design"):
+            if name.startswith("antsolve.kernels"):
+                self.assertFalse({d for d in internal if not d.startswith("antsolve.kernels")}, name)
+            if name.startswith("antsolve.design"):
                 self.assertFalse(
                     {
                         d
                         for d in internal
-                        if d != "necneo.model"
-                        and not (name in design_callers and d == "necneo.solvers")
-                        and not d.startswith(("necneo.kernels", "necneo.design"))
+                        if d != "antsolve.model"
+                        and not (name in design_callers and d == "antsolve.solvers")
+                        and not d.startswith(("antsolve.kernels", "antsolve.design"))
                     },
                     name,
                 )
-            elif name != "necneo" and not name.startswith("necneo.solvers"):
-                self.assertFalse({d for d in internal if d.startswith("necneo.design")}, name)
+            elif name != "antsolve" and not name.startswith("antsolve.solvers"):
+                self.assertFalse({d for d in internal if d.startswith("antsolve.design")}, name)
             if name not in {
-                "necneo",
-                "necneo.compat",
-                "necneo.__main__",
+                "antsolve",
+                "antsolve.compat",
+                "antsolve.__main__",
                 *design_callers,
-            } and not name.startswith("necneo.solvers"):
-                self.assertFalse({d for d in internal if d.startswith("necneo.solvers")}, name)
-            if name in ("necneo.model", "necneo.cards"):
+            } and not name.startswith("antsolve.solvers"):
+                self.assertFalse({d for d in internal if d.startswith("antsolve.solvers")}, name)
+            if name in ("antsolve.model", "antsolve.cards"):
                 self.assertEqual(internal, set(), name)
-            if name in ("necneo.program", "necneo.backend", "necneo.system", "necneo.results"):
+            if name in ("antsolve.program", "antsolve.backend", "antsolve.system", "antsolve.results"):
                 self.assertFalse(any(d.startswith(views) for d in internal), name)
             if name.startswith(views):
                 self.assertFalse(
-                    internal & {"necneo.api", "necneo.program", "necneo.backend", "necneo.system"},
+                    internal & {"antsolve.api", "antsolve.program", "antsolve.backend", "antsolve.system"},
                     name,
                 )
         list(TopologicalSorter(graph).static_order())
@@ -161,7 +161,7 @@ def run():
             "GroundTable",
             "ImpedanceSweep",
             "Model",
-            "Modern",
+            "DefaultSolver",
             "compat",
             "diagnostics",
             "NEC2",
@@ -187,16 +187,16 @@ def run():
             "simulate",
             "wire_plan",
         }
-        self.assertFalse(required.difference(necneo.__all__))
-        for name in necneo.__all__:
-            obj = getattr(necneo, name)
+        self.assertFalse(required.difference(antsolve.__all__))
+        for name in antsolve.__all__:
+            obj = getattr(antsolve, name)
             with self.subTest(name=name):
                 get_type_hints(obj)
         deck = WIRE + "EX 0 1 6 0 1\nRP 0 181 1 1000 0 0 1\nEN\n"
-        batch = necneo.simulate(deck)
-        compiled = necneo.parse_program(deck)
+        batch = antsolve.simulate(deck)
+        compiled = antsolve.parse_program(deck)
         self.assertEqual(batch.program, compiled)
-        stream = tuple(necneo.execute(compiled))
+        stream = tuple(antsolve.execute(compiled))
         self.assertEqual(len(batch.actions), len(stream))
         np.testing.assert_array_equal(
             stream[0].solution.currents, batch.results[0].solution.currents
@@ -210,18 +210,18 @@ def run():
             self.assertEqual(dict(batch.artifacts), {})
 
     def test_legacy_wire_plan_points_to_explicit_compatibility_mode(self):
-        program = necneo.parse_program(WIRE + "EX 0 1 6 0 1\nXQ\nEN\n")
-        with self.assertWarnsRegex(DeprecationWarning, "necneo.compat.wire_plan"):
-            original = necneo.wire_plan(program)
+        program = antsolve.parse_program(WIRE + "EX 0 1 6 0 1\nXQ\nEN\n")
+        with self.assertWarnsRegex(DeprecationWarning, "antsolve.compat.wire_plan"):
+            original = antsolve.wire_plan(program)
         self.assertIsInstance(original, Plan)
-        current = necneo.compat.wire_plan(program)
+        current = antsolve.compat.wire_plan(program)
         self.assertIsInstance(current, Plan)
         np.testing.assert_array_equal(original.solve()[0], current.solve()[0])
 
     def test_static_wires_and_geometry_storage_follow_lifetime(self):
         # Geometry templates live through the sweep. The normalized geometry
         # snapshot is shared by drives at one frequency, never across frequencies.
-        run = necneo.simulate(WIRE + "FR 0 2 0 0 200 10\nEX 1 3 2 0 10 30 20 5 10\nXQ\nEN\n")
+        run = antsolve.simulate(WIRE + "FR 0 2 0 0 200 10\nEX 1 3 2 0 10 30 20 5 10\nXQ\nEN\n")
         self.assertEqual(len(run.actions), 12)
         self.assertEqual(len({id(e.model.wires) for e in run.program.executions}), 1)
         self.assertEqual(len({id(r.solution.geometry) for r in run.results}), 2)

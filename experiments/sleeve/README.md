@@ -53,7 +53,7 @@ Along a smooth centreline use arc length $s$, local polar coordinates
 $(r,\phi)$ and a parallel transported frame. With radial unit vector
 $\mathbf n$, curvature vector $\boldsymbol\kappa$ and
 $h=1-r\boldsymbol\kappa\cdot\mathbf n$, the volume measure is
-$hr\,dr\,d\phi\,ds$. One [interior field](../../necneo/solvers/joint/_polarization.py)
+$hr\,dr\,d\phi\,ds$. One [interior field](../../antsolve/solvers/joint/_polarization.py)
 has the form
 
 $$
@@ -85,7 +85,7 @@ end, a single profile is inadequate.
   current through every ring without generating charge. The projected
   metal current and the local magnetic reactions share that same ring.
 * Use $T$ for the outward trace of the retained coefficients $p$.
-  The [sheet integrations](../../necneo/solvers/joint/_sheets.py)
+  The [sheet integrations](../../antsolve/solvers/joint/_sheets.py)
   compute $G$ with kernel $\cos(kR)/(4\pi R)$ between these shapes
   and the free charge on every metal. This is the **real part** of
   the outgoing scalar kernel. The outgoing current operator already
@@ -96,7 +96,7 @@ end, a single profile is inadequate.
 
 Let $J$ denote the physical conductor coefficients. The existing
 exterior solver sees $h_e=J+Wp$, where
-[$W$](../../necneo/solvers/joint/_projected.py) represents the leading
+[$W$](../../antsolve/solvers/joint/_projected.py) represents the leading
 current moments of $kP$ on each metal tube. The wall sees this combined
 current, and the reaction of both wall currents returns to it. Using
 only the electric current on a dielectric boundary as physical charge
@@ -158,7 +158,7 @@ Write $A=j\eta_0 k$. Let $R_m$ be the complex series matrix for
 conductor loss and internal inductance. The exterior operator already
 includes it on $h_e$. Its reaction must be $J^T R_m J$, and the drive
 $f$ does work on $J$. With these two substitutions the
-[polarization blocks](../../necneo/solvers/joint/_jacket.py) are
+[polarization blocks](../../antsolve/solvers/joint/_jacket.py) are
 
 $$
 U=F^TGC-\Lambda W-R_m W/A,\qquad

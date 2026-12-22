@@ -1,7 +1,7 @@
 # Research studies
 
-For measured performance, start with [NEC-2, OpenNEC and Modern
-against measurements](accuracy.md). For the physics, [How NEC-Neo models an
+For measured performance, start with [NEC-2, OpenNEC and Antsolve
+against measurements](accuracy.md). For the physics, [How Antsolve models an
 antenna](how-it-works.md) uses a doublet with a two-wire feeder to show
 how the method of moments works and where the wire approximation breaks down.
 
@@ -35,7 +35,7 @@ their derivatives and where the power goes. The [Python guide](assemblies.md)
 shows how to build and solve the models.
 
 The [coupled surface study](../experiments/joint/README.md) uses the
-installed Modern backend to [place a dielectric](dielectrics.md) and
+installed Antsolve backend to [place a dielectric](dielectrics.md) and
 checks its prediction with a separate volume calculation. It also tests
 metal, solid and field operators individually.
 
@@ -48,9 +48,9 @@ and the accuracy targets chosen before the experiments.
 
 ## Earlier feasibility study
 
-For the installed backend, start with the [current solver comparison](galerkin.md) and the [Modern validation record](../experiments/solvers/modern/README.md). The prototype measurements below predate the Modern solver.
+For the installed backend, start with the [current solver comparison](galerkin.md) and the [Antsolve validation record](../experiments/solvers/default/README.md). The prototype measurements below predate the default solver.
 
-- The [eight-page research brief](../research/brief.pdf) summarizes the results and decisions. The [offline research kit](../research/nec-neo-study.zip) includes it with the study notes, decks, raw tables, small snapshots and three example reports. The only code in the kit is the standard-library report checker.
+- The [eight-page research brief](../research/brief.pdf) summarizes the results and decisions. The [offline research kit](../research/antsolve-study.zip) includes it with the study notes, decks, raw tables, small snapshots and three example reports. The only code in the kit is the standard-library report checker.
 - [How fast is PyTorch compared with PyNEC?](../research/speed.md) compares all 59 supported cases through currents and with patterns, plus seven 201-point sweeps.
 - [PyTorch results and runnable examples](../research/pytorch.md) show how to solve a deck, differentiate impedance matching and sweep 361 drive phases.
 - [Research findings and open questions](../research/findings.md) cover the decision and the most consequential counterexamples.
@@ -58,7 +58,7 @@ For the installed backend, start with the [current solver comparison](galerkin.m
 - The [compatibility roadmap](../ROADMAP.md) supersedes the implementation priorities in the archived feasibility kit.
 - [Measurements](../research/measurements.md) summarize the [raw evidence](../benchmarks/results/) and the [table index](../research/evidence.md).
 - [Benchmark catalogue](../benchmarks/README.md) identifies the models, origins, conventions and files.
-- The [standalone deck pack](../benchmarks/nec-neo-decks.zip) has 64 core cases with 132 port checks, a two-execution job, six network cases and 14 problems from a [published height sweep](../research/ground.md). Each comes in free and fixed format. The [portable report checker](../experiments/check_reports.py) needs only Python for the 64 core cases. The [NBS supplement](../benchmarks/nbs-688.zip) compares [six Yagis with range measurements](../benchmarks/nbs/README.md).
+- The [standalone deck pack](../benchmarks/antsolve-decks.zip) has 64 core cases with 132 port checks, a two-execution job, six network cases and 14 problems from a [published height sweep](../research/ground.md). Each comes in free and fixed format. The [portable report checker](../experiments/check_reports.py) needs only Python for the 64 core cases. The [NBS supplement](../benchmarks/nbs-688.zip) compares [six Yagis with range measurements](../benchmarks/nbs/README.md).
 - [Numerical methods](../research/numerics.md), [compatibility](../research/compatibility.md), [finite ground](../research/ground.md), [performance](../research/performance.md) and [differentiation](../research/gradients.md) explain the experiments in detail.
 - [Technical sources](../research/sources.md) connect the literature and reference implementations to the engineering choices.
 - [Reproduction guide](../research/reproduce.md) covers dependencies, pinned instrumentation, test commands and limitations. The [clean replay](../research/replay.md) checks reproducibility on this host.
@@ -95,7 +95,7 @@ The feasibility study used PyNEC 2.4.1, historical manuals and W4RNL tables. The
 The earlier PyNEC archive contains only decks, numeric checks and provenance. For the current Fortran target use the [NEC2DX smoke kit](../compatibility/smoke/README.md). Keep the standalone checker beside the ZIP. To check the corresponding reports from any batch solver that emits the expected input and pattern sections, run this from the workspace root.
 
 ```sh
-python3 experiments/check_reports.py benchmarks/nec-neo-decks.zip /path/to/reports half phased
+python3 experiments/check_reports.py benchmarks/antsolve-decks.zip /path/to/reports half phased
 ```
 
 The command reads `half.out` and `phased.out`. Omit the names to check all 64 core reports. See [the full instructions](../research/reproduce.md) for fixed-column input and expected output.

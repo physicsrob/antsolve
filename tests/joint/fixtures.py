@@ -3,7 +3,7 @@
 import numpy as np
 import torch
 
-from necneo.solvers.joint.types import Surface
+from antsolve.solvers.joint.types import Surface
 
 
 def tile():

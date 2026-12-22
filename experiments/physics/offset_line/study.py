@@ -1,4 +1,4 @@
-"""Open electric sheet and an oblique Modern wire at fixed peak voltage."""
+"""Open electric sheet and an oblique Antsolve wire at fixed peak voltage."""
 
 from argparse import ArgumentParser
 from dataclasses import replace
@@ -20,7 +20,7 @@ PROJECTIONS = np.stack([ANALYZERS["p"], ANALYZERS["q"]])
 
 
 def wire(subdivisions):
-    # Rigid motion in free space leaves the Modern self block and mean port fixed.
+    # Rigid motion in free space leaves the Antsolve self block and mean port fixed.
     axial = model._line(subdivisions, None)
     return replace(
         axial,

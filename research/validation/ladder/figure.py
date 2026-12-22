@@ -61,7 +61,7 @@ def chart(narrow):
         "Wall contribution per wire, µA/V",
         (2, 4, 6, 8, 10, 12, 14),
         (0, 2, 4, 6, 8),
-        ("Modern", "Line and volume"),
+        ("Antsolve", "Line and volume"),
         ([1e6 * abs(v) for v in tube], [1e6 * abs(v) for v in line]),
     )
     plot(

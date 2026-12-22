@@ -1,4 +1,4 @@
-case,beta_z_rad,z_mm,quantity,measured,nec2,opennec,modern
+case,beta_z_rad,z_mm,quantity,measured,nec2,opennec,default
 open250,0.25,39.788736,common_mA_V,6.76667,4.895887,4.895574,4.99484
 open250,0.25,39.788736,differential_mA_V,41.951065,48.572614,48.571116,55.696249
 open250,0.5,79.577472,common_mA_V,6.564516,4.686677,4.686591,4.769543

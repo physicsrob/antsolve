@@ -2,7 +2,7 @@
 
 **For the first move and the selected design, yes in all twelve comparisons. For fine adjustments, the answer depends on the mesh.** We would keep differentiable physical layouts and fixed cuts during a search. Compare each finalist with the original antenna on several common meshes before accepting a small improvement. The [source and power checks](balance.md) give a separate reason to be cautious about absolute gain.
 
-The installed [`necneo.design`](../../docs/design.md) implementation reproduced the nine archived CSVs in the original environment. A [separate study](../meshing/README.md) now holds geometry fixed and tests the choice of mesh.
+The installed [`antsolve.design`](../../docs/design.md) implementation reproduced the nine archived CSVs in the original environment. A [separate study](../meshing/README.md) now holds geometry fixed and tests the choice of mesh.
 
 ## What changed
 

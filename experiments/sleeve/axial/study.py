@@ -8,10 +8,10 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers._conventions import ETA, K_PER_HZ
-from necneo.solvers.axial import Jacket, VoltageSpan, _meridian
-from necneo.solvers.axial._solve import DipoleSolution, _section
+from antsolve import DefaultSolver
+from antsolve.solvers._conventions import ETA, K_PER_HZ
+from antsolve.solvers.axial import Jacket, VoltageSpan, _meridian
+from antsolve.solvers.axial._solve import DipoleSolution, _section
 
 from .check import ALTERNATE, REFERENCE
 from .regions import regions
@@ -74,7 +74,7 @@ def solution(name, grid, case):
     coat = None if eps is None else Jacket(outer, eps)
     rule = GRIDS[name][grid]
     if isinstance(rule, int):
-        return Modern().solve_dipole(
+        return DefaultSolver().solve_dipole(
             length=length,
             radius=radius,
             frequency_hz=hz,

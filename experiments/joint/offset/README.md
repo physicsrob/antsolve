@@ -2,12 +2,12 @@
 
 Moving the reflector away from the tilted dipole increases reactance
 by **1.060 Ω/mm** near a 35 mm spacing. The [circular tube and rectangular
-sheet](../../physics/offset_tube/README.md) gave 1.063 Ω/mm. Modern uses
+sheet](../../physics/offset_tube/README.md) gave 1.063 Ω/mm. Antsolve uses
 4,252 independent edge currents on triangles and predicts this slope
 and both complex field slopes in one differentiated solve. **All four
 comparisons meet their targets**, including the mesh checks.
 
-| Quantity | Modern at 35 mm | Change per mm | Circular reference at 35 mm | Change per mm |
+| Quantity | Antsolve at 35 mm | Change per mm | Circular reference at 35 mm | Change per mm |
 | --- | ---: | ---: | ---: | ---: |
 | Impedance (Ω) | 12.0138 + j11.5884 | 0.11402 + j1.06006 | 11.9820 + j11.7103 | 0.11488 + j1.06274 |
 | $F_p$ (mV) | −364.227 − j2.866 | 22.868 − j1.351 | −362.116 − j2.033 | 22.734 − j1.583 |
@@ -57,8 +57,8 @@ error.
 
 The tube has 78 axial intervals and 12 sides. The plate has 990
 triangles with cuts near the projection of the wire and at the rim.
-The first row compares Modern to the circular solution. The next
-five rows measure changes from the chosen Modern result, varying
+The first row compares Antsolve to the circular solution. The next
+five rows measure changes from the chosen Antsolve result, varying
 one setting at a time. Divide each difference by the magnitude of
 the circular result, using both complex field components together.
 The [original method](../../physics/offset/protocol.md) calls the
@@ -66,7 +66,7 @@ comparison unresolved if any final step exceeds its target.
 
 | Difference (% of circular prediction) | Impedance | Field | Impedance slope | Field slope |
 | --- | ---: | ---: | ---: | ---: |
-| Modern vs circular reference | 0.752 | 0.560 | 0.264 | 0.616 |
+| Antsolve vs circular reference | 0.752 | 0.560 | 0.264 | 0.616 |
 | 52 axial intervals in place of 78 | 0.571 | 0.551 | 0.066 | 1.101 |
 | 8 polygon sides in place of 12 | 0.174 | 0.163 | 0.094 | 0.304 |
 | 20 mm transverse strip spacing in place of 12 mm | 0.058 | 0.114 | 0.180 | 0.248 |

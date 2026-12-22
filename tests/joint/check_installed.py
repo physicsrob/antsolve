@@ -34,14 +34,14 @@ class BlockResearch:
 
 def exercise():
     import torch
-    from necneo import Modern
-    from necneo.solvers.joint import cube, dipole, sheet
+    from antsolve import DefaultSolver
+    from antsolve.solvers.joint import cube, dipole, sheet
 
     port = dipole((0, 0, -0.25), (0, 0, 0.25), 0.001, 0.5 / 21, around=4)
     reflector = sheet((-0.15, 0, 0), 0.5, 4)
     block = cube((-0.075, 0.025, 0.155), 0.08, 2)
     frequency = 299_792_458
-    solver = Modern()
+    solver = DefaultSolver()
 
     with patch.dict(os.environ, CXX=str(Path.cwd() / "no-compiler")):
         try:
@@ -76,8 +76,8 @@ def exercise():
 def assembly():
     """Compile all remaining kernels from the archive and couple both body types."""
     import torch
-    from necneo import Modern, diagnostics
-    from necneo.solvers.joint import (
+    from antsolve import DefaultSolver, diagnostics
+    from antsolve.solvers.joint import (
         Jacket,
         TubePath,
         cube,
@@ -90,7 +90,7 @@ def assembly():
     path.line(0.15, 4).line(0.02, 2, drive=True).line(0.07, 3)
     bent = path.arc(0.02, (1, 0, 0), 3).line(0.06, 3).port(0.001, m=2)
     second = round_dipole((0, 0.1, -0.16), (0, 0.1, 0.16), 0.001, 0.02, arm=5)
-    system = Modern().prepare_surfaces(
+    system = DefaultSolver().prepare_surfaces(
         (bent, second),
         frequency_hz=300e6,
         passive_metals=(sheet((-0.15, 0, 0), 0.35, 3),),
@@ -153,15 +153,15 @@ def assembly():
 def closed_loop():
     """Check periodic current and real work across a straight-to-bend seam."""
     import torch
-    from necneo import Modern
-    from necneo.solvers.joint import Jacket, TubePath, ring_current
+    from antsolve import DefaultSolver
+    from antsolve.solvers.joint import Jacket, TubePath, ring_current
 
     east, north = (1, 0, 0), (0, 1, 0)
     loop = TubePath((0, 0, 0), east).line(0.016, 2, drive=True)
     loop.arc(0.006, north, 1).arc(0.006, (-1, 0, 0), 1).line(0.016, 2)
     loop.arc(0.006, (0, -1, 0), 1).arc(0.006, east, 1)
     feed = loop.port(0.0009, m=1, closed=True)
-    system = Modern().prepare_surfaces(feed, frequency_hz=1.5e9, order=6)
+    system = DefaultSolver().prepare_surfaces(feed, frequency_hz=1.5e9, order=6)
     state = system.solve()
     body = state.currents[0]
     seam = ring_current(body, 0, 0)
@@ -186,10 +186,10 @@ def closed_loop():
 def interfaces():
     """Use public imports from the wheel and cross module boundaries."""
     import torch
-    from necneo import Modern
-    from necneo.design import Soil
-    from necneo.solvers.axial import CoaxialFeed
-    from necneo.solvers.joint import (
+    from antsolve import DefaultSolver
+    from antsolve.design import Soil
+    from antsolve.solvers.axial import CoaxialFeed
+    from antsolve.solvers.joint import (
         BondedRod,
         GroundLayer,
         LayeredBox,
@@ -206,7 +206,7 @@ def interfaces():
     panel = LayeredBox((0, 0.08, 0.15), (0.04, 0.08, 0.04), (1, 2, 1), axis=1, interfaces=(0.08,))
     ground = LayeredGround((GroundLayer(0.002, 3.7),), Soil(13, 0.005))
     eps = torch.tensor([2.1, 4.0], dtype=torch.float64, requires_grad=True)
-    tx = Modern().solve_surfaces(
+    tx = DefaultSolver().solve_surfaces(
         antenna.ports, frequency_hz=600e6, ground=ground, solid=panel, epsilon_r=eps, order=8
     )
     (slope,) = torch.autograd.grad(tx.impedance.real, eps)
@@ -217,7 +217,7 @@ def interfaces():
     rod = bonded_rod(0.1, 0.1, 0.060, 0.0008, 0.0075, height=0.1, grounded=True)
     if not isinstance(rod, BondedRod):
         raise AssertionError("rod constructor did not provide a measurable seam")
-    coax = Modern().solve_monopole(
+    coax = DefaultSolver().solve_monopole(
         height=0.125,
         radius=0.0005,
         frequency_hz=599.6e6,
@@ -233,9 +233,9 @@ def feeder_currents():
     """Build the guide installation and reproduce the five measured-pair stations."""
     import numpy as np
     import torch
-    from necneo import Modern, diagnostics
-    from necneo.solvers.joint import TubePath, subdivide_tube
-    from necneo.solvers.joint.feeder import pair_currents
+    from antsolve import DefaultSolver, diagnostics
+    from antsolve.solvers.joint import TubePath, subdivide_tube
+    from antsolve.solvers.joint.feeder import pair_currents
 
     root = Path(__file__).resolve().parents[2]
     demo = runpy.run_path(str(root / "examples/ladder_fed_doublet.py"))
@@ -260,7 +260,7 @@ def feeder_currents():
     left, right = (TubePath((x, 0, -0.25), up) for x in (-0.02, 0.02))
     left.line(0.24, 12).line(0.02, 2, drive=True).line(0.24, 12)
     right.line(0.24, 12).line(0.02, 2).line(0.24, 12)
-    tx = Modern().solve_surfaces(
+    tx = DefaultSolver().solve_surfaces(
         left.port(0.003175, m=1),
         passive_metals=(right.tube(0.003175, m=1),),
         frequency_hz=300e6,
@@ -272,7 +272,7 @@ def feeder_currents():
         rows = [
             row
             for row in csv.DictReader(f)
-            if (row["case"], row["solver"], row["variant"]) == ("open250", "modern", "nominal")
+            if (row["case"], row["solver"], row["variant"]) == ("open250", "default", "nominal")
         ]
     angles = [float(row["beta_z_rad"]) for row in rows]
     if angles != [0.25, 0.5, 0.75, 1.0, 1.25]:
@@ -419,15 +419,15 @@ def assembly_examples():
 def fields():
     """Check the cylindrical feed and one complete reflecting assembly."""
     import torch
-    from necneo import Modern
-    from necneo.design import Soil
-    from necneo.solvers.axial import AirGap, Jacket
-    from necneo.solvers.joint import box, round_dipole
+    from antsolve import DefaultSolver
+    from antsolve.design import Soil
+    from antsolve.solvers.axial import AirGap, Jacket
+    from antsolve.solvers.joint import box, round_dipole
 
     torch.set_num_threads(1)
     with patch.dict(os.environ, CXX=str(Path.cwd() / "no-compiler")):
         er = torch.tensor(2.3, dtype=torch.float64, requires_grad=True)
-        coated = Modern().solve_dipole(
+        coated = DefaultSolver().solve_dipole(
             length=0.5,
             radius=0.001,
             frequency_hz=285e6,
@@ -446,7 +446,7 @@ def fields():
     wire = round_dipole((-0.19, 0, 0.21), (0.19, 0, 0.21), 0.002, 0.012, m=0, arm=6, parts=2)
     medium = box((0.025, 0.175, 0.23), (0.08, 0.06, 0.1), (2, 1, 2))
     heights = torch.zeros((2, 3), dtype=torch.float64, requires_grad=True)
-    tx = Modern().solve_surfaces(
+    tx = DefaultSolver().solve_surfaces(
         wire,
         solid=medium,
         epsilon_r=3 - 0.2j,
@@ -586,7 +586,7 @@ def field_examples():
         # Compare the example's scalar reverse derivative against the
         # forward tangent of both components of the complex slope.
         from feeder_wall import antenna, measure
-        from necneo.design import Soil
+        from antsolve.design import Soil
 
         wall = wall_soil
         model = antenna(ground=Soil(13, 0.005))
@@ -648,7 +648,7 @@ def check(target, *, with_placement=False, with_assemblies=False, with_fields=Fa
                 field_examples()
                 fixture_examples()
             for name, module in tuple(sys.modules.items()):
-                if name == "necneo" or name.startswith("necneo."):
+                if name == "antsolve" or name.startswith("antsolve."):
                     if not Path(module.__file__).is_relative_to(target):
                         raise ImportError(module.__file__)
             if list(Path(caller).iterdir()):

@@ -6,8 +6,8 @@ import numpy as np
 import torch
 
 from examples.feeder_wall import EPS as WALL
-from necneo import Modern
-from necneo.solvers.joint import Jacket, _jacket, _polarization
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket, _jacket, _polarization
 
 from ..axial.routed import CASES, EPS, MESHES, make_port
 from ..site.study import SLEEVE, model
@@ -19,7 +19,7 @@ def problem(name):
     length, span, hz, a, b = CASES["wide"]
     panels, parts, order = MESHES["fine"]
     port = make_port(length, span, a, panels, parts)
-    system = Modern().prepare_surfaces(port, frequency_hz=hz, order=order)
+    system = DefaultSolver().prepare_surfaces(port, frequency_hz=hz, order=order)
     return system, Jacket(b, EPS["lossy"]), None
 
 

@@ -8,8 +8,8 @@ from argparse import ArgumentParser
 
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import cube, dipole, sheet
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import cube, dipole, sheet
 
 EPSILON = (2 - 0.2j, 3 - 0.1j)
 
@@ -28,7 +28,7 @@ def antenna(*, refine=False):
     blocks = tuple(
         cube((-0.075, 0.025, z), side=0.08, divisions=6 if refine else 4) for z in (0.155, 0.055)
     )
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         feed, frequency_hz=299_792_458, passive_metals=(reflector,), solids=blocks
     )
 

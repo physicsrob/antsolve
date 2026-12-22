@@ -8,11 +8,11 @@ For a runnable example, see the [routed doublet](design.md). To follow the evide
 
 | Boundary | What it owns | What can be reused |
 | --- | --- | --- |
-| [Physical layout](../necneo/design/physical.py) | Named round wires, shared points, one voltage rise between distinct terminals | Python functions that construct new points from dimensions |
-| [Mesh](../necneo/design/mesh.py) | Oriented routes, joint relationships, counts on each leg and a separate count on the drive | The same fractional cuts on compatible geometry |
-| [Solution](../necneo/design/solver.py) | One validated geometry, drive, medium, frequency grid, mesh and current expansion | Additional field projections, port measurements and derivatives |
-| [Diagnostics](../necneo/design/diagnostics.py) | Signed changes between comparable solves, free-space power integrals and local surface measurements | The measurements at the sampled conditions |
-| [Mesh study](../necneo/design/selection.py) | What to compare, which change matters, budget, stopping rule, warning and fallback | A selected mesh for a fresh solve |
+| [Physical layout](../antsolve/design/physical.py) | Named round wires, shared points, one voltage rise between distinct terminals | Python functions that construct new points from dimensions |
+| [Mesh](../antsolve/design/mesh.py) | Oriented routes, joint relationships, counts on each leg and a separate count on the drive | The same fractional cuts on compatible geometry |
+| [Solution](../antsolve/design/solver.py) | One validated geometry, drive, medium, frequency grid, mesh and current expansion | Additional field projections, port measurements and derivatives |
+| [Diagnostics](../antsolve/design/diagnostics.py) | Signed changes between comparable solves, free-space power integrals and local surface measurements | The measurements at the sampled conditions |
+| [Mesh study](../antsolve/design/selection.py) | What to compare, which change matters, budget, stopping rule, warning and fallback | A selected mesh for a fresh solve |
 
 The [deck interpreter](backend.md) keeps its own geometry, source and output rules. The two entry points share the PyTorch wire kernels. A native doublet needs just two conductors down to the shack, each joined to its arm. A shared coordinate can move both conductors. A shared `Point` joins them electrically. This leaves the solver free to find a common-mode current. The separation between the shack terminals belongs to the physical input. Dividing the driven span changes how the historical calculation represents that voltage.
 

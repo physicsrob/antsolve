@@ -17,7 +17,7 @@ def cuts(case):
 
 def geometry(case, *, level=1, m=1, span=0.020, bend=2.0):
     """Return the driven port and passive bodies in the full image, all perfectly conducting."""
-    from necneo.solvers.joint import TubePath
+    from antsolve.solvers.joint import TubePath
 
     height = HEIGHT[case]
     x = SPACING / 2
@@ -41,10 +41,10 @@ def geometry(case, *, level=1, m=1, span=0.020, bend=2.0):
 
 def surface(case, **kwargs):
     """Upper half is the physical test. Drive −x rod upwards and leave +x shorted."""
-    from necneo import Modern
+    from antsolve import DefaultSolver
 
     port, passive = geometry(case, **kwargs)
-    return Modern().solve_surfaces(
+    return DefaultSolver().solve_surfaces(
         port,
         frequency_hz=300e6,
         passive_metals=passive,
@@ -55,7 +55,7 @@ def surface(case, **kwargs):
 
 
 def currents(case, tx):
-    from necneo.solvers.joint.feeder import pair_currents
+    from antsolve.solvers.joint.feeder import pair_currents
 
     planes = [z for _, z in cuts(case)]
     other = (0, 6) if case.startswith("folded") else (1, 0)

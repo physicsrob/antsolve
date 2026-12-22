@@ -17,11 +17,11 @@ import numpy as np
 import torch
 
 from examples.feeder_clearance import doublet, support
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import _equivalent, _ground_modes, _sky, _spectrum, mixed
-from necneo.solvers.joint._system import Operators
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import _equivalent, _ground_modes, _sky, _spectrum, mixed
+from antsolve.solvers.joint._system import Operators
+from antsolve.solvers.joint.types import ETA
 from ..assembly.records import cache, complex_columns, far, save
 from ..assembly.site import GRIDS, Grid
 
@@ -39,7 +39,7 @@ class Rule:
 
     def model(self, ground):
         g = self.grid
-        return Modern().prepare_surfaces(
+        return DefaultSolver().prepare_surfaces(
             doublet(g.level, m=g.wire_m),
             frequency_hz=FREQ,
             passive_metals=(support(GAP, m=g.support_m, panels=g.panels),),

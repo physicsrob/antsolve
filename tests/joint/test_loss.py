@@ -6,9 +6,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import loss
-from necneo.solvers.joint.round import Path
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import loss
+from antsolve.solvers.joint.round import Path
+from antsolve.solvers.joint.types import K_PER_HZ
 
 CU = 58e6
 A = 1e-3

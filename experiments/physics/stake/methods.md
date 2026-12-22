@@ -30,7 +30,7 @@ sign of the propagation direction and the azimuth of the corresponding
 ray. Reciprocity therefore uses the transpose without conjugation.
 
 The analytical transforms of $1,\sin(kt),\cos(kt)-1$ follow the
-[existing wire study](../../solvers/modern/spectrum.md). Use a deformed path
+[existing wire study](../../solvers/default/spectrum.md). Use a deformed path
 $\mu=1-jt$, $0\le t\le48$, eight panels, order 14 and 128 azimuths.
 The independent spatial calculation projects a point dipole onto the
 incident transverse plane. It matches tangential components using

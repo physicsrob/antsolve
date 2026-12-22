@@ -5,9 +5,9 @@ import unittest
 
 import numpy as np
 
-from necneo.solvers.joint import mixed, round
-from necneo.solvers.joint._shell_face import caps, gram
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import mixed, round
+from antsolve.solvers.joint._shell_face import caps, gram
+from antsolve.solvers.joint.types import ETA
 from tests.joint.fixtures import tetrahedron, tile
 from tests.joint.test_mutual import bend
 from tests.joint.test_shell import gauss, panel

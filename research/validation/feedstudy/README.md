@@ -8,11 +8,11 @@ it at the center of the roof and 51.5 mm toward one corner. We use the
 [same sixteen readings](../../../compatibility/validation/evidence/box.csv)
 from Burke's replot, at eight frequencies per mounting.
 
-The [NEC-2, OpenNEC and Modern comparisons](../../../docs/accuracy.md)
+The [NEC-2, OpenNEC and Antsolve comparisons](../../../docs/accuracy.md)
 use the original models. The following calculations test assumptions
-in the Modern feed model. The explicit 3D line is research code.
+in the Antsolve feed model. The explicit 3D line is research code.
 
-The [earlier Modern calculation](../bond/README.md) drives a 7.5 mm band
+The [earlier Antsolve calculation](../bond/README.md) drives a 7.5 mm band
 at the foot of an open tube. In the [new calculation](method.md)
 a continuous pin runs through the roof into a nominal 50 Ω air line.
 We solve for the current on both conductors, the tube, the box and the

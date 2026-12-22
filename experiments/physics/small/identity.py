@@ -2,9 +2,9 @@
 
 import torch
 
-from necneo.solvers.kernels import _wire_plan
-from necneo.solvers.problem import Sampling, Wires
-from necneo.solvers.sinusoidal import K, open_trial
+from antsolve.solvers.kernels import _wire_plan
+from antsolve.solvers.problem import Sampling, Wires
+from antsolve.solvers.sinusoidal import K, open_trial
 
 from .split import weights
 from .square import real

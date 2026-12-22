@@ -12,8 +12,8 @@ import numpy as np
 
 from compatibility import frozen, lifetimes, patch_join, plot_reports
 from compatibility.surface_reports import read_report
-import necneo
-from necneo.ngf import filename
+import antsolve
+from antsolve.ngf import filename
 from tests import (
     test_coupling_reference,
     test_excitation_fields,
@@ -190,7 +190,7 @@ def _output(run):
         if name == filename(run.program.dialect):
             _require(data == run.saves[-1].file.to_bytes(), "wrong WG side file")
             method = {
-                "modern": Galerkin(),
+                "default": Galerkin(),
                 "nec2": _SharedNEC2(),
             }[run.solver]
             saved = method.read_green(data, dialect=run.program.dialect)
@@ -215,7 +215,7 @@ def compare(expected, actual, *, historical):
     prior = None
     for left, right in zip(expected.actions, actual.actions, strict=True):
         _require(type(left) is type(right) and left.execution == right.execution, "action order")
-        if isinstance(left, necneo.GreenResult):
+        if isinstance(left, antsolve.GreenResult):
             _values(left.geometry, right.geometry, True)
             continue
         _require(left.added_unknowns == right.added_unknowns, "added unknowns")
@@ -257,7 +257,7 @@ def _trial(expected, solver, subdivisions):
         _require(run.solver == solver.name, "wrong solver")
         _require(run.subdivisions == subdivisions, "wrong subdivisions")
         compare(expected, run, historical=solver.name == "nec2" and subdivisions == 1)
-    except necneo.Unsupported as exc:
+    except antsolve.Unsupported as exc:
         return "unsupported: " + exc.reason.removeprefix("wire experiment does not support ")
     except (ValueError, ArithmeticError, RuntimeError) as exc:
         return "failed: " + str(exc).splitlines()[0][:110]
@@ -265,11 +265,11 @@ def _trial(expected, solver, subdivisions):
 
 
 def audit(case, *, subdivisions=1):
-    program = necneo.parse_program(case.data, dialect=case.dialect)
+    program = antsolve.parse_program(case.data, dialect=case.dialect)
     events = program.executions
     size = max(e.model.unknowns for e in events)
     row = [case.name, case.dialect, size, len(events), " ".join(features(program))]
-    expected = necneo.compat.simulate(case.data, dialect=case.dialect)
+    expected = antsolve.compat.simulate(case.data, dialect=case.dialect)
     compare(expected, expected, historical=True)
     _output(expected)
     files = " ".join(sorted(expected.artifacts))
@@ -300,7 +300,7 @@ HEADER = (
     "files",
     "installed",
     "shared_nec2",
-    "modern",
+    "default",
 )
 CSV = Path(__file__).with_suffix(".csv")
 REFINEMENT = CSV.with_name("refinement.csv")

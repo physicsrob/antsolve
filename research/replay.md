@@ -40,5 +40,5 @@ The five-spacing rows are measured wall times for the entire sequence with no fa
 
 Both solver-free archives were byte-identical across builds.
 
-- [nec-neo-decks.zip](../benchmarks/nec-neo-decks.zip) SHA-256 `9d651ad69f0bfab268bdedba76470202cbe45f8ff70735146b6e3b70a8da286a`
+- [antsolve-decks.zip](../benchmarks/antsolve-decks.zip) SHA-256 `9d651ad69f0bfab268bdedba76470202cbe45f8ff70735146b6e3b70a8da286a`
 - [nbs-688.zip](../benchmarks/nbs-688.zip) SHA-256 `acaaee9cb3528369f77e57cf84efe0707e63acd7584c90d8ce4f77285c4b013b`

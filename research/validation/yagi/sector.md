@@ -1,6 +1,6 @@
 # How well do we predict the strongest rear lobe?
 
-For the three-element Yagi, Modern predicts about **7 dB more
+For the three-element Yagi, Antsolve predicts about **7 dB more
 rejection** than the plot shows. For the five-element one it predicts
 about **2 dB less** in the H plane. Looking at the whole rear half
 of the pattern leaves the ranking of those two antennas reversed.
@@ -15,7 +15,7 @@ easy to check the arithmetic. We can only read the plots to about
 half a dB. The last column gives the modeled H-plane peak's angular
 distance from directly behind. A peak at 90° is on the sector boundary.
 
-| Elements | NBS E | Modern E | NBS H | Modern H | H peak offset |
+| Elements | NBS E | Antsolve E | NBS H | Antsolve H | H peak offset |
 |---:|---:|---:|---:|---:|---:|
 | 3  | 8.2  | 14.9 | 8.2  | 14.9 | 2° |
 | 5  | 14.8 | 14.2 | 13.6 | 11.5 | 90° |

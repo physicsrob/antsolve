@@ -3,7 +3,7 @@
 A low horizontal dipole exercises the Sommerfeld table at short separation. This 20 m wire has a 1 mm radius, 21 segments and a 1 V center feed. The calculated impedance is about **77.5447 + j9.79095 Ω**. The [height sweep](../tests/test_ground_kernel.py) uses the heights serialized by the fixed-column examples.
 
 ```python
-from necneo.compat import simulate
+from antsolve.compat import simulate
 
 deck = """CM 20 m horizontal dipole over finite ground
 CE
@@ -19,7 +19,7 @@ result = simulate(deck).results[0]
 print(result.impedances[0])
 ```
 
-The three ground modes use the same direct wire field. `GN 1` subtracts the perfect-ground image. `GN 0` first scales its two polarizations by their reflection coefficients. `GN 2` uses the [Sommerfeld/Norton correction](../necneo/kernels/ground.py) for the electric interaction. Both finite-ground modes use the same infinite-plane reflection in the far field. Their different solved currents still change the pattern.
+The three ground modes use the same direct wire field. `GN 1` subtracts the perfect-ground image. `GN 0` first scales its two polarizations by their reflection coefficients. `GN 2` uses the [Sommerfeld/Norton correction](../antsolve/kernels/ground.py) for the electric interaction. Both finite-ground modes use the same infinite-plane reflection in the far field. Their different solved currents still change the pattern.
 
 ## How the wire matrix uses the table
 
@@ -34,7 +34,7 @@ ROM2 adapts the interval width independently per segment pair. The three- and fi
 
 A low-level `Plan` for `GN 2` represents one frequency. It can reuse a matching grid through `Plan(model, ground_table=table)` or generate one on demand. Geometry batches and derivatives are available at fixed frequency and topology. Derivatives follow the chosen interpolation stencils, quadrature steps and distance branches. They do not differentiate through the discrete selections. The [offline controls](../tests/test_ground_kernel.py) compare resistance derivatives with central differences for a height shift and for scaling both radii of an oblique EK pair. Use a new plan to change frequency. The [deck interpreter](ground-lifetime.md) also checks table compatibility across frequency changes and jobs.
 
-## Modern wire reactions
+## Default wire reactions
 
 For Python designs, pass `ground=Soil(13, 0.005)` and
 `ground_model="sommerfeld"` to `solve` or `optimize_mesh`.
@@ -42,16 +42,16 @@ Each frequency has its own table. The [design guide](design.md#which-ground-calc
 covers the two options and derivatives. For decks the `GN` card and
 [table lifetime](ground-lifetime.md) still apply.
 
-A `GN 2` card describes a homogeneous half-space. Modern uses a
-[plane-wave expansion](../experiments/solvers/modern/spectrum.md) for
+A `GN 2` card describes a homogeneous half-space. Antsolve uses a
+[plane-wave expansion](../experiments/solvers/default/spectrum.md) for
 elevated wire pairs. It integrates the actual current along both wires,
 including the evanescent waves that can transfer power into soil. Near
 the surface, at grazing incidence, at large horizontal separations or
-with an explicit `KH`, Modern retains the integrated table and Norton
+with an explicit `KH`, Antsolve retains the integrated table and Norton
 calculation. This choice concerns the wire matrix only. The supplied
 table must always match the soil and frequency.
 
-For the table and Norton part of the wire matrix, Modern samples both
+For the table and Norton part of the wire matrix, Antsolve samples both
 sides of the wire radius. A [single transverse displacement](../experiments/solvers/robustness/soil-gradients.md) could flip
 direction when reversing an element, giving a symmetric dipole a
 spurious slope. The second sample fades out smoothly as its displaced
@@ -60,7 +60,7 @@ single displacement. This change leaves point fields, `GN 0` and the
 NEC-2 calculation alone. It also changes which [saved systems](../experiments/solvers/checkpoints.md#which-file-belongs-to-which-solver)
 can be reused.
 
-A [horizontal dipole at three heights](../experiments/solvers/modern/README.md#horizontal-dipole-over-ground)
+A [horizontal dipole at three heights](../experiments/solvers/default/README.md#horizontal-dipole-over-ground)
 checks impedance, the complex field and air power against a separate
 calculation. Use `GN 0` to request the simpler reflection approximation.
 Both the approximate soil and the wire mesh can affect the answer.
@@ -68,7 +68,7 @@ Compatibility mode retains NEC-2's original treatment for all heights.
 
 ## Near fields
 
-For ordinary wires, Modern computes direct and image fields from
+For ordinary wires, Antsolve computes direct and image fields from
 [current and charge](near-axis.md) before applying the reflection factors
 or the soil correction. A point on the extension of the image wire can
 still see a magnetic field from the real wire. In compatibility mode the

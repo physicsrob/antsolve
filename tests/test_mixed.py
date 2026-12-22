@@ -14,9 +14,9 @@ from compatibility import patch_join
 from compatibility.acceptance import compare
 from compatibility.fortran.pilot import listing_hash
 from compatibility.surface_reports import read_report
-from necneo import Unsupported, parse_program
-from necneo.compat import simulate
-from necneo.kernels import Plan, mixed
+from antsolve import Unsupported, parse_program
+from antsolve.compat import simulate
+from antsolve.kernels import Plan, mixed
 
 
 def example(number):
@@ -139,9 +139,9 @@ class MixedBackend(unittest.TestCase):
         with self.assertRaisesRegex(Unsupported, "patch count"):
             parse_program(enormous)
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs native contact reports")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs native contact reports")
     def test_pinned_contacts(self):
-        root = Path(os.environ["NECNEO_STUDY"]) / "patch_join"
+        root = Path(os.environ["ANTSOLVE_STUDY"]) / "patch_join"
         with patch_join.EVIDENCE.open(encoding="ascii") as stream:
             rows = list(csv.DictReader(stream, delimiter="\t"))
         self.assertEqual(len(rows), 12)

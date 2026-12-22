@@ -23,9 +23,9 @@ from compatibility.fortran.build import sha
 from compatibility.intermediates.stages import relative
 from compatibility.printed.replay import records
 from compatibility.surface_reports import read_report
-from necneo import parse_program
-from necneo.kernels import Plan, mixed
-from necneo.ngf import filename, read_green, save_green
+from antsolve import parse_program
+from antsolve.kernels import Plan, mixed
+from antsolve.ngf import filename, read_green, save_green
 from tests.test_kernels_variants import builds
 from tests.test_mixed_combinations_reference import _card, deck
 

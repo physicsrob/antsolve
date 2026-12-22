@@ -1,7 +1,7 @@
 # An implementation check for a dipole and an open reflector
 
 This repeats the [original oblique-wire experiment](../../physics/offset/protocol.md)
-in Modern using triangular surfaces on **both** objects. The two earlier
+in Antsolve using triangular surfaces on **both** objects. The two earlier
 predictions are public. The circular tube and rectangular sheet give
 the [reference](../../physics/offset_tube/results.csv). The original line
 calculation supplies the [grid for the plate](../../physics/offset_line/mesh.py).

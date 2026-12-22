@@ -8,7 +8,7 @@ import numpy as np
 
 from experiments.bends import tables, wire
 from experiments.galerkin import run
-from necneo.kernels import NEC2, Plan
+from antsolve.kernels import NEC2, Plan
 
 
 def archive(name):

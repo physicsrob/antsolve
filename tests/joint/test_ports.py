@@ -5,8 +5,8 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Port, mesh, metal, ports, sheet
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, mesh, metal, ports, sheet
 
 
 def band(body, z, sign=1):
@@ -85,7 +85,7 @@ class CoupledPorts(unittest.TestCase):
         b = sheet((0.06, 0.01, 0), 0.2, 2, graded=False)
         cls.regions = (band(a, -0.05), band(b, -0.05), band(a, 0.05, -1))
         cls.settings = dict(frequency_hz=300e6, order=8)
-        cls.model = Modern().prepare_surfaces(cls.regions, **cls.settings)
+        cls.model = DefaultSolver().prepare_surfaces(cls.regions, **cls.settings)
 
     def test_matrix_matches_three_direct_solves(self):
         y = self.model.admittance_matrix()
@@ -95,14 +95,14 @@ class CoupledPorts(unittest.TestCase):
         # Two feeds on the same conductor share its mesh. Removing a
         # third piece of metal must preserve every terminal.
         extra = sheet((-0.1, 0, 0), 0.2, 2)
-        plus = Modern().prepare_surfaces(self.regions, passive_metals=(extra,), **self.settings)
+        plus = DefaultSolver().prepare_surfaces(self.regions, passive_metals=(extra,), **self.settings)
         restored = plus.without_passive_metals()
         self.assertEqual(plus.unknowns - restored.unknowns, extra.n)
         torch.testing.assert_close(restored.admittance_matrix(), y)
         # Rebuild each single-feed problem with the other metal passive.
         for i, region in enumerate(self.regions):
             other = self.regions[0 if i == 1 else 1].surface
-            reference = Modern().solve_surfaces(region, sheets=(other,), **self.settings)
+            reference = DefaultSolver().solve_surfaces(region, sheets=(other,), **self.settings)
             for j, probe in enumerate(self.regions):
                 body = reference.currents[int(probe.surface is other)]
                 measured = metal.drive(probe) @ body.j.numpy()

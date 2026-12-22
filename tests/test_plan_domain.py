@@ -7,9 +7,9 @@ import unittest
 
 import torch
 
-from necneo import Unsupported, parse_program
-from necneo.compat import wire_plan
-from necneo.kernels import Plan
+from antsolve import Unsupported, parse_program
+from antsolve.compat import wire_plan
+from antsolve.kernels import Plan
 
 PAIRS = """GW 1 4 0 0 -.24 0 0 0 .001
 GW 2 4 0 0 0 0 0 .24 .001"""

@@ -11,9 +11,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern, NEC2
-from necneo.design import mesh_for, solve
-from necneo.design.diagnostics import power_balance
+from antsolve import DefaultSolver, NEC2
+from antsolve.design import mesh_for, solve
+from antsolve.design.diagnostics import power_balance
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -28,7 +28,7 @@ class ReleaseExamples(unittest.TestCase):
     def test_dipole_sweep(self):
         _, lines = _run("dipole_sweep.py")
         self.assertEqual(len(lines), 7)
-        for solver, rows in (("nec2", lines[1:4]), ("modern", lines[4:])):
+        for solver, rows in (("nec2", lines[1:4]), ("default", lines[4:])):
             for frequency, row in zip((280, 300, 320), rows, strict=True):
                 name, mhz, r, x, swr, field, gain = row.split()
                 self.assertEqual((name, int(mhz)), (solver, frequency))
@@ -84,7 +84,7 @@ class ReleaseExamples(unittest.TestCase):
 
     def test_routed_doublet_mesh_change(self):
         _, rows = _run("routed_doublet.py")
-        for solver, start, expected in (("nec2", 1, 41.26), ("modern", 4, 0.09)):
+        for solver, start, expected in (("nec2", 1, 41.26), ("default", 4, 0.09)):
             impedances = []
             for count, row in zip((49, 98), rows[start : start + 2], strict=True):
                 name, n, r, x, gain = row.split()
@@ -125,7 +125,7 @@ class ReleaseExamples(unittest.TestCase):
         mesh = mesh_for(*yagi(0.20), counts=script["COUNTS"])
 
         def gain(spacing):
-            s = Modern().solve(*yagi(spacing), frequency_hz=300e6, mesh=mesh)
+            s = DefaultSolver().solve(*yagi(spacing), frequency_hz=300e6, mesh=mesh)
             return 10 * log10(s.gain(azimuth_deg=0, elevation_deg=0).item())
 
         _, predicted, actual, original_ratio, new_ratio = [float(row.split()[-2]) for row in lines]
@@ -137,7 +137,7 @@ class ReleaseExamples(unittest.TestCase):
 
     def test_restarted_array_matches_a_fresh_solve(self):
         script, lines = _run("restart_array.py")
-        for solver, start in ((NEC2(), 1), (Modern(), 3)):
+        for solver, start in ((NEC2(), 1), (DefaultSolver(), 3)):
             drive = "EX 0 1 8 0 1\nEX 0 2 8 0 0 1\nRP 0 1 2 1000 90 0 0 180\nEN\n"
             (fresh,) = solver.simulate(script["ARRAY"] + drive).results
             expected = fresh.observations[0].pattern.total_db

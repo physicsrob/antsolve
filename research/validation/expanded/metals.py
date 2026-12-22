@@ -12,10 +12,10 @@ BROWN = "Brown and Woodward"
 
 def york():
     data = table(HERE / "rods-native.csv", "solver", "x", case="york")
-    data.update(table(HERE / "rods-modern.csv", "solver", "x", case="york", level="2"))
+    data.update(table(HERE / "rods-default.csv", "solver", "x", case="york", level="2"))
     for row in rows(HERE.parent / "york/table.csv"):
         h = row["height_mm"]
-        series = [data[s, h] for s in (*WIRES, "modern")]
+        series = [data[s, h] for s in (*WIRES, "default")]
         require(all(float(r["MHz"]) == float(row["MHz"]) for r in series), h)
         # The measurement is the resistance at resonance. Residual X in
         # the raw table is diagnostic. Do not invent a second observation.
@@ -42,7 +42,7 @@ def pipe_values(level):
     )
     main.update(
         table(
-            HERE / "pipes-modern.csv",
+            HERE / "pipes-default.csv",
             "solver",
             "diameter",
             "height",
@@ -55,7 +55,7 @@ def pipe_values(level):
     )
     roots.update(
         table(
-            HERE / "pipes-modern.csv", "solver", "diameter", role="crossing", level="1"
+            HERE / "pipes-default.csv", "solver", "diameter", role="crossing", level="1"
         )
     )
     for r in roots.values():
@@ -71,7 +71,7 @@ def brown(level="1"):
         for file in ("cylinder.csv", "onec-cylinder.csv")
     ]
     for d, h, obs in observations():
-        samples = [value(main[s, str(d), str(h)], "R", "X") for s in (*WIRES, "modern")]
+        samples = [value(main[s, str(d), str(h)], "R", "X") for s in (*WIRES, "default")]
         case = f"D={d:g} deg, A={h:g} deg"
         if obs is not None:
             yield compare(
@@ -109,7 +109,7 @@ def brown(level="1"):
                 metal="stepped wire",
                 neo="axial gap",
             )
-            points = [roots.get((s, str(d))) for s in (*WIRES, "modern")]
+            points = [roots.get((s, str(d))) for s in (*WIRES, "default")]
             yield compare(
                 BROWN,
                 f"D={d:g} deg",

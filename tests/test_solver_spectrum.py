@@ -7,9 +7,9 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo import parse_program
-from necneo.kernels import Geometry, NEC2, Plan, somnec
-from necneo.solvers.integrals import assembly, spectrum
+from antsolve import parse_program
+from antsolve.kernels import Geometry, NEC2, Plan, somnec
+from antsolve.solvers.integrals import assembly, spectrum
 from tests.test_solver_ground_integrals import SOMMERFELD, horizontal
 from tests.test_solver_ground_reflection import _ray
 

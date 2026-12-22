@@ -147,7 +147,7 @@ python -m experiments.lab.partition.plot
 - Refining the mesh and moving the absorbing region together changes
   the repeated shifts by at most 0.0023 MHz. The largest change in
   a checked regional or component contribution is 0.0016 MHz.
-- Against the [Modern results](../delta/crossings.csv), the common
+- Against the [Antsolve results](../delta/crossings.csv), the common
   zeros agree within 0.0027 MHz. The largest component difference at
   22 shared fixed-frequency points is 0.00065 mS. This tests a second
   numerical implementation of the same physical assumptions.

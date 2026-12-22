@@ -1,4 +1,4 @@
-"""Component test of Modern's dielectric operator against a measured 79.9 mm cube."""
+"""Component test of Antsolve's dielectric operator against a measured 79.9 mm cube."""
 
 from argparse import ArgumentParser
 from math import cos, pi, radians, sin
@@ -11,8 +11,8 @@ ANGLES = tuple(range(-130, 131, 10))
 def predict(n, eps, order=12):
     import numpy as np
     import torch
-    from necneo.solvers.joint import fields, solid
-    from necneo.solvers.joint.types import Currents, K_PER_HZ
+    from antsolve.solvers.joint import fields, solid
+    from antsolve.solvers.joint.types import Currents, K_PER_HZ
 
     k = K_PER_HZ * 2e9
     zero = torch.zeros(3, dtype=torch.float64)

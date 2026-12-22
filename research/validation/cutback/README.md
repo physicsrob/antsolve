@@ -25,7 +25,7 @@ We read the 15 marked error bars in **each** panel. The measurements
 were visible before calculation. An independent cylindrical calculation
 using Schaich's assumed material properties gives the following results.
 It provides a reference for future solver work. This calculation does
-not run NEC-Neo.
+not run Antsolve.
 
 | Phase index | Measured at about 1.44 GHz | Calculated | Measured at about 14.52 GHz | Calculated | Mean absolute difference over 15 points |
 |---|---:|---:|---:|---:|---:|
@@ -78,7 +78,7 @@ below $10^{-9}$ on all coated trials. The [predictions](reference.csv)
 include imaginary parts for reproducibility. We have compared only
 the **real** parts with this figure.
 
-## How to use this in NEC-Neo
+## How to use this in Antsolve
 
 A finite jacketed-wire test should extract phase from several lengths
 with the same physical launch and receive structures. Separate the

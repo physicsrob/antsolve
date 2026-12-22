@@ -1,6 +1,6 @@
 # NEC-2 networks
 
-`necneo.networks.solve_network` uses the loaded structure and the active NT and TL cards. The backend supplies the structure's `solve(rhs)` operation. A change of source, line parameter or circuit topology can reuse the structural LU factors. A diagnostic caller with a dense matrix can pass `factors=torch.linalg.lu_factor(matrix)` from that assembly.
+`antsolve.networks.solve_network` uses the loaded structure and the active NT and TL cards. The backend supplies the structure's `solve(rhs)` operation. A change of source, line parameter or circuit topology can reuse the structural LU factors. A diagnostic caller with a dense matrix can pass `factors=torch.linalg.lu_factor(matrix)` from that assembly.
 
 ## Electrical conventions
 
@@ -63,7 +63,7 @@ The fourth integer in `EX 0 1 3 10 1.` asks NETWK to report the largest
 relative asymmetry and its root mean square. On an ordinary voltage-driven
 wire network the last EX card selects this option. Read
 `result.solution.asymmetry` after `simulate`, or pass `asymmetry=True`
-to [solve_network](../necneo/networks.py). The returned `Asymmetry` has
+to [solve_network](../antsolve/networks.py). The returned `Asymmetry` has
 one-based absolute segments `first` and `second` plus dimensionless
 `maximum` and `rms`. With the option disabled the field is `None`.
 
@@ -90,7 +90,7 @@ the result with separate unit-field solves.
 ```sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 .venv/bin/python -m unittest tests.test_network_adapter tests.test_asymmetry
-NECNEO_STUDY=.build/recovered-run .venv/bin/python -m unittest tests.test_asymmetry
+ANTSOLVE_STUDY=.build/recovered-run .venv/bin/python -m unittest tests.test_asymmetry
 ```
 
 The optional check uses eight authenticated listings. Both 1981 guide

@@ -8,10 +8,10 @@ from unittest.mock import patch
 
 import numpy as np
 
-from necneo import Modern, Unsupported, parse_program, read_grid
-from necneo.compat import execute, simulate
-from necneo.__main__ import main
-from necneo.kernels import NEC2, Plan, somnec
+from antsolve import DefaultSolver, Unsupported, parse_program, read_grid
+from antsolve.compat import execute, simulate
+from antsolve.__main__ import main
+from antsolve.kernels import NEC2, Plan, somnec
 
 WIRE = """CE Short horizontal dipole over finite ground
 GW 1 11 -10 0 4 10 0 4 .001
@@ -96,12 +96,12 @@ class GroundLifetime(unittest.TestCase):
             self.assertEqual(set(base.iterdir()), {deck, out})
             self.assertIn("SOMMERFELD SOLUTION", out.read_text("ascii"))
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs the native replay")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs the native replay")
     def test_both_native_tables_as_optional_file_inputs(self):
         from compatibility.acceptance.inventory import fixtures
         from compatibility.acceptance.compare import compare
 
-        study = Path(os.environ["NECNEO_STUDY"])
+        study = Path(os.environ["ANTSOLVE_STUDY"])
         with TemporaryDirectory() as folder:
             for case in fixtures("smoke", "both", ["horizontal_g2"]):
                 with self.subTest(profile=case.profile):
@@ -125,10 +125,10 @@ class GroundLifetime(unittest.TestCase):
                         report = compare(ref, out.read_text("ascii"))
                         self.assertTrue(report.passed, report.note)
 
-                        modern = Modern().simulate(
+                        default = DefaultSolver().simulate(
                             data, dialect=dialect, ground_table=read_grid(table)
                         )
-                        out = deck.with_suffix(".modern.out")
+                        out = deck.with_suffix(".default.out")
                         self.assertEqual(main([*args, "-o", str(out)]), 0)
-                        report = compare(modern.listing, out.read_text("ascii"))
+                        report = compare(default.listing, out.read_text("ascii"))
                         self.assertTrue(report.passed, report.note)

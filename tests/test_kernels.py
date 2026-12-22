@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from experiments.reference.models import corpus, dipole
-from necneo.kernels import Geometry, NEC2, Plan, charge, fields
+from antsolve.kernels import Geometry, NEC2, Plan, charge, fields
 
 
 def host(g):

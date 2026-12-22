@@ -5,10 +5,10 @@ import numpy as np
 import torch
 
 from compatibility.gradient_check import INITIAL, TUNED, check_gradients, from_deck
-from necneo import Unsupported, parse_program
-from necneo.compat import execute, wire_plan
-from necneo.kernels import somnec
-from necneo.kernels.near import charge
+from antsolve import Unsupported, parse_program
+from antsolve.compat import execute, wire_plan
+from antsolve.kernels import somnec
+from antsolve.kernels.near import charge
 from tests.test_ground_lifetime import WIRE as SOIL
 
 WIRE = "CE Centre-fed dipole\nGW 1 11 0 0 -.24 0 0 .24 .001\nGE\n"

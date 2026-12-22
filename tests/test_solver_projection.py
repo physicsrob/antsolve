@@ -6,9 +6,9 @@ from math import pi
 
 import torch
 
-from necneo import Galerkin
-from necneo.design import Point, Voltage, mesh_for, wire
-from necneo.solvers import fields
+from antsolve import Galerkin
+from antsolve.design import Point, Voltage, mesh_for, wire
+from antsolve.solvers import fields
 
 
 def _dipole(length):

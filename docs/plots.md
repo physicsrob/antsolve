@@ -68,7 +68,7 @@ python -m unittest tests.test_plots tests.test_plot_reports tests.test_plot_refe
 To rerun only the seven dipole controls against the verified NEC2DX executable at `.build/reference/nec2dx`, use the optional native test. It checks both the executable digest and the deck set before launching a separate process in a fresh temporary directory for each case.
 
 ```sh
-NECNEO_PLOT_BUILD=.build/reference python -m unittest tests.test_listing_controls.ListingControls.test_native_plot_controls
+ANTSOLVE_PLOT_BUILD=.build/reference python -m unittest tests.test_listing_controls.ListingControls.test_native_plot_controls
 ```
 
 The larger check also needs the historical [replay directory](../compatibility/reproduce.md). It reads the archived FUNET results and runs the 68 small, pinned controls in isolated directories. Use a fresh output name.

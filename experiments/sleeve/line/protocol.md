@@ -33,7 +33,7 @@ to 10 for the primary pair. Keep the geometry and source fixed. Use the
 same cases and controls for both materials.
 
 * Require each speed $2\pi f/\operatorname{Im}\gamma$ and complex $Z_c$
-  within 0.2% of [Modern.line_parameters](../../../docs/line-parameters.md).
+  within 0.2% of [DefaultSolver.line_parameters](../../../docs/line-parameters.md).
   In the primary comparison require errors in the coated minus bare
   changes below 5% of those changes.
 * Require all control movements below 0.1% of the primary speed and

@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 from numpy.linalg import norm
 
-from necneo.solvers.joint import mesh
-from necneo.solvers.joint.integrals import self_matrix
+from antsolve.solvers.joint import mesh
+from antsolve.solvers.joint.integrals import self_matrix
 from ..wall import control
 from .projection import correction
 

@@ -15,7 +15,7 @@ import torch
 from compatibility.fortran.build import digest
 from compatibility.fortran.driver import DX, Ground, invoke
 from compatibility.printed.build import HOST_FLAGS, compiler_path
-from necneo.kernels.somnec import generate, interpolate, read_grid
+from antsolve.kernels.somnec import generate, interpolate, read_grid
 
 _COMPAT = Path(__file__).resolve().parents[1] / "compatibility"
 

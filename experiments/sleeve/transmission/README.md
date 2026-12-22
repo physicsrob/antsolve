@@ -6,7 +6,7 @@ jacket. This error survives refinement.
 
 ## A transparent sphere
 
-The [PMCHWT boundary solve](../../../necneo/solvers/joint/solid.py) uses
+The [PMCHWT boundary solve](../../../antsolve/solvers/joint/solid.py) uses
 $J=\mathbf n\times H$ and $M=-\mathbf n\times E$ with outward normal
 $\mathbf n$. Both equivalent currents persist in air. With $e^{j\omega t}$,
 the charge inferred from $J$ alone is
@@ -32,7 +32,7 @@ The static curl field of $M$ cancels the excess.
 travelling along $+z$, $a=0.1$ m and $ka=0.01$. Each row uses one
 pair of solved currents on an equal-volume polyhedron. The first two
 columns of fields use $1/(4\pi R)$ and its gradient. The last uses the
-[outgoing field](../../../necneo/solvers/joint/fields.py). Entries are
+[outgoing field](../../../antsolve/solvers/joint/fields.py). Entries are
 magnitudes of scattered $E_x$ in V/m, excluding the incident wave.
 
 | $\epsilon$ | Mesh level | Coulomb from $J$ | Static with $M$ | Full wave |

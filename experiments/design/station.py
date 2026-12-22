@@ -5,7 +5,7 @@ import sys
 
 import torch
 
-from necneo.compat import solve  # original station sweep
+from antsolve.compat import solve  # original station sweep
 from . import Soil
 from .antennas import doublet
 

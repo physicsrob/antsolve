@@ -14,7 +14,7 @@ from .reference.models import MODELS, ROOT, corpus
 from .report import inventory
 
 BASE = MODELS.parent
-ARCHIVE = BASE / "nec-neo-decks.zip"
+ARCHIVE = BASE / "antsolve-decks.zip"
 COLUMNS = [
     "name",
     "style",

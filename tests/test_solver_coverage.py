@@ -6,8 +6,8 @@ import unittest
 
 import numpy as np
 
-import necneo
-from necneo.cards import SUPPORTED
+import antsolve
+from antsolve.cards import SUPPORTED
 from experiments.solvers import coverage
 
 
@@ -18,7 +18,7 @@ class CapabilityAudit(unittest.TestCase):
 
     def run_case(self, name):
         case = self.inputs[name]
-        return necneo.compat.simulate(case.data, dialect=case.dialect)
+        return antsolve.compat.simulate(case.data, dialect=case.dialect)
 
     def test_inventory_and_active_features(self):
         with coverage.CSV.open() as stream:
@@ -28,7 +28,7 @@ class CapabilityAudit(unittest.TestCase):
         seen, cards = set(), set()
         for row in rows:
             case = self.inputs[row["case"]]
-            program = necneo.parse_program(case.data, dialect=case.dialect)
+            program = antsolve.parse_program(case.data, dialect=case.dialect)
             cards.update(c.code for c in program.cards)
             self.assertEqual(row["features"].split(), coverage.features(program))
             self.assertEqual([row[k] for k in coverage.HEADER[-3:]], ["ok"] * 3, row["case"])

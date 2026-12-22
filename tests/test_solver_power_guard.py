@@ -9,10 +9,10 @@ import warnings
 
 import torch
 
-import necneo
-from necneo.design import Point, SeriesLoad, Soil, Voltage, mesh_for, solve, wire
-from necneo.design.diagnostics import air_power, power_balance
-from necneo.solvers import passivity
+import antsolve
+from antsolve.design import Point, SeriesLoad, Soil, Voltage, mesh_for, solve, wire
+from antsolve.design.diagnostics import air_power, power_balance
+from antsolve.solvers import passivity
 
 SOIL = Soil(80, 4)
 DECK = """CE Uniform low dipole
@@ -38,8 +38,8 @@ class AirPowerTests(unittest.TestCase):
     def test_excess_over_soil_on_a_stable_mesh(self):
         layout = dipole(0.7)
         mesh = mesh_for(*layout, counts={"left": (10,), "right": (10,)})
-        with self.assertWarnsRegex(necneo.AccuracyWarning, r"14.2 MHz.*upward radiation.*GN 2"):
-            study = necneo.design.optimize_mesh(
+        with self.assertWarnsRegex(antsolve.AccuracyWarning, r"14.2 MHz.*upward radiation.*GN 2"):
+            study = antsolve.design.optimize_mesh(
                 *layout,
                 mesh=mesh,
                 frequency_hz=14.2e6,
@@ -50,7 +50,7 @@ class AirPowerTests(unittest.TestCase):
             )
         self.assertTrue(study.met)
         self.assertEqual(study.solution.ground_model, "reflection")
-        with patch.object(necneo.Modern, "prepare", side_effect=AssertionError("new solve")):
+        with patch.object(antsolve.DefaultSolver, "prepare", side_effect=AssertionError("new solve")):
             p = air_power(study.solution, orders=(24, 48))
         self.assertAlmostEqual(p.accepted_w.item(), 0.00482495536, delta=1e-10)
         self.assertAlmostEqual(p.upward_w.item(), 0.00874231215, delta=1e-10)
@@ -64,11 +64,11 @@ class AirPowerTests(unittest.TestCase):
         wires, source = dipole(0.7)
         resistor = SeriesLoad(source.minus, source.plus, resistance_ohm=12)
         with warnings.catch_warnings(record=True) as alerts:
-            warnings.simplefilter("always", necneo.AccuracyWarning)
+            warnings.simplefilter("always", antsolve.AccuracyWarning)
             station = solve(
                 wires, source, frequency_hz=[14.2e6, 14.21e6], ground=SOIL, loads=(resistor,)
             )
-        self.assertEqual(sum(w.category is necneo.AccuracyWarning for w in alerts), 1)
+        self.assertEqual(sum(w.category is antsolve.AccuracyWarning for w in alerts), 1)
         p = air_power(station)
         self.assertEqual(tuple(p.upward_w.shape), (2,))
         self.assertTrue((p.upward_w < p.accepted_w).all())
@@ -79,7 +79,7 @@ class AirPowerTests(unittest.TestCase):
 
     def test_valid_lossy_solution_and_negative_input(self):
         with warnings.catch_warnings():
-            warnings.simplefilter("error", necneo.AccuracyWarning)
+            warnings.simplefilter("error", antsolve.AccuracyWarning)
             for ground, model in [(Soil(13, 0.005), "reflection"), (SOIL, "sommerfeld")]:
                 s = solve(*dipole(0.7), frequency_hz=14.2e6, ground=ground, ground_model=model)
                 p = air_power(s)
@@ -87,7 +87,7 @@ class AirPowerTests(unittest.TestCase):
                 self.assertFalse(p.exceeds_bound or p.nonpositive_input)
             with self.assertRaisesRegex(ValueError, "Soil"):
                 air_power(solve(*dipole(0.7), frequency_hz=14.2e6))
-        with self.assertWarnsRegex(necneo.AccuracyWarning, "nonpositive accepted power"):
+        with self.assertWarnsRegex(antsolve.AccuracyWarning, "nonpositive accepted power"):
             s = solve(*dipole(0.6), frequency_hz=14.2e6, ground=SOIL)
         p = air_power(s)
         self.assertTrue(p.nonpositive_input)
@@ -164,25 +164,25 @@ class AirPowerTests(unittest.TestCase):
             torch.testing.assert_close(control, z)
             torch.testing.assert_close(torch.autograd.grad(control, h)[0], g)
 
-    def test_modern_deck_diagnostic_preserves_report_and_compatibility(self):
-        with self.assertWarnsRegex(necneo.AccuracyWarning, "upward radiation"):
-            run = necneo.simulate(DECK)
+    def test_default_deck_diagnostic_preserves_report_and_compatibility(self):
+        with self.assertWarnsRegex(antsolve.AccuracyWarning, "upward radiation"):
+            run = antsolve.simulate(DECK)
         self.assertNotIn("upward radiation", run.listing)
         pattern = run.results[0].observations[0].pattern
         self.assertAlmostEqual(
             pattern.average_gain * pattern.solid_angle_sr / (4 * math.pi), 1.814, delta=0.001
         )
         with warnings.catch_warnings():
-            warnings.simplefilter("error", necneo.AccuracyWarning)
-            necneo.compat.simulate(DECK)
+            warnings.simplefilter("error", antsolve.AccuracyWarning)
+            antsolve.compat.simulate(DECK)
 
     def test_one_warning_per_job_and_no_implicit_passivity_assumptions(self):
         excite = "EX 0 1 11 0 1"
         data = DECK.replace("RP 0 46 37 1002 0 0 2 10", "XQ")
         with warnings.catch_warnings(record=True) as alerts:
-            warnings.simplefilter("always", necneo.AccuracyWarning)
-            necneo.simulate(data.replace("FR 0 1 0 0 14.2", "FR 0 2 0 0 14.2 .01"))
-        self.assertEqual(sum(w.category is necneo.AccuracyWarning for w in alerts), 1)
+            warnings.simplefilter("always", antsolve.AccuracyWarning)
+            antsolve.simulate(data.replace("FR 0 1 0 0 14.2", "FR 0 2 0 0 14.2 .01"))
+        self.assertEqual(sum(w.category is antsolve.AccuracyWarning for w in alerts), 1)
         with patch.object(passivity, "check", side_effect=AssertionError("ineligible drive")):
             for alternative in (
                 data.replace("80 4", "80 4 13 .005 10 0").replace("XQ", "XQ\nRP 2 1 1 1000 60 0"),
@@ -193,4 +193,4 @@ class AirPowerTests(unittest.TestCase):
                 data.replace("GN 0 0 0 0 80 4", "GN 0 16 0 0 80 4 1 .001"),
             ):
                 with self.subTest(alternative=alternative):
-                    necneo.simulate(alternative)
+                    antsolve.simulate(alternative)

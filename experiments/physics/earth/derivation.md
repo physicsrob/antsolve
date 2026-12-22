@@ -80,7 +80,7 @@ at $a=0$ for distinct points. This does not remove the $R=0$ singularity.
 For positive-clearance wires the test uses the simpler decay bound
 $U=34/\min a$ with both subtractions and no taper. The independent
 plane-wave check integrates the full axial transforms from
-[the existing spectral calculation](../../solvers/modern/spectrum.md)
+[the existing spectral calculation](../../solvers/default/spectrum.md)
 on separate real intervals. The ring reference extends to
 $x=32/[2k(H-r)]$, accounting for growth of the circular average.
 Refinement changes each axis independently of the spatial result.

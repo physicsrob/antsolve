@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 from compatibility.validation.mesh import drive, fixtures, route
 
 

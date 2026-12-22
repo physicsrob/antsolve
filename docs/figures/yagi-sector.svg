@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="368" viewBox="0 0 760 368" role="img" aria-labelledby="title desc">
 <title id="title">Front-to-rear ratio at 400 MHz in the H plane</title>
-<desc id="desc">Each row compares the highest rear lobe in the NBS plot to Modern, in increasing order of boom length. The three-element antenna has the largest disagreement.</desc>
+<desc id="desc">Each row compares the highest rear lobe in the NBS plot to Antsolve, in increasing order of boom length. The three-element antenna has the largest disagreement.</desc>
 <rect width="760" height="368" rx="18" fill="#0c2032"/>
 <g font-family="DejaVu Sans, sans-serif" text-anchor="middle" font-size="22">
 <text x="24" y="39" fill="#f2f8ff" font-size="25" font-weight="700" text-anchor="start">Front-to-rear ratio in the H plane</text>
@@ -10,7 +10,7 @@
 <circle cx="549.00" cy="74" r="6.5" fill="#ffb574"/>
 <text x="590" y="82" fill="#ffb574">NBS</text>
 <rect x="638.00" y="68" width="12" height="12" fill="#62efd1"/>
-<text x="702" y="82" fill="#62efd1">Modern</text>
+<text x="702" y="82" fill="#62efd1">Antsolve</text>
 <text x="238.0" y="82" fill="#b4ccdb">8 dB</text>
 <path d="M238.0 96 V350" stroke="#385567" stroke-width="2"/>
 <text x="324.0" y="82" fill="#b4ccdb">12 dB</text>

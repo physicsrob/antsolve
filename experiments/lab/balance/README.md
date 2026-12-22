@@ -10,7 +10,7 @@ gives **78.66 MHz**.
 |---|---:|---:|---:|
 | One cosine, thin-wire expression | 704.86 MHz | 626.82 MHz | 78.04 MHz |
 | Same cosine, exact cylindrical distance | 705.15 MHz | 627.14 MHz | 78.01 MHz |
-| Modern, finite jacket | 702.13 MHz | 623.47 MHz | 78.66 MHz |
+| Antsolve, finite jacket | 702.13 MHz | 623.47 MHz | 78.66 MHz |
 
 The calculation starts with lengths and permittivity. No frequency or
 measured ordinate enters as a parameter. Keeping more digits in the
@@ -50,7 +50,7 @@ The estimate misses the sign of the small feed change. It also
 underestimates the effect of the ends. The field near the feed and the
 charge concentration at the rims differ from this smooth trial. On the
 flush dipole it gives 54.06 Ω resistance at resonance versus 58.79 Ω
-in Modern. A useful estimate for the shift can be a poor match for the
+in Antsolve. A useful estimate for the shift can be a poor match for the
 complete admittance.
 
 ## Reproduce it

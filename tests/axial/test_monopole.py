@@ -7,10 +7,10 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern, NEC2
-from necneo.solvers._conventions import ETA, K_PER_HZ
-from necneo.solvers.axial import CoaxialFeed, Jacket, _coax, _meridian, _radiation
-from necneo.solvers.axial._types import Field, Section
+from antsolve import DefaultSolver, NEC2
+from antsolve.solvers._conventions import ETA, K_PER_HZ
+from antsolve.solvers.axial import CoaxialFeed, Jacket, _coax, _meridian, _radiation
+from antsolve.solvers.axial._types import Field, Section
 
 
 VACUUM = dict(
@@ -25,7 +25,7 @@ class Monopole(unittest.TestCase):
     def test_vacuum_against_independent_integral_equation(self):
         # experiments/lab/coax/independent.csv, vacuum, n=24. Convert
         # equivalent dipole mS to physical monopole mS.
-        result = Modern().solve_monopole(**VACUUM)
+        result = DefaultSolver().solve_monopole(**VACUUM)
         reference = 2 * (14.41415942 + 2.23199619j)
         self.assertLess(abs(1000 / result.impedance.item() - reference), 0.002)
         self.assertLess(abs(result.radiated_power() / result.accepted_power - 1), 1e-3)
@@ -43,7 +43,7 @@ class Monopole(unittest.TestCase):
         # 25.4 mm meshed cable, voltage reconstructed at the interior
         # plane, then translated to the mouth. "proud", level 2, in
         # experiments/lab/coax/controls.csv. Again convert to monopole mS.
-        state = Modern().solve_monopole(
+        state = DefaultSolver().solve_monopole(
             height=0.1016,
             radius=0.000315,
             frequency_hz=0.43 * 299.8e6 / 0.2032,
@@ -57,15 +57,15 @@ class Monopole(unittest.TestCase):
         # The metal base caps part of the annulus. Lift the base 1 um
         # and solve again with air in the newly exposed space.
         kw = dict(VACUUM, radius=0.0015)
-        flush = Modern().solve_monopole(**kw)
-        raised = Modern().solve_monopole(**dict(kw, feed=replace(kw["feed"], pin_height=1e-6)))
+        flush = DefaultSolver().solve_monopole(**kw)
+        raised = DefaultSolver().solve_monopole(**dict(kw, feed=replace(kw["feed"], pin_height=1e-6)))
         self.assertLess(abs(flush.impedance - raised.impedance), 0.02)
         self.assertLess(abs(flush.radiated_power() / flush.accepted_power - 1), 1e-3)
 
     def test_ground_disk_and_shoulder(self):
         # Bare 125 mm rod over a 100 mm disk. Separate sparse assembly
         # at level 2 in experiments/lab/screen/bare.csv.
-        result = Modern().solve_monopole(
+        result = DefaultSolver().solve_monopole(
             height=0.125,
             radius=0.0005,
             feed=CoaxialFeed(0.000625, 0.002095, 2.1),
@@ -82,7 +82,7 @@ class Monopole(unittest.TestCase):
         f = VACUUM["frequency_hz"]
         feed = replace(VACUUM["feed"], epsilon_r=2.1)
         beta = K_PER_HZ * f * sqrt(feed.epsilon_r)
-        base = Modern().solve_monopole(**dict(VACUUM, feed=feed), voltage=0.7 - 0.1j)
+        base = DefaultSolver().solve_monopole(**dict(VACUUM, feed=feed), voltage=0.7 - 0.1j)
         z0 = base.line_impedance
         directions = [[0.8, 0, 0.6]]
         for angle in (pi / 2, -pi / 4):
@@ -91,7 +91,7 @@ class Monopole(unittest.TestCase):
             plane = replace(feed, reference_distance=angle / beta)
             v = base.voltage * cos(angle) + 1j * z0 * base.current * sin(angle)
             i = base.current * cos(angle) + 1j * base.voltage * sin(angle) / z0
-            moved = Modern().solve_monopole(**dict(VACUUM, feed=plane), voltage=v)
+            moved = DefaultSolver().solve_monopole(**dict(VACUUM, feed=plane), voltage=v)
             torch.testing.assert_close(moved.current, i)
             torch.testing.assert_close(moved.reflection, base.reflection * np.exp(-2j * angle))
             torch.testing.assert_close(moved.accepted_power, base.accepted_power)
@@ -101,7 +101,7 @@ class Monopole(unittest.TestCase):
         voltage = torch.tensor(0.5 - 0.25j, dtype=torch.complex128, requires_grad=True)
         er = torch.tensor(2.3, dtype=torch.float64, requires_grad=True)
         with torch.device("meta"):
-            state = Modern().solve_monopole(
+            state = DefaultSolver().solve_monopole(
                 **VACUUM, jacket=Jacket(0.0022, er - 0.1j), voltage=voltage, screen_radius=0.04
             )
         heat = state.absorbed_power()
@@ -140,12 +140,12 @@ class Monopole(unittest.TestCase):
         }.items():
             for value in values:
                 with self.subTest(key=key, value=value), self.assertRaises(ValueError):
-                    Modern().solve_monopole(**{**VACUUM, key: value})
+                    DefaultSolver().solve_monopole(**{**VACUUM, key: value})
         raised = replace(feed, pin_radius=0.0015, pin_height=0.001)
         with self.assertRaisesRegex(ValueError, "intersects"):
-            Modern().solve_monopole(**dict(VACUUM, feed=raised), jacket=Jacket(0.002, 2, start=0))
+            DefaultSolver().solve_monopole(**dict(VACUUM, feed=raised), jacket=Jacket(0.002, 2, start=0))
         with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
-            Modern(max_matrix_bytes=100).solve_monopole(**VACUUM)
+            DefaultSolver(max_matrix_bytes=100).solve_monopole(**VACUUM)
 
 
 class Analytic(unittest.TestCase):

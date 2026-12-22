@@ -6,10 +6,10 @@ from math import pi
 import numpy as np
 import torch
 
-from necneo.kernels import NEC2
-from necneo.solvers.integrals import assembly, cylinder
-from necneo.solvers.kernels import Integrated
-from necneo.solvers.problem import Sampling, Voltage, Wires
+from antsolve.kernels import NEC2
+from antsolve.solvers.integrals import assembly, cylinder
+from antsolve.solvers.kernels import Integrated
+from antsolve.solvers.problem import Sampling, Voltage, Wires
 
 from .split import Split, midpoint, radiation, weights
 

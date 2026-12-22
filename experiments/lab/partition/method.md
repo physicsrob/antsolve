@@ -121,7 +121,7 @@ use ordinary transpose, including the two fields in the exterior.
 [Assembly](model.py) uses the [earlier SciPy meridian elements](../../physics/jacket/maxwell.py)
 and cubic tensor basis functions. This is a different numerical
 implementation of the same PDE and source used in the
-[Modern study](../delta/). Both are subject to the same physical
+[Antsolve study](../delta/). Both are subject to the same physical
 assumptions. Every jacket interface and box boundary lies on grid edges.
 Assembly uses seven Gauss nodes per dimension per element. The local
 field products use a separate ten-node rule.

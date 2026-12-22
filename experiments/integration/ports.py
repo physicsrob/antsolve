@@ -10,7 +10,7 @@ import sys
 import numpy as np
 import torch
 
-from necneo.solvers import sinusoidal
+from antsolve.solvers import sinusoidal
 
 from .derivatives import reference
 from .models import DOUBLETS, offset_pair, tilted_pair

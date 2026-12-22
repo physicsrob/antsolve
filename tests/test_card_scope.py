@@ -10,7 +10,7 @@ from compatibility import cases
 from compatibility.contracts.audit import BASE
 from compatibility.models import corpus
 from compatibility.printed_candidate import trials
-from necneo.cards import SUPPORTED
+from antsolve.cards import SUPPORTED
 from tests import test_wire_geometry_reference as geometry
 from tests import test_wire_shapes_reference as shapes
 

@@ -11,10 +11,10 @@ from math import isfinite
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import Jacket, box, ladder_fed_doublet, subdivide_tube
-from necneo.solvers.joint.feeder import pair_currents
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import Jacket, box, ladder_fed_doublet, subdivide_tube
+from antsolve.solvers.joint.feeder import pair_currents
 
 
 def installation(clearance_mm=200.0, *, refine=False, wire_factor=1):
@@ -50,7 +50,7 @@ def installation(clearance_mm=200.0, *, refine=False, wire_factor=1):
         (1.2, depth, 2.4),
         divisions=(10, 1, 20) if refine else (8, 1, 16),
     )
-    site = Modern().prepare_surfaces(
+    site = DefaultSolver().prepare_surfaces(
         antenna,
         frequency_hz=7.1e6,
         conductivity=58e6,

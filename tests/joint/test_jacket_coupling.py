@@ -4,8 +4,8 @@ from unittest import TestCase
 
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import (
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import (
     Jacket,
     TubePath,
     _jacket,
@@ -14,7 +14,7 @@ from necneo.solvers.joint import (
     round_dipole,
     sheet,
 )
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint.types import K_PER_HZ
 
 F = 190e6
 ZERO = (0, 0, 0)
@@ -47,7 +47,7 @@ class Coupled(TestCase):
     def test_dissimilar_jackets_and_a_sheet(self):
         wires = tuple(tube(x) for x in (0, 0.009))
         wall = sheet((0.032, 0, 0), 0.06, 2)
-        system = Modern().prepare_surfaces(wires, frequency_hz=F, passive_metals=(wall,), order=8)
+        system = DefaultSolver().prepare_surfaces(wires, frequency_hz=F, passive_metals=(wall,), order=8)
 
         def inputs(x):
             b, d, e, y = x.unbind()
@@ -91,7 +91,7 @@ class Coupled(TestCase):
             torch.testing.assert_close(reverse[:, j], fd, rtol=1e-4, atol=1e-8)
 
     def test_transparent_layer_supplies_no_artificial_mutual(self):
-        model = Modern().prepare_surfaces(
+        model = DefaultSolver().prepare_surfaces(
             (tube(0.0), tube(0.008)), frequency_hz=F, order=8, conductivity=(58e6, None)
         )
         jacket = Jacket(0.0012, 2.2 - 0.02j)
@@ -114,7 +114,7 @@ class Coupled(TestCase):
         )
 
     def test_thin_resolution_and_reception(self):
-        model = Modern().prepare_surfaces(tube(0), frequency_hz=F, order=4)
+        model = DefaultSolver().prepare_surfaces(tube(0), frequency_hz=F, order=4)
         with self.assertRaisesRegex(ValueError, "thickness"):
             model.solve(jacket=Jacket(0.001000001, 2.3))
         with self.assertRaisesRegex(ValueError, "plane-wave"):

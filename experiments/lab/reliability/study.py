@@ -4,7 +4,7 @@ import csv
 import json
 from pathlib import Path
 
-from necneo.solvers.refinement import RefinementSample, Tolerance, check_refinement
+from antsolve.solvers.refinement import RefinementSample, Tolerance, check_refinement
 from ...field.wall.control import reference
 
 EXPERIMENTS = Path(__file__).resolve().parents[2]

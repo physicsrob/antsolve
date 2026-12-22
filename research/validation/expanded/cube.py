@@ -48,7 +48,7 @@ def data():
                 receiver_deg=angle,
                 measured_dBsm=obs,
                 authors_CDM_dBsm=cdm,
-                modern_kernel_dBsm="<-50" if null else f"{predict():.3f}",
+                default_kernel_dBsm="<-50" if null else f"{predict():.3f}",
                 kernel_6_per_side_dBsm="<-50" if null else f"{predict(6):.3f}",
                 kernel_eps_2_18_dBsm="<-50" if null else f"{predict(eps=2.18):.3f}",
                 kernel_eps_2_42_dBsm="<-50" if null else f"{predict(eps=2.42):.3f}",

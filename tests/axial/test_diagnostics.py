@@ -4,9 +4,9 @@ import unittest
 
 import torch
 
-from necneo import Modern
-from necneo.solvers import diagnostics as checks
-from necneo.solvers.axial import AirGap, CoaxialFeed, Jacket
+from antsolve import DefaultSolver
+from antsolve.solvers import diagnostics as checks
+from antsolve.solvers.axial import AirGap, CoaxialFeed, Jacket
 
 MIRROR = [[0.8, 0, 0.6], [0.8, 0, -0.6]]
 
@@ -14,7 +14,7 @@ MIRROR = [[0.8, 0, 0.6], [0.8, 0, -0.6]]
 class AxialDiagnostics(unittest.TestCase):
     def test_centered_lossy_dipole(self):
         voltage = torch.tensor(1.5, dtype=torch.float64, requires_grad=True)
-        result = Modern().solve_dipole(
+        result = DefaultSolver().solve_dipole(
             length=0.5,
             radius=0.001,
             feed=AirGap(0.002, 0.0005),
@@ -36,7 +36,7 @@ class AxialDiagnostics(unittest.TestCase):
         torch.testing.assert_close(slope, 2 * power / voltage, rtol=1e-10, atol=0)
 
     def test_disk_includes_the_lower_hemisphere(self):
-        result = Modern().solve_monopole(
+        result = DefaultSolver().solve_monopole(
             height=0.125,
             radius=0.0005,
             feed=CoaxialFeed(0.000625, 0.002095, 2.1),

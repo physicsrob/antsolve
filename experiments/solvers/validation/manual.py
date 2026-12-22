@@ -13,7 +13,7 @@ import numpy as np
 import torch
 
 from compatibility.validation import capture, native, protocol, score
-import necneo
+import antsolve
 from experiments.integration.study import LineControl
 
 
@@ -78,7 +78,7 @@ def _measurements(cases, jobs, solver):
 def _identity():
     # The deck hashes are verified separately by inputs() on every run.
     sources = [Path(__file__), *(Path(m.__file__) for m in (capture, native, protocol, score))]
-    sources.extend(sorted(Path(necneo.__file__).parent.rglob("*.py")))
+    sources.extend(sorted(Path(antsolve.__file__).parent.rglob("*.py")))
     digest = hashlib.sha256(b"".join(p.read_bytes() for p in sources))
     return [digest.hexdigest(), sys.version, np.__version__, torch.__version__]
 
@@ -138,10 +138,10 @@ if __name__ == "__main__":
     parser.add_argument("--jobs", type=int, default=1, help="use one BLAS thread per worker")
     parser.add_argument("--resume", action="store_true", help="continue a matching partial run")
     parser.add_argument(
-        "--modern", action="store_true", help="use the shipping solver instead of the line control"
+        "--default", action="store_true", help="use the shipping solver instead of the line control"
     )
     args = parser.parse_args()
     if args.directory.exists():
         parser.error("choose a new output directory")
-    solver = necneo.Modern() if args.modern else LineControl()
+    solver = antsolve.DefaultSolver() if args.default else LineControl()
     run(args.directory, args.jobs, resume=args.resume, solver=solver)

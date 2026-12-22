@@ -1,4 +1,4 @@
-"""Freeze NECNeo's Modern box solution and vary only its current-to-field map."""
+"""Freeze Antsolve's box solution and vary only its current-to-field map."""
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -9,11 +9,11 @@ from numpy.polynomial.legendre import leggauss
 import torch
 
 from experiments.solvers.validation.cube import deck
-from necneo import Modern, parse_program
-from necneo.kernels import NEC2 as profile
-from necneo.solvers import contact, sinusoidal
-from necneo.solvers.deck import _conditions, _wires
-from necneo.solvers.problem import Sampling, Voltage
+from antsolve import DefaultSolver, parse_program
+from antsolve.kernels import NEC2 as profile
+from antsolve.solvers import contact, sinusoidal
+from antsolve.solvers.deck import _conditions, _wires
+from antsolve.solvers.problem import Sampling, Voltage
 
 
 @dataclass(frozen=True)
@@ -47,7 +47,7 @@ class Case:
         m = event.model
         assert bool(m.patch_connections) == (bool(self.top) and not self.lifted_mm)
         cuts = Sampling.from_counts(tuple(w.n for w in m.wires), 1)
-        system = Modern().prepare(
+        system = DefaultSolver().prepare(
             _wires(m),
             cuts,
             m.f * 1e6,

@@ -9,7 +9,7 @@ or fitted length enters a frequency search, including mesh selection.
 
 1. Keep the [two connected wire grids](../square/wire-plan.md) for
    NEC2DX and OpenNEC 2.5.1 and the [two surface meshes](../square/method.md)
-   for Modern. Use the same drive width on all three. Hold the mesh
+   for Antsolve. Use the same drive width on all three. Hold the mesh
    fixed through the entire search. Size each mesh by the same design
    rule, a rod height of 0.225 wavelengths (90% of a quarter wave).
    Always score the finer result. Use the coarse one to check sensitivity.

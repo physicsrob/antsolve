@@ -7,10 +7,10 @@ from time import process_time
 import numpy as np
 
 from experiments.assembly.solids.study import dyadic, samples
-from necneo.solvers.joint import round
-from necneo.solvers.joint.mixed import mutual
-from necneo.solvers.joint.solid import cube
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import round
+from antsolve.solvers.joint.mixed import mutual
+from antsolve.solvers.joint.solid import cube
+from antsolve.solvers.joint.types import K_PER_HZ
 from tests.joint.fixtures import tetrahedron
 from tests.joint.test_mutual import bend, ring_samples
 

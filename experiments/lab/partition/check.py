@@ -110,8 +110,8 @@ def shifts():
                 else {"flush": "sheet", "feed1": "strip"}.get(case, case)
             )
             if key not in ("feed4", "tips1", "tips2"):
-                check("Modern zero (MHz)", r[end + "_MHz"] - archive[key]["MHz"], 0.05)
-                check("Modern zero (mS)", r[end + "_G_mS"] - archive[key]["G_zero_mS"], 0.01)
+                check("Antsolve zero (MHz)", r[end + "_MHz"] - archive[key]["MHz"], 0.05)
+                check("Antsolve zero (mS)", r[end + "_G_mS"] - archive[key]["G_zero_mS"], 0.01)
         if level == 2:
             old = data[case, 1]
             check("grid shift (MHz)", df - old["end_MHz"] + old["start_MHz"], 0.05)
@@ -141,7 +141,7 @@ def fixed():
                 1e-5,
             )
             if case != "bare" or x >= 0.44:
-                check("Modern shoulder (mS)", archive[key][col] - r[col], 0.01)
+                check("Antsolve shoulder (mS)", archive[key][col] - r[col], 0.01)
     tests = list(rows("slopes"))
     if {r["kind"] for r in tests} != {
         "frequency",

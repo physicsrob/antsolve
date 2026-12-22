@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo.solvers.api import Modern, NEC2 as Legacy
+from antsolve.solvers.api import DefaultSolver, NEC2 as Legacy
 from .controls import controls, pairs
 from .efie import System
 from .mesh import disk
@@ -56,7 +56,7 @@ def reference():
 def historical():
     for sides, rings in ((12, 3), (32, 4), (64, 4)):
         mesh = disk(sides, rings)
-        for solver in ((Legacy, Modern) if sides == 12 else (Modern,)):
+        for solver in ((Legacy, DefaultSolver) if sides == 12 else (DefaultSolver,)):
             for x in SMALL:
                 q, e, j, far = patches(mesh, x, solver=solver)
                 target = np.zeros_like(j)

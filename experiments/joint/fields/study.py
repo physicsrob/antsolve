@@ -7,8 +7,8 @@ import sys
 import numpy as np
 import torch
 
-from necneo.solvers.joint import fields, mesh
-from necneo.solvers.joint.types import Currents, ETA
+from antsolve.solvers.joint import fields, mesh
+from antsolve.solvers.joint.types import Currents, ETA
 
 
 def sources():

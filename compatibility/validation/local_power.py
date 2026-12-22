@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-from necneo.kernels import Plan, fields
+from antsolve.kernels import Plan, fields
 
 from .ladder import doublet, far_power
 

@@ -46,14 +46,14 @@ class Reading(TestCase):
                 mean(abs(r[s] - r["measured"]) for r in common), reference, places=5
             )
         diff = [
-            transfer_error("modern", k, 1, modes(*legs)[1], values, ports)
+            transfer_error("default", k, 1, modes(*legs)[1], values, ports)
             for k, legs, _ in observations()
             if k[0] == "open250"
         ]
         self.assertAlmostEqual(mean(diff), 0.01803, places=5)
         for (s, v, c), (_, _, power, coarse) in ports.items():
             self.assertLess(abs(coarse - power), 0.00021)
-            if s == "modern":
+            if s == "default":
                 self.assertLess(abs(power - 1), 1e-10)
             elif v == "nominal":
                 self.assertLess(abs(power - 1), 0.004)

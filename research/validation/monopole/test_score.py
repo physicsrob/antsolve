@@ -98,11 +98,11 @@ class Campaign(unittest.TestCase):
         self.assertAlmostEqual(mean(abs(v[0] - v[3]) for _, v in earlier), 1.588625, 6)
         both = list(matched())
         self.assertEqual([n for n, _ in both], [191, 319])
-        for _, (dx, onec, modern) in both:
+        for _, (dx, onec, default) in both:
             self.assertAlmostEqual(dx[0], onec[0], delta=0.001)
             self.assertLess(max(dx[1], onec[1]), 0.93)
-            self.assertAlmostEqual(modern[1], 1, delta=0.0001)
-            self.assertGreater(modern[0].imag - earlier[0][1][0].imag, 4)
+            self.assertAlmostEqual(default[1], 1, delta=0.0001)
+            self.assertGreater(default[0].imag - earlier[0][1][0].imag, 4)
 
 
 if __name__ == "__main__":

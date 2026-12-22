@@ -5,7 +5,7 @@ quadrature error in a dielectric's static magnetic coupling can reverse
 the sign of its material derivative. This study tests what a driven
 metal antenna sees when that body scatters back onto it.
 
-**Outcome.** Modern now enforces the static identity in dielectric
+**Outcome.** Antsolve now enforces the static identity in dielectric
 self reactions, and the live air comparison uses the same operator.
 At 71 kHz, changing integration order moved the resistance of a strip
 next to two lossy bodies by 27%. With the correction the same change
@@ -15,7 +15,7 @@ correction through the installed placement, two-block and feeder examples.
 
 ## Setup
 
-[check.py](check.py) uses the normal Modern surface preparation,
+[check.py](check.py) uses the normal Antsolve surface preparation,
 excitation, solve, fields and power accounting. The only substitution
 is a scoped test wrapper around `solid.matrix` selecting
 `loop_correction=False` or `True` in both fixed and differentiated
@@ -141,7 +141,7 @@ The impedance and material derivative stay within tolerance. This is
 a prediction of the impact of mismatched operators on a live test.
 
 Use the same correction for cached and differentiated solutions in
-[Modern's assembly](../../../necneo/solvers/joint/assembly.py)
+[Antsolve's assembly](../../../antsolve/solvers/joint/assembly.py)
 and for the live [air comparison](../../joint/air/model.py). Keep
 the tolerance and the uncorrected low-level option for reproducing
 prior studies. The direct material partial is unchanged. The static

@@ -7,7 +7,7 @@ from functools import lru_cache
 import numpy as np
 import torch
 
-from necneo.kernels import NEC2, Geometry, Plan
+from antsolve.kernels import NEC2, Geometry, Plan
 
 K = NEC2.two_pi
 

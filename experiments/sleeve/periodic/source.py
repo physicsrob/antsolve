@@ -8,7 +8,7 @@ import torch
 from torch.autograd import forward_ad
 
 from experiments.assembly.records import complex_columns, save
-from necneo.solvers.joint import Jacket
+from antsolve.solvers.joint import Jacket
 
 from .circle import B, RADII, system
 

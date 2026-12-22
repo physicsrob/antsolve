@@ -135,7 +135,7 @@ def brown(folder):
         raise ValueError("unexpected Brown and Woodward refinement stations")
     gap = {
         (float(r["diameter"]), float(r["height"])): complex(float(r["R"]), float(r["X"]))
-        for r in rows(VALIDATION / "expanded/pipes-modern.csv")
+        for r in rows(VALIDATION / "expanded/pipes-default.csv")
         if r["role"] == "reading" and r["level"] == "1"
     }
     curves = {}

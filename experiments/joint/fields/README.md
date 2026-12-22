@@ -21,10 +21,10 @@ $n=(2,-1,2)/3$ and retain the phase at the common origin.
 1. **Radiation.** For each signed edge shape, integrate its current
    times $e^{jk n\cdot x}$ over the supporting triangles. Call the
    summed transforms of $J$ and $M/\eta$ respectively $U,V$. The
-   [radiation calculation](../../../necneo/solvers/joint/fields.py)
+   [radiation calculation](../../../antsolve/solvers/joint/fields.py)
    gives $F=-jk\eta[U-n(n\cdot U)-n\times V]/(4\pi)$, with $F$ in volts.
 2. **Exterior fields.** Evaluate the electric and magnetic fields at
-   $r n$ by [integrating the potentials](../../../necneo/solvers/joint/_fields.cpp).
+   $r n$ by [integrating the potentials](../../../antsolve/solvers/joint/_fields.cpp).
    Multiply both fields by $r e^{jkr}$, then compare with $F$ and
    $n\times F/\eta$. For the last three radii, extrapolate to infinite
    distance with $(y_r-6y_{2r}+8y_{4r})/3$. This removes the first two

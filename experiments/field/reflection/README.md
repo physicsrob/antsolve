@@ -1,7 +1,7 @@
 # Testing currents against the field returned by the earth
 
 A detached metal part feels a reflected field from its own currents as well
-as from its neighbours. The [reflection operator](../../../necneo/solvers/joint/_reflection.py)
+as from its neighbours. The [reflection operator](../../../antsolve/solvers/joint/_reflection.py)
 adds both reactions to the free-space equations. The tests below prescribe
 the electric currents first, so changes in a solved antenna current cannot
 hide a wrong sign or a missing interaction.
@@ -28,7 +28,7 @@ slope errors were 1.28e−9 and 1.11e−10.
 
 Use peak phasors with $e^{+j\omega t}$. For horizontal direction $d$ and
 $u=\sqrt{1-\mu^2}$, let $B_i(d)$ be the two rows of the downward
-[current transform](../../../necneo/solvers/joint/_ground_modes.py)
+[current transform](../../../antsolve/solvers/joint/_ground_modes.py)
 on body $i$. The rows use $s=\hat z\times d$ and
 $p^-=-\mu d-u\hat z$. The receiver uses the opposite azimuth with
 the sign of its first row reversed. For a wave of weight $w$, its
@@ -51,7 +51,7 @@ direction for the lower block and the solve uses reciprocity for the upper.
 ## Electric and magnetic surface currents
 
 For a detached solid the exterior currents are $J$ and $M/\eta$.
-The downward polarizations of the [equivalent source](../../../necneo/solvers/joint/_equivalent.py)
+The downward polarizations of the [equivalent source](../../../antsolve/solvers/joint/_equivalent.py)
 are
 
 $$
@@ -148,7 +148,7 @@ with independent signs for axial, hoop and charge coefficients.
 These checks apply to detached open conductors and homogeneous solid
 boundaries in air above a single homogeneous planar half-space.
 The angular calculation has finite
-[work limits](../../../necneo/solvers/joint/_spectrum.py). Near contact,
+[work limits](../../../antsolve/solvers/joint/_spectrum.py). Near contact,
 large spans relative to clearance can exceed them. The assembler reports
 that failure. Ground contact and buried conductors require additional
 models. These prescribed-current calculations isolate the exterior

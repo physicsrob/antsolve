@@ -78,7 +78,7 @@ def _scale(points, length, doublet):
 
 def derivative(s, method):
     import torch
-    from necneo.kernels import NEC2, Plan
+    from antsolve.kernels import NEC2, Plan
     from .run import identify, solve
 
     p = Plan(s.model)

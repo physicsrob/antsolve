@@ -11,12 +11,12 @@ import torch
 from compatibility.reports import read_report
 from experiments.design.antennas import dipole
 from experiments.galerkin import rooftop
-from necneo import Unsupported, parse_program
-from necneo.compat import wire_plan
-from necneo.design import mesh_for
-from necneo.solvers import checkpoint, fields
-from necneo.solvers.api import Solver
-from necneo.solvers.kernels import _wire_plan
+from antsolve import Unsupported, parse_program
+from antsolve.compat import wire_plan
+from antsolve.design import mesh_for
+from antsolve.solvers import checkpoint, fields
+from antsolve.solvers.api import Solver
+from antsolve.solvers.kernels import _wire_plan
 
 HALF = Path(__file__).resolve().parents[1] / "benchmarks/models/half.nec"
 

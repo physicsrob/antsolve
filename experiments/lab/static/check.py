@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 from numpy.linalg import norm, solve
 
-from necneo.solvers.joint import solid
-from necneo.solvers.joint.types import ETA, K_PER_HZ
+from antsolve.solvers.joint import solid
+from antsolve.solvers.joint.types import ETA, K_PER_HZ
 from ...field.low.topology import period_currents, torus
 from ...field.wall import control, study
 from ...field.wall.loops import loops

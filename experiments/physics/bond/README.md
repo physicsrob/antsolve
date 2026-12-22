@@ -4,7 +4,7 @@
 remains unexplained.** With the 7.5 mm base drive, the [finest centered
 mesh](center.csv) gives **42.59 + j11.45 mS** at 1,140 MHz. Radiation and
 accepted power agree to within $4\times10^{-11}$ relative for each drive.
-[Modern](../attachment/box.csv) gives 44.87 + j11.27 mS and 3.03% excess
+[Antsolve](../attachment/box.csv) gives 44.87 + j11.27 mS and 3.03% excess
 power at the base. This research calculation leaves the shipped solvers
 unchanged.
 
@@ -42,7 +42,7 @@ Combining 24 sides, 64 axial intervals, 12 × 12 walls and six roof rings
 gives 28.05 + j7.00 mS at the raised port. Under that 1 V drive, the
 current entering the tube through the passive rim is 34.75 + j7.57 mA.
 For all three ports together the minimum conductance is **+82.03 pS**,
-compared with [−14.02 µS](../attachment/README.md) for Modern. The
+compared with [−14.02 µS](../attachment/README.md) for Antsolve. The
 weakest mixture with $\|u\|_2=1$ V accepts 41.01383 pW and radiates 41.01379 pW. At
 this level, forming the combined current before integrating is important.
 The estimated worst relative defect from the two power matrices is about
@@ -59,14 +59,14 @@ eight-sided tubes, 16 axial intervals, 4 × 4 walls and three roof rings.
 
 | Configuration | Raised transfer, Ω | Relative exchange error, raised | Relative exchange error, base |
 | --- | ---: | ---: | ---: |
-| Modern, bonded | 9.972 − j7.532 | 1.34% | 4.33% |
+| Antsolve, bonded | 9.972 − j7.532 | 1.34% | 4.33% |
 | Bonded, order 8 | 9.87867 − j7.45641 | $2.54\times10^{-8}$ | $2.56\times10^{-8}$ |
 | Bonded, order 12 | 9.87868 − j7.45641 | $8.04\times10^{-10}$ | $8.09\times10^{-10}$ |
 | Lifted 10 mm, order 12 | 6.92812 − j5.70074 | $3.23\times10^{-9}$ | $4.60\times10^{-9}$ |
 
 The transfer column shows the rod voltage per dipole ampere with zero
 current at the rod port. Lifting the tube also fills the roof hole.
-For that control [Modern's raised mismatch](../attachment/exchange.csv)
+For that control [Antsolve's raised mismatch](../attachment/exchange.csv)
 is 0.927%. Both models use the same port positions and different meshes.
 A finer symmetric solve gives 9.903 − j7.469 Ω for the raised, bonded
 case. That shift of 0.027 Ω is far larger than either directional

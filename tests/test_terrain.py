@@ -8,12 +8,12 @@ import torch
 
 from compatibility.acceptance import compare
 from compatibility.surface_reports import read_report
-from necneo import DeckError, Unsupported, parse_program
-from necneo.compat import simulate
-from necneo.kernels import Plan
-from necneo.model import Cliff, RadialScreen
+from antsolve import DeckError, Unsupported, parse_program
+from antsolve.compat import simulate
+from antsolve.kernels import Plan
+from antsolve.model import Cliff, RadialScreen
 
-STUDY = os.getenv("NECNEO_STUDY")
+STUDY = os.getenv("ANTSOLVE_STUDY")
 ANTENNA = """CE Tilted dipole
 GW 1 7 .11 .04 .08 .15 .04 .56 .001
 GE 1

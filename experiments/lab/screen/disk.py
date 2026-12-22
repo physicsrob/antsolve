@@ -8,7 +8,7 @@ from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
 from experiments.lab.coax.fixture import Aperture, ETA, Fixture, _axis, _forms, _stamp, y_dipole
-from necneo.solvers.axial import _meridian as fem
+from antsolve.solvers.axial import _meridian as fem
 
 
 def _subform(elements, edges, start, stop):

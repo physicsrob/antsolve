@@ -40,7 +40,7 @@ class Pairs:
 def _kernel():
     """Compile only on the first explicit assembly, in a private temporary path."""
     source = Path(__file__).with_name("integrals.cpp")
-    with tempfile.TemporaryDirectory(prefix="nec-neo-tubes-") as build:
+    with tempfile.TemporaryDirectory(prefix="antsolve-tubes-") as build:
         library = Path(build) / "pairs.so"
         subprocess.run(
             [

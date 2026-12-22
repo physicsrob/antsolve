@@ -103,7 +103,7 @@ def native(case, name, variant, build, onec):
     return listing(case, report, count, settings.get("span", 0.020))
 
 
-def modern(case, variant):
+def default(case, variant):
     tx = surface(case, **SURFACE[variant])
     pair = currents(case, tx)
     fine, coarse = ((tx.radiated_power(order=q) / tx.accepted_power).item() for q in (12, 8))
@@ -146,14 +146,14 @@ def solve(out, build, onec):
             for name, variants in (
                 ("nec2", WIRE),
                 ("opennec", WIRE),
-                ("modern", SURFACE),
+                ("default", SURFACE),
             ):
                 for variant, settings in variants.items():
                     if "bend" in settings and not case.startswith("folded"):
                         continue
                     result = (
-                        modern(case, variant)
-                        if name == "modern"
+                        default(case, variant)
+                        if name == "default"
                         else native(case, name, variant, build, onec)
                     )
                     for row in record(case, name, variant, result):

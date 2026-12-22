@@ -52,7 +52,7 @@ We first computed how the impedance would start to change if the air in
 the cube became slightly more polarizable. In the [resolved metal calculation](../plate/README.md)
 this requires only the dipole and plate fields. To predict how that slope
 changes with position, integrate the fields on two opposite faces.
-The [coupled calculation](method.md) instead uses Modern's line currents,
+The [coupled calculation](method.md) instead uses Antsolve's line currents,
 a triangular sheet and a volume of polarizable cells.
 
 The table isolates the **plate contribution** by taking the answer with

@@ -8,9 +8,9 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Port, TubePath, _resolution, round_dipole
-from necneo.solvers.joint.types import Currents
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, TubePath, _resolution, round_dipole
+from antsolve.solvers.joint.types import Currents
 
 
 OPTIONS = dict(frequency_hz=150e6, order=4)
@@ -22,7 +22,7 @@ class LocalField(unittest.TestCase):
         cls.port = round_dipole(
             (0, 0, -0.5), (0, 0, 0.5), 0.002, 0.01, m=1, arm=4, parts=1, grading=2
         )
-        cls.model = Modern().prepare_surfaces(cls.port, **OPTIONS)
+        cls.model = DefaultSolver().prepare_surfaces(cls.port, **OPTIONS)
         cls.state = cls.model.solve()
 
     def test_symmetry_voltage_and_rigid_translation(self):
@@ -79,7 +79,7 @@ class LocalField(unittest.TestCase):
 
     def test_panel_two_and_a_half_radii_long(self):
         port = round_dipole((0, 0, -0.5), (0, 0, 0.5), 0.048, 0.04, m=0, arm=4, parts=1, grading=1)
-        state = Modern().solve_surfaces(port, frequency_hz=145e6, order=6)
+        state = DefaultSolver().solve_surfaces(port, frequency_hz=145e6, order=6)
         result = state.pec_residual(1, angles=2)
         # Direct 76-node-per-side integration in experiments/lab/local/dipole.py.
         reference = 0.916108284657
@@ -107,7 +107,7 @@ class LocalField(unittest.TestCase):
         gradient[1] = -np.nextafter(0.0, 1.0)
         gradient[7] = 1
         extra = Port(self.port.surface, gradient)
-        system = Modern().prepare_surfaces((self.port, extra), **OPTIONS)
+        system = DefaultSolver().prepare_surfaces((self.port, extra), **OPTIONS)
         gradient[1] = 0
         # The second drive is shorted. Its complete original support is
         # still excluded, including a tested weight rounded to zero.
@@ -116,7 +116,7 @@ class LocalField(unittest.TestCase):
             state.pec_residual(1)
 
     def test_loss_receive_live_and_bend(self):
-        lossy = Modern().solve_surfaces(self.port, conductivity=5.8e7, **OPTIONS)
+        lossy = DefaultSolver().solve_surfaces(self.port, conductivity=5.8e7, **OPTIONS)
         with self.assertRaisesRegex(ValueError, "perfect conductor"):
             lossy.pec_residual(1)
         rx = self.model.solve(voltage=0, incident=((1, 0, 0), (0, 0, 1)))
@@ -127,7 +127,7 @@ class LocalField(unittest.TestCase):
             live.pec_residual(1)
         path = TubePath((0, 0, 0), (0, 0, 1))
         path.line(0.1, 3).arc(0.02, (1, 0, 0), 1).line(0.1, 2).line(0.01, 1, drive=True)
-        elbow = Modern().solve_surfaces(path.port(0.002, m=0), **OPTIONS)
+        elbow = DefaultSolver().solve_surfaces(path.port(0.002, m=0), **OPTIONS)
         for i in (2, 3, 4):
             with self.assertRaisesRegex(ValueError, "straight"):
                 elbow.pec_residual(i)

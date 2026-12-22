@@ -9,10 +9,10 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-import necneo
-from necneo import design
-from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
-from necneo.design.diagnostics import mesh_change
+import antsolve
+from antsolve import design
+from antsolve.design import Point, Soil, Voltage, mesh_for, solve, wire
+from antsolve.design.diagnostics import mesh_change
 
 MODELS = Path(__file__).resolve().parents[1] / "benchmarks" / "models"
 
@@ -97,8 +97,8 @@ class DesignAPITests(unittest.TestCase):
             "wire",
         }
         self.assertFalse(names.difference(design.__all__))
-        self.assertIsNot(design.Wire, necneo.Wire)
-        self.assertIsNot(design.Solution, necneo.Solution)
+        self.assertIsNot(design.Wire, antsolve.Wire)
+        self.assertIsNot(design.Solution, antsolve.Solution)
         for name in design.__all__:
             get_type_hints(getattr(design, name))
         for name in original.__all__:
@@ -138,7 +138,7 @@ class DesignAPITests(unittest.TestCase):
     def test_original_decks_match_after_mapping_the_physical_drive_interval(self):
         for name in ("half", "yagi"):
             deck = (MODELS / f"{name}.nec").read_bytes()
-            (reference,) = necneo.simulate(deck).results
+            (reference,) = antsolve.simulate(deck).results
             length, x = (0.50, 0) if name == "half" else (0.49, 0.2)
             a, b = Point(x, 0, -length / 42), Point(x, 0, length / 42)
             wires = {
@@ -152,7 +152,7 @@ class DesignAPITests(unittest.TestCase):
                 wires["director"] = wire(Point(0.4, 0, -0.225), Point(0.4, 0, 0.225), radius=0.001)
                 counts.update(reflector=(21,), director=(21,))
             mesh = mesh_for(wires, drive, counts=counts)
-            with patch("necneo.simulate", side_effect=AssertionError("no deck required")):
+            with patch("antsolve.simulate", side_effect=AssertionError("no deck required")):
                 s = solve(wires, drive, mesh=mesh, frequency_hz=299_792_458)
             self.assertIs(s.mesh, mesh)
             self.assertAlmostEqual(s.impedance_ohm.item(), reference.impedances[0], delta=1e-8)

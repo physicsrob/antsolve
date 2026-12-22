@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Jacket, TubePath, _polarization, _shell
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket, TubePath, _polarization, _shell
 
 from .. import static
 
@@ -94,7 +94,7 @@ def driven(name, folder):
         path.line(span, parts, drive=True)
         path.line(run, n, grading=3).line(run, n, grading=-3)
         port = path.port(a, m=0)
-        problem = Modern().prepare_surfaces(port, frequency_hz=hz, order=10)
+        problem = DefaultSolver().prepare_surfaces(port, frequency_hz=hz, order=10)
         bare = problem.solve().impedance.item()
         print(f"{name} {port.surface.panels} panels, bare error {1000 * (bare - metal):.5f} mΩ")
         for key, metric in metrics(port.surface, b, n == 40):

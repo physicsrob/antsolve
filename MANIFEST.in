@@ -1,6 +1,6 @@
 # The research regressions depend on the full checkout and native archives.
 prune tests
-include necneo/solvers/joint/*.cpp necneo/solvers/joint/*.hpp
+include antsolve/solvers/joint/*.cpp antsolve/solvers/joint/*.hpp
 include ARCHITECTURE.md ROADMAP.md CHANGELOG.md
 include benchmarks/models/half.nec benchmarks/fixed/half.nec
 include docs/*.md
@@ -23,8 +23,8 @@ include docs/figures/insulated-doublet.svg
 include docs/figures/yagi.svg docs/figures/yagi-narrow.svg docs/figures/generate_yagi.py
 include docs/figures/rejection.svg docs/figures/rejection-narrow.svg docs/figures/generate_rejection.py
 include docs/figures/builds.svg docs/figures/builds-narrow.svg docs/figures/generate_builds.py
-include benchmarks/yagi_search.py benchmarks/results/yagi_search.json benchmarks/results/yagi_modern.json
+include benchmarks/yagi_search.py benchmarks/results/yagi_search.json benchmarks/results/yagi_default.json
 include benchmarks/results/yagi_builds.csv benchmarks/results/yagi_swr.csv
 include examples/*.md examples/*.py examples/vertical.nec
 include examples/yagi-original.nec examples/yagi-trimmed.nec
-include examples/yagi-dk7zb.nec examples/yagi-modern.nec examples/yagi-redesign.nec examples/yagi-robust.nec examples/yagi-margin.nec
+include examples/yagi-dk7zb.nec examples/yagi-default.nec examples/yagi-redesign.nec examples/yagi-robust.nec examples/yagi-margin.nec

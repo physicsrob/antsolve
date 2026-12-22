@@ -55,9 +55,9 @@ def rim():
         model = BareWire(10 * scale, scale)
         count = 21 * scale
         for gap in gaps if scale == 4 else (1,):
-            yield row("modern", model, count, gap)
-            yield row("modern_ring", model, count, gap, ring_samples=32)
+            yield row("default", model, count, gap)
+            yield row("default_ring", model, count, gap, ring_samples=32)
         if scale == 4:
             for samples in (8, 16, 64):
-                yield row("modern_ring", model, count, 1, ring_samples=samples)
-            yield row("modern_ring", model, count, 1, order=24, ring_samples=32)
+                yield row("default_ring", model, count, 1, ring_samples=samples)
+            yield row("default_ring", model, count, 1, order=24, ring_samples=32)

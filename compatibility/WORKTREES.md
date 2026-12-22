@@ -29,7 +29,7 @@ git -C .worktrees/main diff --stat baseline-study..main
 | `parity/surfaces`, `parity/discontinuity` | [Patches and wire contacts](../experiments/solvers/surfaces.md) and [EX 5](../experiments/solvers/discontinuity.md) |
 | `parity/extension`, `parity/audit` | [Saved system updates](../experiments/solvers/extension.md) and [program audit](../experiments/solvers/coverage.md) |
 | `parity/radius-tests` | Independent [three-way junction integrals](../tests/test_solver_radii_weak.py) |
-| `solvers/scheduler`, `solvers/measurements` | [Shared deck execution](../necneo/backend.py) and [physical diagnostics](../necneo/design/diagnostics.py) |
+| `solvers/scheduler`, `solvers/measurements` | [Shared deck execution](../antsolve/backend.py) and [physical diagnostics](../antsolve/design/diagnostics.py) |
 | `solvers/load_tests`, `solvers/loading` | [Independent circuit tests](../tests/test_solver_loads.py) and [series impedances](../experiments/solvers/loading.md) |
 | `solvers/ground`, `solvers/controls` | [Perfect and homogeneous ground](../experiments/solvers/ground.md) and [EK and KH](../experiments/solvers/controls.md) |
 | `research/bendwire`, `research/bendfan` | [Rounded wire controls](../experiments/bends/wire.md) and [three-way wire junctions](../experiments/bends/fan_wire.md) |
@@ -121,7 +121,7 @@ For native experiments, pass `--build ../../.build/reference` to the appropriate
 
 The local `.build/nec-neo-robustness.bundle` preserves `main`, the six `robustness/` branches and the baseline tags. Each robustness branch has a worktree named `.worktrees/robust-` followed by the branch suffix, for example `.worktrees/robust-power`. Use the integrated code for saved calculations. The version 5 checkpoint change landed with the merge of the gradient work. The [follow-up](../experiments/solvers/robustness/follow-up.md) records the independent checks and the remaining reflection-ground limitation. The new build is for local development. The files under `dist/` still identify the earlier RC2 package.
 
-The local `.build/nec-neo-0.1.0rc2.bundle` contains the [Modern solver](../docs/galerkin.md), [compatibility mode](../docs/solver-interface.md) and [release verification](acceptance/evidence/rc2/README.md) on `main` with both existing baseline tags. It includes the research checkout. Keep it local while the [distribution review](../docs/release.md#before-publication) is open.
+The local `.build/nec-neo-0.1.0rc2.bundle` contains the [default solver](../docs/galerkin.md), [compatibility mode](../docs/solver-interface.md) and [release verification](acceptance/evidence/rc2/README.md) on `main` with both existing baseline tags. It includes the research checkout. Keep it local while the [distribution review](../docs/release.md#before-publication) is open.
 
 The earlier `.build/nec-neo-0.1.0rc1.bundle` contains the [two-solver release candidate](../CHANGELOG.md), [architecture review](../docs/solver-architecture-review.md) and [release verification](acceptance/evidence/rc1/README.md) on `main` with both baseline tags. The [release guide](../docs/release.md) explains how to check the wheel and source archive under `dist/`. The bundle is for local development and includes research material excluded from both packages.
 
@@ -149,5 +149,5 @@ The original workspace also holds local executables at `.build/printed/nec` and 
 
 ```sh
 git -C .worktrees/main bundle verify ../../.build/nec-neo-0.1.0rc2.bundle
-git clone -b main .build/nec-neo-0.1.0rc2.bundle /path/to/new/nec-neo
+git clone -b main .build/nec-neo-0.1.0rc2.bundle /path/to/new/antsolve
 ```

@@ -1,6 +1,6 @@
 # The coaxial feed and the ground screen
 
-[Modern's monopole solver](../../../docs/coaxial-feed.md) accepts a
+[Antsolve's monopole solver](../../../docs/coaxial-feed.md) accepts a
 coaxial feed and either a disk or an infinite plane. The [calculations](predict.py)
 use the public API and the dimensions of four previously examined
 experiments. The measurements were known. We do not fit a feed delay,
@@ -54,7 +54,7 @@ ambiguous. The chamber, solder, chokes, exterior cable and finite
 thickness of the copper differ from the idealized geometry. This run
 uses only the four measurements already opened.
 
-| Radius | Measured Z | Modern Z | Change with refinement |
+| Radius | Measured Z | Antsolve Z | Change with refinement |
 |---:|---:|---:|---:|
 | 100 mm | 23.00 + j10.94 Ω | 23.64 + j12.29 Ω | 0.00079 Ω |
 | 187 mm | 34.18 + j35.37 Ω | 33.90 + j34.60 Ω | 0.00093 Ω |
@@ -98,7 +98,7 @@ The sparse marker interval is a limitation on the inferred zero.
 The sleeve lowers the sampled zero by **18.45 MHz measured and
 19.30 MHz calculated**. The [reading intervals](../../../experiments/lab/belgrade/reading.md)
 and roughly 50 MHz marker spacing limit the precision of this comparison.
-At 556.2 MHz the bare conductance marker reads 31.52 mS while Modern
+At 556.2 MHz the bare conductance marker reads 31.52 mS while Antsolve
 gives 25.34 mS. The largest change in complex admittance after refining
 all 16 calculations was 0.00052 mS.
 
@@ -111,7 +111,7 @@ of a wider cylinder. We keep the stated 0.785 inch inside diameter of
 the outer conductor and assume air inside the line. Use a solid rod
 with a flat base and tip. Convert electrical degrees to metres by
 multiplying by $299.8/(60\times360)$. The [earlier air-gap
-calculation](../expanded/pipes-modern.csv) used an imposed current in
+calculation](../expanded/pipes-default.csv) used an imposed current in
 place of the metal pin and coaxial opening.
 
 At the printed 100° example, the measured impedance was **42 − j39.5 Ω**.

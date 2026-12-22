@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.integrals import cylinder
+from antsolve.solvers.integrals import cylinder
 
 
 def rule(n):

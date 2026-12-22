@@ -93,8 +93,8 @@ from .layout import (
 
 
 def overview(compact=False):
-    title = "NEC-Neo antenna validation"
-    intro = "Fortran NEC-2, OpenNEC 2.5.1 and NEC-Neo Modern compared with published measurements."
+    title = "Antsolve antenna validation"
+    intro = "Fortran NEC-2, OpenNEC 2.5.1 and Antsolve compared with published measurements."
     lines = []
     for pg, name, metric, n, nums, nd, mark in metrics():
         if compact:
@@ -117,7 +117,7 @@ def overview(compact=False):
     before = f"""<p class="intro">{intro}</p><h2>Overview of errors by experiment</h2>
  <p class="keys">Mean absolute errors over <i>n</i> readings. Frequency errors are percentages. The two-wire feed uses root mean square error. Select a row for details.</p>"""
     after = """<p class="keys"><b>Bold</b> marks the lowest error among at least two comparable models. Ties at the displayed precision share bold. A dash means no result. A <b>c</b> marks an unranked control that omits a material.</p>
- <p class="keys">Some square and all circular wire grids in NEC-2 and OpenNEC fail the power balance check. Both cylinder rows use the Modern gap drive. Sphere errors cover the visible 15 dB of six patterns.</p>
+ <p class="keys">Some square and all circular wire grids in NEC-2 and OpenNEC fail the power balance check. Both cylinder rows use the Antsolve gap drive. Sphere errors cover the visible 15 dB of six patterns.</p>
  <p class="keys"><i>Z</i> is impedance, <i>R</i> resistance, <i>f</i> frequency, <i>G</i> conductance and <i>B</i> susceptance. The box uses a 7.5 mm drive band.</p>"""
     if not compact:
         after += (
@@ -312,7 +312,7 @@ def sleeve():
             "tight",
         )
         + note(
-            "The markers bracketing each zero are about 50 MHz apart. The two grids give the bare curve an apparent 0.09 MHz shift. A separate Modern model with a coaxial opening gave 19.30 MHz. Dense sweeps gave 16.48 MHz with LD 7 and 27.62 MHz with the voltage band."
+            "The markers bracketing each zero are about 50 MHz apart. The two grids give the bare curve an apparent 0.09 MHz shift. A separate Antsolve model with a coaxial opening gave 19.30 MHz. Dense sweeps gave 16.48 MHz with LD 7 and 27.62 MHz with the voltage band."
         ),
         anchor("Popović et al., figures 4a and 5", belgrade) + " &nbsp;·&nbsp; 45 readable markers",
     )
@@ -342,7 +342,7 @@ def insulated_loop():
             "tight",
         )
         + note(
-            "Mean errors were 5.03 mS bare, 1.35 mS with OpenNEC and 0.82 mS with Modern. The graph allows about ±0.010 in perimeter / λ. Varying the bend radius or drive width moved the Modern zero from 0.958 to 0.965."
+            "Mean errors were 5.03 mS bare, 1.35 mS with OpenNEC and 0.82 mS with Antsolve. The graph allows about ±0.010 in perimeter / λ. Varying the bend radius or drive width moved the Antsolve zero from 0.958 to 0.965."
         ),
         anchor("Ohio State measurements via S. Stearns, QEX (2024), figures 6–7", stearns),
     )
@@ -350,7 +350,7 @@ def insulated_loop():
 
 def diameter():
     rows_d = [diameter_row(i) for i in range(len(dscan))]
-    labels = ["NEC-2", "OpenNEC", "Modern gap", "Coax + disk"]
+    labels = ["NEC-2", "OpenNEC", "Antsolve gap", "Coax + disk"]
     return exp(
         7,
         "Thick conductors",
@@ -386,7 +386,7 @@ def diameter():
 
 
 def pipe_raws(level):
-    rr = read("pipes-native.csv") + read("pipes-modern.csv")
+    rr = read("pipes-native.csv") + read("pipes-default.csv")
 
     def values(k):
         data = {
@@ -406,7 +406,7 @@ def pipe_raws(level):
 def wide():
     table_a = []
     table_b = []
-    labels = ["NEC-2", "OpenNEC", "NEC-2 EK", "Modern gap", "Coax + disk"]
+    labels = ["NEC-2", "OpenNEC", "NEC-2 EK", "Antsolve gap", "Coax + disk"]
     for i, level in enumerate((1, 2)):
         historical, opennec, gap, ek = pipe_raws(level)
         vv = [historical, opennec, ek, gap, coax_impedances("disk", level)]
@@ -480,7 +480,7 @@ def monopole():
         + sub("Mean absolute admittance error, mS")
         + scores("Location", err, "dense", headers + ["NEC-5 (1)", "NEC-5 (2)"])
         + note(
-            "The earlier Modern wire and patch model averaged 6.73 mS at the center and 2.01 mS "
+            "The earlier Antsolve wire and patch model averaged 6.73 mS at the center and 2.01 mS "
             "off center. The bonded tube improves seven of eight offset predictions and two at the "
             "center. The overall mean rises from 4.37 to 4.84 mS. A separate "
             + internal("coaxial model", 24)
@@ -505,7 +505,7 @@ def line():
             "Round tubes with 4.77 mm bends and a 3.50 mm drive, through angular order three. All fits use currents 90–360 mm below the arms.",
         ),
         sub("Complex voltage reflection at the dipole terminals")
-        + raw("Half-length, mm", coefficients, "tight", headers[:2] + ["Modern tube"])
+        + raw("Half-length, mm", coefficients, "tight", headers[:2] + ["Antsolve tube"])
         + scores(
             "Reflection error",
             [means("Root mean square", feeder, 3, rms=True)],
@@ -514,11 +514,11 @@ def line():
         + g.pic(
             "feeder-current",
             "Calculated current density on the tube cross section and comparison of reflection errors for uniform and varying circumferential current.",
-            "Modern tube current and reflection errors for two angular resolutions.",
+            "Antsolve tube current and reflection errors for two angular resolutions.",
             "feeder",
         )
         + note(
-            "RMS errors were 0.112 with Modern wires, 0.117 with uniform tube current and 0.089 with varying current. Four of five tube estimates missed the 0.05 target. This balanced fixture does not establish common-mode accuracy."
+            "RMS errors were 0.112 with Antsolve wires, 0.117 with uniform tube current and 0.089 with varying current. Four of five tube estimates missed the 0.05 target. This balanced fixture does not establish common-mode accuracy."
         ),
         anchor(
             "Iizuka and King, Journal of Research of the NBS 66D (1962), case II",
@@ -547,7 +547,7 @@ def height():
         + g.range_view(),
         both(
             "Two dipoles over a perfect plane, each with 17 segments graded from a 10 mm center. Received power comes from the load current. Source and load are 100 Ω.",
-            "Same antennas and plane. Modern converts two-port admittance to transmission at 100 Ω. Each solver scans in 1 cm steps and selects its own minimum.",
+            "Same antennas and plane. Antsolve converts two-port admittance to transmission at 100 Ω. Each solver scans in 1 cm steps and selects its own minimum.",
         ),
         sub("Minimum loss, vertical polarization at 30 m, dB")
         + raw("Frequency, MHz", ex, "dense")
@@ -634,7 +634,7 @@ def screen():
             ["Height, mm", "MHz"],
             rr,
             "dense square-rods",
-            ["NEC-2 grid", "OpenNEC grid", "Modern sheet"],
+            ["NEC-2 grid", "OpenNEC grid", "Antsolve sheet"],
         )
         + sub("Mean absolute resistance error, Ω")
         + scores(
@@ -648,7 +648,7 @@ def screen():
             "dense",
         )
         + note(
-            "Each wire program missed the 1% power check on ten finer grids. Mean absolute reactance was 4.53 Ω for both wire grids and 5.39 Ω for Modern. "
+            "Each wire program missed the 1% power check on ten finer grids. Mean absolute reactance was 4.53 Ω for both wire grids and 5.39 Ω for Antsolve. "
             + internal("Page 25 predicts resonance from the dimensions.", 25)
         ),
         anchor("Mann, University of York (1993), table 2.3", mann_url),
@@ -698,7 +698,7 @@ def sphere():
                 "measured_dB",
                 "nec2_omitted_dB",
                 "opennec_omitted_dB",
-                "modern_dB",
+                "default_dB",
                 "authors_dB",
             ]
         ]
@@ -743,7 +743,7 @@ def sphere():
 
 
 def loaded_loop():
-    measured, modern = split_marker("G")
+    measured, default = split_marker("G")
     _, susceptance = split_marker("B")
     br = [
         series(name, [-x for x in vs(r, keys + ["published"])], 2, mark="CC__")
@@ -778,11 +778,11 @@ def loaded_loop():
                     ["Empty", "PTFE", "Eccoflo-HiK"], bg, ["___", "CC_", "CC_"]
                 )
             ]
-            + [series("PTFE + HiK", [measured, None, None, modern])],
+            + [series("PTFE + HiK", [measured, None, None, default])],
             "tight",
         )
         + note(
-            f"The overview includes both uniform blocks. For the split block, Modern gives {render(susceptance, 2, True)} mS at the measured zero of susceptance. Its zero is 1.1% higher in frequency."
+            f"The overview includes both uniform blocks. For the split block, Antsolve gives {render(susceptance, 2, True)} mS at the measured zero of susceptance. Its zero is 1.1% higher in frequency."
         ),
         anchor("P. Tulyathan, Ohio State University (1976), apparatus", loop_url + "19")
         + " &nbsp;·&nbsp; "
@@ -797,7 +797,7 @@ def loaded_loop():
 def scattering():
     def sample(fig, angle):
         r = next(r for r in cube if int(r["figure"]) == fig and int(r["receiver_deg"]) == angle)
-        return [float(r[k]) for k in ("measured_dBsm", "modern_kernel_dBsm", "authors_CDM_dBsm")]
+        return [float(r[k]) for k in ("measured_dBsm", "default_kernel_dBsm", "authors_CDM_dBsm")]
 
     def one(fig, angle, label):
         a, b, c = sample(fig, angle)
@@ -864,11 +864,11 @@ def metal_data():
     main = (
         "<h2>Wide cylinder at 60 MHz</h2>"
         + note(
-            "Heights start at the screen. Impedances in Ω use the first wire mesh, finer Modern gap mesh and first Modern coax mesh. The shortest rod’s resistance was unresolved. "
+            "Heights start at the screen. Impedances in Ω use the first wire mesh, finer Antsolve gap mesh and first Antsolve coax mesh. The shortest rod’s resistance was unresolved. "
             + internal("Setup and feed diagram", 8)
             + "."
         )
-        + raw("Height, m", rr, "dense", ["NEC-2", "OpenNEC", "Modern gap", "Coax + disk"])
+        + raw("Height, m", rr, "dense", ["NEC-2", "OpenNEC", "Antsolve gap", "Coax + disk"])
         + "<h2>Monopole on a 100 mm metal cube</h2>"
         + note(
             "Admittances in mS at the center and 51.5 mm away. The readings come from Burke’s replot. "
@@ -909,7 +909,7 @@ def methods():
     ]
     main = """<h2>Measurements and comparison rules</h2>
  <p>Some measurements come from digitized graphs. Extra digits preserve the calculation. They do not establish measurement precision. Readings from one fixture can share systematic errors.</p>
- <p>For ordinary wires the Fortran NEC2DX reference and OpenNEC test the field at segment centers. Modern weights the field along each wire with its current basis functions.</p>
+ <p>For ordinary wires the Fortran NEC2DX reference and OpenNEC test the field at segment centers. Antsolve weights the field along each wire with its current basis functions.</p>
  <p>Bold marks the closest result at the displayed precision. For Z = R + jX or Y = G + jB we use the distance in the complex plane. We calculate averages from unrounded data.</p>
  <p>Controls (c) and bounds have no rank. LD 7 counts as insulation. “Published” identifies the authors’ predictions.</p>"""
     main += (
@@ -928,15 +928,15 @@ def methods():
         + scores("Frequency", errors, "tight")
     )
     main += para(
-        "The original wire models averaged 12.01 Ω in NEC-2 and 13.75 Ω in Modern. Uniform arm segments gave 20.97 and 13.68 Ω. With the round tubes fixed, Modern averaged 13.71 Ω without the wall and "
+        "The original wire models averaged 12.01 Ω in NEC-2 and 13.75 Ω in Antsolve. Uniform arm segments gave 20.97 and 13.68 Ω. With the round tubes fixed, Antsolve averaged 13.71 Ω without the wall and "
         + render(mae(liquid)[2])
         + " Ω with it. The liquid-change error fell from 1.39 to "
         + render(mae(ldelta)[2])
         + " Ω. The wall permittivity is an assumption."
     )
-    minimum = [line_floor(val(row, "measured"), val(row, "modern"), 50) for row in liquid[-2:]]
+    minimum = [line_floor(val(row, "measured"), val(row, "default"), 50) for row in liquid[-2:]]
     main += para(
-        "Moving the feed plane along an ideal 50 Ω line preserves reflection magnitude. At 2450 MHz, even independent shifts leave the two Modern errors at or above "
+        "Moving the feed plane along an ideal 50 Ω line preserves reflection magnitude. At 2450 MHz, even independent shifts leave the two Antsolve errors at or above "
         + render(minimum[0])
         + " Ω and "
         + render(minimum[1])
@@ -953,7 +953,7 @@ def methods():
         "Methods &nbsp; / &nbsp; Reference",
         "Measurement and scoring methods",
         main,
-        "Independent NEC-Neo project, unaffiliated with Lawrence Livermore National Laboratory",
+        "Independent Antsolve project, unaffiliated with Lawrence Livermore National Laboratory",
         "reference",
     )
 

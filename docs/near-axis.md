@@ -1,6 +1,6 @@
 # Near fields on a wire or its extended axis
 
-Modern integrates ordinary wire fields from the solved current and charge, including the two endpoint charges of each interval. This avoids subtracting large, nearly equal fields at short wire ends. A [comparison at 5,808 exterior points](../experiments/solvers/modern/README.md#wire-fields-from-the-feed-to-the-tip) checks this against direct integration of the electric dyad and its magnetic counterpart. Explicit `EK` and `KH` controls retain their own electric projection rules. Both solvers use the radius convention below.
+Antsolve integrates ordinary wire fields from the solved current and charge, including the two endpoint charges of each interval. This avoids subtracting large, nearly equal fields at short wire ends. A [comparison at 5,808 exterior points](../experiments/solvers/default/README.md#wire-fields-from-the-feed-to-the-tip) checks this against direct integration of the electric dyad and its magnetic counterpart. Explicit `EK` and `KH` controls retain their own electric projection rules. Both solvers use the radius convention below.
 
 **Use on-wire values for compatibility checks.** NEC-2 does not resolve fields in a conductor. The reported field can change sharply across a historical cutoff. On the nine-segment dipole in the [controls](../tests/test_near_axis.py), the axial electric magnitude changes from 414.53 V/m to 5.9349 × 10⁶ V/m as the point moves from 5 to 6 μm past the tip.
 
@@ -13,7 +13,7 @@ Otherwise `AX = 0`. Every wire contribution at this point, including images, use
 
 At a bend the extended kernel can divide by zero at a non-extended end when the point lies exactly on that wire’s extended axis. Both native programs returned `NaN` on the electric control. The backend raises `Unsupported` there and handles the finite direct magnetic request separately.
 
-Beyond an image wire’s end, its magnetic contribution vanishes on its axis. Modern retains the direct field there. The historical `HSFLD` routine zeroes both contributions from that segment. Use `--compat` to reproduce that result.
+Beyond an image wire’s end, its magnetic contribution vanishes on its axis. Antsolve retains the direct field there. The historical `HSFLD` routine zeroes both contributions from that segment. Use `--compat` to reproduce that result.
 
 ## Compatibility verification
 
@@ -25,5 +25,5 @@ Run the offline checks or point the paired replay at both pinned local builds.
 
 ```sh
 python3 -m unittest tests.test_near_axis tests.test_kernels tests.test_ground_kernel
-NECNEO_NATIVE=.build python3 -m unittest tests.test_near_axis
+ANTSOLVE_NATIVE=.build python3 -m unittest tests.test_near_axis
 ```

@@ -9,10 +9,10 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from necneo import simulate
-from necneo.__main__ import main
-from necneo.files import write_outputs
-from necneo.solvers import NEC2, Galerkin
+from antsolve import simulate
+from antsolve.__main__ import main
+from antsolve.files import write_outputs
+from antsolve.solvers import NEC2, Galerkin
 
 # The same bytes describe a seven-segment dipole in both input dialects.
 WIRE = (
@@ -64,7 +64,7 @@ class SolverCLI(unittest.TestCase):
         historical = NEC2().simulate(SWEEP)
         for options, expected in (
             ((), simulate(SWEEP)),
-            (("--solver", "modern"), Galerkin().simulate(SWEEP)),
+            (("--solver", "default"), Galerkin().simulate(SWEEP)),
             (("--compat",), historical),
             (("--solver", "nec2", "--subdivisions", 1), historical),
             (("--subdivisions", 2), Galerkin().simulate(SWEEP, subdivisions=2)),
@@ -87,7 +87,7 @@ class SolverCLI(unittest.TestCase):
         data = WIRE + b"EN\n"
         code, report, error = _invoke("--solver", "galerkin", "-", data=data)
         self.assertEqual((code, error), (0, ""))
-        self.assertIn(b"modern", report.lower())
+        self.assertIn(b"default", report.lower())
         self.assertEqual(
             _untimed(report), _untimed(Galerkin().simulate(data).listing.encode("ascii"))
         )
@@ -179,12 +179,12 @@ class SolverCLI(unittest.TestCase):
         with (
             TemporaryDirectory() as folder,
             patch.object(Galerkin, "execute", interrupted),
-            patch("necneo.__main__.write_outputs", wraps=write_outputs) as write,
+            patch("antsolve.__main__.write_outputs", wraps=write_outputs) as write,
         ):
             result = _invoke("--solver", "galerkin", "--artifact-dir", folder, "-", data=SWEEP)
             # The file adapter must have started consuming the iterator before it failed.
             write.assert_called_once()
-            self.assertEqual(result, (1, b"", "nec-neo: interrupted sweep\n"))
+            self.assertEqual(result, (1, b"", "antsolve: interrupted sweep\n"))
             self.assertEqual(list(Path(folder).iterdir()), [])
 
     def test_closed_pipe_returns_file_error_even_for_a_buffered_report(self):
@@ -199,7 +199,7 @@ class SolverCLI(unittest.TestCase):
                 args = ["--solver", method, "--artifact-dir", folder, "-"]
                 with os.fdopen(writer, "wb") as pipe, log.open("wb") as errors:
                     result = subprocess.run(
-                        [sys.executable, "-m", "necneo", *args],
+                        [sys.executable, "-m", "antsolve", *args],
                         cwd=Path(__file__).resolve().parents[1],
                         input=deck,
                         stdout=pipe,
@@ -207,7 +207,7 @@ class SolverCLI(unittest.TestCase):
                     )
                 message = log.read_bytes()
                 self.assertEqual(result.returncode, 1, message)
-                self.assertTrue(message.startswith(b"nec-neo: "), message)
+                self.assertTrue(message.startswith(b"antsolve: "), message)
                 self.assertEqual(len(message.splitlines()), 1, message)
                 self.assertEqual(list(directory.iterdir()), [log])
 
@@ -227,7 +227,7 @@ class SolverCLI(unittest.TestCase):
             code, report, error = _invoke(
                 "--artifact-dir", folder, "-", data=SWEEP, sink=ReaderStops()
             )
-            self.assertEqual((code, error), (1, "nec-neo: reader stopped\n"))
+            self.assertEqual((code, error), (1, "antsolve: reader stopped\n"))
             self.assertEqual(len(report), 100)
             self.assertEqual(list(directory.iterdir()), [plot])
             self.assertEqual(plot.read_bytes(), b"replacement")

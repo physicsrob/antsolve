@@ -14,7 +14,7 @@ spans improve. See the [measurements below](#what-the-integrals-show).
 ## Predictions before looking at validation results
 
 The original derivation in commit `5ae8219` used Maxwell's
-equations and the [wire assembly](../../../necneo/kernels/wire.py).
+equations and the [wire assembly](../../../antsolve/kernels/wire.py).
 The [controls](fixtures.py) are unloaded wires in free space with a voltage
 drive. Use peak phasors with $e^{i\omega t}$, lengths in metres and the
 outgoing Green function $G=e^{-ikR}/(4\pi R)$. Hold the drive span fixed
@@ -67,7 +67,7 @@ recovered current is $I_j(s)=A_j+B_j\sin(ks)+C_j\cos(ks)$, with origin at
 the midpoint. Use that current in amperes for work. Write $g_j=V_j/h_j$.
 [Point matching, Eqs. 4-2 and 4-5](https://ntrs.nasa.gov/api/citations/19890011271/downloads/19890011271.pdf#page=42)
 sets the assembled axial field at the midpoint equal to $-g_j$.
-For the [ordinary kernel](../../../necneo/kernels/electric.py) the transverse
+For the [ordinary kernel](../../../antsolve/kernels/electric.py) the transverse
 separation in each source interaction is softened to
 $\sqrt{\rho_\perp^2+a_j^2}$. For a collinear wire this gives the axial
 surface field. In general each interaction can correspond to a different
@@ -290,7 +290,7 @@ solution and a physical finite-radius antenna.
 [The code](theory.py) keeps each solved current fixed. It uses the
 [independent electric integral](thin_wire.py) along the segments and
 integrates the Fourier moments of all three current terms analytically.
-It uses the [profile](../../../necneo/kernels/profile.py) values of $k$
+It uses the [profile](../../../antsolve/kernels/profile.py) values of $k$
 and $\eta$ throughout, rescaling the independent electric integral for
 consistency. Far powers differ from the [legacy projection](evidence/drive.csv)
 by less than $4\times10^{-10}$ relatively on matching runs. For the

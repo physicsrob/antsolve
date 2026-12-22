@@ -4,7 +4,7 @@ Use the interpreted model from `parse_program` when segment order, junctions and
 
 ## Expansion and selection
 
-[The transforms](../necneo/transforms.py) follow the order of the input cards. `GR` forms each generation from the preceding generation using the listing's rounded full turn. `GX` reflects through the z, y and x planes in that order. Its tag increment doubles after each selected plane. Both preserve untagged wires.
+[The transforms](../antsolve/transforms.py) follow the order of the input cards. `GR` forms each generation from the preceding generation using the listing's rounded full turn. `GX` reflects through the z, y and x planes in that order. Its tag increment doubles after each selected plane. Both preserve untagged wires.
 
 `GM` rotates about x, y and z and then translates. The starting tag selects a suffix of the segment stream. Zero copies move that suffix in place. A positive count appends successive generations. The [GM zero-tag control](../compatibility/changes/gm-zero.nec) illustrates a consequential dialect difference. The January 1981 build increments a zero tag during a move and selects segment 11 for the feed. NEC2DX preserves a zero tag and selects segment 18. They produce 110.789 + j46.7252 Ω and 43.2299 − j149.792 Ω respectively.
 
@@ -18,19 +18,19 @@ A job starts with the ordinary kernel. An `EK` card enables the extended kernel 
 
 The [seven switches and restarts](../tests/test_kernel_control.py) compare a centre-fed 0.5 m dipole with 11 segments and a 3 mm radius under both native readers. At 299.8 MHz its impedance is 89.2214 + j49.5933 Ω with the ordinary kernel and 89.0987 + j49.3074 Ω with the extended kernel. Switching back recovers the original value.
 
-[Connection resolution](../necneo/topology.py) occurs at `GE`, before any load or source selection. A tap into an existing interior node splits the wire representation at that node and retains every original segment number. Crossing between nodes leaves the wires separate.
+[Connection resolution](../antsolve/topology.py) occurs at `GE`, before any load or source selection. A tap into an existing interior node splits the wire representation at that node and retains every original segment number. Crossing between nodes leaves the wires separate.
 
 For each incident segment, the distance test sums absolute coordinate differences and compares them with 0.001 times that segment's length. A well-defined junction must satisfy each incident end's test. `CONECT` adds the ends in segment order, counting a through-wire twice, then divides by the number of ends. The order matters for a vertical segment whose printed azimuth depends on a tiny horizontal displacement. Geometry with one-way or non-transitive contacts is rejected. A junction can contain at most 30 incident ends.
 
 `GE 1` takes precedence at the plane. One end within the historical tolerance snaps to z = 0 and connects to its own image. A wire below the allowed tolerance or a segment in the plane is rejected. `GE` controls these connections independently of `GN`, which selects the electrical environment.
 
-When `EK` is active, [the wire kernel](../necneo/kernels/wire.py) chooses the approximation separately at each end. A bend, multiple junction or radius change beyond the listing's tolerance uses the ordinary endpoint treatment. For geometry optimization, keep shared endpoints tied together and rebuild the plan if topology or an EK decision changes.
+When `EK` is active, [the wire kernel](../antsolve/kernels/wire.py) chooses the approximation separately at each end. A bend, multiple junction or radius change beyond the listing's tolerance uses the ordinary endpoint treatment. For geometry optimization, keep shared endpoints tied together and rebuild the plan if topology or an EK decision changes.
 
 ## Repeated segments
 
 The public xnec2c `airplane.nec` file contains the same segment twice, in opposite directions. At 10 MHz a diagnostic run of [instrumented NEC2DX](../compatibility/intermediates/capture.py) agreed on the local fields of all 73,984 segment pairs to within 4.6 × 10⁻⁹ in absolute value. Six basis coefficients in segment columns 117 and 118 accounted for the matrix discrepancy.
 
-[The kernel](../necneo/kernels/wire.py) now distinguishes `TRIO` calling `SBF` for matrix assembly from `TBF` for current reconstruction. If both ends share the same neighbour, `SBF` returns the last matching contribution on both visits. `TBF` retains both contributions separately. The relative matrix error fell from 1.49 × 10⁻³ to 7.34 × 10⁻¹⁴ at 10 MHz. All 11 frequencies passed in both readers. Two [small controls](../tests/test_wire_geometry_reference.py) also cover reversed and parallel duplicates.
+[The kernel](../antsolve/kernels/wire.py) now distinguishes `TRIO` calling `SBF` for matrix assembly from `TBF` for current reconstruction. If both ends share the same neighbour, `SBF` returns the last matching contribution on both visits. `TBF` retains both contributions separately. The relative matrix error fell from 1.49 × 10⁻³ to 7.34 × 10⁻¹⁴ at 10 MHz. All 11 frequencies passed in both readers. Two [small controls](../tests/test_wire_geometry_reference.py) also cover reversed and parallel duplicates.
 
 Duplicate conductors remain bad antenna models. This behavior exists to reproduce a historical calculation. See the [validation log](../compatibility/validation/log.md) before using such a model for design.
 
@@ -60,7 +60,7 @@ Of the [46 archived connection probes](../compatibility/joins/README.md), 39 rep
 
 ## Reproduce
 
-The first command exercises the backend and pinned checkpoints offline. Setting `NECNEO_STUDY` to the recovered archive also checks the connection, horizontal-dipole and Tonna listings. The second command launches the verified historical builds for only the pinned small inputs. The output directory must be new.
+The first command exercises the backend and pinned checkpoints offline. Setting `ANTSOLVE_STUDY` to the recovered archive also checks the connection, horizontal-dipole and Tonna listings. The second command launches the verified historical builds for only the pinned small inputs. The output directory must be new.
 
 ```sh
 python -m unittest tests.test_wire_geometry tests.test_terrain tests.test_wire_geometry_reference

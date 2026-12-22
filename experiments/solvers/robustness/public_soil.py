@@ -15,11 +15,11 @@ import warnings
 import numpy as np
 import torch
 
-import necneo
-from necneo.kernels import NEC2 as constants
-from necneo.solvers import deck
+import antsolve
+from antsolve.kernels import NEC2 as constants
+from antsolve.solvers import deck
 
-from ..modern.programs import programs
+from ..default.programs import programs
 
 
 def _integrate(response, order, mode, cliff):
@@ -41,7 +41,7 @@ def load(case):
     data = path.read_bytes()
     if sha256(data).hexdigest() != digest:
         raise ValueError(f"archive changed for {name}")
-    return necneo.parse_program(data)
+    return antsolve.parse_program(data)
 
 
 @torch.no_grad()
@@ -79,8 +79,8 @@ def measure(item):
         return solution
 
     with warnings.catch_warnings(record=True) as notes, patch.object(deck, "_solution", observe):
-        warnings.simplefilter("always", necneo.AccuracyWarning)
-        first = next(necneo.execute(program))
+        warnings.simplefilter("always", antsolve.AccuracyWarning)
+        first = next(antsolve.execute(program))
     low, high = values
     s = first.solution
     available = s.accepted - s.loss - s.network_loss
@@ -109,7 +109,7 @@ def main():
     parser.add_argument("--sample", choices=("first", "later", "all"), default="all")
     parser.add_argument("ids", nargs="*")
     args = parser.parse_args()
-    reference = Path(__file__).resolve().parents[1] / "modern/evidence/programs.csv"
+    reference = Path(__file__).resolve().parents[1] / "default/evidence/programs.csv"
     with reference.open() as stream:
         names = [r["id"] for r in csv.DictReader(stream) if r["first_ground"] in ("0", "2")]
     cases = {c[1]: c for c in programs(args.cache) if c[1] in names}

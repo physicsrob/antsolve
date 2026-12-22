@@ -17,8 +17,8 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.__main__ import main
+from antsolve import DefaultSolver
+from antsolve.__main__ import main
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text("utf-8")
@@ -46,7 +46,7 @@ class RearRejection(unittest.TestCase):
         antenna = namespace["antenna"]
         cuts = DEMO["mesh"](19)
         self.assertEqual(cuts.segment_count, 266)
-        expected = Modern().solve(
+        expected = DefaultSolver().solve(
             *DEMO["yagi"](DEMO["POSITION_MM"], DEMO["LENGTH_MM"]),
             mesh=cuts,
             frequency_hz=DEMO["TARGET_MHZ"] * 1e6,
@@ -86,7 +86,7 @@ class RearRejection(unittest.TestCase):
         guide = (ROOT / "docs/yagi.md").read_text("utf-8")
         rows = re.findall(r"^\| [^|]+ \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", guide, re.M)
         np.testing.assert_array_equal(np.array(rows, dtype=int), np.c_[published, cut_list])
-        for i, (name, dimensions) in enumerate((("dk7zb", published), ("modern", cut_list))):
+        for i, (name, dimensions) in enumerate((("dk7zb", published), ("default", cut_list))):
             deck = (EXAMPLES / f"yagi-{name}.nec").read_text("ascii")
             wires = [row.split() for row in deck.splitlines() if row.startswith("GW ")]
             self.assertEqual(len(wires), 16)
@@ -109,10 +109,10 @@ class RearRejection(unittest.TestCase):
             self.assertIn(("1.72:1", "1.39:1")[i], lines[i - 2])
 
     def test_report(self):
-        (command,) = re.findall(r"^nec-neo .+$", README, re.MULTILINE)
+        (command,) = re.findall(r"^antsolve .+$", README, re.MULTILINE)
         _, deck, flag, filename = shlex.split(command)
         self.assertIn(f"cd examples\n{command}", README)
-        self.assertEqual((deck, flag), ("yagi-modern.nec", "-o"))
+        self.assertEqual((deck, flag), ("yagi-default.nec", "-o"))
         with TemporaryDirectory() as tmp:
             output = Path(tmp, filename)
             self.assertEqual(main([str(EXAMPLES / deck), flag, str(output)]), 0)
@@ -145,8 +145,8 @@ class RearRejection(unittest.TestCase):
                 self.assertEqual(svg, (folder / name).read_text("utf-8"))
 
     def test_recorded_benchmark(self):
-        record = json.loads((ROOT / "benchmarks/results/yagi_modern.json").read_bytes())
-        self.assertEqual(record["solver"], Modern.name)
+        record = json.loads((ROOT / "benchmarks/results/yagi_default.json").read_bytes())
+        self.assertEqual(record["solver"], DefaultSolver.name)
         self.assertEqual(record["target_mhz"], DEMO["TARGET_MHZ"].tolist())
         self.assertEqual(record["segments"], DEMO["mesh"](19).segment_count)
         for method in ("L-BFGS", "COBYQA"):

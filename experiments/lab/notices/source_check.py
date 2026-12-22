@@ -106,9 +106,10 @@ def history(wheel, references, output):
     with (HERE / "history.tsv").open(encoding="utf-8") as f:
         for row in csv.DictReader(f, delimiter="\t"):
             name = row["component"]
-            location = row["package"]
+            reviewed = row["package"]
+            location = reviewed.replace("necneo/", "antsolve/", 1)
             current = passage(location, wheel)
-            if current != passage(f"{REVIEWED}:{location}", {}):
+            if current != passage(f"{REVIEWED}:{reviewed}", {}):
                 raise ValueError(f"review {name} again, the wheel differs at {location}")
             earlier = row["earlier_package"]
             initial = passage(earlier, {})
@@ -145,11 +146,11 @@ def main():
         for key, line in windows(raw):
             index[key].add(f"{source}:{line}")
 
-    (wheel,) = args.candidate.glob("nec_neo-*.whl")
+    (wheel,) = args.candidate.glob("antsolve-*.whl")
     matches = defaultdict(set)
     package = wheel_files(wheel)
     for name, data in package.items():
-        if name.startswith("necneo/"):
+        if name.startswith("antsolve/"):
             for key, line in windows(data):
                 if key in index:
                     matches[name, line].update(index[key])

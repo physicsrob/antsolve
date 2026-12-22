@@ -6,12 +6,12 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-import necneo
+import antsolve
 from experiments.solvers.replay import _SharedNEC2, _untimed
-from necneo import Galerkin
-from necneo.kernels import NEC2
-from necneo.solvers.deck import _wires
-from necneo.solvers.problem import Sampling
+from antsolve import Galerkin
+from antsolve.kernels import NEC2
+from antsolve.solvers.deck import _wires
+from antsolve.solvers.problem import Sampling
 from tests.test_incident import PUBLIC, WIRE
 
 TILTED = "CE\nGW 1 9 -.16 .04 .08 .2 .11 .44 .001\nGE\nFR 0 1 0 0 247.3\n"
@@ -21,7 +21,7 @@ class PlaneWave(unittest.TestCase):
     def test_reciprocity_of_transmit_and_receive_includes_phase_and_handedness(self):
         # A 1 V source and a unit plane wave use conjugate *physical* observables.
         # Reciprocity is bilinear for complex phasors. Do not conjugate the wave.
-        m = necneo.parse_program(TILTED + "EX 0 1 3 0 1\nXQ\nEN\n").executions[0].model
+        m = antsolve.parse_program(TILTED + "EX 0 1 3 0 1\nXQ\nEN\n").executions[0].model
         for cuts in (1, (1, 2, 3, 1, 2, 1, 1, 1, 1)):
             sampling = Sampling.from_counts((9,), cuts)
             system = Galerkin().prepare(_wires(m), sampling, m.f * 1e6)
@@ -34,7 +34,7 @@ class PlaneWave(unittest.TestCase):
             first = et * eta.cos() + ep * eta.sin()
             second = et * eta.sin() - ep * eta.cos()
             for k, mix in enumerate((0j, -0.7j, 0.7j), 1):
-                wave = necneo.PlaneWave(k, 53, 81, 23, 0.7)
+                wave = antsolve.PlaneWave(k, 53, 81, 23, 0.7)
                 rx = system.illuminate(wave)
                 a, _, c = rx._abc
                 g = system.geometry
@@ -50,8 +50,8 @@ class PlaneWave(unittest.TestCase):
 
     def test_handbook_receiving_examples_over_ground(self):
         data = (PUBLIC / "guide07-08.nec").read_bytes()
-        installed = necneo.compat.simulate(data)
-        with patch("necneo.backend.execute", side_effect=AssertionError):
+        installed = antsolve.compat.simulate(data)
+        with patch("antsolve.backend.execute", side_effect=AssertionError):
             historical = _SharedNEC2().simulate(data)
             other = Galerkin().simulate(data)
         self.assertEqual(_untimed(historical.listing), _untimed(installed.listing))

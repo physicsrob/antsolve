@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from scipy import linalg
 
-from necneo.solvers.joint.integrals import self_matrix, smooth_rule
+from antsolve.solvers.joint.integrals import self_matrix, smooth_rule
 from ...physics.boundary.body import Body
 from . import control as c
 from .study import incident, wall

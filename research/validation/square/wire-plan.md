@@ -4,7 +4,7 @@ The [main comparison](README.md) changes both the solver and the ground
 model. A wire code can approximate a finite square plate. How much of
 the resistance difference survives when both programs have the actual
 screen outline? The measurements, the infinite-plane predictions and
-the Modern surface results are known. Set these additional controls
+the Antsolve surface results are known. Set these additional controls
 before calculating the finite wire predictions.
 
 Use every height and measured frequency in [Mann’s table](../york/table.csv).
@@ -24,7 +24,7 @@ separately, whether better or worse.
   Place one wire segment from zero to h/N and drive it. The remaining
   (N−1)/2 segments are each 2h/N long. This keeps the full geometry,
   segment ends and source span on the positive side of the image
-  dipole and matches the Modern voltage band. The driven segment
+  dipole and matches the Antsolve voltage band. The driven segment
   is only about 1.5 wire radii long. Keep that limitation visible.
 * Use the original kernel of NEC2DX and OpenNEC and multiply the
   physical feed impedance by two. Take the finer screen for both

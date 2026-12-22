@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nec-neo"
+name = "antsolve"
 dynamic = ["version"]
 description = "Differentiable antenna simulation in PyTorch with a NEC-2 compatibility mode"
 readme = "docs/package.md"
@@ -11,17 +11,17 @@ requires-python = ">=3.10"
 dependencies = ["numpy>=2.2,<3", "torch>=2.6,<3"]
 
 [project.scripts]
-nec-neo = "necneo.__main__:main"
+antsolve = "antsolve.__main__:main"
 
 [tool.setuptools.dynamic]
-version = {attr = "necneo._version.__version__"}
+version = {attr = "antsolve._version.__version__"}
 
 [tool.setuptools.packages.find]
-include = ["necneo", "necneo.*"]
+include = ["antsolve", "antsolve.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-"necneo.solvers.joint" = ["*.cpp", "*.hpp"]
+"antsolve.solvers.joint" = ["*.cpp", "*.hpp"]
 
 [tool.black]
 line-length = 100

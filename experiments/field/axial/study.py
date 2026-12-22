@@ -8,8 +8,8 @@ from pathlib import Path
 
 import torch
 
-from necneo.solvers.axial import _meridian as fem
-from necneo.solvers.axial._types import Section
+from antsolve.solvers.axial import _meridian as fem
+from antsolve.solvers.axial._types import Section
 
 LIMIT = 4 << 30
 BARE = Section(0.2032, 0.000315, 0.002)

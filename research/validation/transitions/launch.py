@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from necneo import Modern
-from necneo.solvers.joint import Port, surface
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, surface
 
 
 def strand(z_mm, *, sections=8, width=3, wire=32):
@@ -54,7 +54,7 @@ def strand(z_mm, *, sections=8, width=3, wire=32):
 
 def calculate(f, n, *, order=10, mutual_order=6, **options):
     tx, rx = zip(*(strand(z, **options) for z in (0, 10, 30)[:n]), strict=True)
-    model = Modern().prepare_surfaces(
+    model = DefaultSolver().prepare_surfaces(
         tx + rx, frequency_hz=f, order=order, mutual_order=mutual_order
     )
     y = model.admittance_matrix().numpy()

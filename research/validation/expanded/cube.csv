@@ -1,4 +1,4 @@
-figure,incidence_deg,rotation_deg,polarization,receiver_deg,measured_dBsm,authors_CDM_dBsm,modern_kernel_dBsm,kernel_6_per_side_dBsm,kernel_eps_2_18_dBsm,kernel_eps_2_42_dBsm,kernel_eps_2_35_dBsm
+figure,incidence_deg,rotation_deg,polarization,receiver_deg,measured_dBsm,authors_CDM_dBsm,default_kernel_dBsm,kernel_6_per_side_dBsm,kernel_eps_2_18_dBsm,kernel_eps_2_42_dBsm,kernel_eps_2_35_dBsm
 6,90,0,co,-130,-28.89,-28.73,-29.732,-29.732,-30.880,-28.905,-29.352
 6,90,0,co,-120,-35.24,-36.58,-38.303,-38.298,-39.299,-37.486,-37.934
 6,90,0,co,-110,-36.75,-37.23,-35.244,-35.261,-34.896,-35.430,-35.348

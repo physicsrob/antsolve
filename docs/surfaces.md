@@ -1,10 +1,10 @@
 # NEC-2 surface geometry and reports
 
-The [geometry adapter](../necneo/surfaces.py) implements the direct construction rules of DATAGN, PATCH, CONECT and SUBPH in the [January 1981 listing](../compatibility/printed/README.md). Its output is the ordered list of patches and wire contacts used by the [mixed solver](mixed.md). See [backend scope](backend.md) for supported excitations, environments and outputs.
+The [geometry adapter](../antsolve/surfaces.py) implements the direct construction rules of DATAGN, PATCH, CONECT and SUBPH in the [January 1981 listing](../compatibility/printed/README.md). Its output is the ordered list of patches and wire contacts used by the [mixed solver](mixed.md). See [backend scope](backend.md) for supported excitations, environments and outputs.
 
 ## Which surfaces work
 
-This page covers historical NEC-2 patches. [Modern's Python surface
+This page covers historical NEC-2 patches. [Antsolve's Python surface
 calculation](assemblies.md) uses triangles for open metal sheets and
 dielectric boundaries and circular cross sections for bent conductors.
 Deck input keeps the patch equation.
@@ -14,16 +14,16 @@ nonzero volume. A perfect ground plane can complete the boundary by
 reflection. For a thin sheet or reflector use a wire grid, as described
 in [NEC-2 Part III, section II](https://www.nec2.org/part_3/secii.html).
 
-Modern checks two consequences of the divergence theorem before solving.
+Antsolve checks two consequences of the divergence theorem before solving.
 The area-weighted normals must sum to zero. The sum of the outer products
 of patch centers and area-weighted normals must be a positive multiple of
 the identity, with enclosed volume as the multiplier. The tests allow for
 coordinate rounding. They can detect a missing face or a sheet without
 reconstructing edges. Passing both tests cannot prove the surface is closed.
-A failed check emits `necneo.AccuracyWarning` and preserves the requested
+A failed check emits `antsolve.AccuracyWarning` and preserves the requested
 geometry. Compatibility mode preserves the historical behavior.
 
-In the [reflector experiment](../experiments/solvers/modern/README.md#open-reflector)
+In the [reflector experiment](../experiments/solvers/default/README.md#open-reflector)
 neither solver recovered the missing power by refining the sheet.
 
 ## From geometry cards to patches
@@ -76,6 +76,6 @@ The offline tests cover [ten public Delaware geometries](../compatibility/models
 python -m unittest tests.test_surface_adapter tests.test_surface_adapter_reports tests.test_surface_adapter_symmetry
 ```
 
-Set `NECNEO_STUDY` to the recovered native study directory to check the cylinder and sphere declarations, symmetry totals and all 136 patch rows against each of the two historical builds. The builds spell the rotational declaration differently, with `LABLES` in January 1981 and `LABELS` in NEC2DX.
+Set `ANTSOLVE_STUDY` to the recovered native study directory to check the cylinder and sphere declarations, symmetry totals and all 136 patch rows against each of the two historical builds. The builds spell the rotational declaration differently, with `LABLES` in January 1981 and `LABELS` in NEC2DX.
 
 The geometry comparison used both the January 1981 reconstruction and NEC2DX. All ten Delaware cases reproduced the native patch specification, totals and geometry rows in both layouts. The direct cube geometries also matched the fixed-reader NEC2DX control. Six additional small geometry probes in both primary builds checked strip continuation, scaling, two contacts, the distance threshold on either side, and subdivision of a nonsquare rectangle. The independent reader checked 771 geometry rows and 963 current rows in 26 mixed listings from the Delaware and direct cube studies. The writer reproduced all 963 printed patch centres in wavelengths. These counts include repeated inputs across builds and frequencies. They establish reader coverage and direct geometry compatibility. Solver agreement is evaluated separately.

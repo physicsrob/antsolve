@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from experiments.solvers.replay import _SharedNEC2
-from necneo import NEC2, Galerkin, Unsupported
+from antsolve import NEC2, Galerkin, Unsupported
 
 MODELS = Path(__file__).resolve().parents[1] / "benchmarks/models"
 LOADED = (MODELS / "loaded.nec").read_text()

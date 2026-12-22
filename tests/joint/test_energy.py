@@ -5,9 +5,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Port, cube, power, surface
-from necneo.solvers.joint.types import Currents
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, cube, power, surface
+from antsolve.solvers.joint.types import Currents
 from .fixtures import tetrahedron, tile
 
 
@@ -69,7 +69,7 @@ class TwoSolids(unittest.TestCase):
         cls.port = Port(surface(points, square.triangles), np.array([[2.0, -1.0, 0.0]] * 2))
         cls.solids = cube(cls.centers[0], 0.22, 1), cube(cls.centers[1], 0.24, 1)
         cls.options = dict(frequency_hz=55e6, order=8, mutual_order=8)
-        cls.system = Modern().prepare_surfaces(cls.port, solids=cls.solids, **cls.options)
+        cls.system = DefaultSolver().prepare_surfaces(cls.port, solids=cls.solids, **cls.options)
 
     def test_conservation_and_solid_order(self):
         tx = self.system.solve(epsilon_r=self.epsilon)
@@ -79,7 +79,7 @@ class TwoSolids(unittest.TestCase):
         torch.testing.assert_close(
             tx.radiated_power(order=8) + heat.sum(), tx.accepted_power, rtol=1e-7, atol=0
         )
-        exchanged = Modern().solve_surfaces(
+        exchanged = DefaultSolver().solve_surfaces(
             self.port, solids=self.solids[::-1], epsilon_r=self.epsilon[::-1], **self.options
         )
         torch.testing.assert_close(

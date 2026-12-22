@@ -1,7 +1,7 @@
 """Check Cambridge CAM.65674 against original Touchstone transmissions.
 
 Supply a directory containing the 15 listed files, or use --fetch to populate it.
-Print a small set of diagnostics. No NEC-Neo model is used in these calculations.
+Print a small set of diagnostics. No Antsolve model is used in these calculations.
 """
 
 import argparse

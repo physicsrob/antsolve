@@ -185,9 +185,9 @@ class GroundWaveReaderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ground.formats_match("RP", ROWS.splitlines()[0])
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs the native replay")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs the native replay")
     def test_archived_test299(self):
-        root = Path(os.environ["NECNEO_STUDY"])
+        root = Path(os.environ["ANTSOLVE_STUDY"])
         for path in (
             "surfaces/runs/test299/nec/nec.stdout",
             "public/nec2dx/dx/test299/case.out",
@@ -201,9 +201,9 @@ class GroundWaveReaderTests(unittest.TestCase):
                 theta = (1.2348e-9, -17.06) if "sun4" in path else (1.2840e-9, -17.01)
                 self.assertEqual(table.rows, ((1000, 0, 1.5, *theta, 0, 0, 0, 0),))
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs the native replay")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs the native replay")
     def test_guide03_ground_wave_section_only(self):
-        root = Path(os.environ["NECNEO_STUDY"])
+        root = Path(os.environ["ANTSOLVE_STUDY"])
         for path in (
             "printed-guide/runs/nec/guide01-04/nec.stdout",
             "public/nec2dx/dx/guide01-04/case.out",

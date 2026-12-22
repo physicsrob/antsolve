@@ -28,11 +28,11 @@ def compare(build, mesh, case=None):
         verify(build)
     else:
         import torch
-        from necneo import Modern
+        from antsolve import DefaultSolver
 
         torch.set_num_threads(1)
         torch.set_grad_enabled(False)
-        modern = Modern()
+        default = DefaultSolver()
     for medium, name, deck, port in cases(mesh):
         if case and name != case:
             continue
@@ -43,8 +43,8 @@ def compare(build, mesh, case=None):
             with_ek = deck.replace("\nEX ", "\nEK 0\nEX ")
             result["ek"] = impedance(run(build, [with_ek]), [port])
         else:
-            (z,) = modern.simulate(deck).results[0].impedances
-            result = {"modern": z}
+            (z,) = default.simulate(deck).results[0].impedances
+            result = {"default": z}
         for solver, value in result.items():
             yield dict(
                 medium=medium,
@@ -60,12 +60,12 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--build", type=Path, help="Fortran build directory")
-    group.add_argument("--modern", action="store_true")
+    group.add_argument("--default", action="store_true")
     parser.add_argument(
         "--mesh", choices=("original", "graded", "equal"), required=True
     )
     parser.add_argument("--case", choices=[name for _, name, *_ in cases("original")])
     args = parser.parse_args()
-    if args.modern and args.mesh == "original":
-        parser.error("use the stored Modern baseline for the original mesh")
+    if args.default and args.mesh == "original":
+        parser.error("use the stored Antsolve baseline for the original mesh")
     emit(compare(args.build, args.mesh, args.case))

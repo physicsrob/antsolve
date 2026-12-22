@@ -10,15 +10,15 @@ from statistics import mean, median
 import sys
 
 from ..paired.native import rows
-from .modern import trials
+from .default import trials
 
 HERE = Path(__file__).resolve().parent
-ORDER = ("nec2", "opennec", "modern", "research")
+ORDER = ("nec2", "opennec", "default", "research")
 PLANES = {"corrected": 1, "raw": 0, "reversed": -1}
 FROZEN = {
     "reserve": "9e094e7fda31b3ad528c899a2327edc6505d5c0e63a8413e8e21b595238e0b57",
     "predictions": "720daa38146bc07bfc3db310a26182a1b491762ba810e93054c7597c226ed4e9",
-    "modern": "b520f27c05efb8813dfcf37b21cc4d70e92c14cd643485a1e751de233b6c8f84",
+    "default": "b520f27c05efb8813dfcf37b21cc4d70e92c14cd643485a1e751de233b6c8f84",
     "grid": "148e9980aa48debf06415aee5b3a21fc40580d2782663703597d237c5d5863b1",
     "plane": "45551e3271127068a6de34a766d7dace11be9bc5ad4867fc3949c1e379da5d0b",
     "samples": "0e87eb5b0ae1ddce2c91e658a70aa16087ece4cc02132fb94e42c1f33fa34cd8",
@@ -73,7 +73,7 @@ def score(geometry, sample, program, role, row):
         supplied = complex(float(row["real_S11"]), float(row["imag_S11"]))
         if abs(predicted - supplied) > 1e-12:
             raise ValueError("unexpected reference impedance")
-    if program == "modern":
+    if program == "default":
         if not (0 <= float(row["residual"]) < 1e-4 and abs(float(row["power_defect"])) < 1e-3):
             raise ValueError("unresolved coaxial prediction")
     result = dict(
@@ -119,7 +119,7 @@ def dataset():
     if len({r["OSF_id"] for r in stations}) != len(stations) or len(stations) != 14:
         raise ValueError("expected fourteen unique antenna geometries")
     data = {k: verified(k) for k in FROZEN if k != "reserve"}
-    widths = dict(samples=2, modern=5, predictions=4, grid=4, plane=6)
+    widths = dict(samples=2, default=5, predictions=4, grid=4, plane=6)
     if any(len(data[k]) != 14 * n for k, n in widths.items()):
         raise ValueError("unpaired experiment or control")
     for i, station in enumerate(stations):
@@ -133,7 +133,7 @@ def dataset():
                 raise ValueError("duplicate prediction")
             values[name, role] = score(station, sample, name, role, r)
 
-        for group, name in (("modern", "modern"), ("predictions", "research")):
+        for group, name in (("default", "default"), ("predictions", "research")):
             expected = list(trials(station))[: widths[group]]
             for (role, _, pin, level), r in zip(expected, block[group], strict=True):
                 if (
@@ -154,7 +154,7 @@ def dataset():
 
 
 def write_csv(stream, data):
-    writer = csv.DictWriter(stream, list(data[0]["modern", "nominal"]), lineterminator="\n")
+    writer = csv.DictWriter(stream, list(data[0]["default", "nominal"]), lineterminator="\n")
     writer.writeheader()
     writer.writerows(r for case in data for r in case.values())
 

@@ -2,8 +2,8 @@
 
 import torch
 
-from necneo import Model, Wire
-from necneo.kernels import Plan
+from antsolve import Model, Wire
+from antsolve.kernels import Plan
 
 from ..ladder import doublet
 

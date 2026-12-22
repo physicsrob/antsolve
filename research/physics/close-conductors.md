@@ -10,10 +10,10 @@ distribution against several Fourier harmonics on the same metal.
 
 ## What the existing results tell us
 
-Modern's [cylinder correction](../../necneo/solvers/integrals/cylinder.py#L39)
+Antsolve's [cylinder correction](../../antsolve/solvers/integrals/cylinder.py#L39)
 approximates the mean static interaction between rings. Its
-[axial trial functions](../../necneo/solvers/sinusoidal.py#L97) cannot move
-current toward a neighbor. In the [open-line study](../../experiments/solvers/modern/README.md#closely-spaced-line)
+[axial trial functions](../../antsolve/solvers/sinusoidal.py#L97) cannot move
+current toward a neighbor. In the [open-line study](../../experiments/solvers/default/README.md#closely-spaced-line)
 the inferred impedance was 101.90 Ω against an ideal 53.23 Ω at 1.1 diameters
 between axes. Doubling the axial resolution moved the estimate less than 1%.
 Burke's [NEC-5 validation, figures 2.1.6–7](https://www.scribd.com/document/628476707/NEC5-Validation-Manual-092419)
@@ -91,7 +91,7 @@ as an independent discretization, refining both geometry and current.
 [Dommisse et al.](https://research.chalmers.se/en/publication/541355)
 demonstrate a related reduction on triangular meshes.
 
-This first study assumes perfect metal. The existing [internal impedance](../../necneo/kernels/loads.py#L59)
+This first study assumes perfect metal. The existing [internal impedance](../../antsolve/kernels/loads.py#L59)
 depends on a single wire. In a later study, check conductor loss against
 [Patel et al., §4.1](https://arxiv.org/pdf/1303.5452#page=9). At small skin
 depth the differential pair's resistance rises by a factor
@@ -110,4 +110,4 @@ $x/\sqrt{x^2-1}$ over two isolated wires.
 3. Repeat the [unequal-arm doublet](../../experiments/bends/sensitivity.md#what-a-symmetric-objective-cannot-see).
    Arm exchange must reverse common current and preserve impedance. A local
    TEM impedance alone cannot predict that current. Keep the
-   [spacing warning](../../necneo/solvers/accuracy.py#L120) outside demonstrated coverage.
+   [spacing warning](../../antsolve/solvers/accuracy.py#L120) outside demonstrated coverage.

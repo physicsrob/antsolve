@@ -138,7 +138,7 @@ class Yagi(unittest.TestCase):
 
     def test_six_arrays(self):
         records = rows(HERE / "yagi.csv")
-        solvers = ("modern", "nec2", "opennec")
+        solvers = ("default", "nec2", "opennec")
         self.assertEqual(
             [
                 (r["solver"], int(r["elements"]), r["source"], float(r["D1_lambda"]))
@@ -148,11 +148,11 @@ class Yagi(unittest.TestCase):
         )
         audit = rows(HERE / "figure9.csv")
         nominal = rows(ROOT / "compatibility/validation/evidence/nbs.csv")
-        gains = [float(r["NBS_dBd"]) for r in nominal if r["solver"] == "modern"]
+        gains = [float(r["NBS_dBd"]) for r in nominal if r["solver"] == "default"]
         peaks = [min(pair) for key, pair in measurements()]
         for solver in solvers:
             source = {
-                "modern": "../yagi/sector.csv",
+                "default": "../yagi/sector.csv",
                 "opennec": "../expanded/onec-yagi.csv",
                 "nec2": "../paired/yagi.csv",
             }[solver]
@@ -165,7 +165,7 @@ class Yagi(unittest.TestCase):
                 ]
                 if version == "table":
                     for i, r in enumerate(data):
-                        if solver == "modern":
+                        if solver == "default":
                             e, h = raw[2 * i : 2 * i + 2]
                             self.assertAlmostEqual(
                                 float(r["rear_E_dB"]), float(e["fine_dB"]), places=6
@@ -206,7 +206,7 @@ class Yagi(unittest.TestCase):
         nominal = {
             (r["elements"], r["source"]): r
             for r in rows(HERE / "yagi.csv")
-            if r["solver"] == "modern"
+            if r["solver"] == "default"
         }
         baseline = {(r["elements"], r["case"]): r for r in rows(HERE.parent / "yagi/change.csv")}
         conditions = {}

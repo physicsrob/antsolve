@@ -1,6 +1,6 @@
 # Wire junctions with different radii
 
-This note derives the potential correction on the reduced line. Modern adds a local circular-surface term and refines free ends. See the [current results on stepped tubing](modern/README.md#radius-steps-and-small-loops) and [direct ring checks](../../tests/test_solver_cylinder.py).
+This note derives the potential correction on the reduced line. Antsolve adds a local circular-surface term and refines free ends. See the [current results on stepped tubing](default/README.md#radius-steps-and-small-loops) and [direct ring checks](../../tests/test_solver_cylinder.py).
 
 A 1 mm feed wire can meet a 0.7 mm antenna arm at a point. Keep both radii. In the Python design interface give a voltage span an explicit radius when the conductors on its ends differ or have independent trainable radii. A numerical subdivision leaves that physical span intact. The [radius derivative tests](../../tests/test_solver_design.py) check reverse mode and forward mode against centered differences at both equal and unequal values. A [second test](../../tests/test_solver_radii.py) changes the height of a joint and the radius of one leg as a cutoff passes through the reflected interaction. It checks both real and imaginary impedance derivatives over a perfect plane and finite soil.
 
@@ -8,7 +8,7 @@ A 1 mm feed wire can meet a 0.7 mm antenna arm at a point. Keep both radii. In t
 
 A current ending on one wire enters its neighbors. Charge conservation requires the signed currents at an ordinary junction to sum to zero. In the weak electric-field equation this also cancels the apparent point charges at that junction. If the receiving wire's radius sets the potential separately on each incident end, the currents can sum to zero and the potential-weighted sum can still be nonzero.
 
-Here is the convention used by the [integrated wire calculation](../../necneo/solvers/integrals/assembly.py). Let `s` and `t` be arclengths in wavelengths, `u` and `v` the unit tangents, `k = 2π` and `η` the NEC wave impedance. For two local scalar currents `I` and `J`, use the reduced kernel and reaction
+Here is the convention used by the [integrated wire calculation](../../antsolve/solvers/integrals/assembly.py). Let `s` and `t` be arclengths in wavelengths, `u` and `v` the unit tangents, `k = 2π` and `η` the NEC wave impedance. For two local scalar currents `I` and `J`, use the reduced kernel and reaction
 
 ```text
 Rₐ² = |r(s) − r′(t)|² + a²
@@ -21,7 +21,7 @@ B   = jη/(4πk) ∬ G [ k² (u·v) I J − D I D J ] ds dt .
 
 Combine point terms by connectivity **before** evaluating the radius-dependent kernel. A wire joint cancels by the current continuity of the trial functions. Keep the small nonzero endpoint terms at NEC open tips. A crossing, a patch contact and a ground image have their own topology. The calculation uses the basis connections and never fuses points by distance.
 
-The [weak integral](../integration/derivation.md) uses the three local functions `1`, `sin(kt)` and `cos(kt) − 1`. Integration by parts exposes edge and corner terms. For the endpoint correction, use the same radius on every leg at the joint, the mean of the incident radii. Any common value cancels on restriction to continuous wire currents. The [source moments](../../necneo/solvers/integrals/source.py) use endpoint and series evaluations nearby and Gauss quadrature in the smooth region. The reciprocal average uses an ordinary transpose, since the reaction matrix is complex symmetric.
+The [weak integral](../integration/derivation.md) uses the three local functions `1`, `sin(kt)` and `cos(kt) − 1`. Integration by parts exposes edge and corner terms. For the endpoint correction, use the same radius on every leg at the joint, the mean of the incident radii. Any common value cancels on restriction to continuous wire currents. The [source moments](../../antsolve/solvers/integrals/source.py) use endpoint and series evaluations nearby and Gauss quadrature in the smooth region. The reciprocal average uses an ordinary transpose, since the reaction matrix is complex symmetric.
 
 This rule applies to the ordinary direct wire interaction and to its perfect-plane image. The explicit `KH` approximation and the finite-ground correction remain separate. The historical `EK` source is a different kernel. The NEC-2 solver retains its own treatment of wire radii. These are choices within a reduced thin-wire model. They do not resolve the metal surface of a radius transition.
 

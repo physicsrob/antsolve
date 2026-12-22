@@ -7,7 +7,7 @@ import unittest
 from compatibility.acceptance import compare
 from compatibility.acceptance.inventory import fixtures
 from compatibility.surface_reports import read_report
-from necneo.compat import simulate
+from antsolve.compat import simulate
 
 WIRE = b"""CE Dipole
 GW 1 11 0 0 .25 0 0 .75 .001
@@ -165,9 +165,9 @@ class Completeness(unittest.TestCase):
         for a, b in ((start, terminal), (terminal, end), (start, end)):
             self.incomplete(drop_section(text, a, b), deck)
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs archived public reports")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs archived public reports")
     def test_public_reports_reject_matching_corruption(self):
-        root = Path(os.environ["NECNEO_STUDY"])
+        root = Path(os.environ["ANTSOLVE_STUDY"])
         changes = {
             "funet-delta": repeat_first_visit,
             "funet-lpda": lambda t: drop_section(

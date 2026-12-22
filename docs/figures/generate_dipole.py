@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.design import Point, Soil, Voltage, mesh_for, wire
+from antsolve import DefaultSolver
+from antsolve.design import Point, Soil, Voltage, mesh_for, wire
 
 
 def dipole(height):
@@ -24,7 +24,7 @@ EL = np.linspace(0.0, 90.0, 73)
 
 @torch.no_grad()
 def patterns():
-    solver = Modern()
+    solver = DefaultSolver()
     soil = Soil(epsilon_r=13, conductivity_s_per_m=0.005)
     mesh = mesh_for(*dipole(6), max_length_m=0.25)
     result = []

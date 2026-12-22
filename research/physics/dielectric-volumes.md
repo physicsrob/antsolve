@@ -15,7 +15,7 @@ that search. Only material coefficients change.
 compared a coupled line and volume calculation with a time-domain solver
 and dipole impedance measurements near a box of water. The proposal below
 adapts the [coupled current formulation](https://pmc.ncbi.nlm.nih.gov/articles/PMC9875343/)
-to Modern's wires.
+to Antsolve's wires.
 
 ## One reciprocal interaction, two directions
 
@@ -24,7 +24,7 @@ separate nonmagnetic block. For peak phasors varying as $e^{j\omega t}$,
 represent the material by the equivalent volume current $\mathbf J=Y\mathbf E$
 in the **total** field. Take $Y=\sigma+j\omega\epsilon_0(\epsilon_r-1)$
 in S/m, with real relative permittivity and all loss in $\sigma\geq0$.
-Use $\omega\epsilon_0=k_0/\eta_0$ consistently with the [wire constants](../../necneo/kernels/profile.py#L10).
+Use $\omega\epsilon_0=k_0/\eta_0$ consistently with the [wire constants](../../antsolve/kernels/profile.py#L10).
 
 Use three constant vector functions per voxel. With wire amplitudes $i$,
 volume coefficients $q$ and applied voltages $v$ in the wire basis, solve
@@ -34,15 +34,15 @@ A i - B^T q = v,\qquad
 M q = Y(B i + K q).
 $$
 
-Keep [Modern's wire block and feed projection](../../necneo/solvers/kernels.py#L520)
+Keep [Antsolve's wire block and feed projection](../../antsolve/solvers/kernels.py#L520)
 for $A,v$. $M$ contains voxel volumes and $Y$ acts per voxel. $B$ integrates
 each wire basis field over each voxel in SI units. $K$ tests the volume
 current's electric field the same way. Real basis functions and reciprocal
 free space give the ordinary transpose for the reverse reaction **before**
 material weighting. This form stays regular at $Y=0$. Keep those cells
-when differentiating. Include both currents coherently in [all field projections](../../necneo/solvers/kernels.py#L183),
+when differentiating. Include both currents coherently in [all field projections](../../antsolve/solvers/kernels.py#L183),
 including the exterior fields used for local power. Today the
-[design adapter](../../necneo/solvers/design.py#L150) only retains loss
+[design adapter](../../antsolve/solvers/design.py#L150) only retains loss
 when a wire load is present. Account for dielectric loss separately.
 
 The hardest integral is $K$ for coincident and adjacent cells. Use the
@@ -86,7 +86,7 @@ model even if the impedance agrees.
 
 Difficulty is high. One dense complex128 matrix for $16^3$ voxels already
 costs 2.25 GiB before wires, factors or gradients. Extend the
-[allocation checks](../../necneo/solvers/resources.py#L17). Use small dense
+[allocation checks](../../antsolve/solvers/resources.py#L17). Use small dense
 cases as references, then [FFT convolution](https://arxiv.org/abs/1902.02196)
 for $K$ and iterative solves.
 Track residuals of both forward and adjoint systems near high-contrast

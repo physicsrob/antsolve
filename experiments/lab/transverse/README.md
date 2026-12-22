@@ -20,7 +20,7 @@ between the conductors.
 The [isolated correction](../../physics/jacket/README.md#what-a-second-wire-changes)
 adds the radial voltage drop through each annulus to the bare two-wire
 solution. The [replay](check.py) reports $|Z_\mathrm{isolated}/Z_0-1|$.
-The [solver](../../../necneo/solvers/coated/_section.py) matches the
+The [solver](../../../antsolve/solvers/coated/_section.py) matches the
 angular dependence of the potential and electric displacement on both
 circles. The [derivation](method.md) gives the equations for unequal
 conductors, a vanishing material contrast, and dielectric heat.

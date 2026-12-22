@@ -13,7 +13,7 @@ p^- = s\times n^-=-\mu d-u\hat z,\qquad
 $$
 
 For real unit-current basis function $f_b$ and rigid displacement $h$, the
-[transform](../../../necneo/solvers/joint/_ground_modes.py) returns two rows
+[transform](../../../antsolve/solvers/joint/_ground_modes.py) returns two rows
 
 $$
 B^-_{\alpha b} = \int_S (\alpha\cdot f_b(r)) e^{\lambda\cdot(r+h)}\,dS,
@@ -124,7 +124,7 @@ $(G_\ell-G_{-\ell})/(2j)$. Compute both by a recurrence in $P,Q$.
 The [transported current](../../bends/methods.md#surface-equation)
 times area has an axial term proportional to
 $(1-a\kappa_e\cos\phi-a\kappa_f\sin\phi)t$ and a hoop term proportional to
-$-e\sin\phi+f\cos\phi$. The [same harmonic lift](../../../necneo/solvers/joint/_separated.hpp)
+$-e\sin\phi+f\cos\phi$. The [same harmonic lift](../../../antsolve/solvers/joint/_separated.hpp)
 as the interaction kernel therefore needs only one harmonic beyond the
 chosen current order $m$. Straight sections reuse the transformed ring,
 multiplying by exact segment moments. On an arc, integrate along
@@ -137,7 +137,7 @@ subintervals per panel raises an error.
 
 The radial exponent has magnitude at most $\rho=ka\max(1,u)$.
 For $\rho\le1.5$ the series above converges rapidly. For larger arguments
-the [implementation](../../../necneo/solvers/joint/_ground_modes.cpp)
+the [implementation](../../../antsolve/solvers/joint/_ground_modes.cpp)
 uses periodic azimuths. A degree $n-1$ Taylor polynomial in the radial
 exponent has maximum harmonic $n-1$. Multiplication by the current and
 frame increases that to $n+m$. A periodic rule with more than $n+m$ nodes
@@ -154,6 +154,6 @@ nonpositive real part. For panel minimum height $z_{\min}$, skip a
 panel only if $kx z_{\min}>54+\log(1+2u)$. The norm of either polarization
 is at most $1+2u$. The skipped contribution is bounded by $e^{-54}$ times
 the integrated magnitude of that basis current on the panel. The
-[height calculation](../../../necneo/solvers/joint/_spectrum.py)
+[height calculation](../../../antsolve/solvers/joint/_spectrum.py)
 includes internal vertical extrema on turns. The skip bound is absolute,
 so it does not guarantee relative accuracy near a cancellation.

@@ -5,7 +5,7 @@ runs past a wall on the way down to the tuner. How much does the wall
 change the load?
 
 Run the [standalone example](../examples/ladder_fed_doublet.py) with
-NEC-Neo installed and a C++17 compiler on Linux or macOS. You can copy
+Antsolve installed and a C++17 compiler on Linux or macOS. You can copy
 just this script.
 
 ```sh
@@ -21,9 +21,9 @@ runs to the negative x tip and the second to the positive x tip. All
 coordinates and radii are in metres.
 
 ```python
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import Jacket, box, ladder_fed_doublet
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import Jacket, box, ladder_fed_doublet
 
 a, b = -0.025, 0.025
 antenna = ladder_fed_doublet(
@@ -69,7 +69,7 @@ import torch
 cover = Jacket(outer_radius=0.0015, epsilon_r=2.3 - 0.01j)
 front = b + cover.outer_radius + 0.200
 wall = box((0, front + 0.075, 2.5), (1.2, 0.15, 2.4), divisions=(8, 1, 16))
-site = Modern().prepare_surfaces(
+site = DefaultSolver().prepare_surfaces(
     antenna, frequency_hz=7.1e6, conductivity=58e6, solid=wall,
     ground=Soil(epsilon_r=13, conductivity_s_per_m=0.005), order=8,
 )
@@ -117,7 +117,7 @@ keep `m=1`, the first angular harmonic around the wire. Check higher
 orders separately for close conductors.
 
 For a separate [power check](diagnostics.md#which-terms-enter-the-power-check),
-use `from necneo import diagnostics` and call
+use `from antsolve import diagnostics` and call
 `diagnostics.power_balance(loaded, orders=(8, 12))` inside
 `torch.no_grad()`. A small power discrepancy can coexist with an
 [unresolved wall contribution](../experiments/field/panel/README.md#how-a-coarse-mesh-fooled-a-power-check).
@@ -125,7 +125,7 @@ use `from necneo import diagnostics` and call
 ### Do the feeder currents cancel?
 
 ```python
-from necneo.solvers.joint.feeder import pair_currents
+from antsolve.solvers.joint.feeder import pair_currents
 
 pair = pair_currents(loaded, *antenna.legs(), [8.0], direction=(0, 0, 1))
 print("Common current per wire at 8 m in peak µA", 1e6 * abs(pair.common.item()))
@@ -146,7 +146,7 @@ the wall. Keep the bends, drive, wall and soil unchanged.
 
 ```python
 import numpy as np
-from necneo.solvers.joint import subdivide_tube
+from antsolve.solvers.joint import subdivide_tube
 
 tube = antenna.surface
 z = tube.frame(np.arange(tube.panels), 0.5)[0][:, 2]

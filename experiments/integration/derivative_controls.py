@@ -7,7 +7,7 @@ from dataclasses import replace
 import torch
 
 from .study import LineControl
-from necneo.kernels import somnec
+from antsolve.kernels import somnec
 from tests.test_solver_combinations import _elbow
 from tests.test_solver_ground_integrals import SCREEN, SOMMERFELD
 

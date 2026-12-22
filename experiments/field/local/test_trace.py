@@ -6,8 +6,8 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import fields, round
-from necneo.solvers.joint.types import Currents, ETA
+from antsolve.solvers.joint import fields, round
+from antsolve.solvers.joint.types import Currents, ETA
 
 from .integrate import missing_orders, unresolved
 from .trace import Trace, basis, cylinder, tangent

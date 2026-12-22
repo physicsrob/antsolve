@@ -1,4 +1,4 @@
-# Can Modern place a dielectric using its gradient?
+# Can Antsolve place a dielectric using its gradient?
 
 Use the [fixed inputs, tolerances and reserved placement](reference/protocol.md).
 The dipole is a conducting surface, initially with all edge currents free.

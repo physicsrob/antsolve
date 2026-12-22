@@ -14,9 +14,9 @@ This was an open comparison. The measurements were visible before prediction.
 
 ## What happened
 
-We ran the default Modern wire solver at 12,036 combinations of frequency,
+We ran the default Antsolve wire solver at 12,036 combinations of frequency,
 polarization, separation and height. Each of the 36 scans produces **one**
-number to compare with a measurement. Positive errors mean NEC-Neo predicts
+number to compare with a measurement. Positive errors mean Antsolve predicts
 too little received signal.
 
 | Polarization | Comparisons | Mean signed error | Mean absolute error | Worst magnitude |
@@ -33,7 +33,7 @@ receiver. It is a sum of allowances. It gives neither a statistical
 confidence level nor a tolerance for the antenna model. **34 of 36** differences
 are inside that interval. Both larger errors are vertical at 30 m separation.
 
-| MHz | Best modeled height | Measured loss | Modern | NBS calculation |
+| MHz | Best modeled height | Measured loss | Antsolve | NBS calculation |
 |---:|---:|---:|---:|---:|
 | 210 | 2.00 m | 38.5 dB | 40.235 dB | 40.437 dB |
 | 311 | 6.00 m | 46.1 dB | 44.298 dB | 44.459 dB |

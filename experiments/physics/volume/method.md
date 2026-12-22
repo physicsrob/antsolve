@@ -3,7 +3,7 @@
 ## Exchange fields with a metal solver
 
 [Cube](vie.py) uses SI, peak $e^{j\omega t}$, an outgoing $e^{-jkr}$ and
-[wire constants](../../../necneo/kernels/profile.py). The cube has side $L$
+[wire constants](../../../antsolve/kernels/profile.py). The cube has side $L$
 and $N=n^3$ cells with $h=L/n$. Its centers are relative to the body center.
 For a nonmagnetic material set
 $\chi=\epsilon_r-1-j\sigma\eta/k$ with real $\epsilon_r$ and conductivity

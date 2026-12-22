@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import metal, tube
+from antsolve.solvers.joint import metal, tube
 
 
 class DipoleTests(unittest.TestCase):

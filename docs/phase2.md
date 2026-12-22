@@ -16,7 +16,7 @@ A model passes when the same run agrees in behavior, numerical results and print
 
 Public and diagnostic cases partition the inventory. The smoke kit overlaps the inventory. The variants sample 12 known wire families. Keep these suites separate. Each multi-job manual deck counts once.
 
-All [81 NEC2DX control sequences](../tests/test_backend_replay.py) also passed the complete listing comparison, including the two near-field cases declined in Phase 1. The [fixed-topology Yagi experiment](gradients.md) reproduced its earlier gradients and optimization result, with realized gain increasing from 6.955 to 9.032 dBi. Both experiments are diagnostics.
+All [81 NEC2DX control sequences](../compatibility/acceptance/evidence/phase3/dev6/backend_replay.py) also passed the complete listing comparison, including the two near-field cases declined in Phase 1. The [fixed-topology Yagi experiment](gradients.md) reproduced its earlier gradients and optimization result, with realized gain increasing from 6.955 to 9.032 dBi. Both experiments are diagnostics.
 
 **The development score is 91.33%.** Twelve models lack a usable historical run in one profile. Of the 138 with both references, only guide 10 remains unsupported. All 150 stay in the denominator. That conditional count and the regression suites cannot establish the 99% goal on representative unseen models.
 
@@ -75,7 +75,7 @@ The [backend guide](backend.md) covers installation and example decks. The ordin
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 make test-backend
-NECNEO_STUDY="$PWD/.build/recovered-run" make test-backend
+ANTSOLVE_STUDY="$PWD/.build/recovered-run" make test-backend
 make measure-backend measure-variants
 make measure-native
 make wheel

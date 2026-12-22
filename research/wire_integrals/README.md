@@ -85,7 +85,7 @@ The derivative routine keeps the accepted normalized panel edges fixed. Any such
 
 ### Alternative reduction for an existing line-field solver
 
-There is also a source-first expression with elementary endpoints for the pure sine and cosine components. It follows from the same primitives and explains the endpoint structure of the repository's [direct sinusoidal line response](../../necneo/solvers/sinusoidal.py). Let $\ell_s=(z\times v)\cdot(u\times v)/b^2$. Use $p_s=c$ and differentiate $Q_g=[Gg]_t-J_{g'}$ in $s$ to obtain
+There is also a source-first expression with elementary endpoints for the pure sine and cosine components. It follows from the same primitives and explains the endpoint structure of the repository's [direct sinusoidal line response](../../antsolve/solvers/sinusoidal.py). Let $\ell_s=(z\times v)\cdot(u\times v)/b^2$. Use $p_s=c$ and differentiate $Q_g=[Gg]_t-J_{g'}$ in $s$ to obtain
 
 $$
 \int g(t)(cG-G_{st})\,dt =

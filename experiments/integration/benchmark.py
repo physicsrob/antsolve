@@ -67,7 +67,7 @@ def measure(case, method, mode, repeat, *, inputs=None):
 
     elif case in DECKS:
         from experiments.solvers import coverage
-        from necneo import parse_program
+        from antsolve import parse_program
 
         deck = next(d for d in coverage.cases() if d.name == case)
         events = parse_program(deck.data, dialect=deck.dialect).executions
@@ -91,7 +91,7 @@ def measure(case, method, mode, repeat, *, inputs=None):
             return measured(x).imag
 
     elif case in ("screen", "sommerfeld"):
-        from necneo.kernels import somnec
+        from antsolve.kernels import somnec
         from .derivative_controls import SCREEN, SOMMERFELD, elbow
 
         ground = SCREEN if case == "screen" else SOMMERFELD
@@ -109,11 +109,11 @@ def measure(case, method, mode, repeat, *, inputs=None):
         from pathlib import Path
         from unittest.mock import patch
 
-        from necneo import parse_program
-        from necneo.kernels import somnec
-        from necneo.solvers.deck import _conditions, _wires
-        from necneo.solvers.integrals import assembly
-        from necneo.solvers.problem import Sampling
+        from antsolve import parse_program
+        from antsolve.kernels import somnec
+        from antsolve.solvers.deck import _conditions, _wires
+        from antsolve.solvers.integrals import assembly
+        from antsolve.solvers.problem import Sampling
 
         # Same 41-segment dipole as wire/horizontal_g2. Vary its height
         # and radius, precompute the soil table and request just the feed.

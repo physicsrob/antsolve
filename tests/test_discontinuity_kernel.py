@@ -5,9 +5,9 @@ import unittest
 
 import torch
 
-from necneo.kernels import Plan
-from necneo.kernels.discontinuity import excitation, solve
-from necneo.model import Model, Wire
+from antsolve.kernels import Plan
+from antsolve.kernels.discontinuity import excitation, solve
+from antsolve.model import Model, Wire
 
 
 def guide(frequency, loaded=False):

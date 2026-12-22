@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from necneo.solvers.joint import solid
+from antsolve.solvers.joint import solid
 from ..wall import control, loops, study
 
 

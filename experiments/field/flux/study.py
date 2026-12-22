@@ -9,9 +9,9 @@ import numpy as np
 import torch
 from torch.autograd import forward_ad
 
-from necneo.solvers.axial import _meridian, _radiation
-from necneo.solvers.axial._types import Section
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.axial import _meridian, _radiation
+from antsolve.solvers.axial._types import Section
+from antsolve.solvers.joint.types import K_PER_HZ
 
 from .independent import Direct
 

@@ -16,5 +16,5 @@ To replay the synthetic decks with the two pinned executables under `.build`, ru
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  NECNEO_NATIVE=.build python -m unittest tests.test_excitation_fields
+  ANTSOLVE_NATIVE=.build python -m unittest tests.test_excitation_fields
 ```

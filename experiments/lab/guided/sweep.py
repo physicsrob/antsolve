@@ -3,9 +3,9 @@
 from pathlib import Path
 import sys
 
-from necneo import Modern
-from necneo.solvers.coated import RoundConductor
-from necneo.solvers._conventions import K_PER_HZ
+from antsolve import DefaultSolver
+from antsolve.solvers.coated import RoundConductor
+from antsolve.solvers._conventions import K_PER_HZ
 
 from ..delta.check import write
 from .limit import long_wave
@@ -22,7 +22,7 @@ def cases():
 
 
 def results():
-    solver = Modern()
+    solver = DefaultSolver()
     for case, d, pair in cases():
         first, second = [
             RoundConductor(a * d, b * d, e)

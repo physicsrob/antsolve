@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 # Reproduce the original cutting-error study and its saved Fortran controls.
-from necneo import NEC2
+from antsolve import NEC2
 
 if __package__:
     from . import yagi_rejection as yagi

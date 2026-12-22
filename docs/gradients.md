@@ -23,7 +23,7 @@ A bounded PyTorch L-BFGS trial with a strong Wolfe line search took 22 objective
 
 The small difference between the final two rows includes the printed gain's 0.01 dB precision. Both paths show a gain improvement of about 2.08 dB. This is one local, single-frequency design result. The [earlier bandwidth and mesh study](../research/gradients.md) illustrates why a final design also needs held-out frequencies, discretization and fabrication checks.
 
-For `necneo.design.solve`, pass `ground=Soil(...)` and `ground_model="sommerfeld"` to optimize the wire geometry at fixed frequencies. Use `ground_model="reflection"` (the default) for a frequency derivative. Keep the ground calculation fixed when checking slopes.
+For `antsolve.design.solve`, pass `ground=Soil(...)` and `ground_model="sommerfeld"` to optimize the wire geometry at fixed frequencies. Use `ground_model="reflection"` (the default) for a frequency derivative. Keep the ground calculation fixed when checking slopes.
 
 The [Sommerfeld wire tests](../tests/test_ground_kernel.py) also compare resistance derivatives for a height change and a radius change against central differences. Those tests keep the frequency, connections, quadrature choices and interpolation branches fixed. The table generator does not carry soil derivatives. No optimizer or derivative interface for arbitrary mixed decks is part of the package.
 
@@ -57,7 +57,7 @@ The same test file compares one batched calculation against 24 individual soluti
 
 * Explicit drives and load overrides use shape `(..., plan.n)`. Zero unexcited entries. For several independent drive sets, stack complete segment vectors. The [batched checks](../tests/test_backend_gradients.py) compare two drives and three loads to individual solves and differentiate through both inputs.
 * For `plan.field` the angles are in radians. Scalar directions keep the final observation axis. With `B` frequencies and one direction each field component has shape `(B, 1)`. Leading dimensions of angle batches broadcast with the solutions. Flatten an independent two-dimensional angular grid into pairs before evaluating it across a batch.
-* Line charge uses a frequency in Hz per solution. The [near-field projection](../necneo/kernels/near.py) takes an array of Cartesian points for a single geometry and one solution. For a sweep, call it separately for each solution or request `NE` or `NH` on the input deck.
+* Line charge uses a frequency in Hz per solution. The [near-field projection](../antsolve/kernels/near.py) takes an array of Cartesian points for a single geometry and one solution. For a sweep, call it separately for each solution or request `NE` or `NH` on the input deck.
 
 ### Differentiate a dipole at two frequencies
 
@@ -65,8 +65,8 @@ Here is a small design check without an optimization library. The three candidat
 
 ```python
 import torch
-from necneo import parse_program
-from necneo.compat import wire_plan
+from antsolve import parse_program
+from antsolve.compat import wire_plan
 
 deck = """CE Horizontal dipole over lossy ground
 GW 1 11 -.25 0 .30 .25 0 .30 .001

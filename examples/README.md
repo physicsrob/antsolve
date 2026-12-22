@@ -1,10 +1,10 @@
 # Antenna examples
 
-For the [14-element Yagi on the front page](../docs/yagi.md), run `python yagi_rejection.py` from this directory. The script prints dimensions in millimetres, then checks the rounded design across 430–440 MHz. You can also open the [DK7ZB geometry](yagi-dk7zb.nec) and [redesign](yagi-modern.nec) in a NEC-2 editor.
+For the [14-element Yagi on the front page](../docs/yagi.md), run `python yagi_rejection.py` from this directory. The script prints dimensions in millimetres, then checks the rounded design across 430–440 MHz. You can also open the [DK7ZB geometry](yagi-dk7zb.nec) and [redesign](yagi-default.nec) in a NEC-2 editor.
 
-The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `nec-neo vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../docs/worked-examples.md#read-a-nec-2-report-and-its-numerical-results) for access to the numerical results.
+The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `antsolve vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../docs/worked-examples.md#read-a-nec-2-report-and-its-numerical-results) for access to the numerical results.
 
-Run these commands from this directory with an [installed copy of NEC-Neo](../README.md#install-and-run-the-optimizer). The [tolerance study](../docs/tolerances.md) reuses `yagi_rejection.py`. The [site examples](../docs/feeder-site.md) share the antenna in `feeder_clearance.py`. Keep each group together when copying the scripts.
+Run these commands from this directory with an [installed copy of Antsolve](../README.md#install-and-run-the-optimizer). The [tolerance study](../docs/tolerances.md) reuses `yagi_rejection.py`. The [site examples](../docs/feeder-site.md) share the antenna in `feeder_clearance.py`. Keep each group together when copying the scripts.
 
 | Question | Command |
 | --- | --- |
@@ -80,7 +80,7 @@ Suppose the holes in the boom are already drilled. Can you trim three elements f
 ```sh
 python examples/trim_yagi.py
 cd examples
-nec-neo --compat yagi-trimmed.nec -o trimmed.out
+antsolve --compat yagi-trimmed.nec -o trimmed.out
 ```
 
 <p>
@@ -98,7 +98,7 @@ This Yagi has three vertical elements in free space. The forward direction is +x
 | Driven, including the feed | 340 mm | 320 mm | 10 mm |
 | Director | 310 mm | 282 mm | 14 mm |
 
-The [Python model](trim_yagi.py) lets PyTorch shorten each element by up to 40 mm in total. The optimizer sees only **420, 435 and 450 MHz**. Each step uses the Modern solver on the same 45 segments. L-BFGS maximizes mean forward realized gain in dBi with a quadratic penalty for SWR above 1.8. The penalty leaves room for rounding before the final 2:1 test. A backward pass differentiates the whole calculation, including the mismatch, with respect to all three optimization variables.
+The [Python model](trim_yagi.py) lets PyTorch shorten each element by up to 40 mm in total. The optimizer sees only **420, 435 and 450 MHz**. Each step uses the default solver on the same 45 segments. L-BFGS maximizes mean forward realized gain in dBi with a quadratic penalty for SWR above 1.8. The penalty leaves room for rounding before the final 2:1 test. A backward pass differentiates the whole calculation, including the mismatch, with respect to all three optimization variables.
 
 ```python
 excess = (swr - 1.8).clamp_min(0)
@@ -115,7 +115,7 @@ Round the three lengths to the nearest millimetre. The script checks both design
 | 435 MHz | 4.93 | 1.08 | 6.24 dBi | 7.47 dBi |
 | 450 MHz | 11.44 | 1.85 | 1.93 dBi | 7.31 dBi |
 
-The table uses NEC-Neo’s unrounded results. We also ran both files through [Fortran NEC2DX](../docs/validation.md#a-complete-report-comparison). The trimmed design’s report matched on all **6,582 lines** outside the banner and timings. At every sampled frequency the trimmed antenna meets both targets of **SWR below 2:1** and **at least 7 dBi forward realized gain**. The improvement at the top of the band costs 0.83 dB at 420 MHz.
+The table uses Antsolve’s unrounded results. We also ran both files through [Fortran NEC2DX](../docs/validation.md#a-complete-report-comparison). The trimmed design’s report matched on all **6,582 lines** outside the banner and timings. At every sampled frequency the trimmed antenna meets both targets of **SWR below 2:1** and **at least 7 dBi forward realized gain**. The improvement at the top of the band costs 0.83 dB at 420 MHz.
 
 ### Read the plot
 
@@ -141,9 +141,9 @@ The antenna accepts 9.0600 mW at the feed. The upper-hemisphere field integral a
 
 Two bare wires run 100 mm apart from the shack to separate antenna terminals. Both bend at 11 m above soil. The drive is at the shack, so the reported impedance includes the feed line. The two currents can differ in magnitude, allowing the model to capture common-mode radiation.
 
-At 7.1 MHz, splitting each of the 49 requested segments in two changes the input impedance by **41.26 Ω with NEC-2** and **0.09 Ω with Modern**. Keep the drive width and wire endpoints fixed. For an additional check on a lossless feeder, [measure power at each end](../docs/solver-interface.md#shared-measurements-and-mesh-checks).
+At 7.1 MHz, splitting each of the 49 requested segments in two changes the input impedance by **41.26 Ω with NEC-2** and **0.09 Ω with Antsolve**. Keep the drive width and wire endpoints fixed. For an additional check on a lossless feeder, [measure power at each end](../docs/solver-interface.md#shared-measurements-and-mesh-checks).
 
-The function `layout(arm_m=10.0, spacing_m=0.1)` accepts tensors. Widening the line by 1 mm on the original cuts lowers the predicted resistance by 0.196 Ω with Modern. The [gradient and power check](../experiments/solvers/modern/README.md#would-a-wider-feed-line-raise-the-resistance) shows how to check that prediction independently in free space.
+The function `layout(arm_m=10.0, spacing_m=0.1)` accepts tensors. Widening the line by 1 mm on the original cuts lowers the predicted resistance by 0.196 Ω with Antsolve. The [gradient and power check](../experiments/solvers/default/README.md#would-a-wider-feed-line-raise-the-resistance) shows how to check that prediction independently in free space.
 
 ## Yagi spacing
 
@@ -155,7 +155,7 @@ Start with the same three vertical elements in free space. Vary all three tip-to
 
 PyTorch's L-BFGS optimizer maximizes mean forward realized gain in dBi at 290, 300 and 310 MHz. At each frequency, multiply the linear gain toward the director by the fraction of incident power accepted from a lossless 50-ohm line, then convert to dBi.
 
-Modern uses 45 fixed segments throughout the search. Check the initial and tuned designs again with 69 segments. On those new cuts the mean rises from **5.84 to 7.78 dBi** with Modern and from **5.95 to 7.78 dBi** with NEC-2. The tradeoff shows up at 290 MHz, where the antenna loses about 0.7 dB. The three samples give no guarantee between frequencies.
+Antsolve uses 45 fixed segments throughout the search. Check the initial and tuned designs again with 69 segments. On those new cuts the mean rises from **5.84 to 7.78 dBi** with Antsolve and from **5.95 to 7.78 dBi** with NEC-2. The tradeoff shows up at 290 MHz, where the antenna loses about 0.7 dB. The three samples give no guarantee between frequencies.
 
 ## Array restart
 

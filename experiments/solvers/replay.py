@@ -13,7 +13,7 @@ import numpy as np
 
 from compatibility.reports import read_report
 from compatibility.sequences import probes
-import necneo
+import antsolve
 
 from . import Galerkin, NEC2
 
@@ -98,10 +98,10 @@ def _shared_nec2(original):
     """Run the same parsed program through the new preparation and drive boundary."""
     try:
         actions = tuple(_SharedNEC2().execute(original.program))
-    except necneo.Unsupported as exc:
+    except antsolve.Unsupported as exc:
         return exc.reason
     # On supplied cuts the collocation calculation uses the historical banner.
-    run = necneo.Run(original.program, actions, original.layout, 0.0)
+    run = antsolve.Run(original.program, actions, original.layout, 0.0)
     if _untimed(run.listing) != _untimed(original.listing) or run.artifacts != original.artifacts:
         raise AssertionError("shared wire path changed historical output")
     for a, b in zip(original.results, run.results, strict=True):
@@ -110,7 +110,7 @@ def _shared_nec2(original):
 
 
 def replay(data, dialect):
-    original = necneo.compat.simulate(data, dialect=dialect)
+    original = antsolve.compat.simulate(data, dialect=dialect)
     legacy = NEC2().simulate(data, dialect=dialect)
     if (
         _untimed(original.listing) != _untimed(legacy.listing)
@@ -121,7 +121,7 @@ def replay(data, dialect):
     solver = Galerkin()
     try:
         trial = solver.simulate(data, dialect=dialect)
-    except necneo.Unsupported as exc:
+    except antsolve.Unsupported as exc:
         status = exc.reason
     else:
         if legacy.program != trial.program or _tables(legacy.listing) != _tables(trial.listing):
@@ -161,7 +161,7 @@ def main():
             "drives",
             "nec2",
             "shared_nec2",
-            "modern",
+            "default",
         )
     )
     for suite, dialect, name, data in decks():

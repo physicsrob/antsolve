@@ -1,6 +1,6 @@
 # NEC-2 compatibility study
 
-**Use the [1981 reconstruction](printed/README.md) for historical fixed-column jobs and [NEC2DX](fortran/README.md) for qualified free-field jobs.** We can build and run both locally. The backend supports a subset of wire, surface and mixed jobs. The [solver interface](../docs/solver-interface.md) and [0.1.0rc2 verification](acceptance/evidence/rc2/README.md) cover the installed backend. Modern is the default. The compatibility comparison selects NEC-2 explicitly. Neither [independent assessment](../docs/qualification.md) has met the [99% target](../ROADMAP.md#how-to-measure-99).
+**Use the [1981 reconstruction](printed/README.md) for historical fixed-column jobs and [NEC2DX](fortran/README.md) for qualified free-field jobs.** We can build and run both locally. The backend supports a subset of wire, surface and mixed jobs. The [solver interface](../docs/solver-interface.md) and [0.1.0rc2 verification](acceptance/evidence/rc2/README.md) cover the installed backend. The compatibility comparison selects NEC-2 explicitly. Neither [independent assessment](../docs/qualification.md) has met the [99% target](../ROADMAP.md#how-to-measure-99).
 
 The [installable package](../docs/backend.md) now has a [separate development scorecard](acceptance/README.md). [Phase 3](../docs/phase3.md) passes 138 of 150 inventory IDs jointly, with all 288 available model and reader comparisons passing. All ten manual examples run. The [original](acceptance/evidence/phase3/qualification/decision.json) and [second](acceptance/evidence/phase3/fresh/decision.json) assessments are distinct from [development replays](acceptance/evidence/phase3/dev6/README.md). The earlier prototype measurements below are preserved.
 
@@ -30,7 +30,7 @@ The historical and fixed-reader NEC2DX builds agree on all 126 feed rows, 4,639 
 
 ## What the candidate runs
 
-The [batch entry point](__main__.py) accepts a complete file. It resolves an ordered [program](program.py), calls the [unmodified study solvers](backend.py) and emits a [candidate listing](writer.py). The banner identifies NEC-Neo. The default CPU path solves in double-precision PyTorch. NumPy provides a control and the existing optional operator accelerates eligible assemblies. Cartesian near fields and charge use existing NumPy projections. The candidate never dispatches an unsupported job to the historical binaries.
+The [batch entry point](__main__.py) accepts a complete file. It resolves an ordered [program](program.py), calls the [unmodified study solvers](backend.py) and emits a [candidate listing](writer.py). The banner identifies Antsolve. The default CPU path solves in double-precision PyTorch. NumPy provides a control and the existing optional operator accelerates eligible assemblies. Cartesian near fields and charge use existing NumPy projections. The candidate never dispatches an unsupported job to the historical binaries.
 
 ```sh
 .venv/bin/python -m compatibility --dialect free benchmarks/models/half.nec

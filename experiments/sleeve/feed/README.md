@@ -14,7 +14,7 @@ for $Z=1/I$. This models a change of the impressed field on continuous
 metal. The [proposed bench test](../bench/README.md) still needs to
 characterize the transformer and feedline.
 
-The [projected jacket](../../../necneo/solvers/joint/_jacket.py) retains
+The [projected jacket](../../../antsolve/solvers/joint/_jacket.py) retains
 polarization charge on both sleeve surfaces and both annular ends.
 The leading polarization current moments contribute to radiation and
 coupling with the wall and soil. The port and leg readings use the
@@ -116,7 +116,7 @@ python -S -m experiments.sleeve.feed.check
 python -S -m unittest experiments.sleeve.feed.test_check
 ~~~
 
-To repeat the field solves with the Modern dependencies, run one BLAS
+To repeat the field solves with the Antsolve dependencies, run one BLAS
 thread and use a separate output folder. The optional cache stores
 fixed kernel integrations. All source responses and powers are fresh.
 

@@ -1,6 +1,6 @@
 """Exercise jobs with no field rows, geometry-only output and spherical grids.
 
-Set NECNEO_STUDY to the recovered development tree for the optional replay.
+Set ANTSOLVE_STUDY to the recovered development tree for the optional replay.
 Digests identify the decks and original captures. Every successful comparison
 uses the independent report reader and the ordinary engineering criteria.
 """
@@ -24,14 +24,14 @@ from compatibility.fortran.build import digest
 from compatibility.fortran.pilot import listing_hash
 from compatibility.historical.replay import body
 from compatibility.surface_reports import read_report
-from necneo import DeckError, Unsupported, parse_program
-from necneo.compat import simulate
+from antsolve import DeckError, Unsupported, parse_program
+from antsolve.compat import simulate
 
 WIRE = "CE\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\n"
 PATCH = "CE\nSP 0 1 0 0 0 .1 0 0\nSC 0 0 .1 .1 0\nGE\n"
 FEED = "EX 0 1 4 0 1\n"
-STUDY = os.environ.get("NECNEO_STUDY")
-PLOT_BUILD = os.environ.get("NECNEO_PLOT_BUILD")
+STUDY = os.environ.get("ANTSOLVE_STUDY")
+PLOT_BUILD = os.environ.get("ANTSOLVE_PLOT_BUILD")
 
 # Pinned NEC2DX controls. Each entry gives the cards, plot rows and bytes.
 PLOT_CASES = {
@@ -59,7 +59,7 @@ def _plot_decks():
 class ListingControls(unittest.TestCase):
     def test_geometry_only_and_geometry_file_without_a_matrix(self):
         deck = WIRE.replace("GE", "GE 0 1") + "NX\n" + PATCH + "EN\n"
-        with patch("necneo.backend.prepare", side_effect=AssertionError("unrequested solve")):
+        with patch("antsolve.backend.prepare", side_effect=AssertionError("unrequested solve")):
             run = simulate(deck)
             self.assertEqual(run.actions, ())
             self.assertEqual(len(run.artifacts["fort.8"].splitlines()), 7)

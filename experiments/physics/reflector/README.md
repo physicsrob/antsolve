@@ -2,7 +2,7 @@
 
 At 300 MHz the [Gray-Hoverman example](../../../compatibility/acceptance/evidence/phase3/qualification/audit.json#L1185)
 radiates **100.015%** of accepted power with the mixed electric-field equation,
-up from [56.58% with Modern's magnetic patch tests](../../solvers/modern/README.md#open-reflector).
+up from [56.58% with Antsolve's magnetic patch tests](../../solvers/default/README.md#open-reflector).
 The wire equation and feed are unchanged. This experiment lives outside both shipped solvers.
 
 ## What changed
@@ -13,7 +13,7 @@ other panel's magnetic field is normal to the sheet. Its tangential tests miss
 the mutual interaction, as the [surface design note](../../../research/physics/conducting-surfaces.md)
 explains. A finer flat mesh has the same problem.
 
-[The prototype](model.py) retains Modern's integrated wire block, actual sinusoidal
+[The prototype](model.py) retains Antsolve's integrated wire block, actual sinusoidal
 basis and mean-current port. On the plate it uses the
 [triangle EFIE](../../bends/rwg.py) with [Rao–Wilton–Glisson functions](https://doi.org/10.1109/TAP.1982.1142818).
 Interior edges carry signed amperes. No current crosses the free rim.

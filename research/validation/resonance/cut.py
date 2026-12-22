@@ -16,7 +16,7 @@ def anchors():
     for key, r in sheets.items():
         case, h = key
         if case in ("coarse", "square"):
-            records[h, "modern", 1 if case == "coarse" else 2] = dict(
+            records[h, "default", 1 if case == "coarse" else 2] = dict(
                 r, size=r["unknowns"], power_defect=r["balance"]
             )
     for r in rows(HERE / "wire.csv"):
@@ -51,7 +51,7 @@ def cut_wire(deck, cut_mm):
 def cut_tube(port, span, cut_mm):
     """Keep both graded end regions intact. Stretch the intervening axial cells."""
     import numpy as np
-    from necneo.solvers.joint.mesh import surface
+    from antsolve.solvers.joint.mesh import surface
 
     s = port.surface
     points = s.points.copy()
@@ -64,7 +64,7 @@ def cut_tube(port, span, cut_mm):
 
 def family(height, solver, level, paths, reference):
     mhz, anchor = reference[height, solver, level]
-    if solver == "modern":
+    if solver == "default":
         from ..square.model import geometry as sheet, grid
         from ..square.sector import eighth
 

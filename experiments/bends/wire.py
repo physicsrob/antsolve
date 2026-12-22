@@ -8,8 +8,8 @@ from pathlib import Path
 import torch
 
 from experiments.galerkin import observe, run
-from necneo import Model, Wire
-from necneo.kernels import NEC2, Plan
+from antsolve import Model, Wire
+from antsolve.kernels import NEC2, Plan
 
 WIRE_RADIUS = 0.001
 GRADES = {

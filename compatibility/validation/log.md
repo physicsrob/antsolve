@@ -1,6 +1,6 @@
 # Deferred physics research log
 
-**Status, December 2026.** Modern is the default. The two solvers share the [installed interface](../../docs/solver-interface.md). Preserve the original behavior and failures in compatibility mode. Assess physical predictions against measurements, independent equations and conservation laws. The [decision to switch](../../docs/galerkin.md) is separate from the [independent 99% compatibility target](../../ROADMAP.md#how-to-measure-99).
+**Status, December 2026.** The two solvers share the [installed interface](../../docs/solver-interface.md). Preserve the original behavior and failures in compatibility mode. Assess physical predictions against measurements, independent equations and conservation laws. The [decision to switch](../../docs/galerkin.md) is separate from the [independent 99% compatibility target](../../ROADMAP.md#how-to-measure-99).
 
 ## Which questions remain open?
 
@@ -11,11 +11,11 @@ Its [first experiment](../../research/physics/first-experiment.md) uses the
 unloaded antenna field to predict a material sensitivity before introducing
 the dielectric.
 
-* [Wire ends and bends](../../experiments/solvers/modern/README.md#feeder-and-bends). Modern resolves the ends locally and tests the wire equation over each interval. Check power at both ends of a feed line and the effect of [moving real conductors](../../experiments/solvers/modern/README.md#would-a-wider-feed-line-raise-the-resistance). The next physical comparison should include the bend radius, terminal geometry and fixture.
-* [Steps and loops](../../experiments/solvers/modern/README.md#radius-steps-and-small-loops). The newer calculation passes the transfer, power and translation checks. Compare the step with a resolved surface and real loop losses with measurements. Reciprocity alone cannot determine the correct junction capacitance.
-* [Close parallel conductors](../../experiments/solvers/modern/README.md#closely-spaced-line). Resolve current around each circumference and use the open-line slope to check whether the added freedom removes the observed bias. Changing the longitudinal mesh alone can leave a large error intact.
-* [Wire contacts](../../experiments/solvers/modern/README.md#wire-on-a-box) and [open reflectors](../../experiments/solvers/modern/README.md#open-reflector). Keep track of source work and radiation as well as the measured input admittance. Compare a surface current basis with continuous normal current at edges and a resolved feed attachment. The installed solver warns about both geometries.
-* [Soil](../../experiments/solvers/modern/README.md#horizontal-dipole-over-ground). Modern uses a spectral calculation for elevated wires with Sommerfeld ground. Check observations, grazing paths, the transition near the surface and power entering the ground independently.
+* [Wire ends and bends](../../experiments/solvers/default/README.md#feeder-and-bends). Antsolve resolves the ends locally and tests the wire equation over each interval. Check power at both ends of a feed line and the effect of [moving real conductors](../../experiments/solvers/default/README.md#would-a-wider-feed-line-raise-the-resistance). The next physical comparison should include the bend radius, terminal geometry and fixture.
+* [Steps and loops](../../experiments/solvers/default/README.md#radius-steps-and-small-loops). The newer calculation passes the transfer, power and translation checks. Compare the step with a resolved surface and real loop losses with measurements. Reciprocity alone cannot determine the correct junction capacitance.
+* [Close parallel conductors](../../experiments/solvers/default/README.md#closely-spaced-line). Resolve current around each circumference and use the open-line slope to check whether the added freedom removes the observed bias. Changing the longitudinal mesh alone can leave a large error intact.
+* [Wire contacts](../../experiments/solvers/default/README.md#wire-on-a-box) and [open reflectors](../../experiments/solvers/default/README.md#open-reflector). Keep track of source work and radiation as well as the measured input admittance. Compare a surface current basis with continuous normal current at edges and a resolved feed attachment. The installed solver warns about both geometries.
+* [Soil](../../experiments/solvers/default/README.md#horizontal-dipole-over-ground). Antsolve uses a spectral calculation for elevated wires with Sommerfeld ground. Check observations, grazing paths, the transition near the surface and power entering the ground independently.
 
 The [original analytical Galerkin study](../../experiments/solvers/validation/README.md) records the failure cases that motivated this work. The entries below preserve earlier results to make regressions recognizable.
 
@@ -63,7 +63,7 @@ The [perfect-ground control](../../experiments/solvers/ground.md) compares a sep
 
 ### Ladder line on a doublet
 
-**A lossless doublet can pass the historical comparison while failing power balance.** In this [25-segment deck](evidence/doublet.nec), the antenna system accepts 114.62 µW from the source and the far-field integral gives 185.76 µW, or **162.07%**. The [1981 reconstruction](../printed/README.md), [NEC2DX](../fortran/README.md) and NEC-Neo all print an average power gain of 1.62072 over 4π and a budget efficiency of 100.00%. The budget and [Solution.radiated](../../necneo/results.py) subtract modeled losses from input power. Those losses are zero here. A straight 20 m dipole with 101 segments and a center drive gives 99.997% by integration.
+**A lossless doublet can pass the historical comparison while failing power balance.** In this [25-segment deck](evidence/doublet.nec), the antenna system accepts 114.62 µW from the source and the far-field integral gives 185.76 µW, or **162.07%**. The [1981 reconstruction](../printed/README.md), [NEC2DX](../fortran/README.md) and Antsolve all print an average power gain of 1.62072 over 4π and a budget efficiency of 100.00%. The budget and [Solution.radiated](../../antsolve/results.py) subtract modeled losses from input power. Those losses are zero here. A straight 20 m dipole with 101 segments and a center drive gives 99.997% by integration.
 
 **Connection.** Two 10 m arms run in opposite x directions at z = 15 m. Their inner ends are separated along y by the line spacing. Each joins one 14 m feeder conductor directly. A single driven segment spans the two lower ends. Connecting the upper ends to one another would short the two terminals. All wires are perfectly conducting with 1 mm radius in free space at 7.1 MHz. Use the ordinary thin-wire kernel and a 1 V peak `EX 0` source. The failing deck uses 5 cm spacing, a 5 cm source segment and 2 m segments elsewhere.
 
@@ -81,7 +81,7 @@ The [perfect-ground control](../../experiments/solvers/ground.md) compares a sep
 
 **Reproduce the [measurements](evidence/ladder.csv).** Run the [probe](ladder.py) from the repository root with `OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 .venv/bin/python -m compatibility.validation.ladder`. Append `--build .build` to include both local Fortran builds. Columns `pct_1981` and `pct_dx` are 100 times the full-sphere average power gain from `RP 0 91 181 1002 0 0 2 2` on a 2° grid. The 1981 build has a 300-segment limit. Blank cells indicate omitted runs.
 
-For an independent angular integration use both polarizations of the unrounded NEC-Neo fields. Divide ∫(|rEθ|² + |rEφ|²) dΩ / (2η₀) by ½ Re(V I*) at the source. This is the full-sphere mean of **linear power gain**, the [average gain test](https://antenna2.github.io/cebik/content/amod/amod20.html). The `pct_12` and `pct_24` columns use 12 and 24 Gauss–Legendre points in cos θ and twice as many equally spaced azimuths without a duplicate endpoint. They agree to the displayed precision. The Fortran averages differ from the field integral by less than 0.006 percentage points.
+For an independent angular integration use both polarizations of the unrounded Antsolve fields. Divide ∫(|rEθ|² + |rEφ|²) dΩ / (2η₀) by ½ Re(V I*) at the source. This is the full-sphere mean of **linear power gain**, the [average gain test](https://antenna2.github.io/cebik/content/amod/amod20.html). The `pct_12` and `pct_24` columns use 12 and 24 Gauss–Legendre points in cos θ and twice as many equally spaced azimuths without a duplicate endpoint. They agree to the displayed precision. The Fortran averages differ from the field integral by less than 0.006 percentage points.
 
 ### Local power balance at the feeder bends
 
@@ -120,7 +120,7 @@ Append `--surface` to the command above for [two fixed probes](evidence/pec-surf
 
 ### Can local physics tests select a better mesh?
 
-**Earlier analytical Galerkin follow-up.** [Clipped wire work and direct exterior integration](../../experiments/solvers/validation/README.md#power-at-both-ends-of-a-feed-line) agree within 0.019 µW on the 27 boxes. Grading at both ends reduced the worst sampled power residual by more than half in four prespecified comparisons on an asymmetric feeder. The [independent cylinder checks](../../experiments/solvers/modern/README.md#eight-predictions) followed. Mesh selection remains a separate operation.
+**Earlier analytical Galerkin follow-up.** [Clipped wire work and direct exterior integration](../../experiments/solvers/validation/README.md#power-at-both-ends-of-a-feed-line) agree within 0.019 µW on the 27 boxes. Grading at both ends reduced the worst sampled power residual by more than half in four prespecified comparisons on an asymmetric feeder. The [independent cylinder checks](../../experiments/solvers/default/README.md#eight-predictions) followed. Mesh selection remains a separate operation.
 
 **Use them to locate discrepancies. Verify a proposed change by solving again.** In the [five-antenna comparison](mesh/results.md) we fixed the predictions before trying every allowed single group and pair of groups. The largest tangential field picked open tips on every antenna. On the 10 cm doublet this was the worst of 24 equal-cost choices. The absolute surface power-flow test picked the best choice there and the worst on three other antennas.
 

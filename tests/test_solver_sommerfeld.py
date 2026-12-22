@@ -6,11 +6,11 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-import necneo
+import antsolve
 from compatibility.contracts.probes import record
 from experiments.solvers.replay import _SharedNEC2, _untimed
-from necneo import NEC2, Galerkin
-from necneo.kernels import Plan, somnec
+from antsolve import NEC2, Galerkin
+from antsolve.kernels import Plan, somnec
 from tests.test_solver_ground import _prepare
 from tests.test_solver_ground_reflection import ANGLES, _Quadrature
 
@@ -50,7 +50,7 @@ class SharedSommerfeld(unittest.TestCase):
             ):
                 for k in (1, 2):
                     with self.subTest(profile=options["dialect"], parts=k):
-                        reference = necneo.compat.simulate(_deck(fixed, split=k), **options)
+                        reference = antsolve.compat.simulate(_deck(fixed, split=k), **options)
                         solve = _SharedNEC2() if k == 1 else NEC2()
                         run = solve.simulate(_deck(fixed), subdivisions=k, **options)
                         self.assertEqual(len(run.results), 3)
@@ -76,7 +76,7 @@ class SharedSommerfeld(unittest.TestCase):
         sequence = text.replace("EN\n", "NX\n") + changed
         for solver in (_SharedNEC2(), Galerkin()):
             with patch.object(type(solver), "prepare", side_effect=AssertionError):
-                with self.assertRaisesRegex(necneo.Unsupported, "matching SOMNEC table"):
+                with self.assertRaisesRegex(antsolve.Unsupported, "matching SOMNEC table"):
                     solver.simulate(sequence, ground_table=self.table)
 
     def test_integrated_solution_follows_the_dialect_for_nh(self):

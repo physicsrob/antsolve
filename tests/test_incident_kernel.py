@@ -6,9 +6,9 @@ import unittest
 
 import torch
 
-from necneo import parse_program
-from necneo.kernels import Geometry, NEC2, Plan, mixed
-from necneo.kernels.incident import PlaneWave, plane_rhs
+from antsolve import parse_program
+from antsolve.kernels import Geometry, NEC2, Plan, mixed
+from antsolve.kernels.incident import PlaneWave, plane_rhs
 from tests.test_mixed_combinations_reference import deck
 
 

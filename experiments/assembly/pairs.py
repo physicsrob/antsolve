@@ -9,8 +9,8 @@ from time import monotonic
 import torch
 from torch.autograd import forward_ad as ad
 
-from necneo import Modern
-from necneo.solvers.joint import round_dipole
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import round_dipole
 
 from .ports import pair
 from .records import ZERO, cache, complex_columns, far, save
@@ -45,7 +45,7 @@ def prepare(d, g, copper=False):
         )
         for x in (0, d)
     )
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         feeds,
         frequency_hz=1.8e9,
         conductivity=(COPPER, COPPER) if copper else None,

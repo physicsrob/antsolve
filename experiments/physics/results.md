@@ -43,7 +43,7 @@ a [line and triangles](offset_line/README.md) and a
 0.28% in impedance and 1.19% in the two-component field. Moving
 the plate gave slopes differing by 0.15% and 1.61%, respectively.
 Both models were more sensitive to the rim mesh than to the last
-wire refinement. This is a useful implementation test for Modern.
+wire refinement. This is a useful implementation test for Antsolve.
 
 ## Can we model a real piece of metal?
 
@@ -72,7 +72,7 @@ when the original contour is unknown.
 | [Unequal-arm doublet](doublet/README.md) | A current sample taken on the same side of both feeders gave a false common signal. Pairing opposite flanks cut the error from 29.85% to 0.0802% in the 5 mm arm exchange. Use the mean around each conductor. |
 | [Reduced doublet solve](doublet/reduction.md) | A 9 m / 11 m antenna with a 14 m feed line needed 1,901 coefficients in one reduced comparison against 2,933. The largest local discrepancies followed the transition to the restricted basis. Assembly still uses the full matrix. |
 | [Local field test](doublet/passive.md) | Testing tangential electric field around the feeder located the worst ring in 12/12 comparisons on the reserved doublet with paired current profiles and 6/8 with ordinary first harmonics. It cannot see a pure potential gradient or bound the error in current. |
-| [Telescoping dipoles](tube/README.md) | Modern's largest resonance error was 0.0333% on five shapes and two meshes against resolved shoulders. Near a shoulder the local field is more demanding. |
+| [Telescoping dipoles](tube/README.md) | Antsolve's largest resonance error was 0.0333% on five shapes and two meshes against resolved shoulders. Near a shoulder the local field is more demanding. |
 | [Electrically small loops](small/README.md) | A weak current at 749.5 Hz differed by 56% despite agreement of radiated and accepted power to fourteen places. Testing circulation directly isolated the unstable subtraction. |
 | [Solid and hollow conductor loss](loss/README.md) | The historical skin-effect switch produces a 0.595% input resistance step on a small loop. A smooth diffusion calculation removes it. Proximity heating depends on drive as well as separation. |
 | [Insulating jackets](jacket/README.md) | A local correction can give a negative electrostatic energy. The cylindrical kernel works on a long uniform sleeve. At a termination the model and fixture matter. The finite calculation resonates at $L/\lambda=0.4226$ against about 0.436 on the measured curve. |
@@ -114,7 +114,7 @@ interface through the cells.
 | --- | --- |
 | [Immersed dipole](immersion/README.md) | In the lossy example 29.4% of accepted power crosses a sphere at 0.35 m and 13.74% at 0.8 m. Integrated material heat between those spheres accounts for the decrease. Report the observation radius. |
 | [Ground reflection for known currents](earth/README.md) | A 0.35% error in complex reaction can hide a 39.7% error in work. The direct integral and finite-radius image terms isolate separate sources of bias. |
-| [Driven low wire](lowwire/README.md) | All five cases appeared converged by mesh refinement. Modern missed impedance, field and sky-power targets in four. With the direct circularly averaged reflection, all five met those targets. Clearance was positive and current uniform around each ring. |
+| [Driven low wire](lowwire/README.md) | All five cases appeared converged by mesh refinement. Antsolve missed impedance, field and sky-power targets in four. With the direct circularly averaged reflection, all five met those targets. Clearance was positive and current uniform around each ring. |
 | [Ground stake](stake/README.md) | For one perpendicular bare crossing the tube and capped finite-element solutions differed by 0.122% in impedance. Enforcing equal slopes radically changed the local current derivative yet moved impedance only 46 µΩ. |
 
 **Decision.** Develop free-space and reflected interactions separately.

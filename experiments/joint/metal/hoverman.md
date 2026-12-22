@@ -2,7 +2,7 @@
 
 At 300 MHz the electric surface equation gives **100.015% radiated
 power relative to input** on the 16 × 16 grid. The [earlier magnetic
-patch calculation](../../solvers/modern/README.md#open-reflector)
+patch calculation](../../solvers/default/README.md#open-reflector)
 gave 56.58% with 16 × 16 patches. The electric surface result also
 reproduces the [previous research implementation](../../physics/reflector/public.csv).
 
@@ -26,11 +26,11 @@ grade the intervals toward the four edges, and split each cell into two
 triangles with alternating diagonals.
 
 This [experiment](hoverman.py) uses the installed
-[metal equation](../../../necneo/solvers/joint/metal.py), the
-[coupled solve](../../../necneo/solvers/joint/_system.py) and the new
-[plate illumination and radiation routines](../../../necneo/solvers/joint/fields.py).
+[metal equation](../../../antsolve/solvers/joint/metal.py), the
+[coupled solve](../../../antsolve/solvers/joint/_system.py) and the new
+[plate illumination and radiation routines](../../../antsolve/solvers/joint/fields.py).
 The [previous reflector study](../../physics/reflector/README.md)
-provides Modern's sinusoidal line currents and the reciprocal mutual
+provides Antsolve's sinusoidal line currents and the reciprocal mutual
 interaction between wires and plate. Those terms keep the original
 wire model fixed during the comparison. This is a hybrid test in a
 source checkout. It supplies no evidence for welded tubes or for

@@ -7,8 +7,8 @@ import torch
 
 from experiments.galerkin import flux, observe
 from experiments.galerkin.meshes import feeder
-from necneo.kernels import Plan
-from necneo.solvers.problem import Sampling, Wires
+from antsolve.kernels import Plan
+from antsolve.solvers.problem import Sampling, Wires
 
 from .study import LineControl, Study
 

@@ -1,13 +1,13 @@
-"""External dielectric references for the Modern joint solver."""
+"""External dielectric references for the Antsolve joint solver."""
 
 import unittest
 
 import numpy as np
 import torch
 
-from necneo.solvers.joint import solid
-from necneo.solvers.joint.integrals import smooth_rule
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import solid
+from antsolve.solvers.joint.integrals import smooth_rule
+from antsolve.solvers.joint.types import ETA
 from .fixtures import tetrahedron, tile
 
 

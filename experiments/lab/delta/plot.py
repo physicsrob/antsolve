@@ -48,7 +48,7 @@ def draw(folder):
             )
 
     text(62, 40, "Insulated dipole  ·  203.2 mm", 25, bold=True)
-    text(62, 78, "Modern", bold=True)
+    text(62, 78, "Antsolve", bold=True)
     for x, (_, color, dash), label in zip(
         (146, 295, 463), CASES, ("Flush", "4 mm bare", "8 mm bare"), strict=True
     ):

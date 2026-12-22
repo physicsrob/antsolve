@@ -2,8 +2,8 @@
 
 import torch
 
-from necneo import Modern, NEC2
-from necneo.design import Point, Voltage, mesh_for, wire
+from antsolve import DefaultSolver, NEC2
+from antsolve.design import Point, Voltage, mesh_for, wire
 
 FREQUENCY_HZ = torch.tensor([290, 300, 310], dtype=torch.float64) * 1e6
 # Tip-to-tip lengths, then distances from the driven element, all in metres.
@@ -61,7 +61,7 @@ def optimize(method, mesh):
 
 
 def main():
-    method = Modern()
+    method = DefaultSolver()
     training = cuts(7)
     tuned = optimize(method, training)
     print("Dimension   Initial mm   Tuned mm")

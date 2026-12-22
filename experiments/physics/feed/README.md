@@ -23,7 +23,7 @@ and call the central gap $g$.
   sheet through the center. Impose $E_z=-V/g$ on both faces for
   $|z|<g/2$, with zero tangential field elsewhere. The work current
   averages the axial sheet current over the span, as in
-  [Modern's port pairing](../../../necneo/solvers/problem.py#L224).
+  [Antsolve's port pairing](../../../antsolve/solvers/problem.py#L224).
   The comparison uses a resolved surface. It isolates the feed from
   line-kernel or tip changes.
 * **Open.** Remove only the outer disks of the span. This recovers the

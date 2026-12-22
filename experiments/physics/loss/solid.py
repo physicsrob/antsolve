@@ -4,8 +4,8 @@ from math import pi, sqrt
 
 import torch
 
-from necneo.kernels import NEC2
-from necneo.kernels.loads import _internal
+from antsolve.kernels import NEC2
+from antsolve.kernels.loads import _internal
 
 SPEED = 1e6 * NEC2.speed_mhz
 ZINT_SCALE = 2368.705

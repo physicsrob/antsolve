@@ -1,6 +1,6 @@
 # Independent review of the physical wire API
 
-**Follow-up in dev8.** The corrected physical wire interface now ships as [`necneo.design`](../../docs/design.md). The example constructors, geometry searches and [mesh study](../meshing/README.md) stay in the checkout. The review below records the earlier state.
+**Follow-up in dev8.** The corrected physical wire interface now ships as [`antsolve.design`](../../docs/design.md). The example constructors, geometry searches and [mesh study](../meshing/README.md) stay in the checkout. The review below records the earlier state.
 
 I reviewed `9af5531beefc03f13557c06aa164237f1d1ca6f7` on `research/design-review`, after the [training traces](evidence/training.csv) were frozen. The observations below describe that revision, before follow-up fixes. All 17 tests in `test_design_physical`, `test_design_search` and `test_architecture` passed. I also ran the probes below on CPU with one numerical thread.
 

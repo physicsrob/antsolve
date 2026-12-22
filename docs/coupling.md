@@ -3,7 +3,7 @@
 `CP` measures maximum power transfer between wire segments by combining multiple single-source solutions. In this free-field example each of two parallel dipoles receives a different complex drive. The second `XQ` completes the table.
 
 ```python
-from necneo.compat import simulate
+from antsolve.compat import simulate
 
 run = simulate("""CM Two parallel dipoles
 CE
@@ -24,7 +24,7 @@ assert pair.first == (1, 6, 6) and pair.second == (2, 6, 17)
 assert round(pair.db, 3) == -7.320
 ```
 
-The optimum load on segment 17 is 55.5310 − j24.7681 Ω. With that load the input impedance at segment 6 is 62.9026 + j64.6927 Ω. The [report projection](../necneo/coupling.py) prints each pair in declaration order under **ISOLATION DATA** after the final power budget.
+The optimum load on segment 17 is 55.5310 − j24.7681 Ω. With that load the input impedance at segment 6 is 62.9026 + j64.6927 Ω. The [report projection](../antsolve/coupling.py) prints each pair in declaration order under **ISOLATION DATA** after the final power budget.
 
 ## Supported sequence
 

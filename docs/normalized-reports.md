@@ -20,7 +20,7 @@ NEC prints three columns of samples, filling each from top to bottom. The final 
 
 Both MAIN routines turn the thousands and tens digits into switches. RDPAT tests for 0 and 2 at label 23. The [report controls](../tests/test_report_options.py) exercise these branches, the single-cut override, job boundaries and nonempty terminators on a seven-segment dipole. All 30 native comparisons passed. The report reader also rejects missing samples, a missing average or the wrong component labels even if the two reports have the same defect.
 
-Run `python -m unittest tests.test_normalized_reports`. Set `NECNEO_STUDY` to the recovered study directory to include the native guide 5 checks. The two primary builds give 9.75 dB for the crossed-line LPDA and the January 1981 uncrossed control gives 9.63 dB. All three tables contain 37 observations from θ = 90° through −90°.
+Run `python -m unittest tests.test_normalized_reports`. Set `ANTSOLVE_STUDY` to the recovered study directory to include the native guide 5 checks. The two primary builds give 9.75 dB for the crossed-line LPDA and the January 1981 uncrossed control gives 9.63 dB. All three tables contain 37 observations from θ = 90° through −90°.
 
 Nine generic controls ran in each of the January 1981 and NEC2DX builds. They exercised all five components, directive gain, an average before normalization, a manually specified factor and a frequency sweep. The independent reader decoded all 18 listings. With the [existing comparison criteria](../compatibility/acceptance/criteria.md#directive-and-normalized-power-patterns), 16 of 18 comparisons passed at commit `0b7ee13`.
 

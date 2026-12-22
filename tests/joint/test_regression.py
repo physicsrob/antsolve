@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from necneo import Modern, NEC2, simulate
-from necneo.solvers.joint import budget
+from antsolve import DefaultSolver, NEC2, simulate
+from antsolve.solvers.joint import budget
 
 
 class DenseMemory(unittest.TestCase):
@@ -79,8 +79,8 @@ EN
 """
         with patch("subprocess.run", side_effect=AssertionError("unexpected compiler")):
             for run, name, expected in (
-                (simulate, "modern", 85.0002 + 49.3462j),
-                (Modern().simulate, "modern", 85.0002 + 49.3462j),
+                (simulate, "default", 85.0002 + 49.3462j),
+                (DefaultSolver().simulate, "default", 85.0002 + 49.3462j),
                 (NEC2().simulate, "nec2", 84.8163 + 48.0086j),
             ):
                 with self.subTest(method=name):

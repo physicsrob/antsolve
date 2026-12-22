@@ -9,8 +9,8 @@ import numpy as np
 from experiments.assembly.records import save
 from experiments.field.local.integrate import measure
 from experiments.field.local.trace import Trace
-from necneo import Modern
-from necneo.solvers.joint import round_dipole
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import round_dipole
 
 
 def controls():
@@ -18,7 +18,7 @@ def controls():
         port = round_dipole(
             (0, 0, -0.5), (0, 0, 0.5), 0.12 / width, 0.04, m=0, arm=4, parts=1, grading=1
         )
-        state = Modern().solve_surfaces(port, frequency_hz=145e6, order=6)
+        state = DefaultSolver().solve_surfaces(port, frequency_hz=145e6, order=6)
         trace = Trace(state.currents, state.k, 0)
         direct = {}
         for n in (48, 76):

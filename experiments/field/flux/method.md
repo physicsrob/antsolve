@@ -32,7 +32,7 @@ There are no boundary terms. Each taper has zero slope at its endpoints, the axi
 
 ## Evaluation
 
-The [installed projection](../../../necneo/solvers/axial/_radiation.py) forms $A=F_\theta/s$ and returns $A(\mu n_x,\mu n_y,-s^2)$ for a unit direction $\mathbf n$. This gives exactly zero at both poles. Write $x=ksr$, $y=k\mu z$, and $B=J_1(x)/x$, with $B(0)=1/2$. After removing the overall factor $j\eta/(2\pi)$ the two kernels multiplying $Q$ in $A$ separate into products
+The [installed projection](../../../antsolve/solvers/axial/_radiation.py) forms $A=F_\theta/s$ and returns $A(\mu n_x,\mu n_y,-s^2)$ for a unit direction $\mathbf n$. This gives exactly zero at both poles. Write $x=ksr$, $y=k\mu z$, and $B=J_1(x)/x$, with $B(0)=1/2$. After removing the overall factor $j\eta/(2\pi)$ the two kernels multiplying $Q$ in $A$ separate into products
 
 $$
 \begin{aligned}

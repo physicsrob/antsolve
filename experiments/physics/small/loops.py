@@ -5,10 +5,10 @@ from math import pi
 import numpy as np
 import torch
 
-from necneo.kernels import NEC2
-from necneo.solvers import loading
-from necneo.solvers.kernels import Integrated
-from necneo.solvers.problem import Sampling, Series, Wires
+from antsolve.kernels import NEC2
+from antsolve.solvers import loading
+from antsolve.solvers.kernels import Integrated
+from antsolve.solvers.problem import Sampling, Series, Wires
 
 from .split import Split, radiation
 from .square import real

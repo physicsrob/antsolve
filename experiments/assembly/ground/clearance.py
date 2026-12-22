@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from necneo.solvers.joint import coupling
-from necneo.solvers.joint.types import Surface
+from antsolve.solvers.joint import coupling
+from antsolve.solvers.joint.types import Surface
 
 from .panels import K, PANELS, spatial, weak
 

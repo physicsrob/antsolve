@@ -6,7 +6,7 @@ from unittest import TestCase
 
 import numpy as np
 
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint.types import ETA
 
 from .integrate import moments
 from .solve import model, save_air, signature

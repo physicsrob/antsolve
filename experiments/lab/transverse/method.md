@@ -122,7 +122,7 @@ The transparent-layer test checks this limit and its loss slope.
 
 Take $c=2\pi/(6.283185308/299800000)$ m/s, $\eta=376.73$ Ω and
 $\epsilon_0=1/(\eta c)$, consistent with the
-[other modern electromagnetic operators](../../../necneo/solvers/joint/types.py).
+[other modern electromagnetic operators](../../../antsolve/solvers/joint/types.py).
 With permeability unchanged, the magnetostatic inductance is
 $L=1/(c^2 C_\mathrm{air})=\eta P_0/(2\pi c)$.
 Use the [transmission-line equations 17–23](https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines/2.02%3A_Transmission_Line_Theory)

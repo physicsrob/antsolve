@@ -13,13 +13,13 @@ perfect conductor. A 1 V peak source drives a 7.5 mm band of continuous
 metal. Moving it up by 22.5 mm leaves the joint passive.
 
 ```python
-from necneo import Modern
-from necneo.solvers.joint import bonded_rod
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import bonded_rod
 
 base = bonded_rod(0.100, 0.100, length=0.060, radius=0.0008, span=0.0075,
                   height=0.100, grounded=True, rings=3)
 raised = base.with_drive(start=0.0225, span=0.0075)
-box = Modern().prepare_surfaces((base, raised), frequency_hz=1140e6, order=8)
+box = DefaultSolver().prepare_surfaces((base, raised), frequency_hz=1140e6, order=8)
 low, high = box.solve_drives(((1, 0), (0, 1)))
 print("Base admittance, mS", 1000 * low.current[0].item())
 print("Raised admittance, mS", 1000 * high.current[1].item())
@@ -64,7 +64,7 @@ the 780 mm sheet and the second mounting 51.5 mm toward one corner, use
 offset = (0.0515 / 2**0.5,) * 2
 corner = bonded_rod(0.100, 0.100, 0.060, 0.0008, 0.0075,
                     height=0.100, offset=offset, screen=0.780, rings=12)
-tx = Modern().solve_surfaces(corner, frequency_hz=1180e6, order=8)
+tx = DefaultSolver().solve_surfaces(corner, frequency_hz=1180e6, order=8)
 print("Offset admittance, mS", 1000 * tx.current.item())
 print("Radiated power, W", tx.radiated_power(order=24).item())
 ```
@@ -76,7 +76,7 @@ with the earlier wire and patch model.
 
 With `grounded=True`, the box walls continue into their PEC image at
 z=0. The mesh and solved coefficients include that image. Pass the
-ports together on their own to Modern, without a separate `ground`
+ports together on their own to Antsolve, without a separate `ground`
 argument. The solver excites both copies, measures terminal current
 above the plane and integrates radiation over the upper hemisphere.
 Only fixed horizontal translations are supported in this case.

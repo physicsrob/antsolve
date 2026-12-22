@@ -5,24 +5,30 @@ rules and subprocess isolation intact. Import the package only after the
 caller has installed the candidate wheel on sys.path.
 """
 
+import os
+import sys
 import unittest
 from unittest.mock import patch
 
 
 def launcher(script):
     """The frozen launcher receives the wheel first and the CLI arguments next."""
-    return "import sys\nsys.argv.insert(2, '--compat')\n" + script
+    # Preserve the wheel-origin check and the frozen subprocess protocol.
+    return "import sys\nsys.argv.insert(2, '--compat')\n" + script.replace("necneo", "antsolve")
 
 
 def controls():
-    from necneo import compat
-    from tests import test_backend_replay
+    import antsolve
 
-    # The archived tests use a module-local 'from necneo import simulate'.
-    # Bind only that reference to the candidate's public compatibility API.
-    with patch.object(test_backend_replay, "simulate", compat.simulate):
-        tests = unittest.defaultTestLoader.loadTestsFromModule(test_backend_replay)
-        result = unittest.TextTestRunner().run(tests)
+    # Only the frozen script needs the old import and environment variable.
+    study = {"NECNEO_STUDY": os.environ["ANTSOLVE_STUDY"]}
+    with patch.dict(os.environ, study):
+        with patch.dict(sys.modules, necneo=antsolve):
+            from .evidence.phase3.dev6 import backend_replay
+
+        tests = unittest.defaultTestLoader.loadTestsFromModule(backend_replay)
+        with patch.object(backend_replay, "simulate", antsolve.compat.simulate):
+            result = unittest.TextTestRunner().run(tests)
     if not result.wasSuccessful() or result.skipped or result.testsRun != 2:
         raise ValueError("sequence or guarded-input control failed or was skipped")
 

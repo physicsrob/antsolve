@@ -5,8 +5,8 @@ import numpy as np
 
 from compatibility.acceptance import compare
 from compatibility.surface_reports import read_report
-from necneo import DeckError, parse_program
-from necneo.compat import simulate
+from antsolve import DeckError, parse_program
+from antsolve.compat import simulate
 from tests.test_incident import PUBLIC
 
 DIPOLE = """CE Tilted dipole

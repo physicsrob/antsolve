@@ -1,7 +1,7 @@
 # Can the solver see a weak induced current?
 
 **Power balance missed a 56% discrepancy.** At 749.5 Hz on the 10 cm
-square with 32 cuts per side, Modern gave −2.40995 pA/Hz for the
+square with 32 cuts per side, Antsolve gave −2.40995 pA/Hz for the
 imaginary part of midpoint current divided by frequency. Testing the
 circulating current directly gave −1.54244 pA/Hz. Both balanced
 radiation and input to within $10^{-14}$ on this case. One floating-point
@@ -9,7 +9,7 @@ step up in frequency moved the first answer to −2.35292 and left the
 second unchanged at the precision shown.
 
 This tests the [small-antenna proposal](../../../research/physics/electrically-small.md)
-on NECNeo `22890bf`. [Burke §2.4](https://www.scribd.com/document/628476707/NEC5-Validation-Manual-092419)
+on Antsolve `22890bf`. [Burke §2.4](https://www.scribd.com/document/628476707/NEC5-Validation-Manual-092419)
 motivates the geometry and constant loop test. All data are calculations
 here, without measured or external solver inputs.
 
@@ -22,7 +22,7 @@ then turns toward +y. Its side is $s$ metres and wire radius $s/1000$.
 Both conductors are perfect in free space. The probe averages both
 traces at the near-side midpoint under the $e^{j\omega t}$ convention.
 
-| Side | Initial cuts per side | Modern | Direct cycle | Dipole residual | All sources |
+| Side | Initial cuts per side | Antsolve | Direct cycle | Dipole residual | All sources |
 | --- | --- | ---: | ---: | ---: | ---: |
 | 1 m | 32 | −1.84154 | −1.83958 | 0.284% | 0.492% |
 | 10 cm | 8 | −1.60785 | −1.54213 | 0.764% | 6.56% |
@@ -31,7 +31,7 @@ traces at the near-side midpoint under the $e^{j\omega t}$ convention.
 | 10 cm | 11/15/19/23 | −1.60906 | −1.54247 | 1.135% | 5.96% |
 
 Entries show $\operatorname{Im}(I)/f$ in pA/Hz at 749.5 Hz with 16
-cuts per dipole arm. Modern adds corner and end grading. The [full sweep](square.csv)
+cuts per dipole arm. Antsolve adds corner and end grading. The [full sweep](square.csv)
 covers 749500 through 749.5 Hz by decades, or $10^{-2}$ to $10^{-5}$
 wavelengths around the larger square and one tenth as much around
 the smaller. Lower-frequency stress cases show irregular breakdown.
@@ -67,7 +67,7 @@ $2.02\times10^{15}$ to 5280.
 * [The prototype](split.py) keeps the ordinary tree block. It replaces
   one spline per cycle by exact local constants and assembles rows
   and columns touching cycles from the [vector potential](vector.py).
-  Modern's pair selection, receiver panels, orders and cylinder
+  Antsolve's pair selection, receiver panels, orders and cylinder
   correction stay fixed. A degree-eight expansion avoids subtracting
   nearly equal source moments. Trial and test scales are
   $1/\sqrt{k\ell}$ on cycles and $\sqrt{k\ell}$ on the tree for
@@ -111,7 +111,7 @@ wave impedance to wave speed.
 
 [Series tuning](tuning.csv) uses a 16-sided loop of 0.5 m circumradius
 and 1 mm wire radius. The fixed 10 mm feed and load span two intervals.
-The [component law](../../../necneo/kernels/loads.py) gives 18.01009 nF
+The [component law](../../../antsolve/kernels/loads.py) gives 18.01009 nF
 for resonance at 600 kHz with 0.10 Ω series resistance. Of 4.999985 W
 input, 14.643 µW radiates. We checked impedance increment, load loss
 and radiation against bare resistance at 594, 600 and 606 kHz.

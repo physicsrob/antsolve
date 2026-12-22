@@ -1,5 +1,5 @@
 """Compatibility imports for the original design study."""
 
-from necneo.design.physical import Point, Scalar, Soil, Voltage, Wire, scalar, validate, wire
+from antsolve.design.physical import Point, Scalar, Soil, Voltage, Wire, scalar, validate, wire
 
 __all__ = ["Point", "Scalar", "Soil", "Voltage", "Wire", "scalar", "validate", "wire"]

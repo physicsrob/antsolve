@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 
-from necneo.kernels import Plan, fields
+from antsolve.kernels import Plan, fields
 
 from ..ladder import far_power
 from .fixtures import cases

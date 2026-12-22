@@ -9,9 +9,9 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import torch
 
-from necneo import parse_program
-from necneo.compat import simulate, wire_plan
-from necneo.kernels import NEC2
+from antsolve import parse_program
+from antsolve.compat import simulate, wire_plan
+from antsolve.kernels import NEC2
 
 # Same five lengths/gaps in metres as the earlier design study. Keep the
 # topology and excitation fixed. No approximate quadrature or KH override.

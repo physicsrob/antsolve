@@ -113,7 +113,7 @@ def cut_table(indices):
 
 
 def pin_table():
-    rod = cut_lengths["74", "modern"]
+    rod = cut_lengths["74", "default"]
     pins = {r["case"]: r for r in feed_variants if r["height_mm"] == "74"}
     rows = []
     for component in ("R", "X"):
@@ -165,10 +165,10 @@ def lengths():
             "dense cut-errors",
         )
         + note(
-            "Within the reported ±1 mm tolerance, Modern’s mean absolute error could be 0.27 mm below "
+            "Within the reported ±1 mm tolerance, Antsolve’s mean absolute error could be 0.27 mm below "
             "or 0.33 mm above either wire grid’s. The nominal ranking can reverse."
         )
-        + sub("Feed sensitivity at 886.73 MHz · Modern, twice the monopole impedance")
+        + sub("Feed sensitivity at 886.73 MHz · Antsolve, twice the monopole impedance")
         + pin_table()
         + note(
             "The longer rod uses a voltage band. The last three models keep the tip at 74 mm and use a "

@@ -17,7 +17,7 @@ These rules precede the new sweeps. We will keep the failures.
   control on two different grids is a sampling artifact.
 * Distinguish the original NEC-2 double precision Fortran executable,
   its built-in EK switch, the OpenNEC executable, published calculations
-  by others and the public Modern solver. Run standard and extended NEC-2
+  by others and the public default solver. Run standard and extended NEC-2
   on the same segments. Identify the extension in each comparison.
 * Use the measured quantity at the printed coordinates. Keep conductance
   and susceptance separate when the dots have different frequencies.
@@ -82,7 +82,7 @@ back-reaction on a nearby conductor.
 
 The [Rolly et al. experiment](https://www.nature.com/articles/srep03063#Fig3)
 uses a 19 mm sphere beside a dipole. We have seen the paper, including
-the forward and backward lobes. A useful question for Modern is whether
+the forward and backward lobes. A useful question for Antsolve is whether
 **the same object in the same place reverses the beam** when frequency
 alone changes. This also avoids the modified metal cross section of the
 loop comparison. We will compare normalized E-plane patterns, which
@@ -101,7 +101,7 @@ do not depend on an absolute calibration of the source.
   and zero loss in the sphere. Check radii of 0.25 and 0.75 mm,
   a narrower drive, permittivities 5.7 and 6.3 and loss tangent 0.02.
   Do not fit these values to the patterns.
-* Keep the sphere in Modern with its actual volume. Refine the surface
+* Keep the sphere in Antsolve with its actual volume. Refine the surface
   mesh and check the change when the facets lie inside the sphere.
   Run the bare wire in each program as an omission control. A symmetric
   bare dipole has identical forward and backward amplitudes. No

@@ -9,7 +9,7 @@ from ..paired.native import ROOT, rows
 from ..paired.report import HERE as PAIRED, ohms, require, table, value
 from .engines import HERE
 
-PREDICTIONS = ("nec2", "opennec", "modern", "ek", "published")
+PREDICTIONS = ("nec2", "opennec", "default", "ek", "published")
 OUTPUT = HERE / "comparisons.csv"
 
 
@@ -22,7 +22,7 @@ def compare(
     nec2,
     ek,
     opennec,
-    modern,
+    default,
     *,
     metal="wire",
     onec=None,
@@ -39,12 +39,12 @@ def compare(
         measured=measured,
         nec2=nec2,
         opennec=opennec,
-        modern=modern,
+        default=default,
         ek=ek,
         published=published,
         nec2_and_ek_model=metal,
         opennec_model=onec or metal,
-        modern_model=neo,
+        default_model=neo,
         published_model=method,
     )
 
@@ -109,7 +109,7 @@ def measured_programs():
             f"{pos}, {f} MHz": value(r, "G_mS", "B_mS") for (pos, f), r in data.items()
         }
     line = {}
-    for source, case, q, unit, model, obs, dx, modern in dataset.primary():
+    for source, case, q, unit, model, obs, dx, default in dataset.primary():
         label = source, case, q
         if source == "Bhattacharya et al. via Burke":
             for mesh in ("1", "2"):
@@ -122,7 +122,7 @@ def measured_programs():
                     dx,
                     None,
                     box[None][case],
-                    modern,
+                    default,
                     metal="wire and patches",
                     neo=model,
                     published=box[mesh][case],
@@ -140,7 +140,7 @@ def measured_programs():
                 dx,
                 ek[label],
                 onec[label],
-                modern,
+                default,
                 metal="wire graded" if "graded" in model else "wire",
                 neo=model,
             )
@@ -169,7 +169,7 @@ def beamwidths():
                 dx,
                 ek,
                 onec,
-                float(data[n, "modern"][key]),
+                float(data[n, "default"][key]),
             )
 
 
@@ -189,7 +189,7 @@ def serialize(result):
     for key in (
         "nec2_and_ek_model",
         "opennec_model",
-        "modern_model",
+        "default_model",
         "published_model",
     ):
         row[key] = result[key]
@@ -209,7 +209,7 @@ def csv_text(results):
         row = serialize(case)
         key = tuple(
             row[k]
-            for k in ("source", "case", "quantity", "modern_model", "published_model")
+            for k in ("source", "case", "quantity", "default_model", "published_model")
         )
         require(key not in seen, key)
         seen.add(key)

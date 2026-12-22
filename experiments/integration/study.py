@@ -1,9 +1,9 @@
 """Use candidate wire interactions in the existing Galerkin solve, opt-in only."""
 
-from necneo import Galerkin
-from necneo.solvers import kernels, sinusoidal
-from necneo.solvers.integrals import assembly, pairs
-from necneo.solvers.problem import Conditions
+from antsolve import Galerkin
+from antsolve.solvers import kernels, sinusoidal
+from antsolve.solvers.integrals import assembly, pairs
+from antsolve.solvers.problem import Conditions
 
 from .pairs import integrate
 

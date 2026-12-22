@@ -1,16 +1,16 @@
-"""Keep Modern's direct block, grading and voltage tests. Change the reflected block only."""
+"""Keep Antsolve's direct block, grading and voltage tests. Change the reflected block only."""
 
 from functools import lru_cache
 
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.kernels import somnec
-from necneo.solvers.problem import Conditions, Voltage
+from antsolve import DefaultSolver
+from antsolve.kernels import somnec
+from antsolve.solvers.problem import Conditions, Voltage
 
 from ...galerkin import reference as tube
-from ...solvers.modern.earth import MHZ, model
+from ...solvers.default.earth import MHZ, model
 
 from .solve import Result, far, solve
 from .spectrum import K, MATERIALS, dielectric
@@ -18,7 +18,7 @@ from .spectrum import K, MATERIALS, dielectric
 
 def prepare(arm, height_mm, *, conditions=Conditions()):
     wires, sampling = model(height_mm, arm, arm // 4)
-    return Modern().prepare(wires, sampling, MHZ * 1e6, conditions=conditions, retain=True)
+    return DefaultSolver().prepare(wires, sampling, MHZ * 1e6, conditions=conditions, retain=True)
 
 
 def rhs(system):
@@ -88,7 +88,7 @@ def conditions(name):
     return Conditions(ground=ground, sommerfeld_table=table)
 
 
-def modern(arm, height_mm, name):
+def default(arm, height_mm, name):
     """GN 2 solve on the original three spans. Integrate upper-hemisphere power."""
     cond = conditions(name)
     s = prepare(arm, height_mm, conditions=cond)

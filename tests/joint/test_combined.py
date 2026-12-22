@@ -5,10 +5,10 @@ import unittest
 
 import torch
 
-from necneo import Modern
-from necneo.design import PerfectGround, Soil
-from necneo.solvers.joint import box, round_dipole, surface
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.design import PerfectGround, Soil
+from antsolve.solvers.joint import box, round_dipole, surface
+from antsolve.solvers.joint.types import ETA
 
 CENTER = (0.025, 0.175, 0.23)
 PERMITTIVITY = 3 - 0.2j
@@ -28,7 +28,7 @@ class SoilAndSolid(unittest.TestCase):
         solid = panel()
         # Reflect the actual triangulation. Keep the normals pointing out.
         image = surface(solid.points * [1, 1, -1], solid.triangles[:, ::-1], closed=True)
-        solver = Modern()
+        solver = DefaultSolver()
         full = solver.solve_surfaces(
             (dipole(), dipole(-0.21)),
             frequency_hz=FREQUENCY,
@@ -63,7 +63,7 @@ class SoilAndSolid(unittest.TestCase):
         )
 
     def test_real_ground_work_reciprocity_and_material_gradient(self):
-        solver = Modern()
+        solver = DefaultSolver()
         system = solver.prepare_surfaces(
             dipole(),
             frequency_hz=FREQUENCY,

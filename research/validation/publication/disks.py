@@ -62,7 +62,7 @@ def common_grid():
         rows.append(series([str(n), "Z, Ω"], values))
         rows.append(series([str(n), "Power, %"], [100] + [p * 100 for _, p in group], 3))
     return table(
-        ["Segments", "Test", "Reference", "NEC-2", "OpenNEC", "Modern wire"], rows, "dense"
+        ["Segments", "Test", "Reference", "NEC-2", "OpenNEC", "Antsolve wire"], rows, "dense"
     )
 
 
@@ -88,14 +88,14 @@ def impedance():
             + render(disk_z_errors[1])
             + " Ω for OpenNEC and <b>"
             + render(disk_z_errors[2])
-            + " Ω</b> for Modern. We knew these four measurements before calculating the other 14 on "
+            + " Ω</b> for Antsolve. We knew these four measurements before calculating the other 14 on "
             + internal("page 19", 19)
             + "."
         )
         + sub("Same wire grid in all three solvers, 100 mm disk radius")
         + common_grid()
         + note(
-            "Reference values are measured impedance and the 100% ratio of radiated to accepted power for lossless wires. Modern warns about close conductors. Its finer grid balances power but gives 4.01 Ω excess reactance. The disk model also changes the feed."
+            "Reference values are measured impedance and the 100% ratio of radiated to accepted power for lossless wires. Antsolve warns about close conductors. Its finer grid balances power but gives 4.01 Ω excess reactance. The disk model also changes the feed."
         ),
         source,
     )
@@ -104,7 +104,7 @@ def impedance():
 def reflection_table(cls="dense"):
     rows = []
     for v in disk_trials:
-        a = v["modern", "nominal"]
+        a = v["default", "nominal"]
         dims = [str(a[k]) for k in ("MHz", "wire_radius_mm", "length_mm", "disk_radius_mm")]
         values = [a["measured_abs_S11"]] + [v[key, "nominal"]["predicted_abs_S11"] for key in keys]
         rows.append(series(dims, values, 4))
@@ -134,12 +134,12 @@ def reflection():
         + note(
             "NEC-2 and OpenNEC each averaged "
             + render(disk_magnitude_errors[0], 4)
-            + " and Modern averaged <b>"
+            + " and Antsolve averaged <b>"
             + render(disk_magnitude_errors[2], 4)
-            + "</b>. On the three thinnest rods the errors were closer, 0.0222 versus 0.0212. Modern’s largest error was 0.0404 on the 57.5 mm rod."
+            + "</b>. On the three thinnest rods the errors were closer, 0.0222 versus 0.0212. Antsolve’s largest error was 0.0404 on the 57.5 mm rod."
         )
         + note(
-            "<strong>Power check.</strong> The lossless wire grids in the table radiate only 79–93% of input power. Both wire programs miss the 1% tolerance on both grids in every case. Modern’s disk calculation balances power within 0.001%. Refinement changes its predicted magnitude by less than 0.000007."
+            "<strong>Power check.</strong> The lossless wire grids in the table radiate only 79–93% of input power. Both wire programs miss the 1% tolerance on both grids in every case. Antsolve’s disk calculation balances power within 0.001%. Refinement changes its predicted magnitude by less than 0.000007."
         ),
         source,
     )

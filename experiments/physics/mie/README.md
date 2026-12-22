@@ -38,7 +38,7 @@ Keep a positive gap. The [convergence study](evidence.md#closing-the-air-gap) sh
 
 ## Comparison on the same wire basis
 
-The [matrix comparison](../sphere_matrix/README.md) integrates the outgoing waves against [Modern’s sinusoidal wire tests](../../../necneo/solvers/kernels.py#L546) and compares the complex matrix with the boundary solver’s wire correction on identical tests. A mismatch there isolates coupling or dielectric discretization. Agreement there followed by a feed mismatch points toward the wire basis, source span or solve. At small gaps, the assumption of azimuthally uniform current still needs a separate check.
+The [matrix comparison](../sphere_matrix/README.md) integrates the outgoing waves against [Antsolve’s sinusoidal wire tests](../../../antsolve/solvers/kernels.py#L546) and compares the complex matrix with the boundary solver’s wire correction on identical tests. A mismatch there isolates coupling or dielectric discretization. Agreement there followed by a feed mismatch points toward the wire basis, source span or solve. At small gaps, the assumption of azimuthally uniform current still needs a separate check.
 
 ## Reproduce
 

@@ -101,7 +101,7 @@ class CompatibilityCheck(unittest.TestCase):
         (folder / "input.nec").write_bytes(b"test")
         (folder / "status").write_bytes(b"1\n")
         (folder / "stderr").write_bytes(
-            b"nec-neo: line 20 (RP): Half-wave transmission line requires a voltage constraint\n"
+            b"antsolve: line 20 (RP): Half-wave transmission line requires a voltage constraint\n"
         )
         record = dict(id=MOXON, free=dict(input_sha256=qualify._digest(b"test")))
         (self.output / "selection.json").write_bytes(reserve.encode(dict(models=[record])))
@@ -125,7 +125,7 @@ class CompatibilityCheck(unittest.TestCase):
 
     def test_rule_drift_is_detected(self):
         original = check.capture._digest
-        for name in ("check.sha256", "baseline.sha256", "compare.py", "test_backend_replay.py"):
+        for name in ("check.sha256", "baseline.sha256", "compare.py", "backend_replay.py"):
             with (
                 self.subTest(file=name),
                 patch.object(

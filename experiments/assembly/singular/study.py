@@ -13,8 +13,8 @@ from types import SimpleNamespace
 import numpy as np
 
 from experiments.bends.test_pairs import _coincident
-from necneo.solvers.joint import curved, round
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import curved, round
+from antsolve.solvers.joint.types import ETA
 from tests.joint.test_singular import straight_charge
 
 K = 350.0

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .cases import modern, single
+from .cases import default, single
 from .observations import charge, surface_samples
 from .slopes import derivatives
 from .surface import green, wavenumber
@@ -22,7 +22,7 @@ def impedance(row):
 
 def check_archived_ports(results):
     """Confirm orientation, units and drive width against the existing wire study."""
-    reference = rows(Path(__file__).parents[2] / "solvers/modern/evidence/steps.csv")
+    reference = rows(Path(__file__).parents[2] / "solvers/default/evidence/steps.csv")
     counts = dict(step14=21, step11=21, step19=21, low=35, high=51)
     for case, count in counts.items():
         for n in (1, 3):
@@ -42,7 +42,7 @@ def check_archived_ports(results):
                 ),
                 key=lambda r: float(r["drive_m"]),
             )
-            assert abs(impedance(results[case, "modern", n]) - impedance(entry)) < 1e-6
+            assert abs(impedance(results[case, "default", n]) - impedance(entry)) < 1e-6
 
 
 def check_angular_average():
@@ -73,8 +73,8 @@ def check_fields(folder):
                 return np.linalg.norm(data[case, key, scale, rho][:2] - ref) / np.linalg.norm(ref)
 
             assert error("shell", 6) < 0.001
-            assert error("graded_rings") < min(error("graded"), error("modern_rings"))
-            assert max(error("graded"), error("modern_rings")) < error("modern")
+            assert error("graded_rings") < min(error("graded"), error("default_rings"))
+            assert max(error("graded"), error("default_rings")) < error("default")
     return data["step14", "shell", 6, 4]
 
 
@@ -87,7 +87,7 @@ def check_tips(folder):
         diff = shifts[case, "tied", n] - fine
         assert abs(shifts[case, "bridge", n] - fine) < diff
         half_mm = 250 if n == 12 else 5168.9
-        assert abs(shifts[case, "modern", 3] - fine) < 0.002 * half_mm
+        assert abs(shifts[case, "default", 3] - fine) < 0.002 * half_mm
         assert abs(shifts[case, "tied", n // 2] - shifts[case, "shell", n // 2] - diff) < 0.001
 
 
@@ -109,8 +109,8 @@ def check(folder):
         ref = results[case, "shell", n]
         for name, scale, limit in [
             ("shell", n // 2, 0.001),
-            ("modern", 1, 0.01),
-            ("modern", 3, 0.01),
+            ("default", 1, 0.01),
+            ("default", 3, 0.01),
         ]:
             compare = results[case, name, scale]
             assert abs(impedance(compare) / impedance(ref) - 1) < limit
@@ -153,8 +153,8 @@ def check(folder):
     )
     np.testing.assert_allclose(point, saved, rtol=1e-7)
 
-    z, _ = modern(shape, 3, 300)
-    assert abs(z.item() - impedance(results["step14", "modern", 3])) < 1e-6
+    z, _ = default(shape, 3, 300)
+    assert abs(z.item() - impedance(results["step14", "default", 3])) < 1e-6
     slopes = rows(folder / "slopes.csv")
     for axis, value in zip(("radius", "position"), derivatives(2.0)):
 
@@ -171,6 +171,6 @@ def check(folder):
             return complex(float(r["dr_ohm_per_mm"]), float(r["dx_ohm_per_mm"]))
 
         h = 0.005 if axis == "radius" else 0.25
-        assert abs(value / slope("modern", 3, h) - 1) < 1e-5
+        assert abs(value / slope("default", 3, h) - 1) < 1e-5
         assert abs(slope("shell", 6, h) / slope("shell", 12, h) - 1) < 0.002
     print("Tube tables, spectral control, step, quadrature, fields and slopes passed.")

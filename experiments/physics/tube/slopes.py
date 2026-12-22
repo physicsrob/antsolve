@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 import torch
 
-from .cases import modern, single
+from .cases import default, single
 
 
 def displace(mesh, template, shape):
@@ -22,7 +22,7 @@ def displace(mesh, template, shape):
 def derivatives(center, scale=3):
     x = torch.tensor([center, 0.0], dtype=torch.float64, requires_grad=True)
     shape = single(left_mm=x[0], offset_mm=x[1])
-    z, _ = modern(shape, scale, shape.mhz)
+    z, _ = default(shape, scale, shape.mhz)
     (re,) = torch.autograd.grad(z.real, x, retain_graph=True)
     (im,) = torch.autograd.grad(z.imag, x)
     return (re + 1j * im).numpy()
@@ -41,7 +41,7 @@ def sweep(center, scale, depth, steps):
         if center + dr == 1:
             answers = dict.fromkeys(("shell", "bridge", "tied"), answers["shell"])
         if scale == 6:
-            answers["modern"] = modern(shape, 3, shape.mhz)[0].item()
+            answers["default"] = default(shape, 3, shape.mhz)[0].item()
         return answers
 
     base = values(0.0, 0.0) if center == 1 else None

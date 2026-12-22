@@ -8,7 +8,7 @@ import unittest
 import numpy as np
 
 from compatibility.validation import nbs, score
-from necneo import NEC2, Galerkin
+from antsolve import NEC2, Galerkin
 
 
 class RangeComparison(unittest.TestCase):
@@ -44,7 +44,7 @@ class RangeComparison(unittest.TestCase):
 
     def test_existing_independent_scorer_recovers_all_gain_residuals(self):
         self.assertEqual(len(self.recorded), 12)
-        for method in ("nec2", "modern"):
+        for method in ("nec2", "default"):
             with self.subTest(solver=method), TemporaryDirectory() as folder:
                 path = Path(folder) / "one_solver.csv"
                 rows = [r for r in self.recorded if r["solver"] == method]

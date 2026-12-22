@@ -10,8 +10,8 @@ The vertices of each polygon are 1 mm from its axis. The axes are
 uniform axial rise of 1 V peak over the middle 4 mm of continuous metal
 on each tube at 1.8 GHz. Compare equal and opposite voltage drives.
 
-Use [the installed tube builder](../../../necneo/solvers/joint/tube.py)
-with 26 axial bands. On each panel the [lift](../../../necneo/solvers/joint/modes.py)
+Use [the installed tube builder](../../../antsolve/solvers/joint/tube.py)
+with 26 axial bands. On each panel the [lift](../../../antsolve/solvers/joint/modes.py)
 keeps independent angular coefficients for flux across axial edges,
 circumferential edges and diagonals. Order zero assigns identical
 oriented flux to rotational copies of each edge. This includes a
@@ -20,8 +20,8 @@ Order $m$ retains the mean and both phases of every harmonic up to $m$.
 At the highest order use the identity. On an even polygon the last
 harmonic contributes one real column per edge family.
 
-Let $A$ be the installed [metal operator](../../../necneo/solvers/joint/metal.py)
-and $C$ the [mutual block](../../../necneo/solvers/joint/coupling.py)
+Let $A$ be the installed [metal operator](../../../antsolve/solvers/joint/metal.py)
+and $C$ the [mutual block](../../../antsolve/solvers/joint/coupling.py)
 mapping the left tube to the right. Define
 
 $$
@@ -103,7 +103,7 @@ For reproducibility the finite calculations used the surface kernels
 at commits `6b49ae5` (self interaction) and `7335b3b` (mutual). The
 [solver study](study.py) calls the installed numerical operators
 directly and combines the two independent driven tubes. Its linear
-systems use SciPy for the comparison. The opt-in Modern solve takes a
+systems use SciPy for the comparison. The opt-in Antsolve solve takes a
 single driven tube and restricts that tube alone. In the circular data
 the unknown count applies per symmetry, while in the polygon data it
 covers the entire pair.

@@ -10,9 +10,9 @@ from compatibility.acceptance import compare
 from compatibility.contracts.probes import record
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
-from necneo import Grid, Port
-from necneo.compat import simulate
-from necneo.pattern import _db, pattern
+from antsolve import Grid, Port
+from antsolve.compat import simulate
+from antsolve.pattern import _db, pattern
 from tests.native import readers
 
 WIRE = (
@@ -106,7 +106,7 @@ class SignedPower(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "nonzero radiated power"):
                     pattern(grid, points, field, 1, 1, radiated=invalid)
 
-    @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "needs both pinned Fortran builds")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
     def test_native_listings(self):
         key = sha(b"".join(CASES.values()))
         if key != "183931cc3e7ff0c46ccf6315268f194f67b5d67e0d140af479ec49ea792d1fcf":

@@ -5,10 +5,10 @@ from unittest.mock import patch
 
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Port, cube, round_dipole, sheet
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, cube, round_dipole, sheet
 from .test_solve import N, P
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint.types import ETA
 from math import pi
 
 
@@ -18,7 +18,7 @@ def fixture(reverse=False):
     other = Port(flat, [[0.0, 0.0, 2.5]] * len(flat.triangles))
     a = cube((-0.08, 0.02, 0.15), 0.08, 1)
     b = cube((-0.06, -0.015, 0.05), 0.08, 1)
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         (other, wire) if reverse else (wire, other),
         solids=(b, a) if reverse else (a, b),
         frequency_hz=3e8,
@@ -113,14 +113,14 @@ class MixedSystem(TestCase):
         plate = sheet((-0.15, 0, 0), 0.4, 2)
         metal = (support.surface, plate)
         options = dict(frequency_hz=3e8, order=8, mutual_order=5, conductivity=(None, 58e6, None))
-        solver = Modern()
+        solver = DefaultSolver()
         new = solver.solve_surfaces(wire, passive_metals=metal, **options)
         system = solver.prepare_surfaces(wire, sheets=metal, **options)
         old = system.solve()
         torch.testing.assert_close(new.impedance, old.impedance)
         self.assertGreater(new.conductor_losses[1], 0)
         self.assertEqual(new.conductor_losses[[0, 2]].sum(), 0)
-        with patch("necneo.solvers.joint.curved.matrix", side_effect=AssertionError):
+        with patch("antsolve.solvers.joint.curved.matrix", side_effect=AssertionError):
             bare = system.without_passive_metals().solve()
             torch.testing.assert_close(old.impedance, system.solve().impedance)
         self.assertEqual(len(bare.currents), 1)

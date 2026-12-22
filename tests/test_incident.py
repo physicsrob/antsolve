@@ -8,8 +8,8 @@ import numpy as np
 import torch
 
 from compatibility.surface_reports import read_report
-from necneo import PlaneWave, Unsupported, parse_program
-from necneo.compat import simulate
+from antsolve import PlaneWave, Unsupported, parse_program
+from antsolve.compat import simulate
 from tests.test_mixed import example
 
 WIRE = "CE\nGW 1 7 0 0 -.2 0 0 .2 .001\nGE\n"

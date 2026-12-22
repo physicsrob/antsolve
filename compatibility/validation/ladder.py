@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from necneo import Model, Wire
-from necneo.kernels import Plan
+from antsolve import Model, Wire
+from antsolve.kernels import Plan
 
 
 def doublet(arm, line, *, spacing=0.1, offset=0.0):

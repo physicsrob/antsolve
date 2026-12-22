@@ -1,6 +1,6 @@
 # Failure analysis of the earlier Galerkin solver
 
-This is the development baseline. See the [Modern comparison](../modern/README.md) for current results. The archived line model is available as `experiments.integration.study.LineControl` in this checkout.
+This is the development baseline. See the [Antsolve comparison](../default/README.md) for current results. The archived line model is available as `experiments.integration.study.LineControl` in this checkout.
 
 The [readiness guide](../../../docs/galerkin.md) gives the recommendation. These experiments distinguish an inaccurate integral, an inadequate mesh and a model that misses the physical quantity of interest. The [protocol](protocol.md) separates initial tests from follow-ups chosen after seeing results. All geometries are public examples or explicit variations. No personal antenna enters the study.
 

@@ -8,14 +8,14 @@ from math import pi
 
 import torch
 
-from necneo.solvers.integrals.edges import (
+from antsolve.solvers.integrals.edges import (
     _points,
     basis,
     edges,
     projection,
     weak_fields,
 )
-from necneo.solvers.integrals.moments import difference, source_moments
+from antsolve.solvers.integrals.moments import difference, source_moments
 
 
 def _regular(x, p, r, radial, c, H, J):

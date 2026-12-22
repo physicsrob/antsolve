@@ -8,9 +8,9 @@ receiver exposes errors that cancel at one port.
 
 This is [test 1 of the boundary proposal](../../../research/physics/dielectric-boundaries.md#tests-that-decide).
 The [Mie experiment](../mie/) provides analytical sphere scattering and an
-independent spectral open tube. Here [Modern’s wire equation](../../../necneo/solvers/kernels.py#L520)
+independent spectral open tube. Here [Antsolve’s wire equation](../../../antsolve/solvers/kernels.py#L520)
 is held fixed while two different sphere calculations supply the entire
-feedback matrix. The experiment makes no changes to Modern.
+feedback matrix. The experiment makes no changes to Antsolve.
 
 ## Same wire in both calculations
 
@@ -21,7 +21,7 @@ continuous metal. The port measures the average current over that span.
 Use 299.792458 MHz, 299.8 Mm/s, 376.73 Ω and peak $e^{j\omega t}$ phasors.
 The sphere has radius 40 mm and $\epsilon_r=4-0.2j$. Air fills the exterior.
 
-| Placement | Center (mm) | Surface gap (mm) | Modern with Mie, ΔZ (Ω) | Translation slope (Ω/m) |
+| Placement | Center (mm) | Surface gap (mm) | Antsolve with Mie, ΔZ (Ω) | Translation slope (Ω/m) |
 | --- | --- | ---: | ---: | ---: |
 | Far | (−75, 25, 155) | 38.057 | 0.57910 + j1.89225 | 13.13 + j72.76 |
 | Side | (−45, 25, 155) | 10.478 | 1.39760 + j7.28498 | 60.71 + j423.64 |
@@ -30,7 +30,7 @@ The sphere has radius 40 mm and $\epsilon_r=4-0.2j$. Air fills the exterior.
 Positive translation moves the sphere along +x in the first two rows and
 +z in the last. The tip gap uses the nearest point on the open rim.
 The default 21 reported intervals give 29 unknowns after end refinement.
-The [line adapter](../reflector/model.py) retains Modern’s bare matrix
+The [line adapter](../reflector/model.py) retains Antsolve’s bare matrix
 $W$, feed $v$ and actual sinusoidal basis. In each case solve
 
 $$
@@ -97,8 +97,8 @@ from reciprocal assembly by $3.35\times10^{-7}$ relative on that matrix.
 ## What the feed resolves
 
 At the close side position, the [spectral tube](../mie/evidence.md#a-closer-sphere-exposes-missing-wire-feedback)
-gives 1.39884 + j7.28561 Ω. Modern with Mie agrees within 0.019%. Freezing
-the bare current misses 3.47% of the Modern shift. The 500-triangle
+gives 1.39884 + j7.28561 Ω. Antsolve with Mie agrees within 0.019%. Freezing
+the bare current misses 3.47% of the Antsolve shift. The 500-triangle
 calculation gives 1.39790 + j7.28738 Ω. In the
 [wire study](wire.csv), refining to 176 unknowns reduces the difference
 from the spectral tube to 0.002%. This last difference is smaller than
@@ -111,7 +111,7 @@ even at the finest dielectric resolution here. [Focused checks](checks.py) also
 compare PMCHWT to Mie with the same four-point ring average and repeat
 the spectral tube solve with 64 modes per parity. At 180 panels the side
 and tip matrix errors are 0.166% and 0.198%. The spectral tip shift is
-2.58878 + j3.32978 Ω, versus 2.58715 + j3.32775 Ω for Modern with Mie.
+2.58878 + j3.32978 Ω, versus 2.58715 + j3.32775 Ω for Antsolve with Mie.
 These models assume a current uniform around each ring.
 
 ## Derivatives and power

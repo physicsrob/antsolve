@@ -10,9 +10,9 @@ import torch
 
 from compatibility.contracts.probes import record
 from experiments.solvers.replay import _shared_nec2, _SharedNEC2
-from necneo import NEC2, Galerkin
-from necneo.kernels import NEC2 as profile
-from necneo.solvers.problem import (
+from antsolve import NEC2, Galerkin
+from antsolve.kernels import NEC2 as profile
+from antsolve.solvers.problem import (
     Conditions,
     Conductivity,
     Distributed,

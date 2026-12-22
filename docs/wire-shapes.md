@@ -14,7 +14,7 @@ Both historical programs use only the first four real fields on `GA`. A fifth va
 
 GA accepts a nonzero span below 360.00001°. A full loop requires three or more segments. GC must follow the zero-radius GW immediately, with at least two segments and positive ratio and radii. A ratio within 10⁻⁶ of unity selects uniform lengths. For GH, supply nonzero spacing and length, positive X semiaxes and wire radius, and nonnegative Y semiaxes. In the cylindrical branch (`a1 = a2`) a zero `b1` defaults to `a1` and `b2` is unused. In the tapered branch a zero `b2` defaults to `a2`, while `b1` stays as given. The implementation checks the 4,096-segment limit before expanding a declaration.
 
-The [wire expansion routines](../necneo/wire_shapes.py) follow the historical ARC, WIRE and HELIX routines. In the [NEC2DX source](../compatibility/fortran/README.md), see lines 1056–1100, 2516–2556, 4809–4884 and 8856–8916. HELIX uses `3.1415926` for π, distinct from the general angular constants. The elliptical pitch and turn length use the original expression. A tapered helix reports the cone angle in radians.
+The [wire expansion routines](../antsolve/wire_shapes.py) follow the historical ARC, WIRE and HELIX routines. In the [NEC2DX source](../compatibility/fortran/README.md), see lines 1056–1100, 2516–2556, 4809–4884 and 8856–8916. HELIX uses `3.1415926` for π, distinct from the general angular constants. The elliptical pitch and turn length use the original expression. A tapered helix reports the cone angle in radians.
 
 ## Validation
 
@@ -30,7 +30,7 @@ These are small development controls. The [existing NEC2DX probes](../compatibil
 Run the offline tests with the optional archived study for those four probes.
 
 ```sh
-NECNEO_STUDY=.build/recovered-run python -m unittest tests.test_wire_shapes tests.test_wire_shapes_reference
+ANTSOLVE_STUDY=.build/recovered-run python -m unittest tests.test_wire_shapes tests.test_wire_shapes_reference
 ```
 
 Reproduce the 41 native comparisons in a fresh directory with both pinned builds.

@@ -7,9 +7,9 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Model, Wire
-from necneo.kernels import Plan, fields
-from necneo.kernels.somnec import generate
+from antsolve import Model, Wire
+from antsolve.kernels import Plan, fields
+from antsolve.kernels.somnec import generate
 
 
 def oblique():

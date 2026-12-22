@@ -6,11 +6,11 @@ import numpy as np
 from scipy.special import jv
 import torch
 
-from necneo.kernels.incident import PlaneWave
-from necneo.kernels.profile import NEC2
-from necneo.model import Patch
-from necneo.solvers.api import Modern
-from necneo.solvers.problem import Conditions, Sampling, Wires
+from antsolve.kernels.incident import PlaneWave
+from antsolve.kernels.profile import NEC2
+from antsolve.model import Patch
+from antsolve.solvers.api import DefaultSolver
+from antsolve.solvers.problem import Conditions, Sampling, Wires
 from ...bends import fields
 
 # Anthonissen & Boersma, EUT Report 95-WSK-01, eq. (4.85).
@@ -72,7 +72,7 @@ def uniform(x):
     return x**2 * (q @ f), 2 * x * (q @ (f - 2 * jv(2, t)))
 
 
-def patches(mesh, x, sign=1, solver=Modern):
+def patches(mesh, x, sign=1, solver=DefaultSolver):
     """Illuminate the shipped solver. Each triangular facet gives a center and area."""
     verts = mesh.points[mesh.triangles] * x
     p, q, r = verts.transpose(1, 0, 2)

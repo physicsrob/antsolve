@@ -9,7 +9,7 @@ import sys
 
 import torch
 
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 from . import cylinder, observe, rooftop, sinusoidal
 from .meshes import F0, cases, graded

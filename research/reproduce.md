@@ -138,11 +138,11 @@ Machine-readable summaries live in [results](../benchmarks/results/). The [evide
 
 ## Portable check of a folder of reports
 
-The single file [check_reports.py](../experiments/check_reports.py) uses only the Python 3.10+ standard library. It can be moved beside the [main ZIP](../benchmarks/nec-neo-decks.zip). The first argument can also be an extracted pack. For reports from a solver run on the corresponding files, the following examples use the repository layout.
+The single file [check_reports.py](../experiments/check_reports.py) uses only the Python 3.10+ standard library. It can be moved beside the [main ZIP](../benchmarks/antsolve-decks.zip). The first argument can also be an extracted pack. For reports from a solver run on the corresponding files, the following examples use the repository layout.
 
 ```sh
-python3 experiments/check_reports.py benchmarks/nec-neo-decks.zip ./reports half horizontal_g0 phased
-python3 experiments/check_reports.py benchmarks/nec-neo-decks.zip ./fixed-reports --style fixed
+python3 experiments/check_reports.py benchmarks/antsolve-decks.zip ./reports half horizontal_g0 phased
+python3 experiments/check_reports.py benchmarks/antsolve-decks.zip ./fixed-reports --style fixed
 ```
 
 Every expected result file is named `NAME.out`. Default input style is free. Without names the checker expects all 64 cases. It verifies input checksums for the selected style, reads the antenna input and radiation pattern tables, and writes CSV to stdout. The report must have the same feed order, tag and absolute segment identities, one standard pattern table and θ changing first. Screening limits are 0.1% on the complex voltage, current and impedance of each feed, 0.2% on port power, 0.05 dB on sampled peak gain and 0.02 absolute on integrated gain. An error or mismatch gives exit 1. An invalid invocation gives exit 2. The checker never invokes an external program. The guide, network, 40 m band height and NBS supplements have different observables and separate checks.

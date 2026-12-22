@@ -1,7 +1,7 @@
 # Does the range result depend on how we divide the wire?
 
 In the first paired scan, mean absolute loss error over the 36 measured
-height scans was 1.12 dB with NEC2DX and 0.50 dB with Modern. Most of
+height scans was 1.12 dB with NEC2DX and 0.50 dB with Antsolve. Most of
 the excess is at 97 and 210 MHz. At 97 MHz the arm intervals are nearly
 nine times the width of the 10 mm central feed interval. This is a
 known risk for point matching. A user of historical NEC-2 can usually
@@ -33,7 +33,7 @@ tolerance of segmentation choices.
 ## Soil and liquid
 
 The first comparisons on the vertical and the calibration dipoles also
-favor Modern on the original mesh. Repeat them on both alternatives and
+favor Antsolve on the original mesh. Repeat them on both alternatives and
 with the extended kernel, using the same half-space in every case.
 Keep the original 100 mm drive on the vertical and 2 mm on the dipoles
 when grading. Grade both the vertical and all four radials from the hub.

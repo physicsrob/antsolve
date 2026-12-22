@@ -1,4 +1,4 @@
-"""Exercise the actual first graded Modern basis next to the insulation edge."""
+"""Exercise the actual first graded Antsolve basis next to the insulation edge."""
 
 import csv
 from pathlib import Path
@@ -7,9 +7,9 @@ import numpy as np
 import torch
 
 from experiments.physics.jacket.annulus import EPS, LENGTH, METAL, RATIO
-from necneo.solvers import ends, sinusoidal
-from necneo.solvers.kernels import _wire_plan
-from necneo.solvers.problem import Sampling, Wires
+from antsolve.solvers import ends, sinusoidal
+from antsolve.solvers.kernels import _wire_plan
+from antsolve.solvers.problem import Sampling, Wires
 
 from .variational import Mesh, Sleeve, bounds
 

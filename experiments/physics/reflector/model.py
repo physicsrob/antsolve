@@ -1,4 +1,4 @@
-"""Reciprocal coupling of separated Modern line currents and an open RWG plate."""
+"""Reciprocal coupling of separated Antsolve line currents and an open RWG plate."""
 
 from ctypes import CDLL, c_double, c_int, c_void_p
 from dataclasses import dataclass
@@ -13,10 +13,10 @@ import tempfile
 import numpy as np
 from scipy import linalg, sparse
 
-import necneo
-from necneo.model import Model, Wire
-from necneo.solvers.kernels import Integrated
-from necneo.solvers.problem import Conditions, Sampling, Wires
+import antsolve
+from antsolve.model import Model, Wire
+from antsolve.solvers.kernels import Integrated
+from antsolve.solvers.problem import Conditions, Sampling, Wires
 
 from ...bends import facets, rwg
 
@@ -102,15 +102,15 @@ def _fixture(cache):
         dipole = Wire(1, 21, (0, 0, -0.25), (0, 0, 0.25), 0.001)
         return Model((dipole,), ((1, 11, 1),), 299.792458), 11
 
-    from ...solvers.modern.programs import programs
-    from ...solvers.modern.reflector import CASE
+    from ...solvers.default.programs import programs
+    from ...solvers.default.reflector import CASE
 
     _, _, path, digest = next(item for item in programs(Path(cache)) if item[1] == CASE)
     data = path.read_bytes()
     if sha256(data).hexdigest() != digest:
         raise ValueError("unexpected public reflector deck digest")
     bare = b"".join(row for row in data.splitlines(keepends=True) if row[:2] not in (b"SM", b"SC"))
-    model = necneo.parse_program(bare).executions[0].model
+    model = antsolve.parse_program(bare).executions[0].model
     if model.n != 301 or model.wires[-1].tag != 20 or model.sources != ((20, 1, 1),):
         raise ValueError("unexpected wire or feed in the Gray-Hoverman fixture")
     return model, model.n
@@ -131,7 +131,7 @@ def _line(subdivisions, cache):
     source = sampling.voltage_on_segment(segment, 1)
     ((index, weights),) = wire._ports((source,))
     if wire.trial.is_sparse:
-        raise ValueError("this experiment requires the dense Modern line block")
+        raise ValueError("this experiment requires the dense Antsolve line block")
     v = (weights @ wire.mean[index]).real.numpy()
     g = wire.geometry
     trial = sparse.csr_matrix(wire.trial.real.flatten(0, 1).numpy())
@@ -182,7 +182,7 @@ class Metal:
         return len(self.line.v)
 
     def solve(self):
-        # Preserve the entire native Modern matrix, including any asymmetry.
+        # Preserve the entire native Antsolve matrix, including any asymmetry.
         return linalg.solve(self.Z, self.v)
 
     def bare(self):

@@ -81,7 +81,7 @@ class Format:
             # IOSTAT, explicit FORMAT, default character INTERNAL UNIT.
             flags=(1 << 5) | (1 << 12) | (1 << 14),
             unit=-1,
-            file=b"nec-neo-format-test",
+            file=b"antsolve-format-test",
             line=1,
             status=ct.pointer(self.status),
             spec=self.spec,

@@ -97,7 +97,7 @@ The two solves use block Gauss–Seidel to reuse factorizations while
 moving the cube. Each solve must reach a relative Euclidean residual
 below $2\times10^{-9}$ in the full system.
 [test_air.py](test_air.py) checks the formula for $S$ and $Z_x$ against
-PyTorch differentiation through `Modern().solve_surfaces` on a small
+PyTorch differentiation through `DefaultSolver().solve_surfaces` on a small
 mesh, then compares $T_x$ with shifted solves. This experiment
 computes the mixed derivative using just the first derivatives of the
 package operators.

@@ -17,7 +17,7 @@ $e^{j\omega t}$, outgoing $G_i=e^{-jk_i R}/(4\pi R)$,
 $k_i^2=\omega^2\mu_0\epsilon_i$ with $\operatorname{Im} k_i\le0$, and
 $\epsilon_1=\epsilon_0\epsilon_r-j\sigma/\omega$. Subscript 0 denotes air.
 Fix one consistent pair of wave speed and impedance throughout the experiment,
-including the [wire reference](../../necneo/kernels/profile.py#L10).
+including the [wire reference](../../antsolve/kernels/profile.py#L10).
 
 Let $C$ denote the physical electric current density on **all** the metal.
 For an open sheet $C=\mathbf n\times(H^+-H^-)$, with $\mathbf n$
@@ -45,7 +45,7 @@ Integrate the gradient onto the test function, retaining boundary terms
 where current crosses the boundary of a piece. For voltage excitation
 impose $E_{\rm air,t}=-E_{\rm drive,t}$ on metal.
 Use a uniform impressed field $V/L$ over the fixed driven span $L$ and measure the
-[mean axial current](../../necneo/solvers/sinusoidal.py#L69) there. For
+[mean axial current](../../antsolve/solvers/sinusoidal.py#L69) there. For
 external illumination instead add the incident fields in air and set the
 drive to zero. Match both tangential fields across the dielectric. The
 one-sided jump terms in $K$ cancel in the tangential PMCHWT equations,
@@ -99,15 +99,15 @@ shows why the restricted space must preserve circulating currents with
 zero divergence. Use the projection as a reference. A practical solver
 can integrate the reduced functions directly.
 
-The largest uncertainty is whether Modern's cheaper wire representation
-survives that comparison. Its [cylindrical correction](../../necneo/solvers/integrals/cylinder.py#L1)
-is local and electrostatic. Its [radiation calculation](../../necneo/solvers/kernels.py#L199)
-uses line currents. First compare the restricted tube with Modern at positive
+The largest uncertainty is whether Antsolve's cheaper wire representation
+survives that comparison. Its [cylindrical correction](../../antsolve/solvers/integrals/cylinder.py#L1)
+is local and electrostatic. Its [radiation calculation](../../antsolve/solvers/kernels.py#L199)
+uses line currents. First compare the restricted tube with Antsolve at positive
 clearance, then reduce clearance and resolve current around the circumference.
 If wire refinement stalls while angular enrichment changes detuning, axial
 resolution alone cannot fix it.
 
-Modern still uses [magnetic patch tests](../../necneo/solvers/surfaces.py#L79).
+Antsolve still uses [magnetic patch tests](../../antsolve/solvers/surfaces.py#L79).
 Its [cross-block test](../../tests/test_solver_surface_contact.py#L141)
 checks that older equation. Start the proposed conductor calculation from
 the [triangular edge-current experiment](../../experiments/bends/rwg.py#L94).

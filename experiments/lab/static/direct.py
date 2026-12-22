@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 from numpy.linalg import norm
 
-from necneo.solvers.joint import solid
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint import solid
+from antsolve.solvers.joint.types import ETA
 from ...field.wall.loops import loops
 
 WAVES = (1e-3, 0.2, 2.5)

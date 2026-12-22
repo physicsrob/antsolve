@@ -8,8 +8,8 @@ from torch.autograd import forward_ad
 
 from examples.feeder_clearance import doublet
 from experiments.assembly.records import complex_columns, save
-from necneo import Modern
-from necneo.solvers.joint import Jacket
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket
 
 from .measure import B, CASES
 
@@ -17,7 +17,7 @@ from .measure import B, CASES
 def measure(case):
     (level, m, order), _ = CASES[case]
     port = doublet(level, m=m)
-    system = Modern().prepare_surfaces(port, frequency_hz=7.1e6, order=order)
+    system = DefaultSolver().prepare_surfaces(port, frequency_hz=7.1e6, order=order)
     with forward_ad.dual_level():
         one = torch.ones((), dtype=torch.complex128)
         eps = forward_ad.make_dual(one, -1j * one)

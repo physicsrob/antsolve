@@ -10,10 +10,10 @@ import numpy as np
 import torch
 
 from experiments.design.antennas import dipole
-from necneo import NEC2, Galerkin
-from necneo.design import Point, Soil, Voltage, mesh_for, wire
-from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
-from necneo.design.physical import PerfectGround, SeriesLoad
+from antsolve import NEC2, Galerkin
+from antsolve.design import Point, Soil, Voltage, mesh_for, wire
+from antsolve.design.diagnostics import mesh_change, power_balance, surface_ring
+from antsolve.design.physical import PerfectGround, SeriesLoad
 
 MODELS = Path(__file__).resolve().parents[1] / "benchmarks/models"
 SOIL = Soil(13, 0.005)

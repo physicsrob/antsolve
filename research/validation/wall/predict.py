@@ -7,9 +7,9 @@ import sys
 
 import torch
 
-from necneo import Modern
-from necneo.design import Soil
-from necneo.solvers.joint import round_dipole
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import round_dipole
 
 HERE = Path(__file__).resolve().parent
 
@@ -18,7 +18,7 @@ def solve(row, wall, fine, m):
     substrate = Soil(float(row["permittivity"]), float(row["conductivity_S_m"]))
     medium = substrate
     if wall:
-        from necneo.solvers.joint import GroundLayer, LayeredGround
+        from antsolve.solvers.joint import GroundLayer, LayeredGround
 
         medium = LayeredGround((GroundLayer(wall * 1e-3, 3.7),), substrate)
     z = (float(row["axis_to_liquid_mm"]) - wall) * 1e-3
@@ -32,7 +32,7 @@ def solve(row, wall, fine, m):
         arm=24 if fine else 12,
         parts=4 if fine else 2,
     )
-    answer = Modern().solve_surfaces(
+    answer = DefaultSolver().solve_surfaces(
         port,
         frequency_hz=float(row["MHz"]) * 1e6,
         ground=medium,

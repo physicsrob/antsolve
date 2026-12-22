@@ -6,9 +6,9 @@ from pathlib import Path
 import torch
 
 from experiments.assembly.records import complex_columns, save
-from necneo import Modern
-from necneo.solvers.axial import VoltageSpan
-from necneo.solvers.joint import Jacket, TubePath
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import VoltageSpan
+from antsolve.solvers.joint import Jacket, TubePath
 
 from .check import CASES, EPS, HZ, LENGTH, OUTER, RADIUS, SPAN
 
@@ -58,10 +58,10 @@ def generate(method, output):
     rows = []
     for grid in (2, 3) if method == "axial" else (12, 24):
         if method == "routed":
-            system = Modern().prepare_surfaces(graded_port(grid), frequency_hz=HZ, order=10)
+            system = DefaultSolver().prepare_surfaces(graded_port(grid), frequency_hz=HZ, order=10)
         for case in CASES:
             if method == "axial":
-                state = Modern().solve_dipole(
+                state = DefaultSolver().solve_dipole(
                     frequency_hz=HZ,
                     length=LENGTH,
                     radius=RADIUS,

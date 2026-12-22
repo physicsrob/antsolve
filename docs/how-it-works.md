@@ -1,4 +1,4 @@
-# How NEC-Neo models an antenna
+# How Antsolve models an antenna
 
 An antenna made of perfect wire, alone in free space with no loads,
 must radiate every watt it accepts.
@@ -19,8 +19,8 @@ doublet. Two 10 m arms turn down into a 14 m parallel-wire feeder. The wires
 are 2 mm in diameter and their centres are 50 mm apart. A 1 V peak source
 drives the line at the bottom. Each leg connects to its own arm at the top.
 
-NEC-Neo reproduces both readings in [NEC-2 compatibility mode](solver-interface.md).
-Its default solver, **Modern**, finds 179.19 µW at the feed and 179.19 µW
+Antsolve reproduces both readings in [NEC-2 compatibility mode](solver-interface.md).
+Its default solver finds 179.19 µW at the feed and 179.19 µW
 in the radiation. You can [repeat the power integral](diagnostics.md#integrate-a-deck-pattern)
 using either solver's stored field samples. To see why the answers differ,
 follow the current around one of those bends.
@@ -165,7 +165,7 @@ Moving a cut from just below a bend to just beyond it makes a large
 difference. The best of these 27-segment models still violates
 conservation of energy.
 
-## How Modern tests a whole stretch of wire
+## How the default solver tests a whole stretch of wire
 
 Keep the idea of overlapping current shapes. Now take one shape, use
 it to weight the remaining electric field error, and integrate over
@@ -185,9 +185,9 @@ with the right amplitudes and phases. That's the integral we need to
 calculate work.
 
 For this to help, the feed must use the same definition of work.
-For a voltage spread uniformly over a length of wire, Modern uses the
+For a voltage spread uniformly over a length of wire, Antsolve uses the
 **mean current over that length**. NEC-2 uses the current at the centre.
-Splitting the driven segment in Modern preserves the span of the voltage.
+Splitting the driven segment in Antsolve preserves the span of the voltage.
 
 ### Why we put a box around the bends
 
@@ -205,23 +205,23 @@ allowing for the places where wire passes through.
 | --- | ---: | ---: |
 | NEC-2 | +71.14 µW | +73.09 µW |
 | First Galerkin calculation | Less than 0.001 µW | **+60.78 µW** |
-| Modern today | Less than 0.001 µW | **−0.69 µW** |
+| Antsolve today | Less than 0.001 µW | **−0.69 µW** |
 
 In the [first Galerkin calculation](../experiments/galerkin/flux.md),
 errors elsewhere almost exactly cancelled the surplus at the bends.
 A global power check had no way to tell us that.
 
-Modern [places extra cuts near bends, branches and open ends](../experiments/solvers/modern/README.md#feeder-and-bends).
+Antsolve [places extra cuts near bends, branches and open ends](../experiments/solvers/default/README.md#feeder-and-bends).
 The original 25 segments become 72 internal intervals here. In a
 separate test with 97 intervals either way, concentrating cuts near
 the ends of the feeder brought a local imbalance down from 17% to 0.25%.
 
-The [wire equation](../experiments/solvers/modern/README.md#wire-equations)
-also changed. Modern lets current fall to zero at the open rim of a
+The [wire equation](../experiments/solvers/default/README.md#wire-equations)
+also changed. Antsolve lets current fall to zero at the open rim of a
 tube, corrects nearby interactions for the finite circumference and
 keeps the coupling reciprocal at steps in diameter. Each pair of
 intervals now involves two integrations, along the source and along
-the receiving wire. Modern [evaluates parts analytically](solver-interface.md#how-modern-integrates-the-field)
+the receiving wire. Antsolve [evaluates parts analytically](solver-interface.md#how-the-default-solver-integrates-the-field)
 to catch narrow peaks that can fall between numerical samples.
 
 The remaining flow through the cube is about 0.38% of input power.
@@ -235,9 +235,9 @@ the other tends to crowd onto their facing surfaces. The current on
 the inside of a wire can now be very different from the current on
 the outside **at the same distance along it**.
 
-NEC-2 and Modern's ordinary wire solver have only one current to assign
+NEC-2 and Antsolve's ordinary wire solver have only one current to assign
 at that distance. NEC-2's [extended thin-wire option](https://www.nec2.org/part_3/secii.html)
-and Modern's radius correction both improve the field of the assumed
+and Antsolve's radius correction both improve the field of the assumed
 current. Neither gives the two sides independent currents.
 
 In a [separate experiment on two straight tubes](../experiments/physics/coupled/README.md#what-changes-on-a-10-m-line)
@@ -254,11 +254,11 @@ this 10 m open line from the way its input current changed with frequency.
 | Independent transmission-line calculation with the same drive width | 53.39 Ω |
 
 The first three rows isolate one assumption in a research calculation.
-The [ordinary Modern wire solver](../experiments/solvers/modern/README.md#closely-spaced-line)
+The [ordinary Antsolve wire solver](../experiments/solvers/default/README.md#closely-spaced-line)
 gave 101.90 Ω on this test. Even with 401 intervals along each wire,
 it has no way to represent current crowding.
 
-Modern's [3D surface calculation](assemblies.md) in Python gives the
+Antsolve's [3D surface calculation](assemblies.md) in Python gives the
 current both an axial component and a component flowing around the tube.
 Both can vary with angle. It can also estimate copper loss from the
 surface current when the metal is thick compared with the skin depth.
@@ -300,7 +300,7 @@ nearer wire. The electric field polarizes the material. That polarization
 produces a field of its own, which affects one leg more strongly than
 the other.
 
-Modern represents the wall by equivalent electric and magnetic currents
+Antsolve represents the wall by equivalent electric and magnetic currents
 on its faces. These are a mathematical way to match the fields inside
 and outside the dielectric. We solve for them **together with** the
 currents on the metal, so the wall can change the current drawn from
@@ -325,14 +325,14 @@ a tenth of the real signal, even though total power balanced.
 NEC-2 offers two models of [lossy earth](https://www.nec2.org/part_3/cards/gn.html).
 The simpler one estimates reflection using the angle of a ray. The
 Sommerfeld/Norton method accounts for the field of a source near
-the interface. Modern honours the choice in the deck. With Sommerfeld
-ground it can [integrate a spectrum of waves](ground.md#modern-wire-reactions)
+the interface. Antsolve honours the choice in the deck. With Sommerfeld
+ground it can [integrate a spectrum of waves](ground.md#default-wire-reactions)
 to calculate coupling between elevated wires.
 
-On a [low horizontal dipole](../experiments/solvers/modern/README.md#horizontal-dipole-over-ground),
+On a [low horizontal dipole](../experiments/solvers/default/README.md#horizontal-dipole-over-ground),
 the reflection approximation missed the impedance by 12%. Doubling
 the cuts changed the result by less than 0.01%. The largest impedance
-error with Modern and Sommerfeld ground over the three test heights
+error with Antsolve and Sommerfeld ground over the three test heights
 was 0.056%.
 
 The 3D surface calculation can also separate the power that reaches the
@@ -347,7 +347,7 @@ unexplained.
 ### Wrap the dielectric around the wire
 
 A jacket touching the conductor creates a new boundary right where
-the field varies fastest. Modern can [solve that problem for a straight,
+the field varies fastest. Antsolve can [solve that problem for a straight,
 symmetric dipole](insulation.md). Rotating a single lengthwise slice
 about the wire axis recovers the entire geometry. That lets us solve
 Maxwell's equations on the slice, including the ends of the insulation.
@@ -385,7 +385,7 @@ two different lengths of line](../experiments/sleeve/line/README.md).
 
 ![A continuous insulated doublet turns through four bends. One leg is closer to the wall than the other.](figures/insulated-doublet.svg)
 
-For the [whole doublet beside the wall](insulated-doublet.md), Modern
+For the [whole doublet beside the wall](insulated-doublet.md), Antsolve
 follows the plastic around each bend. The electric field shifts charge
 within the plastic. Where the plastic ends, some of that charge collects
 on the tiny ring around the cut wire. On the 203 mm dipole, [blocking
@@ -414,13 +414,13 @@ antennas would overstate the wall's effect by nearly half.
 Our strongest numerical evidence is for the current, impedance and
 radiation of [straight circular wires with a well-defined feed](galerkin.md#what-changed-the-decision).
 For eight single and paired configurations the largest impedance difference
-between Modern and an independent solution was 0.033% on the middle mesh.
+between Antsolve and an independent solution was 0.033% on the middle mesh.
 Both calculations assumed the same ideal conductors and drive.
 
 Be more cautious where a wire joins a broad metal surface. NEC-2
 represents a closed conductor with patches and solves for two directions
 of current on each patch using the magnetic field. In our [wire-on-box
-tests](validation.md#beyond-nec-2), Modern's deck calculation still
+tests](validation.md#beyond-nec-2), Antsolve's deck calculation still
 radiated 1.5–4.8% too much power. Using these patches for an
 [open sheet](surfaces.md#which-surfaces-work) left about 43% of the power
 unaccounted for even with nine times as many patches.
@@ -436,7 +436,7 @@ That sheet can matter more than a finer mesh. A 1.22 m square sheet
 under a vertical rod is several wavelengths across at the high
 end of [Mann’s experiment](accuracy.md#where-the-extra-detail-pays-off).
 At the low end it spans only 0.37 wavelengths. The longest rod gave
-38.17 Ω of equivalent dipole resistance. Modern gave about 80 Ω with
+38.17 Ω of equivalent dipole resistance. Antsolve gave about 80 Ω with
 the usual infinite-plane image and 44 Ω with the square. The finite
 sheet lets current reach an edge and lets energy escape below the
 antenna. A finer mesh on the image dipole cannot introduce that edge.
@@ -456,7 +456,7 @@ length uncertain.
 So start with the decision. Suppose you're deciding whether to widen a
 feeder to lower the resistance at the transmitter. It's the **change in
 resistance** that needs checking. On a [second doublet](galerkin.md#checking-a-change-in-a-design),
-widening the line from 100 to 101 mm lowered Modern's predicted resistance
+widening the line from 100 to 101 mm lowered Antsolve's predicted resistance
 by 0.178 Ω. Integrating the radiation independently gave the same change.
 NEC-2 predicted an increase at the feed and a decrease from the radiation.
 

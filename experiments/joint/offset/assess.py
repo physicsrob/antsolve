@@ -25,10 +25,10 @@ def audit(path):
     target = observations(path)
     reference = observations(REFERENCE)
     # The earlier protocol called the candidate 'line'. Here that role
-    # belongs to the full surface calculation in Modern.
+    # belongs to the full surface calculation in Antsolve.
     return [
         {
-            k.replace("line", "modern"): round(v, 8) if isinstance(v, float) else v
+            k.replace("line", "default"): round(v, 8) if isinstance(v, float) else v
             for k, v in r.items()
         }
         for r in compare(target, reference)

@@ -59,7 +59,7 @@ def entry(i, name, url, setup, old, new, results):
         f'<section><h2>{i:02d} &nbsp; {anchor(name, url)}</h2><div class="details">'
         + line("Setup", setup)
         + legacy
-        + line("Modern", new)
+        + line("Antsolve", new)
         + "</div>"
         + results
         + "</section>"
@@ -196,7 +196,7 @@ def insulation():
             "tight",
         )
         + note(
-            "The graph allows about ±0.010 in perimeter / λ. Bend and drive choices moved the Modern zero from 0.958 to 0.965."
+            "The graph allows about ±0.010 in perimeter / λ. Bend and drive choices moved the Antsolve zero from 0.958 to 0.965."
         ),
     )
     return group(3, "Wire insulation", "03–05", [a, b, c])
@@ -211,7 +211,7 @@ def metals():
         "At 60 MHz Brown and Woodward measured cylinder height in cm at the upper zero of reactance. The base was 13.9 mm above a 12 ft screen.",
         "A 6.35 mm pin joins a 12-segment wire of the cylinder radius over an infinite plane.",
         "Flat ends with a gap drive over a plane or a coaxial feed through a 12 ft disk in air.",
-        raw("Diameter", ar, "dense", ["NEC-2", "OpenNEC", "Modern gap", "Coax + disk"]),
+        raw("Diameter", ar, "dense", ["NEC-2", "OpenNEC", "Antsolve gap", "Coax + disk"]),
     )
     b = entry(
         7,
@@ -231,7 +231,7 @@ def metals():
                 for i, r in [(4, pscan[4]), (-1, pscan[-1])]
             ],
             "dense",
-            ["NEC-2", "OpenNEC", "Modern gap", "Coax + disk"],
+            ["NEC-2", "OpenNEC", "Antsolve gap", "Coax + disk"],
         ),
     )
     c = entry(
@@ -342,7 +342,7 @@ def bodies():
                 "measured_dB",
                 "nec2_omitted_dB",
                 "opennec_omitted_dB",
-                "modern_dB",
+                "default_dB",
             ]
         ]
         if f == 8700:
@@ -402,7 +402,7 @@ def bodies():
                         float(r["measured_dBsm"]),
                         None,
                         None,
-                        float(r["modern_kernel_dBsm"]),
+                        float(r["default_kernel_dBsm"]),
                     ],
                     2,
                 )
@@ -430,7 +430,7 @@ def circular_screens():
         "Circular metal disk with a flush coaxial aperture. Pin and shield radii are 0.625 and 2.095 mm, with εᵣ = 2.1 in the feed.",
         disks.rod_table("dense")
         + note(
-            "All impedances are in Ω. On the smallest disk, using the same wire grid in Modern gives 23.79 + j14.96 Ω. The circular model also changes the feed."
+            "All impedances are in Ω. On the smallest disk, using the same wire grid in Antsolve gives 23.79 + j14.96 Ω. The circular model also changes the feed."
         ),
     )
     second = entry(
@@ -443,7 +443,7 @@ def circular_screens():
         note("The measured quantity is 50 Ω reflection magnitude. All dimensions are in mm.")
         + disks.reflection_table("dense")
         + note(
-            "<strong>Power check.</strong> Across these 14 cases the lossless wire grids in NEC-2 and OpenNEC radiate 79–93% of input power. The Modern disk model balances power within 0.001%. The lowest error in each row is bold even when the wire model fails the energy check."
+            "<strong>Power check.</strong> Across these 14 cases the lossless wire grids in NEC-2 and OpenNEC radiate 79–93% of input power. The Antsolve disk model balances power within 0.001%. The lowest error in each row is bold even when the wire model fails the energy check."
         ),
     )
     return group(7, "Monopoles on circular screens", "17–18", [first, second])
@@ -463,7 +463,7 @@ def currents():
         + note(
             "First stations shown. Errors cover all 15. The three models underestimate common current "
             "at every height. Their difference is smaller than the sensitivity to reading the graphs. "
-            "The differential error is largest for Modern on the short open pair."
+            "The differential error is largest for Antsolve on the short open pair."
         ),
     )
     frequency = entry(
@@ -477,11 +477,11 @@ def currents():
             "Height, mm",
             [tuning.frequency_row(tuning.specimens[i]) for i in (0, 11)],
             "dense brief-frequency",
-            ["NEC-2, MHz", "OpenNEC, MHz", "Modern, MHz"],
+            ["NEC-2, MHz", "OpenNEC, MHz", "Antsolve, MHz"],
         )
         + tuning.cut_table((0, 11))
         + note(
-            "The 1 mm cutting tolerance can reverse the ranking. Both wire grids fail the 1% power check on ten predicted frequencies and twelve cuts. Modern passes all."
+            "The 1 mm cutting tolerance can reverse the ranking. Both wire grids fail the 1% power check on ten predicted frequencies and twelve cuts. Antsolve passes all."
         ),
     )
     return group(8, "Feeder currents and rod resonance", "19 and 12", [rods, frequency])

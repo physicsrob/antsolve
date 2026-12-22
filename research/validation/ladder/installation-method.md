@@ -24,7 +24,7 @@ Euclidean norm of the difference divided by the norm of the reference
 profile. This is a discrete set of samples. Do not interpret its RMS
 as the continuous integral along the whole line.
 
-* **Two methods.** Compare Modern's public tube and triangular wall
+* **Two methods.** Compare Antsolve's public tube and triangular wall
   solve with a separate calculation using a centreline current, static
   charge correction for insulation, a volume wall and independently
   integrated ground reflection. Compare C and D with the wall present
@@ -65,7 +65,7 @@ has relative permittivity 13 and conductivity 0.005 S/m. The
 1.20 × 0.15 × 2.40 m panel centred at (0, 0.301, 2.5) m has relative
 permittivity $4-j0.2$. Its nearest face is 199.5 mm from the jacket.
 
-1. [Modern](site_run.py) uses circular tubes with continuous bends,
+1. [Antsolve](site_run.py) uses circular tubes with continuous bends,
    axial and circumferential currents through angular order one,
    [projected jacket polarization](../../../experiments/sleeve/README.md),
    the surface of the panel and a spectral ground reflection.

@@ -11,10 +11,10 @@ import numpy as np
 from compatibility.acceptance import compare
 from compatibility.fortran import driver
 from compatibility.fortran.build import digest, sha
-from necneo import Unsupported
-from necneo.compat import simulate
+from antsolve import Unsupported
+from antsolve.compat import simulate
 
-NATIVE = os.environ.get("NECNEO_NATIVE")
+NATIVE = os.environ.get("ANTSOLVE_NATIVE")
 WIRE = "GW  1    9        0.        0.      -.25        0.        0.       .25      .001"
 ARM = "GW  2    5        0.        0.       .25       .17        0.       .25      .002"
 HIGH = "GW  1    9      -.25        0.       .25       .25        0.       .25      .001"

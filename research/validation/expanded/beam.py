@@ -111,8 +111,8 @@ def map_data():
                     measured_floor=lab == 63,
                     nec2_omitted_dB=db(data[f, a, "nec2"]),
                     opennec_omitted_dB=db(data[f, a, "opennec"]),
-                    modern_dB=db(y),
-                    modern_floor=y**2 < 10**-1.5,
+                    default_dB=db(y),
+                    default_floor=y**2 < 10**-1.5,
                     authors_dB=shade(pub),
                     authors_floor=pub == 63,
                 )
@@ -180,7 +180,7 @@ def check():
             print(
                 f,
                 "power" if exponent == 2 else "field",
-                "radius MAE, NEC-2 bare, OpenNEC bare, Modern",
+                "radius MAE, NEC-2 bare, OpenNEC bare, Antsolve",
                 *(
                     round(
                         mean(abs(data[f, a, name] ** exponent - y) for a, y in obs), 4
@@ -194,7 +194,7 @@ def check():
                 "measured_dB",
                 "nec2_omitted_dB",
                 "opennec_omitted_dB",
-                "modern_dB",
+                "default_dB",
                 "authors_dB",
             )
             require(len(series) == 19, gap)

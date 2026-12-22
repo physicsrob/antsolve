@@ -8,9 +8,9 @@ import sys
 
 import torch
 
-from necneo import parse_program
-from necneo.design import PerfectGround
-from necneo.solvers.problem import Conditions, Sampling, Wires
+from antsolve import parse_program
+from antsolve.design import PerfectGround
+from antsolve.solvers.problem import Conditions, Sampling, Wires
 
 from .decks import _errors, programs
 from .line_checks import CANDIDATES, FORMS, compare, rule

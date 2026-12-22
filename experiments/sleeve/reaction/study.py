@@ -6,7 +6,7 @@ from pathlib import Path
 
 import torch
 
-from necneo.solvers._conventions import ETA
+from antsolve.solvers._conventions import ETA
 
 from .current import solve
 from .helmholtz import evaluate

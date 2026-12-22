@@ -20,10 +20,10 @@ from compatibility.intermediates.stages import native, relative
 from compatibility.reports import read_report
 from experiments.reference.deck import fixed, free
 from experiments.reference.models import corpus, Model, Wire
-from necneo import parse_program
-from necneo.compat import simulate
-from necneo.kernels import Plan
-from necneo.kernels.somnec import read_grid
+from antsolve import parse_program
+from antsolve.compat import simulate
+from antsolve.kernels import Plan
+from antsolve.kernels.somnec import read_grid
 from tests.test_ground_kernel import oblique
 from tests.test_kernels_variants import builds
 

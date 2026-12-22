@@ -5,7 +5,7 @@ pin above a ground plane, with the coaxial connector opening in the
 plane and the calibration plane further down the line. These are
 three different positions.
 
-Use `Modern().solve_monopole` for a straight, centred monopole with a
+Use `DefaultSolver().solve_monopole` for a straight, centred monopole with a
 circular coaxial aperture. Set the radius of a thin conducting disk
 or omit it for an infinite conducting plane. The calculation resolves
 the fields at the opening, the rod ends and the rim of the disk.
@@ -17,12 +17,12 @@ This 125 mm rod has a radius of 0.5 mm. Its thicker pin ends flush
 with a 100 mm radius disk. The coax dimensions give 50.046 Ω.
 
 ```python
-from necneo import Modern
-from necneo.solvers.axial import CoaxialFeed
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import CoaxialFeed
 
 feed = CoaxialFeed(pin_radius=0.000625, wall_radius=0.002095, epsilon_r=2.1)
 rod = dict(height=0.125, radius=0.0005, frequency_hz=599.6e6, screen_radius=0.100)
-solver = Modern()
+solver = DefaultSolver()
 result = solver.solve_monopole(**rod, feed=feed)
 print(result.impedance.item())           # about 23.64 + 12.29j ohm
 print(result.line_impedance)             # TEM reference impedance in ohms
@@ -105,12 +105,12 @@ image of the exterior field above it.
   Keep geometry, line properties, frequency, mesh level and observation
   directions fixed. Re-solve for each new geometry or frequency.
 
-The [aperture](../necneo/solvers/axial/_coax.py) matches the constant
+The [aperture](../antsolve/solvers/axial/_coax.py) matches the constant
 TEM mode and all higher radial modes of the discretized coax. Those
 higher modes decay down the line and account for fringing at the mouth.
 The solver rejects a propagating higher axisymmetric mode. Exact
 rotational symmetry excludes other angular orders. For the [disk
-calculation](../necneo/solvers/axial/_monopole.py) the lower face is
+calculation](../antsolve/solvers/axial/_monopole.py) the lower face is
 solid PEC, with the feed shielded from the lower exterior. No exterior
 cable current, solder geometry, disk thickness, off-axis hardware or
 metal loss enters. A square plate has different edge distances.

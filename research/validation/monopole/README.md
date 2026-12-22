@@ -80,7 +80,7 @@ remaining Table 2 geometry. We also recorded [predictions from all
 three solvers](extension.md) before reading the 14 new traces. The
 [results and replay](results.md) give mean absolute reflection
 magnitude errors of 0.03337 for NEC-2, 0.03337 for OpenNEC and
-**0.01140 for Modern**. The wire grids in both NEC programs radiate
+**0.01140 for Antsolve**. The wire grids in both NEC programs radiate
 less power than they accept. These are related measurements from
 one laboratory.
 

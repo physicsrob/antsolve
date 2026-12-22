@@ -7,10 +7,10 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import fields, mesh, round
-from necneo.solvers.joint._ground_modes import transform
-from necneo.solvers.joint._spectrum import Batch
-from necneo.solvers.joint.types import Currents, ETA
+from antsolve.solvers.joint import fields, mesh, round
+from antsolve.solvers.joint._ground_modes import transform
+from antsolve.solvers.joint._spectrum import Batch
+from antsolve.solvers.joint.types import Currents, ETA
 from tests.joint.fixtures import tetrahedron, tile
 
 

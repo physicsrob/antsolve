@@ -1,11 +1,11 @@
 # Antenna design with Python and PyTorch
 
-Use `necneo.design` to describe the physical conductors and differentiate a measurement. Install the package from the repository with `python -m pip install .`. The examples below run in order with the installed package, NumPy and PyTorch. No checkout data is required.
+Use `antsolve.design` to describe the physical conductors and differentiate a measurement. Install the package from the repository with `python -m pip install .`. The examples below run in order with the installed package, NumPy and PyTorch. No checkout data is required.
 
 Use round wires, one voltage source and optional series components. Choose free space, a perfect conductor or homogeneous soil. For soil, Python supports both the [reflection and Sommerfeld calculations](#which-ground-calculation). Use [decks](backend.md) for NEC patches, networks or incident waves.
 
 For several feeds, current around a bent wire or detached dielectric
-objects, use [Modern's surface calculation](assemblies.md).
+objects, use [Antsolve's surface calculation](assemblies.md).
 It has its own geometry and lets you differentiate the response to
 changes in the drive, body positions, [jacket thickness](insulated-doublet.md)
 and relative permittivities.
@@ -15,7 +15,7 @@ both feeder wires, add insulation and move a wall beside them.
 Use [the dipole calculation](insulation.md) for a finite jacket
 touching a straight conductor or a physical gap between rods.
 
-`solve` runs [Modern](solver-interface.md) by default. To reproduce a historical calculation with the same geometry, call `necneo.compat.solve`. Both return a `Solution` with the solver name, requested mesh and internal subdivision setting.
+`solve` runs [Antsolve](solver-interface.md) by default. To reproduce a historical calculation with the same geometry, call `antsolve.compat.solve`. Both return a `Solution` with the solver name, requested mesh and internal subdivision setting.
 
 ## What impedance will the tuner see?
 
@@ -23,7 +23,7 @@ Here a bare pair runs from the shack at z = 2 m to a guide at z = 11 m, then to 
 
 ```python
 import torch
-from necneo.design import Point, Soil, Voltage, mesh_for, solve, wire
+from antsolve.design import Point, Soil, Voltage, mesh_for, solve, wire
 
 def doublet(arm=10.0, guide_x=3.0):
     def pair(x, z):
@@ -54,7 +54,7 @@ Expect about 409.83 − j1143.80 Ω, 78.13 − j306.87 Ω and 115.38 + j250.07 �
 * Share a `Point` to make a joint. A bend or tap needs a point. Sharing only `guide_x` moves both conductors without connecting them. The solver allows common mode on this pair. Independent points in contact, unintended crossings and ground contact are errors.
 * `Voltage` rises from minus to plus. Its straight driven span is the current numerical approximation to the physical feed. Do not add a passive wire across it. The solver infers its radius from matching fixed radii or a single shared radius parameter. Specify `radius=` for differing or independently trainable radii.
 * Omit `ground` for free space. With `Soil(...)` or `PerfectGround()`, all conductors must clear the plane at z = 0. Ground properties and the complex peak voltage are fixed inputs.
-* To add a component, import `SeriesLoad` from `necneo.design` and pass, for example, `loads=[SeriesLoad(a, b, resistance_ohm=2, inductance_h=63e-9)]`. Reuse the two points of one leg or of the drive. The component values are fixed and apply to the entire span however you cut it. The [loaded dipole](../examples/tune_loaded_dipole.py) shows how to compute winding loss.
+* To add a component, import `SeriesLoad` from `antsolve.design` and pass, for example, `loads=[SeriesLoad(a, b, resistance_ohm=2, inductance_h=63e-9)]`. Reuse the two points of one leg or of the drive. The component values are fixed and apply to the entire span however you cut it. The [loaded dipole](../examples/tune_loaded_dipole.py) shows how to compute winding loss.
 
 ### Which ground calculation?
 
@@ -115,13 +115,13 @@ print(gradient)
 
 The initial slopes are about +0.173 per metre of arm length and −0.0388 per metre of guide displacement. Rebuild the points on each step. Each derivative is local to the cuts and the active branches of the historical kernel. [One branch change](../experiments/design/switch.md) occurred with about 0.12 mm of guide displacement on a different mesh.
 
-* `mesh_for(..., max_length_m=...)` cuts each ordinary straight leg uniformly at the initial geometry. For exact counts use `counts={"line_a": (9, 5), "line_b": (9, 5), "left": (10,), "right": (10,)}` instead. Use a positive integer for each leg. The voltage span defaults to one part. With `drive_parts=k` it gets k equal pieces, each with V/k. Use `feed_current_a` and `impedance_ohm` for the port. NEC-2 samples the centre of each driven piece. Modern uses the mean current over each piece. The mesh records sharp bends and branches so the local integration intervals stay fixed as you move the points. Rebuild the mesh if you add joints or want to reconsider the cuts. [Internal subdivision](solver-interface.md) can also change the sampled currents.
+* `mesh_for(..., max_length_m=...)` cuts each ordinary straight leg uniformly at the initial geometry. For exact counts use `counts={"line_a": (9, 5), "line_b": (9, 5), "left": (10,), "right": (10,)}` instead. Use a positive integer for each leg. The voltage span defaults to one part. With `drive_parts=k` it gets k equal pieces, each with V/k. Use `feed_current_a` and `impedance_ohm` for the port. NEC-2 samples the centre of each driven piece. Antsolve uses the mean current over each piece. The mesh records sharp bends and branches so the local integration intervals stay fixed as you move the points. Rebuild the mesh if you add joints or want to reconsider the cuts. [Internal subdivision](solver-interface.md) can also change the sampled currents.
 * `mesh.routes` records named paths, joint indices and counts. `mesh.segments` gives the wire, zero-based leg and fractional start and end of each oriented segment. The drive uses `wire=None`. Public endpoints remain relative to route order. Keep names, orientations, shared joints and terminal order consistent.
 * Supplying `mesh=` fixes cuts and stretches the pieces as the geometry changes. Rebuild the mesh for a change in connectivity. If you omit the mesh, `solve` uses `max_length_m` or 1/40 of the shortest wavelength in the call as an initial limit. Adding frequencies can change that default. Initial cuts give no stability guarantee.
 * `station.wires` and `station.source` give a detached physical snapshot, including the resolved drive radius and shared joints. Keep the original parameterized function for differentiation.
 * You can also apply `torch.func.grad`, `jacrev`, `jacfwd` or `jvp` to a function that builds the points and returns a real measurement on fixed cuts. If two adjoining radii can vary independently, equal starting values leave the drive radius ambiguous. Set `Voltage(..., radius=...)` to a constant or the specific parameter the drive should follow.
 
-To repeat a calculation, use the same solver and all the recorded settings. Omitting `ground_model` would silently switch a Sommerfeld calculation to the default reflection model. For the Modern example above, run
+To repeat a calculation, use the same solver and all the recorded settings. Omitting `ground_model` would silently switch a Sommerfeld calculation to the default reflection model. For the Antsolve example above, run
 
 ```python
 repeated = solve(
@@ -143,7 +143,7 @@ The wire-specific functions below also compare mesh provenance and
 sample the fields around a wire.
 
 ```python
-from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
+from antsolve.design.diagnostics import mesh_change, power_balance, surface_ring
 
 spot = solve(station.wires, station.source, ground=soil, frequency_hz=hz[0], mesh=mesh)
 finer = mesh.subdivide(wire_factor=2)
@@ -159,7 +159,7 @@ print(balance.residual_w, balance.quadrature_change_w)
 
 The first mesh has 49 segments. Doubling the ordinary counts gives 97, including the original single driven segment. At 7.1 MHz that changes the shack impedance by about −0.035 + j0.085 Ω and the linear gain in this direction by −0.0000009. Use `mesh.subdivide(drive_factor=2)` to split only the drive, or set both factors to double both. Each positive integer factor multiplies the current counts and defaults to one.
 
-Subdivision leaves the original mesh unchanged. The next solve checks the new cuts against the actual geometry. A `necneo.design.MeshContactError` means distinct nodes fall within the numerical contact tolerance on those cuts. Check the layout and try another mesh. Physical intersections raise a separate input error.
+Subdivision leaves the original mesh unchanged. The next solve checks the new cuts against the actual geometry. A `antsolve.design.MeshContactError` means distinct nodes fall within the numerical contact tolerance on those cuts. Check the layout and try another mesh. Physical intersections raise a separate input error.
 
 These checks are outside autograd. `mesh_change` compares the same physical layout, drive, medium and frequencies. Deltas are second minus first. The comparison retains both meshes, frequencies and broadcast directions. `delta_gain` is in linear units and is `None` if either solution has nonpositive accepted power anywhere in the sweep. The signed port and complex field differences remain available.
 
@@ -172,7 +172,7 @@ radiated into the air? The field above passive ground cannot carry more
 power than the source supplies after component losses.
 
 ```python
-from necneo.design.diagnostics import air_power
+from antsolve.design.diagnostics import air_power
 
 air = air_power(station, orders=(24, 48))
 print(air.available_w, air.upward_w, air.excess_w)

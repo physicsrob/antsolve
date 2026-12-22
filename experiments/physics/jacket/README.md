@@ -9,7 +9,7 @@ as much. Neither idealized geometry reproduces the published measurement.
 
 These are research calculations following the
 [insulated-wire proposal](../../../research/physics/insulated-wires.md).
-Only the charge test uses Modern's actual basis. No solver or deck behaviour
+Only the charge test uses Antsolve's actual basis. No solver or deck behaviour
 changes here.
 
 ## Two ways to get negative electric energy
@@ -31,7 +31,7 @@ At short wavelengths the *ratio* to air tends to $2/(1+\epsilon_r)$.
 thickness, air, loss and derivatives.
 
 1. **A real graded rim breaks the local correction.** For 21 requested
-   intervals the first [Modern spline](../../../necneo/solvers/sinusoidal.py)
+   intervals the first [Antsolve spline](../../../antsolve/solvers/sinusoidal.py)
    spans $0.480a$. Its normalized charge energy is +0.03111 in air,
    **−0.96953** with the local correction and +0.01841 with the annular
    kernel. The centre spline is positive in all three. [Four mesh sizes](energy.csv)

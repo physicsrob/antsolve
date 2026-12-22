@@ -13,7 +13,7 @@ import scipy
 from scipy.optimize import minimize
 import torch
 
-from necneo import Modern, NEC2
+from antsolve import DefaultSolver, NEC2
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples/yagi_rejection.py"
 DEMO = runpy.run_path(str(EXAMPLE))
@@ -125,7 +125,7 @@ if __name__ == "__main__":
     torch.set_num_threads(1)
     print(
         json.dumps(
-            benchmark(args.repeats, args.radius, args.limit, NEC2() if args.compat else Modern()),
+            benchmark(args.repeats, args.radius, args.limit, NEC2() if args.compat else DefaultSolver()),
             indent=2,
         )
     )

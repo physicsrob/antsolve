@@ -12,7 +12,7 @@ from . import beam, cube, materials, metals, results, routed
 from .engines import C, HERE, LAB, WIRES
 from .rods import OSU
 
-SOLVERS = ("nec2", "opennec", "modern", "ek")
+SOLVERS = ("nec2", "opennec", "default", "ek")
 
 
 def liquids(programs):
@@ -24,7 +24,7 @@ def liquids(programs):
             f"{f} MHz, body minus head",
             "Liquid substitution",
             "ohm",
-            *(body[k] - head[k] for k in ("measured", *WIRES, "modern")),
+            *(body[k] - head[k] for k in ("measured", *WIRES, "default")),
             metal="wire graded, half-space",
             neo="wire graded, half-space",
         )
@@ -59,7 +59,7 @@ def group(data, source, q=None, model=None):
         for r in data
         if r["source"] == source
         and (q is None or r["quantity"] == q)
-        and (model is None or r["modern_model"] == model)
+        and (model is None or r["default_model"] == model)
     ]
 
 
@@ -105,10 +105,10 @@ def check_materials(data):
         print(
             r["case"],
             "block % measured, strip, thesis",
-            *(round(r[k], 2) for k in ("measured", "modern", "published")),
+            *(round(r[k], 2) for k in ("measured", "default", "published")),
         )
     require(
-        all(r["modern"] is None for r in group(data, materials.LOOP)),
+        all(r["default"] is None for r in group(data, materials.LOOP)),
         "coated loop unsupported",
     )
     for r in data:
@@ -137,7 +137,7 @@ def check_routed(data):
             zero["component"] == "zero"
             and zero["mesh"] == grid
             and abs(float(zero["B_mS"])) < 1e-6
-            and abs(float(zero["MHz"]) - axial["modern"]) < 0.012,
+            and abs(float(zero["MHz"]) - axial["default"]) < 0.012,
             zero,
         )
         eligible = []
@@ -158,7 +158,7 @@ def check_routed(data):
             Counter(r["quantity"] for r in eligible) == {"G": 11, "B": 18},
             "assembly jacket coverage",
         )
-        worst = max(abs(r["modern"] - r["routed"]) for r in eligible)
+        worst = max(abs(r["default"] - r["routed"]) for r in eligible)
         require(worst < (0.01 if grid == "standard" else 0.001), grid)
         print(
             "General jacket",
@@ -179,7 +179,7 @@ def check_pipes(data):
         and all(r["nec2"].real < 0 and r["opennec"].real < 0 for r in controls),
         "preserve negative resistances of the coarse patch attempts",
     )
-    scans = rows(HERE / "pipes-modern.csv") + rows(HERE / "pipes-native.csv")
+    scans = rows(HERE / "pipes-default.csv") + rows(HERE / "pipes-native.csv")
     checks = Counter(
         (r["solver"], r["level"], r["diameter"]) for r in scans if r["role"] == "scan"
     )
@@ -209,7 +209,7 @@ def check_pipes(data):
         )
         counts[s, level] += len(roots)
     require(
-        counts["modern", "1"] == 10 and counts["nec2", "1"] == 9, "missing crossings"
+        counts["default", "1"] == 10 and counts["nec2", "1"] == 9, "missing crossings"
     )
     for level in ("1", "2"):
         diameter = group(list(metals.brown(level)), metals.BROWN, "Impedance")
@@ -235,7 +235,7 @@ def check_cube():
     for fig in ("6", "7", "8"):
         run = [r for r in series if r["figure"] == fig]
         plain = [
-            r for r in run if "<" not in r["measured_dBsm"] + r["modern_kernel_dBsm"]
+            r for r in run if "<" not in r["measured_dBsm"] + r["default_kernel_dBsm"]
         ]
         require(
             len(run) == 27 and len(plain) == (25 if fig == "8" else 27), "clipped nulls"
@@ -251,10 +251,10 @@ def check_cube():
             ]
 
         change = max(
-            abs(float(r["modern_kernel_dBsm"]) - float(r["kernel_6_per_side_dBsm"]))
+            abs(float(r["default_kernel_dBsm"]) - float(r["kernel_6_per_side_dBsm"]))
             for r in plain
         )
-        for key in ("modern_kernel_dBsm", "authors_CDM_dBsm"):
+        for key in ("default_kernel_dBsm", "authors_CDM_dBsm"):
             e = distances(key, plain)
             print(
                 "Cube",
@@ -282,7 +282,7 @@ def check(write=False):
         ),
         "missing replay",
     )
-    print("Order: NEC-2, OpenNEC, Modern, NEC-2 EK")
+    print("Order: NEC-2, OpenNEC, Antsolve, NEC-2 EK")
     for source, q, model in (
         ("NBS TN 688", "Forward gain relative to folded dipole", None),
         ("NBS TN 1089", "Minimum loss", None),

@@ -54,12 +54,12 @@ def york(height):
 
 def axial(mhz, length, radius, width, level, *, jacket=None, pin=None):
     import torch
-    from necneo import Modern
-    from necneo.solvers.axial import AirGap, VoltageSpan
+    from antsolve import DefaultSolver
+    from antsolve.solvers.axial import AirGap, VoltageSpan
 
     feed = VoltageSpan(width) if pin is None else AirGap(width, pin)
     with torch.no_grad():
-        answer = Modern().solve_dipole(
+        answer = DefaultSolver().solve_dipole(
             frequency_hz=mhz * 1e6,
             length=length,
             radius=radius,
@@ -71,8 +71,8 @@ def axial(mhz, length, radius, width, level, *, jacket=None, pin=None):
 
 
 def sleeve(paths, solver, case, mhz, level):
-    if solver == "modern":
-        from necneo.solvers.axial import Jacket
+    if solver == "default":
+        from antsolve.solvers.axial import Jacket
 
         jacket = Jacket(0.005, 2.1, 0.0261, 0.1262) if case == "coated" else None
         z, residual = axial(mhz, 0.2524, 0.003, 0.01044, level, jacket=jacket)
@@ -130,7 +130,7 @@ def york_samples(paths, solver, level):
     for item in rows(HERE.parent / "york/table.csv"):
         height, mhz = float(item["height_mm"]) * 0.001, float(item["MHz"])
         deck, n = york(height)
-        if solver == "modern":
+        if solver == "default":
             z, residual = axial(mhz, 2 * height, 0.003175, 2 * height / n, level)
         else:
             z, residual = impedance(paths, deck, solver, mhz), ""
@@ -142,12 +142,12 @@ def generate(paths):
         import torch
 
         torch.set_num_threads(1)
-    for solver in WIRES if paths else ("modern",):
+    for solver in WIRES if paths else ("default",):
         for level in (1, 2):
-            if solver != "modern":  # existing axial calculations in lab/eight
+            if solver != "default":  # existing axial calculations in lab/eight
                 yield from dipole_samples(paths, solver, level)
             yield from belgrade_samples(paths, solver, level)
-            if level == 1 or solver == "modern":
+            if level == 1 or solver == "default":
                 yield from york_samples(paths, solver, level)
 
 

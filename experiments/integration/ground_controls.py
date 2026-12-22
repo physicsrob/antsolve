@@ -8,11 +8,11 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo import parse_program
-from necneo.kernels import Plan, somnec
-from necneo.solvers import sinusoidal
-from necneo.solvers.integrals import assembly, soil
-from necneo.solvers.integrals.windows import pairs
+from antsolve import parse_program
+from antsolve.kernels import Plan, somnec
+from antsolve.solvers import sinusoidal
+from antsolve.solvers.integrals import assembly, soil
+from antsolve.solvers.integrals.windows import pairs
 from tests.test_solver_ground_integrals import (
     SCREEN,
     SOMMERFELD,

@@ -8,8 +8,8 @@ same two calculations, the forward scattering error fell from 3.58%
 to 0.013%. Equal volume moves the vertices slightly outside the sphere,
 so check the clearance again if another object is nearby.
 
-The [study](study.py) exercises Modern's installed
-[transmission operator](../../../necneo/solvers/joint/solid.py) without any
+The [study](study.py) exercises Antsolve's installed
+[transmission operator](../../../antsolve/solvers/joint/solid.py) without any
 conductors. This isolates the dielectric's own equation and its derivative.
 The reference expands the exact sphere in
 [spherical waves](../../physics/mie/formulation.md). No triangle integrals

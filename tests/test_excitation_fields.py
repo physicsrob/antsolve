@@ -8,8 +8,8 @@ from compatibility.contracts.probes import record
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
-from necneo import DeckError, Unsupported, parse_program
-from necneo.compat import simulate
+from antsolve import DeckError, Unsupported, parse_program
+from antsolve.compat import simulate
 from tests.native import readers
 
 WIRE = "CE Dipole\nGW  2   11        0.        0.      -.25        0.        0.       .25      .001\nGE\n"
@@ -78,7 +78,7 @@ class ExcitationFields(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(DeckError):
                 parse_program(WIRE + f"EX 0 2 6 0 1 0 0 0 0 {value}\nXQ\nEN\n")
 
-    @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "needs both pinned Fortran builds")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
     def test_pinned_voltage_cards(self):
         inputs = pairs()
         key = sha(b"".join(data for pair in inputs.values() for data in pair))

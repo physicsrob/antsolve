@@ -5,9 +5,9 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo.solvers.joint import TubePath, cube, sheet
-from necneo.solvers.joint._envelope import check, check_points, outer
-from necneo.solvers.joint.clearance import check_box
+from antsolve.solvers.joint import TubePath, cube, sheet
+from antsolve.solvers.joint._envelope import check, check_points, outer
+from antsolve.solvers.joint.clearance import check_box
 
 ZERO, X, Y, Z = np.zeros(3), *np.eye(3)
 A, B = 0.001, 0.0015

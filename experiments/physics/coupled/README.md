@@ -45,7 +45,7 @@ is 0.018% in impedance and 0.020% in slope.
   the [denser quadrature check](evidence/audit.csv) gives 94.89 Ω uniform,
   63.56 Ω with one cosine and 53.39 Ω with either enriched space. This
   isolates the angular effect within one surface model. The
-  [existing wire estimate](../../solvers/modern/README.md#closely-spaced-line)
+  [existing wire estimate](../../solvers/default/README.md#closely-spaced-line)
   of 101.90 Ω also changes the kernel and axial approximation.
 * **Drive width matters.** Increasing the active span from 24.94 to
   99.01 mm raises the fine 1.1-diameter estimate from 53.38 to 55.29 Ω.

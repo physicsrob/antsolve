@@ -1,9 +1,9 @@
 # NEC-2 Sommerfeld ground tables
 
-The [table generator](../necneo/kernels/somnec) evaluates the modified Sommerfeld integrals in the [January 1981 listing](../compatibility/printed/README.md). It runs in the backend without a Fortran compiler, external table files or SciPy. A separate reader imports the two historical double-precision formats for diagnostics.
+The [table generator](../antsolve/kernels/somnec) evaluates the modified Sommerfeld integrals in the [January 1981 listing](../compatibility/printed/README.md). It runs in the backend without a Fortran compiler, external table files or SciPy. A separate reader imports the two historical double-precision formats for diagnostics.
 
 ```python
-from necneo.kernels.somnec import generate, interpolate
+from antsolve.kernels.somnec import generate, interpolate
 
 table = generate(eps_r=13, conductivity_s_m=0.005, frequency_mhz=7.15)
 erv, ezv, erh, eph = interpolate(table, [0.052, 0.93, 0.984], [0.43, 0.314, 0.9])
@@ -45,7 +45,7 @@ The [offline controls](../tests/test_somnec.py) check native numerical samples, 
 ```sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 .venv/bin/python -m unittest tests.test_somnec
-NECNEO_STUDY=.build/recovered-run .venv/bin/python -m unittest tests.test_somnec
+ANTSOLVE_STUDY=.build/recovered-run .venv/bin/python -m unittest tests.test_somnec
 ```
 
 The [native sweep](../tests/test_somnec_reference.py) uses the pinned [1981](../compatibility/printed/README.md) and [NEC2DX](../compatibility/fortran/README.md) builds under `.build/printed` and `.build/reference`. It checks both generator hashes and the hosted NEC source, extracts INTRP into a temporary test program and compiles that program with the pinned GNU compiler and flags. This comparison requires the compiler. The backend and the preceding tests run independently of it.

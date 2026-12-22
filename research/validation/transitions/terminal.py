@@ -6,8 +6,8 @@ import csv
 import numpy as np
 
 from experiments.lab.bench import model
-from necneo import Modern
-from necneo.solvers.joint.feeder import fit_current_waves, pair_currents
+from antsolve import DefaultSolver
+from antsolve.solvers.joint.feeder import fit_current_waves, pair_currents
 
 
 def voltage(state, z, order):
@@ -23,7 +23,7 @@ def voltage(state, z, order):
 def solve(phase, trial):
     setting = model.TRIALS[trial]
     feed = model.port(phase, setting)
-    state = Modern().solve_surfaces(feed, frequency_hz=model.FREQUENCY, order=setting.order)
+    state = DefaultSolver().solve_surfaces(feed, frequency_hz=model.FREQUENCY, order=setting.order)
     z = -np.linspace(0.090, 0.360, 61)
     pair = pair_currents(state, (0, 10), (0, 4), z, direction=(0, 0, 1))
     fit = fit_current_waves(z, pair.differential, beta=state.k, plane_m=0.0)

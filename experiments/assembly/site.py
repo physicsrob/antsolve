@@ -15,9 +15,9 @@ import torch
 from torch.autograd import forward_ad as ad
 
 from examples.feeder_clearance import doublet, support
-from necneo import Modern
-from necneo.solvers.joint import mixed, ring_current
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import mixed, ring_current
+from antsolve.solvers.joint.types import ETA
 
 from .records import ZERO, cache, complex_columns, far, save
 
@@ -55,7 +55,7 @@ def prepare(g, metal, *, exchange=0, loaded=False):
     wire = doublet(g.level, m=g.wire_m, exchange=exchange)
     mast = (support(CLOSE, m=g.support_m, panels=g.panels),) if loaded else ()
     sigma = None if metal == "pec" else (CU,) * (1 + len(mast))
-    return Modern().prepare_surfaces(
+    return DefaultSolver().prepare_surfaces(
         wire,
         frequency_hz=HZ,
         passive_metals=mast,

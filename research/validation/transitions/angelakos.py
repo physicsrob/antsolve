@@ -6,9 +6,9 @@ from math import ceil, pi
 
 import numpy as np
 
-from necneo import Modern
-from necneo.solvers.joint import TubePath, ring_current
-from necneo.solvers.joint.feeder import fit_current_waves, pair_currents
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import TubePath, ring_current
+from antsolve.solvers.joint.feeder import fit_current_waves, pair_currents
 
 FREQUENCY = 750e6
 WAVELENGTH = 0.400
@@ -74,7 +74,7 @@ def peak(body, samples):
 
 def solve(length, label):
     drive = port(length, **VARIATIONS[label])
-    state = Modern().solve_surfaces(drive, frequency_hz=FREQUENCY, order=10)
+    state = DefaultSolver().solve_surfaces(drive, frequency_hz=FREQUENCY, order=10)
     z = -np.linspace(0.100, 0.400, 61)
     pair = pair_currents(state, (0, 10), (0, 4), z, direction=(0, 0, 1))
     fitted = fit_current_waves(z, pair.differential, beta=state.k, plane_m=0.0)

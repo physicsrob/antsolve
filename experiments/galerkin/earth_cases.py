@@ -1,4 +1,4 @@
-"""Material inputs and heights (mm) registered in ../solvers/modern/ground-protocol.md."""
+"""Material inputs and heights (mm) registered in ../solvers/default/ground-protocol.md."""
 
 MEDIA = {"soil": (13.0, 0.005), "dry": (4.0, 0.001), "conductive": (81.0, 5.0)}
 ADDITIONAL = (

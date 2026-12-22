@@ -10,7 +10,7 @@ import numpy as np
 
 from experiments.lab.guided.modes import Pair, branch
 from experiments.lab.guided_ref import collocation, power
-from necneo.solvers._conventions import ETA, K_PER_HZ
+from antsolve.solvers._conventions import ETA, K_PER_HZ
 
 from .study import CORE, DISTANCE, EPS, FREQ, RADIUS, reference
 

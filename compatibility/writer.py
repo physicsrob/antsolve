@@ -265,7 +265,7 @@ def records(program, backend="torch", layout="nec2d"):
             geometry = []
             border = " " * 33 + "*" * (45 if layout == "nec2d" else 36)
             yield "1\n\n\n\n" + border
-            yield "\n" + " " * 36 + "NUMERICAL ELECTROMAGNETICS CODE (NEC-Neo)"
+            yield "\n" + " " * 36 + "NUMERICAL ELECTROMAGNETICS CODE (Antsolve)"
             yield "\n" + border
             yield "\n\n\n\n" + " " * 37 + "- - - - COMMENTS - - - -\n\n"
             first, count = False, 0

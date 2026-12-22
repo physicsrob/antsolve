@@ -11,12 +11,12 @@ import torch
 from experiments.design.antennas import dipole, yagi
 from experiments.galerkin import flux, meshes
 from experiments.integration.study import LineControl
-from necneo import NEC2, Galerkin
-from necneo.design import Solution, mesh_for, solve
-from necneo.design.diagnostics import mesh_change, power_balance, surface_ring
-from necneo.design.physical import SeriesLoad
-from necneo.kernels import Plan
-from necneo.solvers.problem import Sampling, Wires
+from antsolve import NEC2, Galerkin
+from antsolve.design import Solution, mesh_for, solve
+from antsolve.design.diagnostics import mesh_change, power_balance, surface_ring
+from antsolve.design.physical import SeriesLoad
+from antsolve.kernels import Plan
+from antsolve.solvers.problem import Sampling, Wires
 from tests.test_solver_design import F0, _doublet
 
 LOOK = dict(azimuth_deg=[0, 60], elevation_deg=[[10], [30]])
@@ -118,7 +118,7 @@ class SharedMeasurements(unittest.TestCase):
         parts = (1,) * (mesh.segment_count - 3) + (1, 3, 2)
         options = dict(mesh=mesh, frequency_hz=[F0, 302e6])
         baseline = solve(*args, **options)
-        self.assertEqual(baseline.solver, "modern")
+        self.assertEqual(baseline.solver, "default")
         self.assertEqual(baseline.subdivisions, 1)
         for solver in (NEC2(), Galerkin()):
             first = solver.solve(*args, **options)

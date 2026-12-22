@@ -18,9 +18,9 @@ from compatibility.intermediates import capture as dx
 from compatibility.lineage.cards import fixed_records
 from compatibility.models import corpus
 from compatibility.trace_1981 import capture as printed
-from necneo.kernels import Geometry, NEC2
-from necneo.kernels.ground_wave import field
-from necneo.pattern import phase_deg
+from antsolve.kernels import Geometry, NEC2
+from antsolve.kernels.ground_wave import field
+from antsolve.pattern import phase_deg
 from tests.test_ground_wave_kernel import MEDIA, SLOPE, solution
 from tests.test_incident_kernel_trace import run
 from tests.test_mixed_combinations_reference import _card
@@ -197,10 +197,10 @@ def measure(build, root):
 
 
 class NativeGroundWaveTests(unittest.TestCase):
-    @unittest.skipUnless(os.environ.get("NECNEO_NATIVE"), "requires native builds and a replay")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "requires native builds and a replay")
     def test_unrounded_and_printed_fields(self):
         with TemporaryDirectory() as folder:
-            rows = list(measure(Path(os.environ["NECNEO_NATIVE"]).resolve(), Path(folder)))
+            rows = list(measure(Path(os.environ["ANTSOLVE_NATIVE"]).resolve(), Path(folder)))
         for profile in ("fixed", "free"):
             subset = [r for r in rows if r["profile"] == profile]
             self.assertEqual(len(subset), 95)

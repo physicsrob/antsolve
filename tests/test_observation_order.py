@@ -7,10 +7,10 @@ from compatibility.acceptance import compare
 from compatibility.fortran import driver
 from compatibility.fortran.build import sha
 from compatibility.surface_reports import read_report
-from necneo.compat import simulate
+from antsolve.compat import simulate
 from tests.native import readers
 
-NATIVE = os.environ.get("NECNEO_NATIVE")
+NATIVE = os.environ.get("ANTSOLVE_NATIVE")
 PROFILES = ("free", "fixed-bz")
 MODEL = b"""CE Observation order probe
 GW  1    9        0.        0.      -.25        0.        0.       .25      .001

@@ -5,8 +5,8 @@ import unittest
 
 import numpy as np
 
-from necneo.solvers.joint.coupling import mutual
-from necneo.solvers.joint.types import ETA
+from antsolve.solvers.joint.coupling import mutual
+from antsolve.solvers.joint.types import ETA
 from tests.joint.fixtures import tetrahedron, tile
 
 

@@ -15,7 +15,7 @@ import torch
 from torch.autograd import forward_ad as ad
 
 from examples.feeder_wall import EPS
-from necneo.solvers.joint._system import Operators
+from antsolve.solvers.joint._system import Operators
 from ..assembly.records import cache, complex_columns, save
 from ..assembly.site import leg
 from .earth import EARTH, direct_slope, reflection_slopes

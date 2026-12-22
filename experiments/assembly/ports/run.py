@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Port, cube, surface
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, cube, surface
 
 from .assess import assess, mixture, pack, unpack
 from .forms import angular, inward, radiation, triangle_field
@@ -69,7 +69,7 @@ def run(system, *, epsilon_r=None):
 def main():
     a, b = strip([0, 0, 0]), strip([0.040, 0.005, 0.010])
     ports = (region(a, -0.020), region(b, -0.010), region(a, 0.060))
-    system = Modern().prepare_surfaces(ports, frequency_hz=300e6, solid=cube(CENTER, 0.044, 2))
+    system = DefaultSolver().prepare_surfaces(ports, frequency_hz=300e6, solid=cube(CENTER, 0.044, 2))
     results = {"bare": run(system.without_solid()), "cube": run(system, epsilon_r=2 - 0.2j)}
     DATA.write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
     for name, report in results.items():

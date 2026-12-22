@@ -9,8 +9,8 @@ together.
 
 ## What the doublet tells us
 
-Modern adds [cuts near corners and branches](../../necneo/solvers/ends.py)
-and links [axial currents](../../necneo/solvers/sinusoidal.py) at shared
+Antsolve adds [cuts near corners and branches](../../antsolve/solvers/ends.py)
+and links [axial currents](../../antsolve/solvers/sinusoidal.py) at shared
 nodes. Further cuts leave current uniform around the wire. The
 [rounded doublet](../../experiments/bends/methods.md#geometry-and-drive)
 has a 14 m two-wire feeder, 50 mm spacing, 1 mm conductor radius and a 40 mm

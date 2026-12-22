@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo.solvers.joint import solid
+from antsolve.solvers.joint import solid
 from ...joint.prediction import CENTERS, GRIDS, Grid, prepare, save, slopes
 
 assemble = solid.matrix

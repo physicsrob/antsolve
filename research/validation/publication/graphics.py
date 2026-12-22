@@ -71,7 +71,7 @@ def legend(y=34, bare=False):
             700,
         )
         + line(653, y - 6, 694, y - 6, teal, 4.4)
-        + txt(707, y, "Modern", 19, ink, "start", 700)
+        + txt(707, y, "Antsolve", 19, ink, "start", 700)
     )
 
 
@@ -133,7 +133,7 @@ def zeros(k):
 
 
 def datapairs(rr, fn):
-    return [[(mh(a), fn(a, k)) for a in rr] for k in ["measured", "nec2", "modern"]]
+    return [[(mh(a), fn(a, k)) for a in rr] for k in ["measured", "nec2", "default"]]
 
 
 panel = (
@@ -328,7 +328,7 @@ def cylinder():
 
 def liquid_view():
     s = (
-        label(232, 30, "Modern, 2 mm wall", fs=20)
+        label(232, 30, "Antsolve, 2 mm wall", fs=20)
         + label(690, 30, "NEC-2 / OpenNEC", fs=20)
         + line(460, 16, 460, 200)
     )
@@ -350,7 +350,7 @@ def liquid_view():
     return svg(
         210,
         s,
-        "A horizontal dipole sits the same distance from the liquid in both models. In Modern a 2 mm wall touches the liquid. NEC-2 and OpenNEC fill this space with air.",
+        "A horizontal dipole sits the same distance from the liquid in both models. In Antsolve a 2 mm wall touches the liquid. NEC-2 and OpenNEC fill this space with air.",
         "The axis-to-liquid distance h was 15 mm at 835 and 900 MHz and 10 mm at 2450 MHz. Wall detail enlarged.",
         "liquid",
     )
@@ -497,7 +497,7 @@ def diameter_view():
     s = dot(61, 28, 6.6) + label(76, 34, "Measured", "start", ink, 19)
     for x, name, color, dash in [
         (220, "NEC-2 / OpenNEC", orange, "9 6"),
-        (473, "Modern gap", teal, ""),
+        (473, "Antsolve gap", teal, ""),
         (686, "Coax + disk", violet, "3 6"),
     ]:
         s += line(x, 28, x + 43, 28, color, 4.2, dash)
@@ -509,7 +509,7 @@ def diameter_view():
             for d, row in zip(diameters, dscan, strict=True)
             if val(row, key) is not None
         ]
-        for key in ("measured", "nec2", "modern")
+        for key in ("measured", "nec2", "default")
     ]
     curves.append([(d * mmdeg, height_models["disk"][d] * mmdeg / 1000) for d in diameters])
     s += chart(
@@ -542,7 +542,7 @@ def bonded_view():
     ]:
         series = [
             [(int(r["case"].split()[1]), float(r[k + "_" + part])) for r in box[:8]]
-            for k in ["measured", "nec2", "modern"]
+            for k in ["measured", "nec2", "default"]
         ]
         assert all(abs(val(r, "nec2") - val(r, "opennec")) < 0.1 for r in box[:8])
         ss = [v for a in series for _, v in a]

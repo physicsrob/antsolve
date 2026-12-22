@@ -63,13 +63,13 @@ def readings():
             raise ValueError(f"duplicate impedance for {key}")
         result[key] = upper_zero(z)
 
-    for group in ("native", "modern"):
+    for group in ("native", "default"):
         for r in rows(HERE.parent / "expanded" / f"pipes-{group}.csv"):
             d = float(r["diameter"])
             if r["role"] == "reading" and d in lab:
                 if float(r["height"]) != heights[d]:
                     raise ValueError("expected the measured height")
-                model = "gap" if group == "modern" else r["solver"]
+                model = "gap" if group == "default" else r["solver"]
                 record(model, d, r["level"], complex(float(r["R"]), float(r["X"])))
     for r in rows(HERE / "brown.csv"):
         d = float(r["station"])

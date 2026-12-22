@@ -4,9 +4,9 @@ import unittest
 
 import numpy as np
 
-from necneo import Unsupported, parse_program
-from necneo.compat import simulate
-from necneo.plots import _complex, _decimal
+from antsolve import Unsupported, parse_program
+from antsolve.compat import simulate
+from antsolve.plots import _complex, _decimal
 from tests.test_plot_reference import CURRENT, DIPOLE, GAIN, GEOMETRY, RP, checked_inputs
 
 

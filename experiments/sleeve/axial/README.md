@@ -19,7 +19,7 @@ Both continue through the centered span. Impose a uniform 1 V peak rise in
 $+z$, so the tangential field on both faces is $-1/g$ V/m over span $g$.
 The terminal current is the mean net axial sheet current over that span.
 This matches both [VoltageSpan](../../../docs/insulation.md) and a straight
-[TubePath](../../../necneo/solvers/joint/round.py) with one driven section.
+[TubePath](../../../antsolve/solvers/joint/round.py) with one driven section.
 The 500 mm case tests a drive only one metal diameter wide.
 
 | Case | Length | Frequency | Span | Bare Z (Ω) | Lossless change (Ω) | Lossy change (Ω) | Heat (µW) | Heat (mW/W accepted) |

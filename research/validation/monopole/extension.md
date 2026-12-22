@@ -1,4 +1,4 @@
-# Predictions for Modern and the two NEC implementations
+# Predictions for Antsolve and the two NEC implementations
 
 This is an extension of the [original protocol](protocol.md). The 14
 [amplitude traces](reserve.csv) remain unopened as we write this plan.
@@ -7,9 +7,9 @@ monopole and the earlier [research calculation](predictions.csv).
 The 14 configurations are new within this laboratory campaign.
 There is no independent replication of the laboratory.
 
-## Modern
+## Antsolve
 
-Use `Modern.solve_monopole` with the **reported dimensions and
+Use `DefaultSolver.solve_monopole` with the **reported dimensions and
 frequency** and its normal 299.8 Mm/s wave speed. Measure 50 Ω
 reflection at the mouth. Include a flush feed with pin radius
 0.625 mm, inner wall radius 2.095 mm and relative permittivity 2.1.

@@ -3,9 +3,9 @@
 import numpy as np
 import torch
 
-from necneo.solvers.joint import fields, solid
-from necneo.solvers.joint.integrals import smooth_rule
-from necneo.solvers.joint.types import ETA, Currents
+from antsolve.solvers.joint import fields, solid
+from antsolve.solvers.joint.integrals import smooth_rule
+from antsolve.solvers.joint.types import ETA, Currents
 
 RADIUS = 0.1
 K = 0.01 / RADIUS

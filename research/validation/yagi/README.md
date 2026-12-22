@@ -4,15 +4,15 @@ The National Bureau of Standards measured six Yagis at 400 MHz. Start
 with the two shortest. The distance from reflector to last director
 doubles from about 30 to 60 cm. The five-element design also changes
 the length of the first director. If you want more forward gain, the
-range and NEC-Neo give the same advice. If you want a better
+range and Antsolve give the same advice. If you want a better
 front-to-back ratio, the model picks the wrong antenna.
 
 | Quantity | 3 elements | 5 elements | Change |
 |---|---:|---:|---:|
 | Gain relative to the folded dipole, NBS | 7.1 dB | 9.2 dB | +2.1 dB |
-| Same comparison, Modern | 6.70 dB | 8.93 dB | +2.24 dB |
+| Same comparison, Antsolve | 6.70 dB | 8.93 dB | +2.24 dB |
 | Front-to-back ratio, NBS | 8 dB | 15 dB | +7 dB |
-| Same comparison, Modern | 14.94 dB | 14.17 dB | −0.77 dB |
+| Same comparison, Antsolve | 14.94 dB | 14.17 dB | −0.77 dB |
 
 Changes are calculated before rounding. The front-to-back ratio compares
 the forward direction with **180°**. The [14-element redesign](../../../docs/yagi.md)
@@ -50,7 +50,7 @@ The difference in forward gain in dBi is also the difference in gain
 relative to a common reference. The reference cancels. We make no
 assumption that either feed matches 50 Ω.
 
-| Modern model | Change in forward gain | Change in gain at 180° | Change in front-to-back ratio |
+| Antsolve model | Change in forward gain | Change in gain at 180° | Change in front-to-back ratio |
 |---|---:|---:|---:|
 | Original decks | +2.237 dB | +3.007 dB | −0.770 dB |
 | Every interval halved | +2.237 dB | +3.010 dB | −0.772 dB |
@@ -63,7 +63,7 @@ variant changes one thing in both antennas. The dimensional variants
 come from the [earlier sensitivity study](../../../experiments/reference/nbs.py).
 We ran the new controls after seeing the discrepancy.
 
-Modern warns about the close parallel wires of the folded driver at
+Antsolve warns about the close parallel wires of the folded driver at
 the original and smaller spacings. Refining along a wire leaves the
 assumption of uniform current around it intact. The wider spacing
 also gives the opposite ranking to the range. These controls leave
@@ -72,7 +72,7 @@ no evidence assigning the discrepancy to any one of them.
 
 ## Reproduce
 
-The [stored results](change.csv) use the ordinary Modern deck solver.
+The [stored results](change.csv) use the ordinary Antsolve deck solver.
 From the full checkout, run the following commands with the project
 Python environment. The first computes ten patterns and writes a CSV
 to standard output. The second checks the stored records including the

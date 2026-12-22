@@ -4,9 +4,9 @@ import unittest
 
 import torch
 
-from necneo import Modern, NEC2
-from necneo.solvers.axial import AirGap, Jacket, VoltageSpan
-from necneo.solvers.axial._solve import _section
+from antsolve import DefaultSolver, NEC2
+from antsolve.solvers.axial import AirGap, Jacket, VoltageSpan
+from antsolve.solvers.axial._solve import _section
 
 
 GAP = AirGap(0.002, 0.0005)
@@ -33,7 +33,7 @@ class Geometry(unittest.TestCase):
 
     def test_input_checks(self):
         self.assertFalse(hasattr(NEC2(), "solve_dipole"))
-        solver = Modern()
+        solver = DefaultSolver()
         live = torch.tensor(0.1, requires_grad=True)
         for key, values in {
             "feed": (
@@ -65,14 +65,14 @@ class Geometry(unittest.TestCase):
                 with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                     solver.solve_dipole(**{**BASE, key: value})
         with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
-            Modern(max_matrix_bytes=100).solve_dipole(**BASE)
+            DefaultSolver(max_matrix_bytes=100).solve_dipole(**BASE)
 
     def test_no_detached_geometry(self):
         with torch.autograd.forward_ad.dual_level():
             radius = torch.tensor(0.001, dtype=torch.float64)
             moving = torch.autograd.forward_ad.make_dual(radius, torch.ones_like(radius))
             with self.assertRaisesRegex(ValueError, "fixed"):
-                Modern().solve_dipole(**{**BASE, "radius": moving})
+                DefaultSolver().solve_dipole(**{**BASE, "radius": moving})
 
 
 class Results(unittest.TestCase):
@@ -80,7 +80,7 @@ class Results(unittest.TestCase):
         voltage = torch.tensor(0.5 - 0.25j, dtype=torch.complex128, requires_grad=True)
         er = torch.tensor(2.3, dtype=torch.float64, requires_grad=True)
         with torch.device("meta"):
-            state = Modern().solve_dipole(
+            state = DefaultSolver().solve_dipole(
                 **BASE, voltage=voltage, jacket=Jacket(0.0015, er - 0.05j, start=0.003, end=0.245)
             )
         self.assertEqual(state.current.dtype, torch.complex128)
@@ -101,7 +101,7 @@ class Results(unittest.TestCase):
         self.assertLess(state.relative_residual, 1e-5)
 
     def test_bare_open_span(self):
-        tx = Modern().solve_dipole(**{**BASE, "feed": VoltageSpan(0.002)})
+        tx = DefaultSolver().solve_dipole(**{**BASE, "feed": VoltageSpan(0.002)})
         self.assertEqual(tx.absorbed_power(), 0)
         # The archival "span" fixture has metal disks closing both tips.
         # Use the 1024-mode open tube with this 2 mm span from

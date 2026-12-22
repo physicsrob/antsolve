@@ -12,10 +12,10 @@ across the six setups. Its effect on the predicted *change between liquids*
 was at most **0.51 Ω**. This makes the change a better first target for
 testing the dielectric response with incomplete knowledge of the apparatus.
 
-The [Modern layered calculation](../wall/README.md) now includes the
+The [Antsolve layered calculation](../wall/README.md) now includes the
 same wall with the liquid, allowing the current around the tube to
 vary. The mean error over six impedances fell from 13.71 Ω to 8.20 Ω.
-The original Modern column below preserves the liquid-only wire model.
+The original Antsolve column below preserves the liquid-only wire model.
 
 ## What the instruments saw
 
@@ -44,7 +44,7 @@ calibration dates show that $\Delta Z$ itself varies. The later checks
 do not give corresponding liquid properties. We have no way to assign
 the difference to the instrument, operator, position or material alone.
 
-| MHz | 2013 | 2014 check | Modern, liquid only | Independent, wall + liquid |
+| MHz | 2013 | 2014 check | Antsolve, liquid only | Independent, wall + liquid |
 |---:|---:|---:|---:|---:|
 | 835 | −4.95 − j1.73 | −2.46 − j0.78 | −3.45 − j2.27 | −3.73 − j2.19 |
 | 900 | −3.53 − j1.14 | −2.41 − j0.87 | −3.56 − j1.99 | −3.85 − j1.89 |
@@ -59,7 +59,7 @@ and 1.17 Ω**. The observed differences between campaigns are **2.67,
 interpreting errors. They give no statistical tolerance.
 
 Absolute impedance is harder. At 2450 MHz with the first liquid,
-the laboratory found **53.39 + j3.71 Ω**, Modern gave **36.01 − j9.57 Ω**
+the laboratory found **53.39 + j3.71 Ω**, Antsolve gave **36.01 − j9.57 Ω**
 and the separate calculation with the wall gave **40.59 − j2.82 Ω**.
 Even with the wall the absolute errors range from 4.24 to 14.60 Ω.
 It would be premature to infer accurate absolute matching from the signs of
@@ -88,14 +88,14 @@ visible before calculation.
 
 ## How we isolated the effect of the wall
 
-1. [Modern](uncovered.py) treats the liquid as a homogeneous half-space
+1. [Antsolve](uncovered.py) treats the liquid as a homogeneous half-space
    starting at the **liquid** surface, using the Sommerfeld solution.
    The [12 calculations](uncovered.csv) use 12 intervals per arm and
    one across the driven region, then bisect them all. The largest
    impedance change was 0.094 Ω.
 2. [A separate calculation](tank.py) expands the current in global
    modes of a round tube. With the wall removed its six refined results
-   differ from Modern by **0.064 to 0.074 Ω**. This controls for the
+   differ from Antsolve by **0.064 to 0.074 Ω**. This controls for the
    different numerical methods before changing the physical problem.
 3. Add the shell to the same independent calculation. In the
    [reflected field integral](../../../experiments/galerkin/earth_reference.md)
@@ -141,7 +141,7 @@ measurements for both dates.
 
 ## Reproduce
 
-Run from the checkout. Use the project environment for Modern and NumPy
+Run from the checkout. Use the project environment for Antsolve and NumPy
 with SciPy for the other two calculations. Each writes a CSV to stdout.
 No measurement file needs to be downloaded to run the comparisons.
 

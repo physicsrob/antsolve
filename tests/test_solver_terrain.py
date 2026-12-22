@@ -6,10 +6,10 @@ from math import pi
 import numpy as np
 import torch
 
-import necneo
+import antsolve
 from experiments.solvers.replay import _SharedNEC2, _untimed
-from necneo import Galerkin
-from necneo.kernels import NEC2
+from antsolve import Galerkin
+from antsolve.kernels import NEC2
 from tests.test_ground_wave import DIPOLE, SCAN
 from tests.test_solver_ground import _prepare
 from tests.test_terrain import DRIVE, SCREEN, SOIL, STEP, deck, rp
@@ -18,7 +18,7 @@ from tests.test_terrain import DRIVE, SCREEN, SOIL, STEP, deck, rp
 class Terrain(unittest.TestCase):
     def test_all_seven_rp_modes_on_the_same_solution(self):
         data = deck(SCREEN, STEP, DRIVE, rp(0), SCAN.strip(), *(rp(k) for k in range(2, 7)))
-        reference = necneo.compat.simulate(data)
+        reference = antsolve.compat.simulate(data)
         self.assertEqual(
             _untimed(_SharedNEC2().simulate(data).listing), _untimed(reference.listing)
         )

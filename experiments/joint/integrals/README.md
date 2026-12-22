@@ -1,10 +1,10 @@
 # What changes when two triangles touch?
 
-The [self interaction](../../../necneo/solvers/joint/integrals.py) covers
+The [self interaction](../../../antsolve/solvers/joint/integrals.py) covers
 every pair of triangles on the same surface. A wire and reflector use the
 electric block. A [dielectric interface](../../physics/boundary/README.md)
 uses all four blocks, with one contribution from each medium. Separate
-bodies instead use the [mutual interaction](../../../necneo/solvers/joint/coupling.py).
+bodies instead use the [mutual interaction](../../../antsolve/solvers/joint/coupling.py).
 
 For a triangle with area $A$ and opposite vertex $a$, use the local
 current $(x-a)/(2A)$. The edge coefficient counts amperes crossing the
@@ -37,7 +37,7 @@ cancelling two large charge terms as the frequency decreases.
 ## Singular and smooth parts
 
 When the centroid distance is below twice the sum of the triangle
-radii, [analytic source integrals](../../../necneo/solvers/joint/_triangles.hpp)
+radii, [analytic source integrals](../../../antsolve/solvers/joint/_triangles.hpp)
 remove $1/R-k^2R/2+k^4R^3/24$ and their gradients. With very different
 panel sizes, integrate the larger panel analytically. Otherwise average
 the two directions. A clustered Gauss rule completes the outer integral.
@@ -47,7 +47,7 @@ average their rules with equal weight. Otherwise roundoff can choose
 different nodes after [rotating the antenna](../rotation/README.md).
 Raising the order raises the resolution of each rule.
 
-The [remaining integral](../../../necneo/solvers/joint/_integrals.cpp) uses
+The [remaining integral](../../../antsolve/solvers/joint/_integrals.cpp) uses
 a symmetric triangle rule of degree six by default. At $|kR|<0.12$,
 evaluate the remainder directly by a series through degree twelve in
 $-jkR$. This avoids subtracting large nearly equal terms in the curl.
@@ -64,7 +64,7 @@ well, particularly for large electrical panels and high contrast.
 ## Independent checks
 
 Run from the source checkout with a C++17 compiler and the normal
-NECNeo dependencies.
+Antsolve dependencies.
 
 ~~~sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m unittest tests.joint.test_integrals

@@ -1,6 +1,6 @@
 # The NEC-2 wire and patch system
 
-A [surface model](surfaces.md) adds two tangential currents per patch. For `n` wire segments and `m` expanded patches the [mixed operator](../necneo/kernels/mixed.py) is a complex matrix of order `n + 2m`. The same dense LU solve handles the whole system, including a surface alone under [plane-wave incidence](incident-kernel.md). A bare wire takes the original [wire path](numerics.md).
+A [surface model](surfaces.md) adds two tangential currents per patch. For `n` wire segments and `m` expanded patches the [mixed operator](../antsolve/kernels/mixed.py) is a complex matrix of order `n + 2m`. The same dense LU solve handles the whole system, including a surface alone under [plane-wave incidence](incident-kernel.md). A bare wire takes the original [wire path](numerics.md).
 
 ## Ordering and units
 

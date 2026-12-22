@@ -19,8 +19,8 @@ _WORKER = """
 from pathlib import Path
 import resource
 import sys
-from necneo import simulate
-from necneo.__main__ import main
+from antsolve import simulate
+from antsolve.__main__ import main
 
 mode, deck, destination = sys.argv[1:]
 if mode == "collect":

@@ -6,8 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from necneo.cards import DeckError, Unsupported, _fixed_fields, _free_fields
-from necneo.listing.geometry import patch_data, patch_records, patch_total
+from antsolve.cards import DeckError, Unsupported, _fixed_fields, _free_fields
+from antsolve.listing.geometry import patch_data, patch_records, patch_total
 from tests.test_surface_adapter import MODELS, geometry
 
 PRINTED = MODELS.parents[1] / "lineage" / "printed"
@@ -118,9 +118,9 @@ class TransformTests(unittest.TestCase):
             with self.subTest(cards=cards), self.assertRaises(Unsupported):
                 geometry(cards)
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs native guide listings")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs native guide listings")
     def test_native_guide_declarations_totals_and_all_data_rows(self):
-        root = Path(os.environ["NECNEO_STUDY"])
+        root = Path(os.environ["ANTSOLVE_STUDY"])
         for name in ("guide06", "guide09"):
             for layout, fields, inputs, reference in (
                 (

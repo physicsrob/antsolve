@@ -1,10 +1,10 @@
-"""Resolved wire spans must describe one circuit before Modern adds any cuts."""
+"""Resolved wire spans must describe one circuit before Antsolve adds any cuts."""
 
 import unittest
 from unittest.mock import patch
 import warnings
 
-import necneo
+import antsolve
 
 
 def deck(wires, count=1):
@@ -25,11 +25,11 @@ class WireContacts(unittest.TestCase):
         ):
             with (
                 self.subTest(copy=copy),
-                patch.object(necneo.Modern, "prepare", side_effect=AssertionError),
-                self.assertWarns(necneo.AccuracyWarning),
-                self.assertRaisesRegex(necneo.Unsupported, r"spans 1 and 2 duplicate .* m"),
+                patch.object(antsolve.DefaultSolver, "prepare", side_effect=AssertionError),
+                self.assertWarns(antsolve.AccuracyWarning),
+                self.assertRaisesRegex(antsolve.Unsupported, r"spans 1 and 2 duplicate .* m"),
             ):
-                necneo.simulate(deck(f"{ARM}\n{copy}"))
+                antsolve.simulate(deck(f"{ARM}\n{copy}"))
 
     def test_translated_diagonal_partial_overlap_in_later_job(self):
         # The spans overlap by half their length. They share no endpoint.
@@ -38,38 +38,38 @@ class WireContacts(unittest.TestCase):
         b = "GW 2 5 1000.15 1000.1 1000.25 1000.45 1000.3 1000.75 .001"
         data = deck(ARM).replace("EN\n", "NX\n") + deck(f"{a}\n{b}")
         with (
-            patch.object(necneo.Modern, "prepare", side_effect=AssertionError),
-            self.assertWarns(necneo.AccuracyWarning),
-            self.assertRaisesRegex(necneo.Unsupported, r"spans 1 and 2 duplicate .*1000\.15"),
+            patch.object(antsolve.DefaultSolver, "prepare", side_effect=AssertionError),
+            self.assertWarns(antsolve.AccuracyWarning),
+            self.assertRaisesRegex(antsolve.Unsupported, r"spans 1 and 2 duplicate .*1000\.15"),
         ):
-            next(necneo.execute(necneo.parse_program(data)))
+            next(antsolve.execute(antsolve.parse_program(data)))
 
     def test_tap_and_crossing_warn_without_welding(self):
         for branch in (TAP, "GW 2 5 0 -.22 0 0 .22 0 .001"):
             data = deck(f"{ARM}\n{branch}", count=2)
             with warnings.catch_warnings(record=True) as notes:
-                warnings.simplefilter("always", necneo.AccuracyWarning)
-                run = necneo.simulate(data)
-            alerts = [w for w in notes if issubclass(w.category, necneo.AccuracyWarning)]
+                warnings.simplefilter("always", antsolve.AccuracyWarning)
+                run = antsolve.simulate(data)
+            alerts = [w for w in notes if issubclass(w.category, antsolve.AccuracyWarning)]
             self.assertEqual(len(alerts), 1)
             self.assertRegex(str(alerts[0].message), r"spans 1 and 2.*\(0, 0, 0\) m.*joint")
             self.assertEqual(len(run.results), 2)
             self.assertEqual([w.n for w in run.results[0].execution.model.wires], [11, 5])
             with warnings.catch_warnings():
-                warnings.simplefilter("error", necneo.AccuracyWarning)
-                necneo.compat.simulate(data)
+                warnings.simplefilter("error", antsolve.AccuracyWarning)
+                antsolve.compat.simulate(data)
 
     def test_oblique_axes_meet_or_miss(self):
         a = "GW 1 7 -.2 -.15 -.09 .2 .15 .09 .001"
         b = "GW 2 5 .11 -.19 -.03 -.11 .19 .03 .001"
-        with self.assertWarnsRegex(necneo.AccuracyWarning, "spans 1 and 2.*joint"):
-            necneo.simulate(deck(f"{a}\n{b}"))
+        with self.assertWarnsRegex(antsolve.AccuracyWarning, "spans 1 and 2.*joint"):
+            antsolve.simulate(deck(f"{a}\n{b}"))
         # The projected lines still cross and all three box extents overlap.
         # Raising one wire by 1 cm clears the other wire.
         raised = b.replace("-.03", "-.02").replace(" .03", " .04")
         with warnings.catch_warnings():
-            warnings.simplefilter("error", necneo.AccuracyWarning)
-            necneo.simulate(deck(f"{a}\n{raised}"))
+            warnings.simplefilter("error", antsolve.AccuracyWarning)
+            antsolve.simulate(deck(f"{a}\n{raised}"))
 
     def test_shallow_oblique_crossing_at_origin(self):
         # Two independent line parameters lose precision along nearly
@@ -78,10 +78,10 @@ class WireContacts(unittest.TestCase):
         b = "GW 2 9 -.15 -.300000003 -.45 .11 .2200000022 .33 .001"
         with (
             warnings.catch_warnings(),
-            self.assertRaisesRegex(necneo.AccuracyWarning, "spans 1 and 2.*joint"),
+            self.assertRaisesRegex(antsolve.AccuracyWarning, "spans 1 and 2.*joint"),
         ):
-            warnings.simplefilter("error", necneo.AccuracyWarning)
-            necneo.simulate(deck(f"{a}\n{b}"))
+            warnings.simplefilter("error", antsolve.AccuracyWarning)
+            antsolve.simulate(deck(f"{a}\n{b}"))
 
     def test_resolved_tap_bend_and_bridge_are_connected(self):
         short = "GW 2 1 .25 0 0 .25 .0006 0 .001"
@@ -91,5 +91,5 @@ class WireContacts(unittest.TestCase):
             f"{ARM}\n{short}\nGW 3 9 .25 .0006 0 .5 .1 0 .001",
         ):
             with self.subTest(wires=wires), warnings.catch_warnings():
-                warnings.simplefilter("error", necneo.AccuracyWarning)
-                necneo.simulate(deck(wires))
+                warnings.simplefilter("error", antsolve.AccuracyWarning)
+                antsolve.simulate(deck(wires))

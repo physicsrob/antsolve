@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.coated import RoundConductor
-from necneo.solvers.joint import TubePath, ring_current
+from antsolve import DefaultSolver
+from antsolve.solvers.coated import RoundConductor
+from antsolve.solvers.joint import TubePath, ring_current
 
 from .check import FREQ, REFERENCE, check, record
 
@@ -119,7 +119,7 @@ def reference(coated):
         wire = RoundConductor(CORE, outer_radius=RADIUS, epsilon_r=EPS)
     else:
         wire = RoundConductor(CORE)
-    result = Modern().line_parameters(wire, wire, spacing=DISTANCE, frequency_hz=FREQ)
+    result = DefaultSolver().line_parameters(wire, wire, spacing=DISTANCE, frequency_hz=FREQ)
     return result.propagation_constant.item(), result.characteristic_impedance.item()
 
 
@@ -129,7 +129,7 @@ def run(bare_only, controls):
         settings.update(axial=(2, 1, 8), angular=(1, 2, 8), order=(1, 1, 10))
     materials = {"bare": None}
     if not bare_only:
-        from necneo.solvers.joint import Jacket
+        from antsolve.solvers.joint import Jacket
 
         materials["coated"] = Jacket(RADIUS, EPS)
     for name, (level, m, order) in settings.items():
@@ -138,7 +138,7 @@ def run(bare_only, controls):
         samples = {key: [] for key in materials}
         for height in heights:
             port = line(height, level, m)
-            model = Modern().prepare_surfaces(port, frequency_hz=FREQ, order=order)
+            model = DefaultSolver().prepare_surfaces(port, frequency_hz=FREQ, order=order)
             for key, jacket in materials.items():
                 result = model.solve(jacket=jacket) if jacket else model.solve()
                 samples[key].append(sample(result, height))

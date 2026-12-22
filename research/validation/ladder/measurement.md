@@ -32,7 +32,7 @@ Read both complex leg currents from the report, interpolate linearly
 between neighbouring segment centres and check the radiated power
 independently by integrating the gain.
 
-Use Modern's [round tubes](rods.py) with the same axes and drive
+Use Antsolve's [round tubes](rods.py) with the same axes and drive
 interval. Use the same number of side panels as the nominal wire
 model, two on the drive, angular order 1 and a bend radius of two rod
 radii on the folded pair. Check doubled panels, angular order 2 and
@@ -66,7 +66,7 @@ open pair the printed polar and rectangular forms in Table I differ
 slightly. Use the polar magnitude, which matches the label on Fig. 3.
 
 The measurements and charts were already known before computation,
-and the three nominal Modern port impedances have been checked in a
+and the three nominal Antsolve port impedances have been checked in a
 setup run. No values from the charts set solver inputs.
 
 ## Reading the scan
@@ -121,7 +121,7 @@ precision. [Individual readings](comparison.csv) and [calculated
 complex leg currents](rods.csv) retain the numerical precision for
 replay. The underlying measurements are less precise.
 
-| Quantity | Rods | NEC-2 | OpenNEC | Modern |
+| Quantity | Rods | NEC-2 | OpenNEC | Antsolve |
 |---|---|---:|---:|---:|
 | Common | 250 mm, open | 1.66 | 1.66 | **1.60** |
 | Common | 500 mm, open | **0.07** | **0.07** | 0.08 |
@@ -148,18 +148,18 @@ For differential current these errors are 3.96, 3.96 and 5.07 mA/V.
 ### Dependence on drive current
 
 On the short open pair, the measured input impedance magnitude is
-21.8 Ω. Modern gives 17.08 Ω and the wires 19.56 Ω. At βz = 0.25,
-the measured differential current is 41.95 mA/V and Modern gives
+21.8 Ω. Antsolve gives 17.08 Ω and the wires 19.56 Ω. At βz = 0.25,
+the measured differential current is 41.95 mA/V and Antsolve gives
 55.70 mA/V. Divide each by **its own** input current, multiplying by
 the corresponding impedance magnitude. This leaves a dimensionless
 ratio of 0.915 measured and 0.952 calculated. Across five heights
-the mean absolute error is 0.018 for Modern and both wire solvers.
+the mean absolute error is 0.018 for Antsolve and both wire solvers.
 This accounts for much of the difference in the voltage-normalized
 results.
 
 The discrepancy in common current persists. At that same first cut,
 the ratio of common current to input current is 0.148 measured and
-0.085 calculated by Modern. The series resistance considered by
+0.085 calculated by Antsolve. The series resistance considered by
 the authors on p. 1564 concerns the theoretical antisymmetric mode.
 That change alone cannot correct the measured common-current profile
 under a fixed voltage drive.
@@ -169,10 +169,10 @@ under a fixed voltage drive.
 Over all three pairs, the largest change in **complex** common current
 relative to each nominal calculation was 0.404 mA/V for either wire
 solver on changing the number of segments, 0.035 mA/V on doubling
-Modern's panels and 0.00036 mA/V on increasing the angular order.
+Antsolve's panels and 0.00036 mA/V on increasing the angular order.
 Changing the bend radius moved the folded result by up to 0.0735 mA/V.
 The drive-width controls changed the common currents by up to
-1.11 mA/V in each wire solver and 0.0084 mA/V in Modern.
+1.11 mA/V in each wire solver and 0.0084 mA/V in Antsolve.
 
 All nominal wire models balance power to 0.38%. With the 10 mm drive,
 the two wire programs give up to **1.23 W radiated per watt accepted**.
@@ -180,7 +180,7 @@ This control changes both the drive width and the ratio of adjacent
 segment lengths. It cannot isolate a physical feed-width effect.
 The wire power check uses Simpson integration over a quadrant of the
 sphere, with reflections in y and z. Doubling both angular steps
-changes the ratio by at most 0.00021. Modern balances to better than
+changes the ratio by at most 0.00021. Antsolve balances to better than
 one part in a trillion across all 17 surface solves with a separate
 power integral at order 12.
 

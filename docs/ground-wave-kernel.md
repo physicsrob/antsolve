@@ -1,6 +1,6 @@
 # Cylindrical wire fields for RP 1
 
-[The field kernel](../necneo/kernels/ground_wave.py) follows GFLD, GWAVE and FBAR in the two pinned NEC-2 builds. Call `field(plan, geom, abc, rho, phi, height)` with one wire solution, the three current coefficient arrays from `Plan.currents` in amperes, horizontal distance and height in metres and azimuth in radians. The three observation coordinates broadcast. The result is a tuple of three complex128 tensors in V/m, ordered Eθ, Eφ and Er. The last component is along the full radius from the origin, including height.
+[The field kernel](../antsolve/kernels/ground_wave.py) follows GFLD, GWAVE and FBAR in the two pinned NEC-2 builds. Call `field(plan, geom, abc, rho, phi, height)` with one wire solution, the three current coefficient arrays from `Plan.currents` in amperes, horizontal distance and height in metres and azimuth in radians. The three observation coordinates broadcast. The result is a tuple of three complex128 tensors in V/m, ordered Eθ, Eφ and Er. The last component is along the full radius from the origin, including height.
 
 ## Historical conventions
 
@@ -8,7 +8,7 @@ RDPAT passes distances in wavelengths and prints GFLD directly. The kernel divid
 
 GFLD uses the ordinary FFLD space wave divided by range in free space or when the magnitude of the relative ground impedance exceeds 0.5 or the range exceeds 100,000 wavelengths. Er is zero there. A fresh perfect-ground run takes this path because the initial impedance ratio is one. The native solver can retain a previous finite soil's ratio after a later GN 1. The kernel assumes a fresh perfect-ground state.
 
-At or below both thresholds, GN 0 and GN 2 use the same Norton formulas with the requested soil. GN 2 affects the solved currents separately. GFLD integrates the segment and image moments along distinct rays, then GWAVE evaluates five field components using the [existing FBAR attenuation function](../necneo/kernels/ground.py) and the independent factor −188.367j. GFLD projects the local fields into the observation basis. The kernel rejects a Norton observation exactly at a segment center or its image. Scope is wires with a single ground medium.
+At or below both thresholds, GN 0 and GN 2 use the same Norton formulas with the requested soil. GN 2 affects the solved currents separately. GFLD integrates the segment and image moments along distinct rays, then GWAVE evaluates five field components using the [existing FBAR attenuation function](../antsolve/kernels/ground.py) and the independent factor −188.367j. GFLD projects the local fields into the observation basis. The kernel rejects a Norton observation exactly at a segment center or its image. Scope is wires with a single ground medium.
 
 ## Reproduction
 
@@ -22,7 +22,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 The [diagnostic](../tests/test_ground_wave_kernel_trace.py) needs the two pinned builds and the [recovered study](../compatibility/reproduce.md). It runs each authenticated control in isolated directories with the ordinary solver and a temporary copy instrumented with extra writes. It verifies the timing-independent listing and compares every printed RP 1 row with the PyTorch result. It also compares unrounded complex fields both with the recorded native geometry and currents and with a separate PyTorch solve.
 
 ```sh
-NECNEO_NATIVE=.build .venv/bin/python -m unittest tests.test_ground_wave_kernel_trace
+ANTSOLVE_NATIVE=.build .venv/bin/python -m unittest tests.test_ground_wave_kernel_trace
 .venv/bin/python -m tests.test_ground_wave_kernel_trace .build > .build/ground-wave.tsv
 ```
 

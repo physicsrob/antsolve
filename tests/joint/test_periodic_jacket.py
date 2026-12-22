@@ -6,9 +6,9 @@ from unittest import TestCase
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.axial import VoltageSpan
-from necneo.solvers.joint import (
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import VoltageSpan
+from antsolve.solvers.joint import (
     Jacket,
     TubePath,
     _jacket,
@@ -17,7 +17,7 @@ from necneo.solvers.joint import (
     round,
     round_dipole,
 )
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint.types import K_PER_HZ
 from tests.joint.test_closed import square
 
 A, B = 0.0003175, 0.0018542
@@ -38,7 +38,7 @@ class ElectricalSize(TestCase):
         path.line(run, 24, grading=3).line(run, 24, grading=-3)
         port = path.port(A, m=0)
         layer = Jacket(B, EPS)
-        solver = Modern()
+        solver = DefaultSolver()
         state = solver.solve_surfaces(port, frequency_hz=hz, jacket=layer, order=8)
         axial = solver.solve_dipole(
             length=LENGTH,
@@ -107,7 +107,7 @@ class ContinuousLoop(TestCase):
     def test_move_seam_across_drive_and_corner(self):
         def solve(cut):
             port = square(cut=cut).port(A, m=1, closed=True)
-            return Modern().solve_surfaces(
+            return DefaultSolver().solve_surfaces(
                 port,
                 frequency_hz=1.43e9,
                 order=8,
@@ -129,7 +129,7 @@ class ContinuousLoop(TestCase):
 
     def test_air_limit_and_derivatives(self):
         port = square(cut=2).port(A, m=1, closed=True)
-        system = Modern().prepare_surfaces(port, frequency_hz=1.43e9, order=8)
+        system = DefaultSolver().prepare_surfaces(port, frequency_hz=1.43e9, order=8)
         bare = system.solve()
         air = system.solve(jacket=Jacket(B, 1))
         torch.testing.assert_close(air.current, bare.current, rtol=0, atol=0)
@@ -156,7 +156,7 @@ class ContinuousLoop(TestCase):
         # tube still couples to them through both cylindrical sheets.
         loop = square().port(A, m=0, closed=True)
         rod = round_dipole((-0.04, 0, 0.02), (0.04, 0, 0.02), A, SPAN, m=0, arm=3)
-        system = Modern().prepare_surfaces((loop, rod), frequency_hz=1.43e9, order=8)
+        system = DefaultSolver().prepare_surfaces((loop, rod), frequency_hz=1.43e9, order=8)
         layers = (Jacket(B, EPS), Jacket(0.001, 1.8 - 0.1j))
         y = system.admittance_matrix(jacket=layers)
         self.assertGreater(y[0, 1].abs(), 1e-6)

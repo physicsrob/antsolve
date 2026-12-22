@@ -9,7 +9,7 @@ from typing import NamedTuple
 import numpy as np
 import torch
 
-from necneo.solvers import sinusoidal as ss
+from antsolve.solvers import sinusoidal as ss
 
 from .line_data import AXES, LIMIT, suites
 from .lines import line

@@ -32,7 +32,7 @@ unchanged. Power balance uses the actual monopole input power.
   Its length is only about 1.5 rod radii. The grid is an approximation
   of a continuous sheet and the source is very short for a thin-wire
   calculation.
-* **Modern** uses the same [surface model and symmetry
+* **Antsolve** uses the same [surface model and symmetry
   reduction](../square/method.md) as in the earlier comparison. An
   open conducting tube shares current with a conducting sheet around
   the full rim of the tube. Eight reflected copies of a sector enter
@@ -104,7 +104,7 @@ As a sensitivity check after specifying the scores, allow each
 as-built rod to differ from its nominal length by any offset δ
 between −1 and +1 mm. Keep both predictions and the measured target
 fixed. For proposed cuts that exceed the nominal length by signed
-amounts m (Modern) and w (wire grid), the difference in absolute
+amounts m (Antsolve) and w (wire grid), the difference in absolute
 errors for that rod is
 
 $$
@@ -126,10 +126,10 @@ dimensions unquantified.
 The [frequency](frequency.csv) and [length](length.csv) traces retain
 every direct observation. Level 1 is coarse and level 2 is the finer
 mesh. `size` counts all wire segments or independent current
-coefficients in one Modern symmetry sector. For wire grids,
+coefficients in one Antsolve symmetry sector. For wire grids,
 `power_ratio` is radiated power integrated over solid angle divided by
 input power. `coarse_power_ratio` uses half as many angular intervals
-in each coordinate on the **same** current solution. For Modern, the
+in each coordinate on the **same** current solution. For Antsolve, the
 [surface checks](../square/method.md#energy-and-reciprocity) include
 a relative linear residual, a transmit/receive reciprocity discrepancy
 and an independent integral over both hemispheres. The archived
@@ -171,12 +171,12 @@ are unchanged. Keep one numerical thread per process.
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 out=$(mktemp -d)
 python -m unittest "$p.test_cut"
-python -m "$p.predict" "$out/modern.csv"
+python -m "$p.predict" "$out/default.csv"
 python -S -m "$p.predict" "$out/native.csv" --native "$ref" "$onec"
-python -m "$p.cut" "$out/cut-modern.csv"
+python -m "$p.cut" "$out/cut-default.csv"
 python -S -m "$p.cut" "$out/cut-native.csv" --native "$ref" "$onec"
-python -S -m "$p.check" --frequency "$out/modern.csv" "$out/native.csv" \
-    --length "$out/cut-modern.csv" "$out/cut-native.csv"
+python -S -m "$p.check" --frequency "$out/default.csv" "$out/native.csv" \
+    --length "$out/cut-default.csv" "$out/cut-native.csv"
 ~~~
 
 To check one mesh before committing to a full study, add

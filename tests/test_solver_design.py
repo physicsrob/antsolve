@@ -11,10 +11,10 @@ import numpy as np
 import torch
 
 from experiments.design.antennas import dipole, yagi
-from necneo import NEC2, Galerkin
-from necneo.design import Point, Voltage, mesh_for, wire
-from necneo.kernels import NEC2 as profile
-from necneo.solvers import sinusoidal
+from antsolve import NEC2, Galerkin
+from antsolve.design import Point, Voltage, mesh_for, wire
+from antsolve.kernels import NEC2 as profile
+from antsolve.solvers import sinusoidal
 
 ROOT = Path(__file__).resolve().parents[1]
 F0 = 299_792_458
@@ -85,7 +85,7 @@ class DesignMeasurements(unittest.TestCase):
             for code in blocks:
                 exec(compile(code, str(guide), "exec"), scope)
         values = [call.args for call in printed.call_args_list]
-        self.assertEqual([row[0] for row in values], ["nec2", "modern"] * 2)
+        self.assertEqual([row[0] for row in values], ["nec2", "default"] * 2)
         self.assertEqual(scope["mesh"].segment_count, 25)
         for row, z in zip(
             values,

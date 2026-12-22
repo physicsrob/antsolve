@@ -1,4 +1,4 @@
-"""Score a NEC-Neo development build against pinned historical Fortran listings."""
+"""Score an Antsolve development build against pinned historical Fortran listings."""
 
 import argparse
 from pathlib import Path
@@ -31,8 +31,8 @@ def main(argv=None):
         cases = fixtures(args.suite, args.profile, args.case)
     except ValueError as exc:
         parser.error(str(exc))
-    from necneo import Unsupported
-    from necneo.compat import simulate
+    from antsolve import Unsupported
+    from antsolve.compat import simulate
 
     results = [evaluate(f, args.study, simulate, unsupported=Unsupported) for f in cases]
     failures = []

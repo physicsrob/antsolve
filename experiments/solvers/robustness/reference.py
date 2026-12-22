@@ -1,4 +1,4 @@
-"""Replay straight-wire controls in NEC2DX, compatibility mode and Modern."""
+"""Replay straight-wire controls in NEC2DX, compatibility mode and Antsolve."""
 
 import argparse
 import csv
@@ -8,7 +8,7 @@ import re
 import sys
 from tempfile import TemporaryDirectory
 
-import necneo
+import antsolve
 from compatibility.fortran.driver import DX, execute
 from compatibility.reports import read_report
 
@@ -68,7 +68,7 @@ def main():
     writer.writerow(["case", "method", "R_ohm", "X_ohm", "upward_fraction"])
     for name, data in examples():
         ref = reference(args.build.resolve(), data)
-        compat = simulate(necneo.NEC2(), data)
+        compat = simulate(antsolve.NEC2(), data)
         for x, y in zip(ref, compat, strict=True):
             if x is None and y is None:
                 continue
@@ -77,7 +77,7 @@ def main():
         for method, (z, fraction) in (
             ("nec2dx", ref),
             ("nec2", compat),
-            ("modern", simulate(necneo.Modern(), data)),
+            ("default", simulate(antsolve.DefaultSolver(), data)),
         ):
             writer.writerow(
                 [

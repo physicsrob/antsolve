@@ -9,9 +9,9 @@ import numpy as np
 from scipy.sparse import csr_matrix
 import torch
 
-from necneo.solvers.joint import fields, mesh, metal
-from necneo.solvers.joint._system import Operators
-from necneo.solvers.joint.types import Currents, ETA, Port
+from antsolve.solvers.joint import fields, mesh, metal
+from antsolve.solvers.joint._system import Operators
+from antsolve.solvers.joint.types import Currents, ETA, Port
 from ...bends import facets
 from ...bends import fields as wire
 from ...physics.reflector import model, study

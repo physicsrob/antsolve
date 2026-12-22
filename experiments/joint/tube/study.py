@@ -7,8 +7,8 @@ import sys
 import numpy as np
 import torch
 
-from necneo.solvers.joint import metal, tube
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve.solvers.joint import metal, tube
+from antsolve.solvers.joint.types import K_PER_HZ
 
 HERE = Path(__file__).resolve().parent
 FREQUENCY = 299_792_458

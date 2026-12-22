@@ -8,10 +8,10 @@ import sys
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Port, dipole, sheet, sphere, surface
-from necneo.solvers.joint import solid
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, dipole, sheet, sphere, surface
+from antsolve.solvers.joint import solid
+from antsolve.solvers.joint.types import K_PER_HZ
 
 HZ = 300_000_000
 EPS = 2.2 - 0.3j
@@ -35,7 +35,7 @@ def observe(ball, rot, shift, swap=False):
     plates = tuple(move(s, rot, shift) for s in ((b, a) if swap else (a, b)))
     dx = torch.tensor(0.002, dtype=torch.float64, requires_grad=True)
     motion = dx * torch.tensor(rot[:, 0], dtype=torch.float64)
-    solution = Modern().solve_surfaces(
+    solution = DefaultSolver().solve_surfaces(
         port,
         frequency_hz=HZ,
         sheets=plates,

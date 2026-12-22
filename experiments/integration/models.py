@@ -5,8 +5,8 @@ from functools import lru_cache
 
 import torch
 
-from necneo.design import Point, Voltage, mesh_for, wire
-from necneo.solvers.problem import Sampling, Wires
+from antsolve.design import Point, Voltage, mesh_for, wire
+from antsolve.solvers.problem import Sampling, Wires
 
 
 def offset_pair(solver, offset_mm, *, angle_mrad=None):

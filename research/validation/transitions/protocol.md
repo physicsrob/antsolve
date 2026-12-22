@@ -55,7 +55,7 @@ $c/d$. A uniform delay can only change the first. Check the effect of
 **impedance transformation** as well as phase from the omitted substrate.
 Keep the preceding predictions, all frequencies, no adjustment of
 geometry or material from the response. This is a diagnostic applied
-to the solved S matrix, separate from the Modern calculation.
+to the solved S matrix, separate from the Antsolve calculation.
 
 Use the [published 1.6 mm FR4, relative permittivity 4.55 and loss
 tangent 0.0175](https://api.repository.cam.ac.uk/server/api/core/bitstreams/79081e96-df7b-4172-9fac-924f4e24e8f1/content#page=62).

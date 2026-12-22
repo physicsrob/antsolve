@@ -219,9 +219,9 @@ class IncidentReaderTests(unittest.TestCase):
             with self.subTest(old=old), self.assertRaises(ValueError):
                 read_report(text.replace(old, new, 1))
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs the native replay")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs the native replay")
     def test_public_native_incident_profiles(self):
-        root = Path(os.environ["NECNEO_STUDY"])
+        root = Path(os.environ["ANTSOLVE_STUDY"])
         for name, angles, patches, currents, near, far in (
             ("udel-patch01", [(90, 0, 0, 1, 0)], 54, 0, 81, 703),
             (

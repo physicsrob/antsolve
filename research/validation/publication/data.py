@@ -97,7 +97,7 @@ jacket = rows("Peters and Richmond", ["G", "B"])
 j_zero = rows("Peters and Richmond")[-1]
 partial = rows("Popovic et al.")
 sl_quants = [x for x in partial if x["quantity"] in ("G", "B")]
-sl_cov = [x for x in sl_quants if "partial" in x["modern_model"]]
+sl_cov = [x for x in sl_quants if "partial" in x["default_model"]]
 sl_bare = [x for x in sl_quants if x not in sl_cov]
 sl_zeros = [x for x in partial if x not in sl_quants]
 coated = rows("Ohio State via Stearns")
@@ -123,7 +123,7 @@ disk_z = coax_impedances("disk", 1)
 bk = "Bhattacharya et al. via Burke"
 box = rows(bk, published_model="NEC-5 model 1")
 box2 = rows(bk, published_model="NEC-5 model 2")
-feeder = rows("Iizuka and King", modern_model="tube m=3")
+feeder = rows("Iizuka and King", default_model="tube m=3")
 site = rows("NBS TN 1089")
 vertical = rows("N6LF QEX 2009")
 rods = rows("Mann")
@@ -208,7 +208,7 @@ assert [
 def sphere_err(rr=sph):
     return [
         mean(abs(float(x["measured_dB"]) - float(x[col])) for x in rr)
-        for col in ("nec2_omitted_dB", "opennec_omitted_dB", "modern_dB", "authors_dB")
+        for col in ("nec2_omitted_dB", "opennec_omitted_dB", "default_dB", "authors_dB")
     ]
 
 
@@ -220,7 +220,7 @@ def cube_err(n, clip=False):
         and (
             clip
             or all(
-                r[k] != "<-50" for k in ("measured_dBsm", "modern_kernel_dBsm", "authors_CDM_dBsm")
+                r[k] != "<-50" for k in ("measured_dBsm", "default_kernel_dBsm", "authors_CDM_dBsm")
             )
         )
     ]
@@ -230,7 +230,7 @@ def cube_err(n, clip=False):
 
     return [
         mean(abs(value(r, "measured_dBsm") - value(r, k)) for r in rr)
-        for k in ["modern_kernel_dBsm", "authors_CDM_dBsm"]
+        for k in ["default_kernel_dBsm", "authors_CDM_dBsm"]
     ]
 
 
@@ -271,11 +271,11 @@ def cylinder_controls():
         "nec2",
         "opennec",
         "nec2_EK",
-        "modern_gap",
-        "modern_coax_plane",
-        "modern_coax_disk",
+        "default_gap",
+        "default_coax_plane",
+        "default_coax_disk",
     )
-    keys = ["nec2", "opennec", "ek", "modern"]
+    keys = ["nec2", "opennec", "ek", "default"]
     for d, r in zip(diameters, dscan, strict=True):
         heights = vs(r, keys) + [height_models[name][d] for name in ("plane", "disk")]
         yield (

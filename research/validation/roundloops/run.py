@@ -9,7 +9,7 @@ from .samples import dots, probe, window
 
 
 def record(load, variant, role, x):
-    from necneo.solvers.joint import ring_current
+    from antsolve.solvers.joint import ring_current
 
     result = solve(load, x, variant)
     y = 1000 * result.current.item()

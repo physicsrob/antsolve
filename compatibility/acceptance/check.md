@@ -1,4 +1,4 @@
-# Checking a change against NEC-Neo dev6
+# Checking a change against Antsolve dev6
 
 From the workspace root or a local worktree, run
 
@@ -8,7 +8,7 @@ make check-compatibility
 
 **Success means no previously passing comparison was lost and every recorded exception stayed within its documented bounds.** An improved result cannot offset a regression elsewhere. A successful check leaves the historical [qualification decisions](../../docs/qualification.md) intact. It establishes neither a general pass rate nor physical accuracy.
 
-The command builds the current working files in a clean directory and checks the wheel contents. Uncommitted changes to `necneo` count. An old wheel in `dist/` cannot substitute for them. One wheel supplies the in-memory calls, CLI executions and standalone package example. The scorer uses retained historical reports. It never launches Fortran or downloads a model.
+The command builds the current working files in a clean directory and checks the wheel contents. Uncommitted changes to `antsolve` count. An old wheel in `dist/` cannot substitute for them. One wheel supplies the in-memory calls, CLI executions and standalone package example. The scorer uses retained historical reports. It never launches Fortran or downloads a model.
 
 The [0.1.0rc2 verification](evidence/rc2/README.md) covers the new default and the explicit compatibility selection. The [0.1.0rc1 verification](evidence/rc1/README.md) covers the wheel with both solvers, the two public APIs and the direct NEC2DX comparisons for the Yagis, vertical and dipole.
 
@@ -16,7 +16,7 @@ The [dev12 verification](evidence/dev12/README.md) covers the two-solver archite
 
 ## Selecting compatibility mode
 
-Starting with rc2, the historical check calls `necneo.compat.simulate` and
+Starting with rc2, the historical check calls `antsolve.compat.simulate` and
 passes `--compat` to the candidate CLI. The [adapter](mode.py) supplies
 the option after the wheel path in the frozen launcher. Its Python test
 runner binds only the archived replay module’s local `simulate` name. The
@@ -24,7 +24,7 @@ runner binds only the archived replay module’s local `simulate` name. The
 evaluation. The reference executables, input decks, captured evidence,
 comparison rules and tolerances are unchanged. Separate [default-route
 tests](../../tests/test_solver_modes.py) verify that an ordinary call runs
-Modern and that neither solver silently accepts the other method’s factors.
+Antsolve and that neither solver silently accepts the other method’s factors.
 
 ## What runs
 
@@ -33,7 +33,7 @@ Modern and that neither solver silently accepts the other method’s factors.
 | [Smoke](evidence/phase3/smoke/summary.tsv) | 12/12 | Fixed and free reports, including sweep order |
 | [Inventory](evidence/phase3/inventory/summary.tsv) | 138/150 | Every one of 288 available profile comparisons, including saved and plot files |
 | [Wire variants](evidence/phase3/variants/summary.tsv) | 192/192 | Both input profiles |
-| [Execution order](../../tests/test_backend_replay.py) | 81/81 | NEC2DX control sequences |
+| [Execution order](evidence/phase3/dev6/backend_replay.py) | 81/81 | NEC2DX control sequences |
 | [First public set](evidence/phase3/dev6/first/decision.json) | 104/105 | 186 applicable pairs |
 | [Second public set](evidence/phase3/dev6/second/decision.json) | 80/82 | 142 applicable pairs |
 | [Spot check](evidence/phase3/dev6/spot/README.md) | 5/5 | 10 applicable pairs |

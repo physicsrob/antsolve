@@ -16,7 +16,7 @@ source, integrate both far-field polarizations over the upper hemisphere.
 The result must lie between zero and the accepted input power. With
 passive loads subtract their dissipation from that upper limit.
 
-Modern [warns about a resolved excess](galerkin.md#where-to-check-a-result)
+Antsolve [warns about a resolved excess](galerkin.md#where-to-check-a-result)
 on simple wire drives and leaves the historical report columns intact.
 The Python [`air_power` diagnostic](design.md#check-the-numerical-result-separately)
 works with both solvers. An active circuit or a negative load changes
@@ -38,5 +38,5 @@ All eight controls passed in each profile, including separate power and directiv
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  NECNEO_NATIVE=.build python -m unittest tests.test_signed_power
+  ANTSOLVE_NATIVE=.build python -m unittest tests.test_signed_power
 ```

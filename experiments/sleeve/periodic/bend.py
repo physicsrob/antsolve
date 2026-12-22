@@ -8,8 +8,8 @@ import numpy as np
 import torch
 
 from experiments.assembly.records import complex_columns, save
-from necneo import Modern
-from necneo.solvers.joint import Jacket, ring_current
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket, ring_current
 from research.validation.roundloops.model import COATED, Mesh, square
 
 from .check import A, B, C, K_PER_HZ, LENGTH
@@ -42,7 +42,7 @@ def measure(x):
     hz = C * x / LENGTH
     target, model = residual(hz * K_PER_HZ)
     mesh = Mesh()
-    state = Modern().solve_surfaces(
+    state = DefaultSolver().solve_surfaces(
         square(COATED, mesh), frequency_hz=hz, jacket=Jacket(B, EPS), order=mesh.order
     )
     body = state.currents[0]

@@ -12,8 +12,8 @@ The two wires run 14 m up from the feed and 10 m out to either side in
 free space. The example keeps the 50 mm voltage span fixed.
 
 ```python
-from necneo import Modern, NEC2, diagnostics
-from necneo.design import Point, Voltage, wire
+from antsolve import DefaultSolver, NEC2, diagnostics
+from antsolve.design import Point, Voltage, wire
 
 a, b = Point(0, -0.025, 1), Point(0, 0.025, 1)
 wires = {
@@ -24,7 +24,7 @@ wires = {
 def run(method, step):
     return method.solve(wires, Voltage(a, b), frequency_hz=7.1e6, max_length_m=step)
 
-coarse, fine = run(Modern(), 2), run(Modern(), 1)
+coarse, fine = run(DefaultSolver(), 2), run(DefaultSolver(), 1)
 for state in (run(NEC2(), 2), coarse, fine):
     p = diagnostics.power_balance(state, orders=(12, 24))
     print(state.solver, state.mesh.segment_count, p.accepted_w.item(),
@@ -37,12 +37,12 @@ print("Change at the feed in ohms", z.delta.item())
 | Solver | Requested segments | Accepted (µW) | Radiated (µW) | Excess (µW) |
 | --- | ---: | ---: | ---: | ---: |
 | NEC-2 | 25 | 114.620 | 185.761 | +71.141 |
-| Modern | 25 | 179.190 | 179.190 | <0.000001 |
-| Modern | 49 | 179.208 | 179.208 | <0.000001 |
+| Antsolve | 25 | 179.190 | 179.190 | <0.000001 |
+| Antsolve | 49 | 179.208 | 179.208 | <0.000001 |
 
 Raising the angular integration order from 12 to 24 changed all three
 power integrals by less than one picowatt. That leaves the NEC-2 excess
-unexplained by angular sampling. Modern balances power on both meshes,
+unexplained by angular sampling. Antsolve balances power on both meshes,
 yet the finer mesh changes feed impedance by **−0.058 + j0.118 Ω**.
 The [wire calculation](how-it-works.md) also checks power locally at the
 two bends.
@@ -55,7 +55,7 @@ the same doublet as the Python design. It requests a 6° grid and
 suppresses the individual rows in the listing.
 
 ```python
-from necneo import Modern, NEC2, diagnostics
+from antsolve import DefaultSolver, NEC2, diagnostics
 
 deck = """CE Doublet in free space
 GW 1 5 0 -.025 15 -10 -.025 15 .001
@@ -69,7 +69,7 @@ EX 0 5 1 0 1
 RP 0 31 61 1002 0 0 6 6
 EN
 """
-for method in (NEC2(), Modern()):
+for method in (NEC2(), DefaultSolver()):
     (result,) = method.simulate(deck).results
     budget = diagnostics.pattern_power(result)
     print(result.solver, budget.radiated_w / budget.accepted_w)
@@ -167,18 +167,18 @@ negative values on individual bodies. Check local energy flow with
 Here two identical parallel conductors have feeds pointing in the same
 direction. Each column of the admittance matrix gives both currents
 when one feed sees 1 V and the other is shorted. This example uses
-Modern's [surface solver](assemblies.md), which needs a C++17 compiler.
+Antsolve's [surface solver](assemblies.md), which needs a C++17 compiler.
 
 ```python
-from necneo import Modern, diagnostics
-from necneo.solvers.joint import round_dipole
+from antsolve import DefaultSolver, diagnostics
+from antsolve.solvers.joint import round_dipole
 
 feeds = tuple(
     round_dipole((-0.15, y, 0), (0.15, y, 0), radius=0.002,
                  span=0.012, m=0, arm=4, parts=2)
     for y in (-0.05, 0.05)
 )
-pair = Modern().prepare_surfaces(feeds, frequency_hz=380e6)
+pair = DefaultSolver().prepare_surfaces(feeds, frequency_hz=380e6)
 Y = pair.admittance_matrix()
 print("Maximum transfer discrepancy in S", diagnostics.reciprocity(Y).max_abs.item())
 print("Minimum conductance in S", diagnostics.minimum_conductance_s(Y).item())

@@ -12,7 +12,7 @@ from experiments.integration.line_systems import scaled_wire, solver
 from experiments.integration.lines import _fields, line
 from experiments.integration.models import DOUBLETS, tilted_pair
 from experiments.integration.validate import _batch, _geometry, jacobians
-from necneo.solvers import sinusoidal as ss
+from antsolve.solvers import sinusoidal as ss
 
 
 class LineRules(unittest.TestCase):

@@ -9,7 +9,7 @@ from statistics import mean
 from .probe import AMPLITUDE, GAP, HERE, observations
 from .rods import HEIGHT, cuts
 
-SOLVERS = ("nec2", "opennec", "modern")
+SOLVERS = ("nec2", "opennec", "default")
 NAMES = ("common_mA_V", "differential_mA_V")
 
 
@@ -20,7 +20,7 @@ def modes(first, second):
 
 def variants(method, case):
     common = ("nominal", "fine", "short", "long")
-    if method == "modern":
+    if method == "default":
         return common + ("angular",) + (("tight", "wide") if case == "folded250" else ())
     return common + ("coarse",)
 

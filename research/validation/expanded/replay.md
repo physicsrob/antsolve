@@ -32,7 +32,7 @@ that matches [build.json](../../../compatibility/fortran/build.json).
 The runners verify both `nec2dx` and `somnec2d`. The reference is a
 compiled double-precision NEC-2 distribution. The earlier [two-solver
 study](../paired/README.md#reproduce-the-comparison) gives the rest of
-the Fortran and Modern wire runs.
+the Fortran and Antsolve wire runs.
 
 We built [OpenNEC 2.5.1 at 8ae388e](https://github.com/maurymarkowitz/OpenNEC/tree/8ae388e305db7d1b1e2d0f4075e449e022793405)
 unmodified with GCC and the original matrix backend. The `-f original`
@@ -68,7 +68,7 @@ p=research.validation.expanded
 for family in rods pipes
 do
   python3 -m "$p.$family" --native "$ref" "$onec" > "$out/$family-native.csv"
-  python3 -m "$p.$family" > "$out/$family-modern.csv"
+  python3 -m "$p.$family" > "$out/$family-default.csv"
 done
 for family in curve loops
 do

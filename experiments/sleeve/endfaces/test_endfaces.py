@@ -6,7 +6,7 @@ import numpy as np
 from scipy.integrate import quad
 from scipy.special import ellipe
 
-from necneo.solvers.joint import TubePath, _polarization, _shell
+from antsolve.solvers.joint import TubePath, _polarization, _shell
 
 from ..principle.edge import Case
 from .coulomb import _annuli, gram

@@ -1,22 +1,22 @@
 # Designing an antenna in Python
 
-The [installed wire API](../../docs/design.md) takes named physical wires and one voltage source. These example layouts, optimization runs and historical comparisons live in the checkout. The original experiment imports re-export `necneo.design` so the archived scripts exercise the same double-precision CPU PyTorch implementation.
+The [installed wire API](../../docs/design.md) takes named physical wires and one voltage source. These example layouts, optimization runs and historical comparisons live in the checkout. The original experiment imports re-export `antsolve.design` so the archived scripts exercise the same double-precision CPU PyTorch implementation.
 
 **[Three searches](results.md) found improvements that survived all four comparison meshes.** Some small steps reversed. Recheck a proposed design on the same mesh as its starting point, then repeat on other meshes. The [energy checks](balance.md) show why a better score alone is insufficient.
 
 ## Rear rejection on a 14-element Yagi
 
-The [70 cm design](../../docs/yagi.md) has 14 independent lengths and 12 adjustable positions. The [search timings](../../benchmarks/results/yagi_modern.json) compare L-BFGS and COBYQA at the same three frequencies. Run [the benchmark](../../benchmarks/yagi_search.py) with SciPy installed.
+The [70 cm design](../../docs/yagi.md) has 14 independent lengths and 12 adjustable positions. The [search timings](../../benchmarks/results/yagi_default.json) compare L-BFGS and COBYQA at the same three frequencies. Run [the benchmark](../../benchmarks/yagi_search.py) with SciPy installed.
 
-The [additional checks](yagi_checks.py) use the rounded free-field decks and the [local NEC2DX build](../../compatibility/fortran/README.md). They reproduce the [cutting and drilling study](../../docs/yagi.md#cutting-and-drilling-errors). To compare against the [recorded pairs](evidence/yagi-modern.csv), run from the repository root.
+The [additional checks](yagi_checks.py) use the rounded free-field decks and the [local NEC2DX build](../../compatibility/fortran/README.md). They reproduce the [cutting and drilling study](../../docs/yagi.md#cutting-and-drilling-errors). To compare against the [recorded pairs](evidence/yagi-default.csv), run from the repository root.
 
 ```sh
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-  python -m experiments.design.yagi_checks --build .build/reference --workers 3 > yagi-modern.csv
-diff -u experiments/design/evidence/yagi-modern.csv yagi-modern.csv
+  python -m experiments.design.yagi_checks --build .build/reference --workers 3 > yagi-default.csv
+diff -u experiments/design/evidence/yagi-default.csv yagi-default.csv
 ```
 
-The first eight rows vary mesh or solver, holding dimensions fixed. Subsequent rows keep 23 segments per element and give both antennas the same errors in length and position. Subtract `dk7zb_min_rejection_db` from `modern_min_rejection_db` within each row. The median of those differences gives the reported advantage for each error range. The [41-frequency check](../../tests/readme_reference.py) separately compares both complete reports.
+The first eight rows vary mesh or solver, holding dimensions fixed. Subsequent rows keep 23 segments per element and give both antennas the same errors in length and position. Subtract `dk7zb_min_rejection_db` from `default_min_rejection_db` within each row. The median of those differences gives the reported advantage for each error range. The [41-frequency check](../../tests/readme_reference.py) separately compares both complete reports.
 
 The [original mesh and error study](evidence/yagi_checks.csv) used the NEC-2 optimized cut list and an earlier integrated solver. The [construction study](yagi-builds.md) goes from the 26 physical SWR gradients to two tighter cuts and a second optimization with errors. It checks fresh builds in Fortran, including paired repeats on two other meshes.
 
@@ -26,7 +26,7 @@ The [station](antennas.py) has two 10 m arms 15 m above ground. Two bare wires 1
 
 ```python
 import torch
-from necneo.design import Soil, solve
+from antsolve.design import Soil, solve
 from experiments.design.antennas import doublet
 from experiments.design.station import frequencies_hz
 
@@ -49,7 +49,7 @@ Run `OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python
 The two feeder wires participate in the same solve as the arms. They may carry common mode. The code below is equivalent to the starting layout returned by `doublet()`. Coordinates and radii are in metres.
 
 ```python
-from necneo.design import Point, Voltage, wire
+from antsolve.design import Point, Voltage, wire
 
 a, b = Point(3, -0.05, 2), Point(3, 0.05, 2)
 ga, gb = Point(3, -0.05, 11), Point(3, 0.05, 11)
@@ -74,7 +74,7 @@ Build a mesh once and reconstruct the physical points at each evaluation. Here a
 
 ```python
 import torch
-from necneo.design import Soil, mesh_for, solve
+from antsolve.design import Soil, mesh_for, solve
 from experiments.design.antennas import doublet
 
 mesh = mesh_for(*doublet(), max_length_m=1.0)
@@ -91,10 +91,10 @@ The two derivatives here are about +0.187 and −0.0312 per metre. [The search](
 
 The [architecture review](../../docs/architecture-review.md#separating-mesh-optimization-from-antenna-design) separates initial meshing, the [mesh study](../meshing/README.md) and geometry optimization. The package supports initial cuts, fixed-mesh solves and [manual stability checks](diagnostics.md#what-a-mesh-study-can-establish).
 
-* A [mesh](../../necneo/design/mesh.py) records named, ordered wire legs, shared joints, the drive orientation relative to those legs, and uniform fractional cuts. `mesh.segments` maps numerical segments to names, zero-based legs and intervals. The final route (`wire=None`) is the voltage span. A new geometry stretches these intervals. Reversing an entire layout can preserve all joint numbers and still reverse the field phase. Keep physical orientation explicit.
+* A [mesh](../../antsolve/design/mesh.py) records named, ordered wire legs, shared joints, the drive orientation relative to those legs, and uniform fractional cuts. `mesh.segments` maps numerical segments to names, zero-based legs and intervals. The final route (`wire=None`) is the voltage span. A new geometry stretches these intervals. Reversing an entire layout can preserve all joint numbers and still reverse the field phase. Keep physical orientation explicit.
 * `max_length_m` sets the **initial** limit on ordinary legs. For aligned pairs, explicit `counts` takes a tuple per named wire, one positive integer per leg. The default drive has one part. With `drive_parts=k`, each part gets V/k across the same total extent. Averaging the child center currents gives the port current conjugate to the total voltage. [Power balance can change greatly](balance.md) between these choices.
 * **Reuse `solution.mesh` for spot checks.** Without a mesh or length, a single call starts at 1/40 of the shortest wavelength in that call. Adding a higher frequency can change an earlier impedance. That convenience default gives no convergence guarantee. A gradient through a solve treats the discrete cuts as fixed.
-* A [solution](../../necneo/design/solver.py) binds each projection to the geometry, drive, frequency and currents of that solve. Mutating the original dimensions cannot retune it. Rebuild and solve again after a move. [Optional diagnostics](diagnostics.md) measure free-space power, fields on a passive wire surface and changes between meshes. They never adjust the mesh or objective.
+* A [solution](../../antsolve/design/solver.py) binds each projection to the geometry, drive, frequency and currents of that solve. Mutating the original dimensions cannot retune it. Rebuild and solve again after a move. [Optional diagnostics](diagnostics.md) measure free-space power, fields on a passive wire surface and changes between meshes. They never adjust the mesh or objective.
 
 ## Reproduce the study
 

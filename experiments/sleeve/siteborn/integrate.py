@@ -9,8 +9,8 @@ import numpy as np
 import torch
 
 from experiments.assembly.records import complex_columns, save
-from necneo.solvers.joint import fields
-from necneo.solvers.joint.types import ETA, Currents
+from antsolve.solvers.joint import fields
+from antsolve.solvers.joint.types import ETA, Currents
 
 from ..born.measure import sample
 from .solve import CASES, model, signature

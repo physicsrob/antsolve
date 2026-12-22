@@ -8,8 +8,8 @@ import sys
 
 import numpy as np
 
-from necneo import Model, Wire
-from necneo.kernels import Plan
+from antsolve import Model, Wire
+from antsolve.kernels import Plan
 from compatibility.validation.mesh.evaluate import far
 
 EVIDENCE = Path(__file__).parent / "evidence"

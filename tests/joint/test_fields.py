@@ -7,8 +7,8 @@ from math import pi
 import numpy as np
 import torch
 
-from necneo.solvers.joint import fields
-from necneo.solvers.joint.types import Currents, ETA
+from antsolve.solvers.joint import fields
+from antsolve.solvers.joint.types import Currents, ETA
 from .fixtures import tetrahedron, tile
 
 

@@ -5,8 +5,8 @@ from argparse import ArgumentParser
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Jacket, Port, TubePath, _shell
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket, Port, TubePath, _shell
 
 from .. import static
 from ..axial.check import GRIDS, HERE, REFERENCE, read, stationary
@@ -49,7 +49,7 @@ def driven(name, mesh, radial, order, case="lossy", routed=False):
     _, _, hz, a, b = CASES[name]
     port, q = port_mesh(name, mesh)
     tube = port.surface
-    problem = Modern().prepare_surfaces(port, frequency_hz=hz, order=q)
+    problem = DefaultSolver().prepare_surfaces(port, frequency_hz=hz, order=q)
     bare = problem.solve().impedance.item()
     ref = read(HERE / f"{name}.csv", GRIDS[name])[REFERENCE[name]]
     exact = stationary(ref[case]) - stationary(ref["bare"])

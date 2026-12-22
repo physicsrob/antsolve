@@ -8,7 +8,7 @@ import sys
 
 import numpy as np
 
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 from .evaluate import far, solve
 from .fixtures import HERE, NAMES, groups

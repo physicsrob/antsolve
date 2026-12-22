@@ -6,9 +6,9 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Port, cube, dipole, sheet, surface
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, cube, dipole, sheet, surface
+from antsolve.solvers.joint.types import ETA
 from .fixtures import tile
 
 HZ = 299792458.0
@@ -31,10 +31,10 @@ def scene():
 class Inputs(unittest.TestCase):
     def test_reject_before_assembly(self):
         port, settings = scene()
-        run = Modern().solve_surfaces
+        run = DefaultSolver().solve_surfaces
         with (
-            patch("necneo.solvers.joint.metal.matrix", side_effect=AssertionError),
-            patch("necneo.solvers.joint.gradients.mutual", side_effect=AssertionError),
+            patch("antsolve.solvers.joint.metal.matrix", side_effect=AssertionError),
+            patch("antsolve.solvers.joint.gradients.mutual", side_effect=AssertionError),
         ):
             for changes in (
                 dict(frequency_hz=0),
@@ -58,14 +58,14 @@ class Inputs(unittest.TestCase):
                 run(Port(port.surface, np.zeros_like(port.drive)), frequency_hz=HZ)
             n = port.surface.n + settings["sheets"][0].n + 2 * settings["solid"].n
             with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
-                Modern(max_matrix_bytes=16 * n * n - 1).solve_surfaces(
+                DefaultSolver(max_matrix_bytes=16 * n * n - 1).solve_surfaces(
                     port, **settings, epsilon_r=2
                 )
 
     def test_reject_colliding_mesh_before_coupling(self):
         port, settings = scene()
         with self.assertRaisesRegex(ValueError, "touch|intersect"):
-            Modern().solve_surfaces(
+            DefaultSolver().solve_surfaces(
                 port,
                 frequency_hz=HZ,
                 solid=settings["solid"],
@@ -75,11 +75,11 @@ class Inputs(unittest.TestCase):
         # Only the last two bodies collide. Do not spend time computing
         # responses of the earlier pairs for this unusable configuration.
         with (
-            patch("necneo.solvers.joint.coupling.mutual", side_effect=AssertionError),
-            patch("necneo.solvers.joint.gradients.mutual", side_effect=AssertionError),
+            patch("antsolve.solvers.joint.coupling.mutual", side_effect=AssertionError),
+            patch("antsolve.solvers.joint.gradients.mutual", side_effect=AssertionError),
             self.assertRaisesRegex(ValueError, "touch|intersect"),
         ):
-            Modern().solve_surfaces(
+            DefaultSolver().solve_surfaces(
                 port,
                 **settings,
                 epsilon_r=2,
@@ -92,14 +92,14 @@ class Inputs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fixed"):
             cube((x, 0.0, 0.0), 0.1, 1)
         with self.assertRaisesRegex(ValueError, "three|translations"):
-            Modern().solve_surfaces(port, **settings, epsilon_r=2, shifts=[(0, 0)] * 3)
+            DefaultSolver().solve_surfaces(port, **settings, epsilon_r=2, shifts=[(0, 0)] * 3)
 
 
 class Solve(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         port, settings = scene()
-        cls.system = Modern().prepare_surfaces(port, **settings)
+        cls.system = DefaultSolver().prepare_surfaces(port, **settings)
         cls.eps = 2 - 0.2j
 
     def test_voltage_scaling_energy_and_receive(self):
@@ -133,7 +133,7 @@ class Solve(unittest.TestCase):
     def test_remove_solid_preserves_metal_and_drops_one_shift(self):
         port, settings = scene()
         block = settings.pop("solid")
-        fresh = Modern().solve_surfaces(port, **settings)
+        fresh = DefaultSolver().solve_surfaces(port, **settings)
         bare = self.system.without_solid()
         self.assertEqual(self.system.unknowns - bare.unknowns, 2 * block.n)
         result = bare.solve()
@@ -246,7 +246,7 @@ class Solve(unittest.TestCase):
     def test_unrestricted_and_restricted_dipole(self):
         port = dipole((0, 0, -0.25), (0, 0, 0.25), 0.001, 0.5 / 21, around=4)
         options = dict(frequency_hz=HZ, order=7)
-        m = Modern()
+        m = DefaultSolver()
         full = m.solve_surfaces(port, **options)
         same = m.solve_surfaces(port, modes=(4, 2), **options)
         reduced = m.solve_surfaces(port, modes=(4, 0), **options)

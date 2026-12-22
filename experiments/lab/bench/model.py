@@ -4,8 +4,8 @@ from dataclasses import dataclass, replace
 from math import pi
 
 import numpy as np
-from necneo import Modern
-from necneo.solvers.joint import Port, TubePath, ring_current
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, TubePath, ring_current
 
 FREQUENCY = 833.33e6
 WAVELENGTH = 0.360
@@ -108,7 +108,7 @@ def solve(phase, model):
     feed = port(phase, model)
     sigma = None if model.conductivity is None else (model.conductivity,)
     state = (
-        Modern()
+        DefaultSolver()
         .prepare_surfaces(feed, frequency_hz=FREQUENCY, order=model.order, conductivity=sigma)
         .solve()
     )

@@ -1,14 +1,14 @@
 # A solved half-meter dipole within three radii of the ground
 
 **Prototype a direct reflected integral for low horizontal wires.** At 3 mm
-over seawater, doubling the mesh twice moved Modern's impedance error
+over seawater, doubling the mesh twice moved Antsolve's impedance error
 from 6.440% to 6.439% to 6.438%. Replacing the entire reflected matrix
 with the circularly averaged Sommerfeld integral reduced the middle
 error to **0.0028%**. The solver at `e805dd6` is unchanged.
 
 ## Test
 
-Lower the [300 MHz dipole](../../solvers/modern/ground-protocol.md) to
+Lower the [300 MHz dipole](../../solvers/default/ground-protocol.md) to
 center heights $H=3$ and $1.05$ mm. It is a 0.5 m open PEC tube along
 $x$ of radius $r=1$ mm. Apply 1 V peak uniformly across the middle
 $0.5/21$ m of continuous metal. Use three passive homogeneous media
@@ -45,13 +45,13 @@ centered differences within $1.6\times10^{-9}$ relative.
 
 ## Does the reflected field explain the difference?
 
-Keep Modern's mesh, free-space matrix, voltage tests and current space.
+Keep Antsolve's mesh, free-space matrix, voltage tests and current space.
 Replace the reflected block only. The table gives percentage errors
 against the global reference, in order of complex feed impedance,
 the complex field pair and integrated sky power. Use 24 cuts per arm
 and 6 across the drive.
 
-| Medium | $H/r$ | Modern GN 2 | Direct rings |
+| Medium | $H/r$ | Antsolve GN 2 | Direct rings |
 |---|---:|---:|---:|
 | Soil | 3 | 0.820 / 0.585 / 1.03 | 0.0069 / 0.0015 / 0.0030 |
 | Sea | 3 | 6.44 / 5.28 / 2.76 | 0.0028 / 0.0026 / 0.0050 |
@@ -59,8 +59,8 @@ and 6 across the drive.
 | Soil | 1.05 | 15.19 / 2.25 / 3.00 | 0.0276 / 0.0038 / 0.0074 |
 | Stress | 1.05 | 111.31 / 37.78 / 41.35 | 0.0078 / 0.0059 / 0.0117 |
 
-Modern met the 1%, 1%, 2% limits only over ordinary soil at three
-radii. It missed **all three limits** on each other case. Every Modern
+Antsolve met the 1%, 1%, 2% limits only over ordinary soil at three
+radii. It missed **all three limits** on each other case. Every Antsolve
 middle-to-fine change was below 0.008%, well inside the refinement
 limits. Mesh refinement alone would miss every failure.
 Over the most conductive medium at 1.05 radii the ground power
@@ -102,13 +102,13 @@ They do not establish absolute accuracy to micro-ohms.
 
 ## One circular average survives in the free-space work
 
-On the mixed calculation with Modern's direct block and full ring
+On the mixed calculation with Antsolve's direct block and full ring
 reflection the largest power residual was 0.00195%. It barely changed
 with mesh refinement. The [free-space check](power.py) explains why.
 For a **straight, constant-radius** wire the reduced
-[Green function](../../../necneo/solvers/integrals/edges.py) samples
+[Green function](../../../antsolve/solvers/integrals/edges.py) samples
 a line source at transverse distance $r$. That is one circular average.
-The [local static correction](../../../necneo/solvers/integrals/cylinder.py)
+The [local static correction](../../../antsolve/solvers/integrals/cylinder.py)
 contributes no real work in free space.
 
 At 3 mm in the stress case, take the solved 12/3 current and compare
@@ -162,7 +162,7 @@ python -m experiments.physics.lowwire.power
 [Integration notes](method.md) give the normalization and controls.
 The synthetic media use the package's conductivity conversion.
 The only existing numerical data read in reference generation are
-the [archived 100 mm row](../../solvers/modern/evidence/earth-reference.csv)
+the [archived 100 mm row](../../solvers/default/evidence/earth-reference.csv)
 for a check after solving. No measured or external solver data enter
 the matrices.
 

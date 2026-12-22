@@ -9,15 +9,15 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-import necneo
+import antsolve
 from compatibility import frozen, patch_join
 from experiments.solvers.replay import _SharedNEC2, _untimed
-from necneo import NEC2, Galerkin
-from necneo.files import write_outputs
-from necneo.kernels.extension import Dense
-from necneo.ngf import filename
-from necneo.solvers.checkpoint import _HEADER
-from necneo.solvers.kernels import Collocation, Integrated
+from antsolve import NEC2, Galerkin
+from antsolve.files import write_outputs
+from antsolve.kernels.extension import Dense
+from antsolve.ngf import filename
+from antsolve.solvers.checkpoint import _HEADER
+from antsolve.solvers.kernels import Collocation, Integrated
 from tests.test_green_jobs import (
     CENTER,
     DIPOLE,
@@ -152,7 +152,7 @@ class Checkpoints(unittest.TestCase):
         for dialect in ("free", "fixed-bz"):
             for name in ("bare", "nt_loaded", "tl_loaded"):
                 source = splice(frozen.writer(frozen.CASES[name][0]), frozen.deck(name))
-                base = necneo.compat.simulate(source, dialect=dialect)
+                base = antsolve.compat.simulate(source, dialect=dialect)
                 actual = _SharedNEC2().simulate(source, dialect=dialect)
                 self.assertTrue(actual.saves[0].file.native)
                 self.assertEqual(_untimed(actual.listing), _untimed(base.listing))
@@ -201,7 +201,7 @@ class Checkpoints(unittest.TestCase):
     def test_shared_nec2_external_unextended_near_e_uses_the_last_fill(self):
         data = RESTART + b"GE\n" + NEAR
         for dialect in ("free", "fixed-bz"):
-            saved = necneo.compat.simulate(STRAIGHT + b"WG\nEN\n", dialect=dialect).saves[0].file
+            saved = antsolve.compat.simulate(STRAIGHT + b"WG\nEN\n", dialect=dialect).saves[0].file
             for earlier in (None, b"EK\n", SHORT_KH):
                 source = (
                     data
@@ -210,7 +210,7 @@ class Checkpoints(unittest.TestCase):
                 )
                 with self.subTest(dialect=dialect, earlier=earlier):
                     args = dict(dialect=dialect, green=saved)
-                    ref = necneo.compat.simulate(source, **args)
+                    ref = antsolve.compat.simulate(source, **args)
                     trial = _SharedNEC2().simulate(source, **args)
                     _assert_same(ref.results[-1], trial.results[-1])
                     self.assertEqual(_untimed(trial.listing), _untimed(ref.listing))
@@ -230,14 +230,14 @@ class Checkpoints(unittest.TestCase):
         file = method.simulate(SAVE).saves[0].file
         data = file.to_bytes()
         with patch.object(Galerkin, "prepare", side_effect=AssertionError):
-            with self.assertRaisesRegex(necneo.Unsupported, "saved mesh"):
+            with self.assertRaisesRegex(antsolve.Unsupported, "saved mesh"):
                 method.simulate(READ, green=file, subdivisions=2)
         with self.assertRaisesRegex(ValueError, "cannot import"):
             NEC2().read_green(data)
         with self.assertRaisesRegex(ValueError, "dialect"):
             method.read_green(data, dialect="fixed-bz")
         with self.assertRaises(ValueError):
-            necneo.compat.read_green(data)
+            antsolve.compat.read_green(data)
         for malformed in (data[:-1], data + b"x", data[:100], data[:80] + b"x" + data[81:]):
             with self.assertRaises(ValueError):
                 method.read_green(malformed)
@@ -256,7 +256,7 @@ class Checkpoints(unittest.TestCase):
         from tempfile import TemporaryDirectory
 
         for method in (NEC2(), Galerkin()):
-            program = necneo.parse_program(SAVE)
+            program = antsolve.parse_program(SAVE)
             report = BytesIO()
             with TemporaryDirectory() as tmp:
                 write_outputs(

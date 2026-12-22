@@ -6,7 +6,7 @@ import numpy as np
 
 from compatibility.validation.mesh import repeat
 from compatibility.validation.mesh.fixtures import NAMES, groups
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 
 def spans(plan):

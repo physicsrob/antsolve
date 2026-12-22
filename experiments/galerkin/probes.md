@@ -5,7 +5,7 @@
 ```python
 from compatibility.validation.mesh.fixtures import cases
 from experiments.galerkin import probes, rooftop
-from necneo.kernels import Plan
+from antsolve.kernels import Plan
 
 plan = Plan(cases()["bend"])
 g = plan.geometry()

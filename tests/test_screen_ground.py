@@ -13,7 +13,7 @@ import numpy as np
 
 from compatibility import reports
 from compatibility.acceptance.inventory import fixtures
-from necneo.compat import simulate
+from antsolve.compat import simulate
 
 
 def explicit_radials():
@@ -49,7 +49,7 @@ def _table(lines, heading, kind, count=1):
     return np.asarray(rows)
 
 
-@unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "requires both archived guide 10 reports")
+@unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "requires both archived guide 10 reports")
 class ScreenGroundTests(unittest.TestCase):
     def test_explicit_wires_against_saved_screen(self):
         run = simulate(explicit_radials())
@@ -64,7 +64,7 @@ class ScreenGroundTests(unittest.TestCase):
         self.assertEqual([case.profile for case in cases], ["fixed", "free"])
         for case in cases:
             with self.subTest(profile=case.profile):
-                _, text = case.load(Path(os.environ["NECNEO_STUDY"]))
+                _, text = case.load(Path(os.environ["ANTSOLVE_STUDY"]))
                 lines = text.splitlines()
                 mhz = [
                     float(line.split("=")[1].split()[0])

@@ -12,7 +12,7 @@ import torch
 from scipy.sparse import csr_matrix
 
 from examples.feeder_clearance import doublet
-from necneo.solvers.joint import Jacket, _jacket, round as cylinder
+from antsolve.solvers.joint import Jacket, _jacket, round as cylinder
 
 from ...assembly.wirecheck.system import Doublet, Feed, ring
 from ...bends import surface

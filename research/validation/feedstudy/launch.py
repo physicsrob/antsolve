@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from math import ceil, exp, log2, pi, sqrt
 import numpy as np
 from scipy import linalg
-from necneo.solvers.joint import bond, mesh, metal
-from necneo.solvers.joint.types import Port, ETA, K_PER_HZ
+from antsolve.solvers.joint import bond, mesh, metal
+from antsolve.solvers.joint.types import Port, ETA, K_PER_HZ
 
 from ..square import sector, observe
 from .profile import impedance

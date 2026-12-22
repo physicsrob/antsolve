@@ -5,10 +5,10 @@ import unittest
 
 import numpy as np
 
-from necneo import Modern
-from necneo.solvers.joint import metal
-from necneo.solvers.joint.bond import bonded_rod
-from necneo.solvers.joint.types import K_PER_HZ
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import metal
+from antsolve.solvers.joint.bond import bonded_rod
+from antsolve.solvers.joint.types import K_PER_HZ
 
 from .model import RADIUS, SIDE, geometry, grid
 from .observe import solve
@@ -45,7 +45,7 @@ class Square(unittest.TestCase):
         # Compare the same discretization, never its resistance to measurement.
         hz = 117.76e6
         port = bonded_rod(SIDE, SIDE, 0.601, RADIUS, 0.005, axial=5, rings=3, divisions=4, cap=True)
-        reference = Modern().solve_surfaces(port, frequency_hz=hz, order=8)
+        reference = DefaultSolver().solve_surfaces(port, frequency_hz=hz, order=8)
         row = solve([eighth(port)], hz * K_PER_HZ, order=8)
         np.testing.assert_allclose(row["impedance"][0], 2 * reference.impedance.item(), rtol=1e-7)
         half = diagonal(port)

@@ -125,7 +125,7 @@ def audit(a, direction, body, c, q, y, f, exact_de, medium_derivative):
 
 def boundaries():
     targets = {case: reference(case) for case in m.CENTERS}
-    # Defaults use fixed Modern wire, rotations toward +z and two rules for
+    # Defaults use fixed Antsolve wire, rotations toward +z and two rules for
     # the near and smooth panel integrals. Only the indicated inputs change.
     settings = [
         (2, 1, "global", 10, 5),

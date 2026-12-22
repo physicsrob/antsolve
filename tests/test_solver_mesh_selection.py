@@ -6,9 +6,9 @@ import torch
 
 from experiments.design.antennas import dipole
 from experiments.meshing import optimize_mesh
-from necneo import NEC2, Galerkin
-from necneo.design import mesh_for, solve
-from necneo.design.physical import PerfectGround, SeriesLoad
+from antsolve import NEC2, Galerkin
+from antsolve.design import mesh_for, solve
+from antsolve.design.physical import PerfectGround, SeriesLoad
 from tests.test_solver_components import SOIL, F, _horizontal
 
 HZ = (282e6, 305e6)
@@ -108,7 +108,7 @@ class SolverMeshSelection(unittest.TestCase):
                         gain = s.gain(azimuth_deg=35, elevation_deg=25)
                         self.assertAlmostEqual(gain.item(), sample.gain[0], delta=1e-9)
 
-    def test_default_uses_same_loaded_solves_as_explicit_modern(self):
+    def test_default_uses_same_loaded_solves_as_explicit_default(self):
         wires, source, loads = _loaded_dipole(0.489)
         seed = mesh_for(wires, source, max_length_m=0.04)
         kwargs = dict(loads=loads, mesh=seed, frequency_hz=HZ, stability=0.2, max_solves=4)

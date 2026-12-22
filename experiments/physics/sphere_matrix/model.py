@@ -1,4 +1,4 @@
-"""Compare two homogeneous-sphere load operators on the same Modern wire."""
+"""Compare two homogeneous-sphere load operators on the same Antsolve wire."""
 
 from dataclasses import dataclass, replace
 

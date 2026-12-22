@@ -7,9 +7,9 @@ import torch
 
 from experiments.design.antennas import dipole, yagi
 from experiments.meshing import StabilityWarning, optimize_mesh
-from necneo import compat
-from necneo.design import MeshContactError, Point, Voltage, mesh_for, solve, wire
-from necneo.design.diagnostics import mesh_change
+from antsolve import compat
+from antsolve.design import MeshContactError, Point, Voltage, mesh_for, solve, wire
+from antsolve.design.diagnostics import mesh_change
 
 HZ = (282e6, 305e6)
 LOOKS = ((0, 0), (65, 35))
@@ -20,7 +20,7 @@ class MeshClientTests(unittest.TestCase):
         self.layout = dipole(0.489)
         self.seed = mesh_for(*self.layout, max_length_m=0.04)
 
-    def test_modern_stability_on_the_initial_cuts(self):
+    def test_default_stability_on_the_initial_cuts(self):
         # The historical cases below use the same three inputs. The
         # default can finish the first complete comparison in each case.
         for layout, step, frequencies, looks, expected in [
@@ -39,7 +39,7 @@ class MeshClientTests(unittest.TestCase):
                     max_solves=4,
                 )
                 self.assertTrue(study.met)
-                self.assertEqual(study.solution.solver, "modern")
+                self.assertEqual(study.solution.solver, "default")
                 self.assertEqual(len(study.trials), 4)
                 self.assertIs(study.mesh, seed)
                 self.assertAlmostEqual(study.selected.worst, expected, places=7)

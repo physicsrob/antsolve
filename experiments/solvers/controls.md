@@ -16,7 +16,7 @@ The [1996 Part III guide](https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt3.
 
 `EK` enables an approximation to the field of axial current spread uniformly around the wire circumference. Only `EK -1` disables it. The source also enables it for `EK 1`. The [endpoint rules](../../docs/wire-geometry.md#connections-and-ek) permit the extended terms at free ends and suitable straight connections. A bend, branching joint or sufficiently large radius step makes the adjacent ends use the ordinary endpoint terms. In the [bend](../../benchmarks/models/bend.nec), that affects the end of segment 10 and the start of 11. Other ends retain the extended terms. EKSCX still applies its correction to the segment integral.
 
-`KH 0 0 0 0 5` sets the approximation range to five wavelengths. In EFLD, separation includes the observation radius in quadrature. Each direct or image path with separation **at least** the cutoff uses a current element at the source center. The listing says “more than” but the [code](../../necneo/kernels/electric.py) uses the integrated branch only below the cutoff. The element has zero sine-current moment. The test at exactly one wavelength isolates this effect with a unit sine component. On the distant pair, `EK` cannot change the interaction between wires until `KH` is increased.
+`KH 0 0 0 0 5` sets the approximation range to five wavelengths. In EFLD, separation includes the observation radius in quadrature. Each direct or image path with separation **at least** the cutoff uses a current element at the source center. The listing says “more than” but the [code](../../antsolve/kernels/electric.py) uses the integrated branch only below the cutoff. The element has zero sine-current moment. The test at exactly one wavelength isolates this effect with a unit sine component. On the distant pair, `EK` cannot change the interaction between wires until `KH` is increased.
 
 ## Numerical controls
 
@@ -47,11 +47,11 @@ In the [card-order probes](../../compatibility/sequences/__init__.py), substitut
 
 ## Integrated wire calculation
 
-The [earlier extended kernel](validation/README.md#one-step-away-from-the-source) gave a 17.31% transfer discrepancy on a 2 to 1 mm radius step. Modern uses a reciprocal surface correction. The new [load and exchange study](modern/README.md#radius-steps-and-small-loops) repeats this control.
+The [earlier extended kernel](validation/README.md#one-step-away-from-the-source) gave a 17.31% transfer discrepancy on a 2 to 1 mm radius step. Antsolve uses a reciprocal surface correction. The new [load and exchange study](default/README.md#radius-steps-and-small-loops) repeats this control.
 
-Modern uses full wire integration when `KH` is omitted. An explicit `KH`, including a value of 1, selects the historical current element at and beyond the entered range. For the local wire potential, `EK` adds fourth-order transverse terms. The observation kernels retain the extended electric-field controls. Keep the solver fixed when comparing `EK` settings.
+Antsolve uses full wire integration when `KH` is omitted. An explicit `KH`, including a value of 1, selects the historical current element at and beyond the entered range. For the local wire potential, `EK` adds fourth-order transverse terms. The observation kernels retain the extended electric-field controls. Keep the solver fixed when comparing `EK` settings.
 
-The [receiving rule](../../necneo/solvers/integrals/windows.py) cuts a panel at each intersection with a cutoff sphere. On the distant pair above, a 1.204-wavelength sphere cuts through a receiving interval. Here are the Modern feed measurements for the unloaded pair at 299.8 MHz. These two straight wires are well outside the range of the transverse correction to each other. On either wire the ring interaction is coaxial. In this case `EK` leaves the feed impedance unchanged.
+The [receiving rule](../../antsolve/solvers/integrals/windows.py) cuts a panel at each intersection with a cutoff sphere. On the distant pair above, a 1.204-wavelength sphere cuts through a receiving interval. Here are the Antsolve feed measurements for the unloaded pair at 299.8 MHz. These two straight wires are well outside the range of the transverse correction to each other. On either wire the ring interaction is coaxial. In this case `EK` leaves the feed impedance unchanged.
 
 | Setting | Input impedance, Ω |
 | --- | ---: |
@@ -70,7 +70,7 @@ Run the [tests](../../tests/test_solver_controls.py) and [measurements](controls
 ```sh
 python -m unittest tests.test_solver_controls tests.test_solver_combinations
 python -m experiments.solvers.controls
-NECNEO_NATIVE=.build python -m experiments.solvers.controls --native
+ANTSOLVE_NATIVE=.build python -m experiments.solvers.controls --native
 ```
 
 The 14 distinct input variants passed the [listing comparator](../../compatibility/acceptance/compare.py) in both historical profiles, 28 of 28 comparisons. The unrounded differences above come from the Python NEC-2 path. These are focused regression controls. Their agreement with the two Fortran builds does not establish physical accuracy or independent qualification.

@@ -5,8 +5,8 @@ from functools import lru_cache
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers.joint import Port, box, surface
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Port, box, surface
 
 INCH = 0.0254
 PERIMETER = 12.09 * INCH
@@ -59,7 +59,7 @@ def block(level):
 def admittance(x, name, metal=1, level=2, span=SPAN, width=4 * RADIUS, order=12):
     """x = physical perimeter / free space wavelength. Return millisiemens."""
     eps = EPSILON[name]
-    system = Modern().prepare_surfaces(
+    system = DefaultSolver().prepare_surfaces(
         square(metal, span, width),
         frequency_hz=x * 299792458 / PERIMETER,
         order=order,

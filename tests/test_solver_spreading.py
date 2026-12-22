@@ -7,8 +7,8 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.solvers import contact
+from antsolve import DefaultSolver
+from antsolve.solvers import contact
 from tests.test_solver_ground_reflection import _ray
 
 
@@ -78,7 +78,7 @@ GE
 FR 0 1 0 0 500
 """
         drive = "EX 0 1 1 0 1\nXQ\nEN\n"
-        method = Modern()
+        method = DefaultSolver()
         run = method.simulate(metal + "WG\nEN\n")
         file = method.read_green(run.saves[0].file.to_bytes())
         self.assertEqual(len(file.model.patches), 5)

@@ -8,7 +8,7 @@ from ..paired.native import emit
 from .check import ARCHIVE, impedance, read, rows
 from .wire import ENGINES, HERE, geometry
 
-NAMES = (*ENGINES, "modern")
+NAMES = (*ENGINES, "default")
 
 
 def wire_screens(observations, inputs):
@@ -55,7 +55,7 @@ def dataset():
     lab, metal = read(ARCHIVE)
     wire = wire_screens(lab, rows(HERE / "wire.csv"))
     original = {}
-    for name, level in (("native", 1), ("modern", 2)):
+    for name, level in (("native", 1), ("default", 2)):
         for r in rows(HERE.parent / f"expanded/rods-{name}.csv"):
             if r["case"] == "york" and r["solver"] in NAMES and int(r["level"]) == level:
                 h = int(r["x"])
@@ -69,7 +69,7 @@ def dataset():
             raise ValueError("the three models should have the same base interval")
         for name in NAMES:
             old = original[h, name]
-            surface = name == "modern"
+            surface = name == "default"
             primary = metal["square", h] if surface else wire[h, 2, name]
             grid = impedance(primary)
             coarse = metal["coarse", h] if surface else wire[h, 1, name]

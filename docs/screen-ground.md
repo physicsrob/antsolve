@@ -48,11 +48,11 @@ amplitude correction was applied.
 ## Reproduce
 
 Use the [recovered study](../compatibility/reproduce.md) with the authenticated
-guide 10 reports. The test reads the archives locally and runs only NEC-Neo.
+guide 10 reports. The test reads the archives locally and runs only Antsolve.
 
 ```sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-NECNEO_STUDY=.build/recovered-run .venv/bin/python -m unittest tests.test_screen_ground
+ANTSOLVE_STUDY=.build/recovered-run .venv/bin/python -m unittest tests.test_screen_ground
 ```
 
 The test does not exercise [saved-file semantics](../compatibility/ngf/README.md),

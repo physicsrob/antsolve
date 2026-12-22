@@ -6,11 +6,11 @@ import unittest
 import numpy as np
 import torch
 
-from necneo import Modern
-from necneo.design import PerfectGround, Soil
-from necneo.solvers.joint import GroundLayer, LayeredGround, _spectrum, round_dipole, sheet
-from necneo.solvers.joint._earth import Earth
-from necneo.solvers.joint.types import ETA, K_PER_HZ
+from antsolve import DefaultSolver
+from antsolve.design import PerfectGround, Soil
+from antsolve.solvers.joint import GroundLayer, LayeredGround, _spectrum, round_dipole, sheet
+from antsolve.solvers.joint._earth import Earth
+from antsolve.solvers.joint.types import ETA, K_PER_HZ
 
 HZ = 2450e6
 WALL = GroundLayer(0.002, 3.7)
@@ -183,7 +183,7 @@ class Assembly(unittest.TestCase):
         port = round_dipole(
             (-0.02575, 0, 0.008), (0.02575, 0, 0.008), 0.0018, 0.002, m=0, arm=12, parts=2
         )
-        tx = Modern().solve_surfaces(port, frequency_hz=HZ, ground=TANK)
+        tx = DefaultSolver().solve_surfaces(port, frequency_hz=HZ, ground=TANK)
         independent_z = 40.58727206746344 - 2.8159420984409773j
         self.assertLess(abs(tx.impedance.item() - independent_z), 0.06)
         split = tx.power_split(order=12)
@@ -193,7 +193,7 @@ class Assembly(unittest.TestCase):
 
     def test_reception_and_zenith_derivative(self):
         cover = LayeredGround((GroundLayer(0.02, 2.8, 0.001), WALL), Soil(13, 0.005))
-        model = Modern().prepare_surfaces(antenna(), frequency_hz=380e6, ground=cover)
+        model = DefaultSolver().prepare_surfaces(antenna(), frequency_hz=380e6, ground=cover)
         tx = model.solve()
         n = torch.tensor([0.36, 0.48, 0.8], dtype=torch.float64)
         e = torch.tensor([0.8 + 0.48j, -0.6 + 0.64j, -0.6j], dtype=torch.complex128)
@@ -225,7 +225,7 @@ class Assembly(unittest.TestCase):
             rs, rp = independent(ground, np.array([mu + 0j]))[0]
             np.testing.assert_allclose(field, (-mu * rp, 1j * rs, -u * rp), atol=1e-14)
 
-        model = Modern().prepare_surfaces(antenna(), frequency_hz=380e6, ground=ground)
+        model = DefaultSolver().prepare_surfaces(antenna(), frequency_hz=380e6, ground=ground)
 
         def watts(height):
             tx = model.solve(shifts=((0, 0, height),))
@@ -241,10 +241,10 @@ class Assembly(unittest.TestCase):
         air = GroundLayer(0.03, 1)
         points = torch.tensor([[0.05, 0.03, 0.17], [0.2, 0.08, 0.53]], dtype=torch.float64)
         shift = points.new_tensor([0, 0, air.thickness_m])
-        over = Modern().solve_surfaces(
+        over = DefaultSolver().solve_surfaces(
             antenna(), frequency_hz=380e6, ground=LayeredGround((air,), LIQUID), ground_order=12
         )
-        moved = Modern().solve_surfaces(
+        moved = DefaultSolver().solve_surfaces(
             antenna(), frequency_hz=380e6, ground=LIQUID, shifts=(shift,), ground_order=12
         )
         torch.testing.assert_close(over.impedance, moved.impedance, rtol=1e-7, atol=1e-8)

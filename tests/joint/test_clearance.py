@@ -5,9 +5,9 @@ from unittest.mock import patch
 
 import numpy as np
 
-from necneo import Modern
-from necneo.solvers.joint import TubePath, cube, round_dipole, sheet, surface
-from necneo.solvers.joint.clearance import check_box, check_surface
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import TubePath, cube, round_dipole, sheet, surface
+from antsolve.solvers.joint.clearance import check_box, check_surface
 
 ZERO = (0, 0, 0)
 
@@ -48,7 +48,7 @@ class Clearance(TestCase):
     def test_sheet_parallel_to_turn(self):
         tube = TubePath((1, 0, 0), (0, 1, 0), (0, 0, 1)).arc(1, (-1, 0, 0), 1).tube(0.01)
         plate = horizontal(0)
-        with patch("necneo.solvers.joint.clearance._overlap", side_effect=AssertionError):
+        with patch("antsolve.solvers.joint.clearance._overlap", side_effect=AssertionError):
             # A positive gap should resolve for the whole arc, even when
             # the radial sagitta dwarfs this out-of-plane separation.
             for sign in (-1, 1):
@@ -76,11 +76,11 @@ class Clearance(TestCase):
         port = round_dipole((0, 0, -0.1), (0, 0, 0.1), 0.001, 0.02, arm=3)
         small = cube((0.1, 0, 0), 0.02, 1)
         large = cube((0.1, 0, 0), 0.06, 1)
-        with patch("necneo.solvers.joint.curved.matrix", side_effect=AssertionError):
+        with patch("antsolve.solvers.joint.curved.matrix", side_effect=AssertionError):
             for bodies in ((large, small), (small, large)):
                 with self.assertRaisesRegex(ValueError, "nested|inside"):
-                    Modern().solve_surfaces(port, frequency_hz=1e8, solids=bodies, epsilon_r=(2, 3))
+                    DefaultSolver().solve_surfaces(port, frequency_hz=1e8, solids=bodies, epsilon_r=(2, 3))
             with self.assertRaisesRegex(ValueError, "touch"):
-                Modern().solve_surfaces(
+                DefaultSolver().solve_surfaces(
                     port, frequency_hz=1e8, solid=small, epsilon_r=2, shifts=(ZERO, (-0.09, 0, 0))
                 )

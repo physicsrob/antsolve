@@ -6,9 +6,9 @@ from pathlib import Path
 import torch
 
 from experiments.assembly.records import complex_columns, save
-from necneo import Modern
-from necneo.solvers.axial import VoltageSpan
-from necneo.solvers.joint import Jacket
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import VoltageSpan
+from antsolve.solvers.joint import Jacket
 
 from ..axial.routed import MESHES, make_port
 from .check import SPAN, cases
@@ -16,7 +16,7 @@ from .check import SPAN, cases
 
 def solve(grid, length, a, b, eps, hz):
     layer = Jacket(b, eps)
-    solver = Modern()
+    solver = DefaultSolver()
     if grid in ("level1", "level2"):
         state = solver.solve_dipole(
             frequency_hz=hz,

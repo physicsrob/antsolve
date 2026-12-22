@@ -4,8 +4,8 @@ import argparse
 import cmath
 from pathlib import Path
 
-from necneo.compat import solve
-from necneo.design.diagnostics import power_balance
+from antsolve.compat import solve
+from antsolve.design.diagnostics import power_balance
 from .search import cases, write_rows
 from .steps import layouts
 from .verify import frozen

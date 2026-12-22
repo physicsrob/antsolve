@@ -2,10 +2,10 @@
 
 import torch
 
-from necneo.solvers.integrals.edges import _panels, basis
-from necneo.solvers.integrals.pairs import direct as direct
-from necneo.solvers.integrals.parallel import corner_green, harmonics, moments
-from necneo.solvers.sinusoidal import _rule
+from antsolve.solvers.integrals.edges import _panels, basis
+from antsolve.solvers.integrals.pairs import direct as direct
+from antsolve.solvers.integrals.parallel import corner_green, harmonics, moments
+from antsolve.solvers.sinusoidal import _rule
 
 
 def _potential(start, v, T, radius, degree, corners):

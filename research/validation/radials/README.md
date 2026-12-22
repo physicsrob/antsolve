@@ -6,13 +6,13 @@ Tables 1 and 2](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%20200
 gives a useful test at 7.2 MHz. An antenna can predict the right sign of
 a change and still get its size wrong.
 
-| Height | Measured feed impedance | Modern | R error | X error |
+| Height | Measured feed impedance | Antsolve | R error | X error |
 |---:|---:|---:|---:|---:|
 | 6 in | 43 + j6.4 Ω | 40.45 + j9.04 Ω | −2.55 Ω | +2.64 Ω |
 | 12 in | 40.6 + j0.08 Ω | 39.21 + j1.42 Ω | −1.39 Ω | +1.34 Ω |
 | 48 in | 34.8 − j9.7 Ω | 34.71 − j10.79 Ω | −0.09 Ω | −1.09 Ω |
 
-Modern gets the decrease in resistance and the change from inductive to
+Antsolve gets the decrease in resistance and the change from inductive to
 capacitive. **From 6 to 48 inches the measured change was −8.2 − j16.1 Ω.
 We predict −5.73 − j19.83 Ω.** A constant correction at the feed cannot
 remove that difference. The setup was known when we made these predictions.
@@ -37,7 +37,7 @@ one comparison, with no defensible pass threshold.
   gives a **ground probe** estimate of εᵣ ≈ 30 and σ ≈ 0.015 S/m at the
   author's site and a 1 inch average tube diameter for a similar vertical.
   We borrow those values. They are neither a same-day soil profile nor
-  a measured tube schedule for Part 3. Use the Modern wire solver with
+  a measured tube schedule for Part 3. Use the Antsolve wire solver with
   Sommerfeld ground and maximum initial interval length 0.65 m.
 * We exclude the 137 + j14.9 Ω reading with four radials lying on the
   ground. The wire jacket, soil contact and local profile matter too much

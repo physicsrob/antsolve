@@ -28,7 +28,7 @@ would be needed for two consecutive steps.
 
 ## What the check means
 
-[check_refinement](../../../necneo/solvers/refinement.py) compares real
+[check_refinement](../../../antsolve/solvers/refinement.py) compares real
 and complex scalar readings in increasing order of resolution. For
 successive values $a,b$ and user-specified limits $A,r$, a step meets
 the request when
@@ -43,13 +43,13 @@ earlier steps passed. Any nonfinite comparison leaves that measurement
 unresolved. The setup identifier is an assertion by the caller. Keep
 the geometry, materials, feed distribution, normalization, observation
 location and phase reference fixed. Check other refinement axes
-separately. For wire solutions, [mesh_change](../../../necneo/design/diagnostics.py)
+separately. For wire solutions, [mesh_change](../../../antsolve/design/diagnostics.py)
 can also check the physical layout and drive directly.
 
 Here are the [recorded heat readings](study.py) in nW, rounded for display.
 
 ~~~python
-from necneo.solvers.refinement import RefinementSample, Tolerance, check_refinement
+from antsolve.solvers.refinement import RefinementSample, Tolerance, check_refinement
 
 samples = [
     RefinementSample(n, setup="7.1 MHz doublet, 1 V, wall 200 mm away",

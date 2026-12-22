@@ -4,7 +4,7 @@ import unittest
 
 import torch
 
-from necneo.solvers.joint._system import Operators
+from antsolve.solvers.joint._system import Operators
 from .fixtures import two_blocks
 
 

@@ -7,9 +7,9 @@ import sys
 
 import torch
 
-from necneo import Modern
-from necneo.design import Point, Voltage, mesh_for, wire
-from necneo.solvers.problem import Conditions, Sampling, Voltage as Port, Wires
+from antsolve import DefaultSolver
+from antsolve.design import Point, Voltage, mesh_for, wire
+from antsolve.solvers.problem import Conditions, Sampling, Voltage as Port, Wires
 from research.validation.nbs.replay import transmission
 
 D = 1.19
@@ -38,7 +38,7 @@ def isolated(pins, factor, mhz):
     }
     feed = Voltage(pts[i - 1], pts[i], radius=RADIUS)
     mesh = mesh_for(metal, feed, max_length_m=0.0041)
-    result = Modern().solve(
+    result = DefaultSolver().solve(
         metal, feed, frequency_hz=mhz * 1e6, mesh=mesh, subdivisions=factor
     )
     z = complex(result.impedance_ohm)
@@ -55,7 +55,7 @@ def pair(factor, mhz):
     ends = tuple((j, j + 1) for j in range(11) if j != 5)
     metals = Wires(positions, ends, (tensor(RADIUS),) * len(ends))
     cuts = Sampling.from_counts((18, 1, 2, 1, 18) * 2, factor)
-    system = Modern().prepare(metals, cuts, mhz * 1e6, conditions=Conditions())
+    system = DefaultSolver().prepare(metals, cuts, mhz * 1e6, conditions=Conditions())
     y = system.multiport((Port(2, 1), Port(7, 1))).admittance_s
     attenuation, asymmetry = transmission(y)
     gain = 4 * math.pi * D * mhz * 1e6 / 299792458 * 10 ** (-attenuation / 20)

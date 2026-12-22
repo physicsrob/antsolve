@@ -1,6 +1,6 @@
 """Compatibility imports for the original mesh studies."""
 
-from necneo.design.selection import (
+from antsolve.design.selection import (
     Change,
     Check,
     Direction,

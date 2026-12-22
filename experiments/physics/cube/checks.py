@@ -70,16 +70,16 @@ class CheckProjection(unittest.TestCase):
         slabs = axial_change(self.model, 1, 16, step_mm=0.125)
         np.testing.assert_allclose((plus - minus) / (2 * delta), slabs, rtol=1e-7)
 
-    def test_modern_replay(self):
+    def test_default_replay(self):
         from .wire import BareWire
 
         wire = BareWire(10, 1)
         self.assertEqual(wire.state.mesh.segment_count, 21)
         archive = read_table("bare.csv")
-        row = next(r for r in archive if r["method"] == "modern" and r["gap_mm"] == "34")
+        row = next(r for r in archive if r["method"] == "default" and r["gap_mm"] == "34")
         np.testing.assert_allclose(wire.slopes(), slopes(row), rtol=1e-7)
         projected = axial_change(wire, 1, 16, ring_samples=32)
-        row = next(r for r in read_table("rim.csv") if r["method"] == "modern_ring")
+        row = next(r for r in read_table("rim.csv") if r["method"] == "default_ring")
         np.testing.assert_allclose(projected, slopes(row), rtol=1e-7)
 
 
@@ -98,7 +98,7 @@ class CheckEvidence(unittest.TestCase):
                 variation += abs(lookup[probe, "1024"] - target)
             self.assertTrue(np.all(variation < 2e-6 * abs(target)))
             if gap == "34":
-                np.testing.assert_allclose(lookup["modern", "84"], target, rtol=1e-4)
+                np.testing.assert_allclose(lookup["default", "84"], target, rtol=1e-4)
                 np.testing.assert_allclose(lookup["cartesian", "1024"], target, rtol=1e-7)
                 np.testing.assert_allclose(lookup["fd_0.03125_mm", "1024"], target, rtol=1e-6)
 
@@ -111,9 +111,9 @@ class CheckEvidence(unittest.TestCase):
         }
         target = values["tube", "1024", "0"]
         self.assertGreater(abs(values["axis_emitter", "1024", "0"] / target - 1), 0.06)
-        self.assertLess(abs(values["modern_ring", "168", "32"] / target - 1), 0.0005)
+        self.assertLess(abs(values["default_ring", "168", "32"] / target - 1), 0.0005)
         self.assertLess(
-            abs(values["modern_ring", "84", "32"] / values["modern_ring", "84", "64"] - 1), 1e-9
+            abs(values["default_ring", "84", "32"] / values["default_ring", "84", "64"] - 1), 1e-9
         )
 
     def test_published_geometry_symmetry(self):

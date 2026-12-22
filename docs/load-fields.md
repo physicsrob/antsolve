@@ -16,9 +16,9 @@ See MAIN and LOAD in [NEC2DX](../compatibility/fortran/README.md) (`dx/nec2dx.f`
 
 The [dipole controls](../tests/test_load_fields.py) pair each minimal card sequence with one that fills in the unused fields. All nine pairs passed in both profiles, for 36 complete comparisons against the pinned programs. Within each pair the feed, current, power and loading rows were identical. Only the card echoes differed after removing timing variation. Both programs printed 82.9121 + j46.4850 Ω for the tagged conductivity example on the seven-segment dipole and 82.6979 + j46.3060 Ω after clearing a fixed load.
 
-Run from a checkout with both pinned executables under `.build`. Omitting `NECNEO_NATIVE` runs only the Python checks.
+Run from a checkout with both pinned executables under `.build`. Omitting `ANTSOLVE_NATIVE` runs only the Python checks.
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  NECNEO_NATIVE=.build python -m unittest tests.test_load_fields
+  ANTSOLVE_NATIVE=.build python -m unittest tests.test_load_fields
 ```

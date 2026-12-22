@@ -10,12 +10,12 @@ from unittest.mock import patch
 
 from compatibility.acceptance.compare import compare
 from compatibility.fortran.pilot import listing_hash
-from necneo import parse_program
-from necneo.compat import simulate
-from necneo.backend import execute
-from necneo.__main__ import main
-from necneo.products import collect
-from necneo.writer import records
+from antsolve import parse_program
+from antsolve.compat import simulate
+from antsolve.backend import execute
+from antsolve.__main__ import main
+from antsolve.products import collect
+from antsolve.writer import records
 from tests.test_green_jobs import READ, SAVE
 from tests.test_plot_reference import CURRENT, GEOMETRY
 
@@ -53,7 +53,7 @@ class Effects(unittest.TestCase):
         self.assert_invalid_actions(run, (*run.actions, third), "extra result")
         other = simulate(data.replace("-0.25", "-0.21"))
         self.assert_invalid_actions(run, other.actions, "mismatched Result")
-        with patch("necneo.backend.execute", return_value=iter(())):
+        with patch("antsolve.backend.execute", return_value=iter(())):
             with self.assertRaisesRegex(ValueError, "missing Result"):
                 simulate(data)
 
@@ -164,7 +164,7 @@ class FileAdapter(unittest.TestCase):
             raise ArithmeticError("interrupted sweep")
 
         with (
-            patch("necneo.backend.execute", interrupted),
+            patch("antsolve.backend.execute", interrupted),
             patch("sys.stderr", new_callable=StringIO) as error,
         ):
             self.assertEqual(main(self.args), 1)
@@ -183,7 +183,7 @@ class FileAdapter(unittest.TestCase):
         ):
             with (
                 self.subTest(args=args),
-                patch("necneo.backend.execute", short),
+                patch("antsolve.backend.execute", short),
                 patch("sys.stdout") as stdout,
                 patch("sys.stderr", new_callable=StringIO) as error,
             ):

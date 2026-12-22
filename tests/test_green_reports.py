@@ -12,7 +12,7 @@ import numpy as np
 from compatibility import frozen, green_reports, ngf, patch_join
 from compatibility.acceptance.inventory import fixtures
 from compatibility.printed.replay import records
-from necneo.compat import simulate
+from antsolve.compat import simulate
 
 
 def _frame(parts):
@@ -52,9 +52,9 @@ class GreenReportTests(unittest.TestCase):
         self.assertEqual(green_reports.load_public(Path("unused"), "public/guide09", "fixed"), {})
         self.assertEqual(green_reports.load_public(Path("unused"), "guide10", "other"), {})
 
-    @unittest.skipUnless(os.environ.get("NECNEO_STUDY"), "needs the native replay")
+    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs the native replay")
     def test_authenticated_public_pair(self):
-        study = Path(os.environ["NECNEO_STUDY"])
+        study = Path(os.environ["ANTSOLVE_STUDY"])
         for profile, dialect, folder in (
             ("free", "free", "models/dx/guide10"),
             ("fixed", "fixed-bz", "printed-guide/runs/nec/guide10"),

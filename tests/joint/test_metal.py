@@ -6,8 +6,8 @@ import unittest
 import numpy as np
 import torch
 
-from necneo.solvers.joint import mesh, metal
-from necneo.solvers.joint.types import Port
+from antsolve.solvers.joint import mesh, metal
+from antsolve.solvers.joint.types import Port
 from tests.joint.fixtures import tile
 
 

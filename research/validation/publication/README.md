@@ -21,7 +21,7 @@ python -S -m research.validation.publication --html-only
 The default directory is `.build/accuracy-report/`. The two HTML
 documents contain their figures and styles. The `reconstructed.csv`
 file contains [the joined table](../reconstruction/README.md) with
-the earlier and current Modern values beside the same external
+the earlier and current Antsolve values beside the same external
 solver runs and measurements. The CSV contains 487 rows, including
 repeated observations for alternative models. The report also draws
 on the [sphere](../expanded/sphere-map.csv), [scattering](../expanded/cube.csv)
@@ -46,8 +46,8 @@ The `square-comparisons.csv` file gives [two ground representations](../square/w
 for the same twelve rods in each of the three programs. The 36 rows
 include complex equivalent dipole impedances. The original joined
 file preserves the earlier NEC-2 and OpenNEC image results next to the
-new Modern square. Use the square comparison for like ground shapes.
-The blank power ratios in Modern's rows indicate that only the
+new Antsolve square. Use the square comparison for like ground shapes.
+The blank power ratios in Antsolve's rows indicate that only the
 absolute imbalance bound was retained, over three drive widths.
 
 The same apparatus supports [two further comparisons](../resonance/README.md).
@@ -90,12 +90,12 @@ python -m research.validation.publication --output .build/accuracy-report
 For a single edition add `--edition catalog` or `--edition brief`.
 `NODE_DRIVER` can name an absolute path to the Playwright Node module.
 `CHROME_DEV` can point to its compatible Chromium executable. The
-two finished files are `NEC-Neo-antenna-accuracy.pdf` and
-`NEC-Neo-brief.pdf`. Use the PDFs without `.raw` in their names.
+two finished files are `Antsolve-antenna-accuracy.pdf` and
+`Antsolve-brief.pdf`. Use the PDFs without `.raw` in their names.
 Run on a clean revision to make the footer identify the exact inputs.
 
 When building both PDFs, the [packager](bundle.py) writes
-`NEC-Neo-validation.zip` with the two audited PDFs, 16 CSV files,
+`Antsolve-validation.zip` with the two audited PDFs, 16 CSV files,
 the guide and `SHA256SUMS`. It verifies every file in the finished ZIP
 against the exact bytes used to build it. The ZIP excludes raw prints,
 unrelated files and browser diagnostics.

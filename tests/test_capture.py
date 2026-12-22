@@ -174,12 +174,12 @@ class Capture(unittest.TestCase):
             launch.assert_not_called()
 
     @unittest.skipUnless(
-        os.getenv("NECNEO_WHEEL") and os.getenv("NECNEO_NATIVE"),
+        os.getenv("ANTSOLVE_WHEEL") and os.getenv("ANTSOLVE_NATIVE"),
         "needs the wheel and pinned native builds",
     )
     def test_full_rehearsal(self):
-        build = Path(os.environ["NECNEO_NATIVE"])
-        wheel = Path(os.environ["NECNEO_WHEEL"])
+        build = Path(os.environ["ANTSOLVE_NATIVE"])
+        wheel = Path(os.environ["ANTSOLVE_WHEEL"])
         target = self.folder / "actual"
         digest = reserve.stage(
             self.plan,

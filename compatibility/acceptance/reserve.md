@@ -66,6 +66,6 @@ Use explicit decimal points, right-aligned I3/I5 integer fields, and F10.5 geome
 The unit tests use synthetic declarations by default. To additionally verify the authenticated archive and the pinned plan without creating a capture, run
 
 ```sh
-NECNEO_RESERVE_SOURCES=.build/model-sources python -m unittest \
+ANTSOLVE_RESERVE_SOURCES=.build/model-sources python -m unittest \
   tests.test_reserve tests.test_reserve_cards tests.test_reserve_checks
 ```

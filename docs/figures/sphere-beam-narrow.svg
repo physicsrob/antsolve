@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="470" height="859" viewBox="0 0 470 859" role="img" aria-labelledby="title desc">
 <title id="title">A dielectric sphere reverses the dipole beam when frequency changes</title>
-<desc id="desc">Polar radius is the fraction of peak power. The sphere is to the right. At 8.70 GHz the strongest radiation points right and at 9.74 GHz it points left. Modern overpredicts the side lobes at 8.70 GHz. The bare dipole is symmetric.</desc>
+<desc id="desc">Polar radius is the fraction of peak power. The sphere is to the right. At 8.70 GHz the strongest radiation points right and at 9.74 GHz it points left. Antsolve overpredicts the side lobes at 8.70 GHz. The bare dipole is symmetric.</desc>
 <rect width="470" height="859" rx="16" fill="#f6f9fa"/>
 <g font-family="Liberation Sans, Arial, sans-serif">
 <circle cx="41.00" cy="29.00" r="6.4" fill="#10293b" stroke="#f6f9fa" stroke-width="2"/>
@@ -8,7 +8,7 @@
 <path d="M185.00 29.00 L221.00 29.00" stroke="#647c89" fill="none" stroke-width="3.8" stroke-linejoin="round" stroke-dasharray="9 6"/>
 <text x="231.00" y="35.00" font-size="18" fill="#647c89" text-anchor="start" font-weight="700">NEC-2 / OpenNEC, bare</text>
 <path d="M120.00 61.00 L156.00 61.00" stroke="#006d67" fill="none" stroke-width="3.8" stroke-linejoin="round"/>
-<text x="166.00" y="67.00" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">Modern with sphere</text>
+<text x="166.00" y="67.00" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">Antsolve with sphere</text>
 <text x="235.00" y="108.00" font-size="22" fill="#10293b" text-anchor="middle" font-weight="700">8.70 GHz</text>
 <circle cx="235.00" cy="280.00" r="142" fill="none" stroke="#c8d9dd" stroke-width="1.6"/>
 <circle cx="235.00" cy="280.00" r="71.0" fill="none" stroke="#c8d9dd" stroke-width="1.6"/>

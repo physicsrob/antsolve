@@ -8,8 +8,8 @@ import numpy as np
 import torch
 
 from experiments.galerkin.cylinder import blocks, solve
-from necneo.kernels import NEC2, Plan
-from necneo.model import Model, Wire
+from antsolve.kernels import NEC2, Plan
+from antsolve.model import Model, Wire
 
 K = NEC2.two_pi
 FACTOR = 1j * NEC2.eta / (4 * pi * K)

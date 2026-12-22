@@ -10,11 +10,11 @@ import torch
 
 from experiments.design.antennas import dipole
 from experiments.galerkin import flux, meshes
-from necneo import NEC2
-from necneo.design import PerfectGround, Point, Voltage, solve, wire
-from necneo.design import _flux
-from necneo.design.diagnostics import box_flux
-from necneo.kernels import Plan, exterior
+from antsolve import NEC2
+from antsolve.design import PerfectGround, Point, Voltage, solve, wire
+from antsolve.design import _flux
+from antsolve.design.diagnostics import box_flux
+from antsolve.kernels import Plan, exterior
 from tests.test_solver_design import _doublet
 
 
@@ -39,7 +39,7 @@ class ExteriorPower(unittest.TestCase):
         solution = solve(*_doublet(), frequency_hz=7.1e6, max_length_m=2.0)
         for z, out in ((15, -0.6852371), (1, 179.1575871)):
             f = box_flux(solution, center_m=(0, 0, z), half_size_m=0.5)
-            # Independently integrated exterior values in modern/evidence/feeder.csv.
+            # Independently integrated exterior values in default/evidence/feeder.csv.
             self.assertAlmostEqual(1e6 * f.outward_w, out, delta=0.00003)
             self.assertLess(abs(f.quadrature_change_w), 5e-9)
             expected = solution.accepted_power_w.item() if z == 1 else 0

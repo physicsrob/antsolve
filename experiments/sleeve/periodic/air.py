@@ -9,9 +9,9 @@ import torch
 from torch.autograd import forward_ad
 
 from experiments.assembly.records import complex_columns, save
-from necneo import Modern
-from necneo.solvers.joint import Jacket
-from necneo.solvers.joint.types import ETA
+from antsolve import DefaultSolver
+from antsolve.solvers.joint import Jacket
+from antsolve.solvers.joint.types import ETA
 from research.validation.roundloops.model import COATED, Mesh, square
 
 from ..born.measure import sample
@@ -84,7 +84,7 @@ def projection(system, output):
 def rows(mesh, far):
     grid = MESHES[mesh]
     port = square(COATED, grid)
-    system = Modern().prepare_surfaces(
+    system = DefaultSolver().prepare_surfaces(
         port, frequency_hz=X * C / COATED.perimeter, order=grid.order
     )
     bare = system.solve()
