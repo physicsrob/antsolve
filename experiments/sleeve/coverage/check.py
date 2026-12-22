@@ -110,16 +110,23 @@ def curved(folder):
             heat = row["slope_W"] / row["direct_W"] - 1
             quad = abs(pair(row, "quadrature") / pair(row, "direct") - 1)
             print(
-                f"{label}   change in field integral {100 * quad:.3f}%   "
-                f"impedance slope error {100 * slope:.3f}%   heat slope bias {100 * heat:+.3f}%"
+                f"{label}   change in field integral {100 * quad:.5f}%   "
+                f"impedance slope error {100 * slope:.5f}%   heat slope bias {100 * heat:+.5f}%"
             )
-            require(quad < 0.01, label + " field quadrature")
+            require(quad < 1e-4, label + " field quadrature")
             require(
-                isclose(row["quadrature_W"], row["direct_W"], rel_tol=0.01),
+                isclose(row["quadrature_W"], row["direct_W"], rel_tol=1e-4),
                 label + " power quadrature",
             )
-            require(slope < 0.05 and abs(heat) < 0.05, label + " first variation")
+            require(slope < 0.001 and abs(heat) < 0.001, label + " first variation")
     require(set(results) == {(2, 1), (4, 1), (4, 2)}, "bend resolutions")
+    # The two finest calculations vary only the angular order. Check
+    # the change due to the actual sleeves as well as the derivative at air.
+    first, second = results[4, 1], results[4, 2]
+    dz1 = pair(first, "coated") - pair(first, "bare")
+    dz2 = pair(second, "coated") - pair(second, "bare")
+    require(abs(dz1 - dz2) < 0.001 * abs(dz2), "bend angular refinement of coating shift")
+    require(isclose(first["heat_W"], second["heat_W"], rel_tol=0.001), "bend angular heating")
 
 
 if __name__ == "__main__":
