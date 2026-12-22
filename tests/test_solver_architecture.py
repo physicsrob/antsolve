@@ -87,7 +87,7 @@ class SolverArchitecture(unittest.TestCase):
         setup = signature(solver.prepare_surfaces).parameters
         drive = dict(signature(SurfaceSystem.solve).parameters)
         del drive["self"]
-        self.assertEqual(set(drive), {"epsilon_r", "shifts", "voltage", "incident"})
+        self.assertEqual(set(drive), {"epsilon_r", "jacket", "shifts", "voltage", "incident"})
         self.assertEqual(dict(signature(solver.solve_surfaces).parameters), {**setup, **drive})
 
         port = object()
