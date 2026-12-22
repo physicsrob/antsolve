@@ -134,3 +134,33 @@ triangles of the matched band and open-tip coax model must coincide.
 The disk uses the original equal-area map of the outer square grid.
 Keep the authors' doubled impedance convention throughout the York
 table. It has no role in the box admittances.
+
+## Reproduce
+
+From a checkout, replay the CSVs and the [transcription
+comparison](sources.md) with the standard library.
+
+~~~sh
+m=research.validation.feedstudy
+python -S -m "$m.check"
+python -S -m unittest "$m.test_check"
+~~~
+
+For new calculations use NumPy, SciPy, PyTorch and C++17. Output files
+are created exclusively. Each completed station is flushed to disk.
+The four line and band studies reuse the mirror sectors and the same
+triangle kernels as Modern. The two axial solves use the installed
+Python interface and an independent field equation.
+
+~~~sh
+m=research.validation.feedstudy
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+out=$(mktemp -d)
+python -m unittest "$m.test_launch"
+python -m "$m.sweep" "$out/sweep.csv"
+python -m "$m.controls" axis "$out/axis.csv"
+python -m "$m.controls" band "$out/band.csv"
+python -m "$m.controls" controls "$out/controls.csv"
+python -m "$m.york" "$out/york.csv"
+python -S -m "$m.check" "$out"
+~~~

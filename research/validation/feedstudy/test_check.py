@@ -46,6 +46,12 @@ class FixtureTests(TestCase):
         self.assertEqual(bounds(4 + 5j, b, 2.0)[0], 0.0)
         self.assertAlmostEqual(bounds(a, b, 0.0)[0], distance(a, b))
 
+    def test_reciprocal_units(self):
+        y, z = 44.5, 41.61 + 12.18j
+        dy, dz, dg = check.errors(y, z)
+        self.assertAlmostEqual(dy, 1000 * dz / (abs(1000 / y) * abs(1000 / z)))
+        self.assertAlmostEqual(dg, 40 * dy / (abs(20 + y) * abs(20 + z)))
+
     def test_readings(self):
         burke, molina = check.readings(check.HERE)
         self.assertEqual(burke["center", 1100] - molina["center", 1100], 0.5 + 7j)

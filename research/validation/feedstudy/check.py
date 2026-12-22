@@ -132,7 +132,17 @@ def margins(meas, pred):
         required(lambda tol: can_delay(y, x, tol), y.real) for y, x in zip(meas, pred, strict=True)
     ]
     common = required(lambda tol: bounds(a, b, tol)[0] <= d, min(a.real, b.real))
-    return *delays, common
+    return (*delays, common)
+
+
+def errors(reading, prediction):
+    """One pair, three representations. Y is in mS and Z is in ohms."""
+    dz = 1000 / prediction - 1000 / reading
+    return (
+        abs(prediction - reading),
+        abs(dz),
+        abs((20 - prediction) / (20 + prediction) - (20 - reading) / (20 + reading)),
+    )
 
 
 def compare(folder, pdf=None):
@@ -164,8 +174,18 @@ def compare(folder, pdf=None):
     for name, pred in (("band", band), ("coax", coax)):
         for p in (*PLACES, "both"):
             keys = [k for k in meas if p == "both" or k[0] == p]
-            mae = mean(abs(meas[k] - pred[k]) for k in keys)
-            print(f"{name} {p} MAE {mae:.5f} mS")
+            y, z, g = map(mean, zip(*(errors(meas[k], pred[k]) for k in keys)))
+            print(f"{name} {p} MAE {y:.5f} mS {z:.5f} ohm {g:.5f} reflection")
+            if p != "both":
+                k = (p, 1140)
+                print(
+                    "  1140 MHz  measured",
+                    1000 / meas[k],
+                    "predicted",
+                    1000 / pred[k],
+                    "ohm   errors",
+                    errors(meas[k], pred[k]),
+                )
         for a in (0.0, 0.05, 0.5, 1.0):
             delays, passive = tests(meas, pred, a)
             print(
