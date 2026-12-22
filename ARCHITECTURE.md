@@ -130,6 +130,16 @@ of the tube. Dielectric heat comes from the internal field. The
 the surrounding vacuum field onto outgoing waves. These independent
 measurements allow a power check. No external mesher or compiler is needed.
 
+## Coaxial monopole
+
+The [monopole method](docs/coaxial-feed.md) keeps the coaxial aperture
+as the last interface in the axial solve. A [line operator](necneo/solvers/axial/_coax.py)
+separates the uniform TEM current from the evanescent radial modes.
+It matches the field across the opening and applies the reference-plane
+translation. For a [finite disk](necneo/solvers/axial/_monopole.py) the
+upper and lower vacuum grids share a trace from the rim outwards. The
+far field uses the full complex phase across both half-spaces.
+
 ## Uniform two-wire lines
 
 [Modern.line_parameters](docs/line-parameters.md) uses a two-dimensional

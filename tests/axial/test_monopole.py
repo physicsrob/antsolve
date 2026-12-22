@@ -176,18 +176,18 @@ class Analytic(unittest.TestCase):
         d = np.hypot(r[:, None], z - shift)
         q = moment / 2 * r[:, None] ** 2 * (1 + 1j * k * d) * np.exp(-1j * k * d) / d**3
         field = Field(
-            Section(0.8, 0.3, 0),
+            Section(2 * z[121 + 32], r[24], 0),
             k,
             p,
             r,
             z,
-            1.3,
-            1.4,
+            r[104],
+            z[121 + 112],
             torch.from_numpy(q),
             torch.tensor(0j),
             torch.tensor(0.0),
             0.0,
-            air_below=1.2,
+            air_below=-z[24],
         )
         view = np.array([[1, 0, 0], [0.8, 0, -0.6], [0.48, 0.64, 0.6]])
         expected = 1j * k * ETA * moment / (4 * pi) * (view * view[:, 2:] - [0, 0, 1])
