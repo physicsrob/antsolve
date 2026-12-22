@@ -79,8 +79,11 @@ mathematical bounds on a square's response.
 A square rim has several distances from the source. A circular rim has
 one. Coherent edge reflections are a plausible reason why matching
 the area alone can fail. The high 94.5 Ω prediction at 295 mm and
-the −20.8 Ω reactance at 243 mm are especially useful targets for a
-future calculation with a square sheet and a resolved feed.
+the −20.8 Ω reactance at 243 mm are especially useful tests of this
+explanation. The [square-sheet calculation](../square/README.md) now
+resolves the measured outline and the contact around the tube. It
+uses a voltage band at the base. The [coaxial feed](../coaxial/README.md)
+is available separately on a disk.
 
 ## A second use for this apparatus
 

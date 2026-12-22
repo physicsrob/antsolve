@@ -225,7 +225,8 @@ check-sleeve-evidence:
 check-reconstruction-evidence:
 	$(PY) -S -m unittest research.validation.reconstruction.test_compare \
 		research.validation.patterns.test_yagi research.validation.patterns.test_sphere \
-		research.validation.patterns.test_phase research.validation.square.test_check \
+		research.validation.patterns.test_phase research.validation.patterns.test_cube \
+		research.validation.square.test_check \
 		research.validation.split.test_check
 	$(PY) -S -m research.validation.roundloops.report
 	$(PY) -S -m research.validation.split.check

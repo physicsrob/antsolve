@@ -30,6 +30,14 @@ exchanging results brought the largest discrepancy down from 3.76% to
 each block. Reversing the material list along with the objects changed
 those powers by less than one part in a trillion.
 
+When two slabs share a face, [the interface test](../research/validation/split/README.md)
+starts with both permittivities set to one. Integrating the bare dipole's
+field in the two volumes predicts the change in admittance and heating
+as each material departs from air. On the third mesh, differentiating the
+coupled solution agreed within 0.27% for admittance and 0.19% for heat.
+For the measured loop with **touching PTFE and HiK**, the resonance
+decrease was 6.66% in the lab and 6.39% in Modern.
+
 ## Can a round-wire model resolve a small gap?
 
 For two 2 mm diameter wires 0.2 mm apart at their surfaces, the earlier
@@ -222,7 +230,8 @@ controls](../research/validation/paired/README.md) document both tests.
 On a 60 mm monopole mounted on a 100 mm metal box, current spreads
 across the top. At 1140 MHz with the wire in the center the measured
 admittance was about 44.5 + j0 mS. NEC-2 and OpenNEC both gave about
-20.5 + j23.1 mS. Modern gave 45.3 + j11.4 mS. The two published NEC-5
+20.5 + j23.1 mS. The original Modern wire and patch model in the
+figure gave 45.3 + j11.4 mS. The two published NEC-5
 models gave about 39.2 + j20.4 and 41.5 + j17.0 mS. The measured trace
 and the NEC-5 traces come from the same replot. The
 [mesh comparison](../research/validation/expanded/metal.md#wire-on-a-box)
@@ -232,6 +241,14 @@ explains which differences we can attribute to the solver.
   <source media="(max-width: 720px)" srcset="figures/monopole-box-narrow.svg">
   <img src="figures/monopole-box.svg" alt="Center mounting. Modern follows the conductance peak more closely. Both calculations put the susceptance zero above the measured crossing. OpenNEC overlaps NEC-2 at this scale.">
 </picture>
+
+The [bonded surface calculation](../research/validation/bond/README.md)
+at 1140 MHz gives 40.28 + j13.28 mS on the 780 mm sheet and
+42.04 + j12.97 mS over an infinite plane. That change of return
+surface accounts for little of the susceptance discrepancy. On
+[twelve rods over a square sheet](../research/validation/square/README.md)
+with no box, including the finite screen reduced the mean resistance
+error from 13.46 to 2.10 Ω at the measured resonance frequencies.
 
 On the two-wire feeder, both the tube shape and the allowed current
 distribution change relative to the original wire model. The [controlled

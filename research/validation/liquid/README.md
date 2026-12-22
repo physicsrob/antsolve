@@ -12,6 +12,11 @@ across the six setups. Its effect on the predicted *change between liquids*
 was at most **0.51 Ω**. This makes the change a better first target for
 testing the dielectric response with incomplete knowledge of the apparatus.
 
+The [Modern layered calculation](../wall/README.md) now includes the
+same wall with the liquid, allowing the current around the tube to
+vary. The mean error over six impedances fell from 13.71 Ω to 8.20 Ω.
+The original Modern column below preserves the liquid-only wire model.
+
 ## What the instruments saw
 
 The data come from the antenna certificates in [Appendix C of report

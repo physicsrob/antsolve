@@ -120,17 +120,17 @@ the magnitude of the difference at each measurement. Smaller is better.
 | [Dipoles over liquid](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53), six impedances | 12.01 Ω | 12.01 Ω | **8.20 Ω** |
 | Same dipoles, change when swapping liquids | 1.14 Ω | 1.14 Ω | **1.11 Ω** |
 | [Monopole on a metal box](https://doi.org/10.1109/TAP.1987.1144172), 16 admittances | 14.13 mS | 14.14 mS | **4.84 mS** |
-| [Rods above a square ground screen](../research/validation/square/README.md), twelve resistances | 13.94 Ω | 13.94 Ω | **2.10 Ω** |
+| [Rods above a square ground screen](bond.md), twelve resistances | 13.94 Ω | 13.94 Ω | **2.10 Ω** |
 
 The gain differences are well inside the [NBS estimate of 0.5 dB](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=11).
-In the [tank experiment](../research/validation/wall/README.md) all three
+In the [tank experiment](material-interfaces.md#an-infinite-wall-in-contact-with-a-liquid) all three
 solvers model a lossy dielectric half-space. Modern also includes the
 2 mm tank wall, assuming relative permittivity 3.7. Without it the same
 tubes average 13.71 Ω error. Even with the wall the 2450 MHz errors
 exceed 14 Ω. The difference of 0.03 Ω between the liquid-change scores
 is much smaller than the differences between calibration dates.
 
-On the [metal box](../research/validation/bond/README.md), the two
+On the [metal box](validation.md#where-does-the-choice-of-model-matter), the two
 published NEC-5 calculations averaged 7.80 and 6.26 mS. Modern's
 original wire and patch model averaged 4.37 mS. Resolving the tube
 rim and the finite ground sheet reduced the error at the offset
@@ -207,7 +207,7 @@ resonance the measured conductance was 23.5 mS. The round wire gave
 only part of that error. With PTFE the measured drop was 1.5% and the
 round wire gave 2.5%.
 
-The [two-material specimen](../research/validation/split/README.md)
+The [two-material specimen](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=27)
 puts PTFE on one side and the higher-permittivity material on the
 feed side. The measured resonance fell **6.66%** and Modern predicted
 **6.39%**. Both the empty and loaded predictions are high in absolute
