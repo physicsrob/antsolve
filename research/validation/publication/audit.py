@@ -152,6 +152,126 @@ def check_cylinders(work, original):
             assert float(imag[key]) == float(src["X_ohm"])
 
 
+def disk_inputs():
+    """Index predictions by physical inputs, independently of the scoring program's ordering."""
+    cases = {r["OSF_id"]: r for r in records("../monopole/reserve.csv")}
+    inputs = {}
+    for file in ("grid", "plane", "modern", "predictions"):
+        for r in records(f"../monopole/{file}.csv"):
+            key = r["OSF_id"]
+            solver = r.get("solver", "modern" if file == "modern" else "research")
+            if file == "grid":
+                variant = {"2": "nominal", "1": "coarser"}[r["level"]]
+            elif file == "plane":
+                variant = "plane" if r["segments"] == "15" else "plane_" + r["segments"]
+            elif r.get("model") == "plane":
+                variant = "plane"
+            elif float(r["MHz"]) != float(cases[key]["table_MHz"]):
+                variant = "filename"
+            elif float(r["pin_mm"]) == float(cases[key]["radius_mm"]):
+                variant = "pin"
+            else:
+                variant = {"1": "nominal", "2": "finer"}[r["level"]]
+            inputs[key, solver, variant] = r
+    assert len(cases) == 14 and len(inputs) == 266
+    return cases, inputs
+
+
+def disk_response(row, sample, case, prediction):
+    """Check both components and the sign of all three reference-plane translations."""
+    role = sample["role"]
+    hz = float(case[role + "_MHz"]) * 1e6
+    assert all(float(r["MHz"]) == hz / 1e6 for r in (sample, row, prediction))
+    left, right = int(sample["lo_Hz"]), int(sample["hi_Hz"])
+    assert left <= hz < right
+    measured = (vec(sample, "lo") * (right - hz) + vec(sample, "hi") * (hz - left)) / (right - left)
+    assert abs(measured - vec(row, "raw_S11")) < 1e-12
+    z = complex(float(prediction["R_ohm"]), float(prediction["X_ohm"]))
+    assert z == complex(float(row["predicted_R_ohm"]), float(row["predicted_X_ohm"]))
+    magnitude = math.hypot(z.real - 50, z.imag) / math.hypot(z.real + 50, z.imag)
+    assert math.isclose(float(row["predicted_abs_S11"]), magnitude)
+    assert math.isclose(float(row["measured_abs_S11"]), abs(measured))
+    assert abs(float(row["abs_error"]) - abs(magnitude - abs(measured))) < 1e-12
+    offset = float(case["offset_mm"]) / 1000
+    for name, s in (("raw", 0), ("corrected", 1), ("reversed", -1)):
+        phase = 2 * math.tau * hz * offset * s / 299792458
+        g = measured * complex(math.cos(phase), math.sin(phase))
+        d = (1 - g.real) ** 2 + g.imag**2
+        r, x = 50 * (1 - abs(g) ** 2) / d, 100 * g.imag / d
+        for k, expected in zip(
+            ("R", "X", "dR", "dX", "abs_dZ"),
+            (r, x, z.real - r, z.imag - x, math.hypot(z.real - r, z.imag - x)),
+            strict=True,
+        ):
+            assert abs(float(row[f"{name}_{k}_ohm"]) - expected) < 1e-10
+    for dest, src in (
+        ("disk_radius_mm", "disk_mm"),
+        ("wire_radius_mm", "radius_mm"),
+        ("length_mm", "length_mm"),
+        ("offset_mm", "offset_mm"),
+    ):
+        assert row[dest] == case[src]
+    for k in ("level", "segments", "power_ratio", "coarse_power_ratio", "residual"):
+        assert row[k] == prediction.get(k, "")
+    assert row["pin_radius_mm"] == prediction.get("pin_mm", "")
+    assert row["grid_area_ratio"] == prediction.get("area_ratio", "")
+    assert row["power_defect"] == prediction.get("balance", prediction.get("power_defect", ""))
+    return abs(measured), magnitude
+
+
+def check_disks(work, doc, lines):
+    cases, inputs = disk_inputs()
+    samples = {(r["OSF_id"], r["role"]): r for r in records("../monopole/samples.csv")}
+    with (work / "disk-comparisons.csv").open() as stream:
+        predictions = list(csv.DictReader(stream))
+    assert len(samples) == 28 and len(predictions) == 266
+    primary = {}
+    for r in predictions:
+        key, solver, variant = r["OSF_id"], r["solver"], r["variant"]
+        sample = samples[key, "filename" if variant == "filename" else "table"]
+        response = disk_response(r, sample, cases[key], inputs.pop((key, solver, variant)))
+        if variant == "nominal":
+            primary[key, solver] = response
+    assert not inputs and len(primary) == 56
+
+    names = ("nec2", "opennec", "modern")
+    known = records("../../../experiments/lab/screen/measured.csv")
+    z = {}
+    for r in records("../monopole/open-grid.csv"):
+        if int(r["level"]) == 2:
+            z[r["disk_mm"], r["solver"]] = complex(float(r["R_ohm"]), float(r["X_ohm"]))
+    for r in records("../coaxial/hynes.csv"):
+        if int(r["level"]) == 1:
+            z[r["station"], "modern"] = complex(float(r["R_ohm"]), float(r["X_ohm"]))
+    assert len(known) == 4 and len(z) == 12
+    previous = []
+    for r in known:
+        radius = r["radius_mm"]
+        reading = complex(float(r["deembed_R"]), float(r["deembed_X"]))
+        previous.append(([float(radius)], [reading] + [z[radius, s] for s in names]))
+    new = []
+    for key, r in cases.items():
+        dims = [float(r[k]) for k in ("table_MHz", "radius_mm", "length_mm", "disk_mm")]
+        new.append((dims, [primary[key, "modern"][0]] + [primary[key, s][1] for s in names]))
+    for sel, values, line in zip(
+        (".rod-table", ".disk-trials"), (previous, new), lines, strict=True
+    ):
+        cells = line.select("td")
+        assert len(values) == int(cells[2].text)
+        for i, c in enumerate(cells[3:], start=1):
+            error = statistics.mean(abs(v[0] - v[i]) for _, v in values)
+            assert Decimal(c.text) == rounded(error, ndigits(c.text))
+        for tr, (dims, v) in zip(doc.select(sel + " tbody tr"), values, strict=True):
+            td = tr.select("td")
+            assert [vals(c.text) for c in td[: len(dims)]] == dims
+            for c, x in zip(td[len(dims) :], v, strict=True):
+                precision = ndigits(c.text)
+                actual = vals(c.text)
+                assert Decimal(str(actual.real)) == rounded(x.real, precision)
+                assert Decimal(str(actual.imag)) == rounded(x.imag, precision)
+    return 6
+
+
 def reconfirm(work, article):
     source_rows = records("comparisons.csv")
     check_cylinders(work, source_rows)
@@ -190,8 +310,9 @@ def reconfirm(work, article):
         None,
     ]
     lines = article.select("table.list tbody tr")
-    assert len(lines) == len(specs) == 18
-    n = 0
+    assert len(lines) == len(specs) + 2 == 20
+    n = check_disks(work, article, lines[-2:])
+    lines = lines[:-2]
     for idx, (spec, row) in enumerate(zip(specs, lines, strict=True)):
         cells = row.select("td")
         num = int(cells[2].text)
@@ -249,7 +370,7 @@ def verify(work, name):
     art = doc.find_all("article")
     txt = subprocess.check_output(["pdftotext", "-layout", str(file), "-"], text=True)
     pages = [s for s in txt.split("\f") if s.strip()]
-    assert len(pages) == len(art) == (20 if name == "catalog" else 6)
+    assert len(pages) == len(art) == (22 if name == "catalog" else 7)
     assert all(z not in txt for z in ["file://", "/home/", "�", "@@", "undefined", "NaN"])
     assert all(
         w not in txt
@@ -319,7 +440,7 @@ def verify(work, name):
                     assert {"#p" + str(j) for j in range(2, len(art) + 1)} <= actual
                 else:
                     assert "#p1" in actual
-                if name == "catalog" and 2 <= i <= 17:
+                if name == "catalog" and 2 <= i <= 19:
                     assert [h.get_text() for h in article.find_all("h2")] == [
                         "Experimental setup",
                         "Solver models",
@@ -339,7 +460,8 @@ def verify(work, name):
                     )
                     nr += 1
                 nb += check_marks(article)
-    n = reconfirm(work, art[0])
+    n = reconfirm(work, doc)
+    assert n == 56
     print(
         f"{file.name} · {len(art)} pages · {nr} table rows incl. headings · {nb} ranked comparisons · {n} overview values independently recomputed"
     )

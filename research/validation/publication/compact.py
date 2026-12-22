@@ -1,6 +1,7 @@
-"""Six-page selection of measured values. All aggregates are shared with the full catalog."""
+"""Seven-page selection of measured values. All aggregates are shared with the full catalog."""
 
 from . import graphics as g
+from . import disks
 from .catalog import overview
 from .data import (
     arrays,
@@ -71,7 +72,7 @@ def group(page, title, tag, entries):
         "".join(entries),
         "Selected readings &nbsp;·&nbsp; Experiment titles link to the published sources.",
         "summarypage",
-        6,
+        7,
     )
 
 
@@ -293,7 +294,10 @@ def ground():
         "Same wires and soil, εᵣ = 30 and σ = 0.015 S/m. All three omit the unspecified coating.",
         raw(
             "Z by hub height, Ω",
-            [pred(x["case"].split(", ")[1].replace("inches", "in"), x) for x in vertical],
+            [
+                pred(x["case"].split(", ")[1].replace("inches", "in"), x, mark="CCC")
+                for x in vertical
+            ],
             "dense",
         ),
     )
@@ -414,5 +418,42 @@ def bodies():
     return group(6, "Finite dielectric objects", "14–16", [a, b, c])
 
 
+def circular_screens():
+    first = entry(
+        17,
+        "125 mm monopole on four copper disks",
+        disks.paper,
+        "Hynes and Vaughan measured the impedance of a 0.5 mm radius rod on four disks at 599.6 MHz. We used the signed cable offsets with a positive phase correction.",
+        "A 15-segment rod driven at its base, connected to a square wire grid trimmed to the outline of the disk.",
+        "Circular metal disk with a flush coaxial aperture. Pin and shield radii are 0.625 and 2.095 mm, with εᵣ = 2.1 in the feed.",
+        disks.rod_table("dense")
+        + note(
+            "All impedances are in Ω. On the smallest disk, using the same wire grid in Modern gives 23.79 + j14.96 Ω. The circular model also changes the feed."
+        ),
+    )
+    second = entry(
+        18,
+        "Monopoles of varying length and radius",
+        disks.osf,
+        "We recorded predictions for the remaining 14 configurations in the same chamber study before reading their analyzer traces.",
+        "Same wire models, using the finer of two grids specified before scoring.",
+        "Same circular screen and coaxial feed. All models use the paper’s frequency.",
+        note("The measured quantity is 50 Ω reflection magnitude. All dimensions are in mm.")
+        + disks.reflection_table("dense")
+        + note(
+            "<strong>Power check.</strong> Across these 14 cases the lossless wire grids in NEC-2 and OpenNEC radiate 79–93% of input power. The Modern disk model balances power within 0.001%. The lowest error in each row is bold even when the wire model fails the energy check."
+        ),
+    )
+    return group(7, "Monopoles on circular screens", "17–18", [first, second])
+
+
 def brief():
-    return [overview(True), antennas(), insulation(), metals(), ground(), bodies()]
+    return [
+        overview(True),
+        antennas(),
+        insulation(),
+        metals(),
+        ground(),
+        bodies(),
+        circular_screens(),
+    ]

@@ -173,10 +173,10 @@ def three(nec, one, neo):
     return models(*zip(headers, [nec, one, neo]))
 
 
-def article(i, category, title, main, src, classes="", count=20):
+def article(i, category, title, main, src, classes="", count=22):
     label = (
         f"Experiment {i - 1:02} &nbsp; / &nbsp; {category}"
-        if 2 <= i <= 17 and count == 20
+        if 2 <= i <= 19 and count == 22
         else category
     )
     brand = "NEC<span>-Neo</span>"

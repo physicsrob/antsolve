@@ -5,10 +5,12 @@ from pathlib import Path
 from statistics import mean
 
 from ..coaxial.height import DEGREE, SCREENS, results as height_results
+from ..monopole.open_grids import reference
+from ..monopole.score import dataset
 from ..reconstruction.compare import comparison
 from ..roundloops.samples import dots
 from ..split.check import decreases
-from .layout import mae, render, series, vs
+from .layout import keys, mae, render, series, vs
 
 data = Path(__file__).parents[1] / "expanded"
 
@@ -97,6 +99,12 @@ rods = rows("Mann")
 liquid = rows("SPEAG 2013", "Feed impedance")
 ldelta = rows("SPEAG 2013", "Liquid substitution")
 split_observed, split_model = decreases()
+disk_rods = list(reference())
+disk_trials = list(dataset())
+disk_z_errors = [mean(abs(v[0] - v[i]) for _, v in disk_rods) for i in range(1, 4)]
+disk_magnitude_errors = [
+    mean(trial[k, "nominal"]["abs_error"] for trial in disk_trials) for k in keys
+]
 
 
 def split_row(with_published=False):
@@ -259,7 +267,7 @@ def metrics():
         (9, "Monopole on a box", "Admittance, mS", 16, mae(box), 2, ""),
         (10, "Two-wire feed", "Reflection, RMS", 5, mae(feeder, rms=True), 3, ""),
         (11, "Range height scans", "Minimum loss, dB", 36, mae(site), 2, ""),
-        (12, "Elevated radials", "Impedance, Ω", 3, mae(vertical), 2, ""),
+        (12, "Elevated radials", "Impedance, Ω", 3, mae(vertical), 2, "CCC"),
         (13, "Rods over a screen", "Resistance, Ω", 12, mae(rods), 2, ""),
         (14, "Dipoles over liquid", "Impedance, Ω", 6, mae(liquid), 2, ""),
         (14, "Liquid substitution", "Change in Z, Ω", 3, mae(ldelta), 2, ""),
@@ -283,4 +291,6 @@ def metrics():
             2,
             "",
         ),
+        (18, "125 mm monopole", "Impedance, Ω", 4, disk_z_errors, 2, ""),
+        (19, "Rod and disk sizes", "Reflection magnitude", 14, disk_magnitude_errors, 4, ""),
     ]

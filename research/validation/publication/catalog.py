@@ -91,7 +91,7 @@ def overview(compact=False):
     intro = "Fortran NEC-2, OpenNEC 2.5.1 and NEC-Neo Modern compared with published measurements."
     lines = []
     for pg, name, metric, n, nums, nd, mark in metrics():
-        jump = [0, 0, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6][pg] if compact else pg
+        jump = [0, 0, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 7, 7][pg] if compact else pg
         lines.append(
             score(
                 [internal(span(f"{jump:02}", "pg") + name, jump), metric, str(n)],
@@ -104,19 +104,19 @@ def overview(compact=False):
     before = f"""<p class="intro">{intro}</p><h2>Overview of errors by experiment</h2>
  <p class="keys">Each row gives the mean absolute error over <i>n</i> readings, except for the two-wire feed, which uses root mean square error. Smaller values are closer to the measurements.</p>"""
     after = """<p class="keys"><b>Bold</b> marks the lowest error among comparable models. Ties at the displayed precision share bold. A single comparable model receives no rank. Each experiment name links to its page.</p>
- <p class="keys"><b>c</b> &nbsp;The solver ran the metal alone, omitting the material. These controls have no rank. A dash means no comparable result. Each solver uses the geometry described on the experiment page.</p>
- <p class="keys"><i>Z</i> is impedance. <i>G</i> and <i>B</i> are the real and imaginary parts of admittance. Both cylinder rows use the gap model for Modern. Height errors cover the first eight diameters. Sphere errors use the visible 15 dB of six patterns.</p>"""
+ <p class="keys"><b>c</b> &nbsp;The model omits a material, such as the radial insulation. These controls have no rank. A dash means no result. In the last two rows the wire grids in NEC-2 and OpenNEC fail the power balance check.</p>
+ <p class="keys"><i>Z</i> is impedance. <i>G</i> and <i>B</i> are the real and imaginary parts of admittance. Both cylinder rows use the gap model for Modern. Height errors cover eight diameters. Sphere errors use the visible 15 dB of six patterns.</p>"""
     if not compact:
         after += (
             "<nav>"
-            + internal("18 &nbsp; Range data", 18)
-            + internal("19 &nbsp; Cylinder and box data", 19)
-            + internal("20 &nbsp; Methods and definitions", 20)
+            + internal("20 &nbsp; Range data", 20)
+            + internal("21 &nbsp; Cylinder and box data", 21)
+            + internal("22 &nbsp; Methods and definitions", 22)
             + "</nav>"
         )
     else:
         after += note(
-            "This six-page summary uses the same inputs as the full catalog. The catalog gives individual readings, source references and sensitivity checks."
+            "This seven-page summary uses the same inputs as the full catalog. The catalog gives individual readings, source references and sensitivity checks."
         )
     return article(
         1,
@@ -124,10 +124,10 @@ def overview(compact=False):
         title,
         before + t + after,
         "December 2026 &nbsp;·&nbsp; "
-        + ("Summary" if compact else "16 experiments")
+        + ("Summary" if compact else "18 experiments")
         + " &nbsp;·&nbsp; Published measurements",
         "summ",
-        6 if compact else 20,
+        7 if compact else 22,
     )
 
 
@@ -433,7 +433,7 @@ def wide():
         + scores("Mesh", table_b, "tight", labels)
         + note(
             "The overview uses the gap model. The disk was refined only at 1.39 m. The two wire programs gave negative resistance on a separate surface mesh. "
-            + internal("Page 19 lists all 12 heights.", 19)
+            + internal("Page 21 lists all 12 heights.", 21)
         ),
         anchor("Brown and Woodward (1945), figures 13–14, curve A", pipe_url + "87")
         + " &nbsp;·&nbsp; "
@@ -536,7 +536,7 @@ def height():
         + scores("Mean absolute error, dB", err, "dense")
         + note(
             "The error table includes all three separations. Each solver fell within the NBS measurement allowance of ±1.47 dB on 34 of 36 scans. "
-            + internal("Page 18 lists all 36 minima.", 18)
+            + internal("Page 20 lists all 36 minima.", 20)
         ),
         anchor("R. G. FitzGerrell, NBS TN 1089 (1985), table 1", range_url + "14")
         + " &nbsp;·&nbsp; "
@@ -546,6 +546,9 @@ def height():
 
 def radials():
     differences = [a - b for a, b in zip(vs(vertical[-1]), vs(vertical[0]))]
+    contact = read("../contact/predictions.csv")[0]
+    assert contact["case"] == "count" and contact["count"] == "4" and contact["clearance_mm"] == "0"
+    touch = complex(float(contact["R_ohm"]), float(contact["X_ohm"]))
     return exp(
         12,
         "Lossy ground",
@@ -561,22 +564,27 @@ def radials():
         sub("Feed impedance and change from the lowest to highest position, Ω")
         + raw(
             "Hub height",
-            [pred(x["case"].split(", ")[1].replace("inches", "in"), x) for x in vertical]
-            + [series("48 in minus 6 in", differences)],
+            [
+                pred(x["case"].split(", ")[1].replace("inches", "in"), x, mark="CCC")
+                for x in vertical
+            ]
+            + [series("48 in minus 6 in", differences, mark="CCC")],
             "tight",
         )
         + sub("Mean absolute impedance error for the three heights, Ω")
         + scores(
             "Wire segments",
             [
-                means("Graded, 100 mm drive", vertical),
-                score("Uniform arm cuts, 100 mm drive", [10.18, None, 2.23]),
-                score("Equal cuts, wider drive", [1.82, None, 2.32]),
+                means("Graded, 100 mm drive", vertical, mark="CCC"),
+                score("Uniform arm cuts, 100 mm drive", [10.18, None, 2.23], mark="CCC"),
+                score("Equal cuts, wider drive", [1.82, None, 2.32], mark="CCC"),
             ],
             "tight",
         )
         + note(
-            "The overview uses graded segments with a fixed feed. Equal cuts change the physical drive width. The comparison omits the radials resting on the soil because the coating and soil contact were unspecified."
+            "The overview uses graded segments. All three omit the insulation (c). With the radials on the soil, Severns measured 137 + j14.9 Ω. A separate research model gave "
+            + render(touch)
+            + " Ω assuming a 0.5 mm jacket with εᵣ = 2.3 touching flat soil. The jacket and contact profile are unknown."
         ),
         anchor("R. Severns, QEX (2009), part 3, tables 1–2", rad_url)
         + " &nbsp;·&nbsp; "
@@ -643,7 +651,7 @@ def tank():
             "The mean errors across the six impedances were 12.01, 12.01 and "
             + render(mae(liquid)[2])
             + " Ω in solver order. "
-            + internal("Page 20 gives the wall and mesh checks.", 20)
+            + internal("Page 22 gives the wall and mesh checks.", 22)
         ),
         "SPEAG calibration certificates (2013) &nbsp;·&nbsp; "
         + " &nbsp;·&nbsp; ".join(
@@ -850,7 +858,7 @@ def metal_data():
         + raw(["Position", "MHz"], cubevals, "dense split-box")
     )
     return article(
-        19,
+        21,
         "Data tables &nbsp; / &nbsp; Experiments 07 and 08",
         "Cylinder and box measurements",
         main,
@@ -917,9 +925,9 @@ def methods():
         + internal("dipole and sphere", 15)
         + ", reading polar radius as relative power gave 0.41 dB mean error against 38 points on the published dB map. Reading it as amplitude gave 3.30 dB. At 10 mm and 8.70 GHz, increasing εᵣ from 6.0 to 6.3 shifted the peak by 62°."
     )
-    main += '<div class="boxed"><p>From the Git checkout, run <code>python -S -m research.validation.publication --html-only</code> for both editions and all 487 rows with earlier and revised predictions.</p></div>'
+    main += '<div class="boxed"><p>From the Git checkout, run <code>python -S -m research.validation.publication --html-only</code> for both editions and the three CSV files with predictions and controls.</p></div>'
     return article(
-        20,
+        22,
         "Methods &nbsp; / &nbsp; Reference",
         "Measurement and scoring methods",
         main,
@@ -964,7 +972,7 @@ def range_data():
         "Bold values are selected separately for each polarization. Each calculated minimum uses the solver’s own receiver height. The experiment reports the minimum loss without the height at which it occurred."
     )
     return article(
-        18,
+        20,
         "Data tables &nbsp; / &nbsp; Experiment 10",
         "Minimum path loss for all 36 scans",
         main,

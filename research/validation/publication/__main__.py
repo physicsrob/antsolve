@@ -9,10 +9,12 @@ from .version import ROOT
 
 
 def generate(folder, names):
+    from ..monopole.score import write_csv
     from ..reconstruction.check import audit
     from . import catalog as full
+    from . import disks
     from .compact import brief
-    from .data import allrows, cylinder_controls
+    from .data import allrows, cylinder_controls, disk_trials
     from .layout import export
 
     audit(allrows)
@@ -22,6 +24,8 @@ def generate(folder, names):
         writer.writerows(allrows)
     with (folder / "cylinder-controls.csv").open("w", newline="") as stream:
         csv.writer(stream, lineterminator="\n").writerows(cylinder_controls())
+    with (folder / "disk-comparisons.csv").open("w", newline="") as stream:
+        write_csv(stream, disk_trials)
     if "catalog" in names:
         pages = (
             full.overview,
@@ -41,6 +45,8 @@ def generate(folder, names):
             full.sphere,
             full.loaded_loop,
             full.scattering,
+            disks.impedance,
+            disks.reflection,
             full.range_data,
             full.metal_data,
             full.methods,

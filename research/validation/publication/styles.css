@@ -66,7 +66,7 @@ table.left2 td:nth-child(2),table.left2 th:nth-child(2){text-align:left}
 .summ .intro{font-size:12pt;line-height:1.32}
 .summ h2{font-size:14pt}
 table.list{font-size:9.4pt;margin:9pt 0 7pt}
-table.list th,table.list td{padding:4.2pt 5.5pt}
+table.list th,table.list td{padding:3.45pt 5.5pt}
 table.list th:nth-child(2),table.list td:nth-child(2){text-align:left}
 table.list td:first-child a{text-decoration:none;color:var(--ink);font-weight:600}
 table.list a span{color:var(--teal);font-weight:750;margin-right:6pt;font-size:8.7pt}
@@ -104,11 +104,11 @@ figure.cube{width:432pt}
 
 .raws h2{margin:10pt 0 4pt}
 .raws .note{margin:4pt 0}
-#p18 .trios td{padding:2.05pt 6pt;font-size:9.45pt}
-#p18 .trios th{padding-top:3.3pt;padding-bottom:3.3pt}
-#p18 .trios tr:nth-child(3n+1) td{border-top:.95pt solid #91aeb4}
-#p19 table.dense td,#p19 table.dense th{padding:2.9pt 5.5pt}
-#p19 .split-box tr:nth-child(9) td{border-top:1.2pt solid var(--teal)}
+#p20 .trios td{padding:2.05pt 6pt;font-size:9.45pt}
+#p20 .trios th{padding-top:3.3pt;padding-bottom:3.3pt}
+#p20 .trios tr:nth-child(3n+1) td{border-top:.95pt solid #91aeb4}
+#p21 table.dense td,#p21 table.dense th{padding:2.9pt 5.5pt}
+#p21 .split-box tr:nth-child(9) td{border-top:1.2pt solid var(--teal)}
 
 table.duo{font-size:9.1pt}
 table.duo th,table.duo td{padding:3.62pt 4.5pt}
@@ -116,7 +116,7 @@ table.duo thead tr:first-child th{text-align:center;background:#235166;font-size
 table.duo thead tr:first-child th:nth-child(n+2),table.duo thead tr:last-child th:nth-child(3),table.duo thead tr:last-child th:nth-child(7){border-left:.9pt solid #bfd1da}
 table.duo td:nth-child(3),table.duo td:nth-child(7){border-left:1.15pt solid #879fa9}
 table.duo tbody tr:nth-child(3n+1) td{border-top:1pt solid #9dabb5}
-#p19 table.dense td,#p19 table.dense th{padding:2.43pt 5pt}
+#p21 table.dense td,#p21 table.dense th{padding:2.43pt 5pt}
 
 article.reference h2{margin-top:10pt}
 article.reference p{line-height:1.3}
@@ -138,3 +138,6 @@ td.control sup{vertical-align:2pt}
 
 .summarypage .dense th,.summarypage .dense td{padding:2.83pt 5.45pt}
 .summarypage .tight th,.summarypage .tight td{padding:3.28pt 6pt}
+
+.disk-view{width:440pt}
+.disk-trials tr:nth-child(9) td,.disk-trials tr:nth-child(12) td{border-top:1.2pt solid var(--teal)}
