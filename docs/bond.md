@@ -64,7 +64,15 @@ the 780 mm sheet and the second mounting 51.5 mm toward one corner, use
 offset = (0.0515 / 2**0.5,) * 2
 corner = bonded_rod(0.100, 0.100, 0.060, 0.0008, 0.0075,
                     height=0.100, offset=offset, screen=0.780, rings=12)
+tx = Modern().solve_surfaces(corner, frequency_hz=1180e6, order=8)
+print("Offset admittance, mS", 1000 * tx.current.item())
+print("Radiated power, W", tx.radiated_power(order=24).item())
 ```
+
+This gives 20.216 + j2.273 mS at the base. The
+[comparison across sixteen readings](../research/validation/bond/README.md)
+shows the effect of mesh refinement and compares both mounting positions
+with the earlier wire and patch model.
 
 With `grounded=True`, the box walls continue into their PEC image at
 z=0. The mesh and solved coefficients include that image. Pass the
