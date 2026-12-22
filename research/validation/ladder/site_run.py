@@ -14,6 +14,7 @@ from necneo.solvers.joint import Jacket, Port, surface
 from necneo.solvers.joint.feeder import pair_currents
 
 from .cuts import B, COPPER, FREQUENCY, GUIDES, JACKET, WALL, Z, Balance, save
+from .edge import surface_port
 from .reciprocity import TESTS, monitor, record
 
 
@@ -22,6 +23,8 @@ def model(case):
     level = 2 if control == "fine" else 1
     exchange = 0 if arm == "equal" else -1 if control == "mirror" else 1
     port = doublet(level, exchange=exchange)
+    if control == "edge":
+        port = surface_port(port)
     solid = panel((10, 1, 20) if level == 2 else (8, 1, 16), centered=True)
     if control == "short":
         chosen = np.flatnonzero(port.drive)

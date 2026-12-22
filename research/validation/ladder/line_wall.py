@@ -15,6 +15,7 @@ from experiments.field.slab.grid import Grid
 from experiments.field.slab.soil import GroundWire, Reflections, SoilSystem
 
 from .cuts import Balance, save
+from .edge import centerline
 from .line import K, ETA, free, gauss, wire
 
 # Main profile, axial control, cell control, separate quadrature test, narrower drive.
@@ -24,6 +25,7 @@ SETTINGS = {
     "cells": (2, 6),
     "order": (2, 8),
     "narrow": (2, 8),
+    "local": (2, 8),
 }
 
 
@@ -116,18 +118,25 @@ def solve(out, *, offset=False, cases=tuple(SETTINGS)):
     start = process_time()
     suffix = "offset" if offset else "equal"
     out.mkdir(parents=True, exist_ok=True)
-    for level, high in ((2, False), (1, False), (2, True)):
+    for level, high, local in (
+        (2, False, False),
+        (1, False, False),
+        (2, True, False),
+        (2, False, True),
+    ):
         group = [
             (name + "_" + suffix, n)
             for name, (lev, n) in SETTINGS.items()
             if name in cases
-            and (lev, name == "order") == (level, high)
+            and (lev, name == "order", name == "local") == (level, high, local)
             and not (offset and name in ("order", "narrow"))
             and not (out / f"{name}_{suffix}_wall.csv").exists()
         ]
         if not group:
             continue
         model = wire(int(offset), level=level)
+        if local:
+            model = centerline(model)
         air, copper, coat = free(model, order=10 if high else 6)
         view = moments(model, 3 if high else 2)
         table = dyad.table()

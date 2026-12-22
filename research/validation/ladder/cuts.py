@@ -18,6 +18,8 @@ GUIDES = (
     "fine_offset",
     "short_equal",
     "mirror_offset",
+    "edge_equal",
+    "edge_offset",
 )
 
 

@@ -124,6 +124,17 @@ limit against the [infinite-pair mode](../../../experiments/sleeve/line/modes.cs
 verify static integrals against direct numerical quadrature and
 check the electric field dyad against a charge integral.
 
+For example, with perfect conductors spaced $d$ apart, integrating
+the difference between the two softened kernels gives
+$L_a=\log(\sqrt{d^2+a^2}/a)$ per leg after taking out the common
+factor of two. The charge contribution becomes
+$L_q=L_a+(1-1/\epsilon_r)(L_b-L_a)$. In the differential quasi-TEM
+limit, $Z_c=(\eta/\pi)\sqrt{L_a L_q}$ and
+$\beta=k\sqrt{L_a/L_q}$. The real parts are 455.20 Ω and 0.153358
+rad/m, versus 455.10 Ω and 0.153367 rad/m in the transverse Maxwell
+calculation. This tests the leading uniform-line approximation.
+The finite antenna calculation uses the integral equation above.
+
 The internal impedance per metre is
 $Z_i=\gamma I_0(\gamma a)/(2\pi a\sigma I_1(\gamma a))$, with
 $\gamma^2=j\omega\mu_0\sigma$ and $I_n$ modified Bessel functions.
@@ -138,10 +149,69 @@ calculations that the earlier comparison shared.
 
 On the narrowed drive and rotated cases, add a second distributed
 test field along +z between 6.74 and 9.26 m, half a volt on each
-leg. Its work per unit current samples the spatial average of C.
+leg. Contracting this field with the metal current and dividing by
+the test voltage gives the spatial average of C.
 Each panel is quadratic, so a two-point Gauss integral on each
 side of the central seam gives that average exactly. Drive the
 second field alone and compare the response at the bridge to
 that average with the bridge driven alone. Reciprocity requires
 equality of the complex transfer admittances. A shared error in
 both transfer directions could still pass.
+
+### Additional check at the panel edges
+
+The first equal-arm profiles disagreed by 0.1195% over the 25 cuts,
+but by 2.44% at z = 4 m, 300 mm above the top edge. At that cut the
+guide and refined surface results differed by 3.90%. The absolute
+difference between the refined surface and line models was 8.1 nA/V.
+At z = 2.5 m on the unequal arms, the guide model and the alternate
+line differed by 4.75% on ΔC. The panel is only 200 mm from the wire,
+while the central straight panels are 1260 or 630 mm long.
+
+To separate axial resolution from wall resolution, repeat the
+calculation with [extra cuts](edge.py) in just the two long straights.
+Keep the guide surface model, its 40 mm drive and its wall. Split
+the first two 1.26 m panels on each vertical above z = 1.7 m into
+eight apiece. Split the next two into four and two respectively.
+This makes 134 panels on the entire antenna. Independently split
+the full-size segments of the 315-unknown line into four for centres
+below z = 4.5 m and two from there to 5.5 m. Keep the finer volume
+panel. Solve every case again without the wall on the same mesh.
+
+Report ΔC vector changes and the worst pointwise differences
+at the original 25 heights. The local comparison is a diagnostic
+chosen after seeing the first profiles. Keep the original scores.
+
+## Replay and regenerate
+
+The [current profiles](profiles.csv) store the complex metal currents
+in amperes in columns `plus_i_A` and `minus_i_A`, with i from 0 through
+24 and height $z=2+i/2$ in metres. Each row includes the input
+impedance, accepted and outgoing powers in watts, and the linear
+residual. [Transfer readings](transfer.csv) retain both drive
+directions and the separate integral from the measured cuts.
+
+Replay the comparisons using only the standard library.
+
+```sh
+python -S -m research.validation.ladder.site_check
+python -S -m unittest research.validation.ladder.test_site
+```
+
+For new calculations use the source checkout with NumPy, SciPy,
+PyTorch and a C++17 compiler. Choose a fresh directory each time.
+The commands skip completed states so an interrupted run can resume
+on the same revision. They write one checkpoint per solved state.
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+out=$(mktemp -d)
+python -m unittest research.validation.ladder.test_line research.validation.ladder.test_edge
+for case in guide_equal guide_offset fine_equal fine_offset short_equal mirror_offset edge_equal edge_offset
+do
+    python -m research.validation.ladder.site_run "$out/run" "$case" || break
+done
+python -m research.validation.ladder.line_wall "$out/run"
+python -m research.validation.ladder.line_wall "$out/run" --offset
+python -S -m research.validation.ladder.site_check --from-directory "$out/run" --out "$out"
+```
