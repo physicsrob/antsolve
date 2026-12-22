@@ -165,7 +165,9 @@ show where this approximation enters.
 * Use passive, homogeneous, nonmagnetic insulation. With the
   $e^{j\omega t}$ convention, $\Re(\epsilon_r)\ge1$ and
   $\Im(\epsilon_r)\le0$. Metal radius $a$ and outer radius $b$ must
-  satisfy $b/a\ge1.0001$ and $k_0 b\sqrt{|\epsilon_r|}\le0.05$.
+  satisfy $b/a\ge1.0001$ and $k_0 b\sqrt{|\epsilon_r|}\le0.05$. For a full jacket with $b/a\le6$
+  and $|\epsilon_r|\le3$, the [higher-frequency checks](../experiments/sleeve/periodic/README.md)
+  extend the electrical radius limit to **0.09**.
   Omit `jacket` for bare wire. For several conductors supply one
   jacket or `None` per metal in [body order](assemblies.md#keep-the-physical-and-numerical-choices-separate).
 * Leave clear air outside the plastic, including at bends and above

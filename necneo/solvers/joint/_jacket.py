@@ -43,8 +43,14 @@ def _layer(tube, k, value):
         raise ValueError("unresolved jacket thickness. Use b/a >= 1.0001 or omit the jacket")
     if not torch.isfinite(epsilon) or epsilon.real < 1 or epsilon.imag > 0:
         raise ValueError("jacket epsilon_r requires finite real part >= 1 and imaginary part <= 0")
-    if not k * b * abs(epsilon.item()) ** 0.5 <= 0.05:
-        raise ValueError("electrically thin jacket requires k * outer_radius * sqrt(|εr|) <= 0.05")
+    # The larger electrical size was checked for moderate permittivity
+    # and radius ratios only. See experiments/sleeve/periodic.
+    magnitude = abs(epsilon.item())
+    limit = 0.09 if b <= 6 * tube.a and magnitude <= 3 else 0.05
+    if not k * b * magnitude**0.5 <= limit:
+        raise ValueError(
+            f"electrically thin jacket requires k * outer_radius * sqrt(|εr|) <= {limit}"
+        )
     return Jacket(radius, epsilon)
 
 
