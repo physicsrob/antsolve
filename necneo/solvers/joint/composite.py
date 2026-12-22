@@ -150,11 +150,11 @@ def edge_count(body):
 def _medium(s, k, eps, order):
     # One contribution per closed region. Across any one face the
     # two half-jump terms cancel, including on the internal sheets.
-    def evaluate(x, derivative):
+    def region(x, derivative):
         block, moments = integrals._assemble(
             s,
             k,
-            epsilon=x.item(),
+            epsilon=x,
             dielectric=True,
             derivative=derivative,
             order=order,
@@ -163,7 +163,13 @@ def _medium(s, k, eps, order):
         if not derivative:
             # The two-medium helper removes two equal static defects.
             _loops.correct(s, block, 0.5 * moments)
-        return torch.from_numpy(block)
+        return block
+
+    if not isinstance(eps, torch.Tensor):
+        return region(eps, False)
+
+    def evaluate(x, derivative):
+        return torch.from_numpy(region(x.item(), derivative))
 
     return gradients._Matrix.apply(evaluate, eps)
 
@@ -178,21 +184,37 @@ def matrix(body, k, epsilon, order):
     """
     n = body.n
     size = 2 * body.edges
-    full = epsilon.new_zeros((size, size))
-    outer = _medium(body, k, epsilon.new_tensor(1.0), order)
+    # A static matrix may be built on the first call inside a position
+    # JVP. Keep its whole calculation in NumPy so the cache never tries
+    # to convert a transform-wrapped tensor to a raw data pointer.
+    live = isinstance(epsilon, torch.Tensor)
+    if live:
+        full = epsilon.new_zeros((size, size))
+        outside = epsilon.new_tensor(1.0)
+        materials = epsilon.unbind()
+    else:
+        full = np.zeros((size, size), dtype=np.complex128)
+        outside = 1.0
+        materials = epsilon
+    outer = _medium(body, k, outside, order)
     full[: 2 * n, : 2 * n] = outer
     del outer
-    for (part, edges), eps in zip(body.parts, epsilon.unbind(), strict=True):
+    for (part, edges), eps in zip(body.parts, materials, strict=True):
         # Stack [exterior J, exterior M, interior J, interior M]. This
         # leaves the first two groups identical to those on any solid.
         j = np.where(edges < n, edges, edges + n)
         m = np.where(edges < n, edges + n, edges + body.edges)
-        idx = torch.from_numpy(np.concatenate((j, m)))
+        idx = np.concatenate((j, m))
         local = _medium(part, k, eps, order)
-        full.index_put_((idx[:, None], idx[None, :]), local, accumulate=True)
-    a, b = full.split([2 * n, size - 2 * n], dim=0)
-    interior = torch.linalg.solve(b[:, 2 * n :], b[:, : 2 * n])
+        if live:
+            rows = torch.from_numpy(idx)
+            full.index_put_((rows[:, None], rows[None, :]), local, accumulate=True)
+        else:
+            full[np.ix_(idx, idx)] += local
+    a, b = full[: 2 * n], full[2 * n :]
+    lib = torch if live else np
+    interior = lib.linalg.solve(b[:, 2 * n :], b[:, : 2 * n])
     reduced = a[:, : 2 * n] - a[:, 2 * n :] @ interior
-    if not torch.isfinite(reduced).all():
+    if not lib.isfinite(reduced).all():
         raise ArithmeticError("internal dielectric interface elimination failed")
     return reduced

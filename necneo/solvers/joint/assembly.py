@@ -77,26 +77,22 @@ class Reactions:
         return None if drop is None else torch.from_numpy(drop)
 
     def _solid(self, body, epsilon):
-        if isinstance(body, composite._Regions):
-            if live(epsilon):
-                return composite.matrix(body, self.k, epsilon, self.order)
-            key = tuple(epsilon.tolist())
-            entry = self.media.get(body)
-            if entry is None or entry[0] != key:
-                block = composite.matrix(body, self.k, epsilon, self.order)
-                entry = key, block.detach().numpy()
-                self.media[body] = entry
-            return torch.from_numpy(entry[1])
+        layered = isinstance(body, composite._Regions)
         # Static magnetic coupling vanishes between surface curls of
         # vertex potentials. Enforce the same identity for live and cached
         # materials, even when the material itself matches the exterior.
         options = dict(order=self.order, loop_correction=True)
         if live(epsilon):
+            if layered:
+                return composite.matrix(body, self.k, epsilon, self.order)
             return gradients.dielectric(body, self.k, epsilon, **options)
-        key = epsilon.item()
+        key = tuple(e.item() for e in epsilon.unbind()) if layered else epsilon.item()
         entry = self.media.get(body)
         if entry is None or entry[0] != key:
-            entry = key, solid.matrix(body, self.k, key, **options)
+            if layered:
+                entry = key, composite.matrix(body, self.k, key, self.order)
+            else:
+                entry = key, solid.matrix(body, self.k, key, **options)
             self.media[body] = entry
         return torch.from_numpy(entry[1])
 
