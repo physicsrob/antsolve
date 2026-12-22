@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1030" height="425" viewBox="0 0 1030 425">
+<title>Feed resistance and radial current at 7.2 MHz</title>
+<desc>Measured values and the ideal tangent model. The resistance sweep and the current profile come from different runs.</desc>
+<rect width="1030" height="425" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="40.00" y="40.00" font-size="24" font-weight="700" fill="#142e42" text-anchor="start">Insulated radials at 7.2 MHz</text>
+<circle cx="613.00" cy="33.00" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<text x="628.00" y="39.00" font-size="15" font-weight="400" fill="#142e42" text-anchor="start">Severns</text>
+<path d="M730.00,33.00 L764.00,33.00" stroke="#007b76" stroke-width="3"/>
+<text x="776.00" y="39.00" font-size="15" font-weight="400" fill="#142e42" text-anchor="start">Jacket touching soil</text>
+<text x="70.00" y="86.00" font-size="18" font-weight="700" fill="#142e42" text-anchor="start">Feed resistance (Ω)</text>
+<path d="M70.00,336.00 L480.00,336.00" stroke="#d5dfe6" stroke-width="1"/>
+<text x="58.00" y="341.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="end">0</text>
+<path d="M70.00,291.20 L480.00,291.20" stroke="#d5dfe6" stroke-width="1"/>
+<text x="58.00" y="296.20" font-size="15" font-weight="400" fill="#50687b" text-anchor="end">30</text>
+<path d="M70.00,246.40 L480.00,246.40" stroke="#d5dfe6" stroke-width="1"/>
+<text x="58.00" y="251.40" font-size="15" font-weight="400" fill="#50687b" text-anchor="end">60</text>
+<path d="M70.00,201.60 L480.00,201.60" stroke="#d5dfe6" stroke-width="1"/>
+<text x="58.00" y="206.60" font-size="15" font-weight="400" fill="#50687b" text-anchor="end">90</text>
+<path d="M70.00,156.80 L480.00,156.80" stroke="#d5dfe6" stroke-width="1"/>
+<text x="58.00" y="161.80" font-size="15" font-weight="400" fill="#50687b" text-anchor="end">120</text>
+<path d="M70.00,112.00 L480.00,112.00" stroke="#d5dfe6" stroke-width="1"/>
+<text x="58.00" y="117.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="end">150</text>
+<text x="70.00" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">4</text>
+<text x="172.50" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">8</text>
+<text x="275.00" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">16</text>
+<text x="377.50" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">32</text>
+<text x="480.00" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">64</text>
+<text x="275.00" y="396.00" font-size="16" font-weight="400" fill="#142e42" text-anchor="middle">Number of radials</text>
+<polyline points="70.00,217.71 172.50,241.19 275.00,259.42 377.50,272.19 480.00,277.76" stroke="#007b76" stroke-width="3" fill="none"/>
+<circle cx="70.00" cy="217.71" r="3" fill="#007b76"/>
+<circle cx="70.00" cy="131.41" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="172.50" cy="241.19" r="3" fill="#007b76"/>
+<circle cx="172.50" cy="208.32" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="275.00" cy="259.42" r="3" fill="#007b76"/>
+<circle cx="275.00" cy="252.22" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="377.50" cy="272.19" r="3" fill="#007b76"/>
+<circle cx="377.50" cy="271.94" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="480.00" cy="277.76" r="3" fill="#007b76"/>
+<circle cx="480.00" cy="276.71" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<text x="575.00" y="86.00" font-size="18" font-weight="700" fill="#142e42" text-anchor="start">Current relative to the 1 ft sample</text>
+<path d="M575.00,336.00 L985.00,336.00" stroke="#d5dfe6" stroke-width="1"/>
+<text x="563.00" y="341.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="end">0</text>
+<path d="M575.00,261.33 L985.00,261.33" stroke="#d5dfe6" stroke-width="1"/>
+<text x="563.00" y="266.33" font-size="15" font-weight="400" fill="#50687b" text-anchor="end">0.5</text>
+<path d="M575.00,186.67 L985.00,186.67" stroke="#d5dfe6" stroke-width="1"/>
+<text x="563.00" y="191.67" font-size="15" font-weight="400" fill="#50687b" text-anchor="end">1</text>
+<path d="M575.00,112.00 L985.00,112.00" stroke="#d5dfe6" stroke-width="1"/>
+<text x="563.00" y="117.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="end">1.5</text>
+<text x="575.00" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">0</text>
+<text x="649.55" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">6</text>
+<text x="724.09" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">12</text>
+<text x="798.64" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">18</text>
+<text x="873.18" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">24</text>
+<text x="947.73" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">30</text>
+<text x="985.00" y="360.00" font-size="15" font-weight="400" fill="#50687b" text-anchor="middle">33</text>
+<text x="780.00" y="396.00" font-size="16" font-weight="400" fill="#142e42" text-anchor="middle">Distance along one of four radials (ft)</text>
+<polyline points="587.42,186.67 612.27,204.07 649.55,230.55 686.82,246.84 724.09,243.78 761.36,229.04 798.64,216.84 835.91,215.71 873.18,228.82 910.45,255.61 947.73,292.84 985.00,336.00" stroke="#007b76" stroke-width="3" fill="none"/>
+<circle cx="587.42" cy="186.67" r="3" fill="#007b76"/>
+<circle cx="587.42" cy="186.67" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="612.27" cy="204.07" r="3" fill="#007b76"/>
+<circle cx="612.27" cy="169.24" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="649.55" cy="230.55" r="3" fill="#007b76"/>
+<circle cx="649.55" cy="146.98" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="686.82" cy="246.84" r="3" fill="#007b76"/>
+<circle cx="686.82" cy="136.67" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="724.09" cy="243.78" r="3" fill="#007b76"/>
+<circle cx="724.09" cy="140.02" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="761.36" cy="229.04" r="3" fill="#007b76"/>
+<circle cx="761.36" cy="157.58" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="798.64" cy="216.84" r="3" fill="#007b76"/>
+<circle cx="798.64" cy="190.78" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="835.91" cy="215.71" r="3" fill="#007b76"/>
+<circle cx="835.91" cy="224.58" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="873.18" cy="228.82" r="3" fill="#007b76"/>
+<circle cx="873.18" cy="263.67" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="910.45" cy="255.61" r="3" fill="#007b76"/>
+<circle cx="910.45" cy="298.05" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="947.73" cy="292.84" r="3" fill="#007b76"/>
+<circle cx="947.73" cy="323.56" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+<circle cx="985.00" cy="336.00" r="3" fill="#007b76"/>
+<circle cx="985.00" cy="335.23" r="4.8" fill="#142e42" stroke="white" stroke-width="1.2"/>
+</g></svg>

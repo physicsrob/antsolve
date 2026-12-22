@@ -41,7 +41,9 @@ one comparison, with no defensible pass threshold.
   Sommerfeld ground and maximum initial interval length 0.65 m.
 * We exclude the 137 + j14.9 Ω reading with four radials lying on the
   ground. The wire jacket, soil contact and local profile matter too much
-  to treat a bare wire at zero height as that setup. We also exclude
+  to treat a bare wire at zero height as that setup. A [separate
+  study of insulated radials touching soil](../contact/README.md) tests
+  this reading and the sweep from 4 to 64 wires. We also exclude
   segment two with different lengths. At 48 inches the published relative
   currents range from 0.235 to 0.271. Our ideal fourfold symmetry enforces
   equal division and cannot explain that spread.
