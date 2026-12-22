@@ -57,6 +57,13 @@ python -S -m research.validation.reconstruction.check
 python -S -m unittest research.validation.reconstruction.test_compare
 ```
 
+For a wider audit of the input files and numerical controls run
+`make check-reconstruction-evidence` with Python and NumPy. This
+also checks the dissimilar block halves, the feed boards, the
+independent disk calculation and the radiation patterns. The
+[repeated reflection check](launch.md#replay) uses the full
+measurement archive and has its own command.
+
 [compare.py](compare.py) joins by the physical case, including each
 measurement's frequency and component. It produces all 487 rows of the
 original study. The `previous_modern_*` columns retain the previous

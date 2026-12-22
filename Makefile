@@ -215,6 +215,27 @@ check-sleeve-evidence:
 	$(PY) -S -m experiments.sleeve.projection.check
 	$(PY) -S -m experiments.sleeve.site.check
 	$(PY) -S -m experiments.sleeve.volume.check_copper
+	$(PY) -S -m experiments.sleeve.periodic.check
+
+# These replay recorded solves. They require no downloads or external NEC executables.
+.PHONY: check-reconstruction-evidence
+check-reconstruction-evidence:
+	$(PY) -S -m unittest research.validation.reconstruction.test_compare \
+		research.validation.patterns.test_yagi research.validation.patterns.test_sphere \
+		research.validation.patterns.test_phase research.validation.square.test_check \
+		research.validation.split.test_check
+	$(PY) -S -m research.validation.roundloops.report
+	$(PY) -S -m research.validation.split.check
+	$(PY) -S -m research.validation.square.check
+	$(PY) -S -m research.validation.bond.check
+	$(PY) -S -m research.validation.coaxial.compare
+	$(PY) -S -m research.validation.wall.check
+	$(PY) -m unittest research.validation.reconstruction.test_launch
+	$(PY) -m research.validation.reconstruction.launch
+	$(PY) -m research.validation.transitions.compare
+	$(PY) -m research.validation.transitions.board
+	$(PY) -S -m research.validation.reconstruction.check
+
 .PHONY: test-lab check-lab-evidence
 test-lab:
 	$(PY) -m unittest discover -s tests/coated -t . -p 'test_*.py'
