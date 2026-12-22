@@ -272,9 +272,9 @@ class Modern(Solver):
         and sheets through passive_metals and closed dielectric boundaries
         through solids. The earlier sheets and solid keywords remain valid.
 
-        For assemblies above z=0 use ground=Soil(...) or
-        PerfectGround(). Increase ground_order from 10 toward 24 to
-        check the reflected interaction.
+        For assemblies above z=0 use Soil, PerfectGround or LayeredGround
+        with slabs ordered from the air down to the substrate. Increase
+        ground_order from 10 toward 24 to check the reflected interaction.
 
         Round wires carry their own angular orders. Use modes=(sides,
         highest angular order) to restrict the first faceted tube. Both
@@ -339,7 +339,8 @@ class Modern(Solver):
         on bare conductors use voltage=0 and supply
         incident=(arrival direction, transverse electric field in V/m).
         Ground is optional for assemblies strictly above the plane.
-        Use Soil or PerfectGround and inspect the power_split() result.
+        Use Soil, PerfectGround or LayeredGround. power_split() measures
+        total ground flux through the top interface at z=0.
 
         This opt-in CPU reference requires a C++17 compiler on first use.
         The ordinary wire solve and deck interface are independent.

@@ -1,4 +1,4 @@
-"""Radiation and downward flux above a planar half-space.
+"""Radiation and downward flux above planar ground.
 
 Peak phasors use exp(+j omega t). The electric field in the upper half
 space is the coherent sum of direct and reflected radiation. Waves that
@@ -10,7 +10,8 @@ from math import pi
 import numpy as np
 import torch
 
-from . import _equivalent, _spectrum, fields, gradients
+from . import _equivalent, _layer_modes, _spectrum, fields, gradients
+from .layers import _Stack
 from .types import ETA, Currents
 
 
@@ -36,15 +37,18 @@ def _reflected(n, electric, eps):
     if eps == 1:
         return electric * 0
     h, mu = n[..., :2], n[..., 2:]
-    v = torch.sqrt((eps - 1) + mu.square().to(torch.complex128))
-    if _spectrum._weak_contrast(eps):
-        difference = (1 - eps) / (mu + v)
-        rs = difference / (mu + v)
-        rp = ((eps - 1) * mu + difference) / (eps * mu + v)
+    if isinstance(eps, _Stack):
+        rs, rp, c = _layer_modes.sky(eps, mu)
     else:
-        rs = (mu - v) / (mu + v)
-        rp = (mu - v / eps) / (mu + v / eps)
-    c = (2 * ((eps - 1) / eps) / (mu + v)) / (mu + v / eps)
+        v = torch.sqrt((eps - 1) + mu.square().to(torch.complex128))
+        if _spectrum._weak_contrast(eps):
+            difference = (1 - eps) / (mu + v)
+            rs = difference / (mu + v)
+            rp = ((eps - 1) * mu + difference) / (eps * mu + v)
+        else:
+            rs = (mu - v) / (mu + v)
+            rp = (mu - v / eps) / (mu + v / eps)
+        c = (2 * ((eps - 1) / eps) / (mu + v)) / (mu + v / eps)
     horizontal = electric[..., :2]
     radial = (h * horizontal).sum(-1, keepdim=True)
     return torch.cat((rs * horizontal + c * radial * h, rp * electric[..., 2:]), dim=-1)
