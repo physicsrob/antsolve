@@ -1,4 +1,4 @@
-"""Galerkin self interactions on an open circular tube in free space.
+"""Galerkin self interactions on a circular tube in free space.
 
 The parallel transported frames and trial currents follow round.py. The kernel visits
 each panel pair once, projecting its vector and charge contributions
@@ -58,6 +58,7 @@ def _kernel():
         c_int,
         *sparse,
         *sparse,
+        c_int,
         buf(np.complex128, 2),
     ]
     fn.restype = c_int
@@ -95,6 +96,7 @@ def matrix(tube: round.RoundTube, k, *, order=12):
         rd,
         cd,
         vd,
+        tube.closed,
         out,
     )
     if status == 1:
