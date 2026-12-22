@@ -72,6 +72,9 @@ On the two direct evaluations at x = 0.94951 and 0.97117, linear
 interpolation gives a B zero at 0.96287. Interpolating reactance
 instead gives 0.96192. Both estimates lie within one horizontal
 reading allowance of the measured near-zero B dot at x = 0.97117.
+The bare model gives x = 1.09230. The measured graph covers only the
+coated antenna, so any inferred shift against this bare model is a
+prediction.
 
 ## What the block changes
 
@@ -107,6 +110,21 @@ readings. The calculated resistance is 33.77 Ω at the B marker,
 33.81 Ω at the G marker and 34.05 Ω at the calculated zero. On those
 three samples, changing frequency to reduce the B error leaves a
 substantial resistance difference.
+
+The four extra G samples follow the slopes on either side of the HiK
+maximum. We keep them separate from the original eight readings.
+
+| x | Read G, mS | Round wire G, mS | Difference, mS |
+|---:|---:|---:|---:|
+| 0.95304 | 9.786 | 6.235 | −3.551 |
+| 0.96410 | 15.024 | 9.814 | −5.210 |
+| 1.01855 | 11.071 | 13.594 | +2.523 |
+| 1.02888 | 9.124 | 8.662 | −0.462 |
+
+Both low-side samples are below the readings. The modeled G changes
+by 3.58 mS over just 0.01106 in x between them, within the ±0.012
+horizontal reading allowance for one point. The vertical allowances
+are ±0.2 mS for HiK and ±0.08 mS for empty and PTFE.
 
 ## Geometry and limits
 

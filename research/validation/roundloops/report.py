@@ -172,9 +172,33 @@ def shifts(values):
                     )
                     result += f"  observed {observed_shift:+.4f}"
             print(result)
+    if ("empty", "main") in roots:
+        base = observed_zero("empty")
+        delta, _ = allowances("empty", "B")
+        for load in ("ptfe", "high"):
+            point = observed_zero(load)
+            dx, _ = allowances(load, "B")
+            lower = 100 * ((point - dx) / (base + delta) - 1)
+            upper = 100 * ((point + dx) / (base - delta) - 1)
+            print(f"{load} reading sensitivity {lower:+.2f}% to {upper:+.2f}%")
+
+
+def sparse_jacket(values):
+    """Estimate a zero from the same abscissas as the four blue B dots."""
+    xs = [x for plot, x, _ in dots("jacket") if plot == "B"]
+    if not all(("jacket", "main", x) in values for x in xs):
+        return
+    for left, right in zip(xs, xs[1:]):
+        a, b = (admittance(values["jacket", "main", x]) for x in (left, right))
+        if a.imag > 0 > b.imag:
+            for name, p, q in (("B", a, b), ("X", 1 / a, 1 / b)):
+                x = left + (right - left) * p.imag / (p.imag - q.imag)
+                print(f"Jacket from adjacent samples of {name}, x = {x:.6f}")
+            return
 
 
 def diagnostics(values):
+    sparse_jacket(values)
     print("Change in admittance at a fixed x, mS")
     for (load, variant, x), row in values.items():
         if row["role"] == "probe" and (load, "main", x) in values:
@@ -203,6 +227,11 @@ def diagnostics(values):
     if r:
         print(f"HiK, {len(r)} resistance samples {min(r):.3f} to {max(r):.3f} ohms")
     print(f"Maximum linear residual {max(v['residual'] for v in values.values()):.3g}")
+    balance = max(
+        abs(v["accepted_mW"] - v["radiated_mW"] - v["heat_mW"]) / v["accepted_mW"]
+        for v in values.values()
+    )
+    print(f"Maximum power imbalance = {balance:.3g} of accepted")
     lossless = [v for v in values.values() if v["variant"] != "copper"]
     if not lossless:
         return
