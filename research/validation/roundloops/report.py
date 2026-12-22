@@ -114,15 +114,36 @@ def shifts(values):
         for (load, variant, x), row in values.items()
         if row["role"] == "zero"
     }
-    print("Load    Mesh    Observed x   Model x   Model MHz   Signed shift %")
+    print(
+        "Load    Mesh    Observed x   Model x   Model MHz   B (mS)   Residual dx    Signed shift %"
+    )
     for load in LOADS:
         observed = "      —" if load == "bare" else f"{observed_zero(load):.6f}"
         for variant in ("main", "fine"):
             if (load, variant) not in roots:
                 continue
             x = roots[load, variant]
-            mhz = values[load, variant, x]["MHz"]
-            result = f"{load:7s} {variant:6s} {observed:>10s} {x:10.6f} {mhz:11.3f}"
+            row = values[load, variant, x]
+            # Check with a B slope at the nearest trial, in addition to
+            # the X slope on the final bracket used by the search.
+            nearby = min(
+                (
+                    r
+                    for (name, mesh, _), r in values.items()
+                    if name == load
+                    and mesh == variant
+                    and r["role"] in ("trial", "bracket")
+                ),
+                key=lambda r: abs(r["x"] - x),
+            )
+            slope = (row["B_mS"] - nearby["B_mS"]) / (x - nearby["x"])
+            if not slope < 0:
+                raise ValueError(f"unexpected local B slope at {key(row)}")
+            dx = -row["B_mS"] / slope
+            result = (
+                f"{load:7s} {variant:6s} {observed:>10s} {x:10.6f} {row['MHz']:11.3f}"
+                f" {row['B_mS']:+.6f} {dx:+.3g}"
+            )
             if load not in ("bare", "empty"):
                 reference = "bare" if load == "jacket" else "empty"
                 shift = 100 * (x / roots[reference, "main"] - 1)
