@@ -139,14 +139,15 @@ def closed_loop():
     """Check periodic current and real work across a straight-to-bend seam."""
     import torch
     from necneo import Modern
-    from necneo.solvers.joint import TubePath, ring_current
+    from necneo.solvers.joint import Jacket, TubePath, ring_current
 
     east, north = (1, 0, 0), (0, 1, 0)
     loop = TubePath((0, 0, 0), east).line(0.016, 2, drive=True)
     loop.arc(0.006, north, 1).arc(0.006, (-1, 0, 0), 1).line(0.016, 2)
     loop.arc(0.006, (0, -1, 0), 1).arc(0.006, east, 1)
     feed = loop.port(0.0009, m=1, closed=True)
-    state = Modern().solve_surfaces(feed, frequency_hz=1.5e9, order=6)
+    system = Modern().prepare_surfaces(feed, frequency_hz=1.5e9, order=6)
+    state = system.solve()
     body = state.currents[0]
     seam = ring_current(body, 0, 0)
     if not (state.accepted_power > 0 and seam.abs() > 0):
@@ -155,7 +156,16 @@ def closed_loop():
     torch.testing.assert_close(
         state.radiated_power(order=8), state.accepted_power, rtol=1e-8, atol=0
     )
-    print("Verified closed round loop, seam current and radiation.")
+    coated = system.solve(jacket=Jacket(0.0018, 2.3 - 0.01j))
+    if not (coated.jacket_losses[0] > 0 and coated.current != state.current):
+        raise AssertionError("expected the continuous loop jacket to absorb power")
+    torch.testing.assert_close(
+        coated.radiated_power(order=8) + coated.jacket_losses[0],
+        coated.accepted_power,
+        rtol=1e-8,
+        atol=0,
+    )
+    print("Verified closed round loop, seam current, jacket heat and radiation.")
 
 
 def placement():
