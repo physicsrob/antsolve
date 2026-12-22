@@ -28,15 +28,20 @@ def _finite(watts):
     return watts
 
 
-def radiated(currents: tuple[Currents, ...], k: float, *, order: int = 16) -> torch.Tensor:
+def radiated(
+    currents: tuple[Currents, ...], k: float, *, order: int = 16, upper=False
+) -> torch.Tensor:
     """Outgoing power in W from the complete electric and magnetic sources.
 
     Use n Gauss nodes in cos(theta) and 2n equally spaced azimuths.
+    For an explicit PEC image integrate only the upper hemisphere.
     A translation of one object changes its phase relative to the others.
     Summing their individual intensities would omit this interference.
     """
     n = _order(order)
     z, w = np.polynomial.legendre.leggauss(n)
+    if upper:
+        z, w = (1 + z) / 2, w / 2
     z = np.repeat(z, 2 * n)
     phi = np.tile(np.arange(2 * n) * (pi / n), n)
     r = np.sqrt(1 - z * z)

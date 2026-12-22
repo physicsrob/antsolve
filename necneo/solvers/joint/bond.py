@@ -71,6 +71,7 @@ class BondedRod(Port):
     """One voltage span on the rod. The plate and tube share one mesh."""
 
     height: float
+    grounded: bool = False
 
     def with_drive(self, start, span):
         """Another port on this metal, between existing axial cuts in metres."""
@@ -151,15 +152,36 @@ def _bridge(arc, u, v, height):
     )
 
 
-def _mesh(x, y, sector, arc, height, vertical, offset):
+def _horizontal(u, v, height=0, *, omit_center=False):
+    grid = np.empty((len(u), len(v), 3))
+    grid[:, :, 0], grid[:, :, 1], grid[:, :, 2] = u[:, None], v, height
+    return _split(grid, omit_center=omit_center)
+
+
+def _margins(screen, cells, width, depth):
+    """Continue the square wall footprint to a finite counterpoise."""
+    size = mesh.coordinates(screen, name="screen")
+    if size.shape not in ((), (2,)) or (size <= [width, depth]).any():
+        raise ValueError("screen must extend beyond all four walls")
+    # Half steps at both the convex rim and the base of the box.
+    t = np.linspace(0, 1, cells + 1)
+    if cells > 1:
+        t[1:-1] = (np.arange(1, cells) - 0.5) / (cells - 1)
+    return ((size - [width, depth]) / 2)[:, None] * t
+
+
+def _mesh(x, y, sector, arc, height, vertical, offset, grounded, margins):
     faces = []
     if height:
         wall_z = height * (1 - np.linspace(1, 0, vertical + 1) ** 1.5)
     for (sx, u), (sy, v) in product(x, y):
         # The inner cell of each quadrant is replaced by the graded rings.
-        grid = np.empty((len(u), len(v), 3))
-        grid[:, :, 0], grid[:, :, 1], grid[:, :, 2] = u[:, None], v, height
-        pieces = [_split(grid, omit_center=True)]
+        pieces = [_horizontal(u, v, height, omit_center=True)]
+        if margins is not None:
+            # The four wall feet and the edges of the aperture share
+            # coordinates. There is no hidden sheet under the box.
+            a, b = u[-1] + margins[0], v[-1] + margins[1]
+            pieces.extend((_horizontal(u, b), _horizontal(a, np.r_[v, b[1:]])))
         for swap, a, b in ((False, u, v), (True, v, u)):
             parts = [sector, _bridge(arc, a[1], b[1], height)]
             if height:
@@ -172,9 +194,14 @@ def _mesh(x, y, sector, arc, height, vertical, offset):
         if sx != sy:
             group = group[:, ::-1]
         faces.append(group * [sx, sy, 1] + [*offset, 0])
+    xyz = np.concatenate(faces)
+    if grounded:
+        # Mirroring reverses winding. The wall feet of both halves use
+        # identical edges so the axial current can cross the ground plane.
+        xyz = np.concatenate((xyz, xyz[:, ::-1] * [1, 1, -1]))
     # Coincident vertices are exact by construction. Do not round a small
     # clearance or a short voltage span into a spurious connection.
-    points, indices = np.unique(np.concatenate(faces).reshape(-1, 3), axis=0, return_inverse=True)
+    points, indices = np.unique(xyz.reshape(-1, 3), axis=0, return_inverse=True)
     return mesh.surface(points, indices.reshape(-1, 3))
 
 
@@ -194,6 +221,9 @@ def bonded_rod(
     divisions=4,
     vertical=4,
     cap=False,
+    grounded=False,
+    screen=None,
+    screen_cells=8,
 ) -> BondedRod:
     """A vertical PEC tube joined around a hole in a horizontal plate.
 
@@ -203,6 +233,17 @@ def bonded_rod(
     and its polygon vertices lie at radius. The tip is open unless
     cap=True. The unit voltage acts over span of continuous metal
     beginning start metres above the plate.
+
+    Set grounded=True to join the bottom of the four walls to an
+    infinite PEC plane. This option requires an open tip. The mesh
+    includes the image below z=0. Use these ports alone with Modern,
+    without a separate ground argument. Their current and power are
+    measured on the physical side.
+
+    Alternatively give screen as a side length or (width, depth) in
+    metres for a centered finite PEC sheet at z=0. Each margin outside
+    the box has screen_cells intervals. The walls join the sheet around
+    a rectangular aperture with the same footprint as the box.
 
     Use a multiple of eight for around and an even number of divisions
     along each plate edge. Refine the roof rings, rod intervals and
@@ -223,14 +264,21 @@ def bonded_rod(
     if around % 8 or divisions % 2:
         raise ValueError("around must be a multiple of eight and divisions must be even")
     count = _positive(axial, "axial") if isinstance(axial, Integral) else 1
-    if not isinstance(cap, (bool, np.bool_)):
-        raise ValueError("cap must be a boolean")
-    faces = 2 * divisions**2 + (8 * divisions * vertical if height else 0)
+    if not all(isinstance(v, (bool, np.bool_)) for v in (cap, grounded)):
+        raise ValueError("cap and grounded must be booleans")
+    if grounded and (not height or cap):
+        raise ValueError("a grounded box needs positive wall height and an open rod tip")
+    screen_cells = _positive(screen_cells, "screen_cells")
+    if screen is not None and (not height or grounded):
+        raise ValueError("a finite screen needs positive wall height and grounded=False")
+    copies = 2 if grounded else 1
+    edge = divisions + (2 * screen_cells if screen is not None else 0)
+    faces = 2 * edge**2 + (8 * divisions * vertical if height else 0)
     faces += around * (2 * rings + 1 + int(cap))
-    mesh.check_size(faces + 2 * count * around)
+    mesh.check_size(copies * (faces + 2 * count * around))
     interval = _band(start, span, length, height)
     t = _axial(axial, length, *interval)
-    mesh.check_size(faces + 2 * (len(t) - 1) * around)
+    mesh.check_size(copies * (faces + 2 * (len(t) - 1) * around))
     x, y = _halves(width, offset[0], divisions), _halves(depth, offset[1], divisions)
     outer = 0.7 * min(d[1] for _, d in x + y)
     if radius >= outer:
@@ -239,5 +287,6 @@ def bonded_rod(
             "Use fewer divisions or more clearance"
         )
     sector, arc = _sector(radius, around, rings, outer, height, t, cap)
-    surface = _mesh(x, y, sector, arc, height, vertical, offset)
-    return BondedRod(surface, _field(surface, height, *interval), height)
+    margins = None if screen is None else _margins(screen, screen_cells, width, depth)
+    surface = _mesh(x, y, sector, arc, height, vertical, offset, grounded, margins)
+    return BondedRod(surface, _field(surface, height, *interval), height, bool(grounded))
