@@ -1,0 +1,133 @@
+"""Check the stored physical and numerical comparisons with standard Python."""
+
+from argparse import ArgumentParser
+import csv
+import math
+from pathlib import Path
+from statistics import mean
+
+HERE = Path(__file__).resolve().parent
+
+
+def rows(path):
+    with path.open() as f:
+        return list(csv.DictReader(f))
+
+
+def impedance(row, key="image"):
+    return complex(float(row[f"{key}_R_ohm"]), float(row[f"{key}_X_ohm"]))
+
+
+def _check(row, mhz):
+    height, case = int(row["height_mm"]), row["case"]
+
+    def require(ok, what):
+        if not ok:
+            raise ValueError(f"{case} {height} mm failed {what}")
+
+    require(all(math.isfinite(float(v)) for k, v in row.items() if k != "case"), "finite values")
+    require(float(row["MHz"]) == mhz, "measured frequency")
+    count = 2 * round(height / 9.525 - 0.5) + 1
+    require(math.isclose(float(row["span_mm"]), height / count, rel_tol=1e-13), "drive width")
+    for k in ("image", "half", "double"):
+        require(impedance(row, k).real > 0, "positive conductance")
+    for k, limit in (("residual", 1e-7), ("reciprocity", 1e-4), ("balance", 1e-3)):
+        require(0 <= float(row[k]) < limit, k)
+    require(0 < float(row["below"]) < 1, "lower hemisphere power")
+
+    # Count the two halves of each internal flux edge independently of the
+    # solver. Mirror cuts, the outer rim and an open tube end have one half.
+    width, sides, rings, body, foot = (
+        int(row[k]) for k in ("divisions", "around", "rings", "axial", "foot")
+    )
+    require(width % 2 == sides % 8 == foot % 4 == 0, "aligned grid")
+    q, m = width // 2, sides // 8
+    rows = rings + body + 2 * foot
+    cap = int(case.startswith("cap"))
+    faces = q**2 + m * (1 + 2 * rows + cap)
+    rim = 3 * q + 2 * (rows + cap) + m * (1 - cap)
+    require(2 * int(row["unknowns"]) == 3 * faces - rim, "sector edge count")
+    return width, sides, rings, body, foot
+
+
+def read(paths):
+    measured = {int(r["height_mm"]): r for r in rows(HERE.parent / "york/table.csv")}
+    values, mesh = {}, {}
+    for path in paths:
+        for row in rows(path):
+            key = row["case"], int(row["height_mm"])
+            if key in values:
+                raise ValueError(f"duplicate prediction {key}")
+            mesh[key] = _check(row, float(measured[key[1]]["MHz"]))
+            values[key] = row
+    for h in measured:
+        for case in ("coarse", "coarse_disk", "square"):
+            if (case, h) not in values:
+                raise ValueError(f"missing {case} calculation for {h} mm")
+        if mesh["coarse", h] != mesh["coarse_disk", h]:
+            raise ValueError(f"unmatched disk grid at {h} mm")
+        for case in ("cap", "cap_disk", "coarse_rule"):
+            if (case, h) in mesh and mesh[case, h] != mesh["coarse", h]:
+                raise ValueError(f"unmatched {case} grid at {h} mm")
+        for case in ("disk", "quadrature"):
+            if (case, h) in mesh and mesh[case, h] != mesh["square", h]:
+                raise ValueError(f"unmatched {case} grid at {h} mm")
+    return measured, values
+
+
+def report(measured, values):
+    heights = sorted(measured)
+    image = {
+        int(r["x"]): float(r["real"])
+        for r in rows(HERE.parent / "expanded/rods-modern.csv")
+        if r["case"] == "york" and r["solver"] == "modern" and r["level"] == "2"
+    }
+    observed = {h: float(row["measured_image_R_ohm"]) for h, row in measured.items()}
+    print("Height (mm)  MHz  measured R  infinite R  square R  square X  lower power (%)")
+    for h in heights:
+        r = values["square", h]
+        z = impedance(r)
+        print(
+            f"{h:6d} {float(r['MHz']):10.2f} {observed[h]:9.2f} {image[h]:11.2f} "
+            f"{z.real:10.2f} {z.imag:9.2f} {float(r['below']):10.2%}"
+        )
+    print("Mean absolute resistance error (ohm), shortest six / longest four / all twelve")
+    groups = heights[:6], heights[-4:], heights
+    for case in ("infinite", "square", "coarse", "coarse_disk", "disk"):
+        if case == "infinite":
+            r = image
+        elif all((case, h) in values for h in heights):
+            r = {h: impedance(values[case, h]).real for h in heights}
+        else:
+            continue
+        error = [mean(abs(r[h] - observed[h]) for h in group) for group in groups]
+        print(case, *(f"{v:.3f}" for v in error))
+    print("Maximum complex impedance changes (ohm)")
+    for case in ("coarse", "fine", "rings", "quadrature", "cap", "coarse_rule", "half", "double"):
+        shifts = {}
+        for h in heights:
+            model = "coarse" if case in ("cap", "coarse_rule") else "square"
+            if (model, h) not in values:
+                continue
+            z = impedance(values[model, h])
+            if case in ("half", "double"):
+                shifts[h] = abs(impedance(values["square", h], case) - z)
+            elif (case, h) in values:
+                shifts[h] = abs(impedance(values[case, h]) - z)
+        if shifts:
+            h = max(shifts, key=shifts.get)
+            print(f"{case} ({len(shifts)} rods) {shifts[h]:.5g} at {h} mm")
+    for key in ("residual", "reciprocity", "balance"):
+        print(
+            f"Maximum {key} over {len(values)} cases {max(float(r[key]) for r in values.values()):.4g}"
+        )
+
+
+def main():
+    cli = ArgumentParser(description=__doc__)
+    cli.add_argument("files", nargs="*", type=Path, default=[HERE / "predictions.csv"])
+    report(*read(cli.parse_args().files))
+
+
+if __name__ == "__main__":
+    main()
