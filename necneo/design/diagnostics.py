@@ -69,14 +69,30 @@ def _orders(orders):
     return int(low), int(high)
 
 
-def _far_power(solution: Solution, n: int) -> torch.Tensor:
+def _far_power(solution: Solution, n: int, *, detach: bool) -> torch.Tensor:
     def project(theta, phi):
         deg = solution.radians_per_degree
         return solution.far_field(azimuth_deg=phi / deg, elevation_deg=90 - theta / deg)
 
     return integrated_power(
-        project, n, solution.wave_impedance_ohm, upper=solution.ground is not None
+        project, n, solution.wave_impedance_ohm, upper=solution.ground is not None, detach=detach
     )
+
+
+def _wire_power(solution: Solution, orders, *, detach: bool) -> PowerBalance | AirPower:
+    """Reuse the same angular rules for live and detached power measurements."""
+    low, high = _orders(orders)
+    accepted, loss = solution.accepted_power_w, solution.load_loss_w
+    if detach:
+        # no_grad alone would retain forward-mode tangents.
+        accepted, loss = accepted.detach(), loss.detach()
+    coarse = _far_power(solution, low, detach=detach)
+    fine = _far_power(solution, high, detach=detach)
+    if isinstance(solution.ground, Soil):
+        points = [(p.x, p.y, p.z) for route in solution.wires.values() for p in route.points]
+        wavelength = solution._profile.wavelength(solution.frequency_hz.detach() / 1e6)
+        return AirPower((low, high), accepted, loss, coarse, fine, minimum_order(points, wavelength))
+    return PowerBalance((low, high), accepted, coarse, fine, load_loss_w=loss)
 
 
 @torch.no_grad()
@@ -92,17 +108,7 @@ def air_power(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> AirP
     """
     if not isinstance(solution.ground, Soil):
         raise ValueError("air power requires Soil")
-    low, high = _orders(orders)
-    points = [(p.x, p.y, p.z) for route in solution.wires.values() for p in route.points]
-    wavelength = solution._profile.wavelength(solution.frequency_hz.detach() / 1e6)
-    return AirPower(
-        (low, high),
-        solution.accepted_power_w.detach(),
-        solution.load_loss_w.detach(),
-        _far_power(solution, low),
-        _far_power(solution, high),
-        minimum_order(points, wavelength),
-    )
+    return _wire_power(solution, orders, detach=True)
 
 
 @torch.no_grad()
@@ -116,14 +122,7 @@ def power_balance(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> 
     """
     if solution.ground is not None and not isinstance(solution.ground, PerfectGround):
         raise ValueError("power balance requires free space or perfect ground")
-    low, high = _orders(orders)
-    return PowerBalance(
-        (low, high),
-        solution.accepted_power_w.detach(),
-        _far_power(solution, low),
-        _far_power(solution, high),
-        load_loss_w=solution.load_loss_w.detach(),
-    )
+    return _wire_power(solution, orders, detach=True)
 
 
 class _Span(NamedTuple):
