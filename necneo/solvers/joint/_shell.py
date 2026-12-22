@@ -1,4 +1,4 @@
-"""Real Green function integrals on two open sheets following one circular tube."""
+"""Real Green function integrals on two sheets following one circular tube."""
 
 from ctypes import c_double, c_int
 from dataclasses import replace
@@ -32,6 +32,7 @@ def _kernel():
         c_int,
         table,
         table,
+        c_int,
         c_int,
         table,
     ]
@@ -73,6 +74,7 @@ def gram(tube: round.RoundTube, outer_radius, *, order=10, derivative=False, k=0
         curved._gauss(order),
         curved._gauss(order + 6),
         derivative,
+        tube.closed,
         out,
     )
     if status == 1:
