@@ -6,7 +6,7 @@ the command line or `necneo.compat` in Python to repeat a NEC-2 calculation.
 implementation of each. The [upgrade notes](../../../../CHANGELOG.md)
 also cover saved systems.
 
-This record covers [the candidate source](../../../../necneo/) at `9c0452e`.
+This record covers [the candidate source](../../../../antsolve/) at `9c0452e`.
 The [verification record](verification.json) identifies the tested files
 and environments. The local build passed its numerical and packaging
 checks. [Distribution decisions](../../../../docs/release.md#before-publication)
@@ -14,20 +14,20 @@ remain with the owner.
 
 ## Why make the change?
 
-* On eight [straight wire predictions](../../../../experiments/solvers/modern/README.md#eight-predictions),
+* On eight [straight wire predictions](../../../../experiments/solvers/default/README.md#eight-predictions),
   the maximum complex impedance errors at the same requested cuts were
   0.033% for Modern and 1.51% for NEC-2. The reference used an independent
   spectral solution for open tubes with axial sheet current.
 * We found an error at the transition to the far-ground approximation,
-  changed the calculation and registered [eight more ground cases](../../../../experiments/solvers/modern/ground-protocol.md#predictions-after-selecting-the-spectral-integral)
+  changed the calculation and registered [eight more ground cases](../../../../experiments/solvers/default/ground-protocol.md#predictions-after-selecting-the-spectral-integral)
   before evaluating them. All passed. The largest impedance error with
   Sommerfeld ground was 0.015%. A deck with `GN 0` still requests the
   simpler reflection approximation.
-* The [doublet with a physical line](../../../../experiments/solvers/modern/README.md#feeder-and-bends)
+* The [doublet with a physical line](../../../../experiments/solvers/default/README.md#feeder-and-bends)
   satisfied power balance both globally and around the passive bends
-  to within 0.5% of source power. In [24 passive scattering checks](../../../../experiments/solvers/modern/README.md#receiving-power)
+  to within 0.5% of source power. In [24 passive scattering checks](../../../../experiments/solvers/default/README.md#receiving-power)
   the largest energy discrepancy was below 0.00081%.
-* We checked the spacing derivative of a [routed feed line](../../../../experiments/solvers/modern/README.md#would-a-wider-feed-line-raise-the-resistance)
+* We checked the spacing derivative of a [routed feed line](../../../../experiments/solvers/default/README.md#would-a-wider-feed-line-raise-the-resistance)
   by integrating radiated power at two nearby spacings in free space.
   For a 1 mm wider line, both the feed impedance and the radiated power
   predict a 0.178 Ω drop in resistance with Modern on the original cuts.
@@ -41,7 +41,7 @@ can be substantially slower. Measure the cost at the accuracy you need.
 
 ## What happened on the public models?
 
-The [Modern replay](../../../../experiments/solvers/modern/README.md#public-models)
+The [Modern replay](../../../../experiments/solvers/default/README.md#public-models)
 used 192 registered free-field inputs. Modern ran 190 to completion.
 Both rejections identify duplicate conductors. Among 149 programs on
 which the radiated power could be integrated independently, ten differed
@@ -52,9 +52,9 @@ After adjusting wire field projection we reran all 34 models that
 request electric or magnetic fields at points. All 623 actions and
 1,376,445 field and pattern samples completed. Execution counts, request
 sizes, warnings and recorded power checks agreed with the original
-[program records](../../../../experiments/solvers/modern/evidence/programs.csv).
+[program records](../../../../experiments/solvers/default/evidence/programs.csv).
 Field values can change with the projection. We compared those separately
-with an [independent line-current integral](../../../../experiments/solvers/modern/README.md#wire-fields-from-the-feed-to-the-tip).
+with an [independent line-current integral](../../../../experiments/solvers/default/README.md#wire-fields-from-the-feed-to-the-tip).
 
 The [historical check](../../check.md) used the same candidate wheel
 through the explicit compatibility entry points. It preserved all dev6
@@ -83,7 +83,7 @@ guarded checks. The sets overlap.
 ## The 14-element Yagi
 
 We ran the [original](../../../../examples/yagi-dk7zb.nec) and
-[new](../../../../examples/yagi-modern.nec) cut lists at 41 frequencies
+[new](../../../../examples/yagi-default.nec) cut lists at 41 frequencies
 in the local Fortran NEC2DX build. Compatibility mode reproduced every
 feed row and all 29,602 pattern rows. The remaining untimed differences
 were signed zeros in 369 and 123 current rows respectively. The

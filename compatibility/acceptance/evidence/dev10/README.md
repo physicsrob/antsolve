@@ -1,6 +1,6 @@
 # NEC-Neo 0.1.0.dev10 verification
 
-**The [offline replay](summary.json) found zero regressions against `compatibility-dev6`.** This release shares the [deck scheduler](../../../../necneo/backend.py), physical measurements and result types with the [two-solver experiment](../../../../docs/solver-interface.md). The installed APIs continue to use NEC-2. The checkout supplies the method selector, Galerkin calculations and experimental component and ground adapters.
+**The [offline replay](summary.json) found zero regressions against `compatibility-dev6`.** This release shares the [deck scheduler](../../../../antsolve/backend.py), physical measurements and result types with the [two-solver experiment](../../../../docs/solver-interface.md). The installed APIs continue to use NEC-2. The checkout supplies the method selector, Galerkin calculations and experimental component and ground adapters.
 
 ## Historical behavior
 
