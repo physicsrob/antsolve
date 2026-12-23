@@ -27,7 +27,7 @@ def york():
             float(row["measured_image_R_ohm"]),
             *(float(r["real"]) for r in series),
             metal="image wire",
-            neo="axial image tube",
+            default_model="axial image tube",
         )
 
 
@@ -82,7 +82,7 @@ def brown(level="1"):
                 obs,
                 *samples,
                 metal="stepped wire (unstable)",
-                neo="axial gap",
+                default_model="axial gap",
             )
             dx, onec = (value(data[str(h),], "R", "X") for data in patch)
             yield compare(
@@ -96,7 +96,7 @@ def brown(level="1"):
                 onec,
                 samples[-1],
                 metal="closed patches and pin (unstable)",
-                neo="axial gap",
+                default_model="axial gap",
             )
         else:
             yield compare(
@@ -107,7 +107,7 @@ def brown(level="1"):
                 0.0,
                 *(z.imag for z in samples),
                 metal="stepped wire",
-                neo="axial gap",
+                default_model="axial gap",
             )
             points = [roots.get((s, str(d))) for s in (*WIRES, "default")]
             yield compare(
@@ -118,5 +118,5 @@ def brown(level="1"):
                 h,
                 *(float(p["height"]) if p else None for p in points),
                 metal="stepped wire",
-                neo="axial gap",
+                default_model="axial gap",
             )

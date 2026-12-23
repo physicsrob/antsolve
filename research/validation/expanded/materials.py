@@ -52,7 +52,7 @@ def component(z, q):
 def dipole(level="2"):
     raw = rod_samples("dipole", level)
     dots = rows(LAB / "eight/ordinates.csv")
-    model = dict(metal=OMITTED, onec=LD7, neo="axial jacket")
+    model = dict(metal=OMITTED, onec=LD7, default_model="axial jacket")
     for r in dots:
         x = float(r["x"])
         q = r["component"]
@@ -103,9 +103,9 @@ def belgrade(level="2"):
     crossings = {}
     for case in ("bare", "coated"):
         model = (
-            dict(metal=OMITTED, onec=LD7, neo="axial partial jacket")
+            dict(metal=OMITTED, onec=LD7, default_model="axial partial jacket")
             if case == "coated"
-            else dict(neo="axial tube")
+            else dict(default_model="axial tube")
         )
         values = rod_samples(case, level)
         curves = [[] for _ in range(5)]
@@ -137,14 +137,14 @@ def belgrade(level="2"):
         *drop,
         metal=OMITTED,
         onec=LD7,
-        neo="axial partial jacket",
+        default_model="axial partial jacket",
     )
 
 
 def jacket_loop():
     readings = rows(LAB / "independent/landmarks.csv")
     data = table(HERE / "loops.csv", "solver", "quantity", "x", inches="8", cuts="24")
-    model = dict(metal=OMITTED, onec=LD7, neo="unsupported closed jacketed tube")
+    model = dict(metal=OMITTED, onec=LD7, default_model="unsupported closed jacketed tube")
     for r in readings:
         if r["figure"] not in ("6", "7") or r["source"] != "OSU":
             continue
@@ -203,11 +203,11 @@ def blocks():
         HERE / "loops.csv", "solver", "load", "quantity", "x", inches="12.09", cuts="24"
     )
     methods = dict(
-        metal="control: loop only, block omitted", neo="strip approximation and block"
+        metal="control: loop only, block omitted", default_model="strip approximation and block"
     )
     for r in rows(p / "samples.csv"):
         load, q, x = r["load"], r["plot"], r["perimeter_over_wavelength"]
-        names = methods if load != "empty" else dict(neo="strip approximation")
+        names = methods if load != "empty" else dict(default_model="strip approximation")
         yield compare(
             BLOCK,
             f"{load}, perimeter/wavelength {float(x):.6f}",
@@ -229,7 +229,7 @@ def blocks():
     )
     bare = [float(roots[s,]["x"]) for s in WIRES]
     for load in ("empty", "ptfe", "high"):
-        names = methods if load != "empty" else dict(neo="strip approximation")
+        names = methods if load != "empty" else dict(default_model="strip approximation")
         x = landmark(obs[load])
         new = default[load, "medium" if load == "empty" else "fine"]
         yield compare(

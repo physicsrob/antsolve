@@ -76,7 +76,7 @@ def patterns():
             *(data[f, a, solver] ** 2 for solver in WIRES),
             data[f, a, "fine"] ** 2,
             metal=BARE,
-            neo="round dipole with dielectric sphere",
+            default_model="round dipole with dielectric sphere",
             published=published,
             method="point source and 20 multipoles (Fig. 3)",
         )

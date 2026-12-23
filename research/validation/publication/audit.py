@@ -769,6 +769,8 @@ def verify(work, name):
             for i, (pg, article, node, plain) in enumerate(
                 zip(pdf.pages, art, ol.root, pages, strict=True), start=1
             ):
+                # Check the rendered header independently of the HTML title and PDF metadata.
+                assert plain.split(maxsplit=1)[0] == "Antsolve", (file.name, i, "page header")
                 assert (
                     list(pg.MediaBox) == [0, 0, 612, 792]
                     and f"{i:02} / {len(art):02}" in plain

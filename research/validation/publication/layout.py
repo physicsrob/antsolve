@@ -171,8 +171,8 @@ def both(old, new):
     return models(("NEC-2 / OpenNEC", old), ("Antsolve", new))
 
 
-def three(nec, one, neo):
-    return models(*zip(headers, [nec, one, neo]))
+def three(nec, one, default):
+    return models(*zip(headers, [nec, one, default]))
 
 
 def article(i, category, title, main, src, classes="", count=CATALOG_PAGES):
@@ -181,7 +181,7 @@ def article(i, category, title, main, src, classes="", count=CATALOG_PAGES):
         if 2 <= i <= 20 and count == CATALOG_PAGES
         else category
     )
-    brand = "NEC<span>-Neo</span>"
+    brand = "Antsolve"
     if i > 1:
         brand = internal(brand, 1)
     return f'''<article id="p{i}" class="{classes}">

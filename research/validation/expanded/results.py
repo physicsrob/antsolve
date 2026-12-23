@@ -26,7 +26,7 @@ def compare(
     *,
     metal="wire",
     onec=None,
-    neo="wire",
+    default_model="wire",
     published=None,
     method="",
 ):
@@ -44,7 +44,7 @@ def compare(
         published=published,
         nec2_and_ek_model=metal,
         opennec_model=onec or metal,
-        default_model=neo,
+        default_model=default_model,
         published_model=method,
     )
 
@@ -124,7 +124,7 @@ def measured_programs():
                     box[None][case],
                     default,
                     metal="wire and patches",
-                    neo=model,
+                    default_model=model,
                     published=box[mesh][case],
                     method=f"NEC-5 model {mesh}",
                 )
@@ -142,7 +142,7 @@ def measured_programs():
                 onec[label],
                 default,
                 metal="wire graded" if "graded" in model else "wire",
-                neo=model,
+                default_model=model,
             )
 
 

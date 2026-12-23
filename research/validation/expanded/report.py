@@ -26,7 +26,7 @@ def liquids(programs):
             "ohm",
             *(body[k] - head[k] for k in ("measured", *WIRES, "default")),
             metal="wire graded, half-space",
-            neo="wire graded, half-space",
+            default_model="wire graded, half-space",
         )
 
 

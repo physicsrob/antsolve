@@ -7,7 +7,6 @@ article:last-child{break-after:auto}
 header,footer{font-family:var(--sans);display:flex;justify-content:space-between;align-items:baseline}
 header{border-bottom:1.3pt solid var(--ink);padding-bottom:8.5pt;margin:0 0 14.5pt}
 header div{line-height:1;font-weight:850;font-size:14.2pt;letter-spacing:-.64pt;color:var(--ink)}
-header span{color:var(--teal)}
 header small,header b{font-size:8.1pt;text-transform:uppercase;letter-spacing:1.12pt;color:var(--mute);font-weight:700}
 header b{color:var(--teal);font-size:9.1pt}
 header a{color:var(--ink);text-decoration:none}
