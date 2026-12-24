@@ -55,7 +55,7 @@ def replay(args):
 
     models, lineage = output / "models", output / "lineage"
     run("models.acquire", "--cache", args.cache)
-    run("fortran.pilot", "--build", build, "--output", output / "pilot", "--check")
+    run("fortran.archived", "--build", build, "--output", output / "pilot", "--check")
     run("models.replay", "--build", build, "--output", models, "--cache", args.cache)
     for name in ("engines.tsv", "runs.tsv", "comparisons.tsv"):
         identical(models / name, HERE / "models/evidence" / name)

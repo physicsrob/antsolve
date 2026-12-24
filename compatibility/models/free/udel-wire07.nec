@@ -1,3 +1,6 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/wire/07_80m_sloping_dipole.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
 CE Sloping dipole over a perfect conductor at 3.75 MHz
 GW 1 61 -20. 0. 4. 20. 0. 18. 0.002
 GE 1

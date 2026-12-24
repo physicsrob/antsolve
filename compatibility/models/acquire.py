@@ -7,7 +7,7 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
-from .corpus import HERE, fingerprint, records, serialize, sha, table, wrapped
+from .corpus import fingerprint, historical_free, records, serialize, sha, table, wrapped
 
 
 def source(row, cache, fetch=False):
@@ -73,10 +73,7 @@ def originals(cache, fetch=False):
                 result[name + ".nec"] = data
                 rows = records(data)
             free = serialize(rows, item["title"])
-            if (
-                fingerprint(rows) != item["records_sha256"]
-                or free != (HERE / f"free/{name}.nec").read_bytes()
-            ):
+            if fingerprint(rows) != item["records_sha256"] or free != historical_free(name):
                 raise ValueError(f"reconstruction mismatch: {name}")
     return result
 

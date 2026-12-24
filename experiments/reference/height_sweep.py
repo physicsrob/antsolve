@@ -1,4 +1,4 @@
-"""Reconstruct an external 40 m band dipole sweep. Zenith gain, not peak.
+"""Reconstruct Mike Markowski's 40 m band dipole sweep (AB3AP) at zenith.
 
 Published NEC-81 numerical checkpoints and problem definition:
 https://udel.edu/~mm/nec5/dipoleHgtSweep.html

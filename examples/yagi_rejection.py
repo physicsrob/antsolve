@@ -1,11 +1,14 @@
-"""Reduce the strongest rear lobe of a 14-element 70 cm Yagi on a 3 m boom."""
+"""Reduce the strongest rear lobe of a 14-element 70 cm Yagi on a 3 m boom.
+
+The starting design uses Martin Steyer's 4 mm rod dimensions (DK7ZB).
+https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
+"""
 
 import torch
 
 from antsolve import DefaultSolver
 from antsolve.design import Point, Voltage, mesh_for, wire
 
-# DK7ZB's 4 mm rods, https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
 # Positions along the boom and tip-to-tip lengths, both in millimetres.
 POSITION_MM = torch.tensor(
     [0, 140, 198, 355, 585, 840, 1105, 1380, 1655, 1935, 2215, 2490, 2760, 2980],

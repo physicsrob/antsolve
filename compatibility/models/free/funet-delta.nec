@@ -1,3 +1,6 @@
+CM KC2MK Spider-Delta, ARRL Antenna Handbook, 12-9.
+CM Reconstructed from the FUNET NEC collection, lines 98-118.
+CM https://www.nic.funet.fi/pub/ham/antenna/NEC/nec_examples.txt
 CE KC2MK pair of triangular loops at three frequencies
 GW 1 20 1.006 2.819 10. 1.006 -2.819 10. 0.002
 GW 2 20 1.006 -2.819 10. 1.006 0. 14.902 0.002

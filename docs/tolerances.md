@@ -2,7 +2,7 @@
 
 Suppose you can cut the rods and drill the boom to within a millimetre. You have time to check two dimensions twice and get them within half a millimetre. **Which two?**
 
-This study used `NEC2()` in compatibility mode and its own [14-element redesign](../examples/yagi-redesign.nec). The [Antsolve example](yagi.md) starts with the same antenna and produces a different cut list.
+This study used `NEC2()` in compatibility mode to [redesign](../examples/yagi-redesign.nec) the [14-element Yagi by Martin Steyer, DK7ZB](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm). The [Antsolve example](yagi.md) starts with the same antenna and produces a different cut list.
 
 For the compatibility design, start with the **lengths of directors 1 and 2**. They account for 67% of the local SWR sensitivity by the measure [below](#how-to-choose-two-dimensions). If you have yet to drill the boom, the second cut list gives you another option. We optimized it with construction errors present throughout the search.
 

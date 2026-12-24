@@ -12,7 +12,7 @@ from compatibility.fortran.driver import CONTROL, DX, FIXED, FREE, INPUT, Ground
 from experiments.check_reports import ports
 
 from .acquire import originals
-from .corpus import HERE, records, sha, sun4, table
+from .corpus import historical_free, records, sha, sun4, table
 from .observations import NX, compare, numeric_body, shape
 
 RUN = "name variant status input_sha256 segments_patches rp_tables ne_tables nh_tables ports body_sha256"
@@ -114,7 +114,7 @@ def replay(build, out, cache=None):
     for row in table("cases.tsv"):
         name = row["name"]
         jobs = int(row["jobs"])
-        free = _checked((HERE / "free" / f"{name}.nec").read_bytes(), row["free_sha256"])
+        free = _checked(historical_free(name), row["free_sha256"])
         fixed = _checked(sun4(free), row["sun4_sha256"])
         codes = {r[0] for r in records(free)}
         if codes != set(row["cards"].split()):

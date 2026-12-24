@@ -1,4 +1,8 @@
-"""Evaluate the published study cut list in the local Fortran NEC2DX build."""
+"""Evaluate the study cut list in the local Fortran NEC2DX build.
+
+The optimized dimensions start from Martin Steyer's 70 cm Yagi (DK7ZB).
+https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
+"""
 
 from argparse import ArgumentParser
 import csv

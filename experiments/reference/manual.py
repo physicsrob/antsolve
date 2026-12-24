@@ -1,4 +1,6 @@
-"""Independent historical printed values from the NEC-2 User's Guide, examples 1-7.
+"""Printed values from Burke and Poggio's NEC-2 User's Guide, examples 1-7.
+https://nec2.org/part_3/toc.html
+
 The functions below generate individual physical cases, not original report text.
 """
 

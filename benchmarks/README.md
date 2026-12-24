@@ -1,5 +1,9 @@
 # Wire antenna benchmark decks
 
+The opening `CM` cards in each model based on a published design give the
+source and a link. Both formats carry the same credit. The hashes in
+`inventory.csv` cover the complete files, including these comments.
+
 This is a set of 64 single-frequency problems in two serializations. Every case can be described without a proprietary model. There are four reconstructions of published NEC examples, 20 variations of two W4RNL examples and 40 generic cases. These cases share geometry and numerical assumptions within families. Count families when assessing how much independent evidence you have.
 
 ## Run a small selection first

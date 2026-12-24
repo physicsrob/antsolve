@@ -1,4 +1,7 @@
-"""Draw the horizontal patterns and front-to-rear ratios from the two 14-element decks."""
+"""Compare the 14-element Yagi by Martin Steyer (DK7ZB) with the Antsolve redesign.
+
+https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
+"""
 
 from pathlib import Path
 

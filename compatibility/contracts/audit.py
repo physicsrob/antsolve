@@ -151,7 +151,7 @@ def live(probes=False):
         table.writerow(describe(case.family, case.name, case.data, program))
     for case in corpus.table("cases.tsv"):
         name = case["name"]
-        data = (corpus.HERE / "free" / (name + ".nec")).read_bytes()
+        data = corpus.historical_free(name)
         row = describe("public", name, data, program)
         if row[2:4] != [case["free_sha256"], case["jobs"]]:
             raise ValueError(f"changed identity for {name}")

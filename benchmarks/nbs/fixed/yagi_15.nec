@@ -1,3 +1,5 @@
+CM Based on Yagi Antenna Design by Peter P. Viezbicke, NBS TN 688 (1976).
+CM https://doi.org/10.6028/NBS.TN.688
 CM NBS_688_yagi_15
 CE
 GW  1   21        0.-.187372272.23909867        0..1873722742.23909867.003185329

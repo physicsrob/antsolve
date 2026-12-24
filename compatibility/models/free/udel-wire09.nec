@@ -1,3 +1,6 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/wire/09_6m_moxon.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
 CE Bent Moxon elements at 50.1 MHz
 GW 1 21 0. -1.9 5. 0. 1.9 5. 0.008
 GW 2 7 0. 1.9 5. 0.7 1.9 5. 0.008

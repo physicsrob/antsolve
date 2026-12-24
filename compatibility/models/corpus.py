@@ -8,7 +8,10 @@ coordinates, physical models, omitted nonzero defaults or solver dialects.
 import csv
 import hashlib
 from decimal import Decimal
+from functools import cache
 from pathlib import Path
+
+from experiments.deck_credits import comments, historical_bytes
 
 HERE = Path(__file__).resolve().parent
 GEOMETRY = frozenset("GW GE SP SC SM GM GS GR GX GF GA GH".split())
@@ -22,6 +25,54 @@ def sha(data):
 def table(name):
     with (HERE / name).open(encoding="utf-8", newline="") as file:
         return list(csv.DictReader(file, delimiter="\t"))
+
+
+def _credit(case, source):
+    """Credit the author where known and locate the source of the reconstruction."""
+    key = case["source"]
+    where = case["locator"]
+    url = source["url"]
+    if key == "guide81":
+        return comments(
+            f"Burke and Poggio, NEC-2 User's Guide, January 1981, p. {where}.",
+            f"{url}#page={int(where) + 8}",
+        )
+    if key == "guide96":
+        return comments(
+            f"David Pinion, TEST299, NEC-2 User's Guide, 1996 appendix, p. {where}.",
+            f"{url}#page={where}",
+        )
+    if key == "udel":
+        return comments(
+            "NEC-81 example by Mike Markowski, AB3AP, University of Delaware.", where, url
+        )
+    if key == "funet":
+        origin = {
+            "funet-delta": "KC2MK Spider-Delta, ARRL Antenna Handbook, 12-9.",
+            "funet-quad": "W7GQ two-element quad, ARRL Antenna Handbook, 12-2.",
+        }.get(case["name"])
+        location = f"Reconstructed from the FUNET NEC collection, lines {where}."
+        return comments(origin, location, url) if origin else comments(location, url)
+    if key == "nec81":
+        return comments(f"W1JR Yagi, {where} from the Sun-4 NEC-81 distribution.", url)
+    if key == "auerbach":
+        return comments(f"Auerbach array, p. 236, from {where} in the FUNET NEC collection.", url)
+    if key == "tonna":
+        return comments(f"Tonna 19-element Yagi, {where} in the FUNET NEC collection.", url)
+    if key in ("ra10", "ra20", "ra20x4"):
+        return comments(f"Reconstructed from {where} in the FUNET NEC collection.", url)
+    raise ValueError(f"unreviewed model source {key}")
+
+
+@cache
+def credits():
+    sources = {row["source"]: row for row in table("sources.tsv")}
+    return {r["name"]: _credit(r, sources[r["source"]]) for r in table("cases.tsv")}
+
+
+def historical_free(name):
+    """Read the exact input described by cases.tsv after checking its source cards."""
+    return historical_bytes(HERE / "free" / (name + ".nec"), credits()[name])
 
 
 def baseline():

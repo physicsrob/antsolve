@@ -35,6 +35,20 @@ def with_header(header):
 
 
 class ReleaseGuides(unittest.TestCase):
+    def test_yagi_source_and_redesigns_credit_the_designer(self):
+        files = check_release.sources()
+        for name in ("dk7zb", "default", "redesign", "robust", "margin"):
+            path = f"examples/yagi-{name}.nec"
+            with self.subTest(path=path):
+                self.assertIn(path, files)
+                lines = (check_release.ROOT / path).read_text("ascii").splitlines()
+                self.assertTrue(lines[0].startswith("CM "))
+                self.assertIn("Martin Steyer, DK7ZB", lines[0])
+                self.assertEqual(lines[1], "CM https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm")
+                action = "published 4 mm" if name == "dk7zb" else "optimized by the Antsolve project"
+                self.assertIn(action, lines[2])
+                self.assertTrue(all(s.startswith("CM ") and len(s) <= 78 for s in lines[:3]))
+
     def test_inventory_rejects_tracked_inputs_deleted_before_staging(self):
         tracked = {
             "antsolve/kernels/wire.py",

@@ -4,6 +4,8 @@ from decimal import Decimal
 from pathlib import Path
 import re
 
+from compatibility.models.corpus import historical_free
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CASES = (
@@ -26,11 +28,11 @@ def source(name):
     if name not in CASES:
         raise ValueError("unreviewed input")
     public = name == "funet-yagi"
-    folder = ROOT / ("compatibility/models/free" if public else "benchmarks/models")
+    folder = ROOT / "benchmarks/models"
     return (
         "public" if public else "study",
         "dx" if public else "core",
-        (folder / (name + ".nec")).read_bytes(),
+        historical_free(name) if public else (folder / (name + ".nec")).read_bytes(),
     )
 
 

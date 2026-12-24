@@ -1,5 +1,8 @@
 """Exercise the terminal formulation on explicit network and line cards.
 
+The log-periodic array follows Burke and Poggio's NEC-2 User's Guide,
+example 5. https://nec2.org/part_3/examples/ex5.html
+
 The fixtures have a single contiguous network group between FR and EX.
 Ground, geometry and frequency are supplied by the single-job grammar.
 """
@@ -9,6 +12,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from ..deck_credits import benchmark
 from ..tensor.terminals import Terminals, line_admittance
 from ..tensor.wire import ETA
 from .deck import fields, fixed, free_records, parse
@@ -59,7 +63,7 @@ def serialize(name, model, cards, style):
     i = next(i for i, card in enumerate(records) if card[0] == "EX")
     records[i:i] = cards
     lines = free_records(records) if style == "free" else map(fixed, records)
-    return f"CM Network test {name}\nCE\n" + "".join(row + "\n" for row in lines)
+    return benchmark(name) + f"CM Network test {name}\nCE\n" + "".join(row + "\n" for row in lines)
 
 
 def read(text, style):

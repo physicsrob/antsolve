@@ -1,4 +1,7 @@
-"""Plot the paired build results using only the source archive and standard library."""
+"""Plot build results for Antsolve variants of Martin Steyer's 70 cm Yagi (DK7ZB).
+
+https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
+"""
 
 import csv
 from pathlib import Path

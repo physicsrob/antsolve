@@ -1,4 +1,8 @@
-"""Time two optimizers on the same 26-variable Yagi problem. Requires SciPy."""
+"""Time two optimizers on the same 26-variable Yagi problem. Requires SciPy.
+
+Both start from Martin Steyer's 14-element 70 cm Yagi (DK7ZB).
+https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
+"""
 
 import argparse
 import json

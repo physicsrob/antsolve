@@ -1,3 +1,6 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/patches/patch06_loop_with_cube.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
 CE Square loop next to 24 patches
 GW 1 11 0. -0.125 -0.125 0. 0.125 -0.125 0.002
 GW 2 11 0. 0.125 -0.125 0. 0.125 0.125 0.002

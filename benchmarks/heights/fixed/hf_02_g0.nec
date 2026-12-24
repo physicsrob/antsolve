@@ -1,3 +1,5 @@
+CM Based on the 40 m dipole height sweep by Mike Markowski, AB3AP.
+CM https://udel.edu/~mm/nec5/dipoleHgtSweep.html
 CM hf_02_g0
 CE
 GW  1   21      -10.        0..838589196       10.        0..838589196      .001

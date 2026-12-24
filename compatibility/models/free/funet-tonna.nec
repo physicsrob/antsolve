@@ -1,3 +1,5 @@
+CM Tonna 19-element Yagi, 19el_432_tonna.nec in the FUNET NEC collection.
+CM https://www.nic.funet.fi/pub/ham/antenna/NEC/19el_432_tonna.nec
 CE Tonna array and boom with four pattern requests at 405 MHz
 GW 1 10 -82. -175. 0. -82. 175. 0. 4.
 GW 2 11 0. -160. 0. 0. 160. 0. 10.

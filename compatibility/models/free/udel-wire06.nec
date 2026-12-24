@@ -1,3 +1,6 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/wire/06_6m_5el_yagi.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
 CE Five elements on 6 m
 GW 1 21 -1. -1.525 6. -1. 1.525 6. 0.008
 GW 2 21 0. -1.425 6. 0. 1.425 6. 0.008

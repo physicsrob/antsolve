@@ -2,7 +2,7 @@
 
 A deep null at 180° is useful when you know exactly where the interference is coming from. Move the interferer off that bearing and the next lobe matters. For this design we want low response **everywhere behind the antenna**, from 90° to 270° in the horizontal pattern, across 430–440 MHz.
 
-Our starting point is [DK7ZB’s 14-element, 50 Ω Yagi](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm). In the model it has 16.66 dBi forward realized gain and a 1.07:1 SWR at 435 MHz. We kept its 3 m boom and 4 mm rods. The change is a different set of lengths and drilling positions.
+We started with the [14-element, 50 Ω Yagi by Martin Steyer, DK7ZB](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm). In the model it has 16.66 dBi forward realized gain and a 1.07:1 SWR at 435 MHz. We kept its 3 m boom and 4 mm rods and changed the lengths and drilling positions.
 
 ## Cut list
 

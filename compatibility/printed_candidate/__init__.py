@@ -59,7 +59,7 @@ def trials():
         pin = public.pop(name)
         data = original.get(name)
         if data is None:
-            data = fixed((corpus.HERE / "free" / (name + ".nec")).read_bytes(), model)
+            data = fixed(corpus.historical_free(name), model)
         c = Case("public", name, data)
         if sha(data) != pin["input_sha256"]:
             raise ValueError("public input changed")

@@ -1,4 +1,7 @@
-"""Selected numerical anchors from W4RNL's published EK article (see bibliography)."""
+"""Selected results from "Appreciating EK" by L. B. Cebik, W4RNL.
+
+https://antenna2.github.io/cebik/content/amod/amod81.html
+"""
 
 import csv
 

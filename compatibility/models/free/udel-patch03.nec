@@ -1,3 +1,6 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/patches/patch03_frustum_circular.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
 CE Circular polarized incidence on a frustum
 SM 3 3 -0.15 -0.15 0. -0.15 0.15 0.
 SC 0 0 0.15 0.15 0.

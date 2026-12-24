@@ -1,3 +1,6 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/patches/patch07_monopole_ground_box.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
 CE Perfect ground with a monopole and six patches
 GW 1 11 -0.3 0. 0. -0.3 0. 0.25 0.002
 SP 0 1 0.125 -0.075 0.075 0.275 -0.075 0.075

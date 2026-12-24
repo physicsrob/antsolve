@@ -15,6 +15,13 @@ Use **NEC2DX as the first comparison for these 39 decks**. This archived Fortran
 
 The [complete inventory](cases.tsv) joins [sources](sources.tsv) by source key. Every file under [free/](free/) uses our own comments, explicit decimal points for reals, and the numerical inputs of the identified example. Keep card order, including XQ after RP, source changes and NX. The source_form column describes the upstream material. The free files are our serializations.
 
+The opening `CM` cards identify the author or collection and link to the source.
+For archives they also identify the member, page or line range. The
+[printed cards](../lineage/printed/) carry the same credits. The input
+hashes in `cases.tsv` describe the original replay. The [reader](corpus.py)
+verifies the credit block and removes exactly those added lines when
+reproducing that replay. All earlier comments and card bytes remain intact.
+
 | Source form | Files | How to locate and verify |
 | --- | ---: | --- |
 | manual | 7 | Printed input page number in the identified edition. These are manual reconstructions from numerical parameters. Verify the PDF digest and compare the cited page visually. |

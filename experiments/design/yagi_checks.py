@@ -1,4 +1,8 @@
-"""Check mesh changes and paired construction errors in the 14-element Yagi example."""
+"""Check mesh changes and paired construction errors in the 14-element Yagi example.
+
+Based on Martin Steyer's 70 cm Yagi (DK7ZB).
+https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
+"""
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor

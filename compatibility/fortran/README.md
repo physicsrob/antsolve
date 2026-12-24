@@ -105,8 +105,14 @@ From the repository root use Python 3.10 or newer, GNU `gzip` with Unix compress
 ```sh
 python3 -m unittest tests.test_fortran_reference
 python3 -m compatibility.fortran.build --fetch --output .build/reference
-python3 -m compatibility.fortran.pilot --build .build/reference --output .build/fortran-pilot
+python3 -m compatibility.fortran.archived --build .build/reference --output .build/fortran-pilot
 ```
+
+The distributed decks now start with source credits. Fortran echoes those
+comments in the listing. The `archived` command checks and removes only the
+added credit block before replay so both the input and listing hashes still
+refer to the original experiment. Run `compatibility.fortran.pilot` directly
+to use the distributed decks with their credits in the output.
 
 The first command checks the evidence offline without a compiler. The second downloads only missing inputs to `.build/acquisition`, verifies SHA-256 before unpacking and selects source members by name. Use `--fc gfortran-13` to choose a compiler. For an offline build, put the four pinned archives from [build.json](build.json) in the cache under their original names and omit `--fetch`. Use `--cache PATH` to share them between worktrees. A mismatch stops the build. Both build and pilot require fresh output paths so prior artifacts remain inspectable.
 
@@ -115,7 +121,7 @@ For the measured Ubuntu 24.04 x86-64 environment the compiler was absent. We use
 ```sh
 python3 -m compatibility.fortran.build --noble --fetch --output .build/ubuntu-reference
 cmp compatibility/fortran/build.json .build/ubuntu-reference/build.json
-python3 -m compatibility.fortran.pilot --build .build/ubuntu-reference \
+python3 -m compatibility.fortran.archived --build .build/ubuntu-reference \
     --output .build/ubuntu-pilot --check
 ```
 

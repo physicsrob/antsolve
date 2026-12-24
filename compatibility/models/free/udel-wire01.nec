@@ -1,3 +1,6 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/wire/01_20m_dipole.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
 CE Single 41-segment dipole in free space at 14.2 MHz
 GW 1 41 -5.03 0. 10. 5.03 0. 10. 0.002
 GE 0

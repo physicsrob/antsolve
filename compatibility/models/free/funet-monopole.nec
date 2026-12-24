@@ -1,3 +1,5 @@
+CM Reconstructed from the FUNET NEC collection, lines 53-64.
+CM https://www.nic.funet.fi/pub/ham/antenna/NEC/nec_examples.txt
 CE Eight segments on a 17 m vertical over perfect ground
 GW 1 8 0. 0. 0. 0. 0. 17. 0.001
 GE 1

@@ -1,6 +1,6 @@
 # Antenna examples
 
-For the [14-element Yagi on the front page](../docs/yagi.md), run `python yagi_rejection.py` from this directory. The script prints dimensions in millimetres, then checks the rounded design across 430–440 MHz. You can also open the [DK7ZB geometry](yagi-dk7zb.nec) and [redesign](yagi-default.nec) in a NEC-2 editor.
+For the [14-element Yagi on the front page](../docs/yagi.md), run `python yagi_rejection.py` from this directory. The script starts from [Martin Steyer’s design, DK7ZB](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm), prints dimensions in millimetres, then checks the rounded design across 430–440 MHz. You can also open the [original geometry](yagi-dk7zb.nec) and [redesign](yagi-default.nec) in a NEC-2 editor.
 
 The [quarter-wave vertical](vertical.nec) is a complete NEC-2 input file. From this directory, run `antsolve vertical.nec -o vertical.out` to compute the feed impedance and radiation pattern at 144, 146 and 148 MHz. See the [NEC-2 interface](../docs/worked-examples.md#read-a-nec-2-report-and-its-numerical-results) for access to the numerical results.
 

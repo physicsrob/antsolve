@@ -1,3 +1,5 @@
+CM W1JR Yagi, w1jr.nec from the Sun-4 NEC-81 distribution.
+CM https://www.nic.funet.fi/pub/ham/antenna/NEC/nec81.tar.Z
 CE W1JR, 31 elements and two pattern cuts
 GW 1 8 0. -0.176 0. 0. 0.176 0. 0.0025
 GW 2 8 0.127 -0.172 0. 0.127 0.172 0. 0.0025

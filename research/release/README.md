@@ -5,7 +5,7 @@
 | Decision for the owner | Applies to | What to record |
 | --- | --- | --- |
 | Which code can ship, and on what terms? | Both packages | Check the [25 implementation traces](history.md). Start with the ground contours, later helix and parser, and report text. Confirm the rights to project contributions including the supplied wire-integral derivation. Record the basis for reuse, required notices or replacement plan for each affected part. |
-| Can the attributed antenna example ship to commercial users? | Source archive | Review the [DK7ZB dimensions, five decks and redesign](#decide-how-to-ship-the-14-element-yagi). Record permission, another basis for using the example, or a replacement. |
+| How do we credit the antenna design? | Source archive | Retain the [DK7ZB example and redesigns](#decide-how-to-ship-the-14-element-yagi) with the designer’s name, call sign, source link and a description of what changed. |
 | Which measured data and plots can accompany the code? | Source archive and separate reports | Check the [figure and measurement sources](history.md#measurement-data-and-figures), including the terms of the sphere paper. Record the inputs retained and their credits. |
 | Which files constitute this release? | Final artifacts | List the commit, expression, exact notice paths and hashes of the checked files. Recheck the final build after any change. Decide separately whether to distribute a repository, data bundle or report. |
 
@@ -60,7 +60,7 @@ Check later changes against their own authorship. The [Unix variant](https://git
 
 Martin Steyer [asks for permission for commercial use of his designs](https://dk7zb.darc.de/). The source archive reconstructs the [14-element design using the 4 mm column](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm) with a [12 mm feed span](https://dk7zb.darc.de/PVC-Yagis/PVC-details.htm). It reproduces the dimensions in [Python](../../examples/yagi_rejection.py), a [NEC deck](../../examples/yagi-dk7zb.nec) and a [cut table](../../docs/yagi.md#cut-list). No copy of those dimensions appears in the wheel. The applicability of the author's statement to numerical simulation examples and downstream use is unresolved.
 
-Ask whether the attributed numerical example, modified geometries and simulations may be distributed, modified and redistributed, including commercially, under the proposed terms. Distinguish software examples from manufacturing antennas. If replacing the example, trace the four optimized decks (`default`, `redesign`, `robust`, `margin`), `yagi_tolerances.py`, `benchmarks/yagi_search.py`, `benchmarks/results/yagi_*` and the rejection and build plots. Reproduce any new README and validation claims. The [three-element trim example](../../examples/trim_yagi.py) and its two decks have separate starting dimensions.
+The project owner chose to retain the example with explicit attribution. The opening `CM` cards in all five decks credit Martin Steyer, DK7ZB, and link to his table. The four optimized decks (`default`, `redesign`, `robust`, `margin`) identify Antsolve as the source of the changed dimensions. This records the project’s attribution decision. No separate permission from the designer is recorded here. The [three-element trim example](../../examples/trim_yagi.py) and its two decks have separate starting dimensions.
 
 ## Package the decision
 

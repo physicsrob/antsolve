@@ -1,3 +1,6 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/patches/patch08_dipole_pair_icosahedron.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
 CE Two sources beside an icosahedron
 GW 1 21 0. -0.125 -0.235 0. -0.125 0.235 0.002
 GW 2 21 0. 0.125 -0.235 0. 0.125 0.235 0.002

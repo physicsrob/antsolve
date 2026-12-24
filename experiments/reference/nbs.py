@@ -1,4 +1,6 @@
-"""External physical checkpoints from P. Viezbicke, NBS TN 688 (1976).
+"""Yagi Antenna Design by Peter P. Viezbicke, NBS TN 688 (1976).
+
+https://doi.org/10.6028/NBS.TN.688
 
 These are reconstructions of six measured antennas. Table 1 supplies the
 parasitic elements. See benchmarks/nbs/README.md for explicit assumptions.

@@ -215,6 +215,8 @@ class Systems(unittest.TestCase):
         dims = real(record["position_mm"]).round(), real(record["length_mm"]).round()
         station = Study().solve(*yagi.yagi(*dims), mesh=yagi.mesh(23), frequency_hz=435e6)
         sweep = (DATA / "rounded.nec").read_text()
+        self.assertIn("Martin Steyer, DK7ZB", sweep.splitlines()[0])
+        self.assertEqual(sweep.splitlines()[1], "CM https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm")
         center = sweep.replace("FR 0 41 0 0 430 0.25", "FR 0 1 0 0 435")
         (result,) = Study().simulate(center).results
         self.assertLess(abs(station.impedance_ohm.item() - result.impedances[0]), 1e-7)

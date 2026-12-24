@@ -1,3 +1,5 @@
+CM Reconstructed from NEC-2 User's Guide, example 1, Burke and Poggio.
+CM https://nec2.org/part_3/examples/ex1.html
 CE Reconstructed guide example 1, two successive requests
 GW 0,7,0.0,0.0,-0.25,0.0,0.0,0.25,0.001
 GE

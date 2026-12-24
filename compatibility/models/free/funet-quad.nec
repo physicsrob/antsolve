@@ -1,3 +1,6 @@
+CM W7GQ two-element quad, ARRL Antenna Handbook, 12-2.
+CM Reconstructed from the FUNET NEC collection, lines 161-187.
+CM https://www.nic.funet.fi/pub/ham/antenna/NEC/nec_examples.txt
 CE W7GQ square loops, scaled for the 17 m band
 GW 1 20 1.514 1.791 10. 1.514 -1.791 10. 0.002
 GW 2 20 1.514 -1.791 10. 1.514 -1.791 13.582 0.002

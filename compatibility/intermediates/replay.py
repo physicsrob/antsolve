@@ -10,6 +10,7 @@ import torch
 from compatibility import frequency
 from compatibility.fortran.build import digest, sha
 from compatibility.fortran.pilot import listing_hash
+from compatibility.models.corpus import historical_free
 from compatibility.program import parse_program
 from compatibility.writer import archived_listing, render
 from experiments.tensor.wire import ETA, K, Geometry
@@ -25,12 +26,10 @@ KH_CARD = b"KH 0 0 0 0 10.\n"
 def inputs(name):
     if name not in CASES:
         raise ValueError("unreviewed trace input")
-    folder = (
-        HERE.parent / "models/free"
-        if name.startswith("funet-")
-        else frequency.ROOT / "benchmarks/models"
-    )
-    data = (folder / (name + ".nec")).read_bytes()
+    if name.startswith("funet-"):
+        data = historical_free(name)
+    else:
+        data = (frequency.ROOT / "benchmarks/models" / (name + ".nec")).read_bytes()
     (_, source_mhz, _), (label, mhz, deck), _ = frequency.trials(data)
     yield "original", data, source_mhz, data
     yield label, data, mhz, deck

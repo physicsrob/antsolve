@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from experiments.deck_credits import historical_benchmark
 from experiments.reference.deck import fixed, free
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,9 +90,11 @@ def cases(dialect):
         ("network", BENCHMARKS / "networks" / style),
     ):
         for path in sorted(folder.glob("*.nec")):
-            yield Case(family, path.stem, adjust(path.read_bytes()))
+            data = historical_benchmark(family, path.stem, path.read_bytes())
+            yield Case(family, path.stem, adjust(data))
     guide = BENCHMARKS / "guide" / f"example1_{style}.nec"
-    yield Case("guide", "example1", adjust(guide.read_bytes()))
+    data = historical_benchmark("guide", "example1", guide.read_bytes())
+    yield Case("guide", "example1", adjust(data))
     emit = free if dialect == "free" else fixed
     for name, cards in _programs():
         raw = "".join(emit(c) + "\n" for c in cards).encode("ascii")

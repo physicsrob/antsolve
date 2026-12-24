@@ -1,3 +1,6 @@
+CM Based on the 14-element 70 cm Yagi by Martin Steyer, DK7ZB.
+CM https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
+CM Dimensions optimized by the Antsolve project.
 CE 70 cm Yagi, optimized for rear rejection, 4 mm rods, free space
 GW 1 23 0 0 -0.1685 0 0 0.1685 .002
 GW 2 11 0.145 0 -0.169 0.145 0 -0.006 .002

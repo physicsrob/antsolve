@@ -74,7 +74,7 @@ def catalog():
             if geometry != shape:
                 raise ValueError("prior shape changed")
         else:
-            deck = fixed((corpus.HERE / "free" / (name + ".nec")).read_bytes(), model)
+            deck = fixed(corpus.historical_free(name), model)
             h = corpus.sha(deck)
             if name in ADDITIONS:
                 plan = inspect(deck)

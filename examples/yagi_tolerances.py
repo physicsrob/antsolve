@@ -1,4 +1,8 @@
-"""Which dimensions of the 70 cm Yagi deserve the most care?"""
+"""Which dimensions of the 70 cm Yagi deserve the most care?
+
+Antsolve optimized the dimensions below starting from Martin Steyer's
+14-element 70 cm Yagi (DK7ZB). https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
+"""
 
 import argparse
 import csv

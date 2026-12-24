@@ -1,5 +1,8 @@
 """Check a 26-variable gradient and the optimized 14-element Yagi.
 
+Starting design by Martin Steyer, DK7ZB.
+https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
+
 Run python -m experiments.integration.yagi > yagi.json with one CPU thread.
 """
 

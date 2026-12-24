@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from compatibility.models import corpus
+from experiments.deck_credits import historical_bytes
 
 HERE = Path(__file__).resolve().parent
 # Keep the audited input bytes pinned before any legacy process sees them.
@@ -22,7 +23,7 @@ ECHO = b"TL  5    3    6    4   -50."
 
 
 def printed(name):
-    data = (HERE / "printed" / (name + ".nec")).read_bytes()
+    data = historical_bytes(HERE / "printed" / (name + ".nec"), corpus.credits()[name])
     if corpus.sha(data) != PRINTED[name][1]:
         raise ValueError(f"transcription changed for {name}")
     return data
@@ -68,7 +69,7 @@ def guides():
             raise ValueError("expected the single ambiguous transmission line")
         fixed = ink.replace(AMBIGUOUS, ECHO)
         records = corpus.records(fixed) if name == "guide10" else fixed_records(fixed)
-        free = (corpus.HERE / "free" / (name + ".nec")).read_bytes()
+        free = corpus.historical_free(name)
         if (case["source"], int(case["locator"])) != ("guide81", page):
             raise ValueError(f"wrong edition or page for {name}")
         if (

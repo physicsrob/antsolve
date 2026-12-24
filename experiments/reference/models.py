@@ -1,10 +1,18 @@
-"""Wire-only benchmarks. Coordinates in m, frequency in MHz, tags one-based."""
+"""Wire-only benchmarks. Coordinates in m, frequency in MHz, tags one-based.
+
+Published cases use L. B. Cebik's "Appreciating EK" (W4RNL) and the
+NEC-2 User's Guide by Burke and Poggio. Each generated deck cites its source.
+https://antenna2.github.io/cebik/content/amod/amod81.html
+https://nec2.org/part_3/toc.html
+"""
 
 from dataclasses import dataclass, replace
 from math import cos, pi, sin
 from pathlib import Path
 
 import numpy as np
+
+from ..deck_credits import benchmark
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "benchmarks/results"
@@ -55,7 +63,7 @@ class Model:
         from .deck import fixed, free_records
 
         lines = {"free": free_records(self.cards()), "fixed": map(fixed, self.cards())}[style]
-        return f"CM {name}\nCE\n" + "".join(line + "\n" for line in lines)
+        return benchmark(name) + f"CM {name}\nCE\n" + "".join(line + "\n" for line in lines)
 
 
 def dipole(n=21, length=0.5, radius=0.001, feed=None, offset=0.0):

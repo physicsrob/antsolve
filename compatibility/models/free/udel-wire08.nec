@@ -1,3 +1,6 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/wire/08_2m_turnstile.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
 CE Crossed dipoles driven in quadrature at 146 MHz
 GW 1 21 -0.49 0. 3. 0.49 0. 3. 0.003
 GW 2 21 0. -0.49 3. 0. 0.49 3. 0.003

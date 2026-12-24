@@ -13,7 +13,9 @@ from compatibility.models.corpus import (
     GEOMETRY,
     HERE,
     baseline,
+    credits,
     fingerprint,
+    historical_free,
     records,
     sha,
     sun4,
@@ -59,13 +61,18 @@ class PublicCases(unittest.TestCase):
         )
         self.assertEqual({c["name"] for c in cases}, {p.stem for p in (HERE / "free").glob("*.nec")})
         sources = table("sources.tsv")
+        urls = {s["source"]: s["url"] for s in sources}
         self.assertEqual({c["source"] for c in cases} | {"xnec2c"}, {s["source"] for s in sources})
         for src in sources:
             self.assertRegex(src["sha256"], r"^[a-f0-9]{64}$")
             self.assertTrue(src["url"].startswith("https://") and src["reuse"] and src["credit"])
         for case in cases:
             with self.subTest(name=case["name"]):
-                free = deck(case["name"])
+                name = case["name"]
+                free = historical_free(name)
+                self.assertEqual(deck(name), credits()[name].encode("ascii") + free)
+                self.assertIn("CM " + urls[case["source"]], credits()[name])
+                self.assertLess(max(map(len, deck(name).splitlines())), 80)
                 fixed = sun4(free)
                 self.assertEqual(sha(free), case["free_sha256"])
                 self.assertEqual(sha(fixed), case["sun4_sha256"])

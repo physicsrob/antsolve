@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
-from compatibility.fortran import build, driver, pilot
+from compatibility.fortran import archived, build, driver, pilot
 from compatibility.fortran.driver import CONTROL, FIXED, FREE, Ground, Guarded, prepare, verify_grid
 
 
@@ -173,6 +173,28 @@ class ArchivedPilot(unittest.TestCase):
             cls.rows = list(reader)
         cls.index = {(r["profile"], r["group"], r["case"]): r for r in cls.rows}
 
+    def test_published_benchmarks_carry_the_same_credit_in_both_formats(self):
+        credits = {}
+        for profile in (FREE, FIXED):
+            current = pilot.fixtures(profile)
+            historical = archived.fixtures(profile)
+            for live, saved in zip(current, historical, strict=True):
+                group, name, data, _ = live
+                self.assertEqual(live[:2], saved[:2])
+                original = saved[2]
+                if data == original:
+                    continue
+                with self.subTest(profile=profile.solver, name=name):
+                    self.assertTrue(data.endswith(original))
+                    header = data[: -len(original)].splitlines()
+                    self.assertTrue(all(s.startswith(b"CM ") and len(s) <= 78 for s in header))
+                    self.assertTrue(any(s.startswith(b"CM https://") for s in header))
+                    if profile == FREE:
+                        credits[group, name] = header
+                    else:
+                        self.assertEqual(header, credits.pop((group, name)))
+            self.assertEqual(len(credits), 47 if profile == FREE else 0)
+
     def test_all_decks_and_decisions_are_reproducible(self):
         self.assertEqual(len(self.rows), 294)
         self.assertEqual(len(self.index), len(self.rows))
@@ -192,7 +214,7 @@ class ArchivedPilot(unittest.TestCase):
         self.assertEqual(sum(r["grid_sha256"] != "-" for r in self.rows), 30)
         observed = set()
         for profile in (*driver.PROFILES, driver.DX, CONTROL):
-            for group, name, original, checks in pilot.fixtures(profile):
+            for group, name, original, checks in archived.fixtures(profile):
                 key = profile.solver, group, name
                 observed.add(key)
                 with self.subTest(key=key):

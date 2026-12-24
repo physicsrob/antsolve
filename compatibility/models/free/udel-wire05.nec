@@ -1,3 +1,6 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/wire/05_2m_3el_yagi.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
 CE Three elements on 2 m
 GW 1 21 -0.25 -0.52 2. -0.25 0.52 2. 0.003
 GW 2 21 0. -0.5 2. 0. 0.5 2. 0.003

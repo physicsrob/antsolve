@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* Antenna decks based on published designs now carry their source and a link in the opening `CM` cards. Free and fixed-column versions include the same credit.
+
 * Antsolve uses the [Apache License 2.0](LICENSE). Both packages include [NOTICE](NOTICE). The source archive adds [citation metadata](CITATION.cff) for researchers.
 
 ## 0.1.0rc3

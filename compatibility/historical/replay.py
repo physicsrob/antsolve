@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from compatibility.fortran import driver, pilot
+from compatibility.fortran import archived, driver, pilot
 from compatibility.fortran.build import digest, sha
 from compatibility.lineage.cards import fixed_records
 from compatibility.models import corpus, observations
@@ -37,7 +37,7 @@ def fixtures():
             for r in csv.DictReader(f, delimiter="\t")
             if r["profile"] == "nec81"
         }
-    for group, case, deck, _ in pilot.fixtures(driver.I3):
+    for group, case, deck, _ in archived.fixtures(driver.I3):
         if pins.pop((group, case)) != sha(deck):
             raise ValueError(f"unreviewed input {group}/{case}")
         yield group, case, deck
@@ -52,7 +52,7 @@ def fixtures():
         if name not in names:
             continue
         names.remove(name)
-        data = (corpus.HERE / "free" / (name + ".nec")).read_bytes()
+        data = corpus.historical_free(name)
         if sha(data) != row["free_sha256"]:
             raise ValueError(f"public deck changed: {name}")
         deck = re.sub(rb"(?m)^(GW|GE) ", rb"\1", corpus.sun4(data))

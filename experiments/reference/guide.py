@@ -1,4 +1,6 @@
-"""Replay NEC user's guide example 1 with actual successive execution requests.
+"""Replay example 1 from Burke and Poggio's NEC-2 User's Guide.
+
+https://nec2.org/part_3/examples/ex1.html
 
 A second, small, intentionally separate interpreter for a free-space linear
 wire with tag zero and absolute segment selection. It exercises order, charge
@@ -9,6 +11,7 @@ import csv
 
 import numpy as np
 
+from ..deck_credits import benchmark
 from ..tensor.near import charge
 from ..tensor.near import fields as near_fields
 from ..tensor.wire import C0, Plan
@@ -33,7 +36,8 @@ def fixture(style):
     if style == "free":
         lines[0] = lines[0].replace(" ", ",").replace(",", " ", 1)
         lines[1] = "GE"
-    return "CE Reconstructed guide example 1, two successive requests\n" + "\n".join(lines) + "\n"
+    title = "CE Reconstructed guide example 1, two successive requests\n"
+    return benchmark("example1") + title + "\n".join(lines) + "\n"
 
 
 def events(text, style):
