@@ -18,7 +18,7 @@ from .program import parse_program
 from .reports import compare_reports, read_report
 from .scorecard import ARCHIVE, index
 from .study import write_table
-from .writer import records
+from .writer import archived_listing, records
 
 
 def samples(paired):
@@ -72,7 +72,7 @@ def difference_columns(got, reference):
 
 def compare(row, program, reference, backend):
     with patch.object(torch_op, "wire_fill", wraps=torch_op.wire_fill) as calls:
-        text = "\n".join(records(program, backend, "nec2d")) + "\n"
+        text = archived_listing("\n".join(records(program, backend, "nec2d")) + "\n")
         invoked = calls.call_count
     expected = (
         sum(

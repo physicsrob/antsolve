@@ -12,7 +12,7 @@ from compatibility.fortran.pilot import listing_hash
 from compatibility.printed_candidate import trials, rows, replay
 from compatibility.program import parse_program, Unsupported
 from compatibility.reports import read_report, compare_reports
-from compatibility.writer import render, _load_row
+from compatibility.writer import archived_listing, render, _load_row
 
 
 class PrintedCandidate(unittest.TestCase):
@@ -87,7 +87,8 @@ class PrintedCandidate(unittest.TestCase):
             dialect = "fixed-bz" if p == "nec" else "fixed81" if sun else "free"
             layout = "nec1981" if p == "nec" else "nec81" if sun else "nec2d"
             text = render(data, dialect, layout=layout)
-            self.assertEqual(listing_hash(text), r["candidate_hash"])
+            self.assertEqual(text.count("NUMERICAL ELECTROMAGNETICS CODE (Antsolve)"), 1)
+            self.assertEqual(listing_hash(archived_listing(text)), r["candidate_hash"])
             lines = text.splitlines()
             self.assertEqual(lines[4], " " * 33 + "*" * (45 if layout == "nec2d" else 36))
             self.assertEqual(lines[8], lines[4])
@@ -135,4 +136,4 @@ class PrintedCandidate(unittest.TestCase):
             main(["--dialect", "fixed-bz", "--layout", "nec1981", "-o", str(output), str(source)])
             text = output.read_text("ascii")
         self.assertEqual(text.count("NUMERICAL ELECTROMAGNETICS CODE (Antsolve)"), 2)
-        self.assertEqual(listing_hash(text), row["candidate_hash"])
+        self.assertEqual(listing_hash(archived_listing(text)), row["candidate_hash"])

@@ -246,6 +246,12 @@ def _sections(result, layout):
             yield from _near(obs, layout)
 
 
+def archived_listing(text):
+    """Restore the exact pre-rename job title for historical report hashes."""
+    heading = "\n" + " " * 36 + "NUMERICAL ELECTROMAGNETICS CODE"
+    return text.replace(heading + " (Antsolve)\n", heading + " (NEC-Neo)\n")
+
+
 def records(program, backend="torch", layout="nec2d"):
     """Preserve card echoes, including controls that do not produce a solution."""
     if layout not in LAYOUTS:

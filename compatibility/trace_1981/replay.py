@@ -16,7 +16,7 @@ from ..lineage.replay import write_tsv
 from ..models.corpus import records, fingerprint
 from ..printed_candidate import trials, rows
 from ..program import parse_program
-from ..writer import render
+from ..writer import archived_listing, render
 from . import alignment, capture
 
 CASES = (*dx.CASES, "reflector_small", "udel-wire09")
@@ -97,7 +97,7 @@ def evidence(printed, build, output):
         root.mkdir()
         program = parse_program(c.data, "fixed-bz")
         plan, t = candidate(program)
-        report = render(c.data, "fixed-bz", "torch", layout="nec1981")
+        report = archived_listing(render(c.data, "fixed-bz", "torch", layout="nec1981"))
         if listing_hash(report) != pin["candidate_hash"]:
             raise ValueError(f"candidate report changed on {c.name}")
         (root / "torch.nec").write_bytes(c.data)

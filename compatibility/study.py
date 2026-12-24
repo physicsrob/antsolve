@@ -17,7 +17,7 @@ from .fortran.driver import DX, I3, PROFILES, Guarded, execute
 from .fortran.pilot import listing_hash
 from .program import DeckError, parse_program
 from .reports import compare_reports, read_report
-from .writer import records
+from .writer import archived_listing, records
 
 
 def _sha(data):
@@ -94,7 +94,7 @@ def compare_pair(row, directory, data, reference):
             setups=sum(e.matrix_setup for e in program.executions),
             solves=sum(e.new_solution for e in program.executions),
         )
-        candidate_text = "\n".join(records(program, backend, layout)) + "\n"
+        candidate_text = archived_listing("\n".join(records(program, backend, layout)) + "\n")
         content = candidate_text.encode("ascii")
         (directory / "candidate.out").write_bytes(content)
         row["candidate"] = "completed"

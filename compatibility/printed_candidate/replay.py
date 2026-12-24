@@ -17,7 +17,7 @@ from ..models.observations import shape
 from ..printed import replay as reference
 from ..program import parse_program, Unsupported
 from ..reports import read_report, compare_reports
-from ..writer import records
+from ..writer import archived_listing, records
 from . import HERE, trials
 
 # Only disk factorization emits this additional timer in the audited reports.
@@ -62,7 +62,9 @@ def check_comments(study, build, output):
                 ("nec81" if sun else "nec2d"),
                 76,
             )
-        candidate = "\n".join(records(parse_program(data, dialect), "torch", layout)) + "\n"
+        candidate = archived_listing(
+            "\n".join(records(parse_program(data, dialect), "torch", layout)) + "\n"
+        )
         (path / "candidate.out").write_text(candidate, encoding="ascii")
         expected = [
             " " * 25 + line[2 : width + 2] for line in data.decode("ascii").splitlines()[:7]
@@ -187,7 +189,7 @@ def run(study, output):
             row.update(candidate="Unsupported", note=str(error))
             yield row
             continue
-        candidate = "\n".join(records(program, "torch", "nec1981")) + "\n"
+        candidate = archived_listing("\n".join(records(program, "torch", "nec1981")) + "\n")
         (work / "candidate.out").write_text(candidate, encoding="ascii")
         row.update(candidate="completed", candidate_hash=listing_hash(candidate))
         try:

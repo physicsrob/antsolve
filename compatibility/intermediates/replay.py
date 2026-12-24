@@ -11,7 +11,7 @@ from compatibility import frequency
 from compatibility.fortran.build import digest, sha
 from compatibility.fortran.pilot import listing_hash
 from compatibility.program import parse_program
-from compatibility.writer import render
+from compatibility.writer import archived_listing, render
 from experiments.tensor.wire import ETA, K, Geometry
 
 from .capture import HERE, compare_listings, compile_trace
@@ -173,7 +173,7 @@ def evidence(build, output):
             if previous != data:
                 program = parse_program(data, "free")
                 p, t = candidate(program)
-                report = render(data, "free", "torch")
+                report = archived_listing(render(data, "free", "torch"))
                 previous = data
             (event,) = program.executions
             (d / "torch.nec").write_bytes(data)
