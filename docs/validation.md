@@ -108,7 +108,7 @@ These are the [frozen development expectations](../compatibility/acceptance/chec
 
 For the [14-element Yagi](yagi.md), we ran the same [DK7ZB reconstruction](../examples/yagi-dk7zb.nec) and [rounded redesign](../examples/yagi-default.nec) through Antsolve in compatibility mode and native Fortran NEC2DX. Each requested 41 frequencies in 250 kHz steps from 430 to 440 MHz, with a horizontal cut from 0° through 360° at 1° intervals. The last row repeats the forward direction.
 
-**All 29,602 radiation pattern rows and all 82 feedpoint rows matched byte for byte in compatibility mode.** Each listing had 31,150 lines. Outside the banner and timings, the only differences were the signs of zero-valued segment coordinates in the current table. There were 369 such rows on the original geometry and 123 on the redesign.
+**All 29,602 radiation pattern rows and all 82 feedpoint rows matched byte for byte in compatibility mode.** Each listing had 31,153 lines, including three lines of attribution echoed from the deck. Outside the banner and timings, the only differences were the signs of zero-valued segment coordinates in the current table. There were 369 such rows on the original geometry and 123 on the redesign.
 
 NEC2DX put the improvement in minimum front-to-rear ratio at 18.93 to 25.79 dB. Both minima occurred at 440 MHz. Antsolve predicted 19.73 to 28.96 dB, with the new minimum at 430 MHz. The [design notes](yagi.md#what-changed-across-the-band) give the result across the band. The [earlier design](../examples/yagi-redesign.nec) optimized with NEC-2 gave a minimum of 29.12 dB in that solver and 246 signed-zero differences in its current table.
 

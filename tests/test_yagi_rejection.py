@@ -118,11 +118,16 @@ class RearRejection(unittest.TestCase):
             self.assertEqual(main([str(EXAMPLES / deck), flag, str(output)]), 0)
             listing = output.read_text("ascii")
         self.assertEqual(listing.count("ANTENNA INPUT PARAMETERS"), 41)
-        self.assertEqual(len(listing.splitlines()), 30945)
+        lines = listing.splitlines()
+        # The original report included CE. Each added CM card gets its own line.
+        cards = (EXAMPLES / deck).read_text("ascii").splitlines()
+        credits = [card[2:] for card in cards if card.startswith("CM ")]
+        self.assertEqual(lines[16 : 16 + len(credits)], [" " * 25 + s.ljust(76) for s in credits])
+        self.assertEqual(len(lines), 30_945 + len(credits))
         gains = np.array(
             [
                 float(row.split()[4])
-                for row in listing.splitlines()
+                for row in lines
                 if " LINEAR " in row and row.lstrip().startswith("90.00 ")
             ]
         )

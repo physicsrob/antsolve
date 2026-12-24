@@ -164,7 +164,7 @@ def yagi(build, folder, name):
             ):
                 raise ValueError(f"{name} design missed the target at {mhz} MHz")
     if long_boom:
-        # Keep the record compact for the 31,150-line listings.
+        # Keep the record compact for the full 41-frequency listings.
         summary["signed_zero_count"] = len(summary.pop("signed_zero_differences"))
         changes = summary.get("e_theta_magnitude_differences", [])
         summary["matching_pattern_rows"] = len(angles) * len(sweep) - len(changes)
