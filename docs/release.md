@@ -39,7 +39,7 @@ research and historical comparisons require the full checkout.
 
 Use a clean checkout of the candidate commit and keep it unchanged
 through the checks. Use the same Python for building and testing, with
-the runtime dependencies, setuptools and wheel installed. The [packaging
+the runtime dependencies, setuptools 77.0.3 or newer and wheel installed. The [packaging
 study](../experiments/lab/release/README.md) used setuptools 84.2.1 and wheel
 0.48.0. The checkout also needs Make and uv, plus Git when checking
 tracked files. Builds use the local environment offline.
@@ -77,7 +77,8 @@ wheel="dist/antsolve-${version}-py3-none-any.whl"
   of the source archive, and verifies both distributions against the
   checkout. Keep `inventory.json` and `files.tsv` with the build. They
   record the archive hashes, member hashes and declared license fields.
-  An undeclared license is a valid result for a local candidate.
+  Both packages must declare `Apache-2.0` and include `LICENSE` and `NOTICE`.
+  The source archive must also include `CITATION.cff`.
 
 To exercise the lower dependency bounds, set `MIN` to the Python executable
 of a separate Python 3.10 environment with NumPy 2.2.0 and CPU PyTorch
@@ -169,25 +170,19 @@ For `make test-galerkin`, set `SCI` to a Python interpreter with SciPy and NumPy
 
 ## Before publication
 
-**The project license is undecided.** The developers consulted a
-published NEC-2 Fortran listing and the NEC2++ source when implementing
-the numerical kernels and report format. The full checkout contains
-the [source inventory](../research/sources.md#implementation-provenance)
-and [owner action list](../research/release/README.md). Review them
-alongside the [backend notes](backend.md#implementation-provenance)
-and the [model provenance records](../compatibility/models/README.md).
+Antsolve’s own code uses the [Apache License 2.0](../LICENSE).
+The [NOTICE](../NOTICE) supplies the project credit. We also invite
+researchers to [cite Antsolve](../CITATION.cff) and application authors to
+credit it in their documentation or About screen. These requests add no
+license conditions.
 
-1. The owner reviews applicable notices, licenses, credits and permission
-   to distribute the included models. Keep the review records separate
-   from the notices selected for distribution.
-   For approved SPDX terms, set `project.license` and `project.license-files`
-   in `pyproject.toml` and raise the setuptools minimum to at least
-   [77.0.0](https://setuptools.pypa.io/en/latest/userguide/pyproject_config.html).
-   Record the expected expression and exact file list independently in
-   [the packaging checks](../tests/release_terms.py). The builder stages
-   these files and the checks compare their paths, bytes and declarations
-   in both packages. They also flag unlisted conventional notice files
-   at the project root and under `licenses/`.
+1. Review third-party material separately. The developers read the
+   NEC-2 Fortran listing and NEC2++ source when implementing compatibility.
+   Neither solver requires NEC2++ or PyNEC. The full checkout contains
+   the [source comparison](../research/release/history.md),
+   [owner action list](../research/release/README.md) and
+   [model provenance records](../compatibility/models/README.md).
+   Keep private review records separate from distribution notices.
 2. Review the actual inventories before signing off. Both packages include
    the C++ sources and headers for Antsolve. Neither includes compiled
    solvers, third-party source archives, the research corpus or personal
@@ -198,7 +193,10 @@ and the [model provenance records](../compatibility/models/README.md).
    [construction-tolerance variants](tolerances.md). Review the plots
    and attributed data in the [measurement comparisons](accuracy.md)
    alongside the code and examples.
-3. Use a distinct version for a changed distribution. Review the
+3. Use a distinct version for a changed distribution. Update the version
+   in `CITATION.cff` with the package version. Check the notice paths in
+   [pyproject.toml](../pyproject.toml) against the independent
+   [packaging checks](../tests/release_terms.py). Review the
    [release notes](../CHANGELOG.md) and accuracy warnings, then build
    and check the exact files intended for distribution. Publishing and
    changing tags are separate owner actions.

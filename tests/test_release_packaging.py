@@ -40,6 +40,7 @@ class ReleaseGuides(unittest.TestCase):
             "antsolve/kernels/wire.py",
             "docs/guide.md",
             "examples/feed.py",
+            "CITATION.cff",
             "NOTICE",
             "licenses/origin.txt",
         }
@@ -69,6 +70,14 @@ class ReleaseGuides(unittest.TestCase):
                     "wheel",
                     result | {"source_comparison": source | {"untracked_members": ["README.md"]}},
                 )
+
+    def test_citation_tracks_the_package_version_and_license(self):
+        root = check_release.ROOT
+        citation = (root / "CITATION.cff").read_text(encoding="utf-8").splitlines()
+        version_file = (root / "antsolve/_version.py").read_text(encoding="utf-8")
+        (version,) = re.findall(r'^__version__ = "([^"]+)"$', version_file, re.MULTILINE)
+        self.assertIn(f'version: "{version}"', citation)
+        self.assertIn(f"license: {release_terms.EXPRESSION}", citation)
 
     def test_overview_links_ship_in_the_source_archive(self):
         files = check_release.sources()

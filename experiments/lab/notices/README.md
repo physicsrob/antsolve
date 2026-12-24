@@ -28,9 +28,9 @@ the given Git revision. It catches tracked modules, guides, Python examples
 and conventional notices deleted locally before packaging, even if both
 archives omit them. The generated metadata is checked against the
 release contract, including the exact [license expression and notice
-files](../../../tests/release_terms.py). This command checks bytes and
-declarations. Deciding whether they are sufficient is an
-[owner decision](../../../research/release/README.md).
+files](../../../tests/release_terms.py). The source archive also carries [citation metadata](../../../CITATION.cff).
+The checks establish which bytes and declarations ship. The [owner
+review](../../../research/release/README.md) addresses third-party rights.
 The historical replay has a [separate cross-check](../release/README.md).
 Omitting `--check` keeps the original archive-only inspection mode below.
 

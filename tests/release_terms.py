@@ -1,16 +1,11 @@
-"""Expected distribution terms, checked independently of setuptools.
-
-When the owner chooses terms, record the exact SPDX expression and paths
-here alongside the declarations in pyproject.toml. Private evidence of
-permission stays outside the distribution.
-"""
+"""Expected distribution terms, checked independently of setuptools."""
 
 from pathlib import PurePosixPath
 import re
 
 
-EXPRESSION = None
-FILES = ()
+EXPRESSION = "Apache-2.0"
+FILES = ("LICENSE", "NOTICE")
 
 
 def notice_paths(root):

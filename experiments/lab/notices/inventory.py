@@ -69,7 +69,8 @@ def verify_revision_inputs(tracked, files):
     required = {
         name
         for name in tracked
-        if name.startswith(("antsolve/", "licenses/"))
+        if name == "CITATION.cff"
+        or name.startswith(("antsolve/", "licenses/"))
         or re.fullmatch(r"docs/[^/]+\.md|examples/[^/]+\.(py|md)", name)
         or ("/" not in name and NOTICES.match(name))
     }

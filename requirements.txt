@@ -4,5 +4,5 @@ numpy>=2.2,<3
 PyNEC==2.4.1
 scipy>=1.14,<2
 torch>=2.6,<3
-setuptools>=70
-packaging>=24
+setuptools>=77.0.3
+packaging>=24.2

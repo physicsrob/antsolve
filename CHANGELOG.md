@@ -1,5 +1,9 @@
 # Release notes
 
+## Unreleased
+
+* Antsolve uses the [Apache License 2.0](LICENSE). Both packages include [NOTICE](NOTICE). The source archive adds [citation metadata](CITATION.cff) for researchers.
+
 ## 0.1.0rc3
 
 **NEC-Neo is now Antsolve.** The package, command and Python module are all named `antsolve`. Install from a checkout with `python -m pip install .`. The rename leaves both solvers’ equations unchanged.

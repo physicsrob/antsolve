@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "antsolve"
 dynamic = ["version"]
 description = "Differentiable antenna simulation in PyTorch with a NEC-2 compatibility mode"
 readme = "docs/package.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.10"
 dependencies = ["numpy>=2.2,<3", "torch>=2.6,<3"]
 

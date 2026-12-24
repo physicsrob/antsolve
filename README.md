@@ -81,6 +81,12 @@ How close can a metal support run alongside the feeder before it changes the fee
 
 **0.1.0rc3** runs locally on the CPU. Antsolve warns about close parallel wires, open patch surfaces and wire-to-surface contacts. See [accuracy limits](docs/galerkin.md#where-to-check-a-result), [supported cards](docs/cards.md) and [compatibility differences](docs/validation.md#what-still-differs).
 
-We consulted the NEC-2 Fortran listing and the NEC2++ source. Before public release we need to [review their notices and choose a license](docs/release.md#before-publication). Antsolve is not affiliated with Lawrence Livermore National Laboratory (LLNL).
+## License and credit
+
+Antsolve’s code is available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Third-party antenna designs and measurement data retain their own terms.
+
+If you build an application with Antsolve, we’d appreciate a credit in your documentation or About screen. If you publish simulation results, please [cite the version you used](CITATION.cff). Both are voluntary.
+
+Antsolve is not affiliated with Lawrence Livermore National Laboratory (LLNL).
 
 [Python guide](docs/design.md) · [Command line](docs/cli.md) · [Examples](examples/README.md) · [Validation](docs/validation.md) · [Release notes](CHANGELOG.md)

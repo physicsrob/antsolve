@@ -58,7 +58,7 @@ The [twelve guarded inventory pairs](evidence/phase3/guarded.tsv) lack a safe hi
 
 ## Running elsewhere
 
-Use Linux with `prlimit`, Make, setuptools 68 or newer and the package dependencies. The original workspace already contains the reference archive. For a separate checkout, point to the same private cache and Python environment, for example
+Use Linux with `prlimit`, Make, setuptools 77.0.3 or newer and the package dependencies. The original workspace already contains the reference archive. For a separate checkout, point to the same private cache and Python environment, for example
 
 ```sh
 make check-compatibility PY=/path/to/venv/bin/python COMPAT_CACHE=/path/to/original/.build

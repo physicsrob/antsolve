@@ -1,6 +1,6 @@
 # What still needs clearance for Antsolve
 
-**The release candidate is for local evaluation.** The owner has yet to choose a license and confirm what can be redistributed. This is a technical inventory for that review. No permission or legal conclusion is implied.
+**The release candidate is for local evaluation.** The owner chose [Apache-2.0](../../LICENSE) for Antsolve’s code with a [project credit](../../NOTICE) and voluntary [research citation](../../CITATION.cff). Permission to redistribute third-party material remains a separate question.
 
 | Decision for the owner | Applies to | What to record |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ make check-release PY="$PY"
 "$PY" -S -m experiments.lab.notices.inventory dist .build/inventory --check --revision HEAD
 ```
 
-Read `inventory.json` for both sets of license fields and SHA-256 digests, and `files.tsv` for individual members. These checks also work before terms are chosen. When reviewing upstream material use the [independent source check](../../experiments/lab/notices/README.md#review-the-code-history) with the pinned private inputs. Finish by [matching the tested wheel to the historical replay](../../docs/release.md#match-the-historical-replay-to-the-wheel).
+Read `inventory.json` for both sets of license fields and SHA-256 digests, and `files.tsv` for individual members. The checked build must include the approved terms. Use archive-only inspection for older builds. When reviewing upstream material use the [independent source check](../../experiments/lab/notices/README.md#review-the-code-history) with the pinned private inputs. Finish by [matching the tested wheel to the historical replay](../../docs/release.md#match-the-historical-replay-to-the-wheel).
 
 ## What actually ships
 
@@ -46,7 +46,7 @@ The [original study](../sources.md#implementation-provenance) records direct con
 
 ### NEC2++ and PyNEC
 
-The four C++ files named in the study carry Timothy C. A. Molteno's copyright notice and GPL version 2 **or later**. See the pinned [geometry](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/c_geometry.cpp#L1-L16), [context](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/nec_context.cpp#L1-L16), [results](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/nec_results.h#L1-L16) and [pattern writer](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/nec_radiation_pattern.cpp#L1-L16). The [license file](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/COPYING) supplies the GPLv2 text.
+The [rc3 comparison](history.md#nec2-in-the-antsolve-packages) found no bundled NEC2++ files or identifiable translation of a distinctive NEC2++ routine. The four C++ files named in the study carry Timothy C. A. Molteno's copyright notice and GPL version 2 **or later**. See the pinned [geometry](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/c_geometry.cpp#L1-L16), [context](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/nec_context.cpp#L1-L16), [results](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/nec_results.h#L1-L16) and [pattern writer](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/src/nec_radiation_pattern.cpp#L1-L16). The [license file](https://github.com/tmolteno/necpp/blob/507341f6624b85aae79e3abc978d0f9ff32ddc60/COPYING) supplies the GPLv2 text.
 
 All four files match their counterparts inside the [PyNEC 2.4.1 source archive](https://pypi.org/project/PyNEC/2.4.1/#files) byte for byte. The PyPI Linux x86-64 wheel contains the exact native module hash [measured in the study](../../benchmarks/environment.json). Its metadata says `GPL-3.0-only`, while its own `LICENCE.txt` contains GPLv2 text, also present in the source archive. Treat the metadata discrepancy as a question for the maintainer if relying on that distribution's permissions. The comparison does not establish the historical checkout used by the author or reproduce the upstream build.
 
@@ -64,4 +64,4 @@ Ask whether the attributed numerical example, modified geometries and simulation
 
 ## Package the decision
 
-When approved, put the selected terms and notices in the build inputs. For SPDX `project.license` and `project.license-files`, raise the [setuptools floor](../../pyproject.toml) from 68 to at least [77.0.0](https://setuptools.pypa.io/en/latest/userguide/pyproject_config.html). Put the expected expression and exact paths in [the release contract](../../tests/release_terms.py). It checks [metadata 2.4 or later](https://packaging.python.org/en/latest/specifications/core-metadata/#license-expression), the declared paths in the [source archive](https://packaging.python.org/en/latest/specifications/source-distribution-format/) and matching bytes under [wheel `.dist-info/licenses/`](https://packaging.python.org/en/latest/specifications/binary-distribution-format/). Repeat the checks on the final pair. Publication remains a separate owner action.
+The [build configuration](../../pyproject.toml) declares `Apache-2.0`, `LICENSE` and `NOTICE`. The [release contract](../../tests/release_terms.py) records those expectations independently. It checks [metadata 2.4 or later](https://packaging.python.org/en/latest/specifications/core-metadata/#license-expression), the declared paths in the [source archive](https://packaging.python.org/en/latest/specifications/source-distribution-format/) and matching bytes under [wheel `.dist-info/licenses/`](https://packaging.python.org/en/latest/specifications/binary-distribution-format/). Repeat the checks on the final pair. Publication remains a separate owner action.

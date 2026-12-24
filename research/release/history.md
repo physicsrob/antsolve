@@ -6,6 +6,18 @@ The [first study](../sources.md#implementation-provenance) explicitly records re
 
 This review covers the selected passages in the `0927cc7` wheel, with identical package inputs at `af2418a`. The [source check](../../experiments/lab/notices/source_check.py) located **128 passages in 25 comparisons**. Seventeen selected wheel passages still match the bytes in the indicated earlier Antsolve versions. Eight changed. Those counts compare revisions of our own project. They carry no estimate of how much code came from elsewhere. The map records the exact files and inclusive lines for each comparison.
 
+## NEC2++ in the Antsolve packages
+
+**Neither Antsolve solver loads NEC2++ or PyNEC.** The wheel depends on NumPy and PyTorch. Its C++ files implement Antsolve’s [surface calculations](../../antsolve/solvers/joint/_native.py). The [development environment](../../requirements.txt) also installs PyNEC for comparisons. For example, the [research adapter](../../experiments/reference/text_io.cpp) calls the installed PyNEC library to check formatting. That adapter stays outside both packages.
+
+We checked the local rc3 build at `3ff7284` on 24 December 2026. The 193 runtime files were identical in the wheel and source distribution. We compared them against the [pinned PyNEC 2.4.1 archives](../../experiments/lab/notices/pins.tsv).
+
+* **Whole files.** No nonempty file from either upstream archive matched a runtime file or Git blob reachable from `3ff7284`. The only matches elsewhere in the source distribution were setuptools-generated `setup.cfg` and `dependency_links.txt`.
+* **Shared wording.** Of the 42 [locations in the original search](../../experiments/lab/notices/README.md#what-matched), 32 matched at least one of the four C++ files consulted. Extending the same search to all 57 top-level `.cpp` and `.h` files in PyNEC’s `necpp_src/src` found three more C++ matches. Two were already in the Fortran results. The third was the [second line of the port header](../../antsolve/listing/solution.py#L61), also present in the 1981 listing at lines 5901–5902. In all, 34 of the 35 C++ matches were report text. The other was a [docstring naming the three current terms](../../antsolve/kernels/electric.py#L67).
+* **Implementation.** We rechecked the 128 passages and inspected the wire basis, quadrature, ground correction and helix conventions below. The `0.95` ground threshold appears in the 1981 listing. The negative-length helix follows NEC2DX where the C++ port differs. The wire code groups work across tensors and uses a different control structure from the scalar C++ routines.
+
+We found no identifiable translation of a distinctive NEC2++ routine in the passages reviewed. These checks cannot exclude every possible adaptation. The original Fortran and the material used for examples require [separate consideration](README.md#original-fortran-and-later-ports).
+
 ## Where to start the review
 
 1. **Ground integration.** Check the contour choices, exception branches and convergence tests together. A search for repeated words missed all of these details.

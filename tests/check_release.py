@@ -41,6 +41,7 @@ def sources():
         "README.md",
         "ARCHITECTURE.md",
         "CHANGELOG.md",
+        "CITATION.cff",
         "ROADMAP.md",
         "pyproject.toml",
         "MANIFEST.in",

@@ -116,3 +116,5 @@ With either solver, import `air_power` from `antsolve.design.diagnostics`. Pass 
 Use `mesh.subdivide(wire_factor=2, drive_factor=2)` to check a finer mesh. For a larger search, `antsolve.design.optimize_mesh` accepts a starting mesh, frequencies, a stability target and `solve=solver.solve`. Inspect `study.met` and `study.unresolved` before using `study.mesh`. Check the final design on different cuts and verify the derivatives with small changes in geometry.
 
 The source distribution includes the CLI guide, the card reference and worked examples of two-wire feed lines, matching, array phasing and Yagi optimization.
+
+Antsolve’s code is licensed under Apache-2.0. Both packages include `LICENSE` and `NOTICE`. If you publish results, please cite the version you used. The source archive includes `CITATION.cff`.

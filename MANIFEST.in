@@ -1,7 +1,7 @@
 # The research regressions depend on the full checkout and native archives.
 prune tests
 include antsolve/solvers/joint/*.cpp antsolve/solvers/joint/*.hpp
-include ARCHITECTURE.md ROADMAP.md CHANGELOG.md
+include ARCHITECTURE.md ROADMAP.md CHANGELOG.md CITATION.cff
 include benchmarks/models/half.nec benchmarks/fixed/half.nec
 include docs/*.md
 include docs/figures/dipole.svg docs/figures/generate_dipole.py
