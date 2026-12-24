@@ -1,4 +1,0 @@
-name	trial	kh	inner	outer	inner_rel	outer_rel	outer_scaled_rel	nearest_boundary
-funet-yagi	original	1	4513	6512	3.056685053e-05	0.0001697979579	0.0001694075015	0.001065713056
-funet-yagi	same_lambda	1	4513	6512	2.463122506e-11	1.143838119e-05	1.520213933e-09	0.001080279499
-funet-yagi	kh10	10	11025	0	2.582145391e-11			5.773417074

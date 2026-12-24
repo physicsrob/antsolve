@@ -1,9 +1,0 @@
-{
-  "builds": {
-    "candidate": "34dc047db728b6af828e7fac9ca242329888063e5e1f3608673c0a87e0b3a387",
-    "fixed": "b0bb813cdd26ba93c989f028281b67eac0e2be375f51be82d1b3391fdf8b8d4c",
-    "free": "bc9e396ebc0b6c1d75ca3073d14700f12ab178bfe0ab27b95d9a571442ed79c4"
-  },
-  "id": "phase3",
-  "selection_sha256": "d34a84f9ba748333f032fe1366671b47edfe5ef6819741c12f552384044d5e88"
-}

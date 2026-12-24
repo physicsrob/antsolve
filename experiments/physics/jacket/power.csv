@@ -1,3 +1,0 @@
-model,accepted_mW,radiation_mW,heat_mW,balance_relative,dG_deps_mS,dB_deps_mS,eps_derivative_relative_error,tangent_derivative_relative_error,dG_d_ratio_mS,dB_d_ratio_mS,ratio_derivative_relative_error
-static,5.979249873,5.593969329,0.3852805448,6.106226635e-15,-5.790595609,-4.548606092,6.851658903e-09,3.618621264e-08,-1.695465462,-1.068952739,4.294779216e-10
-finite,6.363603791,5.978388292,0.3851960246,3.060422991e-06,-5.193154201,-5.200842385,8.577385286e-08,8.164682248e-08,,,

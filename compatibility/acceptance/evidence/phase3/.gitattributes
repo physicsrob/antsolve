@@ -1,2 +1,0 @@
-# Empty trailing fields in native CSV exports are significant.
-*.tsv whitespace=-blank-at-eol

@@ -1,9 +1,0 @@
-{"problem": "dipole", "mode": "reverse", "segments": 21, "cpu_threads": 1, "peak_mib": 331.67578125, "cpu_seconds": 0.052588569500000126, "value": -0.1752978647939513, "gradient": [-8.039822440144622]}
-{"problem": "dipole", "mode": "jacfwd", "segments": 21, "cpu_threads": 1, "peak_mib": 368.52734375, "cpu_seconds": 0.07137178549999978, "value": -0.1752978647939513, "gradient": [-8.039822440144343]}
-{"problem": "dipole", "mode": "checkpoint", "segments": 21, "cpu_threads": 1, "peak_mib": 377.29296875, "cpu_seconds": 0.06160423849999974, "value": -0.1752978647939513, "gradient": [-8.039822440144622]}
-{"problem": "yagi", "mode": "reverse", "segments": 63, "cpu_threads": 1, "peak_mib": 627.16015625, "cpu_seconds": 0.27888236750000006, "value": 7.2196542919012865, "gradient": [-30.40765860211104, 68.86649680131814, 7.40781433811024]}
-{"problem": "yagi", "mode": "jacfwd", "segments": 63, "cpu_threads": 1, "peak_mib": 466.58984375, "cpu_seconds": 0.7434173305000003, "value": 7.2196542919012865, "gradient": [-30.40765860209655, 68.86649680129334, 7.407814338110201]}
-{"problem": "yagi", "mode": "checkpoint", "segments": 63, "cpu_threads": 1, "peak_mib": 423.51953125, "cpu_seconds": 0.47593014700000014, "value": 7.2196542919012865, "gradient": [-30.40765860211104, 68.86649680131814, 7.40781433811024]}
-{"problem": "doublet", "mode": "reverse", "segments": 49, "cpu_threads": 1, "peak_mib": 2200.5390625, "cpu_seconds": 1.5487435744999996, "value": 2.493492787158976, "gradient": [0.1731980451909137, -0.03956542145958597]}
-{"problem": "doublet", "mode": "jacfwd", "segments": 49, "cpu_threads": 1, "peak_mib": 474.16796875, "cpu_seconds": 4.3877719829999995, "value": 2.493492787158976, "gradient": [0.17319804511442083, -0.03956542148443971]}
-{"problem": "doublet", "mode": "checkpoint", "segments": 49, "cpu_threads": 1, "peak_mib": 559.3359375, "cpu_seconds": 3.259007005, "value": 2.493492787158976, "gradient": [0.1731980451909137, -0.03956542145958597]}
