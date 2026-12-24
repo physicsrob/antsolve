@@ -1,7 +1,8 @@
 # What has been validated?
 
-Start with [NEC-2, OpenNEC and Antsolve against measurements](accuracy.md).
-This page gives the results behind the comparisons.
+For measured antennas, start with the [comparison of the three solvers](accuracy.md)
+or the [full experiment tables (PDF)](Antsolve-antenna-accuracy.pdf).
+This page explains the numerical checks behind those results.
 A historical calculation, a second numerical method and a real antenna
 give us three different comparisons. The distinction matters most when
 the methods agree with each other and both miss a measurement.

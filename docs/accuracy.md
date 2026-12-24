@@ -5,6 +5,10 @@ average.** For an insulated dipole, leaving out the jacket put resonance
 nearly 70 MHz too high. OpenNEC got closest on that antenna. Antsolve did
 better on a two-wire feeder and a monopole mounted on a metal box.
 
+The [antenna validation report (PDF, 27 pages)](Antsolve-antenna-accuracy.pdf)
+compares 19 experiments. Select a row on the first page to see the apparatus,
+how each solver modeled it and the predictions alongside the measurements.
+
 We ran the original double-precision Fortran **NEC-2**, **OpenNEC 2.5.1**
 and **Antsolve** with its default solver on reconstructions of published
 experiments. We gave each program the physical dimensions and materials it
@@ -421,6 +425,13 @@ direction. At that direction the discrepancy exceeds 18 dB.*
    feeder beside a wall over soil](insulated-doublet.md). The complete
    installation still lacks a measurement.
 
-[Measurements, controls and reproduction steps](validation.md#how-close-is-the-prediction-to-a-real-antenna)
+## Reproduce the comparison
+
+The December 2026 report records results at Git revision `3ff7284`.
+Use that revision for the command on page 27. The
+[report build instructions](https://github.com/physicsrob/antsolve/blob/3ff7284719daa5f3be391dd0d52d8e257b1361d7/research/validation/publication/README.md)
+explain how to regenerate the tables from the recorded calculations.
+See [measurements and numerical controls](validation.md#how-close-is-the-prediction-to-a-real-antenna)
+for the evidence behind the comparisons.
 · [How the solvers work](how-it-works.md)
 · [Run in NEC-2 compatibility mode](solver-interface.md#change-one-choice)

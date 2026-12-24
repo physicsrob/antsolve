@@ -27,6 +27,8 @@ We rounded the [cut list](docs/yagi.md#cut-list) to whole millimetres, changed t
 
 **[How close do NEC-2, OpenNEC and Antsolve get to real antennas?](docs/accuracy.md)** All three came within 0.3 dB of measured forward gain on average across six NBS Yagis. OpenNEC came closest on an insulated dipole. Antsolve cut the average error in feed admittance by about two thirds on a monopole mounted on a metal box. It also predicted the [beam reversal caused by a nearby dielectric sphere](docs/accuracy.md#can-a-nearby-object-reverse-the-beam).
 
+[Read the antenna validation report (PDF, 27 pages)](docs/Antsolve-antenna-accuracy.pdf) for the setups, models and measurements from all 19 experiments.
+
 ## Install and run the optimizer
 
 From the source directory with Python 3.10 or newer, run

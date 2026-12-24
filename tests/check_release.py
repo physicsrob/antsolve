@@ -47,6 +47,7 @@ def sources():
         "antsolve/**/*.py",
         *SURFACE_SOURCES,
         "docs/*.md",
+        "docs/Antsolve-antenna-accuracy.pdf",
         "docs/figures/dipole.svg",
         "docs/figures/place_block.svg",
         "docs/figures/clearance.svg",
