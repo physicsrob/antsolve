@@ -7,7 +7,7 @@ import csv
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DATA = HERE.parents[1] / "benchmarks/results/yagi_builds.csv"
+DATA = HERE.parents[1] / "examples/data/yagi_builds.csv"
 PLANS = (
     ("redesign", "Redesign", "26 dimensions ±1 mm"),
     ("first_directors", "Two tighter cuts", "First two directors ±0.5 mm"),

@@ -8,15 +8,14 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from experiments.integration import derivative_controls, ground_controls, guide_reference
-from experiments.integration.overlap import radial_reference
-from experiments.integration.study import line_map
 from antsolve import parse_program
 from antsolve.kernels import NEC2, Plan, somnec
 from antsolve.solvers.integrals import assembly, extended, soil, source
 from antsolve.solvers.integrals.windows import Pair, clipped, pairs, radial
-from tests.test_solver_ground_integrals import SCREEN, SOMMERFELD, horizontal
-from tests.test_solver_ground_reflection import _ray
+from tests.reference.ground import SCREEN, SOMMERFELD, _ray, horizontal
+from tests.reference.wire import derivative_controls, ground_controls, guide_reference
+from tests.reference.wire.control import line_map
+from tests.reference.wire.overlap import radial_reference
 from tests.test_solver_radii_weak import _junction, _weak
 
 

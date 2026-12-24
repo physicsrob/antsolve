@@ -34,7 +34,7 @@ The optimum load on segment 17 is 55.5310 − j24.7681 Ω. With that load the in
 
 ## Historical calculation
 
-The [1981 listing](../compatibility/printed/README.md) and [NEC2DX](../compatibility/fortran/README.md) use the same COUPLE calculation. One drive fills one row of an admittance matrix in S. Each entry is the physical wire center current in A divided by the voltage of that drive in V. The native diagnostic current needs a wavelength multiplier. The backend already returns currents in A.
+The [1981 listing](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md) and [NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/README.md) use the same COUPLE calculation. One drive fills one row of an admittance matrix in S. Each entry is the physical wire center current in A divided by the voltage of that drive in V. The native diagnostic current needs a wavelength multiplier. The backend already returns currents in A.
 
 For a pair in CP order, average its two complex mutual admittances before squaring. The equations use $q = ((Y_{12} + Y_{21}) / 2)^2$ and $c = |q| / (2\Re(Y_{11})\Re(Y_{22}) - \Re(q))$. The dimensionless value $c$ is `pair.coefficient`.
 
@@ -45,17 +45,16 @@ For a pair in CP order, average its two complex mutual admittances before squari
 
 This implementation rejects singular pairs and coefficients outside $0 < c \leq 1$. It omits the exceptional Fortran error record and undefined zero-coupling arithmetic.
 
-## Reproduction
-
-Run the [offline tests](../tests/test_coupling.py) directly. The [native replay](../tests/test_coupling_reference.py) also needs the pinned ordinary and diagnostic binaries and [recovered study](../compatibility/reproduce.md).
+## Local checks
 
 ```sh
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-.venv/bin/python -m unittest tests.test_coupling
-.venv/bin/python -m tests.test_coupling_reference --build .build --runs .build/recovered-run > .build/coupling.tsv
+python -m unittest tests.test_coupling
 ```
 
-For each build the replay runs seven generated free-space controls in isolated directories. They cover the pair above, weak and strong coupling, reversed targets, absolute numbering at a 2 m wavelength, and three and five targets. The test verifies the ordinary and diagnostic listings agree after timing removal. It reconstructs admittances from units 95 and 96, checks them against the backend, and compares both projections directly with the native isolation block. The [independent reader](../compatibility/coupling_reports.py) also checks the table position, exact pair identities, order and fixed columns during full report comparison.
+### Fortran comparison
+
+The [original replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_coupling_reference.py) used both pinned Fortran builds.
+For each build the replay runs seven generated free-space controls in isolated directories. They cover the pair above, weak and strong coupling, reversed targets, absolute numbering at a 2 m wavelength, and three and five targets. The test verifies the ordinary and diagnostic listings agree after timing removal. It reconstructs admittances from units 95 and 96, checks them against the backend, and compares both projections directly with the native isolation block. The [independent reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/coupling_reports.py) also checks the table position, exact pair identities, order and fixed columns during full report comparison.
 
 Each profile also uses the archived guide example 6 at 465.84 MHz. This case couples an axial wire and a radial wire on a cylinder. Both native listings report −13.709 dB, a load of 55.8248 − j20.6383 Ω and an input impedance of 18.2293 − j116.438 Ω. That comparison uses the archived listing alone, so its admittance difference is blank in the TSV.
 

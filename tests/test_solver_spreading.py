@@ -1,15 +1,15 @@
 """Current spreading from a wire attachment across neighbouring rectangular cells."""
 
+import unittest
 from math import pi
 from types import SimpleNamespace
-import unittest
 
 import numpy as np
 import torch
 
 from antsolve import DefaultSolver
 from antsolve.solvers import contact
-from tests.test_solver_ground_reflection import _ray
+from tests.reference.ground import _ray
 
 
 def _points(values):

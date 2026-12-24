@@ -1,22 +1,16 @@
 """Independent geometry checks and previously measured wire probes."""
 
-import csv
 from math import dist
-import os
-from pathlib import Path
 import unittest
 
 import numpy as np
 
-from compatibility.acceptance import compare
-from compatibility.contracts import probes
 from antsolve import DeckError, Unsupported, parse_program
 from antsolve.compat import simulate
 from antsolve.geometry import endpoints
-from tests.test_wire_shapes_reference import cases
+from tests.fixtures.wire_shapes import cases
 
 CONTROLS = {case.name: case.deck() for case in cases()}
-STUDY = os.environ.get("ANTSOLVE_STUDY")
 
 
 def first_model(geometry):
@@ -162,23 +156,3 @@ class GeneratedWires(unittest.TestCase):
         self.assertAlmostEqual(
             simulate(CONTROLS["coils"]).results[0].impedances[0], 28.1942 + 257.916j, delta=0.0008
         )
-
-    @unittest.skipUnless(STUDY, "archived NEC2DX reports not supplied")
-    def test_archived_probes(self):
-        with Path(probes.__file__).with_name("probes.tsv").open() as records:
-            selected = {
-                r["case"]: r
-                for r in csv.DictReader(records, delimiter="\t")
-                if r["profile"] == "nec2dx"
-            }
-        for name in ("arc", "loop", "helix", "taper"):
-            with self.subTest(name=name):
-                root = Path(STUDY) / "contracts" / "nec2dx" / name
-                deck = (root / "case.nec").read_bytes()
-                listing = (root / "case.out").read_text("ascii")
-                self.assertEqual(probes.sha(deck), selected[name]["input_sha256"])
-                self.assertEqual(
-                    probes.sha(probes.normalized(listing)), selected[name]["listing_sha256"]
-                )
-                result = compare(listing, simulate(deck).listing)
-                self.assertTrue(result.passed, result.note)

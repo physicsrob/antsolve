@@ -1,78 +1,78 @@
-"""Check the production reader and execution order against saved Fortran evidence."""
+"""Reader, source order and network state from independent Fortran runs."""
 
 import csv
-import json
 import unittest
 
-from compatibility import lifetimes
-from compatibility.grammar import printed
-from compatibility.sequences.reference import evidence
-from compatibility.sequences.trace import trace
 from antsolve import DeckError, parse_program
 from antsolve.compat import simulate
+from tests.fixtures import FIXTURES, lifetimes
 
 
 class BackendSequences(unittest.TestCase):
-    def test_fixed_reader_including_comment_case(self):
-        with printed.EVIDENCE.open(encoding="ascii", newline="") as stream:
-            expected = {
-                r["name"]: r
-                for r in csv.DictReader(stream, delimiter="\t")
-                if r["profile"] == "nec"
-            }
-        for name, data in printed.decks():
-            with self.subTest(name=name):
-                row = expected[name]
-                if row["en"] == "0":
-                    with self.assertRaises(DeckError):
-                        parse_program(data, dialect="fixed-bz")
-                    continue
-                program = parse_program(data, dialect="fixed-bz")
+    def test_fixed_reader_including_blanks_exponents_and_comments(self):
+        # The 1981 reader treats embedded blanks as zero. A zero source defaults to 1 V.
+        head = "CM MiXeD title\nCE\nGW1 2    7        0.        0.      -.25        0.        0.       .25      .001\nGE\n"
+        for field, expected in (
+            ("12.", 12),
+            ("12", 0.012),
+            ("1 2", 0.102),
+            ("12 ", 0.12),
+            ("1 2.", 102),
+            ("12E-1", 0.0012),
+            ("12.D-1", 1.2),
+            ("12-1", 0.0012),
+            ("12.-1", 1.2),
+            ("12.,3.", 12 + 3j),
+            ("", 0),
+        ):
+            with self.subTest(field=field):
+                deck = head + f"EX  0    0    4    0{field:>10}\nXQ\nEN\n"
+                program = parse_program(deck, dialect="fixed-bz")
                 (event,) = program.executions
-                self.assertEqual(program.cards[0].raw.encode("ascii"), data.splitlines()[0])
-                self.assertEqual(event.feeds, ((int(row["tag"]), 4),))
-                self.assertEqual(
-                    event.model.sources[0][-1], complex(float(row["v_real"]), float(row["v_imag"]))
-                )
+                self.assertEqual(program.cards[0].raw, "CM MiXeD title")
+                self.assertEqual(event.feeds, ((102, 4),))
+                self.assertEqual(event.model.sources[0][-1], expected or 1.0)
                 (ex,) = [c for c in program.cards if c.code == "EX"]
-                self.assertEqual(ex.reals[:2], (float(row["f1"]), float(row["f2"])))
-
-    def test_control_order_and_restarts(self):
-        for probe, expected in evidence():
-            with self.subTest(name=probe.name):
-                observed = trace(probe, simulate(probe.deck).listing)
-                for key in ("events", "wavelengths_m", "layout_sha256"):
-                    self.assertEqual(observed[key], expected[key])
+                self.assertEqual(complex(*ex.reals[:2]), expected)
+        deck = head + "EX  0    0    4    0          \nXQ\nEN\n"
+        for old, bad in (
+            ("CM", "cm"),
+            ("CE", "cE"),
+            ("EX", "ex"),
+            ("GW", "gw"),
+            (" " * 10 + "\nXQ", "     1.2.3\nXQ"),
+            (" " * 10 + "\nXQ", "    12.!hi\nXQ"),
+        ):
+            with self.subTest(invalid=bad), self.assertRaises(DeckError):
+                parse_program(deck.replace(old, bad), dialect="fixed-bz")
 
     def test_voltage_driven_network_lifetimes(self):
-        # Keep EX I4=10 intact, including solves after cancelling NT or TL.
-        for row in map(json.loads, lifetimes.EVIDENCE.read_text("ascii").splitlines()):
-            if row["program"] != "nec" or "W" in row["controls"]:
-                continue
-            name = row["case"]
-            with self.subTest(name=name):
-                data = lifetimes.deck(name)
-                if name == "stop":
-                    with self.assertRaises(DeckError):
-                        parse_program(data, dialect="fixed-bz")
-                    continue
-                run = simulate(data, dialect="fixed-bz")
-                expected = [e for e in row["events"] if e["event"] == "solve"]
+        expected = {}
+        with (FIXTURES / "networks/expected.csv").open(encoding="ascii") as stream:
+            for row in csv.DictReader(stream):
+                expected.setdefault(row["case"], []).append(row)
+        self.assertEqual(expected.keys(), lifetimes.CASES.keys() - {"stop"})
+        with self.assertRaises(DeckError):
+            parse_program(lifetimes.deck("stop"), dialect="fixed-bz")
+        for name, events in expected.items():
+            with self.subTest(case=name):
+                run = simulate(lifetimes.deck(name), dialect="fixed-bz")
                 solves = [r for r in run.results if r.execution.new_solution]
-                self.assertEqual(len(solves), len(expected))
-                for result, event in zip(solves, expected, strict=True):
-                    self.assertEqual(result.frequency_mhz, event["mhz"])
+                for result, row in zip(solves, events, strict=True):
+                    self.assertEqual(result.frequency_mhz, float(row["MHz"]))
                     self.assertEqual(
-                        result.execution.trigger.line - len(lifetimes.GEOMETRY), event["card"]
+                        result.execution.trigger.line - len(lifetimes.GEOMETRY), int(row["trigger"])
                     )
                     (port,) = result.solution.ports
-                    feed = event["feed"]
-                    self.assertEqual([port.tag, port.segment], feed[:2])
-                    self.assertEqual(port.voltage, complex(*feed[2:4]))
-                    self.assertAlmostEqual(port.impedance, complex(*feed[6:8]), delta=6e-4)
+                    self.assertEqual(
+                        (port.tag, port.segment), (int(row["tag"]), int(row["segment"]))
+                    )
+                    self.assertEqual(port.voltage, float(row["V"]))
+                    z = complex(float(row["R_ohm"]), float(row["X_ohm"]))
+                    self.assertAlmostEqual(port.impedance, z, delta=6e-4)
                     self.assertEqual(
                         [p.segment for p in result.solution.terminals],
-                        [int(t[1]) for t in event["terminals"]],
+                        list(map(int, row["terminals"].split())),
                     )
 
     def test_deferred_pattern_uses_ground_at_observation(self):

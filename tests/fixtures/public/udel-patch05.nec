@@ -1,0 +1,23 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/patches/patch05_dipole_over_slab.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
+CE Dipole above a slab of 96 patches
+GW 1 21 0. -0.235 0.275 0. 0.235 0.275 0.002
+SM 6 1 -0.3 -0.3 -0.025 0.3 -0.3 -0.025
+SC 0 0 0.3 -0.3 0.025
+SM 1 6 -0.3 0.3 -0.025 -0.3 0.3 0.025
+SC 0 0 0.3 0.3 0.025
+SM 1 6 -0.3 -0.3 -0.025 -0.3 -0.3 0.025
+SC 0 0 -0.3 0.3 0.025
+SM 6 1 0.3 -0.3 -0.025 0.3 0.3 -0.025
+SC 0 0 0.3 0.3 0.025
+SM 6 6 -0.3 -0.3 -0.025 -0.3 0.3 -0.025
+SC 0 0 0.3 0.3 -0.025
+SM 6 6 -0.3 -0.3 0.025 0.3 -0.3 0.025
+SC 0 0 0.3 0.3 0.025
+GE 0
+FR 0 1 0 0 299.792458 0.
+EX 0 1 11 0 1. 0.
+RP 0 19 37 1000 0. 0. 10. 10.
+XQ
+EN

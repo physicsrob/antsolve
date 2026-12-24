@@ -1,12 +1,12 @@
 """Keep network card declarations, terminal currents and feed currents separate."""
 
-from pathlib import Path
 import unittest
 
-from compatibility.network_reports import read_report
 from antsolve.compat import simulate
+from tests.fixtures import FIXTURES
+from tests.reference.networks import read_report
 
-BASE = Path(__file__).resolve().parents[1] / "benchmarks/networks"
+BASE = FIXTURES / "networks"
 
 
 class NetworkReports(unittest.TestCase):

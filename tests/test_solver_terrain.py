@@ -7,12 +7,11 @@ import numpy as np
 import torch
 
 import antsolve
-from experiments.solvers.replay import _SharedNEC2, _untimed
 from antsolve import Galerkin
 from antsolve.kernels import NEC2
-from tests.test_ground_wave import DIPOLE, SCAN
-from tests.test_solver_ground import _prepare
-from tests.test_terrain import DRIVE, SCREEN, SOIL, STEP, deck, rp
+from tests.fixtures.terrain import DIPOLE, DRIVE, SCAN, SCREEN, SOIL, STEP, deck, rp
+from tests.reference.execution import _SharedNEC2, _untimed
+from tests.reference.ground import _prepare
 
 
 class Terrain(unittest.TestCase):
@@ -74,8 +73,9 @@ class Terrain(unittest.TestCase):
             system, response = _prepare(data, parts=2)
             rho, phi, z = obs.points.T
             r = np.hypot(rho, z)
-            angles = torch.from_numpy(np.arctan2(rho, z)), torch.from_numpy(
-                phi * NEC2.radians_per_degree
+            angles = (
+                torch.from_numpy(np.arctan2(rho, z)),
+                torch.from_numpy(phi * NEC2.radians_per_degree),
             )
             far = np.column_stack(response.far_field(*angles))
             phase = np.exp(-1j * NEC2.two_pi * r / system.geometry.wavelength.item())

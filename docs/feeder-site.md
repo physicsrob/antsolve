@@ -70,7 +70,7 @@ Try filling the box with air by setting `epsilon_r=1`. A physically
 invisible wall should leave the impedance unchanged. Our first coarse
 mesh passed the total power check but this air test produced **0.052 Ω**
 of spurious change. On the example mesh it fell to **0.0023 Ω**.
-The [wall study](../experiments/field/panel/README.md) checks this
+The [wall study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/panel/README.md) checks this
 error against the size of the actual wall effect.
 
 Use `python feeder_wall.py --soil` to include ground under both the line
@@ -81,7 +81,7 @@ The impedance change becomes **−0.397 + j0.399 Ω**.
 Does the wall unbalance the line? Halfway up the feeder at 8 m, the
 common-mode current rises from essentially zero to **2.15 µA** at 1 V,
 about **0.153%** of the differential current. The
-[independent calculation](../experiments/field/panel_ground/README.md#does-the-wall-unbalance-the-line)
+[independent calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/panel_ground/README.md#does-the-wall-unbalance-the-line)
 puts it at 2.15 µA too. That comparison is for this one height.
 The current varies along the feeder.
 
@@ -133,7 +133,7 @@ The spatial RMS integrates squared magnitudes across the whole chosen
 interval, splitting at the cuts on **either** leg. It retains the
 peak phasor convention. Set `exchange=0` for the balanced control.
 Swapping the two arm lengths reverses the
-[common current](../experiments/bends/sensitivity.md#what-a-symmetric-objective-cannot-see).
+[common current](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/bends/sensitivity.md#what-a-symmetric-objective-cannot-see).
 
 | Arm reaches | Common current per wire at 8 m, magnitude | Common / differential spatial RMS | Differential fit residual |
 |---|---:|---:|---:|
@@ -151,7 +151,7 @@ constant for the bare pair in air. For another line supply a justified
 residual and change the sample window. Half-wavelength sampling can
 make it impossible to separate the waves. A good fit alone cannot
 locate the physical terminal plane or identify the cause of imbalance.
-See the [field and receiver checks](../research/validation/transitions/README.md).
+See the [field and receiver checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/transitions/README.md).
 
 ## Follow the power into the ground
 
@@ -190,7 +190,7 @@ The split refers to the waves **in air**. Both contributions can reach
 the lower medium even if it is lossless. In that case power entering
 the lower region continues to propagate there.
 
-For the [example assembly](../experiments/field/soil/README.md) with a
+For the [example assembly](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/soil/README.md) with a
 50 mm gap and perfect metal, about **804 mW** per accepted watt go
 into the sky and **196 mW** enter the soil. The evanescent component
 accounts for **20 mW** of that second figure. Raising both conductors
@@ -202,7 +202,7 @@ the antenna and the support by 1.25 m and differentiate the feed
 resistance. `--gap-mm` moves just the support. `--copper` includes an
 approximation for resistive loss in both conductors.
 Use `--refine` to put more cuts along the doublet and its feeder while
-keeping the mast unchanged. The [study](../experiments/field/soil/README.md)
+keeping the mast unchanged. The [study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/soil/README.md)
 also varies the number of cuts and angular orders on the mast.
 
 ### Add a dielectric cover above a half-space
@@ -213,7 +213,7 @@ infinite slab. List the slabs from the outer face at z=0 down to the
 `Soil` substrate. The same reflection calculation applies to excitation,
 coupling, near fields and radiation.
 
-In this [dipole and liquid example](../research/validation/liquid/README.md),
+In this [dipole and liquid example](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/liquid/README.md),
 the tube axis is 10 mm from the liquid. A nominal 2 mm wall occupies the
 last part of that distance. Put the tube axis **8 mm above z=0**.
 
@@ -235,7 +235,7 @@ print(tx.impedance.item(), tx.power_split(order=12).ground.item())
 ```
 
 This example keeps only the azimuthally uniform current for comparison
-with an [independent tube calculation](../research/validation/liquid/tank.py).
+with an [independent tube calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/liquid/tank.py).
 It omits the tank edges, feed hardware and any tuning parts. Refine the
 wire and its angular order separately from `ground_order`.
 
@@ -283,12 +283,12 @@ budget. The solver reports this condition explicitly.
 
 Electrically small panels deserve a separate check. At fixed geometry,
 increase the surface integration `order` and compare the material
-response. In a [low-frequency control](../experiments/field/low/README.md)
+response. In a [low-frequency control](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/low/README.md)
 at 71 kHz, order 8 even gave the wrong sign for the material slope.
 Antsolve now [corrects the static magnetic interaction](assemblies.md#check-the-dielectric-response).
 At 7.1 MHz the dominant error for this wall came from the triangle layout.
 
-See the [independent comparisons](../experiments/field/README.md) for
+See the [independent comparisons](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/README.md) for
 the test geometries, wire and material resolutions and limits on
 interpreting a small shift.
 
@@ -300,7 +300,7 @@ surface charge can jump at an artificial boundary between two mesh
 panels. A field sample taken ever closer to that boundary can grow
 even as a finer mesh improves the solution overall.
 
-The [local field study](../experiments/field/local/README.md) integrates
+The [local field study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/local/README.md) integrates
 over whole panels on the two-wire feeder in free space. Refining
 630 mm panels to 420 mm reduced the combined tangential field by
 33–34% on all four original spans. It also found a case where

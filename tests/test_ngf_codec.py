@@ -1,20 +1,31 @@
 """Offline tests of two native WG/GF codecs and the saved modal solver."""
 
-from dataclasses import replace
 import math
 import struct
 import unittest
+from dataclasses import replace
 
 import numpy as np
 import torch
 
-from compatibility.printed.replay import records
 from antsolve import GroundTable, Model, Patch, Wire
 from antsolve.compat import read_green
 from antsolve.geometry import endpoints
 from antsolve.kernels import Plan
 from antsolve.model import RadialScreen
 from antsolve.ngf import filename, save_green
+
+
+def records(data):
+    """Read positive, unsplit GNU sequential records with 4-byte length markers."""
+    offset = 0
+    while offset < len(data):
+        n = int.from_bytes(data[offset : offset + 4], "little", signed=True)
+        end = offset + 4 + n
+        if n <= 0 or end + 4 > len(data) or data[offset : offset + 4] != data[end : end + 4]:
+            raise ValueError(f"bad unformatted record at byte {offset}")
+        yield data[offset + 4 : end]
+        offset = end + 4
 
 
 def _wire(tag, n, x):

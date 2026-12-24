@@ -11,8 +11,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from experiments.lab.notices import inventory
-from experiments.lab.release import check
+from tests import check_replay as check, release_inventory as inventory
 from tests import build_wheel, check_release, check_wheel, release_terms
 
 
@@ -54,6 +53,9 @@ class ReleaseGuides(unittest.TestCase):
             "antsolve/kernels/wire.py",
             "docs/guide.md",
             "examples/feed.py",
+            "examples/data/yagi_default.json",
+            "examples/half.nec",
+            "docs/figures/dipole.svg",
             "CITATION.cff",
             "NOTICE",
             "licenses/origin.txt",

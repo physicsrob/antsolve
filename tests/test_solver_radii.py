@@ -8,8 +8,6 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from experiments.galerkin import sinusoidal as reference_wire
-from experiments.integration.study import line_map
 from antsolve import Galerkin, parse_program
 from antsolve.design import mesh_for
 from antsolve.design.diagnostics import power_balance
@@ -18,8 +16,10 @@ from antsolve.kernels import Plan
 from antsolve.solvers import sinusoidal
 from antsolve.solvers.integrals import assembly
 from antsolve.solvers.problem import Conditions, Sampling, Wires
-from tests.test_solver_design import _doublet
-from tests.test_solver_ground import wire_matrix
+from tests.fixtures.antennas import _doublet
+from tests.reference import sinusoidal as reference_wire
+from tests.reference.ground import wire_matrix
+from tests.reference.wire.control import line_map
 
 
 def _fed_arms():
@@ -77,7 +77,7 @@ GW 2 7 .01 0 -6.25 .01 0 7.75 .001
         tested, mean = line_map(plan, g, trial)
         paired = tested @ trial.flatten(0, 1)
         self.assertLess((paired - paired.mT).norm() / paired.norm(), 1e-12)
-        # The offset-750 control in experiments/integration/evidence/ports.csv
+        # The offset-750 control in fixtures/integrals/ports.csv
         # comes from independent extended-precision integration.
         z = 1 / (mean[3] @ torch.linalg.solve(paired, mean[3].conj()))
         self.assertLess(abs(z.item() - (4.036812038373744 - 318.2020677060558j)), 1e-7)

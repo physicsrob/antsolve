@@ -15,17 +15,12 @@ At or below both thresholds, GN 0 and GN 2 use the same Norton formulas with the
 The [offline tests](../tests/test_ground_wave_kernel.py) cover public examples, an inclined dipole, the image axis, threshold equality, coordinates, singularities and an observation-position gradient.
 
 ```sh
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-.venv/bin/python -m unittest tests.test_ground_wave_kernel
+python -m unittest tests.test_ground_wave_kernel tests.test_ground_wave
 ```
 
-The [diagnostic](../tests/test_ground_wave_kernel_trace.py) needs the two pinned builds and the [recovered study](../compatibility/reproduce.md). It runs each authenticated control in isolated directories with the ordinary solver and a temporary copy instrumented with extra writes. It verifies the timing-independent listing and compares every printed RP 1 row with the PyTorch result. It also compares unrounded complex fields both with the recorded native geometry and currents and with a separate PyTorch solve.
+### Historical field checks
 
-```sh
-ANTSOLVE_NATIVE=.build .venv/bin/python -m unittest tests.test_ground_wave_kernel_trace
-.venv/bin/python -m tests.test_ground_wave_kernel_trace .build > .build/ground-wave.tsv
-```
-
+The [paired runs](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_ground_wave_kernel_trace.py) compared Antsolve with the January 1981 listing and NEC2DX.
 Per build the sample contains the public test299, ten heights from job 3 of guide01–04 and 84 positions on six inclined-dipole controls. Those controls use free space, perfect ground, lossless relative permittivities 3.99 and 4, and GN 0 and GN 2 with relative permittivity 13 and conductivity 0.005 S/m. At 149.9 MHz the 200,000 m horizontal range reaches the cutoff at zero height and crosses it at 2 m. Each build used the Norton branch 46 times and the space-wave branch 49 times.
 
 All 190 rows matched the printed positions, magnitudes and phases. The table gives the largest relative 2-norm difference of the three complex field components at a single position across both profiles.

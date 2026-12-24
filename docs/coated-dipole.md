@@ -34,7 +34,7 @@ For this wire the factor is almost exactly one.
 
 | Calculation | Bare | Insulated | Drop |
 | --- | ---: | ---: | ---: |
-| [One cosine of current](../experiments/lab/balance/README.md) | 704.86 MHz | 626.82 MHz | 78.04 MHz |
+| [One cosine of current](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/balance/README.md) | 704.86 MHz | 626.82 MHz | 78.04 MHz |
 | [Full field solution](insulation.md) | 702.13 MHz | 623.47 MHz | 78.66 MHz |
 
 These numbers use the dimensions given by [Jiao, Jin and Shang, Fig. 7](https://engineering.purdue.edu/~djiao/publications/RadioSci_characteristics.pdf#page=6).
@@ -83,7 +83,7 @@ different frequencies.
 The applied voltage is our phase reference. At the tips almost all of
 the squared electric field magnitude comes from the component a quarter
 cycle out of phase with it. At the feed the applied field is almost
-entirely in phase. In the [reciprocity calculation](../experiments/lab/partition/method.md)
+entirely in phase. In the [reciprocity calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/partition/method.md)
 for the change in $B$, these two components enter with **opposite
 signs**. At the 1 V drive the local derivative with respect to relative
 permittivity is proportional to the integral of
@@ -91,11 +91,11 @@ $|\operatorname{Re} E|^2-|\operatorname{Im} E|^2$. Heating would use
 the sum. That difference explains the sign reversal and why looking
 only at current magnitude would lead us astray.
 
-The [regional calculation](../experiments/lab/partition/README.md)
+The [regional calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/partition/README.md)
 follows 17 intermediate states including both endpoints. A separate
 calculation using only the initial and final fields assigns 78.35 MHz
 to the radial field. A third check replaces the volume mesh with
-[integrals over the metal and dielectric boundaries](../experiments/lab/sheet/README.md).
+[integrals over the metal and dielectric boundaries](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/sheet/README.md).
 Its resonance differs by about 0.001 MHz and its complex admittance
 agrees within 0.00021 mS at eight frequencies. The surface calculation
 also recovers the expected concentration of charge right at the rim.
@@ -116,7 +116,7 @@ gives about 634 MHz. The measured stars in the 2001 graph give about
 645 MHz. These are different printings of **one experiment**. A shift
 estimated from 15 off-peak symbols predicts the horizontal displacement
 of six withheld landmarks between 1982 and 2001 to 1.4 MHz RMS.
-The [plot comparison](../experiments/lab/registration/README.md)
+The [plot comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/registration/README.md)
 cannot recover the instrument settings from the printed dots.
 
 ![The original and uniformly shortened dipoles both overpredict peak conductance. Scaling the model to match the zero makes the susceptance at 673 MHz more negative than the measured value.](figures/coated-dipole.svg)
@@ -129,7 +129,7 @@ there is a much clearer discrepancy. At **673 MHz** the graph gives
 each axis its full reading interval and adding 0.05 mS for numerical
 error leaves a gap of 1.09 mS.
 
-We solved at the [40 individual graph coordinates](../experiments/lab/eight/README.md).
+We solved at the [40 individual graph coordinates](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/eight/README.md).
 Two of 16 conductance readings and nine of 24 susceptance readings
 miss their intervals. The seven mesh checks moved the predicted
 admittance by at most 0.00032 mS. A [published NEC-4.2 calculation](https://www.fars.k6ya.org/docs/Stearns_K6OIK-Insulated_Wire_Models_Part_1_Lossless_Insulations-QEX-Nov_Dec_2024.pdf#page=9)
@@ -140,24 +140,24 @@ shows the same excess negative susceptance above resonance.
 * **Length and jacket ends.** Rescale the whole antenna to make the
   two zeros coincide. At 673 MHz the answer gets worse, reaching
   −6.46 mS. Exposed tips, a thin air layer and a lower permittivity
-  can all raise the zero. [All seven tested shapes](../experiments/lab/eight/scale.csv)
+  can all raise the zero. [All seven tested shapes](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/eight/scale.csv)
   still miss two higher readings after allowing changes in scale.
-* **Loss.** [Copper](../experiments/lab/resistance/README.md) moves
+* **Loss.** [Copper](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/resistance/README.md) moves
   the zero down by 0.22 MHz. The tested polyethylene grades move it
   by less than 1 MHz either way.
-* **Coax.** A [model with a physical coaxial launch](../experiments/lab/coax/README.md)
+* **Coax.** A [model with a physical coaxial launch](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/coax/README.md)
   gives 623.38 MHz. Subtract an extra quarter inch of line when reporting
   the result and it reads 633.74 MHz. Subtract half an inch and it reads
   644.29 MHz. Both changes increase the error above resonance.
 * **Ground plane.** A finite conducting disk changes the field returning
-  from the rim. [Three disk radii](../experiments/lab/screen/README.md)
+  from the rim. [Three disk radii](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/screen/README.md)
   shift the zero by −5.34, +2.96 and −0.56 MHz. A separate comparison
-  with [measured bare monopoles](../experiments/lab/screen/bare.md)
+  with [measured bare monopoles](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/screen/bare.md)
   reproduced the ordering of resistance and reactance on all four
   measured disks.
 * **An imperfect connection.** Even allowing 25 Ω series resistance,
   10 nH series inductance, 2 pF shunt capacitance and ±10% change in
-  scale, [seven readings exclude every combination](../experiments/lab/terminal/README.md)
+  scale, [seven readings exclude every combination](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/terminal/README.md)
   within the numerical and reading allowances. Adding 0.147 mS to
   the vertical reading allowance admits a fit over the central band.
   That small margin matters because instrument uncertainty is unknown.
@@ -166,7 +166,7 @@ shows the same excess negative susceptance above resonance.
 We cannot assign the remaining historical discrepancy to a specific
 cause.** We do not have the original paired readings, a description
 of the actual cut faces or a calibration record. A more flexible
-[passive circuit](../experiments/lab/causality/README.md) can describe
+[passive circuit](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/causality/README.md) can describe
 the plots with a small horizontal correction to one printing.
 That leaves several physical explanations possible. Tuning the solver
 to one printed crossing would throw away the more discriminating evidence.
@@ -175,7 +175,7 @@ to one printed crossing would throw away the more discriminating evidence.
 
 Keep one coax-fed wire connected to the same instrument and expose
 the tip a few millimetres at a time. Measure complex reflection at the
-**same frequencies** after every cut. The [proposed test](../experiments/lab/cut/README.md)
+**same frequencies** after every cut. The [proposed test](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/cut/README.md)
 includes a drawing specification, 20 predictions and a way to cancel
 any fixed linear feed network in the comparison. At 635 MHz the first
 4 mm cut is predicted to change the reflection coefficient by 0.089 in
@@ -183,5 +183,5 @@ the complex plane. This prediction has yet to be measured.
 
 To specify a different antenna in Python, see [Insulation and a physical
 feed gap](insulation.md). For the derivations, raw predictions and
-reproduction commands, see the [research record](../experiments/lab/README.md)
+reproduction commands, see the [research record](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/README.md)
 in the full checkout.

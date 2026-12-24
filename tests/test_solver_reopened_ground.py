@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from antsolve import NEC2, Galerkin, Unsupported
-from tests.test_green_jobs import DRIVE, FINITE, MONOPOLE, PARASITIC, RESTART, splice
+from tests.fixtures.ngf import DRIVE, FINITE, MONOPOLE, PARASITIC, RESTART, splice
 
 WRITER = MONOPOLE + FINITE + b"WG\nEN\n"
 METHODS = ((Galerkin(), 1), (Galerkin(), 2), (NEC2(), 2))

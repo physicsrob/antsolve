@@ -1,15 +1,15 @@
 """Tensor geometry overrides keep a plan's discrete basis decisions fixed."""
 
-from dataclasses import replace
 import math
-from pathlib import Path
 import unittest
+from dataclasses import replace
 
 import torch
 
 from antsolve import Unsupported, parse_program
 from antsolve.compat import wire_plan
 from antsolve.kernels import Plan
+from tests.fixtures import FIXTURES
 
 PAIRS = """GW 1 4 0 0 -.24 0 0 0 .001
 GW 2 4 0 0 0 0 0 .24 .001"""
@@ -238,7 +238,7 @@ class PlanDomainTests(unittest.TestCase):
         torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-8)
 
     def test_default_deck_path_skips_node_reconstruction(self):
-        path = Path(__file__).resolve().parents[1] / "compatibility/models/free/funet-tonna.nec"
+        path = FIXTURES / "public/funet-tonna.nec"
         p = Plan(parse_program(path.read_bytes()).executions[0].model)
         basic = p.geometry()
         self.assertNotIn("_nodes", vars(p))

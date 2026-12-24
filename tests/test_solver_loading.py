@@ -8,31 +8,26 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from experiments.solvers.replay import _SharedNEC2, _untimed
 from antsolve import NEC2, Galerkin
 from antsolve.kernels import NEC2 as profile
-from antsolve.solvers.problem import Conditions, Sampling, Series, Voltage, Wires
-from tests.test_solver_loads import F0, LOADED, UNEQUAL, V, Z
-
-SPLIT = """CE repeated tags
-GW 1 7 0 0 -.25 0 0 -.08 .001
-GW 2 7 0 0 -.08 0 0 .08 .001
-GW 1 7 0 0 .08 0 0 .25 .001
-GE
-FR 0 1 0 0 299.792458
-"""
-FEED = "EX 0 0 11 0 -.8 .6\nXQ\nEN\n"
-PAIR = "CE\nGW 1 7 .125 0 -.25 .125 0 .25 .001\n"
-SYMMETRY = PAIR + "GX 10 100\nGE 0\n"
-EXPLICIT = PAIR + "GW 11 7 -.125 0 -.25 -.125 0 .25 .001\nGE 0\n"
-SECOND = "EX 0 11 4 0 1\nXQ\nEN\n"
-
-
-def _same(first, second):
-    np.testing.assert_allclose(first.impedances, second.impedances, rtol=1e-9)
-    a, b = first.solution, second.solution
-    np.testing.assert_allclose(a.currents, b.currents, rtol=1e-9, atol=1e-13)
-    np.testing.assert_allclose([a.loss, a.accepted], [b.loss, b.accepted], rtol=1e-9)
+from antsolve.solvers.problem import Series, Voltage
+from tests.fixtures.loads import (
+    END,
+    EXPLICIT,
+    FEED,
+    LOADED,
+    SECOND,
+    SPLIT,
+    START,
+    SYMMETRY,
+    UNEQUAL,
+    V,
+    X,
+    Z,
+    _response,
+    _same,
+)
+from tests.reference.execution import _SharedNEC2, _untimed
 
 
 class LoadAddresses(unittest.TestCase):
@@ -139,19 +134,6 @@ class LoadAddresses(unittest.TestCase):
 
 
 # Three equal thirds of a load have 1, 3 and 2 internal pieces respectively.
-SAMPLES = Sampling.from_counts((21,), (1,) * 6 + (1, 3, 2) + (1,) * 12)
-START, END = Fraction(6, 21), Fraction(9, 21)
-X = torch.tensor([0.5, F0 / 1e6, 1.0], dtype=torch.float64)
-
-
-def _response(solver, x, drive, loads):
-    length, mhz, radius_mm = x
-    p = length * x.new_tensor([0, 0, 0.5])
-    wires = Wires((-p, p), ((0, 1),), (radius_mm * 1e-3,))
-    conditions = Conditions(loads=loads)
-    return solver.prepare(wires, SAMPLES, mhz * 1e6, conditions=conditions).excite((drive,))
-
-
 class LoadWork(unittest.TestCase):
     def test_one_loaded_port_with_unequal_internal_lengths(self):
         drive = Voltage(0, V, START, END)

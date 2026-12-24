@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 import torch
 
-from compatibility import patch_join
+from tests.fixtures import patch_join
 from antsolve import NEC2, Galerkin, Model, Wire, parse_program
 from antsolve.design.physical import PerfectGround
 from antsolve.kernels import Plan, mixed

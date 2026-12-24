@@ -23,7 +23,7 @@ The backend expands symmetry and factors in memory. The fixed report derives the
 
 ## Verification
 
-[Thirteen unrounded solves](../compatibility/acceptance/evidence/phase2/mixed.tsv) cover seven public Delaware designs and four attachment controls against the [January 1981 reconstruction](../compatibility/printed/README.md). The [trace replay](../tests/test_mixed_trace.py) compares all four blocks, the drive, solution, wire and Cartesian patch currents and any requested complex far fields. Matrix and vector errors below are relative norms. The impedance difference is absolute.
+[Thirteen unrounded solves](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/evidence/phase2/mixed.tsv) cover seven public Delaware designs and four attachment controls against the [January 1981 reconstruction](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md). The [trace replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_mixed_trace.py) compares all four blocks, the drive, solution, wire and Cartesian patch currents and any requested complex far fields. Matrix and vector errors below are relative norms. The impedance difference is absolute.
 
 | Quantity | Largest difference, rounded up |
 | --- | ---: |
@@ -36,6 +36,6 @@ The backend expands symmetry and factors in memory. The fixed report derives the
 | Complex far field | 2.95 × 10⁻¹² |
 | Feed impedance | 3.52 × 10⁻¹⁰ Ω |
 
-The [public replay](phase2.md) also checks three incident-wave Delaware decks, the guide's cylinder with two contacts and coupling, and a sphere with reflection symmetry. The [mixed controls](mixed-controls.md) change the network, ground and field observation independently. [Guide tests](../tests/test_manual_surfaces.py) check the two transformed structures and the fixed layout. The public score counts each complete program once.
+The [public replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/phase2.md) also checks three incident-wave Delaware decks, the guide's cylinder with two contacts and coupling, and a sphere with reflection symmetry. The [mixed controls](mixed-controls.md) change the network, ground and field observation independently. [Guide tests](../tests/test_manual_surfaces.py) check the two transformed structures and the fixed layout. The public score counts each complete program once.
 
 The supported construction stops at 4,096 unknowns after all expansions. Ambiguous or multiple contacts on one segment, contact with an already subdivided child, `EK` on a patch connection and unsupported uses of active symmetry are rejected. Numerical Green's function files involve a different attachment scheme. They remain outside this direct solver. These checks establish agreement with historical calculations. They give no independent measure of the accuracy of the patch approximation.

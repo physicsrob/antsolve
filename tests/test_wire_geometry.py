@@ -1,42 +1,25 @@
 """Transform, connect and report wire structures under both historical profiles."""
 
-import os
 import unittest
 from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 
 import numpy as np
 
-from compatibility import joins
-from compatibility.acceptance import compare
 from antsolve import DeckError, Unsupported, Wire, parse_program
 from antsolve.compat import simulate
 from antsolve.geometry import endpoints, segment_rows
 from antsolve.kernels import Plan
-from antsolve.listing.geometry import geometry_records
 from antsolve.topology import vertices
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPAT = ROOT / "compatibility"
-STUDY = os.environ.get("ANTSOLVE_STUDY")
+FIXTURES = ROOT / "tests/fixtures"
 
 
 def wire_model(cards, commands=""):
     """Inspect the scheduled physical model without assembling a matrix."""
     deck = f"CE Geometry probe\n{cards}\n{commands}EX 0 0 1 0 1\nXQ\nEN\n"
     return parse_program(deck).executions[0].model
-
-
-def geometry_case(case):
-    # Some original cases stop at GE. Add a trigger only to access the
-    # expanded geometry and never pass those cases to the numerical solver.
-    source = case.deck()
-    if not case.drive:
-        ground = b"GN  1\n" if case.ge == 1 else b""
-        source = (
-            source[: source.rindex(b"EN")] + ground + b"EX  0    0    1    0        1.\nXQ\nEN\n"
-        )
-    return parse_program(source, dialect="fixed-bz")
 
 
 class WireTransforms(unittest.TestCase):
@@ -62,7 +45,7 @@ class WireTransforms(unittest.TestCase):
         np.testing.assert_allclose(m.wires[1].b, (15, 15 * 3**0.5, 0.01), atol=1e-8)
 
     def test_move_profile_changes_feed_without_changing_wire_coordinates(self):
-        data = (COMPAT / "changes/gm-zero.nec").read_bytes()
+        data = (FIXTURES / "fixed/gm-zero.nec").read_bytes()
         for dialect, tags, number, impedance in (
             ("fixed-bz", [0, 7, 7], 11, 110.789 + 46.7252j),
             ("free", [0, 0, 7], 18, 43.2299 - 149.792j),
@@ -184,9 +167,7 @@ class WireJoining(unittest.TestCase):
             (0.001, 54.7348 - 2567.85j),
             (0.00100001, 54.7348 - 2567.85j),
         ):
-            deck = (
-                f"CE\nGW 1 5 0 0 {z} 0 0 {5+z} .002\nGE 1\nGN 1\nFR 0 1 0 0 15\nEX 0 1 1\nXQ\nEN\n"
-            )
+            deck = f"CE\nGW 1 5 0 0 {z} 0 0 {5 + z} .002\nGE 1\nGN 1\nFR 0 1 0 0 15\nEX 0 1 1\nXQ\nEN\n"
             z0 = simulate(deck).results[0].impedances[0]
             self.assertAlmostEqual(z0, expected, delta=0.0051)
 
@@ -199,17 +180,19 @@ class WireJoining(unittest.TestCase):
             self.assertTrue(bool(flags[-1][2] and flags[1][3]))
 
     def test_reject_one_way_and_nontransitive_contacts(self):
-        for name in ("short-first", "long-first"):
-            case = next(c for c in joins.cases() if c.name == name)
+        # 1.5 mm is within the 2 m segment's joining tolerance only.
+        short = "GW 1 1 -1 0 0 0 0 0 .002"
+        long = "GW 2 1 0 .0015 0 2 .0015 0 .002"
+        for first, second in ((short, long), (long, short)):
             with self.assertRaisesRegex(Unsupported, "asymmetric segment connection"):
-                geometry_case(case)
+                wire_model(f"{first}\n{second}\nGE")
         with self.assertRaisesRegex(Unsupported, "non-transitive"):
             wire_model(
                 "GW 1 1 -1 0 0 0 0 0 .001\nGW 2 1 0 .0008 0 1 0 0 .001\nGW 3 1 0 .0016 0 0 1 0 .001\nGE"
             )
 
     def test_tonna_only_connects_the_two_boom_ends(self):
-        raw = (COMPAT / "models/free/funet-tonna.nec").read_bytes()
+        raw = (FIXTURES / "public/funet-tonna.nec").read_bytes()
         run = simulate(raw)
         sol = run.results[0]
         m = sol.execution.model
@@ -217,32 +200,3 @@ class WireJoining(unittest.TestCase):
         self.assertEqual(sol.execution.feeds, ((2, 15),))
         self.assertAlmostEqual(sol.impedances[0], 11.7143 - 16.3378j, delta=0.00008)
         self.assertEqual([len(r.observations[0].points) for r in run.results], [1, 1, 361, 361])
-        if STUDY:
-            ref = Path(STUDY) / "public/nec2dx/dx/funet-tonna"
-            self.assertEqual((ref / "case.nec").read_bytes(), raw)
-            score = compare((ref / "case.out").read_text("ascii"), run.listing)
-            self.assertTrue(score.passed, score.note)
-
-    @unittest.skipUnless(STUDY, "requires the 46 archived CONECT controls")
-    def test_native_contact_controls(self):
-        matched = solved = declined = 0
-        for case in joins.cases():
-            with self.subTest(case=case.name):
-                ref = Path(STUDY) / "joins/runs" / case.name / "nec"
-                self.assertEqual(case.deck(), (ref / "nec.stdin").read_bytes())
-                raw = (ref / "nec.stdout").read_text("ascii")
-                if case.error != "-" or case.name == "short-first":
-                    with self.assertRaises(DeckError):
-                        geometry_case(case)
-                    declined += 1
-                    continue
-                program = geometry_case(case)
-                cards = [c for c in program.cards if c.code in ("GW", "GX")]
-                text = "\n".join(geometry_records(program.executions[0].model, cards, case.ge))
-                self.assertIn(text, raw)
-                matched += 1
-                if case.drive:
-                    score = compare(raw, simulate(case.deck(), dialect="fixed-bz").listing)
-                    self.assertTrue(score.passed, score.note)
-                    solved += 1
-        self.assertEqual((matched, solved, declined), (39, 12, 7))

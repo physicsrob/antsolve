@@ -17,7 +17,7 @@ from antsolve import NEC2
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = (ROOT / "docs/tolerances.md").read_text("utf-8")
-RESULTS = ROOT / "benchmarks/results"
+RESULTS = ROOT / "examples/data"
 # The independent archive check imports the library from the wheel.
 with patch.object(sys, "path", [*sys.path, str(ROOT)]):
     from examples import yagi_tolerances as demo
@@ -176,6 +176,16 @@ class Tolerances(unittest.TestCase):
     def test_recorded_builds(self):
         with (RESULTS / "yagi_builds.csv").open(encoding="ascii") as stream:
             rows = list(csv.DictReader(stream))
+        with (RESULTS / "yagi_swr.csv").open(encoding="ascii") as stream:
+            spot = list(csv.DictReader(stream))
+        common = ("redesign", "reflector_driven", "first_directors")
+        subset = [row for row in rows if row["plan"] in common]
+        for sample, band in zip(spot, subset, strict=True):
+            for key in ("seed", "draw", "plan"):
+                self.assertEqual(sample[key], band[key])
+            peak = max(float(sample[f"swr_{mhz}"]) for mhz in (430, 435, 440))
+            self.assertLessEqual(peak, float(band["max_swr"]))
+
         labels = {
             "redesign": "Redesign, all ±1 mm",
             "reflector_driven": "Reflector and driven lengths ±0.5 mm",

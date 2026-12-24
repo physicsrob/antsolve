@@ -1,53 +1,69 @@
 """Saved systems are program actions and may be reused by later jobs."""
 
+import re
 import unittest
 from dataclasses import replace
+from hashlib import sha256
 from itertools import product
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from compatibility import frozen, ngf, patch_join
-from compatibility.acceptance.compare import compare
-from compatibility.surface_reports import read_report
 from antsolve import DeckError, GreenResult, Unsupported, backend, parse_program
 from antsolve.compat import execute, read_green, simulate
 from antsolve.kernels import Plan, somnec
-from tests.test_ground_lifetime import WIRE as SOIL
-
-DIPOLE = "CE Fixed source-free system\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\nFR 0 1 0 0 299.8\n"
-FEED = "EX 0 1 4 0 1\nXQ\n"
-SAVE = DIPOLE + "WG\nEN\n"
-READ = "CE Restart\nGF\nGE\n" + FEED + "EN\n"
-
-# Synthetic cards that read identically under both pinned profiles.
-MONOPOLE = (
-    b"CE Synthetic Green test\n"
-    b"GW  1    9        0.        0.        0.        0.        0.       .25      .001\n"
-    b"GE  1\nFR  0    1    0    0     299.8\n"
+from tests.fixtures import FIXTURES, frozen, ngf, patch_join
+from tests.fixtures.ngf import (
+    CENTER,
+    DIPOLE,
+    DRIVE,
+    FEED,
+    FINITE,
+    MONOPOLE,
+    NEAR,
+    PARASITIC,
+    READ,
+    RESTART,
+    SAVE,
+    SHORT_KH,
+    STRAIGHT,
+    splice,
 )
-PARASITIC = b"GW  2    7        .2        0.       .05        .2        0.       .35      .001\n"
-STRAIGHT = (
-    b"CE Synthetic Green test\n"
-    b"GW  1    9        0.        0.      -.25        0.        0.       .25      .001\n"
-    b"GE\nFR  0    1    0    0     299.8\n"
-)
-FINITE = b"GN  0    0    0    0       13.      .005\n"
-RESTART = b"CE Synthetic Green test\nGF\n"
-DRIVE = b"EX  0    1    1    0        1.\nXQ\nEN\n"
-CENTER = b"EX  0    1    5    0        1.\n"
-NEAR = CENTER + (
-    b"NE  0    2    1    1      .004      .002       .04        .1        0.        0.\nEN\n"
-)
-SHORT_KH = b"KH  0    0    0    0        .2\n"
-
-
-def splice(first, second):
-    return first.removesuffix(b"EN\n") + b"NX\n" + second
+from tests.fixtures.wires import GROUND_WIRE as SOIL
+from tests.reference.surfaces import read_report
 
 
 class Jobs(unittest.TestCase):
+    def test_native_saved_dipole_and_complete_listing(self):
+        source = (FIXTURES / "dipole.ngf").read_bytes()
+        self.assertEqual(
+            sha256(source).hexdigest(),
+            "016f48ed128a2993089dba9b5fba20f7ba7591f65c0b4f1cfc9f41f922a17c0f",
+        )
+        run = simulate(
+            b"CE Contract probe\nGF 1\nGE\nEX 0 1 4 0 1.\nRP 0 3 1 1000 0. 0. 45. 0.\nEN\n",
+            green=read_green(source),
+        )
+        (result,) = run.results
+        self.assertAlmostEqual(result.impedances[0], 82.6979 + 46.306j, delta=6e-5)
+        # The NEC2DX reference in contracts/probes.tsv includes all columns.
+        # Only elapsed time and the executable's own name vary.
+        text = run.listing.replace(
+            "NUMERICAL ELECTROMAGNETICS CODE (Antsolve)",
+            "NUMERICAL ELECTROMAGNETICS CODE (NEC-2D)",
+            1,
+        )
+        text = re.sub(
+            r"(?m)^([ \t]*(?:FILL=|RUN TIME =).*)$",
+            lambda m: re.sub(r"\d+\.\d+", "<time>", m[1]),
+            text,
+        )
+        self.assertEqual(
+            sha256(text.encode("ascii")).hexdigest(),
+            "f05cc3beb0b1ac10c46ecfac5b08876eb8fd98490574b934f0563968e46b9d11",
+        )
+
     def test_extended_kernel_mast_restart_matches_the_native_job(self):
         # Both historical executables give distinct EK answers after a branch
         # is attached to a saved mast. Ordinary-kernel jobs agree either way.
@@ -112,7 +128,7 @@ class Jobs(unittest.TestCase):
             run.artifacts["test"] = b""
         self.assertEqual(save.file.comments, (" Fixed source-free system",))
         self.assertIs(run.listing, run.listing)
-        self.assertFalse(compare(run.listing, run.listing).passed)
+        self.assertIn("FUNCTION FILE ON TAPE", run.listing)
         with self.assertRaises(ValueError):
             read_report(run.listing.replace("FUNCTION FILE ON TAPE", "function file on tape"))
 

@@ -5,9 +5,9 @@ import unittest
 import numpy as np
 import torch
 
-from experiments.integration.study import LineControl
 from antsolve.kernels import NEC2
 from antsolve.solvers.problem import Sampling, Wires
+from tests.reference.wire.control import LineControl
 
 K = NEC2.two_pi
 

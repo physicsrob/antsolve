@@ -8,9 +8,9 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from compatibility.reports import read_report
-from experiments.design.antennas import dipole
-from experiments.galerkin import rooftop
+from tests.reference.reports import read_report
+from tests.fixtures.antennas import dipole
+from tests.reference import rooftop
 from antsolve import Unsupported, parse_program
 from antsolve.compat import wire_plan
 from antsolve.design import mesh_for
@@ -18,7 +18,7 @@ from antsolve.solvers import checkpoint, fields
 from antsolve.solvers.api import Solver
 from antsolve.solvers.kernels import _wire_plan
 
-HALF = Path(__file__).resolve().parents[1] / "benchmarks/models/half.nec"
+HALF = Path(__file__).resolve().parents[1] / "examples/half.nec"
 
 
 class _Rooftop(Solver):

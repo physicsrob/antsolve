@@ -19,13 +19,10 @@ ordinary segment lengths below about a tenth of a wavelength.
 
 An FR card sets a pending request. A later FR replaces it. EN or NX ends the job without running an unused sweep. An I2 of zero selects one frequency. For multiple frequencies, NE or NH waits for a trigger such as RP. After a completed sweep the last frequency remains active. The backend validates every frequency used by a calculation before doing any matrix work. A blank FR can be discarded or replaced without an attempted zero-frequency solve.
 
-For additive spacing, the [1981 reconstruction](../compatibility/printed/README.md) adds F2 to the preceding frequency at each step (`nec.f`, lines 140–184 and 464–474). [NEC2DX](../compatibility/fortran/README.md) uses F1 plus the zero-based index times F2 (`dx/nec2dx.f`, lines 214–261 and 574–588). Both multiply the preceding frequency by F2 for I1 = 1.
+For additive spacing, the [1981 reconstruction](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md) adds F2 to the preceding frequency at each step (`nec.f`, lines 140–184 and 464–474). [NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/README.md) uses F1 plus the zero-based index times F2 (`dx/nec2dx.f`, lines 214–261 and 574–588). Both multiply the preceding frequency by F2 for I1 = 1.
 
-The [15 small dipole controls](../tests/test_frequency_cards.py) passed all 30 paired comparisons using the unchanged [report criteria](../compatibility/acceptance/criteria.md). Run the focused tests from the checkout with both pinned historical builds available under `.build`.
+The [15 small dipole controls](../tests/test_frequency_cards.py) passed all 30 paired comparisons using the unchanged [report criteria](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/criteria.md).
 
 ```sh
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  ANTSOLVE_NATIVE=.build python -m unittest tests.test_frequency_cards
+python -m unittest tests.test_frequency_cards
 ```
-
-Without `ANTSOLVE_NATIVE` the tests run against the recorded schedules and skip launching Fortran.

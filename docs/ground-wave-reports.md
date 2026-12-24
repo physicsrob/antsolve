@@ -1,6 +1,6 @@
 # Reading NEC-2 ground-wave reports
 
-The [independent reader](../compatibility/ground_wave_reports.py) checks the cylindrical fields printed by a voltage-driven wire job with `RP 1` and zero in its fourth integer field. Its `ground_wave` table retains the job, RP control number, frequency in MHz and original column labels.
+The [independent reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/ground_wave_reports.py) checks the cylindrical fields printed by a voltage-driven wire job with `RP 1` and zero in its fourth integer field. Its `ground_wave` table retains the job, RP control number, frequency in MHz and original column labels.
 
 Each row is 102 columns wide. RDPAT format 43 prints these nine quantities in order.
 
@@ -13,11 +13,13 @@ Each row is 102 columns wide. RDPAT format 43 prints these nine quantities in or
 
 The reader checks separators and units, retains numeric fields for comparison and checks their printed precision separately. It requires one grid per requested frequency. A later RP can reuse the previous solution. A zero count in either grid dimension means one. Z varies fastest, with no 90° cutoff because Z is a height. The reader compares coordinates and row order against the echoed card.
 
-## Reproducing the checks
+## Historical checks
 
-Run `python -m unittest tests.test_ground_wave_reports`. Set `ANTSOLVE_STUDY` to the recovered study directory for the archive checks. The [test299 wire](../compatibility/models/free/test299.nec) uses a default frequency count of one and a single point at ρ = 1,000 m, φ = 0° and Z = 1.5 m. January 1981 and NEC2DX both print 1.2840 × 10⁻⁹ V/m and −17.01° for Eθ. The Sun-4 archive prints 1.2348 × 10⁻⁹ V/m and −17.06°. Each result is checked against its own listing.
+The [test299 wire](../tests/fixtures/public/test299.nec) uses a default frequency count of one and a single point at ρ = 1,000 m, φ = 0° and Z = 1.5 m. January 1981 and NEC2DX both print 1.2840 × 10⁻⁹ V/m and −17.01° for Eθ. The Sun-4 archive prints 1.2348 × 10⁻⁹ V/m and −17.06°. Each result is checked against its own listing.
 
-The archive tests also read the ground-wave section alone from [guide 3](../compatibility/models/free/guide01-04.nec). Its 100,000 m radius consumes the entire nine-column field. This check covers only the ten cylindrical field rows in that job.
+The original comparison also read the ground-wave section alone from [guide 3](../tests/fixtures/public/guide01-04.nec). Its 100,000 m radius consumes the entire nine-column field. It covered only the ten cylindrical field rows in that job.
+
+Run `python -m unittest tests.test_ground_wave` to check the corresponding solver behavior.
 
 The finite-ground excerpts come from a small control in the January 1981 and NEC2DX builds. This deck works with both historical readers.
 

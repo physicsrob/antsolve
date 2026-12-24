@@ -1,6 +1,6 @@
 # One interface for two antenna solvers
 
-**Both NEC-2 decks and Python wire designs use the default solver.** Choose compatibility mode to reproduce a historical NEC-2 calculation. Both solvers handle the [same 87 reference programs](../experiments/solvers/coverage.md) and the same wire designs in the tests.
+**Both NEC-2 decks and Python wire designs use the default solver.** Choose compatibility mode to reproduce a historical NEC-2 calculation. Both solvers handle the [same 87 reference programs](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/coverage.md) and the same wire designs in the tests.
 
 `antsolve.simulate`, `antsolve.execute`, `antsolve.read_green` and `antsolve.design.solve` are bound to `DefaultSolver()`. The four corresponding historical functions are available from `antsolve.compat`. The separate `antsolve.design.optimize_mesh` step uses the same default solver. Pass `solve=antsolve.compat.solve` for a mesh study in compatibility mode.
 
@@ -35,16 +35,16 @@ without insulation. These Python extensions have no equivalent NEC-2 cards.
 from pathlib import Path
 from antsolve import DefaultSolver, NEC2
 
-deck = Path("benchmarks/models/half.nec").read_bytes()
+deck = Path("examples/half.nec").read_bytes()
 for solver in (NEC2(), DefaultSolver()):
     run = solver.simulate(deck)
     result, = run.results
     print(run.solver, result.impedances[0])
 ```
 
-The 21-segment dipole gives 84.816 + j48.009 Ω with NEC-2 and 85.000 + j49.346 Ω with Antsolve. Both report the source at segment 11 and the same 3,660 observation directions. The [independent cylinder solution](../experiments/galerkin/reference.md) gives 85.013 + j49.358 Ω for the same distributed drive.
+The 21-segment dipole gives 84.816 + j48.009 Ω with NEC-2 and 85.000 + j49.346 Ω with Antsolve. Both report the source at segment 11 and the same 3,660 observation directions. The [independent cylinder solution](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/galerkin/reference.md) gives 85.013 + j49.358 Ω for the same distributed drive.
 
-For a design, describe the physical conductors directly. This example uses the [doublet with a two-wire feeder](../compatibility/validation/evidence/doublet.nec). The two runs of wire reach the arms at separate points. The voltage rise spans the 50 mm between the shack terminals. Both solvers can find current on either conductor without an imposed differential-current constraint.
+For a design, describe the physical conductors directly. This example uses the [doublet with a two-wire feeder](../tests/fixtures/free/doublet.nec). The two runs of wire reach the arms at separate points. The voltage rise spans the 50 mm between the shack terminals. Both solvers can find current on either conductor without an imposed differential-current constraint.
 
 ```python
 import torch
@@ -78,15 +78,15 @@ faster approximation and permits frequency derivatives.
 [Ground choices](design.md#which-ground-calculation) are independent of
 the solver. A deck specifies them through `GN`.
 
-Both methods handle [series components](../experiments/solvers/loading.md) in free space, over a perfectly conducting plane or over [homogeneous soil](../experiments/solvers/ground.md). The arms and feeder can have [different trainable radii](../experiments/solvers/radii.md). When the radii at the two source terminals differ or have independent derivatives, specify the voltage span's own radius. Keep the same mesh during a geometry step.
+Both methods handle [series components](series-loads.md) in free space, over a perfectly conducting plane or over [homogeneous soil](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/ground.md). The arms and feeder can have [different trainable radii](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/radii.md). When the radii at the two source terminals differ or have independent derivatives, specify the voltage span's own radius. Keep the same mesh during a geometry step.
 
 ## How the default solver integrates the field
 
-The [sliding-wire experiment](../experiments/integration/README.md) showed why the integral matters. A narrow field peak moved between sampling points and reversed an optimization gradient. Analytical boundary terms resolved that problem for the original line model. Antsolve uses those integrals inside a [finite-radius wire calculation](../experiments/solvers/default/README.md#wire-equations).
+The [sliding-wire experiment](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/integration/README.md) showed why the integral matters. A narrow field peak moved between sampling points and reversed an optimization gradient. Analytical boundary terms resolved that problem for the original line model. Antsolve uses those integrals inside a [finite-radius wire calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#wire-equations).
 
 For each pair of wire intervals, use analytical endpoint formulas for parallel wires where they are well conditioned. For close skew pairs retain the boundary and corner terms and resolve the remaining integrals near closest approach. Well separated pairs use low-order tensor quadrature. Add a reciprocal local approximation to the potential on the wire surfaces. Galerkin testing integrates the equation against each current basis function. The default has no distance cutoff.
 
-A requested segment can contain several integration intervals, especially at junctions and bends. The dense solve uses one coefficient per internal wire interval and two per surface patch. Doubling their total roughly quadruples matrix storage and multiplies factorization work by eight. For large wire grids in free space or over a perfect conductor, Antsolve can [assemble the matrix in blocks](../experiments/solvers/default/README.md#large-wire-grids). This reduces temporary storage while preserving the requested cuts and the wire equation.
+A requested segment can contain several integration intervals, especially at junctions and bends. The dense solve uses one coefficient per internal wire interval and two per surface patch. Doubling their total roughly quadruples matrix storage and multiplies factorization work by eight. For large wire grids in free space or over a perfect conductor, Antsolve can [assemble the matrix in blocks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#large-wire-grids). This reduces temporary storage while preserving the requested cuts and the wire equation.
 
 Use `DefaultSolver(max_matrix_bytes=512 * 1024**2)` to set a 512 MiB limit on
 each main dense matrix. Before assembly the solver accounts for the
@@ -103,7 +103,7 @@ Keep the topology and segments fixed while differentiating. A first derivative u
 
 ## Saved calculations
 
-Read a saved system with the same method, dialect and subdivisions. Antsolve writes [version 5](../experiments/solvers/checkpoints.md#which-file-belongs-to-which-solver) for `GN 2` wire systems without an explicit `KH`. For those systems, rerun `WG` if you have a version 4 save. Other Antsolve systems retain version 4. Rerun the original `WG` job for versions 1–3 of the Galerkin preview. The factors encode an older equation. Choose `antsolve.compat.read_green` or `--compat` for native NEC-2 files and refined NEC-2 version 1 checkpoints. Both NEC-2 formats are unchanged.
+Read a saved system with the same method, dialect and subdivisions. Antsolve writes [version 5](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/checkpoints.md#which-file-belongs-to-which-solver) for `GN 2` wire systems without an explicit `KH`. For those systems, rerun `WG` if you have a version 4 save. Other Antsolve systems retain version 4. Rerun the original `WG` job for versions 1–3 of the Galerkin preview. The factors encode an older equation. Choose `antsolve.compat.read_green` or `--compat` for native NEC-2 files and refined NEC-2 version 1 checkpoints. Both NEC-2 formats are unchanged.
 
 ## Caller contract
 
@@ -111,7 +111,7 @@ Read a saved system with the same method, dialect and subdivisions. Antsolve wri
 | --- | --- |
 | `solver.simulate(data, …)` | One complete ordered run, including `actions`, `results`, `saves`, lazy `listing`, `render` and `artifacts`. Input dialect and report layout stay independent of solver choice. |
 | `solver.execute(program, …)` | Stream the actions of an existing `antsolve.parse_program` result. Run the same program through both solvers without parsing twice. Each execution has independent state. |
-| `solver.read_green(data, …)` | Decode a [saved system](../experiments/solvers/checkpoints.md) for the same method. Pass the result as `green=` to `simulate` or `parse_program`. |
+| `solver.read_green(data, …)` | Decode a [saved system](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/checkpoints.md) for the same method. Pass the result as `green=` to `simulate` or `parse_program`. |
 | `solver.solve(wires, source, …)` | A bound `antsolve.design.Solution` with PyTorch impedance, feed current, accepted power, load loss, segment currents, complex far field and gain. Each measurement retains the frequency shape. Field measurements append the broadcast direction shape. |
 
 Keep these operations distinct. A deck is a program with card order, several possible jobs and file effects. A Python design includes live dimensions and joint identity. Translating a design through text loses the gradient graph. Translating a program into a single wire layout loses its schedule. Solver choice is independent of input choice.
@@ -131,7 +131,7 @@ Python wires + voltage  →  live physical layout ────┘       ↑     
 The [numerical contract](../antsolve/solvers/problem.py) is internal. The solver receives live points and radii in metres, oriented legs connecting those points, sampling instructions, fixed conditions and frequency in Hz. Conditions include the original load intervals, patches and their wire contacts, ground and numerical controls. The drive can change after preparation. The caller never supplies basis functions or current coefficients.
 
 1. **Prepare** a structure for one frequency and fixed discretization. The solver owns its unknowns, basis, field operators, numerical integration and reusable factors. A solver may batch frequencies internally.
-2. **Excite** the prepared structure with applied voltages, a discontinuity source or an incident field. The [circuit solver](../experiments/solvers/circuits.md) uses the selected method's responses to terminal voltages. Keep the solution bound to that exact geometry and excitation. A new voltage can reuse a preparation. It needs a new response.
+2. **Excite** the prepared structure with applied voltages, a discontinuity source or an incident field. The [circuit solver](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/circuits.md) uses the selected method's responses to terminal voltages. Keep the solution bound to that exact geometry and excitation. A new voltage can reuse a preparation. It needs a new response.
 3. **Measure** the response at the requested locations. The solver supplies port currents, oriented wire currents, line charge, surface currents, dissipated load power, complex far fields and near fields. The adapters handle units, ordering, requested grids, summaries and presentation. New directions reuse the response. Measurements cannot be projected on another geometry by accident.
 
 Keep this boundary independent of the size and ordering of the matrix. A [test with a different basis](../tests/test_solver_basis.py) solves for 20 joint currents and supplies 21 segment samples. The deck and design adapters consume the result unchanged. The fixture reuses one factorization across two drives and a pattern request. It has no saved file format, so a deck requesting `WG` fails before assembly. This is an internal test of the boundary. The two supported methods are NEC-2 and Galerkin.
@@ -144,7 +144,7 @@ Keep this boundary independent of the size and ordering of the matrix. A [test w
 | Where is a quantity requested? | Keep the original centers for current and charge rows. Resolve an ordinary voltage on segment 11 of 21 into the oriented interval from 10/21 to 11/21 along the wire. The interval moves with the wire. |
 | Where does the calculation need resolution? | The internal mesh can place several pieces inside an input interval. Reconstruct samples at their original coordinates. An even split places a center on a boundary. For the two continuous sinusoidal calculations, evaluate both traces there and take their mean. |
 
-An explicit Python mesh fixes the requested cuts. Antsolve also places knots near open ends, turns of at least 45 degrees and branches. A Python mesh retains that initial set of corners during optimization. Internal cuts use fixed fractions, so the lengths vary with live dimensions. `subdivisions` splits each report interval before this local refinement. It performs no search. [Mesh selection](meshing.md) is a separate operation. The [crossed dipoles](../experiments/solvers/coverage.md#changing-the-numerical-cuts) show why both methods can reject a split that would introduce a new electrical contact.
+An explicit Python mesh fixes the requested cuts. Antsolve also places knots near open ends, turns of at least 45 degrees and branches. A Python mesh retains that initial set of corners during optimization. Internal cuts use fixed fractions, so the lengths vary with live dimensions. `subdivisions` splits each report interval before this local refinement. It performs no search. [Mesh selection](meshing.md) is a separate operation. The [crossed dipoles](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/coverage.md#changing-the-numerical-cuts) show why both methods can reject a split that would introduce a new electrical contact.
 
 ### Ports and power
 
@@ -152,7 +152,7 @@ Use a source current that accounts for the work done by the applied field. For a
 
 Report `Z = V / I` and signed average power `½ Re(V I*)` with peak phasors. Sum over driven ports. For a circuit, distinguish wire current from total source current including the network. Use the same accepted power for gain normalization. Keep a separate integral of far-field power available for conservation checks. Subtracting losses from accepted power cannot test energy balance independently.
 
-A [series load](../experiments/solvers/loading.md#one-load-per-selected-interval) uses the same voltage and current weights. The impedance acts once across its original span. A resistance R dissipates ½ R |I|². Subdivision changes how that current is evaluated. It cannot multiply the number of physical resistors.
+A [series load](series-loads.md#one-load-per-selected-interval) uses the same voltage and current weights. The impedance acts once across its original span. A resistance R dissipates ½ R |I|². Subdivision changes how that current is evaluated. It cannot multiply the number of physical resistors.
 
 ### Shared measurements and mesh checks
 
@@ -175,11 +175,11 @@ The [tuning test](../tests/test_solver_optimization.py) adjusts a dipole's lengt
 
 Convergence of the optimizer says how well it solved the problem on the chosen mesh. Keep mesh selection and the final check outside the geometry update.
 
-From the research checkout, run `python -m experiments.solvers.study`. The [Yagi optimization](../examples/optimize_yagi.py) is also available in the source distribution. The [loaded dipole study](../experiments/solvers/study.py) passes `solve=method.solve` and the physical loads to [mesh selection](../experiments/meshing/README.md). It binds that same method to the length search. Each new geometry gets a fresh resistor between its own drive endpoints. A 47-interval mesh then tests both selected lengths with both methods. The [results](solver-architecture-review.md#optimizing-geometry) include a missed NEC-2 stability target.
+The [Yagi optimization](../examples/optimize_yagi.py) is also available in the source distribution. The [loaded dipole study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/study.py) passes `solve=method.solve` and the physical loads to [mesh selection](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/meshing/README.md). It binds that same method to the length search. Each new geometry gets a fresh resistor between its own drive endpoints. A 47-interval mesh then tests both selected lengths with both methods. The [results](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/solver-architecture-review.md#optimizing-geometry) include a missed NEC-2 stability target.
 
 ## What is shared
 
-The [capability audit](../experiments/solvers/coverage.md) compares the actual deck products against the installed interpreter's [supported input scope](backend.md#current-scope). Its checks include ordinary wire models, mixed structures, circuits, incident waves, plot files and restarts.
+The [original capability audit](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/coverage.md) compares the actual deck products against the installed interpreter's [supported input scope](backend.md#current-scope). Its checks include ordinary wire models, mixed structures, circuits, incident waves, plot files and restarts.
 
 | Boundary | Shared meaning | Formulation-specific work |
 | --- | --- | --- |
@@ -197,8 +197,8 @@ The [capability audit](../experiments/solvers/coverage.md) compares the actual d
 
 The installed [scheduler](../antsolve/backend.py) controls preparation, excitation and observation reuse. The [historical adapter](../antsolve/system.py) and [shared wire adapter](../antsolve/solvers/deck.py) supply the method-specific operations. Both produce `antsolve.Run` and its normal result records. The [writer](../antsolve/writer.py) labels Antsolve and refined calculations. Unmodified NEC-2 calls keep their historical headings. The [interpreter](../antsolve/program.py), [file adapter](../antsolve/files.py) and low-level NEC-2 `wire_plan` remain in place.
 
-On the [113-case replay](../experiments/solvers/README.md#replay-on-existing-inputs) the shared collocation adapter reproduces all untimed NEC-2 listings and output files with the historical executor bypassed. Antsolve completes all 113 programs. Each of its 274 scheduled actions agrees with a fresh solve of the same method. The [87-case capability audit](../experiments/solvers/coverage.md) overlaps with this replay and checks a wider range of output products. [Historical regression](../compatibility/acceptance/check.md) and [independent qualification](qualification.md) answer different questions.
+On the [113-case replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/README.md#replay-on-existing-inputs) the shared collocation adapter reproduces all untimed NEC-2 listings and output files with the historical executor bypassed. Antsolve completes all 113 programs. Each of its 274 scheduled actions agrees with a fresh solve of the same method. The [87-case capability audit](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/coverage.md) overlaps with this replay and checks a wider range of output products. [Historical regression](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/check.md) and [independent qualification](qualification.md) answer different questions.
 
-Both methods implement the tested categories. [Native saved systems](ngf.md) require unrefined NEC-2. [Checkpoints](../experiments/solvers/checkpoints.md) encode method-specific factors. Read the [accuracy guide](galerkin.md) for situations where refinement alone can be misleading.
+Both methods implement the tested categories. [Native saved systems](ngf.md) require unrefined NEC-2. [Checkpoints](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/checkpoints.md) encode method-specific factors. Read the [accuracy guide](galerkin.md) for situations where refinement alone can be misleading.
 
-The [architecture review](solver-architecture-review.md) records the module boundaries at the time of the review. See the [current costs](galerkin.md#what-it-costs). The [physics log](../compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.
+The [architecture review](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/solver-architecture-review.md) records the module boundaries at the time of the review. See the [current costs](galerkin.md#what-it-costs). The [physics log](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/validation/log.md) tracks how to assess improvements. Compare cost at comparable accuracy, convergence under independent mesh changes, local conservation and derivatives.

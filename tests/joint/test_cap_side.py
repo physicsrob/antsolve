@@ -1,12 +1,13 @@
 """Annulus against circular walls, including their common rim."""
 
-from math import pi
 import unittest
+from math import pi
 
 import numpy as np
 
 from antsolve.solvers.joint import _cap_side, round
-from tests.joint.test_shell import X, Y, Z, gauss, panel
+from tests.joint.fixtures import X, Y, Z
+from tests.joint.quadrature import gauss, panel
 
 
 def profiles(t):

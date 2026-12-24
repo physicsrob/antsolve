@@ -6,7 +6,7 @@ import warnings
 
 import torch
 
-from experiments.design.antennas import dipole, doublet
+from tests.fixtures.antennas import dipole, doublet
 from antsolve.design import Soil, mesh_for, solve
 
 

@@ -1,43 +1,11 @@
 """Active LD fields and cancellation on a seven-segment dipole."""
 
-import os
 import unittest
 
-from compatibility.acceptance import compare
-from compatibility.contracts.probes import record
-from compatibility.fortran import driver
-from compatibility.fortran.build import sha
-from compatibility.surface_reports import read_report
 from antsolve import DeckError, Unsupported, parse_program
 from antsolve.compat import simulate
-from tests.native import readers
-
-# Space-separated fixed-column records are accepted by both profiles.
-BASE = (
-    "CE\nGW  1    7        0.        0.      -.25        0.        0.       .25      .001\n"
-    "GE\nEX  0    1    4    0        1.\n"
-)
-WIRE = "LD 5 1 0 0 57471000"
-FIXED = "LD 4 1 4 0 50 -5"
-CANCEL = "LD -1 1 4 4 10 20 30 40 50 60"
-
-
-def _deck(*cards):
-    controls = "".join(record(card, True) + "\n" for card in cards)
-    return (BASE + controls + "XQ\nEN\n").encode("ascii")
-
-
-# First the minimal form, then the same controls with unused fields filled in.
-CASES = {
-    "wire": (_deck(WIRE), _deck(WIRE + " 1")),
-    "wire_all": (_deck("LD 5 0 0 0 1100000"), _deck("LD 5 0 0 0 1100000 1 2 3 4 5")),
-    "fixed": (_deck(FIXED), _deck(FIXED + " 3 4 5 6")),
-    "cancel": (_deck(FIXED, "XQ", "LD -1"), _deck(FIXED, "XQ", CANCEL)),
-    "replace": (_deck(FIXED, "XQ", "LD -1", WIRE), _deck(FIXED, "XQ", CANCEL, WIRE + " 1")),
-}
-for kind in range(4):
-    rlc = f"LD {kind} 1 4 4 10 1.E-8 1.E-9"
-    CASES[f"rlc_{kind}"] = (_deck(rlc), _deck(rlc + " 4 5 6"))
+from tests.fixtures.loads import BASE, CASES, FIXED, WIRE, _load_cards
+from tests.reference.surfaces import read_report
 
 
 class LoadFields(unittest.TestCase):
@@ -74,23 +42,7 @@ class LoadFields(unittest.TestCase):
     def test_invalid_cards_still_rejected(self):
         for cards in (("LD 5 1 0 0 0 1",), ("LD 6",), (FIXED, "LD -1")):
             with self.subTest(cards=cards), self.assertRaises(Unsupported):
-                parse_program(_deck(*cards))
+                parse_program(_load_cards(*cards))
         for card in (WIRE + " bad", WIRE + " 1E500", "LD 4 1 8 8 50 10 2", "LD -1 0 0 0 bad"):
             with self.subTest(card=card), self.assertRaises(DeckError):
                 parse_program(BASE + card + "\nXQ\nEN\n")
-
-    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
-    def test_native_listings(self):
-        key = sha(b"".join(data for pair in CASES.values() for data in pair))
-        if key != "542b9e2034d0d28d55ad94f245dba40d36fa6d7bf5e74b747001232c3ac1490f":
-            raise driver.Guarded("review synthetic LD controls before native replay")
-        for dialect, reference in readers():
-            for name, pair in CASES.items():
-                with self.subTest(name=name, dialect=dialect):
-                    native = []
-                    for data in pair:
-                        native.append(reference(data))
-                        listing = simulate(data, dialect=dialect).listing
-                        score = compare(native[-1], listing, deck=data)
-                        self.assertTrue(score.passed, score.note)
-                    self._check_pair(*native)

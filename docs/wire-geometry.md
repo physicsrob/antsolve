@@ -6,7 +6,7 @@ Use the interpreted model from `parse_program` when segment order, junctions and
 
 [The transforms](../antsolve/transforms.py) follow the order of the input cards. `GR` forms each generation from the preceding generation using the listing's rounded full turn. `GX` reflects through the z, y and x planes in that order. Its tag increment doubles after each selected plane. Both preserve untagged wires.
 
-`GM` rotates about x, y and z and then translates. The starting tag selects a suffix of the segment stream. Zero copies move that suffix in place. A positive count appends successive generations. The [GM zero-tag control](../compatibility/changes/gm-zero.nec) illustrates a consequential dialect difference. The January 1981 build increments a zero tag during a move and selects segment 11 for the feed. NEC2DX preserves a zero tag and selects segment 18. They produce 110.789 + j46.7252 Ω and 43.2299 − j149.792 Ω respectively.
+`GM` rotates about x, y and z and then translates. The starting tag selects a suffix of the segment stream. Zero copies move that suffix in place. A positive count appends successive generations. The [GM zero-tag control](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/changes/gm-zero.nec) illustrates a consequential dialect difference. The January 1981 build increments a zero tag during a move and selects segment 11 for the feed. NEC2DX preserves a zero tag and selects segment 18. They produce 110.789 + j46.7252 Ω and 43.2299 − j149.792 Ω respectively.
 
 `GS` uses the first real value to scale preceding positions and wire radii. Patch areas change by the square of the factor. Both readers ignore the two integers and the remaining reals. For example, `GS 2 2 0.75` also scales a wire tagged 1. All transforms respect the boundary between saved `GF` wires and the new geometry. The historical cell size is retained separately from the full ordered model. Additional geometry can cancel active symmetry while keeping previously generated segments.
 
@@ -28,15 +28,15 @@ When `EK` is active, [the wire kernel](../antsolve/kernels/wire.py) chooses the 
 
 ## Repeated segments
 
-The public xnec2c `airplane.nec` file contains the same segment twice, in opposite directions. At 10 MHz a diagnostic run of [instrumented NEC2DX](../compatibility/intermediates/capture.py) agreed on the local fields of all 73,984 segment pairs to within 4.6 × 10⁻⁹ in absolute value. Six basis coefficients in segment columns 117 and 118 accounted for the matrix discrepancy.
+The public xnec2c `airplane.nec` file contains the same segment twice, in opposite directions. At 10 MHz a diagnostic run of [instrumented NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/intermediates/capture.py) agreed on the local fields of all 73,984 segment pairs to within 4.6 × 10⁻⁹ in absolute value. Six basis coefficients in segment columns 117 and 118 accounted for the matrix discrepancy.
 
-[The kernel](../antsolve/kernels/wire.py) now distinguishes `TRIO` calling `SBF` for matrix assembly from `TBF` for current reconstruction. If both ends share the same neighbour, `SBF` returns the last matching contribution on both visits. `TBF` retains both contributions separately. The relative matrix error fell from 1.49 × 10⁻³ to 7.34 × 10⁻¹⁴ at 10 MHz. All 11 frequencies passed in both readers. Two [small controls](../tests/test_wire_geometry_reference.py) also cover reversed and parallel duplicates.
+[The kernel](../antsolve/kernels/wire.py) now distinguishes `TRIO` calling `SBF` for matrix assembly from `TBF` for current reconstruction. If both ends share the same neighbour, `SBF` returns the last matching contribution on both visits. `TBF` retains both contributions separately. The relative matrix error fell from 1.49 × 10⁻³ to 7.34 × 10⁻¹⁴ at 10 MHz. All 11 frequencies passed in both readers. Two [small controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_wire_geometry_reference.py) also cover reversed and parallel duplicates.
 
-Duplicate conductors remain bad antenna models. This behavior exists to reproduce a historical calculation. See the [validation log](../compatibility/validation/log.md) before using such a model for design.
+Duplicate conductors remain bad antenna models. This behavior exists to reproduce a historical calculation. See the [validation log](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/validation/log.md) before using such a model for design.
 
 ## Independent checks
 
-The [51 control decks](../tests/test_wire_geometry_reference.py) consist of 29 geometry cases and 22 [ground cases](terrain.md). Both verified Fortran executables read identical input bytes. The [checkpoint table](../compatibility/joins/wire-controls.tsv) records the first feed, first and last total gains and field counts. The native replay also checks every parsed table and the candidate's complete report under the existing acceptance criteria.
+The [51 control decks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_wire_geometry_reference.py) consist of 29 geometry cases and 22 [ground cases](terrain.md). Both verified Fortran executables read identical input bytes. The [checkpoint table](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/joins/wire-controls.tsv) records the first feed, first and last total gains and field counts. The native replay also checks every parsed table and the candidate's complete report under the existing acceptance criteria.
 
 | Control | Segments | Feed impedance in Ω |
 | --- | ---: | ---: |
@@ -56,15 +56,10 @@ All 102 comparisons passed. In each profile 21,756 of 21,759 printed fields matc
 
 Five geometry-only controls isolate segment order at a four-way junction, after a move, on rotated radials, after reflection and scaling, and at a tap on a moved wire. All 552 fields in these cases matched exactly in each profile. The four-way junction prints β = 0° on segment 7. Compensated summation of those same four ends can give 180°.
 
-Of the [46 archived connection probes](../compatibility/joins/README.md), 39 reproduce the complete geometry section, including all 12 driven cases. Six fail in the original. One one-way connection can reach the original geometry report in one input order. Both orders are rejected here. The public [Tonna antenna](../compatibility/models/free/funet-tonna.nec) preserves 361 segments and just two three-way junctions. The drive is tag 2, absolute segment 15. All 13,038 numeric cells matched the archived NEC2DX report, with a feed impedance of 11.7143 − j16.3378 Ω.
+Of the [46 archived connection probes](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/joins/README.md), 39 reproduce the complete geometry section, including all 12 driven cases. Six fail in the original. One one-way connection can reach the original geometry report in one input order. Both orders are rejected here. The public [Tonna antenna](../tests/fixtures/public/funet-tonna.nec) preserves 361 segments and just two three-way junctions. The drive is tag 2, absolute segment 15. All 13,038 numeric cells matched the archived NEC2DX report, with a feed impedance of 11.7143 − j16.3378 Ω.
 
-## Reproduce
-
-The first command exercises the backend and pinned checkpoints offline. Setting `ANTSOLVE_STUDY` to the recovered archive also checks the connection, horizontal-dipole and Tonna listings. The second command launches the verified historical builds for only the pinned small inputs. The output directory must be new.
+## Local checks
 
 ```sh
-python -m unittest tests.test_wire_geometry tests.test_terrain tests.test_wire_geometry_reference
-python -m tests.test_wire_geometry_reference --candidate --output .build/wire-controls
+python -m unittest tests.test_wire_geometry tests.test_wire_shapes
 ```
-
-Use `--printed` and `--build` to point at the January 1981 and NEC2DX build directories when they are outside the default `.build` tree.

@@ -6,130 +6,23 @@ from dataclasses import replace
 import numpy as np
 import torch
 
-from experiments.integration.study import LineControl
 from antsolve import NEC2 as Collocation
 from antsolve import Galerkin, parse_program
 from antsolve.kernels import NEC2, Plan
-from antsolve.solvers.integrals import assembly
 from antsolve.solvers.deck import _conditions, _wires
+from antsolve.solvers.integrals import assembly
 from antsolve.solvers.problem import Sampling
-from tests.test_solver_ground import MONOPOLE, _decks, _prepare, wire_matrix
-
-K, ETA = NEC2.two_pi, NEC2.eta
-OBLIQUE = """CE
-GW 1 5 -.16 .06 .14 .16 -.04 .33 .001
-GW 2 3 .02 .18 .11 -.05 .13 .29 .001
-GE 1
-GN 0 0 0 0 13 .005
-FR 0 1 0 0 287.3
-EX 0 1 3 0 1
-XQ
-EN
-"""
-ANGLES = np.deg2rad([[0, 17, 44, 72, 85], [23, 80, 218, 99, 12]])
-SITES = np.array(
-    [[0.32, -0.18, 0.08], [0.42, 0.25, 0.12], [-0.1, -0.15, 0.51], [0.60, -0.84, 1.25]]
+from tests.reference.ground import (
+    ANGLES,
+    MONOPOLE,
+    OBLIQUE,
+    SITES,
+    _decks,
+    _prepare,
+    _Quadrature,
+    wire_matrix,
 )
-
-
-def _dot(a, b):
-    return (a * b).sum(-1)
-
-
-def _ray(direction, delta, radius=0):
-    """Direct E dyad and curl H at the actual integration points, in wavelengths."""
-    square = _dot(delta, delta) + radius**2
-    r = np.sqrt(square)
-    q = K * r
-    phase = np.exp(-1j * q) / r**3
-    parallel = (q**2 - 1 - 1j * q)[..., None] * direction
-    radial = ((3 + 3j * q - q**2) * _dot(delta, direction) / square)[..., None] * delta
-    e = (-1j * ETA / (4 * np.pi * K)) * phase[..., None] * (parallel + radial)
-    h = (phase * (1 + 1j * q) / (4 * np.pi))[..., None] * np.cross(direction, delta)
-    return e, h
-
-
-class _Quadrature:
-    """Integrate each image segment and each receiver separately in NumPy."""
-
-    def __init__(self, g, soil, trial, order):
-        self.wave = g.wavelength.item()
-        self.eps = soil[0] - 1j * NEC2.soil_loss * self.wave * soil[1]
-        self.centers, self.axes = g.center.numpy(), g.direction.numpy()
-        self.radius = g.radius.numpy()
-        x, w = np.polynomial.legendre.leggauss(order)
-        half = g.length.numpy()[:, None] / 2
-        phase = K * half * x
-        basis = np.stack([np.ones_like(phase), np.sin(phase), np.cos(phase) - 1], axis=-1)
-        values = basis @ trial.numpy()
-        self.mean = (w @ values) / 2
-        self.weighted = (values * (w * half)[..., None]).reshape(-1, len(half))
-        self.xyz = self.centers[:, None] + self.axes[:, None] * (half * x)[..., None]
-        self.flip = np.array([1.0, 1.0, -1.0])
-
-    def factors(self, cosine, displacement=None):
-        # TM/TE in the convention where both tend to +1 for a perfect mirror.
-        root = np.sqrt(self.eps - 1 + cosine**2)
-        return (self.eps * cosine - root) / (self.eps * cosine + root), (root - cosine) / (
-            root + cosine
-        )
-
-    def reflect(self, data, displacement, radius=0, magnetic=False):
-        # These oblique wires avoid the vertical-ray degeneracy.
-        transverse = np.cross([0, 0, 1], displacement)
-        transverse /= np.linalg.norm(transverse, axis=-1, keepdims=True)
-        distance = np.sqrt(_dot(displacement, displacement) + radius**2)
-        tm, te = self.factors(displacement[..., 2] / distance, displacement)
-        if magnetic:
-            tm, te = te, tm
-        planar = _dot(data, transverse)[..., None] * transverse
-        return te[..., None] * planar + tm[..., None] * (data - planar)
-
-    def image_matrix(self):
-        points = self.xyz[:, :, None, None, :]
-        source = self.xyz * self.flip
-        # The matrix uses the testing wire radius in the scalar Green distance.
-        a = self.radius[:, None, None, None]
-        e, _ = _ray(self.axes[:, None] * self.flip, points - source, a)
-        center_ray = points - self.centers[:, None] * self.flip
-        projected = _dot(self.reflect(e, center_ray, a), self.axes[:, None, None, None, :])
-        # The image contributes +E_image to the integral of minus total E.
-        z = projected.reshape(len(self.weighted), -1)
-        return self.weighted.conj().T @ z @ self.weighted
-
-    def near(self, coeff, sites=SITES):
-        observer = sites[:, None, :] / self.wave
-        weighted = (self.weighted @ coeff).reshape(*self.xyz.shape[:2], 1)
-
-        def contribution(mirror):
-            delta = observer[:, :, None, :] - self.xyz * mirror
-            e, h = _ray(self.axes[:, None] * mirror, delta)
-            return (weighted * e).sum(-2), (weighted * h).sum(-2)
-
-        direct = contribution(1)
-        image = contribution(self.flip)
-        delta = observer - self.centers * self.flip
-        return [
-            (a - self.reflect(b, delta, magnetic=bool(k))).sum(1) / self.wave
-            for k, (a, b) in enumerate(zip(direct, image, strict=True))
-        ]
-
-    def far(self, coeff):
-        theta, phi = ANGLES
-        st, ct, sp, cp = np.sin(theta), np.cos(theta), np.sin(phi), np.cos(phi)
-        ray = np.stack([st * cp, st * sp, ct], axis=-1)
-        test = np.stack(
-            [np.stack([ct * cp, ct * sp, -st], axis=-1), np.stack([-sp, cp, 0 * sp], axis=-1)],
-            axis=1,
-        )
-        weighted = (self.weighted @ coeff).reshape(self.xyz.shape[:2])
-
-        def contribution(mirror):
-            phase = _dot(ray[:, None, None, :], self.xyz * mirror)
-            moment = (np.exp(1j * K * phase) * weighted).sum(-1) @ (self.axes * mirror)
-            return -1j * ETA * K / (4 * np.pi) * _dot(test, moment[:, None, :])
-
-        return contribution(1) - np.column_stack(self.factors(ct)) * contribution(self.flip)
+from tests.reference.wire.control import LineControl
 
 
 class Reflection(unittest.TestCase):

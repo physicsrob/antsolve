@@ -1,25 +1,16 @@
 """NETWK diagnostic on ordinary wire networks and trusted historical reports."""
 
-import json
 import math
-import os
 import unittest
 from dataclasses import replace
-from pathlib import Path
 
 import torch
 
-from compatibility.acceptance import compare
-from compatibility.acceptance.inventory import PROFILES, fixtures
-from compatibility.asymmetry_reports import validate
-from compatibility.fortran.build import sha
-from compatibility.fortran.pilot import listing_hash
-from compatibility.lifetimes import EVIDENCE, deck
-from compatibility.network_reports import read_report
 from antsolve.compat import simulate
 from antsolve.listing.solution import asymmetry_records
 from antsolve.networks import Asymmetry, _asymmetry, solve_network
-from tests.test_network_adapter import fixture, prepare
+from tests.fixtures.circuits import fixture, prepare
+from tests.fixtures.lifetimes import deck
 
 
 class AsymmetryTests(unittest.TestCase):
@@ -86,61 +77,12 @@ class AsymmetryTests(unittest.TestCase):
                 self.assertEqual((result.asymmetry.first, result.asymmetry.second), (first, second))
                 self.assertAlmostEqual(result.asymmetry.maximum, maximum, delta=1e-10)
 
-    def test_reader_requires_correct_pair_placement_and_precision(self):
-        listing = simulate(deck("mixed"), dialect="fixed-bz").listing
-        report = validate(read_report(listing))
-        (table,) = [t for t in report.tables if t.kind == "asymmetry"]
-        self.assertEqual(table.identity, (1, 4, "RP", 299.8, "asymmetry"))
-        self.assertEqual(table.rows[0][:2], (11, 4))
-        self.assertIn(("asymmetry", 108), report.layout)
-        self.assertIn(("asymmetry", 38), report.layout)
-        first, second = [line for line in listing.splitlines() if "RELATIVE ASYMMETRY" in line]
-        missing = listing.replace(first + "\n" + second, "")
-        self.assertFalse(compare(missing, missing).passed)
-        for altered in (
-            listing.replace(first, ""),
-            listing.replace(second, ""),
-            listing.replace(first, first.replace("   11 AND    4", "    4 AND   11")),
-            listing.replace(first, first.replace("   11 AND", "   12 AND")),
-            listing.replace(second, second[:-1]),
-            listing.replace(second, second + "\n" + second),
-            listing.replace(second, second[:-10] + " 9.000E+00"),
-            listing.replace(first, "\n" + first),
-        ):
-            with self.assertRaises(ValueError):
-                validate(read_report(altered))
-
-    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "requires archived native reports")
-    def test_historical_controls(self):
-        root = Path(os.environ["ANTSOLVE_STUDY"])
-        for case in fixtures("public", names=("guide05",)):
-            data, original = case.load(root)
-            run = simulate(data, dialect=PROFILES[case.profile][0])
-            (result,) = run.results
-            self.assertIn("\n".join(asymmetry_records(result.solution.asymmetry)), original)
-            score = compare(original, run.listing)
-            self.assertTrue(score.passed, score.note)
-        selected = 0
-        for row in map(json.loads, EVIDENCE.read_text("ascii").splitlines()):
-            case, exe = row["case"], row["program"]
-            if case not in (
-                "mixed",
-                "drive",
-                "sweep",
-                "unconnected",
-                "cancel_nt",
-                "cancel_tl",
-                "clear",
-            ):
-                continue
-            selected += 1
-            directory = root / "lifetimes" / case / exe
-            source = deck(case)
-            self.assertEqual(sha(source), row["input_sha256"])
-            printed = exe == "nec"
-            native = (directory / ("nec.stdout" if printed else "case.out")).read_text("ascii")
-            self.assertEqual(listing_hash(native), row["listing_sha256"])
-            run = simulate(source, dialect="fixed-bz", layout="nec1981" if printed else "nec2d")
-            score = compare(native, run.listing)
-            self.assertTrue(score.passed, score.note)
-        self.assertEqual(selected, 14)
+    def test_asymmetry_diagnostic_order_and_precision(self):
+        run = simulate(deck("mixed"), dialect="fixed-bz")
+        lines = [line for line in run.listing.splitlines() if "RELATIVE ASYMMETRY" in line]
+        self.assertEqual([len(line) for line in lines], [108, 38])
+        self.assertIn("   11 AND    4", lines[0])
+        self.assertIn("\n".join(lines), run.listing)
+        first = run.listing.index(lines[0])
+        self.assertLess(run.listing.index("   RP "), first)
+        self.assertLess(first, run.listing.index("ANTENNA INPUT PARAMETERS"))

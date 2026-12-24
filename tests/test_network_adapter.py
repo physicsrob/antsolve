@@ -3,7 +3,6 @@
 import math
 import unittest
 from dataclasses import replace
-from pathlib import Path
 
 import torch
 
@@ -11,22 +10,10 @@ from antsolve.backend import execute
 from antsolve.kernels import Plan
 from antsolve.networks import Circuit, Network, solve_network
 from antsolve.program import parse_program
+from tests.fixtures import FIXTURES
+from tests.fixtures.circuits import fixture, prepare
 
-BASE = Path(__file__).resolve().parents[1] / "benchmarks/networks"
-
-
-def fixture(name="direct", style="fixed"):
-    data = (BASE / style / (name + ".nec")).read_bytes()
-    dialect = "fixed-bz" if style == "fixed" else style
-    (task,) = parse_program(data, dialect=dialect).executions
-    return task.model, task.networks
-
-
-def prepare(model):
-    p = Plan(model)
-    g = p.geometry()
-    basis = p.basis(g)
-    return p, g, basis, p.assemble(g, basis)
+BASE = FIXTURES / "networks"
 
 
 class TerminalCircuit(unittest.TestCase):
@@ -87,7 +74,7 @@ class TerminalCircuit(unittest.TestCase):
             circuit.measure(drive, drive.new_tensor([float("inf"), 1]))
 
 
-# From the printed build on benchmarks/networks/fixed. Input impedance,
+# From the printed build on tests/fixtures/networks/fixed. Input impedance,
 # first connection voltage/current, network loss and the nonzero field
 # component (magnitude and phase, degrees) at theta=60, phi=0.
 REFERENCE = {

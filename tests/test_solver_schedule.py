@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 
 import antsolve
-from experiments.solvers.replay import _SharedNEC2, _untimed
+from tests.reference.execution import _SharedNEC2, _untimed
 from antsolve import NEC2, Galerkin, backend
 from antsolve.kernels.extension import Dense
 

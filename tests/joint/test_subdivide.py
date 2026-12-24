@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from antsolve.solvers.joint import Jacket, Port, align_jacket, subdivide_tube
-from tests.joint.test_closed import square
+from tests.joint.fixtures import square
 from tests.joint.test_doublet import antenna
 from tests.joint.test_round import elbow
 

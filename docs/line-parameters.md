@@ -49,7 +49,7 @@ conductors, matches the electric potential and normal displacement on
 both circular jackets and solves for their polarization together.
 At close spacing the field is strongest where the jackets face each
 other. Treating each jacket in isolation [changes the impedance by
-10.44%](../experiments/lab/transverse/README.md) at the closer spacing.
+10.44%](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/transverse/README.md) at the closer spacing.
 An independent solution on a mesh across the whole section checked
 the capacitance, heating and their sensitivities.
 
@@ -87,14 +87,14 @@ quantities of interest on successive resolutions before using the result.
 Unequal insulation can make the two metal currents differ even for a
 wave on a straight, infinite line. The difference can return through
 the surrounding field as displacement current. In one [full Maxwell
-calculation](../experiments/lab/guided/README.md), the phase index
+calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/guided/README.md), the phase index
 differed from the transverse prediction by only 0.11%, yet the sum
 of the two wire currents was 4.8% of their difference. Phase accuracy
 alone tells us little about common current.
 
 Use the [insulated doublet](insulated-doublet.md) for a finite line
 with a launch, bends, metal loss, radiation, common current or a nearby
-wall. [Standing waves on two finite lengths](../experiments/sleeve/line/README.md)
+wall. [Standing waves on two finite lengths](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/line/README.md)
 give a useful cross-check. For the 50 mm pair at 7.1 MHz the two
 methods agree within 0.008% on the change in characteristic impedance
 when both wires are covered. A [straight symmetric dipole](insulation.md)

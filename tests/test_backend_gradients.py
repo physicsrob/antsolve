@@ -1,15 +1,16 @@
 """Regression checks for geometry gradients on a fixed-mesh Yagi."""
 
+import math
 import unittest
+
 import numpy as np
 import torch
 
-from compatibility.gradient_check import INITIAL, TUNED, check_gradients, from_deck
 from antsolve import Unsupported, parse_program
-from antsolve.compat import execute, wire_plan
-from antsolve.kernels import somnec
+from antsolve.compat import execute, simulate, wire_plan
+from antsolve.kernels import NEC2, somnec
 from antsolve.kernels.near import charge
-from tests.test_ground_lifetime import WIRE as SOIL
+from tests.fixtures.wires import GROUND_WIRE as SOIL
 
 WIRE = "CE Centre-fed dipole\nGW 1 11 0 0 -.24 0 0 .24 .001\nGE\n"
 DRIVE = "EX 0 1 6 0 1\n"
@@ -127,6 +128,61 @@ class ParsedWirePlan(unittest.TestCase):
         mixed = WIRE.replace("GE\n", "SP 0 0 .3 0 0 90 0 .01\nGE\n")
         with self.assertRaisesRegex(Unsupported, "surfaces"):
             wire_plan(parse_program(mixed + DRIVE + "XQ\nEN\n"))
+
+
+# Same five lengths/gaps in metres as the earlier design study. Keep the
+# topology and excitation fixed. No approximate quadrature or KH override.
+INITIAL = (0.52, 0.49, 0.45, 0.2, 0.2)
+TUNED = (0.478581856598, 0.456373981120, 0.449929927198, 0.283082433096, 0.249243558251)
+
+
+def deck(q):
+    lengths, gaps = q[:3], q[3:]
+    wires = ["CE"]
+    for tag, (length, x) in enumerate(zip(lengths, (0.0, gaps[0], sum(gaps)), strict=True), 1):
+        wires.append(f"GW {tag} 21 {x:.12g} 0 {-length / 2:.12g} {x:.12g} 0 {length / 2:.12g} .001")
+    wires += ["GE", "FR 0 1 0 0 299.792458", "EX 0 2 11 0 1", "RP 0 1 1 0 90 0", "EN"]
+    return "\n".join(wires) + "\n"
+
+
+def from_deck(q):
+    (result,) = simulate(deck(q)).results
+    (z,) = result.impedances
+    gain = result.observations[0].pattern.total_db[0]
+    return gain + 10 * math.log10(1 - abs((z - 50) / (z + 50)) ** 2)
+
+
+def from_tensors(plan, q):
+    lengths, gaps = q[:3], q[3:]
+    x = torch.stack((q.new_zeros(()), gaps[0], gaps.sum()))
+    starts = torch.stack((x, torch.zeros_like(x), -lengths / 2), -1)
+    ends = torch.stack((x, torch.zeros_like(x), lengths / 2), -1)
+    g = plan.geometry(starts=starts, ends=ends)
+    _, _, _, abc = plan.solve(g)
+    current = (abc[0] + abc[2])[plan.feeds[0]]
+    z = 1 / current
+    et, ep = plan.field(g, abc, q.new_tensor([90 * NEC2.radians_per_degree]), q.new_zeros(1))
+    gain = NEC2.two_pi * (et.abs() ** 2 + ep.abs() ** 2) / (NEC2.eta * 0.5 * current.real)
+    return 10 * torch.log10(gain[0] * (1 - abs((z - 50) / (z + 50)) ** 2))
+
+
+def check_gradients():
+    plan = wire_plan(parse_program(deck(INITIAL)))
+    q = torch.tensor(INITIAL, dtype=torch.float64, requires_grad=True)
+    value = from_tensors(plan, q)
+    (grad,) = torch.autograd.grad(value, q)
+    # Reparse each perturbed deck and use the ordinary API including LU,
+    # observations and power. Keep the independently printed decimal fields
+    # out of finite differences so the check probes the unrounded solve.
+    estimates = []
+    for step in (1e-5, 3e-6):
+        estimates.append(
+            [
+                (from_deck(INITIAL + dx) - from_deck(INITIAL - dx)) / (2 * step)
+                for dx in step * np.eye(len(INITIAL))
+            ]
+        )
+    return value.item(), grad.numpy(), np.array(estimates)
 
 
 class FixedTopologyTests(unittest.TestCase):

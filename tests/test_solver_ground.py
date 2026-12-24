@@ -5,62 +5,18 @@ import unittest
 import numpy as np
 import torch
 
-from experiments.galerkin import flux
-from experiments.solvers.replay import _SharedNEC2
-from antsolve import Galerkin, parse_program
+from antsolve import Galerkin
 from antsolve.kernels import NEC2 as constants
-from antsolve.solvers.deck import _conditions, _wires
-from antsolve.solvers.integrals import assembly
-from antsolve.solvers.problem import Sampling
-from antsolve.system import program_grids
-
-# Position, reflected position in the original order, cuts and driven interval.
-HORIZONTAL = ("-.25 0 .17 .25 0 .17", "-.25 0 -.17 .25 0 -.17", 21, 11)
-MONOPOLE = ("0 0 0 0 0 .25", "0 0 0 0 0 -.25", 11, 1)
-REVERSED = ("0 0 .25 0 0 0", "0 0 -.25 0 0 0", 11, 11)
-TILTED = ("0 0 0 .15 .05 .2", "0 0 0 .15 .05 -.2", 11, 1)
-OBSERVE = """NE 0 3 1 1 .135 .11 0 .02 0 0
-NH 0 3 1 1 .135 .11 0 .02 0 0
-NE 0 4 1 1 .11 .035 .123 .02 0 0
-NH 0 4 1 1 .11 .035 .123 .02 0 0
-RP 0 5 4 0 0 0 20 60
-EN
-"""
-
-
-def _decks(case):
-    pos, image, n, feed = case
-    base = f"CE\nGW 1 {n} {pos} .001\n"
-    drive = f"FR 0 1 0 0 299.792458\nEX 0 1 {feed} 0 1 .7\n"
-    pec = base + "GE 1\nGN 1\n" + drive + OBSERVE
-    pair = base + f"GW 2 {n} {image} .001\nGE 0\n" + drive + f"EX 0 2 {feed} 0 -1 -.7\n" + OBSERVE
-    return pec, pair
-
-
-def _prepare(data, parts=1, *, table=None, dialect="free"):
-    program = parse_program(data, dialect=dialect)
-    event = program.executions[0]
-    m = event.model
-    sampling = Sampling.from_counts(tuple(w.n for w in m.wires), parts)
-    system = Galerkin().prepare(
-        _wires(m),
-        sampling,
-        torch.tensor(m.f * 1e6, dtype=torch.float64),
-        conditions=_conditions(
-            event, sampling, grids=program_grids(program, table), dialect=dialect
-        ),
-    )
-    drives = tuple(
-        sampling.voltage_on_segment(number, complex(v))
-        for (_, number), (_, _, v) in zip(event.feeds, m.sources, strict=True)
-    )
-    return system, system.excite(drives)
-
-
-def wire_matrix(plan, g, trial, order=12):
-    """Isolate the installed wire operator from loads, drives and patches."""
-    tested, mean = assembly.wire_map(plan, g, trial, order)
-    return tested @ trial.flatten(0, 1), mean
+from tests.reference import flux
+from tests.reference.execution import _SharedNEC2
+from tests.reference.ground import (
+    HORIZONTAL,
+    MONOPOLE,
+    REVERSED,
+    TILTED,
+    _decks,
+    _prepare,
+)
 
 
 def _power(response, order, hemisphere):

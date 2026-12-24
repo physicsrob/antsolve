@@ -2,44 +2,18 @@
 
 import math
 import unittest
-from pathlib import Path
 
 import numpy as np
 
-from compatibility.patch_join import CASES, deck
-from compatibility.patch_join.replay import faces
-from antsolve.cards import Card, DeckError, Unsupported, _fixed_fields, _free_fields
+from antsolve.cards import DeckError, Unsupported, _fixed_fields, _free_fields
 from antsolve.listing.geometry import (
     patch_currents,
     patch_data,
     patch_records,
     patch_total,
 )
-from antsolve.model import Wire
-from antsolve.surfaces import build_surfaces
-
-MODELS = Path(__file__).resolve().parents[1] / "compatibility/models/free"
-
-
-def geometry(text, fields=_free_fields):
-    """Read just the geometry, including cases with an unsupported excitation."""
-    cards, wires = [], []
-    for i, line in enumerate(text.splitlines(), 1):
-        if line.startswith(("CM", "CE")):
-            continue
-        if line.startswith("GE"):
-            break
-        c = Card(i, line[:2], line, *fields(line, 2))
-        cards.append(c)
-        if c.code == "GW":
-            wires.append(Wire(*c.ints, c.reals[:3], c.reals[3:6], c.reals[6]))
-        if c.code == "GS":
-            s = c.reals[0]
-            wires = [
-                Wire(w.tag, w.n, tuple(s * x for x in w.a), tuple(s * x for x in w.b), s * w.radius)
-                for w in wires
-            ]
-    return cards, build_surfaces(cards, wires)
+from tests.fixtures import PUBLIC
+from tests.fixtures.patch_join import CASES, deck, faces, geometry
 
 
 class SurfaceGeometryTests(unittest.TestCase):
@@ -48,7 +22,7 @@ class SurfaceGeometryTests(unittest.TestCase):
         for i, count in enumerate((54, 8, 17, 54, 96, 24, 6, 20, 70, 48), 1):
             name = f"udel-patch{i:02}.nec"
             with self.subTest(model=name):
-                _, g = geometry((MODELS / name).read_text("ascii"))
+                _, g = geometry((PUBLIC / name).read_text("ascii"))
                 self.assertEqual(len(g.patches), count)
                 self.assertFalse(g.connections)
                 frames = np.array([(p.t1, p.t2, p.normal) for p in g.patches])
@@ -125,7 +99,7 @@ class SurfaceGeometryTests(unittest.TestCase):
     def test_wire_patch_tolerance_is_l1_at_both_ends_of_comparison(self):
         # Each segment displacement is (1, 0, 1). The threshold is .002 m.
         for offset, attached in ((0.0015, True), (0.0021, False)):
-            _, g = geometry(f"GW 1 1 {offset} 0 0 {1+offset} 0 1 .01\nSP 0 0 0 0 0 90 0 4")
+            _, g = geometry(f"GW 1 1 {offset} 0 0 {1 + offset} 0 1 .01\nSP 0 0 0 0 0 90 0 4")
             self.assertEqual(g.connections, ((1, -1, 1),) if attached else ())
             self.assertEqual(len(g.patches), 4 if attached else 1)
         _, g = geometry("GW 1 1 .0011 .0011 0 1.0011 .0011 1 .01\nSP 0 0 0 0 0 90 0 4")
@@ -133,7 +107,7 @@ class SurfaceGeometryTests(unittest.TestCase):
 
     def test_two_contacts_are_numbered_in_patch_order(self):
         _, g = geometry(
-            "GW 1 2 2 0 2 2 0 0 .01\nGW 2 2 0 0 0 0 0 2 .01\n" "SM 2 1 -1 -1 0 3 -1 0\nSC 0 0 3 1 0"
+            "GW 1 2 2 0 2 2 0 0 .01\nGW 2 2 0 0 0 0 0 2 .01\nSM 2 1 -1 -1 0 3 -1 0\nSC 0 0 3 1 0"
         )
         self.assertEqual(g.connections, ((3, -1, 1), (2, 1, 5)))
         self.assertEqual([p.center for p in g.patches[::4]], [(0.5, 0.5, 0), (2.5, 0.5, 0)])

@@ -7,7 +7,7 @@ import numpy as np
 import torch
 
 import antsolve
-from experiments.solvers.replay import _SharedNEC2, _untimed
+from tests.reference.execution import _SharedNEC2, _untimed
 from antsolve import Galerkin
 from antsolve.kernels import NEC2
 from antsolve.solvers.deck import _wires

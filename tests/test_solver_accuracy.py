@@ -9,7 +9,7 @@ import unittest
 import warnings
 
 import antsolve
-from compatibility import patch_join
+from tests.fixtures import model, patch_join
 from antsolve.__main__ import main
 from antsolve.design import PerfectGround
 from antsolve.solvers.accuracy import _closed_surface
@@ -70,9 +70,7 @@ class Accuracy(unittest.TestCase):
             antsolve.simulate(patch_join.deck("up", True))
 
     def test_area_and_first_moments(self):
-        from experiments.solvers.validation import cube
-
-        text = cube.deck("corner", 300, 11, 8)
+        text = model("monopole-corner").read_text()
         patches = antsolve.parse_program(text).executions[0].model.patches
         self.assertTrue(_closed_surface(patches, PerfectGround()))
         self.assertFalse(_closed_surface(patches, None))

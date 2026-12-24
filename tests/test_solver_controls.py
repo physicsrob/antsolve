@@ -7,15 +7,15 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from compatibility.sequences import probes
-from experiments.solvers.controls import CASES, KH, MODELS, deck, effect
-from experiments.solvers.replay import _independent, _SharedNEC2
 from antsolve import NEC2, Galerkin, parse_program
 from antsolve.compat import wire_plan
 from antsolve.kernels import fields
 from antsolve.solvers import sinusoidal
 from antsolve.solvers.integrals import source, windows
-from tests.test_solver_ground import _prepare, wire_matrix
+from tests.fixtures.kernel_controls import CASES, KH, MODELS, deck, effect
+from tests.fixtures.sequences import decks
+from tests.reference.execution import _independent, _SharedNEC2
+from tests.reference.ground import _prepare, wire_matrix
 
 
 def _plan(text):
@@ -36,7 +36,7 @@ def check_controls(solver, subdivisions=1, *, loads=True):
         abc = plan.solve(geometry)[-1]
         current = (abc[0] + abc[2])[plan.feeds].mean().item()
         reference = fields(geometry, abc, points, plan=plan)
-        for load in ((False, True) if loads else (False,)):
+        for load in (False, True) if loads else (False,):
             text = deck(case, control, load=load)
             run = solver.simulate(text, subdivisions=subdivisions)
             np.testing.assert_equal(run.subdivisions, subdivisions)
@@ -171,7 +171,7 @@ class WireControls(unittest.TestCase):
         np.testing.assert_array_equal(np.flatnonzero(~ends[-1].numpy()), [10])
 
     def test_controls_change_load_groups_even_if_distant_pairs_are_absent(self):
-        cases = {p.name: p.deck for p in probes()}
+        cases = dict(decks())
         for name in ("load_EK", "load_KH", "pending_loads"):
             events = parse_program(cases[name]).executions
             active = [[ld[2] for ld in event.model.loads] for event in events]
@@ -180,7 +180,7 @@ class WireControls(unittest.TestCase):
             self.assertTrue(events[-1].matrix_setup)
 
     def test_mixed_load_sequences_on_supplied_and_refined_intervals(self):
-        cases = {p.name: p.deck for p in probes()}
+        cases = dict(decks())
         for name in ("load_EK", "load_KH", "pending_loads", "load_GN1"):
             data = cases[name]
             for solver in (_SharedNEC2(), Galerkin()):

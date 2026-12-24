@@ -1,6 +1,6 @@
 # Numerical Green files
 
-This page covers the **native NEC-2 files** produced by `--compat` on the original cuts. For the default solver use [Antsolve checkpoints](../experiments/solvers/checkpoints.md) and `antsolve.read_green`.
+This page covers the **native NEC-2 files** produced by `--compat` on the original cuts. For the default solver use [Antsolve checkpoints](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/checkpoints.md) and `antsolve.read_green`.
 
 A `WG` job saves the factored structure at one frequency. A `GF` job uses it as
 the original block of a larger system. The same program can pass the file
@@ -80,7 +80,7 @@ the distinction in both input dialects.
 The backend rejects `EX 5` following `GF` for either file lifetime. A
 fresh NEC2DX process and a continuation of the writer can disagree by
 orders of magnitude on the same saved dipole. The
-[research log](../compatibility/validation/log.md#saved-systems-and-the-discontinuity-source)
+[research log](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/validation/log.md#saved-systems-and-the-discontinuity-source)
 records the controls for investigating that difference.
 
 ## From native factors to a solve
@@ -116,27 +116,22 @@ the original structure and carries no geometry gradient through the file.
 factors to the added coupling columns and drives. It retains the old block
 when enforcing replacement conditions at changed contacts.
 
-## Reproducing the checks
-
-With the local [reference builds and study](../compatibility/reproduce.md),
-run the following commands from the repository. Choose a new capture path
-for each native replay.
+## Local checks
 
 ```sh
-export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-export ANTSOLVE_STUDY=.build/recovered-run
-python -m unittest tests.test_ngf_codec tests.test_green_reports tests.test_green_jobs tests.test_extension
-python -m tests.test_ngf_interop --build .build --runs "$ANTSOLVE_STUDY" --output .build/wg-pairs
-python -m tests.test_green_reference --study "$ANTSOLVE_STUDY" --interop .build/wg-pairs
-python -m tests.test_green_restart_reference --build .build --runs "$ANTSOLVE_STUDY"
+python -m unittest tests.test_ngf_codec tests.test_green_jobs tests.test_solver_checkpoints
 ```
 
-The [restart replay](../tests/test_green_restart_reference.py) checks six
+The [native dipole fixture](../tests/fixtures/dipole.ngf) exercises a saved system
+written by NEC2DX. The tests also cover new files and in-memory reuse.
+
+### Historical comparisons
+The [restart replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_green_restart_reference.py) checks six
 synthetic continuations per profile against each host's own saved files.
 Two compare a fresh process with a prior `KH` setting. Four check both
 choices of ground contact over perfect and finite ground.
 
-The [native replay](../tests/test_ngf_interop.py) uses a closed set of
+The [native replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_ngf_interop.py) uses a closed set of
 fingerprinted deck pairs, grids and executables in isolated directories.
 The solver runs with its own file and then with the backend's file. Of the
 12 pairs per profile, three exercise the 1981 disk paths. Other controls
@@ -144,21 +139,21 @@ include reflected and rotated dipoles, a loaded wire, a closed patch surface,
 mixed systems over three environments and the six-radial guide 10 example.
 Only these reviewed files enter the legacy programs.
 
-All 24 paired native continuations passed the [report limits](../compatibility/acceptance/criteria.md)
+All 24 paired native continuations passed the [report limits](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/criteria.md)
 over 24,572 decoded fields. Both readers gave a guide 10 feed impedance of
 93.2739 + j18.9954 Ω. The largest relative difference between reconstructed
 operators was 1.87 × 10⁻¹² or less. The largest relative discrepancy for three
 simultaneous drive columns was below 1.70 × 10⁻¹¹.
 
-The [independent artifact reader](../compatibility/green_reports.py) authenticates
+The [independent artifact reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/green_reports.py) authenticates
 the two public guide 10 archives and checks record contents against the
 listing. It assigns elimination multipliers directly to physical rows in
 NumPy, checks every modal operator under the predeclared Frobenius limit,
-and permits different valid pivot sequences. [Mutation controls](../tests/test_green_reports.py)
+and permits different valid pivot sequences. [Mutation controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_green_reports.py)
 alter framing, active title bytes, pivots, geometry, loads, grids, transforms,
 both disk streams and selected factor entries.
 
-A separate [package-level replay](../tests/test_green_reference.py) also
+A separate [package-level replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_green_reference.py) also
 covers archived extension, frozen-load and patch-contact cases. All 67
 writer and reader pairs passed with both authentic and reserialized files.
 These checks measure compatibility with those two builds. Physical accuracy

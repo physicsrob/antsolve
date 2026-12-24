@@ -64,14 +64,14 @@ We timed two searches for a design with **at least 25 dB of rear rejection, at l
 
 Both searches use the same starting geometry, 26 dimensionless variables, mesh, default solver, sample points and objective. A backward pass costs extra time per trial. Here it supplied the derivatives for all 26 variables at once and cut time to 25 dB by about 81%. We checked every derivative against a centered difference of ±0.00001 in its variable at the starting geometry.
 
-To repeat the [benchmark](../benchmarks/yagi_search.py), use Python 3.12 and install SciPy in the same environment. The antenna example itself needs only the regular Antsolve dependencies.
+To repeat the [benchmark](../examples/yagi_search.py), use Python 3.12 and install SciPy in the same environment. The antenna example itself needs only the regular Antsolve dependencies.
 
 ```sh
 python -m pip install scipy==1.16.3
-OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python benchmarks/yagi_search.py
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python examples/yagi_search.py
 ```
 
-The [individual runs](../benchmarks/results/yagi_default.json) used Python 3.12.3, PyTorch 2.13.0, NumPy 2.5.5 and SciPy 1.16.3 on one performance core of an Intel Core Ultra 5 125H under Linux. We warmed both methods, alternated their order and took the median of five runs each. Peak resident memory of the process was 2.54 GiB. We kept the initial trust radius of 0.4 chosen for [earlier runs in compatibility mode](../benchmarks/results/yagi_search.json). These numbers compare two searches on one model.
+The [individual runs](../examples/data/yagi_default.json) used Python 3.12.3, PyTorch 2.13.0, NumPy 2.5.5 and SciPy 1.16.3 on one performance core of an Intel Core Ultra 5 125H under Linux. We warmed both methods, alternated their order and took the median of five runs each. Peak resident memory of the process was 2.54 GiB. We kept the initial trust radius of 0.4 chosen for [earlier runs in compatibility mode](../examples/data/yagi_search.json). These numbers compare two searches on one model.
 
 ## How the optimizer works
 
@@ -102,7 +102,7 @@ We applied the same 32 sets of random errors to both cut lists. Each length and 
 | ±0.5 mm | 6.52 dB | 3.20 dB |
 | ±1.0 mm | 5.89 dB | 0.92 dB |
 
-The worst SWR in the ±1 mm sample was 2.36:1 for the redesign. A particular build can fall outside the sample. Mounts and feed arrangements can shift the pattern too. The [research checkout](../experiments/design/README.md#rear-rejection-on-a-14-element-yagi) includes the [individual checks](../experiments/design/evidence/yagi-default.csv).
+The worst SWR in the ±1 mm sample was 2.36:1 for the redesign. A particular build can fall outside the sample. Mounts and feed arrangements can shift the pattern too. The [research checkout](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/design/README.md#rear-rejection-on-a-14-element-yagi) includes the [individual checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/design/evidence/yagi-default.csv).
 
 ## Rear lobes on the range
 

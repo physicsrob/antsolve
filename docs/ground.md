@@ -43,7 +43,7 @@ covers the two options and derivatives. For decks the `GN` card and
 [table lifetime](ground-lifetime.md) still apply.
 
 A `GN 2` card describes a homogeneous half-space. Antsolve uses a
-[plane-wave expansion](../experiments/solvers/default/spectrum.md) for
+[plane-wave expansion](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/spectrum.md) for
 elevated wire pairs. It integrates the actual current along both wires,
 including the evanescent waves that can transfer power into soil. Near
 the surface, at grazing incidence, at large horizontal separations or
@@ -52,15 +52,15 @@ calculation. This choice concerns the wire matrix only. The supplied
 table must always match the soil and frequency.
 
 For the table and Norton part of the wire matrix, Antsolve samples both
-sides of the wire radius. A [single transverse displacement](../experiments/solvers/robustness/soil-gradients.md) could flip
+sides of the wire radius. A [single transverse displacement](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/robustness/soil-gradients.md) could flip
 direction when reversing an element, giving a symmetric dipole a
 spurious slope. The second sample fades out smoothly as its displaced
 ray approaches the ground. An explicit `KH` retains the original
 single displacement. This change leaves point fields, `GN 0` and the
-NEC-2 calculation alone. It also changes which [saved systems](../experiments/solvers/checkpoints.md#which-file-belongs-to-which-solver)
+NEC-2 calculation alone. It also changes which [saved systems](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/checkpoints.md#which-file-belongs-to-which-solver)
 can be reused.
 
-A [horizontal dipole at three heights](../experiments/solvers/default/README.md#horizontal-dipole-over-ground)
+A [horizontal dipole at three heights](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#horizontal-dipole-over-ground)
 checks impedance, the complex field and air power against a separate
 calculation. Use `GN 0` to request the simpler reflection approximation.
 Both the approximate soil and the wire mesh can affect the answer.
@@ -89,7 +89,7 @@ The low-level projection defaults to the 1981 method. Pass `dx_ground_h=True` to
 
 ## Native comparisons
 
-The [diagnostic replay](../tests/test_ground_kernel_trace.py) exercised both the [January 1981 build](../compatibility/printed/README.md) and [NEC2DX](../compatibility/fortran/README.md). It used the 22 runnable GN 2 wire deck and profile combinations in the development inventory, including the 1,066-segment reflector in NEC2DX. The 1981 build cannot accept that many segments. The free-field reader cannot safely accept one token in the vertical dipole. Both remain guarded. Twelve additional designs or soil variations ran in each profile. These include a GN 2 adaptation of manual example 3, a low horizontal dipole, oblique wires, an EK bend and a geometry straddling the interpolation cutoff.
+The [diagnostic replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_ground_kernel_trace.py) exercised both the [January 1981 build](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md) and [NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/README.md). It used the 22 runnable GN 2 wire deck and profile combinations in the development inventory, including the 1,066-segment reflector in NEC2DX. The 1981 build cannot accept that many segments. The free-field reader cannot safely accept one token in the vertical dipole. Both remain guarded. Twelve additional designs or soil variations ran in each profile. These include a GN 2 adaptation of manual example 3, a low horizontal dipole, oblique wires, an EK bend and a geometry straddling the interpolation cutoff.
 
 All 46 wire runs passed. They covered 1,158,613 observer/source pairs and 85,560 radiation-pattern directions. The replay uses a native grid for the bare interactions, then generates a grid inside the backend for the full solve and pattern. Each diagnostic executable must preserve its ordinary listing after timing normalization.
 
@@ -103,13 +103,8 @@ All 46 wire runs passed. They covered 1,158,613 observer/source pairs and 85,560
 
 The trace gates are 10⁻⁸ relative in vector or Frobenius norm and 10⁻⁶ Ω absolute at the feed. A separate set of 40 near-field runs covered 264 locations, each with electric and magnetic vectors. These compare against printed magnitudes and phases. Both profiles passed. The largest relative vector errors were 6.86 × 10⁻⁵ for E and 7.93 × 10⁻⁵ for H, within the 10⁻⁴ gate. The replay also checks magnitudes to 5 × 10⁻⁵ relative and phases to 0.00501° for components above 10⁻⁸ of the table maximum. These are compatibility checks. The same geometry may appear several times, so the run counts do not measure independent model coverage or physical accuracy.
 
-## Reproduce
-
-The first command below runs the offline controls. The optional second command needs the pinned generator and solver binaries in `.build/printed` and `.build/reference`, plus the decks and diagnostic executables from a [completed replay](../compatibility/reproduce.md). The example uses `.build/recovered-run` as the replay directory. It writes one TSV row per comparison and checks all thresholds before exiting successfully.
+## Local checks
 
 ```sh
-export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-.venv/bin/python -m unittest tests.test_ground_kernel
-.venv/bin/python -m tests.test_ground_kernel_trace \
-  --build .build --runs .build/recovered-run > .build/ground-kernel.tsv
+python -m unittest tests.test_ground_kernel tests.test_solver_spectrum tests.test_solver_ground_reflection
 ```

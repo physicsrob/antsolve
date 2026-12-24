@@ -1,0 +1,11 @@
+CM Reconstructed from NEC-2 User's Guide, example 1, Burke and Poggio.
+CM https://nec2.org/part_3/examples/ex1.html
+CE Reconstructed guide example 1, two successive requests
+GW  0    7        0.        0.      -.25        0.        0.       .25      .001
+GE  0
+EX  0    0    4    0        1.
+XQ
+LD  0    0    4    4       10.    3.E-09   5.3E-11
+PQ
+NE  0    1    1   15      .001        0.        0.        0.        0.    .01786
+EN

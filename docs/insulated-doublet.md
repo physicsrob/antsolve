@@ -67,7 +67,7 @@ pass through the solution at the original dimensions.
 
 The final column changes one dimension at a time and solves again.
 The slopes describe the start of the move. A longer move follows
-a curve. The [paired checks](../experiments/sleeve/site/README.md)
+a curve. The [paired checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/site/README.md)
 repeat both changes on a finer mesh.
 
 ## Why does so little plastic matter?
@@ -78,7 +78,7 @@ puts polarizable material there, over the full length of both arms
 and both legs of the line. The two wires store more electric energy
 at a given voltage. The wave on the line slows down.
 
-In [two separate lengths of this line in free space](../experiments/sleeve/line/README.md),
+In [two separate lengths of this line in free space](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/line/README.md),
 the plastic lowers the predicted differential line impedance from
 469 to 455 Ω and the wave speed by about 3%. The impedance looking
 into the complete antenna also depends on the lengths, bends, load
@@ -126,7 +126,7 @@ with torch.no_grad():
 in air. `dissipated_power()` sums losses in metal, insulation and
 separate solids. `absorbed_power()` counts just the separate solids.
 
-Here is the [finer copper calculation](../experiments/sleeve/site/copper.csv)
+Here is the [finer copper calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/site/copper.csv)
 with the panel in place. The last column scales the source to deliver
 one watt to the antenna.
 
@@ -161,7 +161,7 @@ Antsolve solves for polarization inside the jacket and charge on both
 cylindrical faces and any annular ends. The wall and ground see
 the leading moments of the polarization current combined with the
 current on the metal. Feed current and copper loss use only the metal
-current. [The derivation and tests](../experiments/sleeve/README.md)
+current. [The derivation and tests](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/README.md)
 show where this approximation enters.
 
 * Here a uniform jacket touches the metal all the way to both open
@@ -176,19 +176,19 @@ show where this approximation enters.
   $e^{j\omega t}$ convention, $\Re(\epsilon_r)\ge1$ and
   $\Im(\epsilon_r)\le0$. For full coverage touching the metal,
   use $b/a\ge1.0001$ with metal radius $a$ and outer radius $b$.
-  The [electrical radius](../experiments/sleeve/periodic/README.md)
+  The [electrical radius](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/periodic/README.md)
   $k_0 b\sqrt{|\epsilon_r|}$ can reach **0.09** for this type of
   covering when $b/a\le6$ and $|\epsilon_r|\le3$. Otherwise use
   **0.05** or less. A small error in total impedance can still matter
-  for the coating alone. On a [uniformly excited circular loop](../experiments/sleeve/periodic/README.md#uniform-drive-on-a-circle)
+  for the coating alone. On a [uniformly excited circular loop](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/periodic/README.md#uniform-drive-on-a-circle)
   of radius $2b$ the total impedance differs from a full field solution
   by 0.022%, the coating shift by 14.4%.
   Omit `jacket` for bare wire. For several conductors supply one
   jacket or `None` per metal in [body order](assemblies.md#keep-the-physical-and-numerical-choices-separate).
 * Leave clear air outside the plastic, including at bends and above
   ground. Refine angular as well as axial resolution. Closely spaced
-  jackets can require [more harmonics than the model retains](../experiments/sleeve/close/README.md).
-  In a [direct field check](../experiments/sleeve/projection/README.md)
+  jackets can require [more harmonics than the model retains](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/close/README.md).
+  In a [direct field check](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/projection/README.md)
   the projection changed the electric field by less than one part per
   million at nine points on this wall and by nearly 6% close to one
   dipole tip. The check holds the solved currents fixed.
@@ -200,9 +200,9 @@ show where this approximation enters.
   metal radius, conductivity, soil, frequency and mesh are fixed for
   each derivative.
 
-The [wall comparison](../experiments/sleeve/volume/README.md) uses a
+The [wall comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/volume/README.md) uses a
 second method for the panel and shares the jacket model. The
-[straight dipoles](../experiments/sleeve/axial/README.md) check the
+[straight dipoles](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/axial/README.md) check the
 jacket separately. Neither test measures this antenna. The
-[bench protocol](../experiments/sleeve/bench/README.md) specifies how
+[bench protocol](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/bench/README.md) specifies how
 to isolate the effect of the stock, the wall and their interaction.

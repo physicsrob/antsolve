@@ -5,11 +5,10 @@ import unittest
 
 import numpy as np
 
-from compatibility.validation.ladder import doublet
-from compatibility.validation.mesh.fixtures import cases
-from compatibility.validation.mesh.thin_wire import dyadic
-from experiments.galerkin.probes import residual
-from experiments.galerkin.rooftop import solve
+from tests.fixtures.wires import cases, doublet
+from tests.reference.thin_wire import dyadic
+from tests.reference.probes import residual
+from tests.reference.rooftop import solve
 from antsolve import Model, Wire
 from antsolve.kernels import NEC2, Plan
 

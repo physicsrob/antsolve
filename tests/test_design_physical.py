@@ -7,7 +7,7 @@ import warnings
 import torch
 from torch.autograd import forward_ad
 
-from experiments.design.antennas import dipole, doublet, yagi
+from tests.fixtures.antennas import dipole, doublet, yagi
 from antsolve.design import solve
 from antsolve.design.physical import Point, Soil, Voltage, scalar, validate, wire
 

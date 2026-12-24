@@ -1,13 +1,14 @@
 """Audit the independent dipole evidence. Regeneration checks need SciPy."""
 
 import csv
-from importlib.util import find_spec
-from pathlib import Path
 import unittest
+from importlib.util import find_spec
 
 import numpy as np
 
-CSV = Path(__file__).resolve().parents[1] / "experiments/galerkin/evidence/reference.csv"
+from tests.fixtures import FIXTURES
+
+CSV = FIXTURES / "integrals/reference.csv"
 
 
 def records():
@@ -80,7 +81,7 @@ class ReferenceEvidence(unittest.TestCase):
 @unittest.skipUnless(find_spec("scipy"), "spectral regeneration requires SciPy")
 class SpectralChecks(unittest.TestCase):
     def test_recurrence_and_transition_against_direct_bessel(self):
-        from experiments.galerkin import reference as s
+        from tests.reference import cylinder as s
 
         q = np.geomspace(1, 16384, 144)
         n = s.orders(1024)
@@ -88,7 +89,7 @@ class SpectralChecks(unittest.TestCase):
         np.testing.assert_allclose(s.odd_bessels(len(n), q), direct, atol=1e-12, rtol=0)
 
     def test_finite_drive_and_independent_radiation_transform(self):
-        from experiments.galerkin import reference as s
+        from tests.reference import cylinder as s
 
         u, w = np.polynomial.legendre.leggauss(48)
         n = s.orders(32)
@@ -104,7 +105,7 @@ class SpectralChecks(unittest.TestCase):
         self.assertAlmostEqual(e45, expected, places=11)
 
     def test_replay_one_level_and_constrained_control(self):
-        from experiments.galerkin import reference as s
+        from tests.reference import cylinder as s
 
         k = s.electrical_length(299792458)
         high = s.high_integral(k, 32, s.CUTOFF, s.PANEL_ORDER)

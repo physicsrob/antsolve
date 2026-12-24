@@ -1,15 +1,10 @@
 """EK 1, blank EK and EK -1 in an ordinary voltage-driven dipole program."""
 
-import os
 import unittest
 
-from compatibility.acceptance import compare
-from compatibility.fortran import driver
-from compatibility.fortran.build import sha
-from compatibility.surface_reports import read_report
+from tests.reference.surfaces import read_report
 from antsolve import DeckError, parse_program
 from antsolve.compat import simulate
-from tests.native import readers
 
 WIRE = "CE Dipole\nGW  1   11        0.        0.      -.25        0.        0.       .25      .003\nGE\n"
 FEED = "EX  0    1    6    0        1.\n"
@@ -58,19 +53,3 @@ class KernelControl(unittest.TestCase):
             self.assertEqual(results["restart"], a + b + a)
         with self.assertRaises(DeckError):
             parse_program(WIRE + FEED + "EK 1 bad\nXQ\nEN\n")
-
-    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
-    def test_pinned_ek_switches(self):
-        inputs = decks()
-        if (
-            sha(b"".join(inputs.values()))
-            != "ebec31c1b80fa23caa209847b9c4ab908f1aa9e753972772dc060bd2e164f438"
-        ):
-            raise driver.Guarded("review EK controls before replay")
-        for dialect, reference in readers():
-            for name, data in inputs.items():
-                with self.subTest(name=name, dialect=dialect):
-                    ref = reference(data)
-                    run = simulate(data, dialect=dialect)
-                    score = compare(ref, run.listing, deck=data)
-                    self.assertTrue(score.passed, score.note)

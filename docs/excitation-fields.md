@@ -8,13 +8,10 @@ Both NEC-2 programs echo every EX field. For `EX 0` and [`EX 5`](discontinuity.m
 | 1 | A frequency sweep prints an impedance summary. Positive F3 gives the reference in ohms. A blank, zero or negative F3 selects the largest impedance magnitude in the sweep. A single frequency produces no summary. |
 | 10 | `EX 0` requests the network admittance diagnostic. F3 is unused. |
 
-The two voltage paths join at MAIN label 207 in [NEC2DX](../compatibility/fortran/README.md) (`dx/nec2dx.f`, lines 353–380, 742–750 and 900–925) and the [1981 reconstruction](../compatibility/printed/README.md) (`nec.f`, lines 276–303, 614–622 and 757–782). The shared handling leaves the existing geometry, source and network restrictions on `EX 5` intact.
+The two voltage paths join at MAIN label 207 in [NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/README.md) (`dx/nec2dx.f`, lines 353–380, 742–750 and 900–925) and the [1981 reconstruction](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md) (`nec.f`, lines 276–303, 614–622 and 757–782). The shared handling leaves the existing geometry, source and network restrictions on `EX 5` intact.
 
 The [eleven-segment dipole tests](../tests/test_excitation_fields.py) ran ten pairs of controls in each profile. All 40 full listings passed the existing comparison. The original programs printed identical numerical tables within each pair. For a 250 and 300 MHz sweep, F3 values of zero and −75 gave the same peak reference, 124.754 Ω for `EX 0` and 136.207 Ω for `EX 5`. Positive 75 selected 75 Ω for both.
 
-To replay the synthetic decks with the two pinned executables under `.build`, run
-
 ```sh
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  ANTSOLVE_NATIVE=.build python -m unittest tests.test_excitation_fields
+python -m unittest tests.test_excitation_fields
 ```

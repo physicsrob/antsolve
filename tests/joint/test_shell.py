@@ -1,21 +1,15 @@
 """Static and wave interactions on two nested open tube surfaces."""
 
+import unittest
 from dataclasses import replace
 from math import pi
-import unittest
 
 import numpy as np
 import torch
 
 from antsolve.solvers.joint import _shell, round
-
-
-X, Y, Z = np.eye(3)
-
-
-def gauss(n):
-    x, w = np.polynomial.legendre.leggauss(n)
-    return (1 + x) / 2, w / 2
+from tests.joint.fixtures import X, Y, Z
+from tests.joint.quadrature import gauss, kernel, panel
 
 
 def straight(r, s, length, m, dr=0, ds=0):
@@ -46,30 +40,6 @@ def straight(r, s, length, m, dr=0, ds=0):
     for j in range(1, m + 1):
         diagonal.extend([0.5 * (constant @ np.cos(j * phi))] * 2)
     return np.diag([*diagonal, linear.sum()])
-
-
-def panel(tube, i, radius):
-    """Tensor grid in physical arclength and azimuth with explicit normals."""
-    u, w = gauss(24)
-    phi = 2 * pi * np.arange(32) / 32
-    center, _, e, f = tube.frame(i, u)
-    normal = e[:, None] * np.cos(phi[:, None]) + f[:, None] * np.sin(phi[:, None])
-    points = center[:, None] + radius * normal
-    basis = np.ones((len(u), len(phi), 2 * tube.m + 2))
-    for m in range(1, tube.m + 1):
-        basis[:, :, 2 * m - 1] = np.cos(m * phi)
-        basis[:, :, 2 * m] = np.sin(m * phi)
-    basis[:, :, -1] = 1 - 2 * u[:, None]
-    weights = w[:, None, None] * (tube.length[i] / len(phi)) * basis
-    return points.reshape(-1, 3), normal.reshape(-1, 3), weights.reshape(-1, basis.shape[-1])
-
-
-def kernel(r2, k):
-    """Real parts of the outgoing Green function and its gradient coefficient."""
-    r = np.sqrt(r2)
-    phase = -1j * k * r
-    value = np.exp(phase) / (4 * pi * r)
-    return value.real, ((phase - 1) * value / r2).real
 
 
 def direct(tube, b, i, j, outer_i, outer_j, k):

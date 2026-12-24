@@ -13,7 +13,7 @@ Call `solve(plan, g, basis, factors)` with a normal wire plan containing the sou
 
 ## Validation
 
-The [offline tests](../tests/test_discontinuity_kernel.py) include the four solutions of [manual job 2](../compatibility/lineage/printed/guide01-04.nec), a loaded-source correction, complex voltages, factor reuse and a length-gradient check. The wire in job 2 is 0.5 m long with eight segments. The source sits at the start of segment 5.
+The [offline tests](../tests/test_discontinuity_kernel.py) include the four solutions of [manual job 2](../tests/fixtures/printed/guide01-04.nec), a loaded-source correction, complex voltages, factor reuse and a length-gradient check. The wire in job 2 is 0.5 m long with eight segments. The source sits at the start of segment 5.
 
 | MHz | Conductivity in S/m | Input impedance in Ω |
 | ---: | ---: | ---: |
@@ -22,16 +22,11 @@ The [offline tests](../tests/test_discontinuity_kernel.py) include the four solu
 | 300 | Perfect conductor | 80.55105 + j45.71443 |
 | 300 | 3.72 × 10⁷ | 112.42970 + j65.42758 |
 
-The [native diagnostic](../tests/test_discontinuity_kernel_trace.py) extracts only job 2 from the authenticated guide, checks the extracted bytes, and adds four fixed controls on a seven-segment inclined wire. These exercise off-center complex voltages in both wire orientations, LD 5 on just the adjacent segment and electrically short segments. Each control runs in isolated directories with each original binary and a temporary instrumented build. The additional writes capture the drive, solution, CABC coefficients before and after correction, port current, impedance and accepted power. The timing-independent listings must stay unchanged.
-
 ```sh
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-.venv/bin/python -m unittest tests.test_discontinuity_kernel
-# With both pinned builds and the recovered study in .build
-ANTSOLVE_NATIVE=.build .venv/bin/python -m unittest tests.test_discontinuity_kernel_trace
-.venv/bin/python -m tests.test_discontinuity_kernel_trace .build > .build/discontinuity.tsv
+python -m unittest tests.test_discontinuity_kernel tests.test_solver_discontinuity
 ```
 
+The [original Fortran comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_discontinuity_kernel_trace.py) used both native profiles.
 All 16 starred input rows agreed exactly at printed precision. The table gives the largest relative errors across both builds. Array comparisons use the relative 2-norm.
 
 | Quantity | Guide job 2 | All controls |

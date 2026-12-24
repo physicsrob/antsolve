@@ -149,13 +149,13 @@ def check(path):
     decks = [
         (root / path).read_bytes()
         for path in (
-            "benchmarks/models/half.nec",
-            "benchmarks/models/horizontal_g2.nec",
-            "compatibility/models/free/udel-patch04.nec",
-            "compatibility/models/free/guide06.nec",
-            "compatibility/models/free/guide09.nec",
-            "compatibility/models/free/guide01-04.nec",
-            "compatibility/models/free/guide05.nec",
+            "examples/half.nec",
+            "tests/fixtures/free/horizontal_g2.nec",
+            "tests/fixtures/public/udel-patch04.nec",
+            "tests/fixtures/public/guide06.nec",
+            "tests/fixtures/public/guide09.nec",
+            "tests/fixtures/public/guide01-04.nec",
+            "tests/fixtures/public/guide05.nec",
         )
     ]
     stream = b"".join(deck[: deck.rindex(b"EN")] + b"NX\n" for deck in decks[:-1]) + decks[-1]
@@ -166,7 +166,7 @@ def check(path):
                 "-I",
                 str(root / "tests/wheel_smoke.py"),
                 str(path.resolve()),
-                str(root / "compatibility/models/free"),
+                str(root / "tests/fixtures/public"),
                 deck_example,
                 design_example,
             ],

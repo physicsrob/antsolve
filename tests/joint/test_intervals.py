@@ -7,9 +7,14 @@ import torch
 
 from antsolve import DefaultSolver
 from antsolve.solvers.axial import VoltageSpan
-from antsolve.solvers.joint import Jacket, TubePath, align_jacket, round_dipole
-from antsolve.solvers.joint import _coverage
-from tests.joint.test_closed import square
+from antsolve.solvers.joint import (
+    Jacket,
+    TubePath,
+    _coverage,
+    align_jacket,
+    round_dipole,
+)
+from tests.joint.fixtures import square
 
 A, B, EPS = 0.001, 0.0015, 2.3 - 0.01j
 

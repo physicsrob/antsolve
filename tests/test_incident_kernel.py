@@ -9,7 +9,7 @@ import torch
 from antsolve import parse_program
 from antsolve.kernels import Geometry, NEC2, Plan, mixed
 from antsolve.kernels.incident import PlaneWave, plane_rhs
-from tests.test_mixed_combinations_reference import deck
+from tests.fixtures.cube import deck
 
 
 def axes():

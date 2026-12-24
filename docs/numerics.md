@@ -13,7 +13,7 @@ The [wire kernels](../antsolve/kernels) use float64 geometry, complex128 interac
 
 ## Historical choices
 
-The [immutable profile](../antsolve/kernels/profile.py) retains distinct constants from the [recovered January 1981 source](../compatibility/printed/README.md). Source locations below identify the relevant routines in the hosted listing.
+The [immutable profile](../antsolve/kernels/profile.py) retains distinct constants from the [recovered January 1981 source](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md). Source locations below identify the relevant routines in the hosted listing.
 
 | Routine | Convention |
 | --- | --- |
@@ -28,7 +28,7 @@ The wire kernel covers uniform straight segments with explicit joins, free space
 
 ## Unrounded comparison
 
-The [14 pinned inputs](../compatibility/trace_1981/README.md) exercise 617 segments, 38,029 complex matrix entries and 38,008 directions including both polarizations. Each input has one gap source, one frequency and one pattern. The [test](../tests/test_kernels_trace.py) verifies the native array hashes, then independently assembles and solves each model. The field comparison includes every direction before range propagation. All relative differences use the full native array norm.
+The [14 pinned inputs](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/trace_1981/README.md) exercise 617 segments, 38,029 complex matrix entries and 38,008 directions including both polarizations. Each input has one gap source, one frequency and one pattern. The [test](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_kernels_trace.py) verifies the native array hashes, then independently assembles and solves each model. The field comparison includes every direction before range propagation. All relative differences use the full native array norm.
 
 | Worst observed difference on one single-thread CPU run | Value | Input |
 | --- | ---: | --- |
@@ -41,30 +41,20 @@ The [14 pinned inputs](../compatibility/trace_1981/README.md) exercise 617 segme
 | Feed impedance, absolute | 1.37 × 10⁻⁹ Ω | horizontal_g1 |
 | Complex rE, relative | 6.07 × 10⁻¹¹ | horizontal_g1 |
 
-The largest normwise backward error was 1.82 × 10⁻¹⁶. The [earlier independent assembly](../compatibility/trace_1981/stages.tsv) reached a relative coefficient discrepancy of 0.00828 on the same set. These are regression measurements. The sample is too narrow to establish a general compatibility rate or physical accuracy.
+The largest normwise backward error was 1.82 × 10⁻¹⁶. The [earlier independent assembly](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/trace_1981/stages.tsv) reached a relative coefficient discrepancy of 0.00828 on the same set. These are regression measurements. The sample is too narrow to establish a general compatibility rate or physical accuracy.
 
-## Reproduce
-
-Ordinary [offline tests](../tests/test_kernels.py) use the committed public wire fixtures and recorded native port values. Their extra LD and near-field controls use an 11-segment, 0.5 m vertical dipole centered at the origin, 0.001 m radius, 149.9 MHz and 1 V on segment 6. For each LD control apply one card on segment 6 and read unit 98 from the diagnostic build. The NE and NH controls use the unloaded model at x = 0.02, 1.12 and 2.22 m, y = 0.01 m and z = 0.15 m. They check printed magnitudes and phases, including a point beyond KH.
+## Local checks
 
 ```sh
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-.venv/bin/python -m unittest tests.test_kernels
+python -m unittest tests.test_kernels tests.test_kernel_control
 ```
 
-For the full comparison use an existing [trace replay](../compatibility/trace_1981/README.md#trace-and-reproduction) directory or generate one with the pinned builds. Only trace generation needs the native toolchain.
-
-```sh
-export ANTSOLVE_TRACE_1981=.build/trace-1981
-.venv/bin/python -m unittest tests.test_kernels_trace
-.venv/bin/python -m tests.test_kernels_trace "$ANTSOLVE_TRACE_1981"
-```
-
-The last command emits one TSV row per case. The test bounds isolate regressions on this specific sample and remain independent of printed report tolerances.
-
+These tests compare wire results with selected Fortran checkpoints. The
+[original stage-by-stage comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/trace_1981/README.md)
+records intermediate basis, matrix, solve and field values.
 ## Additional wire variants
 
-The [optional run](../tests/test_kernels_variants.py) replays all 192 cases from the [existing seeded challenge](../experiments/reference/challenge.py) on each of the two native profiles. It exercises 16 cases in each of 12 families. These include tilted free-space dipoles, stepped radii, horizontal dipoles over perfect ground, sloping dipoles over finite soil, off-center loaded dipoles, Yagis, rectangular loops, inverted Vs, phased pairs, grounded T junctions, extended kernels and closely spaced parallel wires.
+The [optional run](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_kernels_variants.py) replays all 192 cases from the [existing seeded challenge](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/reference/challenge.py) on each of the two native profiles. It exercises 16 cases in each of 12 families. These include tilted free-space dipoles, stepped radii, horizontal dipoles over perfect ground, sloping dipoles over finite soil, off-center loaded dipoles, Yagis, rectangular loops, inverted Vs, phased pairs, grounded T junctions, extended kernels and closely spaced parallel wires.
 
 The fixed-column trials use the challenge generator's original fixed decks. The free-field writer uses a single precision per job, from five to nine significant digits, to fit 80 columns and preserve coincident endpoints. The two serializations can round coordinates and source values differently. Each comparison gives the kernel reader and its own native profile identical input bytes.
 
@@ -84,14 +74,7 @@ Each profile completed 192 jobs with 5,550 segments, 218,156 matrix entries, 208
 
 The largest fixed-column feed discrepancy occurred in `phased_13`. The largest free-field feed discrepancy occurred in `parallel_13`. No family showed a repeated implementation discrepancy large enough to warrant a change. These generated variants share their families with development fixtures and carry no additional weight in a representative compatibility score.
 
-The script uses the pinned [1981](../compatibility/printed/README.md) and [NEC2DX](../compatibility/fortran/README.md) builds in `.build/printed` and `.build/reference`. It also requires the diagnostic builds produced by the [1981 replay](../compatibility/trace_1981/README.md) and [NEC2DX replay](../compatibility/intermediates/README.md). Pass their common parent with `--runs` if it differs from `.build`.
-
-```sh
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-.venv/bin/python -m tests.test_kernels_variants --program nec > .build/variants-nec.tsv
-.venv/bin/python -m tests.test_kernels_variants --program nec2dx > .build/variants-nec2dx.tsv
-```
-
-Each row includes the input SHA-256 and the [timing-filtered listing hash](../compatibility/fortran/pilot.py). Add `--save .build/variants` to retain the exact input and ordinary native output as `case.nec` and `case.out` under `.build/variants/<program>/<name>/`. The program directory must be new for that run.
+The [original comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_kernels_variants.py) used both Fortran builds.
+Each row includes the input SHA-256 and the [timing-filtered listing hash](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/pilot.py).
 
 The run flags any relative discrepancy at or above 10⁻⁸ or absolute feed discrepancy at or above 10⁻⁶ Ω for investigation.

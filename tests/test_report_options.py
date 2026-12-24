@@ -1,17 +1,11 @@
 """Control echoes on job boundaries and the RP XNDA switches in both profiles."""
 
-import os
 import unittest
 
-from compatibility.acceptance import compare
-from compatibility.contracts.probes import record
-from compatibility.fortran import driver
-from compatibility.fortran.build import sha
-from compatibility.surface_reports import read_report
+from tests.fixtures.cards import record
+from tests.reference.surfaces import read_report
 from antsolve import DeckError, Unsupported, parse_program
 from antsolve.compat import simulate
-from tests.native import readers
-from tests.test_acceptance_coverage import drop_row
 
 WIRE = (
     "CE",
@@ -90,31 +84,3 @@ class ReportOptions(unittest.TestCase):
         for option in (-1, 1600, 10000):
             with self.assertRaises(Unsupported):
                 parse_program(_rp(option), dialect="fixed-bz")
-
-    def test_wrong_identical_reports_are_still_rejected(self):
-        for option in ("1003", "9593"):
-            data = CASES[option]
-            good = simulate(data).listing
-            self.assertTrue(compare(good, good, deck=data).passed)
-            (row,) = (line for line in good.splitlines() if "AVERAGE POWER GAIN=" in line)
-            for bad in (
-                good.replace(row, ""),
-                drop_row(good, "RP"),
-                good.replace("VERT.   HOR.", "MAJOR  MINOR"),
-            ):
-                self.assertNotEqual(good, bad)
-                self.assertFalse(compare(bad, bad, deck=data).passed)
-
-    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
-    def test_native_controls(self):
-        if (
-            sha(b"".join(CASES.values()))
-            != "a6967f418b50508f111a4b545aa3c2c9c331c2eec6054b50d06f957da71b91e6"
-        ):
-            raise driver.Guarded("review RP and terminator controls before native replay")
-        for dialect, reference in readers():
-            for name, data in CASES.items():
-                with self.subTest(name=name, dialect=dialect):
-                    text = reference(data)
-                    score = compare(text, simulate(data, dialect=dialect).listing, deck=data)
-                    self.assertTrue(score.passed, score.note)

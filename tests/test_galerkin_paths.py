@@ -8,9 +8,10 @@ import torch
 
 from antsolve import NEC2, Galerkin
 from antsolve.design import Point, Soil, Voltage, mesh_for, wire
-from experiments.integration.study import LineControl
 from antsolve.solvers.integrals import assembly
-from tests.test_green_jobs import DIPOLE, FEED, READ, SAVE
+from tests.fixtures.ngf import DIPOLE, FEED, READ, SAVE
+from tests.reference.wire.control import LineControl
+from tests.reference.wire.models import port_results
 from tests.test_solver_projection import _dipole
 
 
@@ -63,16 +64,14 @@ class IntegrationMode(unittest.TestCase):
                 np.testing.assert_allclose(after.impedances, before.impedances, rtol=1e-10)
 
     def test_ports_and_slopes_against_independent_wire_integrals(self):
-        from experiments.integration.line_systems import ports
-
-        rows = list(ports(installed=True))
-        self.assertEqual(len({row[0] for row in rows}), 17)
-        self.assertEqual(len(rows), 27)
-        for case, method, z_error, variable, unit, _, slope_error in rows:
-            with self.subTest(case=case, variable=variable, unit=unit):
-                self.assertEqual(method, LineControl.name)
-                self.assertLess(z_error, 1e-7)
-                self.assertLess(slope_error, 1e-6)
+        results = list(port_results(LineControl()))
+        self.assertEqual(len({name for name, *_ in results}), 17)
+        self.assertEqual(sum(len(slopes) for *_, slopes in results), 27)
+        for name, z, target, gradient, slopes in results:
+            with self.subTest(name=name):
+                self.assertEqual(len(gradient), len(slopes))
+                self.assertLess(abs(z - target), 1e-7)
+                self.assertLess(max(abs(gradient - slopes)), 1e-6)
 
     def test_physical_design_over_soil(self):
         mesh = mesh_for(*_dipole(0.5), counts={"left": (5,), "right": (5,)})
@@ -97,7 +96,7 @@ class IntegrationMode(unittest.TestCase):
 
 class Curvature(unittest.TestCase):
     def test_tilt_at_and_near_exact_parallelism(self):
-        from experiments.integration.models import tilted_pair
+        from tests.reference.wire.models import tilted_pair
 
         solver = Galerkin()
 
@@ -123,7 +122,7 @@ class Curvature(unittest.TestCase):
                 torch.testing.assert_close(reverse, forward, rtol=1e-8, atol=1e-9)
 
     def test_bent_feedline_including_cross_derivatives(self):
-        from experiments.integration.models import DOUBLETS
+        from tests.reference.wire.models import DOUBLETS
 
         model = DOUBLETS["routed"]
         solver = Galerkin()

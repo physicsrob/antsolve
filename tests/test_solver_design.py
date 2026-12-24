@@ -10,41 +10,37 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from experiments.design.antennas import dipole, yagi
 from antsolve import NEC2, Galerkin
 from antsolve.design import Point, Voltage, mesh_for, wire
 from antsolve.kernels import NEC2 as profile
 from antsolve.solvers import sinusoidal
+from tests.fixtures import FIXTURES
+from tests.fixtures.antennas import F0, _doublet, dipole, yagi
 
 ROOT = Path(__file__).resolve().parents[1]
-F0 = 299_792_458
 METHODS = (NEC2(), Galerkin())
-
-
-def _doublet():
-    a, b = Point(0, -0.025, 1), Point(0, 0.025, 1)
-    left, right = Point(0, -0.025, 15), Point(0, 0.025, 15)
-    wires = {
-        "left": wire(left, Point(-10, -0.025, 15), radius=0.001),
-        "right": wire(right, Point(10, 0.025, 15), radius=0.001),
-        "line_a": wire(a, left, radius=0.001),
-        "line_b": wire(b, right, radius=0.001),
-    }
-    return wires, Voltage(a, b)
 
 
 def _examples():
     counts = {"lower": (10,), "upper": (10,)}
-    yield ROOT / "benchmarks/models/half.nec", dipole(), counts, [*range(10), -1, *range(10, 20)]
-    yield ROOT / "benchmarks/models/yagi.nec", yagi(), dict(
-        counts, reflector=(21,), director=(21,)
-    ), [*range(31), -1, *range(31, 62)]
-    yield ROOT / "compatibility/validation/evidence/doublet.nec", _doublet(), {
-        "left": (5,),
-        "right": (5,),
-        "line_a": (7,),
-        "line_b": (7,),
-    }, list(range(25))
+    yield ROOT / "examples/half.nec", dipole(), counts, [*range(10), -1, *range(10, 20)]
+    yield (
+        FIXTURES / "free" / "yagi.nec",
+        yagi(),
+        dict(counts, reflector=(21,), director=(21,)),
+        [*range(31), -1, *range(31, 62)],
+    )
+    yield (
+        FIXTURES / "free" / "doublet.nec",
+        _doublet(),
+        {
+            "left": (5,),
+            "right": (5,),
+            "line_a": (7,),
+            "line_b": (7,),
+        },
+        list(range(25)),
+    )
 
 
 class DesignMeasurements(unittest.TestCase):
@@ -171,7 +167,7 @@ class DesignMeasurements(unittest.TestCase):
         deck += f"GW 8 10 0 0 {z[-1]:.17g} 0 0 .25 .001\nGE\nFR 0 1 0 0 299.792458\n"
         weights = np.diff(z) / (z[-1] - z[0])
         for i, w in enumerate(weights, 2):
-            deck += f"EX 0 {i} 1 0 {-w:.17g} {2*w:.17g}\n"
+            deck += f"EX 0 {i} 1 0 {-w:.17g} {2 * w:.17g}\n"
         deck += "XQ\nEN\n"
         for solver in METHODS:
             s = solver.solve(wires, drive, frequency_hz=F0, mesh=mesh, subdivisions=parts)

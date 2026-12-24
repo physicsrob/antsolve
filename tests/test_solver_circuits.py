@@ -2,42 +2,21 @@
 
 import unittest
 from fractions import Fraction
-from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
 import antsolve
-from experiments.solvers.replay import _SharedNEC2, _untimed
 from antsolve import NEC2, Galerkin
 from antsolve.coupling import compute
 from antsolve.solvers.problem import Conditions, Sampling, Series, Voltage, Wires
-from tests.test_coupling_reference import probes
-from tests.test_network_pivots import _decks
+from tests.fixtures import FIXTURES
+from tests.fixtures.circuits import DIPOLES, MIXED, PARTS, PORTS, pivot_decks
+from tests.fixtures.coupling import probes
+from tests.reference.execution import _SharedNEC2, _untimed
 
-BASE = Path(__file__).resolve().parents[1] / "benchmarks/networks"
-DIPOLES = """CE two unequal parallel dipoles
-GW 1 11 0 0 -.25 0 0 .25 .001
-GW 2 11 .22 0 -.23 .22 0 .23 .001
-GE 0
-FR 0 1 0 0 299.8
-LD 0 2 6 6 14 5e-9
-"""
-# The 2nd feed is also a network endpoint. Three terminals float.
-MIXED = DIPOLES + """TL 1 6 2 6 50 0
-NT 2 6 1 3 .012 .006 -.010 -.005 .016 .003
-TL 2 6 2 3 -75 .13 .001 .002 .020 -.003
-EX 0 2 9 0 .25 .7
-EX 0 1 6 10 .8 -.3
-RP 0 3 2 0 20 15 30 45
-NE 0 1 1 1 .07 .04 .08
-NH 0 1 1 1 .07 .04 .08
-EN
-"""
-PORTS = (20, 6, 17, 3, 14)
-SPLITS = {20: 2, 6: 2, 17: 3, 3: 4}
-PARTS = tuple(SPLITS.get(i, 1) for i in range(1, 23))
+BASE = FIXTURES / "networks"
 
 
 def _antenna(solver, ports, parts):
@@ -91,7 +70,7 @@ class Circuits(unittest.TestCase):
     def test_shared_collocation_matches_historical_output(self):
         for dialect, style in (("free", "free"), ("fixed-bz", "fixed")):
             cases = {p.stem: p.read_bytes() for p in (BASE / style).glob("*.nec")}
-            cases.update({f"pivot-{name}": data for name, data in _decks().items()})
+            cases.update({f"pivot-{name}": data for name, data in pivot_decks().items()})
             cases.update({f"cp-{name}": data for name, data, *_ in probes(style == "fixed")})
             for name, data in cases.items():
                 with self.subTest(dialect=dialect, name=name):
@@ -172,7 +151,9 @@ class Circuits(unittest.TestCase):
                     np.testing.assert_allclose(obs.values, ref, rtol=1e-8, atol=1e-12)
 
     def test_cp_uses_work_currents_after_a_reused_observation(self):
-        data = DIPOLES + """CP 0 17 1 6
+        data = (
+            DIPOLES
+            + """CP 0 17 1 6
 EX 0 1 3 0 1
 XQ
 EX 0 2 6 0 1 .25
@@ -182,6 +163,7 @@ EX 0 1 6 0 -.4 .75
 XQ
 EN
 """
+        )
         for solver, cuts in ((NEC2(), PARTS), (Galerkin(), PARTS), (Galerkin(), (1,) * 22)):
             with self.subTest(method=solver.name, cuts=cuts):
                 y, _ = _antenna(solver, (17, 6), cuts)
@@ -250,7 +232,9 @@ EN
                 self.assertEqual(actual.coupling, expected.coupling)
 
     def test_network_changes_do_not_require_new_antenna_factors(self):
-        data = DIPOLES + """TL 1 6 2 6 50 0
+        data = (
+            DIPOLES
+            + """TL 1 6 2 6 50 0
 EX 0 2 6 0 -.3 .7
 EX 0 1 6 10 .6 -.8
 XQ
@@ -263,6 +247,7 @@ EX 0 1 6 0 .6 -.8
 XQ
 EN
 """
+        )
         for solver in (NEC2(), Galerkin()):
             with (
                 self.subTest(method=solver.name),
@@ -301,7 +286,9 @@ EN
 
     def test_singular_line_and_inconsistent_cp_measurements_are_rejected(self):
         singular = DIPOLES + "TL 1 6 2 6 50 .5\nEX 0 1 6 0 1\nXQ\nEN\n"
-        changed = DIPOLES + """CP 1 6 2 6
+        changed = (
+            DIPOLES
+            + """CP 1 6 2 6
 EX 0 1 6 0 1
 XQ
 LD -1
@@ -309,6 +296,7 @@ EX 0 2 6 0 1
 XQ
 EN
 """
+        )
         for solver in (NEC2(), Galerkin()):
             with self.subTest(method=solver.name):
                 with self.assertRaisesRegex(ArithmeticError, "Half-wave"):

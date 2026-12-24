@@ -7,9 +7,9 @@ import numpy as np
 import torch
 
 import antsolve
-from experiments.design.antennas import dipole
-from antsolve import DefaultSolver, NEC2, compat, design
-from tests.test_green_jobs import DIPOLE, FEED, READ, SAVE
+from antsolve import NEC2, DefaultSolver, compat, design
+from tests.fixtures.antennas import dipole
+from tests.fixtures.ngf import DIPOLE, FEED, READ, SAVE
 
 
 class PublicModes(unittest.TestCase):
@@ -47,7 +47,10 @@ class PublicModes(unittest.TestCase):
         )
 
     def test_explicit_compatibility_and_restart_ownership(self):
-        for api, method, foreign in ((compat, NEC2(), antsolve), (antsolve, DefaultSolver(), compat)):
+        for api, method, foreign in (
+            (compat, NEC2(), antsolve),
+            (antsolve, DefaultSolver(), compat),
+        ):
             with self.subTest(method=method.name):
                 run = api.simulate(SAVE)
                 blob = run.artifacts["NGF2D.NEC"]

@@ -11,7 +11,7 @@ import torch
 from antsolve import NEC2, DefaultSolver, Galerkin
 from antsolve.kernels.extension import Dense
 from antsolve.solvers.checkpoint import _HEADER
-from tests.test_green_jobs import DIPOLE, FEED, READ, SAVE
+from tests.fixtures.ngf import DIPOLE, FEED, READ, SAVE
 
 
 class SavedIdentity(unittest.TestCase):

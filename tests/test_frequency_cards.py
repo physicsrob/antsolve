@@ -1,17 +1,12 @@
 """FR field and trigger semantics on one synthetic seven-segment dipole."""
 
-import os
 import unittest
 from unittest.mock import patch
 
-from compatibility.acceptance import compare
-from compatibility.contracts.probes import record
-from compatibility.fortran import driver
-from compatibility.fortran.build import sha
-from compatibility.surface_reports import read_report
+from tests.fixtures.cards import record
+from tests.reference.surfaces import read_report
 from antsolve import DeckError, Unsupported, parse_program
 from antsolve.compat import simulate
-from tests.native import readers
 
 GEOMETRY = "CE\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\n"
 SOURCE = "EX 0 1 4 0 1\n"
@@ -38,34 +33,24 @@ CASES = {
     "trailing_nx": (SOURCE + "XQ\n" + LINEAR + "NX\n" + GEOMETRY + SOURCE + "XQ\n", (299.8, 299.8)),
     "placeholder": (SOURCE + "FR\nPT 0 1 4 4\n" + LINEAR + "XQ\n", STEPS),
 }
-PINS = {
-    "free": "9e7cef92a0e26ec2c3c59aa2b7462edd7ee7d333153483de348d393e492dee95",
-    "fixed-bz": "017d26a2dbecc158c3dcfe3d4bb40569a16a4d26415705ec30eb163d228408cf",
-}
 
 
 def _deck(cards, fixed):
     lines = []
     for line in (GEOMETRY + cards + "EN\n").splitlines():
         row = record(line, fixed)
-        if fixed and row.startswith("GW"):
-            # The 1981 reconstruction uses I3 geometry tags.
-            row = row[:2] + row[3:]
         lines.append(row)
     return ("\n".join(lines) + "\n").encode("ascii")
 
 
 def _decks(dialect):
     decks = {name: _deck(cards, dialect == "fixed-bz") for name, (cards, _) in CASES.items()}
-    key = sha(b"".join(name.encode() + b"\0" + data for name, data in decks.items()))
-    if key != PINS[dialect]:
-        raise driver.Guarded("review the FR control decks before native replay")
     return decks
 
 
 class FrequencyCards(unittest.TestCase):
     def test_reported_frequencies_and_echoes(self):
-        for dialect in PINS:
+        for dialect in ("free", "fixed-bz"):
             for name, data in _decks(dialect).items():
                 with self.subTest(dialect=dialect, name=name):
                     run = simulate(data, dialect=dialect)
@@ -94,13 +79,3 @@ class FrequencyCards(unittest.TestCase):
         for fields in ("0 -1 0 0 200 5", "0 3 0 0 200 5 bad", "0 3 0 0 200 5 1E500"):
             with self.subTest(fields=fields), self.assertRaises(DeckError):
                 parse_program(GEOMETRY + "FR " + fields + "\nEN\n")
-
-    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
-    def test_native_frequency_cards(self):
-        for dialect, reference in readers():
-            for name, data in _decks(dialect).items():
-                with self.subTest(name=name, dialect=dialect):
-                    text = reference(data)
-                    run = simulate(data, dialect=dialect)
-                    score = compare(text, run.listing, deck=data)
-                    self.assertTrue(score.passed, score.note)

@@ -7,7 +7,7 @@ import numpy as np
 from antsolve import Unsupported, parse_program
 from antsolve.compat import simulate
 from antsolve.plots import _complex, _decimal
-from tests.test_plot_reference import CURRENT, DIPOLE, GAIN, GEOMETRY, RP, checked_inputs
+from tests.fixtures.plots import CURRENT, DIPOLE, GAIN, GEOMETRY, RP, checked_inputs
 
 
 def run_plots(deck):

@@ -1,14 +1,16 @@
 """Check the parallel tube reference and its destructive interference."""
 
 import csv
+import unittest
 from importlib.util import find_spec
 from pathlib import Path
-import unittest
 
 import numpy as np
 
+from tests.fixtures import FIXTURES
+
 ROOT = Path(__file__).resolve().parents[1]
-CSV = ROOT / "experiments/galerkin/evidence/pair_reference.csv"
+CSV = FIXTURES / "integrals/pair_reference.csv"
 
 
 def records():
@@ -91,7 +93,7 @@ class PairEvidence(unittest.TestCase):
 @unittest.skipUnless(find_spec("scipy"), "spectral regeneration requires SciPy")
 class PairSpectralChecks(unittest.TestCase):
     def test_mutual_kernel_against_two_explicit_ring_integrals(self):
-        from experiments.galerkin import pair_reference as pair
+        from tests.reference import cylinder_pair as pair
 
         angle = np.arange(48) * (2 * np.pi / 48)
         y = 0.004 * np.cos(angle)
@@ -110,8 +112,8 @@ class PairSpectralChecks(unittest.TestCase):
         np.testing.assert_allclose(pair.mutual_green(q), direct, rtol=1e-12, atol=0)
 
     def test_both_conductors_and_phase_against_direct_block_solve(self):
-        from experiments.galerkin import pair_reference as pair
-        from experiments.galerkin import reference as tube
+        from tests.reference import cylinder as tube
+        from tests.reference import cylinder_pair as pair
 
         k, n = pair.KAPPA, 32
         high = tube.high_integral(k, n, tube.CUTOFF, tube.PANEL_ORDER)

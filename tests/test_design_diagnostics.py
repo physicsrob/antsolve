@@ -9,7 +9,7 @@ import numpy as np
 import torch
 from torch.autograd import forward_ad
 
-from experiments.design.antennas import dipole, doublet
+from tests.fixtures.antennas import dipole, doublet
 from antsolve.design import Point, Soil, Voltage, mesh_for, wire
 
 # Reproduce the archived NEC-2 measurements, including signed power failures.
@@ -22,7 +22,7 @@ SOIL = Soil(13, 0.005)
 
 
 def centered_doublet():
-    # Same physical fixture as compatibility.validation.ladder.doublet(10, 14).
+    # Same physical fixture as tests.fixtures.wires.doublet(10, 14).
     a, b = Point(0, -0.05, 1), Point(0, 0.05, 1)
     wires = {
         "a": wire(a, Point(0, -0.05, 15), Point(-10, -0.05, 15), radius=0.001),

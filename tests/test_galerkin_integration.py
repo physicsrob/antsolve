@@ -1,29 +1,25 @@
-"""Local and assembled checks of the opt-in Galerkin integration study."""
+"""Local and assembled wire integrals, including port and geometry derivatives."""
 
-import csv
-import json
-from functools import partial
-from pathlib import Path
 import unittest
+from functools import partial
 
 import numpy as np
 import torch
 
-from examples import yagi_rejection as yagi
-from experiments.integration import contacts, validate
-from experiments.integration.derivatives import audit, reference, stress
-from experiments.integration.models import DOUBLETS, offset_pair
-from experiments.integration.pairs import integrate
-from experiments.integration.ports import cases
-from experiments.integration.score_wire import fixtures
-from experiments.integration.study import Study, hybrid
 from antsolve import Galerkin
 from antsolve.design import PerfectGround
 from antsolve.solvers.problem import Conditions, Sampling, Wires
+from examples import yagi_rejection as yagi
+from tests.fixtures import EXAMPLES
+from tests.fixtures import model as wire_deck
+from tests.reference.wire import contacts, validate
+from tests.reference.wire.control import Study, hybrid
+from tests.reference.wire.derivatives import audit, reference, stress
+from tests.reference.wire.models import DOUBLETS, offset_pair, port_results
+from tests.reference.wire.quadrature import integrate
+from tests.reference.wire.wire_reference import fixtures
 
 from .test_solver_radii import _mirror
-
-DATA = Path(validate.__file__).parent / "evidence"
 
 
 def real(x):
@@ -123,19 +119,11 @@ class Interactions(unittest.TestCase):
 
 class Systems(unittest.TestCase):
     def test_fixed_mesh_impedances_and_slopes(self):
-        with (DATA / "ports.csv").open() as file:
-            results = [row for row in csv.DictReader(file) if row["method"] == "hybrid"]
-        for name, impedance, x, _, steps in cases():
+        for name, z, target, gradient, slopes in port_results(Study()):
             with self.subTest(name=name):
-                expected = [row for row in results if row["case"] == name]
-                self.assertEqual(len(expected), len(steps))
-                z = impedance(Study(), x.requires_grad_())
-                grad = torch.autograd.grad(z.imag, x)[0]
-                row = expected[0]
-                reference_z = complex(float(row["reference_r_ohm"]), float(row["reference_x_ohm"]))
-                self.assertLess(abs(z.item() - reference_z), 1e-6)
-                target = [float(r["reference_dx_ohm_per_unit"]) for r in expected]
-                np.testing.assert_allclose(grad.reshape(-1).numpy(), target, rtol=2e-7, atol=1e-7)
+                self.assertEqual(len(gradient), len(slopes))
+                self.assertLess(abs(z - target), 1e-6)
+                np.testing.assert_allclose(gradient, slopes, rtol=2e-7, atol=1e-7)
 
     def test_inference_and_both_ad_modes(self):
         model = DOUBLETS["routed"]
@@ -152,7 +140,7 @@ class Systems(unittest.TestCase):
         )
 
     def test_grouped_contacts_keep_open_and_internal_charges(self):
-        plan, g, trial, _ = contacts.fixture(DATA.parents[2] / "benchmarks" / "models" / "half.nec")
+        plan, g, trial, _ = contacts.fixture(wire_deck("half"))
         generator = torch.Generator().manual_seed(724)
         # Deliberately introduce current jumps. Dropping the shared charges
         # altogether could pass a test using only continuous currents.
@@ -208,28 +196,22 @@ class Systems(unittest.TestCase):
         torch.testing.assert_close(candidate, control, rtol=1e-9, atol=1e-8)
         torch.testing.assert_close(before, offset_pair(Galerkin(), x), rtol=0, atol=0)
 
-    def test_rounded_fortran_deck_and_live_design(self):
+    def test_published_yagi_deck_and_live_design(self):
         # The deck drives the middle of the second element. The live
         # design puts the drive last and orders the passive rods first.
-        record = json.loads((DATA / "yagi.json").read_text())
-        dims = real(record["position_mm"]).round(), real(record["length_mm"]).round()
+        dims = yagi.POSITION_MM, yagi.LENGTH_MM
         station = Study().solve(*yagi.yagi(*dims), mesh=yagi.mesh(23), frequency_hz=435e6)
-        sweep = (DATA / "rounded.nec").read_text()
+        sweep = (EXAMPLES / "yagi-dk7zb.nec").read_text()
         self.assertIn("Martin Steyer, DK7ZB", sweep.splitlines()[0])
-        self.assertEqual(sweep.splitlines()[1], "CM https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm")
+        self.assertEqual(
+            sweep.splitlines()[1], "CM https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm"
+        )
         center = sweep.replace("FR 0 41 0 0 430 0.25", "FR 0 1 0 0 435")
         (result,) = Study().simulate(center).results
         self.assertLess(abs(station.impedance_ohm.item() - result.impedances[0]), 1e-7)
         (pattern,) = result.observations
         e = station.far_field(azimuth_deg=pattern.points[:, 1], elevation_deg=0)
         np.testing.assert_allclose(np.column_stack(e), pattern.values, rtol=1e-7, atol=1e-9)
-
-    def test_never_mix_research_and_saved_factors(self):
-        base = "CE\nGW 1 7 0 0 -7 0 0 7 .001\nGE\nFR 0 1 0 0 7.1\n"
-        with self.assertRaisesRegex(ValueError, "export"):
-            Study().simulate(base + "WG\nEN\n")
-        with self.assertRaisesRegex(ValueError, "reduced wires"):
-            Study().simulate(base + "EK\nEX 0 1 4 0 1\nXQ\nEN\n")
 
 
 if __name__ == "__main__":

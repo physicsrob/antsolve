@@ -37,14 +37,14 @@ order within each group. Source rows preserve EX order.
 
 Run `python -m unittest tests.test_network_adapter` with the project's
 PyTorch interpreter. The tests exercise both deck spellings for all six
-[network fixtures](../benchmarks/networks), including the crossed 11-line
+[network fixtures](../tests/fixtures/networks), including the crossed 11-line
 array in manual example 5. They check impedance, terminal voltage and
 current, power balance, Kirchhoff residual, field amplitude and phase.
 They also exercise a 225–325 MHz sweep, mixed NT/TL cards, multiple drives,
 an impedance load on a floating segment, LU reuse, replacement and cancellation.
 
 The fixed decks were checked against the recovered January 1981 Fortran
-listing. [The archived runs](../compatibility/historical/results.csv) identify
+listing. [The archived runs](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/historical/results.csv) identify
 the decks and native output hashes. In a separate comparison of those six
 reports, all 22 network connection rows and all 288 complex wire currents
 agreed at their displayed precision. This checks circuit compatibility.
@@ -81,22 +81,20 @@ the RMS over all pairs. A symmetric response yields an explicit zero.
 A zero denominator raises `ArithmeticError`. The diagnostic accepts two
 to thirty distinct sampled segments. It leaves the currents unchanged.
 
-The [independent reader](../compatibility/asymmetry_reports.py) recovers
+The [independent reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/asymmetry_reports.py) recovers
 the original card order from the control echoes and grouped declarations.
 It checks both fixed-width records between the last declaration and the
 connection-point heading. [Tests](../tests/test_asymmetry.py) also verify
 the result with separate unit-field solves.
 
 ```sh
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-.venv/bin/python -m unittest tests.test_network_adapter tests.test_asymmetry
-ANTSOLVE_STUDY=.build/recovered-run .venv/bin/python -m unittest tests.test_asymmetry
+python -m unittest tests.test_network_adapter tests.test_network_reports tests.test_asymmetry
 ```
 
-The optional check uses eight authenticated listings. Both 1981 guide
+The historical check used eight authenticated listings. Both 1981 guide
 example 5 and its NEC2DX counterpart report 1.073E-02 at segments 65 and 23
 and an RMS of 5.722E-03. The backend matches both records exactly. The
-[parallel dipole controls](../compatibility/lifetimes/README.md) use mixed
+[parallel dipole controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/lifetimes/README.md) use mixed
 NT and TL cards, changed drives and repeated sweeps in the 1981 and
 fixed-input NEC2DX builds. Their residual asymmetry is near machine
 precision. The comparison uses a relative allowance of 0.002 and an

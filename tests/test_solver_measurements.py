@@ -8,16 +8,15 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from experiments.design.antennas import dipole, yagi
-from experiments.galerkin import flux, meshes
-from experiments.integration.study import LineControl
 from antsolve import NEC2, Galerkin
 from antsolve.design import Solution, mesh_for, solve
 from antsolve.design.diagnostics import mesh_change, power_balance, surface_ring
 from antsolve.design.physical import SeriesLoad
 from antsolve.kernels import Plan
 from antsolve.solvers.problem import Sampling, Wires
-from tests.test_solver_design import F0, _doublet
+from tests.fixtures.antennas import F0, _doublet, dipole, yagi
+from tests.reference import flux, meshes
+from tests.reference.wire.control import LineControl
 
 LOOK = dict(azimuth_deg=[0, 60], elevation_deg=[[10], [30]])
 
@@ -38,9 +37,11 @@ def _ring_reference(geometry, currents, center, axis):
         hz = h[:, i] @ axis
         hp = (h[:, i] * around).sum(-1)
         outward = 0.5 * (azimuthal * hz.conj() - axial * hp.conj()).real
-        yield np.linalg.norm(axial) / np.sqrt(n), np.linalg.norm(azimuthal) / np.sqrt(
-            n
-        ), outward.mean()
+        yield (
+            np.linalg.norm(axial) / np.sqrt(n),
+            np.linalg.norm(azimuthal) / np.sqrt(n),
+            outward.mean(),
+        )
 
 
 class SharedMeasurements(unittest.TestCase):

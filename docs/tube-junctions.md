@@ -58,7 +58,7 @@ block = tube_hub((0, 0, 0), 0.010, [
 ```
 
 - `welded_tubes` trims equal-radius sections at the
-  [bisectors](../experiments/bends/facets.md#how-the-branches-meet). Use
+  [bisectors](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/bends/facets.md#how-the-branches-meet). Use
   three or more coplanar directions with no gap exceeding 180°. Measure
   each length from the center. Start each arm with an undriven cylinder
   extending past the seam. For neighboring axes separated by angle β the
@@ -99,12 +99,12 @@ radii stay fixed. Integration order defaults to 12.
 | 2 | 8 | 83.991 + j30.369 | −2.58 − j11.28 | 33.051 − j36.599 |
 | 2 | 12 | 84.100 + j30.384 | −2.66 − j11.70 | 30.465 − j35.732 |
 
-The [independent circular-shell calculation](../experiments/physics/tube/README.md)
+The [independent circular-shell calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/physics/tube/README.md)
 for step 14 gives 84.275 + j30.645 Ω and −2.59 − j11.36 fC.
 The impedance difference falls from 1.02% to 0.35%. The last charge
 differs by about 3%, more than the first estimate.
 
-The `pin` case uses [Brown and Woodward's A = 100°, D = 20.6°](../research/validation/expanded/metal.md#hold-the-diameter-at-206-degrees).
+The `pin` case uses [Brown and Woodward's A = 100°, D = 20.6°](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/expanded/metal.md#hold-the-diameter-at-206-degrees).
 Reflect the open pipe, flat base and 6.35 mm pin through an infinite
 conducting plane. Drive the entire mirrored pin and halve the impedance.
 The printed charge refers to 1 V across the pair.
@@ -129,7 +129,7 @@ integrated divergence and exchange every port with a plane wave.
 
 ### What does the four-radial control measure?
 
-The `radials` case uses the [7.2 MHz vertical's](../research/validation/radials/README.md)
+The `radials` case uses the [7.2 MHz vertical's](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/radials/README.md)
 33.5 ft height and 33 ft radial reach, both from the block center. The
 1 inch mast diameter comes from a [related 34 ft antenna](https://antennasbyn6lf.com/ARRL_articles/QEX%20Jan-Feb%202009%20Ground%20systems%20part-2.pdf#page=1).
 A 40 mm cube replaces the [elevated base plate](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Jan-Feb%202009%20ground%20systems%20part%201.pdf#page=3).

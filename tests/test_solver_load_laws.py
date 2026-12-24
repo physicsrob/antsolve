@@ -8,8 +8,6 @@ from itertools import accumulate, pairwise
 import numpy as np
 import torch
 
-from compatibility.contracts.probes import record
-from experiments.solvers.replay import _shared_nec2, _SharedNEC2
 from antsolve import NEC2, Galerkin
 from antsolve.kernels import NEC2 as profile
 from antsolve.solvers.problem import (
@@ -22,18 +20,22 @@ from antsolve.solvers.problem import (
     Voltage,
     Wires,
 )
-from tests.test_load_fields import BASE, CASES
-from tests.test_solver_loading import (
+from tests.fixtures.cards import record
+from tests.fixtures.loads import (
+    BASE,
+    CASES,
     END,
     EXPLICIT,
     SECOND,
     START,
     SYMMETRY,
+    UNEQUAL,
+    V,
     X,
     _response,
     _same,
 )
-from tests.test_solver_loads import UNEQUAL, V
+from tests.reference.execution import _shared_nec2, _SharedNEC2
 
 
 def _sweep(*loads):
@@ -104,7 +106,7 @@ class LoadCards(unittest.TestCase):
                         rate = metal + (series + parallel) / size
                         equivalent = (
                             BASE.split("EX ")[0]
-                            + f"LD 2 1 0 0 {rate.real:.17g} {rate.imag/jw.imag:.17g}\n"
+                            + f"LD 2 1 0 0 {rate.real:.17g} {rate.imag / jw.imag:.17g}\n"
                             f"FR 0 1 0 0 {f}\nEX 0 1 4 0 .7 -.3\nXQ\nEN\n"
                         )
                         result = solver.simulate(equivalent, subdivisions=cuts).results[0]

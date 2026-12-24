@@ -143,7 +143,7 @@ Two bare wires run 100 mm apart from the shack to separate antenna terminals. Bo
 
 At 7.1 MHz, splitting each of the 49 requested segments in two changes the input impedance by **41.26 Ω with NEC-2** and **0.09 Ω with Antsolve**. Keep the drive width and wire endpoints fixed. For an additional check on a lossless feeder, [measure power at each end](../docs/solver-interface.md#shared-measurements-and-mesh-checks).
 
-The function `layout(arm_m=10.0, spacing_m=0.1)` accepts tensors. Widening the line by 1 mm on the original cuts lowers the predicted resistance by 0.196 Ω with Antsolve. The [gradient and power check](../experiments/solvers/default/README.md#would-a-wider-feed-line-raise-the-resistance) shows how to check that prediction independently in free space.
+The function `layout(arm_m=10.0, spacing_m=0.1)` accepts tensors. Widening the line by 1 mm on the original cuts lowers the predicted resistance by 0.196 Ω with Antsolve. The [gradient and power check](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#would-a-wider-feed-line-raise-the-resistance) shows how to check that prediction independently in free space.
 
 ## Yagi spacing
 

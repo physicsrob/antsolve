@@ -7,39 +7,12 @@ import numpy as np
 import torch
 
 from antsolve import DefaultSolver
-from antsolve.solvers.joint import Port, TubePath, _resolution, curved, ring_current, round as wire
+from antsolve.solvers.joint import Port, TubePath, _resolution, curved, ring_current
+from antsolve.solvers.joint import round as wire
 from antsolve.solvers.joint.types import ETA, K_PER_HZ, Currents
+from tests.joint.fixtures import R, X, Y, Z, square
 
-X, Y, Z = np.eye(3)
-R, A = 0.006, 0.0009
-
-
-def square(*, cut=0, refine=1):
-    # Start at a line or arc boundary, keeping the physical feed fixed.
-    spans = [
-        (0.004, X, True),
-        (0.018, X, False),
-        (R, Y, False),
-        (0.04, Y, False),
-        (R, -X, False),
-        (0.04, -X, False),
-        (R, -Y, False),
-        (0.04, -Y, False),
-        (R, X, False),
-        (0.018, X, False),
-    ]
-    origin, t = -0.002 * X, X
-    for length, out, _ in spans[:cut]:
-        origin = origin + length * (t if np.array_equal(t, out) else t + out)
-        t = out
-    path = TubePath(origin, t, Z)
-    for length, out, drive in spans[cut:] + spans[:cut]:
-        if np.array_equal(t, out):
-            path.line(length, refine * (2 if length == 0.04 else 1), drive=drive)
-        else:
-            path.arc(length, out, refine)
-        t = out
-    return path
+A = 0.0009
 
 
 def racetrack(radius, *, split):
@@ -235,7 +208,9 @@ class LoopFields(TestCase):
 
     def test_copper_power_reciprocity_and_scattering(self):
         port = square().port(A, m=1, closed=True)
-        system = DefaultSolver().prepare_surfaces(port, frequency_hz=1.5e9, conductivity=58e6, order=6)
+        system = DefaultSolver().prepare_surfaces(
+            port, frequency_hz=1.5e9, conductivity=58e6, order=6
+        )
         tx = system.solve()
         self.assertGreater(tx.conductor_losses[0], 0)
         torch.testing.assert_close(

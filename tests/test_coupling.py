@@ -1,10 +1,7 @@
 """Offline CP controls from the NEC-2 reference listing and diagnostic units."""
 
 import unittest
-from dataclasses import replace
 
-from compatibility import coupling_reports as reader
-from compatibility import reports
 from antsolve.coupling import compute
 from antsolve.listing.solution import coupling_records as records
 
@@ -82,69 +79,3 @@ class CouplingTests(unittest.TestCase):
                 compute(targets, y)
         with self.assertRaisesRegex(ArithmeticError, "singular"):
             compute(TARGETS, ((1, 1), (1, 1)))
-
-
-def section(text=BLOCK):
-    lines = text.splitlines()
-    layout = lines.copy()
-    (table,), end = reader._section(lines, 2, "ISOLATION DATA", layout, (1, 6, "XQ", 299.8))
-    if end != len(lines) or layout[-1] != ("coupling", 101):
-        raise AssertionError("expected complete isolation section")
-    return table
-
-
-class CouplingReaderTests(unittest.TestCase):
-    def test_column_boundaries(self):
-        table = section()
-        self.assertEqual(table.identity, (1, 6, "XQ", 299.8, "coupling"))
-        self.assertEqual(
-            table.rows[0], (1, 6, 6, 2, 6, 17, -7.320, 55.531, -24.7681, 62.9026, 64.6927)
-        )
-        self.assertTrue(reader.formats_match("coupling", BLOCK.splitlines()[-1]))
-        altered = BLOCK.replace("5.55310E", "5.55310D")
-        self.assertEqual(table, section(altered))
-        self.assertFalse(reader.formats_match("coupling", altered.splitlines()[-1]))
-        for invalid in [
-            BLOCK.replace("LOAD IMPEDANCE", "INPUT IMPEDANCE"),
-            BLOCK[:-1],
-            BLOCK.replace("5.55310E+01", "***********"),
-            BLOCK.replace("6      2", "6  1   2"),
-            BLOCK.rsplit("\n", 1)[0],
-        ]:
-            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
-                section(invalid)
-
-    def test_validate_targets_and_final_trigger(self):
-        isolate = section()
-        controls = tuple(
-            (1, i, c, (1, 6, 2, 6) if c == "CP" else (0, 0, 0, 0), (0.0,) * 6)
-            for i, c in enumerate(("FR", "CP", "EX", "XQ", "EX", "XQ", "EN"), 1)
-        )
-        geometry = reports.Table(
-            1, 0, "GE", 0.0, "segment", 100, tuple((i, 1 if i <= 11 else 2) for i in range(1, 23))
-        )
-        feed1 = reports.Table(1, 4, "XQ", 299.8, "feed", 120, ((1, 6),))
-        feed2 = replace(feed1, card_number=6, rows=((2, 17),))
-        power = replace(feed2, kind="power", width=0, rows=())
-        tables = (geometry, feed1, feed2, power, isolate)
-        report = reports.Report(controls, tables, (), ())
-        self.assertIs(reader.validate(report), report)
-        # The second drive never occurs in an incomplete sequence.
-        reader.validate(replace(report, tables=(geometry, feed1)))
-        bad = replace(isolate, rows=((1, 6, 6, 2, 6, 6, *isolate.rows[0][6:]),))
-        for altered in [
-            tables[:-1],
-            tables + (isolate,),
-            tables[:-1] + (bad,),
-            (
-                geometry,
-                replace(feed1, rows=feed2.rows),
-                replace(feed2, rows=feed1.rows),
-                power,
-                isolate,
-            ),
-            (geometry, feed1, feed2, isolate, power),
-            tables[:-1] + (replace(isolate, rows=isolate.rows * 2),),
-        ]:
-            with self.subTest(tables=altered), self.assertRaises(ValueError):
-                reader.validate(replace(report, tables=altered))

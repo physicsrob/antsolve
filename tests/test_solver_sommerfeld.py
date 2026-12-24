@@ -7,32 +7,28 @@ import numpy as np
 import torch
 
 import antsolve
-from compatibility.contracts.probes import record
-from experiments.solvers.replay import _SharedNEC2, _untimed
 from antsolve import NEC2, Galerkin
 from antsolve.kernels import Plan, somnec
-from tests.test_solver_ground import _prepare
-from tests.test_solver_ground_reflection import ANGLES, _Quadrature
+from tests.fixtures.cards import record
+from tests.reference.execution import _SharedNEC2, _untimed
+from tests.reference.ground import ANGLES, _prepare, _Quadrature
 
 
 def _deck(fixed, *, split=1):
     lines = [
-        f"GW 1 {7*split} -.25 0 .24 .25 0 .24 .001",
+        f"GW 1 {7 * split} -.25 0 .24 .25 0 .24 .001",
         "GE 1",
         "GN 2 0 0 0 13 .005",
         "FR 0 1 0 0 299.8",
     ]
     for i in range(split):
-        lines.append(f"EX 0 1 {3*split+i+1} 0 {1/split:g}")
+        lines.append(f"EX 0 1 {3 * split + i + 1} 0 {1 / split:g}")
     lines += [
         "NE 0 2 1 1 .15 .10 .12 .1 0 0",
         "NH 0 2 1 1 .15 .10 .12 .1 0 0",
         "RP 0 3 2 0 0 0 30 120",
     ]
     rows = [record(line, fixed) for line in lines]
-    if fixed:
-        # The 1981 geometry tag is three columns wide.
-        rows[:2] = [row[:2] + row[3:] for row in rows[:2]]
     return "CE\n" + "\n".join(rows) + "\nEN\n"
 
 

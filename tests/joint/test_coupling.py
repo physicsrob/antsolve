@@ -1,45 +1,13 @@
 """Compare surface interactions with independent direct field integration."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 
 import numpy as np
 
 from antsolve.solvers.joint.coupling import mutual
-from antsolve.solvers.joint.types import ETA
 from tests.joint.fixtures import tetrahedron, tile
-
-
-def samples(surface, coeff):
-    """Current times area at tensor-product Gauss nodes on each face."""
-    x, w = np.polynomial.legendre.leggauss(10)
-    a, b = np.meshgrid((1 + x) / 2, (1 + x) / 2)
-    nodes = np.stack((1 - a, (1 - b) * a, b * a), axis=-1).reshape(-1, 3)
-    # The collapsed coordinate in this parameterization has Jacobian a.
-    weights = (np.outer(w, w) * a / 2).ravel()
-    xyz = surface.xyz
-    p = nodes @ xyz
-    label = surface.mapping
-    outward = np.sign(label) * coeff[np.abs(label) - 1]
-    currents = np.einsum("ti,tqid->tqd", outward, p[:, :, None] - xyz[:, None])
-    return p.reshape(-1, 3), (0.5 * currents * weights[None, :, None]).reshape(-1, 3)
-
-
-def direct(target, source, k, shift):
-    """Return reactions against direct dyadic fields without integration by parts."""
-    x, jt = target
-    y, js = source
-    d = x[:, None, :] - y[None, :, :] + shift
-    radius = np.linalg.norm(d, axis=-1)
-    u = k * radius
-    g = np.exp(-1j * u) / (4 * np.pi * radius)
-    a = g * (u**2 - 1 - 1j * u) / (radius**2)
-    b = g * (3 + 3j * u - u**2) / (radius**4)
-    c = g * (1 + 1j * u) / (radius**2)
-    projection = np.einsum("qpd,pd->qp", d, js)
-    e = -1j * ETA / k * (a @ js + np.einsum("qp,qpd->qd", b * projection, d))
-    h = np.einsum("qp,qpd->qd", c, np.cross(js[None], d))
-    return -np.sum(jt * e), -ETA * np.sum(jt * h)
+from tests.joint.quadrature import direct, samples
 
 
 class Interactions(unittest.TestCase):

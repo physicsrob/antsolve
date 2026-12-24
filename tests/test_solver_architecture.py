@@ -114,10 +114,3 @@ class SolverArchitecture(unittest.TestCase):
                 for name, param in signature(installed).parameters.items():
                     current = signature(first).parameters[name]
                     self.assertEqual((param.kind, param.default), (current.kind, current.default))
-
-    def test_research_entry_points_share_the_installed_numerical_code(self):
-        from experiments import solvers as earlier
-
-        self.assertIs(earlier.NEC2, antsolve.NEC2)
-        self.assertIs(earlier.Galerkin, antsolve.Galerkin)
-        self.assertTrue({"NEC2", "Galerkin", "PerfectGround", "SeriesLoad"} <= set(earlier.__all__))

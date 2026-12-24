@@ -150,7 +150,7 @@ class RearRejection(unittest.TestCase):
                 self.assertEqual(svg, (folder / name).read_text("utf-8"))
 
     def test_recorded_benchmark(self):
-        record = json.loads((ROOT / "benchmarks/results/yagi_default.json").read_bytes())
+        record = json.loads((ROOT / "examples/data/yagi_default.json").read_bytes())
         self.assertEqual(record["solver"], DefaultSolver.name)
         self.assertEqual(record["target_mhz"], DEMO["TARGET_MHZ"].tolist())
         self.assertEqual(record["segments"], DEMO["mesh"](19).segment_count)

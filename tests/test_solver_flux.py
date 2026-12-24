@@ -1,21 +1,19 @@
 """A local conservation test including the holes made by physical wires."""
 
+import unittest
 from dataclasses import replace
 from math import pi
-import unittest
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from experiments.design.antennas import dipole
-from experiments.galerkin import flux, meshes
 from antsolve import NEC2
-from antsolve.design import PerfectGround, Point, Voltage, solve, wire
-from antsolve.design import _flux
+from antsolve.design import PerfectGround, Point, Voltage, _flux, solve, wire
 from antsolve.design.diagnostics import box_flux
 from antsolve.kernels import Plan, exterior
-from tests.test_solver_design import _doublet
+from tests.fixtures.antennas import _doublet, dipole
+from tests.reference import flux, meshes
 
 
 class ExteriorPower(unittest.TestCase):

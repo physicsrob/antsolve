@@ -37,7 +37,7 @@ For 2, 3, 5 and 6, the second medium is required. For 4, 5 and 6 over ground, th
 
 `GE 1` connects a wire end at the plane to its continuation in the basis. Only `GN` selects the electrical environment. In both historical readers an `RP` preceding the first `GN` computes a free-space pattern. A later `GN` cannot change a completed solve. This order occurs in public examples intended for host programs that interpret the cards differently.
 
-For `RP 4` in free space, `RDPAT` still reports a screen with zero wires. It prints zero dimensions initially and retains the previous dimensions after `GN -1`. The screen contributes no field. The [paired controls](../tests/test_wire_geometry_reference.py) compare those two sequences with an ordinary free-space pattern and with a trigger after the screen has been enabled.
+For `RP 4` in free space, `RDPAT` still reports a screen with zero wires. It prints zero dimensions initially and retains the previous dimensions after `GN -1`. The screen contributes no field. The [paired controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_wire_geometry_reference.py) compare those two sequences with an ordinary free-space pattern and with a trigger after the screen has been enabled.
 
 ## Historical calculation
 
@@ -47,4 +47,4 @@ For `RP 4` in free space, `RDPAT` still reports a screen with zero wires. It pri
 * FFLD compares `d` with the radial length and then uses `ρ = d + w` inside the screen. It combines the screen and soil impedances separately for each segment. Beyond a cliff, the image picks up the second medium's coefficients and a two-way height phase. The screen takes precedence wherever its extent test succeeds.
 * Patch-source terms use NEC-2's ordinary underlying medium. An explicit radial structure follows the same rules as other wires.
 
-This reproduces the historical approximation. It does not establish physical accuracy for a finite ground contact, a real cliff edge or a sparse screen. The tests include perfect, simple finite and Sommerfeld first media, a grounded monopole, NE/NH, a mixed wire and patch structure, a plane wave, a frequency sweep, signed step heights, and directive and normalized observations. [Reproduction instructions and measurements](wire-geometry.md#reproduce) cover both native builds.
+This reproduces the historical approximation. It does not establish physical accuracy for a finite ground contact, a real cliff edge or a sparse screen. The tests include perfect, simple finite and Sommerfeld first media, a grounded monopole, NE/NH, a mixed wire and patch structure, a plane wave, a frequency sweep, signed step heights, and directive and normalized observations. [Reproduction instructions and measurements](wire-geometry.md#local-checks) cover both native builds.

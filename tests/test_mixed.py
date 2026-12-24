@@ -1,29 +1,18 @@
 """End-to-end tests for oriented surface currents and the mixed wire solve."""
 
-import csv
-from dataclasses import replace
-import os
-from pathlib import Path
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from compatibility import patch_join
-from compatibility.acceptance import compare
-from compatibility.fortran.pilot import listing_hash
-from compatibility.surface_reports import read_report
 from antsolve import Unsupported, parse_program
 from antsolve.compat import simulate
 from antsolve.kernels import Plan, mixed
-
-
-def example(number):
-    name = f"udel-patch{number:02}.nec"
-    return (
-        Path(__file__).resolve().parents[1] / "compatibility" / "models" / "free" / name
-    ).read_text("ascii")
+from tests.fixtures import patch_join
+from tests.fixtures.patch_join import example
+from tests.reference.surfaces import read_report
 
 
 class MixedBackend(unittest.TestCase):
@@ -129,7 +118,6 @@ class MixedBackend(unittest.TestCase):
         )
         self.assertEqual(run.listing.count("SURFACE PATCH CURRENTS"), 2)
         self.assertNotIn("CURRENTS AND LOCATION", run.listing)
-        self.assertTrue(compare(run.listing, run.listing).passed)
 
     def test_reject_ambiguous_or_unimplemented_cases(self):
         joined = patch_join.deck("up", True).replace(b"XQ", b"EK\nXQ")
@@ -138,77 +126,3 @@ class MixedBackend(unittest.TestCase):
         enormous = example(4).replace("SM 3 3", "SM 20000 20000")
         with self.assertRaisesRegex(Unsupported, "patch count"):
             parse_program(enormous)
-
-    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs native contact reports")
-    def test_pinned_contacts(self):
-        root = Path(os.environ["ANTSOLVE_STUDY"]) / "patch_join"
-        with patch_join.EVIDENCE.open(encoding="ascii") as stream:
-            rows = list(csv.DictReader(stream, delimiter="\t"))
-        self.assertEqual(len(rows), 12)
-        for row in rows:
-            program, name = row["program"], row["case"]
-            with self.subTest(program=program, name=name):
-                folder = root / program / (name + "_direct")
-                report = folder / ("nec.stdout" if program == "nec" else "case.out")
-                data = patch_join.deck(name, True)
-                self.assertEqual((folder / "case.nec").read_bytes(), data)
-                text = report.read_text("ascii")
-                self.assertEqual(listing_hash(text), row["direct_listing_sha256"])
-                run = simulate(
-                    data,
-                    dialect="free" if program == "nec2dx" else "fixed-bz",
-                    layout="nec1981" if program == "nec" else "nec2d",
-                )
-                paired = compare(text, run.listing)
-                self.assertTrue(paired.passed, paired.note)
-
-
-class SurfaceComparison(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.text = simulate(example(4)).listing
-        layout = read_report(cls.text).layout
-        cls.geometry = layout.index(("patch", 120))
-        cls.current = layout.index(("patch_current", 120))
-
-    def change(self, row, lo, hi, value):
-        lines = self.text.splitlines(keepends=True)
-        prior = lines[row]
-        self.assertLessEqual(len(value), hi - lo)
-        lines[row] = prior[:lo] + value.rjust(hi - lo) + prior[hi:]
-        self.assertNotEqual(prior, lines[row])
-        return compare(self.text, "".join(lines))
-
-    def test_geometry_and_current_centers_are_behavioral(self):
-        for row, lo, hi, v in (
-            (self.geometry, 5, 15, "0.23456"),
-            (self.geometry, 44, 52, "0.1234"),
-            (self.geometry, 60, 70, "0.50000"),
-            (self.geometry, 71, 79, "0.1250"),
-            (self.current, 1, 8, "0.500"),
-            (self.current, 22, 33, "-1.9418E-03"),
-        ):
-            with self.subTest(row=row, lo=lo):
-                score = self.change(row, lo, hi, v)
-                self.assertFalse(score.behavior)
-                self.assertIsNone(score.numerical)
-
-    def test_every_density_component_is_gated(self):
-        for lo, hi, v in (
-            (22, 33, "1.9418E-02"),
-            (33, 41, "-30.25"),
-            (41, 52, "1.0000E-02"),
-            (52, 60, "60.00"),
-            *((i, i + 10, "4.02E-01") for i in range(60, 120, 10)),
-        ):
-            with self.subTest(lo=lo):
-                score = self.change(self.current, lo, hi, v)
-                self.assertTrue(score.behavior)
-                self.assertTrue(score.layout)
-                self.assertFalse(score.numerical)
-
-    def test_precision_can_fail_by_itself(self):
-        score = self.change(self.current, 8, 15, "-0.15")
-        self.assertTrue(score.behavior)
-        self.assertTrue(score.numerical)
-        self.assertFalse(score.layout)

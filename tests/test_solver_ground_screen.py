@@ -7,12 +7,18 @@ import numpy as np
 import torch
 
 import antsolve
-from experiments.solvers.replay import _SharedNEC2, _untimed
 from antsolve import Galerkin
 from antsolve.kernels import NEC2, Plan
-from tests.test_solver_ground import MONOPOLE, _decks, _prepare, wire_matrix
-from tests.test_solver_ground_reflection import ANGLES, _Quadrature
-from tests.test_terrain import DRIVE, SCREEN, SOIL, deck, rp
+from tests.fixtures.terrain import DRIVE, SCREEN, SOIL, deck, rp
+from tests.reference.execution import _SharedNEC2, _untimed
+from tests.reference.ground import (
+    ANGLES,
+    MONOPOLE,
+    _decks,
+    _prepare,
+    _Quadrature,
+    wire_matrix,
+)
 
 
 class _Screen(_Quadrature):

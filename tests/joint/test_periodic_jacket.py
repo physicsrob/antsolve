@@ -18,7 +18,7 @@ from antsolve.solvers.joint import (
     round_dipole,
 )
 from antsolve.solvers.joint.types import K_PER_HZ
-from tests.joint.test_closed import square
+from tests.joint.fixtures import square
 
 A, B = 0.0003175, 0.0018542
 LENGTH, SPAN = 0.2032, 0.002

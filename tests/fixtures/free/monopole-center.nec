@@ -1,0 +1,21 @@
+CM Monopole on a cube, Bhattacharya, Long and Wilton (1987).
+CM https://doi.org/10.1109/TAP.1987.1144172
+CM Dimensions from Burke, NEC-5 Validation Manual, figs. 3.1.3-4.
+CE
+GW 1 8 0 0 .1 0 0 .16 .0008
+SM 11 11 -0.05 -0.05 0.1 0.05 -0.05 0.1
+SC 0 0 0.05 0.05 0.1
+SM 11 11 -0.05 -0.05 0 0.05 -0.05 0
+SC 0 0 0.05 -0.05 0.1
+SM 11 11 0.05 -0.05 0 0.05 0.05 0
+SC 0 0 0.05 0.05 0.1
+SM 11 11 0.05 0.05 0 -0.05 0.05 0
+SC 0 0 -0.05 0.05 0.1
+SM 11 11 -0.05 0.05 0 -0.05 -0.05 0
+SC 0 0 -0.05 -0.05 0.1
+GE 1
+GN 1
+FR 0 1 0 0 1060
+EX 0 1 1 0 1
+XQ
+EN

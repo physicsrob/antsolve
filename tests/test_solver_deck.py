@@ -2,23 +2,25 @@
 
 import pickle
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
 import antsolve
-from compatibility import frozen
-from experiments.design.antennas import dipole
-from experiments.solvers.replay import _untimed
+from tests.fixtures import frozen
+from tests.fixtures.antennas import dipole
+from tests.reference.execution import _untimed
 from antsolve import NEC2, Galerkin
 from antsolve.design import Soil, mesh_for
 from antsolve.solvers import kernels
 
-MODELS = Path(__file__).resolve().parents[1] / "benchmarks/models"
-BASE = (MODELS / "half.nec").read_text().split("EX ")[0]
-SEQUENCE = BASE + """EX 0 1 11 0 1.
+from tests.fixtures import model
+
+BASE = model("half").read_text().split("EX ")[0]
+SEQUENCE = (
+    BASE
+    + """EX 0 1 11 0 1.
 XQ
 NE 0 1 1 1 .1 .2 .3
 NH 0 1 1 1 .1 .2 .3
@@ -29,6 +31,7 @@ EX 0 1 11 1 1. 0. 50.
 RP 0 3 2 0 0. 0. 30. 45.
 EN
 """
+)
 
 
 class ProgramContract(unittest.TestCase):
@@ -126,7 +129,7 @@ class ProgramContract(unittest.TestCase):
                 np.testing.assert_equal(fields.values, run.results[0].observations[0].values)
 
     def test_subdivisions_are_explicit_and_validated(self):
-        data = (MODELS / "half.nec").read_bytes()
+        data = model("half").read_bytes()
         args = dipole()
         mesh = mesh_for(*args, counts={"lower": (10,), "upper": (10,)})
         for solver in (NEC2(), Galerkin()):
@@ -154,7 +157,7 @@ class ProgramContract(unittest.TestCase):
 
     def test_no_fallback_or_electrical_changes_on_rejection(self):
         # Even an all-ones tuple means an unmodified historical calculation.
-        data = (MODELS / "loaded.nec").read_bytes()
+        data = model("loaded").read_bytes()
         base = antsolve.compat.simulate(data)
         run = NEC2().simulate(data, subdivisions=(1,) * 21)
         self.assertEqual(_untimed(run.listing), _untimed(base.listing))

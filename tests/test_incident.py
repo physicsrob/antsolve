@@ -1,19 +1,18 @@
 """Plane-wave execution, reuse and normalization on independent public examples."""
 
-from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from compatibility.surface_reports import read_report
 from antsolve import PlaneWave, Unsupported, parse_program
 from antsolve.compat import simulate
-from tests.test_mixed import example
+from tests.fixtures import PUBLIC
+from tests.fixtures.patch_join import example
+from tests.reference.surfaces import read_report
 
 WIRE = "CE\nGW 1 7 0 0 -.2 0 0 .2 .001\nGE\n"
-PUBLIC = Path(__file__).resolve().parents[1] / "compatibility" / "models" / "free"
 
 
 class IncidentBackend(unittest.TestCase):

@@ -2,7 +2,7 @@
 
 An antenna made of perfect wire, alone in free space with no loads,
 must radiate every watt it accepts.
-Here are two readings from the [same NEC-2 calculation](../compatibility/validation/log.md#ladder-line-on-a-doublet).
+Here are two readings from the [same NEC-2 calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/validation/log.md#ladder-line-on-a-doublet).
 
 | Where we look | Power |
 | --- | ---: |
@@ -14,7 +14,7 @@ subtracts the known losses from the input. We specified none.
 Independently integrating the radiation pattern gives **1.62 watts
 out for every watt in**.
 
-The [antenna](../compatibility/validation/evidence/doublet.nec) is a 7.1 MHz
+The [antenna](../tests/fixtures/free/doublet.nec) is a 7.1 MHz
 doublet. Two 10 m arms turn down into a 14 m parallel-wire feeder. The wires
 are 2 mm in diameter and their centres are 50 mm apart. A 1 V peak source
 drives the line at the bottom. Each leg connects to its own arm at the top.
@@ -142,10 +142,10 @@ phase with the current, in which case it does no average work. So we
 multiply the missed field by the current, account for phase, and integrate
 along the wire. This puts the error in **watts**.
 
-In this [calculation](../experiments/solvers/doublet_work.py),
+In this [calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/doublet_work.py),
 the two arm segments next to the bends contribute **+71.11 µW**.
 The other passive segments contribute +18.58 µW and the driven segment
-contributes −18.55 µW. All [remaining terms](../compatibility/validation/mesh/theory.md#an-accounting-identity-in-watts)
+contributes −18.55 µW. All [remaining terms](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/validation/mesh/theory.md#an-accounting-identity-in-watts)
 together are below 0.001 µW. These numbers tell us where the calculation
 went wrong. There is no physical source at the top of the feeder.
 
@@ -207,16 +207,16 @@ allowing for the places where wire passes through.
 | First Galerkin calculation | Less than 0.001 µW | **+60.78 µW** |
 | Antsolve today | Less than 0.001 µW | **−0.69 µW** |
 
-In the [first Galerkin calculation](../experiments/galerkin/flux.md),
+In the [first Galerkin calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/galerkin/flux.md),
 errors elsewhere almost exactly cancelled the surplus at the bends.
 A global power check had no way to tell us that.
 
-Antsolve [places extra cuts near bends, branches and open ends](../experiments/solvers/default/README.md#feeder-and-bends).
+Antsolve [places extra cuts near bends, branches and open ends](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#feeder-and-bends).
 The original 25 segments become 72 internal intervals here. In a
 separate test with 97 intervals either way, concentrating cuts near
 the ends of the feeder brought a local imbalance down from 17% to 0.25%.
 
-The [wire equation](../experiments/solvers/default/README.md#wire-equations)
+The [wire equation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#wire-equations)
 also changed. Antsolve lets current fall to zero at the open rim of a
 tube, corrects nearby interactions for the finite circumference and
 keeps the coupling reciprocal at steps in diameter. Each pair of
@@ -240,7 +240,7 @@ at that distance. NEC-2's [extended thin-wire option](https://www.nec2.org/part_
 and Antsolve's radius correction both improve the field of the assumed
 current. Neither gives the two sides independent currents.
 
-In a [separate experiment on two straight tubes](../experiments/physics/coupled/README.md#what-changes-on-a-10-m-line)
+In a [separate experiment on two straight tubes](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/physics/coupled/README.md#what-changes-on-a-10-m-line)
 we left just 0.2 mm of air between 2 mm conductors. We kept the same
 resolution along the line and changed what current was allowed to do
 around the circumference. We inferred the characteristic impedance of
@@ -254,7 +254,7 @@ this 10 m open line from the way its input current changed with frequency.
 | Independent transmission-line calculation with the same drive width | 53.39 Ω |
 
 The first three rows isolate one assumption in a research calculation.
-The [ordinary Antsolve wire solver](../experiments/solvers/default/README.md#closely-spaced-line)
+The [ordinary Antsolve wire solver](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#closely-spaced-line)
 gave 101.90 Ω on this test. Even with 401 intervals along each wire,
 it has no way to represent current crowding.
 
@@ -310,13 +310,13 @@ Over soil, halfway up the feeder, the two legs now carry a small current
 in the same direction. This *common-mode current* is half their sum,
 with both currents measured upwards. For a 1 V drive it is **2.15 µA**,
 or **0.153%** of the opposing component at that height. A second
-calculation that [fills the wall with 65,536 cells](../experiments/field/panel_ground/README.md)
+calculation that [fills the wall with 65,536 cells](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/panel_ground/README.md)
 also gives 0.153% after rounding. This is one point on the line.
 The peak could be elsewhere.
 
 There is a useful way to challenge such a small prediction. Leave the
 mesh in place and give the wall the electrical properties of air. It
-should disappear. In [free space on our first mesh](../experiments/field/panel/README.md),
+should disappear. In [free space on our first mesh](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/panel/README.md),
 the invisible wall shifted the impedance by 0.052 Ω. That was nearly
 a tenth of the real signal, even though total power balanced.
 
@@ -329,7 +329,7 @@ the interface. Antsolve honours the choice in the deck. With Sommerfeld
 ground it can [integrate a spectrum of waves](ground.md#default-wire-reactions)
 to calculate coupling between elevated wires.
 
-On a [low horizontal dipole](../experiments/solvers/default/README.md#horizontal-dipole-over-ground),
+On a [low horizontal dipole](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#horizontal-dipole-over-ground),
 the reflection approximation missed the impedance by 12%. Doubling
 the cuts changed the result by less than 0.01%. The largest impedance
 error with Antsolve and Sommerfeld ground over the three test heights
@@ -339,7 +339,7 @@ The 3D surface calculation can also separate the power that reaches the
 sky from the power entering flat, uniform soil. Some fields decay rapidly
 with height in air. They never reach a distant observer, yet they can
 drive currents in the soil and heat it. On a [doublet beside a metal
-support](../experiments/field/soil/README.md), about 20 mW of every
+support](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/soil/README.md), about 20 mW of every
 accepted watt entered the soil this way. Counting only radiation into
 the sky and travelling waves into the soil would leave that power
 unexplained.
@@ -359,7 +359,7 @@ and applying a field to an unbroken tube are different experiments.
 The gap model specifies the radius over which current crosses the air.
 
 There is an important distinction between solving that model accurately
-and predicting a measurement. In [one 500 mm dipole test](../experiments/field/insulated/README.md)
+and predicting a measurement. In [one 500 mm dipole test](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/insulated/README.md)
 two different numerical methods agreed to within two parts per million
 on seven quantities. They used the same ideal source and insulation.
 
@@ -381,7 +381,7 @@ With the wires 50 mm apart, adding half a millimetre of insulation
 to each one slows the wave on this line by
 **about 3%**. We checked that twice, by [solving across the width of
 the pair](line-parameters.md) and by [following the standing waves on
-two different lengths of line](../experiments/sleeve/line/README.md).
+two different lengths of line](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/line/README.md).
 
 ![A continuous insulated doublet turns through four bends. One leg is closer to the wall than the other.](figures/insulated-doublet.svg)
 
@@ -389,9 +389,9 @@ For the [whole doublet beside the wall](insulated-doublet.md), Antsolve
 follows the plastic around each bend. The electric field shifts charge
 within the plastic. Where the plastic ends, some of that charge collects
 on the tiny ring around the cut wire. On the 203 mm dipole, [blocking
-charge on those rings](../experiments/sleeve/endfaces/README.md) changed
+charge on those rings](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/endfaces/README.md) changed
 the predicted reactance by nearly half an ohm. A second approximation,
-ignoring [propagation in the coating](../experiments/sleeve/dynamic/README.md),
+ignoring [propagation in the coating](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/dynamic/README.md),
 moved it about as far the other way. Testing only the final answer
 would have hidden how much each effect mattered.
 
@@ -399,7 +399,7 @@ The 3D calculation keeps those rings. For radiation and coupling to
 the wall and soil, it represents the moving charge in a thin jacket
 by an equivalent current on the wire surface. That approximation is
 easiest to test on a straight wire, where we can [compare against the
-complete field inside the plastic](../experiments/sleeve/axial/README.md).
+complete field inside the plastic](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/axial/README.md).
 The more difficult cases are tight turns, very close neighbours and
 the place where a real feed connects.
 
@@ -474,6 +474,4 @@ transmitter's reading by collecting the radiation.
 
 [Run the doublet with either solver](solver-interface.md#change-one-choice) ·
 [Check power around a bend](solver-interface.md#shared-measurements-and-mesh-checks) ·
-[Reproduce the power and cut-placement tests](../experiments/solvers/doublet_work.py)
-
-From the checkout, run `python -m experiments.solvers.doublet_work`.
+[Original power and cut-placement calculations](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/doublet_work.py)

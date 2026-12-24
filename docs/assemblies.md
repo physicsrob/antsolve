@@ -63,9 +63,9 @@ returns the full complex matrix in siemens, with `I = Y @ V`. That call
 solves the unit excitations. A zero entry in `V` shorts that port.
 `impedance` is defined for a single driven port.
 
-The [cylinder comparison](../experiments/assembly/README.md#close-wires)
+The [cylinder comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/README.md#close-wires)
 checks both current and sensitivity against a separate perfect-metal
-calculation. The [copper checks](../experiments/assembly/loss/README.md)
+calculation. The [copper checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/loss/README.md)
 test the material approximation and its sensitivity to angular resolution.
 Open ends, bends and real feed connections add uncertainties beyond those tests.
 
@@ -94,17 +94,17 @@ gap is the shortest distance **between the two metal surfaces**. At
 The comparison uses $|Z-Z_0|/|Z_0|$ with the same antenna and material
 for each baseline. At 1 W accepted, the copper calculation assigns
 36.49 mW to the doublet including its feeder and 9.51 µW to the support.
-None of the [25 sampled clearances from 2 m to 50 mm](../experiments/assembly/README.md#ladder-line)
+None of the [25 sampled clearances from 2 m to 50 mm](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/README.md#ladder-line)
 produced a 5% change.
 
 ### Where does the impedance change reach 5%?
 
-Moving the support much closer changes the answer. A [second search](../experiments/assembly/README.md#below-50-mm)
+Moving the support much closer changes the answer. A [second search](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/README.md#below-50-mm)
 using the derivative of the impedance change put the crossing near
 **4.44 mm** for perfect conductors. At that gap the feed impedance is
 360.58 − j882.85 Ω. Each additional tenth of a millimetre reduces the
 change by about 0.11 percentage points locally.
-At the same gap, the [independent support model](../experiments/assembly/wirecheck/few.md)
+At the same gap, the [independent support model](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/wirecheck/few.md)
 gives 5.0008% against Antsolve’s 5.0015%. Both calculations put the
 closer point above 5% and the farther one below it.
 
@@ -223,7 +223,7 @@ With no index, `without_solid()` removes both boundaries.
 | Difference due to the interaction | **0.02619 − j0.09048 Ω** |
 
 An independent calculation using fields **inside** the materials
-[reproduced the interaction within 0.20%](../experiments/assembly/README.md#two-blocks).
+[reproduced the interaction within 0.20%](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/README.md#two-blocks).
 At 1 V peak, `state.absorbed_powers()` gives 27.19 µW in A and 1.96 µW
 in B. `absorbed_power()` sums the heat in the detached solids.
 
@@ -298,7 +298,7 @@ field and the length of its support both stay fixed. Closed loops
 retain their periodic seam and circular bends retain their radius.
 
 A mesh can give a stable feed impedance while the effect of adding
-a wall is still changing. On a [7.1 MHz doublet](../experiments/lab/reliability/README.md),
+a wall is still changing. On a [7.1 MHz doublet](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/reliability/README.md),
 the first refinement moved the total impedance by 0.0076% and the
 change due to the wall by **13.6%**. Compare loaded minus bare at
 every resolution if the wall is the question.
@@ -369,7 +369,7 @@ the wire radius. Use fixed inputs or `torch.no_grad()`.
   changes matter. `approach_change_v_m` compares two extrapolations
   from the air to the surface.
 * Compare the same physical span on different meshes. In the
-  [ladder-line check](../experiments/lab/local/README.md) adding a
+  [ladder-line check](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/local/README.md) adding a
   second angular harmonic reduced the omitted part from 30.63 to
   0.59 mV/m while the feed impedance changed by only 0.000085 Ω.
   This local diagnostic has no universal conversion to impedance error.
@@ -378,13 +378,13 @@ the wire radius. Use fixed inputs or `torch.no_grad()`.
 
 A body with the properties of air should have little effect. A stronger
 check asks what happens when its permittivity increases slightly.
-On a [71 kHz wall calculation](../experiments/lab/static/README.md)
+On a [71 kHz wall calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/static/README.md)
 a small integration error reversed the sign of that change, even though
 the computed currents satisfied the matrix equations very closely.
 
 Antsolve now enforces the vanishing static magnetic coupling between
 currents that circulate around mesh vertices on a closed dielectric
-surface. In a [driven assembly with two lossy bodies](../experiments/lab/loops/README.md),
+surface. In a [driven assembly with two lossy bodies](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/loops/README.md),
 increasing integration order changed resistance by 0.009% with this
 correction, down from 27%. The correction leaves genuine circulating
 paths around holes intact. It cannot remedy a coarse spatial mesh.

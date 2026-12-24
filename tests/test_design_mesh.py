@@ -6,8 +6,8 @@ import unittest
 import numpy as np
 import torch
 
-from compatibility.validation.mesh import fixtures, route
-from experiments.design.antennas import dipole, doublet, yagi
+from tests.fixtures import wires as reference
+from tests.fixtures.antennas import dipole, doublet, yagi
 from antsolve.design.mesh import compile_mesh, mesh_for
 from antsolve.design.physical import Point, Soil, Voltage, wire
 from antsolve.kernels import Plan
@@ -53,7 +53,7 @@ def readouts(plan, g):
 
 class DesignMeshTests(unittest.TestCase):
     def test_original_support_impedance_signed_power_and_complex_fields(self):
-        originals = fixtures.cases()
+        originals = reference.cases()
         for case, wires, source, counts in controls():
             with self.subTest(case=case):
                 ref = Plan(originals[case])
@@ -337,5 +337,5 @@ class DesignMeshTests(unittest.TestCase):
         z = readouts(plan, g)[0]
         (slope,) = torch.autograd.grad(z.real, x)
         h = 0.0001
-        fd = (route.resistance(3 + h, 1, 7.1) - route.resistance(3 - h, 1, 7.1)) / (2 * h)
+        fd = (reference.resistance(3 + h, 1, 7.1) - reference.resistance(3 - h, 1, 7.1)) / (2 * h)
         torch.testing.assert_close(slope, fd, rtol=1e-6, atol=1e-7)

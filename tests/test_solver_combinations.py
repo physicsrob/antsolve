@@ -8,36 +8,11 @@ from math import hypot, sqrt
 import numpy as np
 import torch
 
-from experiments.integration.study import LineControl
 from antsolve import Galerkin, parse_program
 from antsolve.kernels import Plan, somnec
-from antsolve.solvers.deck import _conditions, _wires
 from antsolve.solvers.integrals import windows
-from antsolve.solvers.problem import Sampling
-from tests.test_solver_ground_integrals import SCREEN, SOMMERFELD
-
-
-def _elbow(ground, parts=1, table=None):
-    h, kh = (0.14, 0.327) if ground == SCREEN else (0.47, 0.981)
-    text = f"""CE
-GW 1 7 -.34 0 {h} .01 0 {h} .003
-GW 2 5 .01 0 {h} .18 .10 {h + .06} .0007
-GE 1
-{ground}
-EK
-KH 0 0 0 0 {kh}
-LD 2 1 0 0 120 2e-8 0
-LD 5 0 0 0 1e6
-LD 3 2 2 4 220 3e-8 0
-FR 0 1 0 0 299.8
-EX 2 1 1 0 50 67 30 0 0 .55
-XQ
-EN
-"""
-    event = parse_program(text).executions[0]
-    sampling = Sampling.from_counts((7, 5), parts)
-    conditions = _conditions(event, sampling, {event.job: table}, "free")
-    return _wires(event.model), sampling, conditions, event.incident
+from tests.reference.ground import SCREEN, SOMMERFELD, _elbow
+from tests.reference.wire.control import LineControl
 
 
 def _stations(plan, g, i):

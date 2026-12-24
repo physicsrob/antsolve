@@ -1,16 +1,11 @@
 """Trailing EX fields on ordinary and charge-discontinuity dipole feeds."""
 
-import os
 import unittest
 
-from compatibility.acceptance import compare
-from compatibility.contracts.probes import record
-from compatibility.fortran import driver
-from compatibility.fortran.build import sha
-from compatibility.surface_reports import read_report
+from tests.fixtures.cards import record
+from tests.reference.surfaces import read_report
 from antsolve import DeckError, Unsupported, parse_program
 from antsolve.compat import simulate
-from tests.native import readers
 
 WIRE = "CE Dipole\nGW  2   11        0.        0.      -.25        0.        0.       .25      .001\nGE\n"
 SWEEP = "FR 0 2 0 0 250 50"
@@ -77,21 +72,3 @@ class ExcitationFields(unittest.TestCase):
         for value in ("bad", "1E500"):
             with self.subTest(value=value), self.assertRaises(DeckError):
                 parse_program(WIRE + f"EX 0 2 6 0 1 0 0 0 0 {value}\nXQ\nEN\n")
-
-    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
-    def test_pinned_voltage_cards(self):
-        inputs = pairs()
-        key = sha(b"".join(data for pair in inputs.values() for data in pair))
-        if key != "13ec7b1a2e6861c52538be29203b60caa8449e9e0e23bd8b915dff7c5168c3ef":
-            raise driver.Guarded("review EX controls before replay")
-        for dialect, reference in readers():
-            for name, pair in inputs.items():
-                with self.subTest(dialect=dialect, name=name):
-                    tables = []
-                    for data in pair:
-                        ref = reference(data)
-                        tables.append(read_report(ref).tables)
-                        run = simulate(data, dialect=dialect)
-                        score = compare(ref, run.listing, deck=data)
-                        self.assertTrue(score.passed, score.note)
-                    self.assertEqual(*tables)

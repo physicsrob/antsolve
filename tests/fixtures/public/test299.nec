@@ -1,0 +1,10 @@
+CM David Pinion, TEST299, NEC-2 User's Guide, 1996 appendix, p. 124.
+CM https://www.nic.funet.fi/pub/ham/antenna/NEC/nec2prt3.pdf#page=124
+CE Pinion TEST299. Horizontal wire 6 m above perfect ground at 540 kHz
+GW 1 299 -139. 0. 6. 139. 0. 6. 0.001
+GE 0
+GN 1
+FR 0 0 0 0 0.54
+EX 0 1 150 0 1. 0.
+RP 1 1 1 0 1.5 0. 0. 0. 1000.
+EN

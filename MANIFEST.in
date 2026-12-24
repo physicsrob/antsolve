@@ -1,30 +1,8 @@
-# The research regressions depend on the full checkout and native archives.
+# Run the test suite from a Git checkout. The sdist includes the guides and examples.
 prune tests
 include antsolve/solvers/joint/*.cpp antsolve/solvers/joint/*.hpp
-include ARCHITECTURE.md ROADMAP.md CHANGELOG.md CITATION.cff
-include benchmarks/models/half.nec benchmarks/fixed/half.nec
-include docs/*.md
-include docs/figures/dipole.svg docs/figures/generate_dipole.py
-include docs/figures/place_block.svg
-include docs/figures/clearance.svg
-include docs/figures/how-it-works.svg
-include docs/figures/yagi-comparison.svg docs/figures/yagi-sector.svg
-include docs/figures/monopole-box.svg docs/figures/feeder-current.svg
-include docs/figures/monopole-box-narrow.svg docs/figures/feeder-current-narrow.svg
-include docs/figures/jacket-comparison.svg docs/figures/jacket-comparison-narrow.svg
-include docs/figures/cylinder-feed.svg docs/figures/cylinder-feed-narrow.svg
-include docs/figures/cube-scattering.svg docs/figures/cube-scattering-narrow.svg
-include docs/figures/sphere-beam.svg docs/figures/sphere-beam-narrow.svg
-include docs/figures/dipole-section.svg
-include docs/figures/coated-dipole.svg docs/figures/jacket-loading.svg
-include docs/figures/feeder-wall.svg
-include docs/figures/wall-current.svg docs/figures/wall-current-narrow.svg
-include docs/figures/insulated-doublet.svg
-include docs/figures/yagi.svg docs/figures/yagi-narrow.svg docs/figures/generate_yagi.py
-include docs/figures/rejection.svg docs/figures/rejection-narrow.svg docs/figures/generate_rejection.py
-include docs/figures/builds.svg docs/figures/builds-narrow.svg docs/figures/generate_builds.py
-include benchmarks/yagi_search.py benchmarks/results/yagi_search.json benchmarks/results/yagi_default.json
-include benchmarks/results/yagi_builds.csv benchmarks/results/yagi_swr.csv
-include examples/*.md examples/*.py examples/vertical.nec
-include examples/yagi-original.nec examples/yagi-trimmed.nec
-include examples/yagi-dk7zb.nec examples/yagi-default.nec examples/yagi-redesign.nec examples/yagi-robust.nec examples/yagi-margin.nec
+include ARCHITECTURE.md CHANGELOG.md CITATION.cff
+include docs/*.md docs/figures/*.svg docs/figures/*.py
+include examples/*.md examples/*.py examples/*.nec
+include examples/data/yagi_search.json examples/data/yagi_default.json
+include examples/data/yagi_builds.csv examples/data/yagi_swr.csv

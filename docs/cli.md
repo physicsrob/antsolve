@@ -31,9 +31,9 @@ For a single large model, try several thread counts on your machine. The
 From a checkout, run the same dipole with both methods. The third command doubles the internal resolution of each wire segment.
 
 ```sh
-antsolve --compat benchmarks/models/half.nec -o historical.out
-antsolve benchmarks/models/half.nec -o default.out
-antsolve --subdivisions 2 benchmarks/models/half.nec -o finer.out
+antsolve --compat examples/half.nec -o historical.out
+antsolve examples/half.nec -o default.out
+antsolve --subdivisions 2 examples/half.nec -o finer.out
 ```
 
 With no solver flag, Antsolve integrates the wire field equation and places additional knots near ends and corners. The report heading reads “Antsolve, default solver”. Both `--solver default` and the earlier spelling `--solver galerkin` select this calculation.

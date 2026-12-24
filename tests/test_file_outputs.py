@@ -1,35 +1,24 @@
 """The file adapter and the independent acceptance gate must agree on outputs."""
 
+import unittest
 from dataclasses import replace
 from io import BytesIO, StringIO
 from itertools import islice
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
-from compatibility.acceptance.compare import compare
-from compatibility.fortran.pilot import listing_hash
 from antsolve import parse_program
-from antsolve.compat import simulate
-from antsolve.backend import execute
 from antsolve.__main__ import main
+from antsolve.backend import execute
+from antsolve.compat import simulate
 from antsolve.products import collect
 from antsolve.writer import records
-from tests.test_green_jobs import READ, SAVE
-from tests.test_plot_reference import CURRENT, GEOMETRY
+from tests.fixtures.ngf import READ, SAVE
+from tests.fixtures.plots import CURRENT, GEOMETRY
+from tests.reference.execution import _untimed
 
 BOTH = GEOMETRY + CURRENT + "EN\n"
-
-
-def decision(run, **inputs):
-    return compare(
-        run.listing,
-        run.listing,
-        deck=run.program.source,
-        reference_files=inputs.get("ref", run.artifacts),
-        candidate_files=inputs.get("got", run.artifacts),
-    )
 
 
 class Effects(unittest.TestCase):
@@ -93,24 +82,12 @@ class Effects(unittest.TestCase):
             ordinary, (replace(save, execution=solve.execution),), "mismatched Result"
         )
 
-    def test_all_requested_files_are_mandatory(self):
-        for deck in (BOTH, GEOMETRY + "XQ\nEN\n", SAVE):
-            with self.subTest(deck=deck):
-                run = simulate(deck)
-                self.assertTrue(decision(run).passed, decision(run).note)
-                self.assertFalse(decision(run, ref={}, got={}).passed)
-                self.assertFalse(decision(run, got={**run.artifacts, "extra": b"x"}).passed)
-                for name, content in run.artifacts.items():
-                    products = dict(run.artifacts)
-                    del products[name]
-                    self.assertFalse(decision(run, got=products).passed)
-                    products[name] = content[:-2]
-                    self.assertFalse(decision(run, got=products).passed)
-
-    def test_unknown_files_use_byte_equality(self):
-        run = simulate(GEOMETRY.replace("GE 0 1", "GE") + "XQ\nEN\n")
-        self.assertTrue(decision(run, ref={"a": b"x"}, got={"a": b"x"}).passed)
-        self.assertFalse(decision(run, ref={"a": b"x"}, got={"a": b"y"}).passed)
+    def test_all_requested_files_are_present(self):
+        run = simulate(BOTH)
+        self.assertEqual(set(run.artifacts), {"fort.8", "PLTDAT.NEC"})
+        for filename, output in run.artifacts.items():
+            with self.subTest(filename=filename):
+                self.assertTrue(output.strip())
 
 
 class FileAdapter(unittest.TestCase):
@@ -146,9 +123,7 @@ class FileAdapter(unittest.TestCase):
                 self.deck.write_text(deck, "ascii")
                 run = simulate(deck)
                 self.assertEqual(main(self.args), 0)
-                self.assertEqual(
-                    listing_hash(self.report.read_text("ascii")), listing_hash(run.listing)
-                )
+                self.assertEqual(_untimed(self.report.read_text("ascii")), _untimed(run.listing))
                 self.report.unlink()
                 for name, content in run.artifacts.items():
                     actual = self.directory / name

@@ -6,14 +6,13 @@ from dataclasses import replace
 import numpy as np
 import torch
 
-from compatibility import patch_join
 from antsolve import Galerkin, parse_program
 from antsolve.kernels import mixed
 from antsolve.solvers import contact, surfaces
 from antsolve.solvers.deck import _conditions, _wires
 from antsolve.solvers.problem import Sampling
-from tests.test_solver_ground import _prepare, wire_matrix
-from tests.test_solver_ground_reflection import _Quadrature, _ray
+from tests.fixtures import patch_join
+from tests.reference.ground import _prepare, _Quadrature, _ray, wire_matrix
 
 
 def _dyad_contact(g, surface, points, order):

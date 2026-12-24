@@ -36,7 +36,7 @@ under one interpretation of the analyzer correction. The opening
 dimensions and dielectric are model assumptions. Extending the screen
 to a radius of 450 mm changes the calculated impedance to about
 **38.76 + j28.57 Ω**. See [all four disks and the measurement
-conventions](../research/validation/coaxial/README.md).
+conventions](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/coaxial/README.md).
 
 * All distances are in metres. The ground is at `z=0`. The flat metal
   tip is at `z=height`. The exposed pin runs from zero to `pin_height`
@@ -115,8 +115,8 @@ solid PEC, with the feed shielded from the lower exterior. No exterior
 cable current, solder geometry, disk thickness, off-axis hardware or
 metal loss enters. A square plate has different edge distances.
 
-The [measurement replay](../research/validation/coaxial/README.md)
+The [measurement replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/coaxial/README.md)
 separates these geometry assumptions from numerical convergence.
 The [independent integral calculation and finite cable
-checks](../experiments/lab/coax/method.md) give the line equations
+checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/coax/method.md) give the line equations
 and describe the test standards.

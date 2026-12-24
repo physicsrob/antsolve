@@ -1,0 +1,23 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/patches/patch04_dipole_beside_cube.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
+CE Dipole to one side of a 54-patch cube
+GW 1 21 0.4 0. -0.235 0.4 0. 0.235 0.002
+SM 3 3 -0.15 -0.15 -0.15 0.15 -0.15 -0.15
+SC 0 0 0.15 -0.15 0.15
+SM 3 3 -0.15 0.15 -0.15 -0.15 0.15 0.15
+SC 0 0 0.15 0.15 0.15
+SM 3 3 -0.15 -0.15 -0.15 -0.15 -0.15 0.15
+SC 0 0 -0.15 0.15 0.15
+SM 3 3 0.15 -0.15 -0.15 0.15 0.15 -0.15
+SC 0 0 0.15 0.15 0.15
+SM 3 3 -0.15 -0.15 -0.15 -0.15 0.15 -0.15
+SC 0 0 0.15 0.15 -0.15
+SM 3 3 -0.15 -0.15 0.15 0.15 -0.15 0.15
+SC 0 0 0.15 0.15 0.15
+GE 0
+FR 0 1 0 0 299.792458 0.
+EX 0 1 11 0 1. 0.
+RP 0 19 37 1000 0. 0. 10. 10.
+XQ
+EN

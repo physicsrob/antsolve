@@ -1,17 +1,17 @@
 """Reciprocity, work and live translations of reflected surface operators."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from antsolve.solvers.joint import _reflection as reflect, _spectrum, coupling, mixed, round
+from antsolve.solvers.joint import _reflection as reflect
+from antsolve.solvers.joint import _spectrum, coupling, mixed, round
 from antsolve.solvers.joint.types import ETA, K_PER_HZ
 from tests.joint.fixtures import tetrahedron, tile
-from tests.joint.test_coupling import samples
-
+from tests.joint.quadrature import samples
 
 K = K_PER_HZ * 300e6
 SOIL = complex(13, -59.96 * (299.8 / 300) * 0.005)

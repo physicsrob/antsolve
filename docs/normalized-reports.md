@@ -1,6 +1,6 @@
 # Reading normalized NEC-2 gain reports
 
-The [independent reader](../compatibility/normalized_reports.py) checks a complete ordinary RP grid and its optional average, normalization factor and normalized gains. It checks the power or directive label and the displayed polarization components separately from the chosen normalization component. In [guide 5](../compatibility/models/free/guide05.nec), option 1110 prints vertical and horizontal directive gains but normalizes the major-axis gain.
+The [independent reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/normalized_reports.py) checks a complete ordinary RP grid and its optional average, normalization factor and normalized gains. It checks the power or directive label and the displayed polarization components separately from the chosen normalization component. In [guide 5](../tests/fixtures/public/guide05.nec), option 1110 prints vertical and horizontal directive gains but normalizes the major-axis gain.
 
 The fourth RP integer contains four decimal digits (`XNDA`). A nonzero thousands digit selects vertical and horizontal components, a nonzero tens digit selects directive gain and any nonzero units digit requests averaging on a two-dimensional grid. Only a units digit of 2 suppresses the individual sample rows. Thus `1003` and `1001` give the same tables and distinct input echoes. The hundreds digit selects the normalized component.
 
@@ -20,9 +20,9 @@ NEC prints three columns of samples, filling each from top to bottom. The final 
 
 Both MAIN routines turn the thousands and tens digits into switches. RDPAT tests for 0 and 2 at label 23. The [report controls](../tests/test_report_options.py) exercise these branches, the single-cut override, job boundaries and nonempty terminators on a seven-segment dipole. All 30 native comparisons passed. The report reader also rejects missing samples, a missing average or the wrong component labels even if the two reports have the same defect.
 
-Run `python -m unittest tests.test_normalized_reports`. Set `ANTSOLVE_STUDY` to the recovered study directory to include the native guide 5 checks. The two primary builds give 9.75 dB for the crossed-line LPDA and the January 1981 uncrossed control gives 9.63 dB. All three tables contain 37 observations from θ = 90° through −90°.
+Run `python -m unittest tests.test_report_options tests.test_listing_controls` for the local pattern and normalization checks.
 
-Nine generic controls ran in each of the January 1981 and NEC2DX builds. They exercised all five components, directive gain, an average before normalization, a manually specified factor and a frequency sweep. The independent reader decoded all 18 listings. With the [existing comparison criteria](../compatibility/acceptance/criteria.md#directive-and-normalized-power-patterns), 16 of 18 comparisons passed at commit `0b7ee13`.
+Nine generic controls ran in each of the January 1981 and NEC2DX builds. They exercised all five components, directive gain, an average before normalization, a manually specified factor and a frequency sweep. The independent reader decoded all 18 listings. With the [existing comparison criteria](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/criteria.md#directive-and-normalized-power-patterns), 16 of 18 comparisons passed at commit `0b7ee13`.
 
 ## Limitations
 

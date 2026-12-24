@@ -44,7 +44,7 @@ including the feed. `outer_radius` includes the metal. A loss of
 `0.05` enters as `-0.05j` under the positive-time convention. The example
 changes the real permittivity while holding this loss fixed.
 
-At 285 MHz, the [refined calculation](../experiments/field/insulated/README.md)
+At 285 MHz, the [refined calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/insulated/README.md)
 gives **72.47 + j2.19 Ω bare** and **75.88 + j23.76 Ω insulated**.
 The jacket absorbs **5.13 mW per accepted watt**. A separate surface
 integral calculation agreed within 0.001% on the impedance change,
@@ -69,7 +69,7 @@ the specified source radius. The voltage follows from the work of the
 **total** electric field on this current, including its own field.
 The solver scales that solution to `voltage`, which defaults to 1 V peak.
 
-That detail matters even for a tiny gap. In a [separate calculation](../experiments/assembly/feed/README.md)
+That detail matters even for a tiny gap. In a [separate calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/feed/README.md)
 on bare rods, increasing the current radius from 0.25 to 0.75 mm
 moved the reactance from 2.69 to 1.90 Ω. The air gap stayed at 2 mm.
 A real connector, coaxial shield or balun needs its own geometry.
@@ -98,7 +98,7 @@ has little effect, comparing just the two *total* impedances can conceal
 a large error in the difference.
 
 For a very small load, keep the same geometry and replace just its
-permittivity with 1 for a second baseline. On a [short collar](../experiments/field/flux/README.md),
+permittivity with 1 for a second baseline. On a [short collar](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/flux/README.md),
 this reduced the error in a small field change from 2.91% to 0.0047%
 on the first mesh. The uncoated antenna should also agree with
 this transparent control as you refine.
@@ -118,11 +118,11 @@ this transparent control as you refine.
 The solver stops if the mesh is too coarse for the material, the
 algebraic residual is too large or the jacket draws more real power
 than the source supplies beyond the numerical allowance. A [local
-voltage check](../experiments/field/gap/README.md) can also catch an
+voltage check](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/gap/README.md) can also catch an
 unresolved source smaller than the rod. A successful solve still needs
 a refinement comparison for the quantity you want.
 
-The [numerical checks](../experiments/field/README.md) include dielectric
+The [numerical checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/README.md) include dielectric
 ends, source work, complex fields and material sensitivities. A
 [comparison with a measured coated dipole](coated-dipole.md)
 shows why a check at resonance alone can miss a large discrepancy
@@ -200,7 +200,7 @@ sides of each cut and increasing the angular order on bends.
 Each cut leaves an annular dielectric face. Current can still cross
 the cut on the metal. The solver includes the reactions between
 all the faces and the charge on the entire metal, including the
-exposed sections. The [numerical checks](../experiments/sleeve/coverage/README.md)
+exposed sections. The [numerical checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/coverage/README.md)
 compare with a calculation through the plastic on a straight wire.
 
 For a partial or loose jacket, keep $k_0 b\sqrt{|\epsilon_r|}\leq0.05$

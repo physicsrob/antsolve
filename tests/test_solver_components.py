@@ -3,62 +3,30 @@
 import re
 import unittest
 from dataclasses import replace
-from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from experiments.design.antennas import dipole
 from antsolve import NEC2, Galerkin
-from antsolve.design import Point, Soil, Voltage, mesh_for, wire
+from antsolve.design import mesh_for
 from antsolve.design.diagnostics import mesh_change, power_balance, surface_ring
 from antsolve.design.physical import PerfectGround, SeriesLoad
-
-MODELS = Path(__file__).resolve().parents[1] / "benchmarks/models"
-SOIL = Soil(13, 0.005)
-F = 7_150_000
-LOOK = dict(azimuth_deg=[0, 60], elevation_deg=[[10], [35]])
-
-
-def _horizontal(height=4.0):
-    # The physical terminals match the ends of segments 21 and 25 in the
-    # horizontal reference deck. Tap points do not add another conductor.
-    def p(boundary):
-        return Point(20 * (boundary / 41 - 0.5), 0, height)
-
-    a, b = p(20), p(21)
-    c, d = p(24), p(25)
-    wires = {
-        "left": wire(p(0), a, radius=0.001),
-        "right": wire(b, c, d, p(41), radius=0.001),
-    }
-    source = Voltage(a, b, peak_v=0.7 - 0.3j)
-    loads = (SeriesLoad(a, b, 4.0, capacitance_f=1.8e-9), SeriesLoad(d, c, 12, inductance_h=5e-9))
-    return wires, source, loads
-
-
-def _mesh(wires, source):
-    return mesh_for(wires, source, counts={"left": (20,), "right": (3, 1, 16)})
-
-
-def _deck(ground):
-    path = "horizontal_g1.nec" if isinstance(ground, PerfectGround) else "horizontal_g0.nec"
-    deck = (MODELS / path).read_text().split("FR ")[0]
-    if ground is None:
-        deck = deck.split("GE ")[0] + "GE 0\n"
-    return deck + """LD 0 1 21 21 4 0 1.8e-9
-LD 0 1 25 25 12 5e-9
-FR 0 1 0 0 7.15
-EX 0 1 21 0 .7 -.3
-RP 0 5 6 0 0 10 20 60
-EN
-"""
+from tests.fixtures import FIXTURES
+from tests.fixtures.antennas import dipole
+from tests.fixtures.loads import (
+    LOOK,
+    SOIL,
+    F,
+    dipole_mesh,
+    loaded_deck,
+    loaded_dipole,
+)
 
 
 class PhysicalComponents(unittest.TestCase):
     def test_loading_examples(self):
-        guide = MODELS.parents[1] / "experiments/solvers/loading.md"
+        guide = FIXTURES.parents[1] / "docs/series-loads.md"
         blocks = re.findall(r"```python\n(.*?)\n```", guide.read_text(), re.DOTALL)
         self.assertEqual(len(blocks), 2)
         with patch("builtins.print") as output:
@@ -73,8 +41,8 @@ class PhysicalComponents(unittest.TestCase):
             self.assertTrue(np.isfinite(residual))
 
     def test_same_loads_and_ground_through_both_entry_points(self):
-        wires, source, loads = _horizontal()
-        mesh = _mesh(wires, source)
+        wires, source, loads = loaded_dipole()
+        mesh = dipole_mesh(wires, source)
         order = [*range(20), 40, *range(20, 40)]
         for solver in (NEC2(), Galerkin()):
             for ground in (None, PerfectGround(), SOIL):
@@ -82,7 +50,7 @@ class PhysicalComponents(unittest.TestCase):
                     with self.subTest(solver=solver.name, ground=ground, cuts=k):
                         opts = dict(subdivisions=k, frequency_hz=F, mesh=mesh, ground=ground)
                         s = solver.solve(wires, source, loads=loads, **opts)
-                        (r,) = solver.simulate(_deck(ground), subdivisions=k).results
+                        (r,) = solver.simulate(loaded_deck(ground), subdivisions=k).results
                         self.assertEqual(s.ground, ground)
                         self.assertTrue(s.has_loads)
                         self.assertGreater(s.load_loss_w.item(), 0)
@@ -121,8 +89,8 @@ class PhysicalComponents(unittest.TestCase):
 
     def test_load_port_selection_and_snapshot(self):
         h = torch.tensor(4.0, dtype=torch.float64)
-        wires, source, loads = _horizontal(h)
-        mesh = _mesh(wires, source)
+        wires, source, loads = loaded_dipole(h)
+        mesh = dipole_mesh(wires, source)
         for solver in (NEC2(), Galerkin()):
             with self.subTest(solver=solver.name):
                 h.fill_(4.0)
@@ -171,13 +139,13 @@ class PhysicalComponents(unittest.TestCase):
             )
 
     def test_live_height_and_frequency_with_fixed_load_terminals(self):
-        wires, source, _ = _horizontal()
-        mesh = _mesh(wires, source)
+        wires, source, _ = loaded_dipole()
+        mesh = dipole_mesh(wires, source)
         for solver in (NEC2(), Galerkin()):
             for ground in (PerfectGround(), SOIL):
 
                 def score(x):
-                    w, v, z = _horizontal(x[0])
+                    w, v, z = loaded_dipole(x[0])
                     station = solver.solve(
                         w, v, mesh=mesh, frequency_hz=x[1] * 1e6, ground=ground, loads=z
                     )
@@ -202,7 +170,7 @@ class PhysicalComponents(unittest.TestCase):
                     self.assertTrue((gradient.abs() > 1e-5).all())
 
     def test_load_validation_uses_physical_joints(self):
-        wires, source, loads = _horizontal()
+        wires, source, loads = loaded_dipole()
         a, b = source.minus, source.plus
         for bad in (True, -1, np.inf, np.nan, 2j):
             with self.subTest(value=bad), self.assertRaises(ValueError):

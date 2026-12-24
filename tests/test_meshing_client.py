@@ -5,8 +5,8 @@ import warnings
 
 import torch
 
-from experiments.design.antennas import dipole, yagi
-from experiments.meshing import StabilityWarning, optimize_mesh
+from tests.fixtures.antennas import dipole, yagi
+from antsolve.design.selection import StabilityWarning, optimize_mesh
 from antsolve import compat
 from antsolve.design import MeshContactError, Point, Voltage, mesh_for, solve, wire
 from antsolve.design.diagnostics import mesh_change

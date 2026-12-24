@@ -5,10 +5,10 @@ import unittest
 import numpy as np
 import torch
 
-from antsolve import DefaultSolver, NEC2
+from antsolve import NEC2, DefaultSolver
 from antsolve.design import Point, Voltage, mesh_for, optimize_mesh, solve, wire
 from antsolve.design.diagnostics import mesh_change
-from tests.test_solver_components import F, SOIL, _deck, _horizontal, _mesh
+from tests.fixtures.loads import SOIL, F, dipole_mesh, loaded_deck, loaded_dipole
 
 
 def layout(height):
@@ -21,8 +21,8 @@ def layout(height):
 
 class SoilModel(unittest.TestCase):
     def test_loaded_design_sweep_uses_the_table_of_each_deck(self):
-        wires, drive, loads = _horizontal()
-        opts = dict(ground=SOIL, loads=loads, mesh=_mesh(wires, drive))
+        wires, drive, loads = loaded_dipole()
+        opts = dict(ground=SOIL, loads=loads, mesh=dipole_mesh(wires, drive))
         for solver in (DefaultSolver(), NEC2()):
             result = solver.solve(
                 wires, drive, frequency_hz=[F, 2 * F], ground_model="sommerfeld", **opts
@@ -30,7 +30,7 @@ class SoilModel(unittest.TestCase):
             self.assertEqual(result.ground_model, "sommerfeld")
             self.assertEqual(result.ground, SOIL)
             for i, f in enumerate((7.15, 14.3)):
-                text = _deck(SOIL).replace("GN 0", "GN 2").replace("7.15", str(f))
+                text = loaded_deck(SOIL).replace("GN 0", "GN 2").replace("7.15", str(f))
                 ref = solver.simulate(text).results[0]
                 np.testing.assert_allclose(result.impedance_ohm[i], ref.impedances[0], rtol=2e-8)
                 np.testing.assert_allclose(result.load_loss_w[i], ref.solution.loss, rtol=2e-8)

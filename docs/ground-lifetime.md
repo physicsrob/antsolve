@@ -26,13 +26,11 @@ For `GN 2 0 0 0 7. -3.`, the first matrix setup converts the imaginary permittiv
 
 Reissuing the same negative `GN` at 12 MHz gave 2.003 × 10⁻³ S/m, restoring 7 − 3j. This succeeded both within the original job and in a new `NX` job. The standalone grid generator uses the negative field directly and ignores frequency.
 
-## Reproduce
-
-The [diagnostic](../tests/test_ground_lifetime_reference.py) accepts only its 20 built-in probes. It verifies the [1981](../compatibility/printed/README.md) and [NEC2DX](../compatibility/fortran/README.md) executable hashes and runs each generator and solver pair in a fresh temporary directory. The two solvers receive identical deck bytes.
+## Local checks
 
 ```sh
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-.venv/bin/python -m tests.test_ground_lifetime_reference --build .build > .build/ground-lifetime.tsv
+python -m unittest tests.test_ground_lifetime tests.test_somnec
 ```
 
+The [historical probe](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_ground_lifetime_reference.py) checked table reuse in each Fortran build.
 Each profile completed 12 probes and stopped for the eight expected mismatches. The backend matched every outcome using the supplied native grids. The 17 probes whose grid corresponds to the first `GN 2` request also matched with automatic generation. Completed listings matched on all decoded numerical fields and the checked layout after timing normalization. On early stops, the script checks the number of earlier feeds, both complex permittivities in the native error, the missing runtime trailer and the backend trigger line. These are controls for a single solver behavior and carry no independent antenna-model coverage weight.

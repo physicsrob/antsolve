@@ -1,8 +1,8 @@
 """GN 2 wire regressions from the unrounded 1981 NEC-2 diagnostic build."""
 
+import unittest
 from dataclasses import replace
 from types import SimpleNamespace
-import unittest
 
 import numpy as np
 import torch
@@ -10,15 +10,7 @@ import torch
 from antsolve import Model, Wire
 from antsolve.kernels import Plan, fields
 from antsolve.kernels.somnec import generate
-
-
-def oblique():
-    """EK pair at one metre wavelength, crossing the SFLDS branch boundary."""
-    wires = (
-        Wire(1, 11, (-0.19, -0.14, 0.13), (0.17, 0.13, 0.32), 0.004),
-        Wire(2, 9, (-0.16, 0.28, 0.64), (0.19, 0.34, 0.95), 0.004),
-    )
-    return Model(wires, ((1, 6, 1.0),), 299.8, 2, ek=True)
+from tests.fixtures.terrain import oblique
 
 
 def impedance(plan, abc):

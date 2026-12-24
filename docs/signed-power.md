@@ -4,7 +4,7 @@ NETWK adds each voltage port’s signed contribution, ½ Re(V I*), to the input 
 
 RDPAT scales power gain by the reciprocal of input power and directive gain by the reciprocal of radiated power. It averages linear **power** gain even on a directive grid. DB10 prints −999.99 dB for every linear gain below 10⁻²⁰, including negative values. The complex fields remain available. The backend rejects zero and nonfinite input power for voltage sources and zero and nonfinite radiated power for directive gain.
 
-These operations follow [NEC2DX](../compatibility/fortran/README.md) (`dx/nec2dx.f`, lines 6452–6473, 835–837, 7215–7218, 7279–7307 and 2803–2807) and the [1981 reconstruction](../compatibility/printed/README.md) (`nec.f`, lines 5877–5898, 692–694, 6581–6584, 6645–6673 and 2543–2547).
+These operations follow [NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/README.md) (`dx/nec2dx.f`, lines 6452–6473, 835–837, 7215–7218, 7279–7307 and 2803–2807) and the [1981 reconstruction](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md) (`nec.f`, lines 5877–5898, 692–694, 6581–6584, 6645–6673 and 2543–2547).
 
 For a driven deck with complete angular coverage, [integrate the stored pattern](diagnostics.md#integrate-a-deck-pattern) with `diagnostics.pattern_power(result)`. This measures outward power independently on either solver.
 
@@ -34,9 +34,8 @@ The [synthetic tests](../tests/test_signed_power.py) use 0.5 m long wires of rad
 
 The single wire has an explicit negative resistance. The pair has no loads. The wire axes are 3 mm apart, with `EK` enabled and centered +1 V and −1 V drives at 80 MHz. Changing the second wire’s segmentation reverses the sign of input power. Treat a negative total in this passive example as a reason to investigate discretization before interpreting the gain.
 
-All eight controls passed in each profile, including separate power and directive patterns, signed averages and normalization. Replay the 16 comparisons from a checkout with the pinned builds under `.build`.
+All eight controls passed in each profile, including separate power and directive patterns, signed averages and normalization.
 
 ```sh
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  ANTSOLVE_NATIVE=.build python -m unittest tests.test_signed_power
+python -m unittest tests.test_signed_power
 ```

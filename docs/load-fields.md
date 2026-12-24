@@ -12,13 +12,10 @@ For example, `LD 5 1 0 0 57471000. 1.` loads all segments tagged 1. The trailing
 
 At the start of a new load group, `LD -1` clears the previous loads and ignores all remaining fields. A following ordinary `LD` adds a new load. The backend still rejects `LD -1` inside an open group. In that position both historical programs skip the cancellation check and fall through to a series load.
 
-See MAIN and LOAD in [NEC2DX](../compatibility/fortran/README.md) (`dx/nec2dx.f`, lines 299–319 and 5691–5770) and the [1981 reconstruction](../compatibility/printed/README.md) (`nec.f`, lines 222–242 and 5150–5229).
+See MAIN and LOAD in [NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/README.md) (`dx/nec2dx.f`, lines 299–319 and 5691–5770) and the [1981 reconstruction](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md) (`nec.f`, lines 222–242 and 5150–5229).
 
 The [dipole controls](../tests/test_load_fields.py) pair each minimal card sequence with one that fills in the unused fields. All nine pairs passed in both profiles, for 36 complete comparisons against the pinned programs. Within each pair the feed, current, power and loading rows were identical. Only the card echoes differed after removing timing variation. Both programs printed 82.9121 + j46.4850 Ω for the tagged conductivity example on the seven-segment dipole and 82.6979 + j46.3060 Ω after clearing a fixed load.
 
-Run from a checkout with both pinned executables under `.build`. Omitting `ANTSOLVE_NATIVE` runs only the Python checks.
-
 ```sh
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  ANTSOLVE_NATIVE=.build python -m unittest tests.test_load_fields
+python -m unittest tests.test_load_fields
 ```

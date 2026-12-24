@@ -3,25 +3,27 @@
 import pickle
 import unittest
 from dataclasses import replace
-from pathlib import Path
 
 import antsolve
-from experiments.solvers.replay import _untimed
 from antsolve import NEC2, Galerkin
 from antsolve.products import collect
 from antsolve.writer import records
+from tests.fixtures import PUBLIC
+from tests.reference.execution import _untimed
 
 GEOMETRY = """CE Test
 GW 1 7 0 0 -.25 0 0 .25 .001
 GE 0 1
 """
-PLOT = GEOMETRY + """EX 0 1 4 0 1
+PLOT = (
+    GEOMETRY
+    + """EX 0 1 4 0 1
 XQ
 PL 3 1 1
 RP 0 3 1 1500 0 0 45 0
 EN
 """
-PUBLIC = Path(__file__).resolve().parents[1] / "compatibility/models/free"
+)
 
 
 class ResultIdentity(unittest.TestCase):

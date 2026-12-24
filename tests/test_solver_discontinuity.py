@@ -4,13 +4,11 @@ import unittest
 import warnings
 import weakref
 from fractions import Fraction
-from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from experiments.solvers.replay import _shared_nec2
 from antsolve import NEC2, Galerkin, Unsupported, parse_program
 from antsolve.kernels import NEC2 as profile
 from antsolve.kernels.extension import Dense
@@ -22,10 +20,29 @@ from antsolve.solvers.problem import (
     Sampling,
     Wires,
 )
-from tests.test_discontinuity_kernel_trace import controls, synthetic
-from tests.test_green_jobs import DIPOLE, FEED
+from tests.fixtures import FIXTURES
+from tests.fixtures.cards import card
+from tests.fixtures.ngf import DIPOLE, FEED
+from tests.reference.execution import _shared_nec2
+from tests.test_discontinuity_kernel import controls
 
-GUIDE = Path(__file__).resolve().parents[1] / "compatibility/lineage/printed/guide01-04.nec"
+
+def synthetic(name, model):
+    (wire,) = model.wires
+    ((tag, index, v),) = model.sources
+    lines = [
+        f"CE EX 5 inclined dipole {name}",
+        card("GW", (wire.tag, wire.n), *wire.a, *wire.b, wire.radius),
+        "GE",
+        card("FR", (0, 1, 0, 0), model.f),
+    ]
+    for kind, t, i, j, sigma, _, _ in model.loads:
+        lines.append(card("LD", (kind, t, i, j)) + f"{sigma:10.3E}")
+    lines.extend([card("EX", (5, tag, index, 0), v.real, v.imag), "XQ", "EN"])
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+GUIDE = FIXTURES / "printed/guide01-04.nec"
 UNEQUAL = (1, 2, 1, 3, 1, 1, 1)
 V = 0.7 - 0.25j
 
@@ -34,7 +51,7 @@ def _deck(parts, loaded):
     n = 7 * parts
     fourth = 3 * parts + 1
     source = 2 * parts + 1
-    load = f"LD 5 1 {fourth} {4*parts} 1e5\n" if loaded else ""
+    load = f"LD 5 1 {fourth} {4 * parts} 1e5\n" if loaded else ""
     return (
         f"CE\nGW 1 {n} 0 0 -.25 0 0 .25 .001\nGE\n{load}"
         f"FR 0 1 0 0 250\nEX 5 1 {source} 0 .7 -.25\n"

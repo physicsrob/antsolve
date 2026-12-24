@@ -8,7 +8,7 @@ from antsolve.solvers.joint import round
 from antsolve.solvers.joint.mixed import mutual
 from antsolve.solvers.joint.types import ETA
 from tests.joint.fixtures import tetrahedron, tile
-from tests.joint.test_coupling import direct, samples
+from tests.joint.quadrature import direct, samples
 
 
 def ring_samples(tube, k, coeff, *, angles=18):

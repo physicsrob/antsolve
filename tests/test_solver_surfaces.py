@@ -1,23 +1,21 @@
 """Drive and measure public patch, wire/patch and attached-face examples."""
 
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 
 import antsolve
-from compatibility import patch_join
-from compatibility.surface_reports import read_report
-from experiments.solvers.replay import _SharedNEC2, _untimed
 from antsolve import NEC2, Galerkin
 from antsolve.kernels import Plan
-from tests.test_mixed import example
-from tests.test_solver_circuits import MIXED, PARTS
-from tests.test_solver_ground import _prepare
+from tests.fixtures import PUBLIC, patch_join
+from tests.fixtures.circuits import MIXED, PARTS
+from tests.fixtures.patch_join import example
+from tests.reference.execution import _SharedNEC2, _untimed
+from tests.reference.ground import _prepare
+from tests.reference.surfaces import read_report
 from tests.test_solver_surface_contact import SEPARATED
 
-PUBLIC = Path(__file__).resolve().parents[1] / "compatibility" / "models" / "free"
 TOP = """CE
 GW 1 7 -.3 .1 .31 .31 -.08 .47 .002
 SP 0 1 -.1 -.1 .1 .1 -.1 .1
@@ -39,8 +37,8 @@ def _cube(name, parts=1):
     """Same voltage width on explicit equal cuts, expressed as ordinary decks."""
     text = patch_join.deck(name, True).decode()
     rows = [line for line in text.splitlines() if not line.startswith(("EX", "XQ", "EN"))]
-    rows = [line.replace("GW  1    7 ", f"GW 1 {7*parts} ") for line in rows]
-    rows += [f"EX 0 1 {3*parts+1+i} 0 {1/parts}" for i in range(parts)]
+    rows = [line.replace("GW  1    7 ", f"GW 1 {7 * parts} ") for line in rows]
+    rows += [f"EX 0 1 {3 * parts + 1 + i} 0 {1 / parts}" for i in range(parts)]
     rows += [
         "NE 0 3 1 1 .4 .2 1.3 1 0 0",
         "NH 0 3 1 1 .4 .2 1.3 1 0 0",

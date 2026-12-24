@@ -13,7 +13,7 @@ Both report `"default"`.
 
 ## What changed the decision
 
-* **Straight wires.** We specified [eight cylinder cases](../experiments/solvers/default/protocol.md)
+* **Straight wires.** We specified [eight cylinder cases](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/protocol.md)
   before computing their answers. On the middle of three meshes, the largest
   errors against an independent spectral solution were **0.033% in complex
   impedance, 0.0066% in the two complex field samples and 0.010% in radiated
@@ -22,9 +22,9 @@ Both report `"default"`.
 * **A dipole over ground.** For three heights over a perfect plane and
   the same three heights over soil with `GN 2`, the worst errors were
   0.056% in impedance, 0.055% in the complex field samples and 0.095% in
-  air power. The [reference](../experiments/galerkin/earth_reference.md)
+  air power. The [reference](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/galerkin/earth_reference.md)
   independently accounts for energy entering the soil. After freezing
-  the new ground calculation, all [eight additional cases](../experiments/solvers/default/README.md#eight-more-predictions)
+  the new ground calculation, all [eight additional cases](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#eight-more-predictions)
   at other heights and conductivities also passed.
 * **A doublet with two physical feed wires.** On the same 25 requested cuts,
   NEC-2 predicted 162% as much radiation as input power. Antsolve balanced
@@ -34,21 +34,21 @@ Both report `"default"`.
   wire spacing, frequency, arm lengths and cuts.
 * **Stepped tubing.** With the earlier extended kernel, swapping two voltage
   sources could change the measured transfer admittance by 85%. In all 54
-  [new tests](../experiments/solvers/default/evidence/steps.csv), the transfers
+  [new tests](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/evidence/steps.csv), the transfers
   agree to numerical precision. Radiation and source work agree within
   0.0033% on these lossless wires.
-* **Design gradients.** Doubling the cuts on a [routed doublet over soil](../experiments/solvers/default/README.md#would-a-wider-feed-line-raise-the-resistance)
+* **Design gradients.** Doubling the cuts on a [routed doublet over soil](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#would-a-wider-feed-line-raise-the-resistance)
   changed the complex impedance derivative with respect to line spacing by
   0.0055% with Antsolve and 8.0% with NEC-2. In free space we checked the
   predicted change in resistance against the integrated radiation.
 * **Near fields.** For the same solved currents, we compared the electric
-  and magnetic fields at [5,808 points](../experiments/solvers/default/README.md#wire-fields-from-the-feed-to-the-tip)
+  and magnetic fields at [5,808 points](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#wire-fields-from-the-feed-to-the-tip)
   near a dipole, including points 10 µm outside its surface. Antsolve
   integrates current and charge, retaining the wire ends. A separate
   calculation integrates the electric and magnetic fields of infinitesimal
   current elements. The two agreed to better than 10⁻¹⁰ in relative vector
   norm. This tests the projection of line currents in free space.
-* **Reception.** In 24 [passive scattering tests](../experiments/solvers/default/README.md#receiving-power)
+* **Reception.** In 24 [passive scattering tests](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#receiving-power)
   the power removed from a plane wave agreed with scattered power plus
   losses to within 0.00081%. These tests use the optical theorem and
   include two elliptical polarizations.
@@ -59,14 +59,14 @@ Both report `"default"`.
   the mean absolute gain errors were 0.293 dB for Antsolve and 0.266 dB for
   NEC-2. This set gives neither method a convincing advantage.
 
-The [decision record](../experiments/solvers/default/README.md) gives the
+The [decision record](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md) gives the
 controls, costs, remaining errors and commands to repeat the comparisons.
-Both solvers completed the same [87 programs](../experiments/solvers/coverage.md).
-In the [RC2 public replay](../experiments/solvers/default/README.md#public-models),
+Both solvers completed the same [87 programs](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/coverage.md).
+In the [RC2 public replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#public-models),
 Antsolve completed 190 of 192 unmodified models. Two contained duplicate
 conductors. All ten power discrepancies above 1% involved a flagged
 surface or an unused frequency card.
-The [earlier failure analysis](../experiments/solvers/validation/README.md)
+The [earlier failure analysis](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/validation/README.md)
 describes the previous formulation.
 
 ## Checking a change in a design
@@ -86,14 +86,14 @@ calculations can reproduce their own numerical derivatives. Energy
 conservation gives an additional reason to trust the direction of the
 change in Antsolve.
 
-The [study](../experiments/solvers/default/README.md#would-a-wider-feed-line-raise-the-resistance)
+The [study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#would-a-wider-feed-line-raise-the-resistance)
 repeats the comparison on twice as many cuts and above a perfectly
 conducting plane. The example uses soil by default. For that case the
 resistance includes power absorbed in the ground.
 
 ## What it costs
 
-On one CPU core, [five warmed measurements](../experiments/solvers/default/README.md#cost)
+On one CPU core, [five warmed measurements](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#cost)
 gave these median times for the same requested inputs. A solver may add
 wire intervals internally. The Yagi objective includes three frequencies.
 The last row includes both the objective and all 26 derivatives.
@@ -115,7 +115,7 @@ count doesn’t tell you the cost of reaching a given accuracy.
 For detached dielectrics or current around a wire, use Antsolve’s
 [surface calculation](assemblies.md). It combines circular tubes with
 triangle meshes and has its own drive definition and
-[validation tests](../experiments/assembly/README.md). See also the
+[validation tests](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/README.md). See also the
 [ground](feeder-site.md) and [insulation](insulation.md) guides. The following
 checks apply to the wire and patch methods used by decks.
 
@@ -124,7 +124,7 @@ at the tap or give both wires a segment end there. Moving a cut can
 otherwise open the circuit. Antsolve reports an unresolved intersection
 with the span numbers and location. It preserves the connections made by
 `GE`. A second wire occupying the same length of metal is an error even
-if its direction or segment count differs. [Tap example](../experiments/solvers/robustness/README.md#1-validate-the-circuit-before-solving-it)
+if its direction or segment count differs. [Tap example](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/robustness/README.md#1-validate-the-circuit-before-solving-it)
 
 **Close parallel conductors.** A wire can carry current along its length.
 The model assumes it is uniform around the circumference. At an axis spacing
@@ -134,7 +134,7 @@ of segments did little to reveal the discrepancy. Check the line impedance
 independently or use a model that resolves circumferential current.
 
 **A wire terminating on a conducting surface.** Antsolve integrates the current
-spreading out from the contact. The [measured box](../experiments/solvers/default/README.md#wire-on-a-box)
+spreading out from the contact. The [measured box](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#wire-on-a-box)
 gave better input admittances than the previous formulation. The radiated
 power still exceeded the input by 1.5–4.8% in the attachment controls.
 Refine the surface and wire separately. Check impedance against a measurement
@@ -169,7 +169,7 @@ though doubling the cuts changed it by less than 0.01%. Antsolve honors
 the ground model in the deck. Ground reflection on patches and point
 observations retains the historical approximations.
 
-For a [dipole 70 cm above conducting soil](../experiments/solvers/robustness/low-dipole.nec),
+For a [dipole 70 cm above conducting soil](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/robustness/low-dipole.nec),
 `GN 0` predicts 8.742 mW into the upper hemisphere from 4.825 mW of
 input. Refining the wire mesh leaves the violation in place. Antsolve
 warns about this excess and preserves the requested calculation.

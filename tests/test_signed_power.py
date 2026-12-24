@@ -1,19 +1,14 @@
 """Signed power budgets and gain normalization on small wire controls."""
 
-import os
 import unittest
 from unittest.mock import PropertyMock, patch
 
 import numpy as np
 
-from compatibility.acceptance import compare
-from compatibility.contracts.probes import record
-from compatibility.fortran import driver
-from compatibility.fortran.build import sha
+from tests.fixtures.cards import record
 from antsolve import Grid, Port
 from antsolve.compat import simulate
 from antsolve.pattern import _db, pattern
-from tests.native import readers
 
 WIRE = (
     "CE Signed\nGW  1    7        0.        0.      -.25        0.        0.       .25      .001\n"
@@ -105,17 +100,3 @@ class SignedPower(unittest.TestCase):
                     pattern(grid, points, field, invalid, 1, radiated=1)
                 with self.assertRaisesRegex(ValueError, "nonzero radiated power"):
                     pattern(grid, points, field, 1, 1, radiated=invalid)
-
-    @unittest.skipUnless(os.environ.get("ANTSOLVE_NATIVE"), "needs both pinned Fortran builds")
-    def test_native_listings(self):
-        key = sha(b"".join(CASES.values()))
-        if key != "183931cc3e7ff0c46ccf6315268f194f67b5d67e0d140af479ec49ea792d1fcf":
-            raise driver.Guarded("review signed power controls before native replay")
-        for dialect, reference in readers():
-            for name, deck in CASES.items():
-                with self.subTest(name=name, dialect=dialect):
-                    ref = reference(deck)
-                    run = simulate(deck, dialect=dialect)
-                    score = compare(ref, run.listing, deck=deck)
-                    self.assertTrue(score.passed, score.note)
-                    self.assertEqual(score.changed_gain_floors, 0)

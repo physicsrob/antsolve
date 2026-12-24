@@ -1,14 +1,14 @@
 """Mutual interactions of two disjoint dielectric bodies in air."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 
 import numpy as np
 
 from antsolve.solvers.joint.coupling import mutual
 from antsolve.solvers.joint.solid import cube
 from tests.joint.fixtures import tetrahedron, tile
-from tests.joint.test_coupling import direct, samples
+from tests.joint.quadrature import direct, samples
 
 
 class SeparatedSolids(unittest.TestCase):

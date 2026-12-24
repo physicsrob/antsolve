@@ -1,0 +1,23 @@
+CM NEC-81 example by Mike Markowski, AB3AP, University of Delaware.
+CM examples/patches/patch01_cube_planewave.nec
+CM https://udel.edu/~mm/nec81/examples.tar.bz2
+CE Plane wave on a cube, with a grid of 81 near-field samples
+SM 3 3 -0.15 -0.15 -0.15 0.15 -0.15 -0.15
+SC 0 0 0.15 -0.15 0.15
+SM 3 3 -0.15 0.15 -0.15 -0.15 0.15 0.15
+SC 0 0 0.15 0.15 0.15
+SM 3 3 -0.15 -0.15 -0.15 -0.15 -0.15 0.15
+SC 0 0 -0.15 0.15 0.15
+SM 3 3 0.15 -0.15 -0.15 0.15 0.15 -0.15
+SC 0 0 0.15 0.15 0.15
+SM 3 3 -0.15 -0.15 -0.15 -0.15 0.15 -0.15
+SC 0 0 0.15 0.15 -0.15
+SM 3 3 -0.15 -0.15 0.15 0.15 -0.15 0.15
+SC 0 0 0.15 0.15 0.15
+GE 0
+FR 0 1 0 0 299.792458 0.
+EX 1 1 1 0 90. 0. 0.
+NE 0 9 9 1 -0.4 -0.4 0.3 0.1 0.1 0.
+RP 0 19 37 1000 0. 0. 10. 10.
+XQ
+EN

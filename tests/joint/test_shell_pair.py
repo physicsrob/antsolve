@@ -1,13 +1,14 @@
 """Static and wave interactions between disjoint circular paths."""
 
-from math import pi
 import unittest
+from math import pi
 
 import numpy as np
 
 from antsolve.solvers.joint import _shell_pair, mixed, round
 from antsolve.solvers.joint.types import ETA
-from tests.joint.test_shell import X, Y, Z, kernel, panel
+from tests.joint.fixtures import X, Y, Z
+from tests.joint.quadrature import kernel, panel
 
 
 def cartesian(target, source, a, b, offset, i, j, k=0.0):

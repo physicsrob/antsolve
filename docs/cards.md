@@ -1,8 +1,8 @@
 # NEC-2 card coverage
 
-**All 33 mnemonics in the [January 1981 grammar](../compatibility/contracts/README.md) occur in a passing fixed-column comparison.** The free-field suite also exercises `GH` and `PL`. A card can have many options. Seeing it in a successful deck demonstrates that particular use and sequence. It cannot establish support for every combination.
+**All 33 mnemonics in the [January 1981 grammar](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/contracts/README.md) occur in a passing fixed-column comparison.** The free-field suite also exercises `GH` and `PL`. A card can have many options. Seeing it in a successful deck demonstrates that particular use and sequence. It cannot establish support for every combination.
 
-The two count columns show how many passing programs contain the card in the [development inventory](../compatibility/acceptance/evidence/phase3/inventory/scorecard.tsv). Count repeated cards once per program and reader. Comments can differ between serializations. The columns contain 141 fixed and 147 free programs and omit twelve guarded pairs. A dash denotes a mnemonic absent from the January 1981 reader.
+The two count columns show how many passing programs contain the card in the [development inventory](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/evidence/phase3/inventory/scorecard.tsv). Count repeated cards once per program and reader. Comments can differ between serializations. The columns contain 141 fixed and 147 free programs and omit twelve guarded pairs. A dash denotes a mnemonic absent from the January 1981 reader.
 
 | Card | Fixed | Free | Behavior and limits |
 | --- | ---: | ---: | --- |
@@ -44,6 +44,6 @@ The two count columns show how many passing programs contain the card in the [de
 
 ## What covers the zeros
 
-The [shape controls](../compatibility/acceptance/evidence/phase3/native/wire-shapes.tsv) add 11 programs with `GA` and eight with `GC` per reader, plus nine with `GH` for NEC2DX. Some contain multiple kinds of wire. The [geometry and terrain controls](../compatibility/acceptance/evidence/phase3/native/wire-controls.txt) add 11 with `GD` per reader. The [offline check](../tests/test_card_scope.py) matches counted inputs by digest, checks the source list against the parser and verifies the table above. These controls do not increase the [independent sample](qualification.md).
+The [shape controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/evidence/phase3/native/wire-shapes.tsv) add 11 programs with `GA` and eight with `GC` per reader, plus nine with `GH` for NEC2DX. Some contain multiple kinds of wire. The [geometry and terrain controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/evidence/phase3/native/wire-controls.txt) add 11 with `GD` per reader. The [offline check](../tests/test_card_scope.py) matches counted inputs by digest, checks the source list against the parser and verifies the table above. These controls do not increase the [independent sample](qualification.md).
 
-For detailed restrictions see the [backend guide](backend.md#current-scope). The [earlier requirements study](../compatibility/contracts/README.md) records individual historical options and the status of the original prototype. Its parser counts describe that earlier implementation.
+For detailed restrictions see the [backend guide](backend.md#current-scope). The [earlier requirements study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/contracts/README.md) records individual historical options and the status of the original prototype. Its parser counts describe that earlier implementation.

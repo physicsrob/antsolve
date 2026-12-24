@@ -68,9 +68,9 @@ The dashed lines show the local slope at each step. Hold the last
 position fixed. A finer surface mesh gives **4.486 Ω**. An independent
 calculation with 13,824 volume cells inside the block gives **4.478 Ω**.
 Both meet the target of 4.50 ± 0.05 Ω. They share the same idealized
-source. The [study](../experiments/joint/README.md) separates the
+source. The [study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/joint/README.md) separates the
 optimization tolerance, the mesh changes and the disagreement between
-methods. The [current measurements](../experiments/joint/rotation/README.md)
+methods. The [current measurements](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/joint/rotation/README.md)
 include a check that rotating the apparatus preserves the result.
 
 ## Account for the power
@@ -178,7 +178,7 @@ derivatives of the operators are outside this path.
    On the first driven faceted tube
    `modes=(around, m)` keeps angular harmonics through order `m` on
    the same metal. Even the full order `around // 2` cannot remove
-   the [polygon error in a narrow gap](../experiments/joint/wire_modes/README.md).
+   the [polygon error in a narrow gap](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/joint/wire_modes/README.md).
    Use [round_dipole](assemblies.md#two-feeds-on-close-wires) for a
    straight cylinder with a circular cross section.
 

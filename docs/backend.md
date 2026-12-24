@@ -33,8 +33,8 @@ Expect approximately **85.0002 + j49.3462 Ω** at segment 11 and **2.18 dBi** pe
 The file adapter also accepts a deck on standard input with `-` and writes to standard output by default. In a checkout, try
 
 ```sh
-antsolve benchmarks/models/half.nec -o half.out
-python -m antsolve --dialect fixed-bz benchmarks/fixed/half.nec -o half-fixed.out
+antsolve examples/half.nec -o half.out
+python -m antsolve --dialect fixed-bz examples/half-fixed.nec -o half-fixed.out
 ```
 
 Input dialects and output layouts are independent. Choose them explicitly when mixing profiles. A report can be rendered again with `run.render(layout="nec1981")` without repeating the numerical work.
@@ -50,7 +50,7 @@ Input dialects and output layouts are independent. Choose them explicitly when m
 
 `simulate` collects the full stream. `run.actions` is the chronological tuple of `Result` and `GreenResult` records. `run.results` selects just the ordinary results and `run.saves` selects the saves. A geometry-only job has no actions. `result.execution` identifies the job, trigger, frequency step and active excitation. Rendering and file projection use the recorded actions without repeating numerical work.
 
-If a job promises a report and side files, read both `run.listing` and `run.artifacts` before marking it complete. Rendering is lazy. For example, a six-digit wire tag can fit the input and solve successfully, then overflow a report column. The [API review](review-api.md) covers this failure and the command’s staged file output.
+If a job promises a report and side files, read both `run.listing` and `run.artifacts` before marking it complete. Rendering is lazy. For example, a six-digit wire tag can fit the input and solve successfully, then overflow a report column. The [API review](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/review-api.md) covers this failure and the command’s staged file output.
 
 `parse_program` and `simulate` accept `max_actions=` to limit the entire
 deck, including repeated requests and `NX` jobs. The default is 1,000,000.
@@ -65,7 +65,7 @@ For a large sweep, iterate over `execute(program)`. This keeps one active system
 from pathlib import Path
 from antsolve import execute, parse_program
 
-deck = Path("benchmarks/models/half.nec").read_bytes()
+deck = Path("examples/half.nec").read_bytes()
 program = parse_program(deck.replace(b"FR 0 1 0 0 299.792458 0.0", b"FR 0 3 0 0 290 5"))
 for action in execute(program):
     print(action.frequency_mhz, action.impedances[0])
@@ -80,7 +80,7 @@ from pathlib import Path
 from antsolve import parse_program
 from antsolve.compat import wire_plan
 
-dipole = parse_program(Path("benchmarks/models/half.nec").read_bytes())
+dipole = parse_program(Path("examples/half.nec").read_bytes())
 plan = wire_plan(dipole)
 matrix, rhs, coefficients, (a, b, c) = plan.solve()
 feed = plan.feeds[0]
@@ -91,7 +91,7 @@ The solve returns the system matrix, right-hand side, expansion coefficients and
 
 `plan.solve(voltage=…, loads=…)` accepts complete per-segment arrays of volts and ohms. Each supplied array replaces the corresponding deck values. Its last dimension must equal `plan.n`, even for one feed. For example, double the voltage at every declared feed with `plan.solve(voltage=2 * plan.voltage)`. An undriven segment has zero applied voltage. Leading batch dimensions broadcast.
 
-`plan.field(g, (a, b, c), theta, phi)` takes paired angles in radians. It returns two complex `rE` arrays in volts, with observations on the last axis. A scalar angle pair produces one observation per solution. Use the exact `g` from `plan.solve(g)` when projecting its currents. Two designs can have the same shape, so an accidental exchange can [silently change gain](review-tensors.md#keep-currents-with-their-geometry). Keep symmetric copies tied to the same parameters for optimization. Expand the copies into explicit wires first for independent changes. See the [input checks](gradients.md#fixed-topology-input-checks) and [two-frequency derivative example](gradients.md#differentiate-a-dipole-at-two-frequencies).
+`plan.field(g, (a, b, c), theta, phi)` takes paired angles in radians. It returns two complex `rE` arrays in volts, with observations on the last axis. A scalar angle pair produces one observation per solution. Use the exact `g` from `plan.solve(g)` when projecting its currents. Two designs can have the same shape, so an accidental exchange can [silently change gain](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/review-tensors.md#keep-currents-with-their-geometry). Keep symmetric copies tied to the same parameters for optimization. Expand the copies into explicit wires first for independent changes. See the [input checks](gradients.md#fixed-topology-input-checks) and [two-frequency derivative example](gradients.md#differentiate-a-dipole-at-two-frequencies).
 
 Use `execute` for networks, saved systems, mixed surfaces, incident waves or discontinuity drives. The adapter rejects these cases because their currents require additional equations or a different excitation. `Plan(model)` is a low-level constructor for callers supplying their own model. A model alone omits the execution's `KH` and circuit state. See [the tensor checks](gradients.md) for differentiating with respect to geometry.
 
@@ -130,10 +130,10 @@ From the checkout the following examples run a horizontal dipole above lossy soi
 from pathlib import Path
 from antsolve.compat import simulate
 
-ground, = simulate(Path("benchmarks/models/horizontal_g2.nec").read_bytes()).results
+ground, = simulate(Path("tests/fixtures/free/horizontal_g2.nec").read_bytes()).results
 print(ground.impedances[0])  # about 49.7710 - j15.5037 ohms
 
-drives = simulate(Path("compatibility/models/free/guide06.nec").read_bytes()).results
+drives = simulate(Path("tests/fixtures/public/guide06.nec").read_bytes()).results
 print(drives[0].solution.patch_currents.shape)  # (56, 3)
 print(drives[1].coupling[0].db)  # about -13.709 dB
 ```
@@ -148,7 +148,7 @@ In Python, `run.artifacts` maps output names to bytes. It includes requested emp
 from pathlib import Path
 from antsolve.compat import read_green, simulate
 
-deck = Path("compatibility/models/free/guide10.nec").read_bytes()
+deck = Path("tests/fixtures/public/guide10.nec").read_bytes()
 first, second = deck.split(b"NX\n")
 source = simulate(first + b"EN\n")
 saved = read_green(source.artifacts["NGF2D.NEC"])
@@ -177,7 +177,7 @@ supports a physical gap and a finite insulating jacket.
 Both take explicit geometry and have their own source conventions.
 The card support below applies to the NEC-2 interface.
 
-These capabilities depend on options and combinations. See the [phase report](phase3.md) for measured coverage.
+These capabilities depend on options and combinations. See the [phase report](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/phase3.md) for measured coverage.
 
 * The interpreter handles `CM CE`, straight and tapered `GW GC`, `GA` arcs, free-field `GH` helices, `GS GM GR GX` wire transforms, `GE`, [surface construction](surfaces.md), [`FR` sweeps](frequency-cards.md), `NX` and `EN`. Connections include outer endpoints, [existing interior nodes](wire-geometry.md) and selected patch-center contacts. See the [wire-shape conventions](wire-shapes.md) for the expansion rules. The limit is 4,096 unknowns after expansion, counting two per patch.
 * Supported ground modes are free space, perfect ground, simple reflection and [Sommerfeld ground](ground.md#default-wire-reactions) (`GN −1, 1, 0, 2`). The [mixed operator](mixed.md) retains NEC-2's separate patch image rules. On or inside a wire, [near-field samples](near-axis.md) follow the historical observation-radius convention. They do not resolve the conductor interior. Guarded cases include buried wires, ambiguous near-contacts, `EK` at patch contacts and `RP 1` following a change from finite to perfect ground.

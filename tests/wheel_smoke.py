@@ -226,7 +226,7 @@ def cli():
     else:
         raise ValueError("the version flag failed to exit")
     public = Path(sys.argv[2])
-    program = antsolve.parse_program((public.parents[2] / "benchmarks/models/half.nec").read_bytes())
+    program = antsolve.parse_program((public.parents[2] / "examples/half.nec").read_bytes())
     plan = antsolve.compat.wire_plan(program)
     *_, (a, b, c) = plan.solve()
     if abs(1 / (a + c)[plan.feeds[0]].item() - (84.8163 + 48.0086j)) > 0.0001:

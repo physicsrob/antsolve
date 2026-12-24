@@ -48,15 +48,14 @@ systems with the two native programs. All 12 synthetic checks passed,
 covering all five storage cases. The segment counts ranged from 7 to 94.
 
 Run the offline checks with `python -m unittest tests.test_network_pivots`.
-Setting `ANTSOLVE_NATIVE=.build` also runs the two pinned native programs on
-the six synthetic controls in temporary directories.
+
 
 ## Development reader extension
 
-The [diagnostic reader](../compatibility/asymmetry_reports.py) and
-[comparator](../compatibility/acceptance/compare.py) add a separate
+The [diagnostic reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/asymmetry_reports.py) and
+[comparator](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/compare.py) add a separate
 development check for network pivots. The original
-[comparison rules](../compatibility/acceptance/criteria.md) and the
+[comparison rules](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/criteria.md) and the
 measurements above are unchanged.
 
 * The warning block must immediately follow the last network declaration

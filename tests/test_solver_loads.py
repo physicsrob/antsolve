@@ -6,21 +6,12 @@ changes the relationship between work current and reported center current.
 """
 
 import unittest
-from pathlib import Path
 
 import numpy as np
 
-from experiments.solvers.replay import _SharedNEC2
 from antsolve import NEC2, Galerkin, Unsupported
-
-MODELS = Path(__file__).resolve().parents[1] / "benchmarks/models"
-LOADED = (MODELS / "loaded.nec").read_text()
-HALF = (MODELS / "half.nec").read_text()
-V = -1.25 + 0.75j
-F0 = 299_792_458
-Z = 12 + 2j * np.pi * F0 * 5e-9
-# Refine before either port, then split 7 into three pieces and 11 into two.
-UNEQUAL = (2,) + (1,) * 5 + (3,) + (1,) * 3 + (2,) + (1,) * 10
+from tests.fixtures.loads import F0, HALF, LOADED, UNEQUAL, V, Z
+from tests.reference.execution import _SharedNEC2
 
 
 def _deck(drives, load=None, geometry=LOADED.split("LD ")[0]):

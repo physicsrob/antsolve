@@ -1,20 +1,12 @@
 """NEFLD and NHFLD convention at a wire, joint, tip and axis extension."""
 
-import json
-import os
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 
 import numpy as np
 
-from compatibility.acceptance import compare
-from compatibility.fortran import driver
-from compatibility.fortran.build import digest, sha
 from antsolve import Unsupported
 from antsolve.compat import simulate
 
-NATIVE = os.environ.get("ANTSOLVE_NATIVE")
 WIRE = "GW  1    9        0.        0.      -.25        0.        0.       .25      .001"
 ARM = "GW  2    5        0.        0.       .25       .17        0.       .25      .002"
 HIGH = "GW  1    9      -.25        0.       .25       .25        0.       .25      .001"
@@ -110,47 +102,3 @@ class AxisFields(unittest.TestCase):
             with self.subTest(name=name, dialect=dialect):
                 _, h = values(name, dialect)
                 np.testing.assert_allclose(abs(h[0, 1]), magnitude, rtol=5e-5)
-
-    @unittest.skipUnless(NATIVE, "requires both pinned solver and SOMNEC builds")
-    def test_native_listings(self):
-        key = sha(b"".join((*CASES.values(), *GROUND_INPUT.values())))
-        if key != "61276fdc015fb0c42e0db1f44132a48579fa1d243c149df91c657530b9aee50b":
-            raise driver.Guarded("review wire-axis decks before invoking Fortran")
-        for dialect, build, profile, solver, generator in (
-            ("free", "reference", "fortran", "nec2dx", "somnec2d"),
-            ("fixed-bz", "printed", "printed", "nec", "somnec"),
-        ):
-            root = (Path(NATIVE) / build).resolve()
-            manifest = Path(driver.__file__).parents[1] / profile / "build.json"
-            pins = json.loads(manifest.read_text("ascii"))["executables"]
-            for binary in (solver, generator):
-                if digest(root / binary) != pins[binary]["sha256"]:
-                    raise driver.Guarded(f"unexpected executable {binary}")
-            fixed = dialect == "fixed-bz"
-            count = 0
-            for name, data in CASES.items():
-                with self.subTest(dialect=dialect, case=name), TemporaryDirectory() as temp:
-                    work = Path(temp)
-                    if name == "sommerfeld":
-                        driver.invoke(root / generator, GROUND_INPUT[dialect], work, timeout=5)
-                        log = (work / f"{generator}.stdout").read_bytes()
-                        self.assertNotIn(b"NO CONVERGENCE", log)
-                        self.assertNotIn(b"STEP SIZE LIMITED", log)
-                        self.assertIn(
-                            (work / f"{generator}.stderr").read_bytes(),
-                            (
-                                b"",
-                                b"Note: The following floating-point exceptions are signalling: "
-                                b"IEEE_UNDERFLOW_FLAG IEEE_DENORMAL\n",
-                            ),
-                        )
-                    (work / "case.nec").write_bytes(data)
-                    driver.invoke(root / solver, data if fixed else driver.INPUT, work, timeout=5)
-                    self.assertEqual((work / f"{solver}.stderr").read_bytes(), b"")
-                    ref = (work / ("nec.stdout" if fixed else "case.out")).read_text("ascii")
-                    run = simulate(data, dialect=dialect)
-                    score = compare(ref, run.listing, deck=data)
-                    self.assertTrue(score.passed, score.note)
-                    self.assertEqual(score.different_fields, 0)
-                    count += score.printed_fields
-            self.assertEqual(count, 3475)

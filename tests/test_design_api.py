@@ -14,12 +14,12 @@ from antsolve import design
 from antsolve.design import Point, Soil, Voltage, mesh_for, solve, wire
 from antsolve.design.diagnostics import mesh_change
 
-MODELS = Path(__file__).resolve().parents[1] / "benchmarks" / "models"
+from tests.fixtures import model
 
 
 class DesignAPITests(unittest.TestCase):
     def test_standalone_public_guide(self):
-        path = MODELS.parents[1] / "docs" / "design.md"
+        path = Path(__file__).resolve().parents[1] / "docs" / "design.md"
         blocks = re.findall(r"```python\n(.*?)```", path.read_text(), flags=re.DOTALL)
         self.assertGreaterEqual(len(blocks), 4)
         namespace = {}
@@ -80,10 +80,7 @@ class DesignAPITests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "elevation_deg.*masked"):
             s.gain(azimuth_deg=90, elevation_deg=np.ma.array([0, 15], mask=[True, False]))
 
-    def test_namespaces_and_experiment_aliases(self):
-        from experiments import design as original
-        from experiments.design import diagnostics
-
+    def test_public_names_and_types(self):
         names = {
             "Mesh",
             "MeshContactError",
@@ -101,9 +98,6 @@ class DesignAPITests(unittest.TestCase):
         self.assertIsNot(design.Solution, antsolve.Solution)
         for name in design.__all__:
             get_type_hints(getattr(design, name))
-        for name in original.__all__:
-            self.assertIs(getattr(original, name), getattr(design, name))
-        self.assertIs(diagnostics.mesh_change, mesh_change)
         for method in (
             solve,
             mesh_for,
@@ -115,7 +109,7 @@ class DesignAPITests(unittest.TestCase):
             self.assertIn("return", get_type_hints(method))
 
     def test_subdivision_changes_only_the_requested_counts(self):
-        from experiments.design.antennas import doublet
+        from tests.fixtures.antennas import doublet
 
         layout = doublet()
         seed = mesh_for(*layout, max_length_m=1, drive_parts=2)
@@ -137,7 +131,7 @@ class DesignAPITests(unittest.TestCase):
 
     def test_original_decks_match_after_mapping_the_physical_drive_interval(self):
         for name in ("half", "yagi"):
-            deck = (MODELS / f"{name}.nec").read_bytes()
+            deck = model(name).read_bytes()
             (reference,) = antsolve.simulate(deck).results
             length, x = (0.50, 0) if name == "half" else (0.49, 0.2)
             a, b = Point(x, 0, -length / 42), Point(x, 0, length / 42)

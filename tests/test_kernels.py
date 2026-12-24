@@ -1,15 +1,19 @@
 """Offline numerical controls. No native executable or diagnostic files required."""
 
-import csv
 from dataclasses import FrozenInstanceError, replace
-from pathlib import Path
 import unittest
 
 import numpy as np
 import torch
 
-from experiments.reference.models import corpus, dipole
+from antsolve import Model, Wire, parse_program
+from tests.fixtures import model
 from antsolve.kernels import Geometry, NEC2, Plan, charge, fields
+
+
+def dipole(n=21):
+    wire = Wire(1, n, (0, 0, -0.25), (0, 0, 0.25), 0.001)
+    return Model((wire,), ((1, (n + 1) // 2, 1.0),), 299.792458)
 
 
 def host(g):
@@ -40,31 +44,26 @@ class WireTests(unittest.TestCase):
     def test_public_feeds_from_pinned_traces(self):
         # Raw native ports are recorded even when the original trace directories
         # are unavailable. Use public wire fixtures with identical input values.
-        table = Path(__file__).resolve().parents[1] / "compatibility/trace_1981/stages.tsv"
-        with table.open(encoding="ascii") as stream:
-            pins = {
-                row["name"]: complex(float(row["nec_R"]), float(row["nec_X"]))
-                for row in csv.DictReader(stream, delimiter="\t")
-                if row["program"] == "nec"
-            }
-        models = dict(corpus())
-        for name in (
-            "half",
-            "short",
-            "inverted_v",
-            "horizontal_g0",
-            "horizontal_g1",
-            "loaded",
-            "thick_ek",
-            "yagi",
-            "parallel_lines",
-        ):
+        # Complex ohms from the 1981 double-precision traces, before formatting.
+        ports = {
+            "half": complex(84.81629538675018, 48.00862023879308),
+            "horizontal_g0": complex(41.96184515467686, -12.74807734521936),
+            "horizontal_g1": complex(18.72367164109514, -12.762197008462273),
+            "inverted_v": complex(13.564515939076843, -229.28474729373679),
+            "loaded": complex(96.81629538674909, 57.426878074875106),
+            "parallel_lines": complex(0.2366084078255039, 7.319625145400014),
+            "short": complex(1.3306473675367938, -2006.8552440782657),
+            "thick_ek": complex(113.51804117587513, 30.75778121602685),
+            "yagi": complex(30.43217911172641, 48.63224654202379),
+        }
+        for name, reference in ports.items():
             with self.subTest(name=name):
-                p = Plan(models[name])
+                job = parse_program(model(name).read_bytes())
+                p = Plan(job.executions[0].model)
                 _, _, _, (a, b, c) = p.solve()
                 (feed,) = p.feeds
                 z = (p.voltage[feed] / (a + c)[feed]).item()
-                self.assertLess(abs(z - pins[name]), 1e-6)
+                self.assertLess(abs(z - reference), 1e-6)
 
     def test_drive_linearity_and_charge(self):
         p = Plan(dipole())

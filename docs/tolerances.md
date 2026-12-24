@@ -79,7 +79,7 @@ share = score / score.sum()
 
 The length of director 1 contributes 49.7% of this total and director 2 contributes 17.3%. Halving their error bounds cuts their individual variances by three quarters. The linear model predicts a **50.3% reduction in summed SWR variance** over the three frequencies.
 
-We checked the prediction [directly in Fortran](../benchmarks/results/yagi_swr.csv) on 256 simulated builds. We calculated the sample variance of SWR at each frequency, then added the three variances.
+We checked the prediction [directly in Fortran](../examples/data/yagi_swr.csv) on 256 simulated builds. We calculated the sample variance of SWR at each frequency, then added the three variances.
 
 | Lengths held to ±0.5 mm | Predicted sum | Fortran sum | Observed reduction |
 | --- | ---: | ---: | ---: |
@@ -128,7 +128,7 @@ One build can miss several limits. All 15 failures of the robust design missed t
 </picture>
 </p>
 
-Each point is a build. The upper left region meets the SWR and pattern limits. A solid dot passes all three tests. The [individual results](../benchmarks/results/yagi_builds.csv) include the gain check.
+Each point is a build. The upper left region meets the SWR and pattern limits. A solid dot passes all three tests. The [individual results](../examples/data/yagi_builds.csv) include the gain check.
 
 ## Repeat the search
 

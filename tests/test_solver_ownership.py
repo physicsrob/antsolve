@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import torch
 
-from experiments.design.antennas import dipole
+from tests.fixtures.antennas import dipole
 from antsolve import NEC2, Galerkin
 from antsolve.design import mesh_for
 from antsolve.design.physical import SeriesLoad

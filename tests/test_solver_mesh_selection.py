@@ -4,12 +4,12 @@ import unittest
 
 import torch
 
-from experiments.design.antennas import dipole
-from experiments.meshing import optimize_mesh
 from antsolve import NEC2, Galerkin
 from antsolve.design import mesh_for, solve
 from antsolve.design.physical import PerfectGround, SeriesLoad
-from tests.test_solver_components import SOIL, F, _horizontal
+from antsolve.design.selection import optimize_mesh
+from tests.fixtures.antennas import dipole
+from tests.fixtures.loads import SOIL, F, loaded_dipole
 
 HZ = (282e6, 305e6)
 
@@ -76,7 +76,7 @@ class SolverMeshSelection(unittest.TestCase):
                 torch.testing.assert_close(slope, fd, rtol=1e-5, atol=1e-6)
 
     def test_horizontal_wire_preserves_ground_and_components_on_all_probes(self):
-        wires, source, loads = _horizontal()
+        wires, source, loads = loaded_dipole()
         seed = mesh_for(wires, source, counts={"left": (5,), "right": (2, 1, 4)})
         for method in (NEC2(), Galerkin()):
             for ground in (PerfectGround(), SOIL):

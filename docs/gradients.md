@@ -2,11 +2,11 @@
 
 For new work, use the [wire design guide](design.md#keep-the-cuts-fixed-while-changing-dimensions) to differentiate physical dimensions with a bound solution. This earlier experiment exercises the lower-level tensor path.
 
-**Continuous geometry optimization worked with the historical solver.** This experiment varied three element lengths and two gaps of the [free-space Yagi](../benchmarks/models/yagi.nec). All wires retained their orientation, 21 segments, 1 mm radius and connectivity. A 1 V source drove the centre of the second element at 299.792458 MHz.
+**Continuous geometry optimization worked with the historical solver.** This experiment varied three element lengths and two gaps of the [free-space Yagi](../tests/fixtures/free/yagi.nec). All wires retained their orientation, 21 segments, 1 mm radius and connectivity. A 1 V source drove the centre of the second element at 299.792458 MHz.
 
-Both dev7 and dev8 wheels reproduced the [recorded gradients, final geometry and Fortran comparison](../compatibility/acceptance/evidence/phase3/gradient_check.json). The [optimization review](review-tensors.md) measures step time and peak memory on existing antennas and explains why field projection must use the same geometry as the solve.
+Both dev7 and dev8 wheels reproduced the [recorded gradients, final geometry and Fortran comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/evidence/phase3/gradient_check.json). The [optimization review](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/review-tensors.md) measures step time and peak memory on existing antennas and explains why field projection must use the same geometry as the solve.
 
-The [test program](../compatibility/gradient_check.py) constructs the plan with [`wire_plan(parse_program(deck))`](backend.md#use-a-wire-calculation-in-pytorch), passes float64 endpoints to `Plan.geometry`, calls `Plan.solve` and projects the complex far field. It uses the same legacy integration and KH decisions as the compatibility path. Its scalar objective is realized gain toward +x for a 50 Ω source, computed as power gain times `1 − |(Z − 50)/(Z + 50)|²`. The tensor calculation retains the derivative through endpoints, basis, matrix, solve, currents, power and field. The public text-deck path returns read-only host arrays.
+The [test program](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/gradient_check.py) constructs the plan with [`wire_plan(parse_program(deck))`](backend.md#use-a-wire-calculation-in-pytorch), passes float64 endpoints to `Plan.geometry`, calls `Plan.solve` and projects the complex far field. It uses the same legacy integration and KH decisions as the compatibility path. Its scalar objective is realized gain toward +x for a 50 Ω source, computed as power gain times `1 − |(Z − 50)/(Z + 50)|²`. The tensor calculation retains the derivative through endpoints, basis, matrix, solve, currents, power and field. The public text-deck path returns read-only host arrays.
 
 At the initial geometry all five PyTorch derivatives were checked by perturbing the input deck and rerunning the full unrounded API. The worst relative error was 1.81 × 10⁻⁷ at a 10 µm step and 5.41 × 10⁻⁸ at 3 µm.
 
@@ -21,7 +21,7 @@ A bounded PyTorch L-BFGS trial with a strong Wolfe line search took 22 objective
 | Realized gain from printed 1981 values, dBi | 6.952 | 9.029 |
 | Unrounded package realized gain, dBi | 6.955 | 9.032 |
 
-The small difference between the final two rows includes the printed gain's 0.01 dB precision. Both paths show a gain improvement of about 2.08 dB. This is one local, single-frequency design result. The [earlier bandwidth and mesh study](../research/gradients.md) illustrates why a final design also needs held-out frequencies, discretization and fabrication checks.
+The small difference between the final two rows includes the printed gain's 0.01 dB precision. Both paths show a gain improvement of about 2.08 dB. This is one local, single-frequency design result. The [earlier bandwidth and mesh study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/gradients.md) illustrates why a final design also needs held-out frequencies, discretization and fabrication checks.
 
 For `antsolve.design.solve`, pass `ground=Soil(...)` and `ground_model="sommerfeld"` to optimize the wire geometry at fixed frequencies. Use `ground_model="reflection"` (the default) for a frequency derivative. Keep the ground calculation fixed when checking slopes.
 
@@ -30,13 +30,8 @@ The [Sommerfeld wire tests](../tests/test_ground_kernel.py) also compare resista
 An optimizer must keep connected endpoints coincident and respect ground contacts. Changes to the segment count, feed ordinal or wire connections require a new discrete calculation. Even with fixed connections a historical approximation switch or adaptive integration decision can make a local derivative unreliable. Check finite differences near those boundaries. The optimizer here is only a developer check and is excluded from the wheel.
 
 ```sh
-export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-.venv/bin/python -m compatibility.gradient_check
-.venv/bin/python -m compatibility.gradient_check --printed .build/printed
+python -m unittest tests.test_backend_gradients tests.test_solver_optimization
 ```
-
-The second command additionally requires the [reconstructed build](../compatibility/printed/README.md) and invokes it only on the two generated Yagi decks.
-
 ## Fixed-topology input checks
 
 Pass changes through `plan.geometry(starts=…, ends=…, radii=…, frequency_hz=…)`. Coordinates have shape `(..., W, 3)` and radii `(..., W)` in metres, with one row per resolved wire span. Leading batch dimensions must broadcast. Both `frequency_hz` and the original `frequency` keyword take Hz. `Model.f` takes MHz.

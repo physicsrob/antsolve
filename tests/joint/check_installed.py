@@ -9,7 +9,7 @@ This is a separate check so ordinary wheel validation stays compiler-free.
 """
 
 from argparse import ArgumentParser
-import csv
+import json
 from math import isclose, pi
 import os
 from pathlib import Path
@@ -18,6 +18,11 @@ import runpy
 import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+
+
+def references():
+    source = Path(__file__).resolve().parents[1] / "fixtures/guide/installed.json"
+    return json.loads(source.read_text("utf-8"))
 
 
 class BlockResearch:
@@ -268,19 +273,14 @@ def feeder_currents():
         order=10,
         mutual_order=8,
     )
-    with (root / "research/validation/ladder/rods.csv").open(newline="") as f:
-        rows = [
-            row
-            for row in csv.DictReader(f)
-            if (row["case"], row["solver"], row["variant"]) == ("open250", "default", "nominal")
-        ]
-    angles = [float(row["beta_z_rad"]) for row in rows]
+    rows = references()["rods"]
+    angles = [row["beta_z_rad"] for row in rows]
     if angles != [0.25, 0.5, 0.75, 1.0, 1.25]:
         raise AssertionError("missing measured-pair stations")
     planes = [angle / (2 * pi) for angle in angles]
     pair = pair_currents(tx, (0, 0), (1, 0), planes, direction=up)
     for name, current in (("I1", pair.first), ("I2", pair.second)):
-        expected = [complex(float(r[name + "_re_mA_V"]), float(r[name + "_im_mA_V"])) for r in rows]
+        expected = [complex(r[name + "_re_mA_V"], r[name + "_im_mA_V"]) for r in rows]
         torch.testing.assert_close(
             1000 * current,
             torch.tensor(expected, dtype=torch.complex128),
@@ -300,12 +300,11 @@ def placement():
     root = Path(__file__).resolve().parents[2]
     guide = root / "docs/dielectrics.md"
     demo = root / "examples/place_block.py"
-    with (root / "experiments/lab/loops/installed/projected.csv").open(newline="") as f:
-        reference = list(csv.DictReader(f))
+    reference = references()["placement"]
     steps = runpy.run_path(str(demo))["steps"]
     for row, actual in zip(reference, steps(), strict=True):
         for name, value in zip(("mm", "dX_ohm", "slope_ohm_per_mm"), actual, strict=True):
-            if not isclose(value, float(row[name]), rel_tol=1e-6, abs_tol=1e-7):
+            if not isclose(value, row[name], rel_tol=1e-6, abs_tol=1e-7):
                 raise AssertionError(f"{name} drifted from the recorded search at {row['mm']} mm")
         print("Verified placement step", actual)
     setup, tangent, loss = re.findall(r"```python\n(.*?)\n```", guide.read_text("utf-8"), re.S)
@@ -313,7 +312,7 @@ def placement():
     for snippet in (setup, tangent, loss):
         exec(compile(snippet, str(guide), "exec"), env)
     for key, name in (("added", "dX_ohm"), ("slope", "slope_ohm_per_mm")):
-        if not isclose(env[key].item(), float(reference[0][name]), rel_tol=1e-6):
+        if not isclose(env[key].item(), reference[0][name], rel_tol=1e-6):
             raise AssertionError(f"guide and search disagree on {key}")
     heat, flux = env["heat_w"].item(), env["inward_w"].item()
     if not (heat > 0 and isclose(heat, flux, rel_tol=1e-3)):
@@ -328,18 +327,14 @@ def assembly_examples():
 
     torch.set_num_threads(1)
     root = Path(__file__).resolve().parents[2]
-    folder = root / "experiments/assembly/predictions"
-
-    def record(name):
-        with (folder / name).open(newline="") as f:
-            return next(csv.DictReader(f))
+    data = references()
 
     def compare(actual, expected):
         if not abs(actual - expected) < 2e-7 * abs(expected) + 1e-12:
             raise AssertionError(f"assembly example changed from {expected} to {actual}")
 
     def z(row, key):
-        return complex(float(row[key + "_re"]), float(row[key + "_im"]))
+        return complex(row[key + "_re"], row[key + "_im"])
 
     guide = root / "docs/assemblies.md"
     pair, bend, loop, refinement, residual = re.findall(
@@ -348,15 +343,14 @@ def assembly_examples():
     env = {}
     for snippet in (pair, bend):
         exec(compile(snippet, str(guide), "exec"), env)
-    with (folder / "copper-fine.csv").open(newline="") as f:
-        cases = {r["drive"]: r for r in csv.DictReader(f)}
+    cases = data["pair"]
     for key in ("equal", "opposite"):
         r = cases[key]
         solution = env[key]
-        compare(solution.accepted_power.item(), float(r["accepted_w"]))
+        compare(solution.accepted_power.item(), r["accepted_w"])
         for n, heat in enumerate(solution.conductor_losses, 1):
-            compare(heat.item(), float(r[f"heat{n}_w"]))
-    expected = sum(float(cases["opposite"][f"dheat{n}_wm"]) for n in (1, 2)) / 1000
+            compare(heat.item(), r[f"heat{n}_w"])
+    expected = sum(cases["opposite"][f"dheat{n}_wm"] for n in (1, 2)) / 1000
     compare(env["slope"].item(), expected)
     del solution, env
 
@@ -385,32 +379,30 @@ def assembly_examples():
     del env
 
     demo = runpy.run_path(str(root / "examples/feeder_clearance.py"))
-    for file, gap, copper, order in (
-        ("site-copper-fine.csv", 50, True, None),
-        ("crossing-fine.csv", 4.44, False, 9),
+    for r, gap, copper, order in (
+        (data["support"], 50, True, None),
+        (data["crossing"], 4.44, False, 9),
     ):
-        r = record(file)
-        compare(gap / 1000, float(r["gap_m"]))
+        compare(gap / 1000, r["gap_m"])
         model = demo["antenna"](copper=copper, refine=True, support_order=order)
         bare, loaded, fraction, slope = demo["measure"](model, gap)
         compare(bare.impedance.item(), z(r, "Z0"))
         compare(loaded.impedance.item(), z(r, "Z"))
-        compare(fraction, float(r["R"]))
-        compare(slope, float(r["dR"]) / 1000)
+        compare(fraction, r["R"])
+        compare(slope, r["dR"] / 1000)
         for h, key in zip(loaded.conductor_losses, ("wire_w", "support_w"), strict=True):
-            compare(h.item(), float(r[key]))
+            compare(h.item(), r[key])
         with torch.no_grad():
-            compare(loaded.radiated_power(order=10).item(), float(r["radiated_w"]))
+            compare(loaded.radiated_power(order=10).item(), r["radiated_w"])
         del model, bare, loaded
 
     demo = runpy.run_path(str(root / "examples/two_blocks.py"))
-    with (root / "experiments/lab/loops/installed/blocks.csv").open(newline="") as f:
-        (r,) = csv.DictReader(f)
+    r = data["blocks"]
     alone, added, both = demo["measure"](demo["antenna"](refine=True))
     compare(alone.item(), z(r, "B_Z") - z(r, "air_Z"))
     compare(added.item(), z(r, "air_Z") + z(r, "dZ") - z(r, "A_Z"))
     for h, tag in zip(both.absorbed_powers(order=10), "AB", strict=True):
-        compare(h.item(), float(r[f"heat_{tag}_W"]))
+        compare(h.item(), r[f"heat_{tag}_W"])
     print(
         "Verified assembly guide, copper heating slope, support example and two-block interaction."
     )
@@ -517,34 +509,23 @@ def field_examples():
     torch.set_num_threads(1)
     root = Path(__file__).resolve().parents[2]
     examples = root / "examples"
-    records = root / "experiments/field"
+    data = references()
 
     def guide(name):
         return list(guide_sections(name))[-1]
 
-    def table(name):
-        with (records / name).open(newline="") as f:
-            return list(csv.DictReader(f))
-
     def complex_value(row, column):
-        return complex(float(row[column + "_re"]), float(row[column + "_im"]))
+        return complex(row[column + "_re"], row[column + "_im"])
 
     def expect(value, row, column, *, phasor=False):
-        expected = complex_value(row, column) if phasor else float(row[column])
+        expected = complex_value(row, column) if phasor else row[column]
         if not abs(value - expected) <= 1e-6 * abs(expected) + 1e-11:
             raise AssertionError(f"field guide differs for {column}, {value} vs {expected}")
-
-    # These two positions use the projected dielectric operator. Preserve
-    # the original panel records for their pre-correction comparisons.
-    with (root / "experiments/lab/loops/installed/wall.csv").open(newline="") as f:
-        wall_air, wall_soil = csv.DictReader(f)
-    if (wall_air["case"], wall_soil["case"]) != ("air", "soil"):
-        raise AssertionError("unexpected guide wall records")
 
     sys.path.insert(0, str(examples))
     try:
         env = guide("insulation.md")
-        rows = {r["label"]: r for r in table("insulated/level1.csv")}
+        rows = data["insulated"]
         for case in ("bare", "coated"):
             expect(env[case].impedance.item(), rows[case], "Z", phasor=True)
         expect(env["coated"].absorbed_power().item(), rows["coated"], "heat_W")
@@ -560,11 +541,11 @@ def field_examples():
         del env
         stages = list(guide_sections("feeder-site.md"))
         env = next(step for step in stages if "split" in step)
-        wall = wall_air
+        wall = data["wall"]["air"]
         change = (env["loaded"].impedance - env["bare"].impedance).item()
         expect(change, wall, "dZ", phasor=True)
         expect(env["loaded"].absorbed_power().item(), wall, "heat_W")
-        soil = table("soil/nominal_fine.csv")[1]
+        soil = data["soil"]
         expect(env["tx"].impedance.item(), soil, "Z", phasor=True)
         for name, key in (
             ("radiated", "sky_w"),
@@ -588,7 +569,7 @@ def field_examples():
         from feeder_wall import antenna, measure
         from antsolve.design import Soil
 
-        wall = wall_soil
+        wall = data["wall"]["soil"]
         model = antenna(ground=Soil(13, 0.005))
         bare, loaded, slope = measure(model, 200)
         target = complex_value(wall, "dZ")
@@ -601,11 +582,7 @@ def field_examples():
             expect(loaded.absorbed_power().item(), wall, "heat_W")
             expect(loaded.power_split(order=10).total.item(), wall, "outgoing_W")
         del loaded, bare, model
-        site = root / "experiments/sleeve/site"
-        with (site / "copper_guide.csv").open(newline="") as f:
-            (copper,) = csv.DictReader(f)
-        with (site / "tolerances-guide.csv").open(newline="") as f:
-            (tolerances,) = csv.DictReader(f)
+        copper = data["doublet"]
         env = guide("insulated-doublet.md")
         base, loaded = env["base"], env["loaded"]
         expect(base.impedance.item(), copper, "base_Z", phasor=True)
@@ -617,7 +594,7 @@ def field_examples():
         expect(env["wall_heat"].item(), copper, "wall_W")
         expect(loaded.jacket_losses.item(), copper, "jacket_W")
         expect(loaded.conductor_losses.item(), copper, "metal_W")
-        expect(env["stock"].item(), tolerances, "dX_dcoat")
+        expect(env["stock"].item(), data, "dX_dcoat")
         expect(env["wall"].item() * 1000, copper, "dy_Z_im")
         torch.testing.assert_close(env["accounted"], loaded.accepted_power, rtol=1e-4, atol=0)
     finally:

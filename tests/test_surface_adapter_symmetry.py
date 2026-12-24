@@ -1,32 +1,33 @@
 """Patch transformations in the 1981 cylinder and sphere examples."""
 
-import os
 import unittest
-from pathlib import Path
 
 import numpy as np
 
-from antsolve.cards import DeckError, Unsupported, _fixed_fields, _free_fields
+from antsolve.cards import DeckError, Unsupported, _fixed_fields
 from antsolve.listing.geometry import patch_data, patch_records, patch_total
-from tests.test_surface_adapter import MODELS, geometry
+from tests.fixtures import PRINTED, PUBLIC
+from tests.fixtures.patch_join import geometry
 
-PRINTED = MODELS.parents[1] / "lineage" / "printed"
 FACE = "SP 0 0 1 2 3 10 20 .1\n"
 
 
 class TransformTests(unittest.TestCase):
     def test_cylinder(self):
-        cards, result = geometry((MODELS / "guide06.nec").read_text("ascii"))
+        cards, result = geometry((PUBLIC / "guide06.nec").read_text("ascii"))
         self.assertEqual((result.symmetry, result.cell_patches, len(result.patches)), (0, 56, 56))
         self.assertEqual(result.connections, ((5, -1, 2), (1, -1, 52)))
         self.assertEqual(
             result, geometry((PRINTED / "guide06.nec").read_text("ascii"), _fixed_fields)[1]
         )
+        # Address the geometry cards by occurrence. Source comments shift physical lines.
+        patches = [card.line for card in cards if card.code == "SP"]
+        rotation = next(card.line for card in cards if card.code == "GR")
         first = patch_records(cards)
-        self.assertEqual(first[6][0][:7], "     7P")
-        self.assertEqual(first[9][0][:7], "    49P")
-        self.assertIn("LABLES", first[8][0])
-        self.assertIn("LABELS", patch_records(cards, "nec2d")[8][0])
+        self.assertEqual(first[patches[3]][0][:7], "     7P")
+        self.assertEqual(first[patches[5]][0][:7], "    49P")
+        self.assertIn("LABLES", first[rotation][0])
+        self.assertIn("LABELS", patch_records(cards, "nec2d")[rotation][0])
         for index, center in ((1, (0.1, 0, 0)), (51, (0, 0, 0.11))):
             children = result.patches[index : index + 4]
             np.testing.assert_allclose(
@@ -34,13 +35,14 @@ class TransformTests(unittest.TestCase):
             )
 
     def test_sphere(self):
-        cards, result = geometry((MODELS / "guide09.nec").read_text("ascii"))
+        cards, result = geometry((PUBLIC / "guide09.nec").read_text("ascii"))
         self.assertEqual((result.symmetry, result.cell_patches, len(result.patches)), (2, 10, 80))
         self.assertEqual(
             result, geometry((PRINTED / "guide09.nec").read_text("ascii"), _fixed_fields)[1]
         )
+        reflection = next(card.line for card in cards if card.code == "GX")
         self.assertEqual(
-            patch_records(cards)[12],
+            patch_records(cards)[reflection],
             ("      STRUCTURE REFLECTED ALONG THE AXES X Y Z.  TAGS INCREMENTED BY    0",),
         )
         self.assertTrue(
@@ -117,27 +119,3 @@ class TransformTests(unittest.TestCase):
         ):
             with self.subTest(cards=cards), self.assertRaises(Unsupported):
                 geometry(cards)
-
-    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs native guide listings")
-    def test_native_guide_declarations_totals_and_all_data_rows(self):
-        root = Path(os.environ["ANTSOLVE_STUDY"])
-        for name in ("guide06", "guide09"):
-            for layout, fields, inputs, reference in (
-                (
-                    "nec1981",
-                    _fixed_fields,
-                    PRINTED,
-                    root / "printed-guide/runs/nec" / name / "nec.stdout",
-                ),
-                ("nec2d", _free_fields, MODELS, root / "public/nec2dx/dx" / name / "case.out"),
-            ):
-                with self.subTest(name=name, layout=layout):
-                    cards, result = geometry((inputs / f"{name}.nec").read_text("ascii"), fields)
-                    text = reference.read_text("ascii")
-                    records = patch_records(cards, layout)
-                    self.assertIn(
-                        "\n".join(line for rows in records.values() for line in rows), text
-                    )
-                    total = patch_total(result.patches, result.cell_patches, result.symmetry)
-                    self.assertIn(f"SYMMETRY FLAG={result.symmetry:3d}\n{total}", text)
-                    self.assertIn("\n".join(patch_data(result.patches)), text)

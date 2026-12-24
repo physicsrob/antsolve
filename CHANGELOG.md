@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* The [examples](examples/README.md) include free and fixed-column versions of the half-wave dipole. The [test and build guide](docs/release.md) covers local checks and the optional NEC-2 release replay. The [study records](https://github.com/physicsrob/antsolve/tree/273dcf189e8dda3618f0545bea91e3cd5b7d3844) remain in Git history.
+
 * Antenna decks based on published designs now carry their source and a link in the opening `CM` cards. Free and fixed-column versions include the same credit.
 
 * Antsolve uses the [Apache License 2.0](LICENSE). Both packages include [NOTICE](NOTICE). The source archive adds [citation metadata](CITATION.cff) for researchers.

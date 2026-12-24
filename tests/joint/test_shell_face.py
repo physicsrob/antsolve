@@ -1,7 +1,7 @@
 """Real wave averages on triangles due to circular sheets and annuli."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 
 import numpy as np
 
@@ -9,8 +9,8 @@ from antsolve.solvers.joint import mixed, round
 from antsolve.solvers.joint._shell_face import caps, gram
 from antsolve.solvers.joint.types import ETA
 from tests.joint.fixtures import tetrahedron, tile
+from tests.joint.quadrature import gauss, panel
 from tests.joint.test_mutual import bend
-from tests.joint.test_shell import gauss, panel
 
 
 def annulus(source, end, radius):

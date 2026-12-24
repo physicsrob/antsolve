@@ -1,8 +1,8 @@
 """Signed power and observable comparisons on the common diagnostics API."""
 
 import unittest
-from unittest.mock import patch
 import warnings
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -11,7 +11,7 @@ import antsolve
 from antsolve.design import PerfectGround, SeriesLoad
 from antsolve.design import diagnostics as wire_checks
 from antsolve.solvers import diagnostics as checks
-from tests.test_solver_design import _doublet
+from tests.fixtures.antennas import _doublet
 from tests.test_solver_power_guard import SOIL, dipole
 
 

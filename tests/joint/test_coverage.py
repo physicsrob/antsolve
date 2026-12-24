@@ -19,8 +19,8 @@ from antsolve.solvers.joint import (
     round,
     round_dipole,
 )
+from tests.joint.test_jacket import EPS, A, B, bent
 from tests.joint.test_projected import moments
-from tests.joint.test_jacket import A, B, EPS, bent
 
 
 class CoverageGeometry(TestCase):
@@ -185,7 +185,9 @@ class CoverageSolve(TestCase):
     def test_outer_radius_material_derivative_and_cache(self):
         port = round_dipole((0, 0, 0), (0, 0, 0.3), A, 0.01, arm=5, parts=2, m=0)
         spec = Jacket(B, EPS, start=0.005, end=0.145, inner_radius=1.1 * A)
-        system = DefaultSolver().prepare_surfaces(align_jacket(port, spec), frequency_hz=190e6, order=8)
+        system = DefaultSolver().prepare_surfaces(
+            align_jacket(port, spec), frequency_hz=190e6, order=8
+        )
         bare = system.solve()
         air = system.solve(jacket=replace(spec, epsilon_r=1))
         torch.testing.assert_close(air.current, bare.current, rtol=0, atol=0)
@@ -217,7 +219,7 @@ class CoverageSolve(TestCase):
 
 class ClosedCoverage(TestCase):
     def test_one_sleeve_through_the_periodic_ring(self):
-        from tests.joint.test_closed import square
+        from tests.joint.fixtures import square
 
         for m in (0, 2):
             tube = square().tube(A, m=m, closed=True)
@@ -248,7 +250,7 @@ class ClosedCoverage(TestCase):
                     self.assertGreater(abs(lift[(t.rings - 1) * (2 * m + 1)]).max(), 0)
 
     def test_same_physical_cut_before_and_after_moving_the_seam(self):
-        from tests.joint.test_closed import square
+        from tests.joint.fixtures import square
 
         def solve(first):
             port = square(cut=first).port(A, m=1, closed=True)

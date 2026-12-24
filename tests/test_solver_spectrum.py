@@ -1,17 +1,16 @@
 """Elevated homogeneous-ground tests independent of the production contour."""
 
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 import numpy as np
 import torch
 
 from antsolve import parse_program
-from antsolve.kernels import Geometry, NEC2, Plan, somnec
+from antsolve.kernels import NEC2, Geometry, Plan, somnec
 from antsolve.solvers.integrals import assembly, spectrum
-from tests.test_solver_ground_integrals import SOMMERFELD, horizontal
-from tests.test_solver_ground_reflection import _ray
+from tests.reference.ground import SOMMERFELD, _ray, horizontal
 
 K = NEC2.two_pi
 EPS = 13 - 1.8j

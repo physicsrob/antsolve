@@ -120,7 +120,7 @@ For a separate [power check](diagnostics.md#which-terms-enter-the-power-check),
 use `from antsolve import diagnostics` and call
 `diagnostics.power_balance(loaded, orders=(8, 12))` inside
 `torch.no_grad()`. A small power discrepancy can coexist with an
-[unresolved wall contribution](../experiments/field/panel/README.md#how-a-coarse-mesh-fooled-a-power-check).
+[unresolved wall contribution](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/panel/README.md#how-a-coarse-mesh-fooled-a-power-check).
 
 ### Do the feeder currents cancel?
 

@@ -1,6 +1,6 @@
 # Plane-wave excitation
 
-[ETMNS in PyTorch](../antsolve/kernels/incident.py) builds the complex right-hand side for one incident wave on a wire, patch or mixed model. It follows the plane-wave branch in the [January 1981 listing](../compatibility/printed/README.md) and [NEC2DX](../compatibility/fortran/README.md). Both builds use the same field signs, angle conversion and incident admittance.
+[ETMNS in PyTorch](../antsolve/kernels/incident.py) builds the complex right-hand side for one incident wave on a wire, patch or mixed model. It follows the plane-wave branch in the [January 1981 listing](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md) and [NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/README.md). Both builds use the same field signs, angle conversion and incident admittance.
 
 ```python
 from antsolve.kernels.incident import PlaneWave, plane_rhs
@@ -30,17 +30,10 @@ For perfect ground both reflection coefficients are −1. Ordinary finite ground
 The [offline tests](../tests/test_incident_kernel.py) cover the phase origin, handedness, reversed normals, the perfect image and geometry gradients. They also solve a two-dipole and cube model using the PyTorch matrix and compare selected complex drive and current entries to unrounded native values.
 
 ```sh
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-.venv/bin/python -m unittest tests.test_incident_kernel
+python -m unittest tests.test_incident_kernel tests.test_incident
 ```
 
-The [native comparison](../tests/test_incident_kernel_trace.py) uses the two pinned builds and a [recovered study](../compatibility/reproduce.md) under `.build`. It adds diagnostic writes to temporary source copies and verifies the original listings after removing timing lines. The test reads normalized geometry at ETMNS, the unfactored native matrix, the right-hand side, solved coefficients, wire basis terms and Cartesian currents. It checks the computed drive directly and solves the native matrix with that drive in PyTorch. Using the captured matrix and wire basis isolates the excitation from operator assembly, input scheduling and reported scattering quantities.
-
-```sh
-ANTSOLVE_NATIVE=.build .venv/bin/python -m unittest tests.test_incident_kernel_trace
-.venv/bin/python -m tests.test_incident_kernel_trace .build > .build/incident.tsv
-```
-
+The [original comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_incident_kernel_trace.py) used both native profiles.
 Each profile covers six incidences from manual examples 7 and 8, five from Delaware patch examples 1–3, and twelve from the [mixed cube controls](mixed-controls.md). The latter exercise EX 1–3 at (32°, 70°, 17°) with F6 = 0.45 over free space, perfect ground, finite soil and Sommerfeld ground. Each profile compares 620 complex drive entries, 286 wire currents in A and 167 Cartesian patch current vectors in A/m.
 
 | Largest relative 2-norm difference in one incidence | Both profiles |

@@ -35,9 +35,9 @@ The raised drive gives 27.948 + j7.317 mS at its terminals and
 axial current in the driven band. The difference between the currents
 at two cuts accounts for charge accumulating on the intervening metal.
 
-The [independent calculation](../experiments/physics/bond/README.md)
+The [independent calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/physics/bond/README.md)
 found 42.59 + j11.45 mS at the base with a finer tube and box. The
-[digitized measurement](../compatibility/validation/evidence/box.csv)
+[digitized measurement](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/validation/evidence/box.csv)
 reads about 44.5 + j0 mS. Agreement between solvers and power balance
 can coexist with a substantial discrepancy from the experiment.
 
@@ -70,7 +70,7 @@ print("Radiated power, W", tx.radiated_power(order=24).item())
 ```
 
 This gives 20.216 + j2.273 mS at the base. The
-[comparison across sixteen readings](../research/validation/bond/README.md)
+[comparison across sixteen readings](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/bond/README.md)
 shows the effect of mesh refinement and compares both mounting positions
 with the earlier wire and patch model.
 
@@ -83,7 +83,7 @@ Only fixed horizontal translations are supported in this case.
 
 ## Check the mesh
 
-- Increase `rings` around the contact. The [passive rim study](../experiments/assembly/bond/README.md)
+- Increase `rings` around the contact. The [passive rim study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/bond/README.md)
   found a 2.08% current change from three to six rings in a related setup.
 - Refine `axial` along the rod and `around` in multiples of eight.
   More sides also change the polygon. An explicit sequence of increasing

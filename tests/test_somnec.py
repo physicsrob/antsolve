@@ -1,14 +1,13 @@
 """SOMNEC generation, GNU record layout, and historical INTRP controls."""
 
 import math
-import os
-from pathlib import Path
 import struct
 import unittest
 
 import torch
 
 from antsolve.kernels.somnec import generate, interpolate, read_grid
+from tests.fixtures import FIXTURES
 
 
 class GridTests(unittest.TestCase):
@@ -169,23 +168,17 @@ class RecordTests(unittest.TestCase):
             with self.subTest(case=i), self.assertRaises(ValueError):
                 read_grid(data)
 
-    @unittest.skipUnless(os.environ.get("ANTSOLVE_STUDY"), "needs the native replay")
-    def test_recovered_grids(self):
-        study = Path(os.environ["ANTSOLVE_STUDY"])
-        for args, folder in (
-            ((13, 0.005, 7.15), "horizontal_g2"),
-            ((13, 0.005, 299.792458), "sloped_0_g2"),
-            ((4, 0.001, 10), "guide10"),
+    def test_fortran_grids(self):
+        # The two readers write identical field samples, with different
+        # integer widths in the table header. Exercise both real formats.
+        for args, filename in (
+            ((13, 0.005, 7.15), "horizontal-g2.21"),
+            ((13, 0.005, 299.792458), "sloped-g2.som"),
+            ((4, 0.001, 10), "guide10.som"),
         ):
-            if folder == "guide10":
-                native = study / "table-controls/trace/guide10/fort.21"
-                dx = study / "models/dx/guide10/SOM2D.NEC"
-            else:
-                root = study / "historical/core" / folder
-                native, dx = root / "printed/fort.21", root / "control/SOM2D.NEC"
-            expected = generate(*args)
-            for path in (native, dx):
-                actual = read_grid(path)
+            with self.subTest(grid=filename):
+                expected = generate(*args)
+                actual = read_grid(FIXTURES / "ground" / filename)
                 self.assertEqual(actual.epsc, expected.epsc)
-                for a, b in zip(actual.regions, expected.regions):
+                for a, b in zip(actual.regions, expected.regions, strict=True):
                     torch.testing.assert_close(a, b, atol=1e-9, rtol=1e-10)

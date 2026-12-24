@@ -1,6 +1,6 @@
 # NEC-2 Sommerfeld ground tables
 
-The [table generator](../antsolve/kernels/somnec) evaluates the modified Sommerfeld integrals in the [January 1981 listing](../compatibility/printed/README.md). It runs in the backend without a Fortran compiler, external table files or SciPy. A separate reader imports the two historical double-precision formats for diagnostics.
+The [table generator](../antsolve/kernels/somnec) evaluates the modified Sommerfeld integrals in the [January 1981 listing](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md). It runs in the backend without a Fortran compiler, external table files or SciPy. A separate reader imports the two historical double-precision formats for diagnostics.
 
 ```python
 from antsolve.kernels.somnec import generate, interpolate
@@ -40,20 +40,16 @@ The historical solvers read the grid once and accept a relative difference in co
 
 ## Validation
 
-The [offline controls](../tests/test_somnec.py) check native numerical samples, lossless and negative conductivity, tensor ownership across cache hits, region boundaries, coordinate gradients and malformed records. With a [completed replay](../compatibility/reproduce.md) they also compare every grid value from both profiles for the horizontal dipole, the sloped dipole and manual example 10.
+The [offline controls](../tests/test_somnec.py) cover native samples, lossless
+media, negative conductivity, cache ownership, region boundaries, coordinate
+gradients and malformed records. Three native files exercise both integer
+widths and compare every field sample with a generated grid.
 
 ```sh
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-.venv/bin/python -m unittest tests.test_somnec
-ANTSOLVE_STUDY=.build/recovered-run .venv/bin/python -m unittest tests.test_somnec
+python -m unittest tests.test_somnec
 ```
 
-The [native sweep](../tests/test_somnec_reference.py) uses the pinned [1981](../compatibility/printed/README.md) and [NEC2DX](../compatibility/fortran/README.md) builds under `.build/printed` and `.build/reference`. It checks both generator hashes and the hosted NEC source, extracts INTRP into a temporary test program and compiles that program with the pinned GNU compiler and flags. This comparison requires the compiler. The backend and the preceding tests run independently of it.
-
-```sh
-.venv/bin/python -m tests.test_somnec_reference --build .build --extra 36 > .build/somnec.tsv
-```
-
+The [original sweep](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_somnec_reference.py) checked the January 1981 and NEC2DX generators and the historical interpolation routine.
 The sweep uses nine fixed media, including unit permittivity, a lossless dielectric, direct imaginary permittivity and a high-conductivity sea case. The extra 36 use seed 555 and span a range of conductivities and frequencies. Each medium has 267 grid positions and 1,012 interpolation queries, including 12 explicit locations and 1,000 points from seed 123. Each position returns four complex values. The two native generators agreed exactly across all 45 media on the single-thread CPU run.
 
 | Quantity | Complex values compared | Largest absolute difference |

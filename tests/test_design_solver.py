@@ -7,12 +7,12 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from compatibility.validation.mesh import route
+from tests.fixtures import wires as reference
 from antsolve.design import Point, Soil, Voltage, mesh_for, wire
 
 # Reproduce the archived NEC-2 measurements, including signed power failures.
 from antsolve.compat import solve
-from experiments.design.antennas import dipole, doublet, yagi
+from tests.fixtures.antennas import dipole, doublet, yagi
 from antsolve.design.diagnostics import mesh_change
 from antsolve.kernels import Plan
 
@@ -52,7 +52,7 @@ class DesignResultTests(unittest.TestCase):
             ]
             self.assertEqual(len(mids), 2)
             current_sum = s.segment_currents_a[mids].sum().item()
-            self.assertAlmostEqual(current_sum, route.midpoint_sum(x).item(), delta=1e-11)
+            self.assertAlmostEqual(current_sum, reference.midpoint_sum(x).item(), delta=1e-11)
             sums.append(current_sum)
         self.assertLess(abs(sums[0]), 1e-12)
         self.assertGreater(abs(sums[1]), 1e-5)

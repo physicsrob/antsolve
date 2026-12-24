@@ -6,7 +6,6 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-import zipfile
 
 import numpy as np
 import torch
@@ -14,11 +13,12 @@ import torch
 import antsolve
 from antsolve.__main__ import main
 from antsolve.kernels import Plan
-from compatibility.reports import read_report
-from compatibility.smoke import check
+from tests.reference.reports import read_report
+from tests.fixtures import FIXTURES, model
+from tests.reference import smoke
 
 ROOT = Path(__file__).resolve().parents[1]
-HALF = (ROOT / "benchmarks/models/half.nec").read_bytes()
+HALF = (ROOT / "examples/half.nec").read_bytes()
 WIRE = "CE\nGW 1 21 0 0 -.25 0 0 .25 .001\nGE\nEX 0 1 11 0 1.0\n"
 
 
@@ -33,21 +33,19 @@ class BackendTests(unittest.TestCase):
                 (result,) = execute(program)
                 self.assertEqual(result.frequency_mhz, 299.792458)
 
-    def test_both_profiles_against_the_standalone_smoke_kit(self):
+    def test_both_profiles_against_nec2dx(self):
         expected = {}
-        path = ROOT / "compatibility/smoke"
-        with (path / "expected.csv").open(encoding="ascii") as stream:
+        with (FIXTURES / "expected.csv").open(encoding="ascii") as stream:
             for row in csv.DictReader(stream):
                 expected.setdefault(row["case"], []).append(row)
         self.assertEqual(len(expected), 12)
-        for dialect, archive in (("free", "nec2dx"), ("fixed-bz", "nec1981")):
-            with zipfile.ZipFile(path / (archive + "-smoke.zip")) as z:
-                for name, rows in expected.items():
-                    with self.subTest(profile=dialect, case=name):
-                        deck = z.read(f"decks/{name}.nec")
-                        run = antsolve.compat.simulate(deck, dialect=dialect)
-                        self.assertEqual(run.program.source, deck)
-                        check.compare(rows, run.listing)
+        for dialect in ("free", "fixed-bz"):
+            for name, rows in expected.items():
+                with self.subTest(profile=dialect, case=name):
+                    deck = model(name, fixed=dialect == "fixed-bz").read_bytes()
+                    run = antsolve.compat.simulate(deck, dialect=dialect)
+                    self.assertEqual(run.program.source, deck)
+                    smoke.compare(rows, run.listing)
 
     def test_unrounded_data_and_independent_layout(self):
         deck = HALF.replace(b"\n", b"\r\n")
@@ -105,7 +103,7 @@ class BackendTests(unittest.TestCase):
 
     def test_guide_example_one_and_charge(self):
         for style, dialect in (("fixed", "fixed-bz"), ("free", "free")):
-            deck = (ROOT / f"benchmarks/guide/example1_{style}.nec").read_bytes()
+            deck = (ROOT / f"tests/fixtures/guide/example1_{style}.nec").read_bytes()
             run = antsolve.compat.simulate(deck, dialect=dialect)
             first, second = run.results
             self.assertAlmostEqual(first.impedances[0], 82.6979 + 46.3060j, delta=1e-4)

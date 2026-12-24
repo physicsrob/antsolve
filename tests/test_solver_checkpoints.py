@@ -10,15 +10,14 @@ import numpy as np
 import torch
 
 import antsolve
-from compatibility import frozen, patch_join
-from experiments.solvers.replay import _SharedNEC2, _untimed
 from antsolve import NEC2, Galerkin
 from antsolve.files import write_outputs
 from antsolve.kernels.extension import Dense
 from antsolve.ngf import filename
 from antsolve.solvers.checkpoint import _HEADER
 from antsolve.solvers.kernels import Collocation, Integrated
-from tests.test_green_jobs import (
+from tests.fixtures import frozen, patch_join
+from tests.fixtures.ngf import (
     CENTER,
     DIPOLE,
     FEED,
@@ -30,6 +29,7 @@ from tests.test_green_jobs import (
     STRAIGHT,
     splice,
 )
+from tests.reference.execution import _SharedNEC2, _untimed
 
 
 def _assert_same(a, b):

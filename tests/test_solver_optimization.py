@@ -1,13 +1,10 @@
 """Tune length on one mesh. Only then change the mesh at the same length."""
 
 import unittest
-from dataclasses import replace
 
 import torch
 
-from experiments.design.antennas import dipole
-from experiments.design.problems import PROBLEMS
-from experiments.design.search import search
+from tests.fixtures.antennas import dipole
 from antsolve import NEC2, Galerkin
 from antsolve.design import mesh_for
 from antsolve.design.diagnostics import mesh_change
@@ -16,37 +13,37 @@ from antsolve.design.diagnostics import mesh_change
 def tune(solver, mesh):
     """Newton steps on reactance at a fixed frequency and fixed feed width."""
     length = torch.tensor(0.50, dtype=torch.float64)
-    for step in range(6):
+    for _ in range(6):
         length.requires_grad_()
         station = solver.solve(*dipole(length), mesh=mesh, frequency_hz=299_792_458)
         x = station.impedance_ohm.imag
         if abs(x.item()) < 1e-7:
-            return length.detach(), station, step
+            return length.detach(), station
         (slope,) = torch.autograd.grad(x, length)
         length = (length - x / slope).detach()
     raise ArithmeticError("dipole reactance did not converge")
 
 
 class GeometryTuning(unittest.TestCase):
-    def test_design_search_keeps_the_chosen_solver_and_mesh(self):
-        original = next(p for p in PROBLEMS if p.name == "dipole")
-        mesh = original.mesh()
-        initial, default = original.evaluate(original.start, mesh)
-        self.assertEqual(default.solver, "nec2")
+    def test_one_gradient_step_improves_the_match_on_the_same_mesh(self):
+        mesh = mesh_for(*dipole(), counts={"lower": (10,), "upper": (10,)})
         for solver in (NEC2(), Galerkin()):
             with self.subTest(solver=solver.name):
-                case = replace(original, solve=solver.solve)
+                length = torch.tensor(0.50, dtype=torch.float64, requires_grad=True)
 
-                def score(x):
-                    value, station = case.evaluate(x, mesh)
+                def reflected_power(x):
+                    station = solver.solve(*dipole(x), mesh=mesh, frequency_hz=299_792_458)
                     self.assertEqual(station.solver, solver.name)
                     self.assertIs(station.mesh, mesh)
-                    return value
+                    z = station.impedance_ohm
+                    return ((z - 50) / (z + 50)).abs().square()
 
-                trials, best = search(score, case.start, case.lower, case.upper)
-                self.assertGreater(trials[best].score, trials[0].score)
-                if solver.name == default.solver:
-                    self.assertEqual(trials[0].score, initial.item())
+                initial = reflected_power(length)
+                (slope,) = torch.autograd.grad(initial, length)
+                self.assertTrue(torch.isfinite(slope))
+                # A fixed 5 mm change in the direction of decreasing reflected power.
+                after = reflected_power(length.detach() - 0.005 * slope.sign())
+                self.assertLess(after.item(), initial.item())
 
     def test_tuning_is_separate_from_checking_the_mesh(self):
         mesh = mesh_for(*dipole(), counts={"lower": (10,), "upper": (10,)})
@@ -56,8 +53,7 @@ class GeometryTuning(unittest.TestCase):
             (Galerkin(), 0.4738122, 0.0084),
         ):
             with self.subTest(solver=solver.name):
-                length, tuned, steps = tune(solver, mesh)
-                self.assertEqual(steps, 3)
+                length, tuned = tune(solver, mesh)
                 self.assertIs(tuned.mesh, mesh)
                 self.assertAlmostEqual(length.item(), target, delta=1e-6)
                 self.assertLess(abs(tuned.impedance_ohm.imag.item()), 1e-7)

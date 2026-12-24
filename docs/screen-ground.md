@@ -1,10 +1,10 @@
 # Guide 10 with an explicit radial screen
 
-**The direct solve reproduces the electrical results of guide 10.** This Phase 2 control isolates the electromagnetic calculation. Phase 3 also runs the original [two-job deck](../compatibility/lineage/printed/guide10.nec), including the rotational copies, [saved factors and extension](ngf.md).
+**The direct solve reproduces the electrical results of guide 10.** This Phase 2 control isolates the electromagnetic calculation. Phase 3 also runs the original [two-job deck](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/lineage/printed/guide10.nec), including the rotational copies, [saved factors and extension](ngf.md).
 
 In the first job, `GR` repeats a 30 m radial six times and `WG` saves the
 screen. The second job uses `GF` to recover it and attaches a 7.5 m vertical
-wire. The [diagnostic](../tests/test_screen_ground.py) instead supplies seven
+wire. The [diagnostic](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_screen_ground.py) instead supplies seven
 explicit `GW` cards in a single free-field job. It uses the rounded REFLC
 rotation step of 6.283185308 / 6 radians on each preceding endpoint. The 72
 radial segments and six vertical segments have a radius of 3 mm. All seven
@@ -32,7 +32,7 @@ historical reports print 93.2739 + j18.9954 Ω.
 | Average power gain over 0.5π sr | 0.24024525 versus 0.240245 |
 
 The test compares unrounded direct values with independently decoded native
-columns using the [engineering limits](../compatibility/acceptance/criteria.md).
+columns using the [engineering limits](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/criteria.md).
 All 76 complex field components pass, including both polarizations at every
 null. The largest error used 25% of its local allowance. Vertical and total
 gains resolve at 34 directions. The remaining four directions are the zenith
@@ -45,17 +45,13 @@ in unresolved components. Their largest complex field difference is
 at such a small field has little physical significance. No phase shift or
 amplitude correction was applied.
 
-## Reproduce
-
-Use the [recovered study](../compatibility/reproduce.md) with the authenticated
-guide 10 reports. The test reads the archives locally and runs only Antsolve.
+## Local checks
 
 ```sh
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-ANTSOLVE_STUDY=.build/recovered-run .venv/bin/python -m unittest tests.test_screen_ground
+python -m unittest tests.test_solver_ground_screen tests.test_terrain
 ```
 
-The test does not exercise [saved-file semantics](../compatibility/ngf/README.md),
+The historical comparison does not exercise [saved-file semantics](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/ngf/README.md),
 state transfer across `NX`, historical disk partitioning or full report layout.
 It isolates the electrical agreement of this particular geometry. It supplies
 no evidence of physical accuracy beyond historical NEC-2 agreement.

@@ -1,15 +1,16 @@
 """A NEC listing can claim 100% efficiency even when the far integral disagrees."""
 
+import unittest
 from dataclasses import replace
 from math import pi
 from pathlib import Path
-import unittest
 
 import numpy as np
 
-from antsolve import Grid, DefaultSolver, NEC2, Observation, diagnostics
+from antsolve import NEC2, DefaultSolver, Grid, Observation, diagnostics
 from antsolve.kernels import NEC2 as conventions
 from antsolve.solvers._pattern_power import _intensity, _watts
+from tests.fixtures import FIXTURES
 
 HERE = Path(__file__).resolve().parents[1]
 SHORT = """CE Reference in free space
@@ -125,7 +126,7 @@ class DeckPower(unittest.TestCase):
             )
 
     def test_doublet_on_both_solvers_without_changing_the_requested_report(self):
-        deck = (HERE / "compatibility/validation/evidence/doublet.nec").read_text()
+        deck = (FIXTURES / "free" / "doublet.nec").read_text()
         # Use fewer directions than the large published listing.
         deck = deck.replace("91 181 1002 0.0 0.0 2.0 2.0", "31 61 1002 0.0 0.0 6.0 6.0")
         for solver, expected in [(DefaultSolver(), 1.0), (NEC2(), 1.62067)]:
