@@ -10,6 +10,7 @@ from enum import IntEnum
 from numbers import Integral
 
 from .cards import CONTROL, DIALECTS, Card, DeckError, Unsupported, _require, read_cards
+from .kernels.loads import load_indices
 from .kernels.profile import NEC2, NEC2_CUTOFF
 from .model import Cliff, Model, RadialScreen
 from .networks import Network
@@ -295,17 +296,11 @@ class _Job:
         if kind == 5:
             _require(c, f[0] > 0, "unsupported conductivity")
         start = self.green.model.n if self.green else 0
-        count = len(_selection(self.tags[start:] if tag else self.tags, tag))
-        if not tag and first:
-            _require(c, first > start, "cannot change a load on a saved segment", DeckError)
-        last = last or first
-        _require(
-            c,
-            count and ((first == last == 0) or 1 <= first <= last <= count),
-            "load outside geometry",
-            DeckError,
-        )
-        self.loads.append((kind, tag, first, last, *f[:3]))
+        try:
+            load_indices(self.tags, tag, first, last, start=start)
+        except ValueError as exc:
+            raise DeckError(c, str(exc)) from exc
+        self.loads.append((kind, tag, first, last or first, *f[:3]))
 
     def _environment(self, c):
         i, f = c.ints, c.reals

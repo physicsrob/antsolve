@@ -14,7 +14,7 @@ import torch
 from . import domain, terrain
 from .arrays import SnapshotRecord
 from .electric import electric
-from .loads import impedance
+from .loads import impedance, load_indices
 from .profile import NEC2
 
 
@@ -113,7 +113,9 @@ class Plan:
 
     def __init__(self, model, device="cpu", kh=1.0, *, profile=NEC2, ground_table=None):
         if getattr(model, "patches", ()):
-            raise ValueError("Plan handles wires only. Use antsolve.simulate for decks with patches.")
+            raise ValueError(
+                "Plan handles wires only. Use antsolve.simulate for decks with patches."
+            )
         if model.ground not in (-1, 0, 1, 2):
             raise ValueError("unsupported ground model")
         self.screen = getattr(model, "screen", None)
@@ -164,7 +166,7 @@ class Plan:
         voltage = np.zeros(self.n, complex)
         self.feeds = []
         for tag, segment, v in model.sources:
-            indices = self._selection(tag)
+            indices = np.flatnonzero(self.tags == tag) if tag else np.arange(self.n)
             if not 1 <= segment <= len(indices):
                 raise ValueError("source outside geometry")
             self.feeds.append(int(indices[segment - 1]))
@@ -201,20 +203,6 @@ class Plan:
     def _nodes(self):
         return domain.Nodes(self.m, self.alg)
 
-    def _selection(self, tag):
-        return np.flatnonzero(self.tags == tag) if tag else np.arange(self.n)
-
-    def _load_indices(self, tag, lo, hi, start=0):
-        indices = self._selection(tag)
-        if start and (tag or not lo):
-            # With GF, LOAD selects only added segments. Absolute ranges
-            # keep their original numbers and may not target a saved row.
-            indices = indices[indices >= start]
-        selected = indices[(lo or 1) - 1 : hi or lo or len(indices)]
-        if not len(selected):
-            raise ValueError("load outside geometry")
-        return selected
-
     @torch.no_grad()
     def _check_load_copies(self, g):
         """LOAD copies the first cell's impedance, including its geometric factors."""
@@ -224,9 +212,10 @@ class Plan:
         for kind, tag, lo, hi, *_ in self.m.loads:
             if kind not in (2, 3, 5):
                 continue
-            indices = self._load_indices(tag, lo, hi)
+            indices = load_indices(self.tags, tag, lo, hi)
             selected = indices[indices < cell]
-            for name in (("length", "radius") if kind == 5 else ("length",)):
+            fields = ("length", "radius") if kind == 5 else ("length",)
+            for name in fields:
                 cells = getattr(g, name).unflatten(-1, (-1, cell))[..., selected]
                 if not torch.allclose(cells, cells[..., :1, :], rtol=1e-9, atol=0):
                     raise ValueError(
@@ -471,7 +460,7 @@ class Plan:
         wave = self.alg.arr(g.wavelength)[..., None]
         out = torch.zeros_like(length, dtype=torch.complex128)
         for kind, tag, lo, hi, r, inductance, capacitance in self.m.loads:
-            selected = self._load_indices(tag, lo, hi, start)
+            selected = load_indices(self.tags, tag, lo, hi, start=start)
             z = impedance(kind, r, inductance, capacitance, length, radius, wave, self.profile)
             mask = np.zeros(self.n)
             mask[selected] = 1

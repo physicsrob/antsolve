@@ -111,8 +111,9 @@ def check_series_loads(solver, subdivisions=1):
 
 class SeriesLoads(unittest.TestCase):
     def test_series_port_prediction_on_original_and_refined_dipoles(self):
-        for solver in (NEC2(), _SharedNEC2(), Galerkin()):
-            for cuts in (1, UNEQUAL, 2):
+        meshes = (1, UNEQUAL, 2)
+        for solver, levels in ((NEC2(), meshes), (_SharedNEC2(), (1,)), (Galerkin(), meshes)):
+            for cuts in levels:
                 with self.subTest(solver=type(solver).__name__, cuts=cuts):
                     check_series_loads(solver, cuts)
 

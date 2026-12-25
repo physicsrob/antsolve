@@ -7,7 +7,7 @@ from math import pi
 import torch
 
 from ..kernels import NEC2
-from ..kernels.loads import impedance
+from ..kernels.loads import impedance, load_indices
 from .problem import (
     Conductivity,
     Distributed,
@@ -48,9 +48,7 @@ def resolve(model, sampling: Sampling, *, start=0) -> tuple[Load, ...]:
     for kind, tag, first, last, *fields in model.loads:
         # A GF continuation can introduce a joint inside a saved leg.
         # Resolve selections using original numbers, then use the new leg map.
-        first_allowed = start if tag or not first else 0
-        matches = [i for i, t in enumerate(tags) if i >= first_allowed and (not tag or t == tag)]
-        for index in matches[(first or 1) - 1 : last or first or None]:
+        for index in load_indices(tags, tag, first, last, start=start):
             if index < cell:
                 for i in range(index, len(tags), cell):
                     leg, a, b = segments[i]

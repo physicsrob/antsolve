@@ -13,6 +13,7 @@ from .kernels import Plan, charge, somnec
 from .kernels.arrays import host, snapshot
 from .kernels.discontinuity import solve as solve_discontinuity
 from .kernels.incident import plane_rhs
+from .kernels.loads import load_indices
 from .networks import solve_network
 from .ngf import SavedGreen
 from .observations import observe, project_nec2
@@ -29,12 +30,9 @@ def _load_warning(model, geom, start=0):
     tags = np.repeat([w.tag for w in model.wires], [w.n for w in model.wires])
     seen = set()
     for index, (_, tag, first, last, *_) in enumerate(model.loads):
-        chosen = np.flatnonzero(tags == tag) if tag else np.arange(len(tags))
-        if start and (tag or not first):
-            chosen = chosen[chosen >= start]
-        chosen = chosen[(first or 1) - 1 : last or len(chosen)]
+        chosen = load_indices(tags, tag, first, last, start=start)
         if not seen.isdisjoint(chosen):
-            prior = Plan(replace(model, loads=model.loads[:index]))
+            prior = Plan(replace(model, patches=(), loads=model.loads[:index]))
             value = (
                 host(prior.model_loads(geom, start=start, repeat=False))[chosen]
                 / host(geom.length)[chosen]

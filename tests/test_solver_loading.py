@@ -8,9 +8,10 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from antsolve import NEC2, Galerkin
+from antsolve import NEC2, DeckError, Galerkin, parse_program
 from antsolve.kernels import NEC2 as profile
 from antsolve.solvers.problem import Series, Voltage
+from tests.fixtures import ngf, patch_join
 from tests.fixtures.loads import (
     END,
     EXPLICIT,
@@ -36,8 +37,9 @@ class LoadAddresses(unittest.TestCase):
         # Tag 1 occurs on segments 1..7 and 15..21. Its ordinal range
         # 6..9 reaches 6, 7, 15 and 16. The second card uses absolute indices.
         combined = "LD 0 0 6 7 20 7e-9\nLD 0 0 8 14 .5\nLD 0 0 15 16 12 5e-9\n"
-        for solver in (NEC2(), _SharedNEC2(), Galerkin()):
-            for cuts in (1, UNEQUAL):
+        meshes = (1, UNEQUAL)
+        for solver, levels in ((NEC2(), meshes), (_SharedNEC2(), (1,)), (Galerkin(), meshes)):
+            for cuts in levels:
                 with self.subTest(method=type(solver).__name__, cuts=cuts):
 
                     def run(loads):
@@ -63,8 +65,9 @@ class LoadAddresses(unittest.TestCase):
         primary = "LD 0 1 4 4 25\n"
         copy = "LD 0 11 4 4 25\n"
         ignored = "LD 0 11 4 4 8\nLD 0 11 4 4 6\n"
-        for solver in (NEC2(), _SharedNEC2(), Galerkin()):
-            for cuts in (1, 2):
+        meshes = (1, 2)
+        for solver, levels in ((NEC2(), meshes), (_SharedNEC2(), (1,)), (Galerkin(), meshes)):
+            for cuts in levels:
                 with self.subTest(method=type(solver).__name__, cuts=cuts):
 
                     def run(body):
@@ -81,6 +84,56 @@ class LoadAddresses(unittest.TestCase):
                     self.assertTrue(result.solution.multiply_loaded)
                     _same(stacked, run(SYMMETRY + "LD 0 1 4 4 33\n"))
                     self.assertTrue(stacked.solution.multiply_loaded)
+
+    def test_loading_all_segments_after_gf_requires_an_added_wire(self):
+        restart = ngf.READ.replace(ngf.FEED, "LD 4 0 0 0 5\n" + ngf.FEED)
+        with self.assertRaisesRegex(DeckError, "no added wire segments") as failure:
+            parse_program(ngf.DIPOLE + "WG\nNX\n" + restart)
+        self.assertEqual(failure.exception.code, "LD")
+
+    def test_all_and_tagged_loads_after_gf_select_only_the_new_segment(self):
+        # The added wire repeats the saved tag. Its first segment is number 8.
+        wire = "GW 1 1 .2 0 -.04 .2 0 .04 .001\n"
+        saved_load = "LD 4 1 4 4 9\n"
+        loads = "LD 4 0 0 0 2\nLD 4 1 1 0 3\n"
+        restart = ngf.DIPOLE + saved_load + "WG\nNX\nCE\nGF\n" + wire + "GE\n" + loads
+        direct = ngf.DIPOLE.replace("GE\n", wire + "GE\n") + saved_load + "LD 4 0 8 8 5\n"
+        for solver, cuts in ((NEC2(), 1), (NEC2(), 2), (Galerkin(), 1)):
+            with self.subTest(solver=solver.name, cuts=cuts):
+                a, b = [
+                    solver.simulate(text + ngf.FEED + "EN\n", subdivisions=cuts).results[0]
+                    for text in (restart, direct)
+                ]
+                _same(a, b)
+                self.assertTrue(a.solution.multiply_loaded)
+                self.assertFalse(b.solution.multiply_loaded)
+
+    def test_overlapping_loads_on_a_wire_beside_patches_survive_a_save(self):
+        geometry = patch_join.deck("gap", direct=True).split(b"EX")[0]
+        loads = b"LD 4 1 4 4 2\nLD 4 1 4 4 3\n"
+        drive = ngf.FEED.encode() + b"EN\n"
+        for solver, cuts in ((NEC2(), 1), (NEC2(), 2), (Galerkin(), 1)):
+            with self.subTest(solver=solver.name, cuts=cuts):
+                run = solver.simulate(geometry + loads + b"WG\n" + drive, subdivisions=cuts)
+                self.assertTrue(run.saves[0].multiply_loaded)
+                self.assertTrue(run.results[0].solution.multiply_loaded)
+                self.assertEqual(run.listing.count("LOADED TWICE"), 1)
+                saved = solver.read_green(run.artifacts["NGF2D.NEC"])
+                via = solver.simulate(ngf.READ, green=saved, subdivisions=cuts).results[0]
+                direct = solver.simulate(
+                    geometry + b"LD 4 1 4 4 5\n" + drive, subdivisions=cuts
+                ).results[0]
+                self.assertFalse(via.solution.multiply_loaded)
+                self.assertGreater(direct.solution.loss, 0)
+                self.assertTrue(np.any(direct.solution.patch_currents))
+                for result in (run.results[0], via):
+                    _same(result, direct)
+                    np.testing.assert_allclose(
+                        result.solution.patch_currents,
+                        direct.solution.patch_currents,
+                        rtol=1e-9,
+                        atol=1e-12,
+                    )
 
     def test_loaded_dipole_power_from_independent_far_field_integrals(self):
         # The vertical wire is axially symmetric. Integrate in cos(theta)

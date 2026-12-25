@@ -1,6 +1,30 @@
 """LOAD and ZINT for uniform straight wire segments."""
 
+import numpy as np
 import torch
+
+
+def load_indices(tags, tag, first, last, *, start=0):
+    """Zero-based original wire segments selected by an LD card, before symmetry copies."""
+    # After GF, tagged ordinals and "all" count only the added wires.
+    # Explicit untagged ranges keep their absolute segment numbers.
+    if tag:
+        matches = np.flatnonzero(np.asarray(tags)[start:] == tag) + start
+    elif first:
+        if first <= start:
+            raise ValueError("cannot change a load on a saved segment")
+        matches = np.arange(len(tags))
+    else:
+        matches = np.arange(start, len(tags))
+
+    if not len(matches) and start:
+        raise ValueError("no added wire segments match this load after GF")
+    if first == last == 0 and len(matches):
+        return matches
+    last = last or first
+    if not 1 <= first <= last <= len(matches):
+        raise ValueError("load outside geometry")
+    return matches[first - 1 : last]
 
 
 def _poly(x, *coefficients):
