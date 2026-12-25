@@ -106,14 +106,17 @@ class Transmission(unittest.TestCase):
                 )
 
     def test_mie_forward_and_back_amplitudes_and_slopes(self):
-        # Mie series and its material slope at ka=1, evaluated in
-        # experiments/joint/solid. Units are V for a 1 V/m incident wave.
+        # Mie amplitudes and material slopes at ka=1, in V for a 1 V/m wave.
+        # See the mie and mie_slope columns of experiments/joint/solid/sphere.csv
+        # at revision 273dcf1.
         k, eps = 10.0, 4 - 0.2j
         body = solid.sphere([0, 0, 0], 0.1, 2, match_volume=True)
         rhs = plane_wave(body, k)
-        matrix = solid.matrix(body, k, eps)
+        # Match the operator used by surface assembly.
+        matrix = solid.matrix(body, k, eps, loop_correction=True)
+        derivative = solid.matrix(body, k, eps, loop_correction=True, derivative=True)
         q = np.linalg.solve(matrix, rhs)
-        dq = np.linalg.solve(matrix, -solid.matrix(body, k, eps, derivative=True) @ q)
+        dq = np.linalg.solve(matrix, -derivative @ q)
         # The backward radiation has the opposite sign for magnetic currents.
         reverse = rhs.copy()
         reverse[body.n :] *= -1

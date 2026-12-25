@@ -1,4 +1,7 @@
-"""Physical port and radiation checks for a coax-fed monopole."""
+"""Physical port and radiation checks for a coax-fed monopole.
+
+The reference CSV paths below refer to revision 273dcf1.
+"""
 
 from dataclasses import replace
 from math import cos, log, pi, sin, sqrt
@@ -8,6 +11,7 @@ import numpy as np
 import torch
 
 from antsolve import DefaultSolver, NEC2
+from antsolve.solvers import diagnostics as checks
 from antsolve.solvers._conventions import ETA, K_PER_HZ
 from antsolve.solvers.axial import CoaxialFeed, Jacket, _coax, _meridian, _radiation
 from antsolve.solvers.axial._types import Field, Section
@@ -58,7 +62,9 @@ class Monopole(unittest.TestCase):
         # and solve again with air in the newly exposed space.
         kw = dict(VACUUM, radius=0.0015)
         flush = DefaultSolver().solve_monopole(**kw)
-        raised = DefaultSolver().solve_monopole(**dict(kw, feed=replace(kw["feed"], pin_height=1e-6)))
+        raised = DefaultSolver().solve_monopole(
+            **dict(kw, feed=replace(kw["feed"], pin_height=1e-6))
+        )
         self.assertLess(abs(flush.impedance - raised.impedance), 0.02)
         self.assertLess(abs(flush.radiated_power() / flush.accepted_power - 1), 1e-3)
 
@@ -73,10 +79,15 @@ class Monopole(unittest.TestCase):
             frequency_hz=599.6e6,
         )
         self.assertLess(abs(result.impedance.item() - (23.638084 + 12.286832j)), 0.003)
-        up, down = result.far_field([[0.8, 0, 0.6], [0.8, 0, -0.6]]).norm(dim=1)
-        self.assertGreater(up, down)
-        self.assertGreater(down, 0)
+        above, below = result.far_field([[0.8, 0, 0.6], [0.8, 0, -0.6]])
+        self.assertGreater(above.norm(), below.norm())
+        self.assertGreater(below.norm(), 0)
+        self.assertGreater(checks.symmetry(above[2], below[2], parity="even").max_abs, 0.01)
         self.assertLess(abs(result.radiated_power() / result.accepted_power - 1), 1e-3)
+        balance = checks.power_balance(result)
+        self.assertEqual(balance.dissipated_w, 0)
+        self.assertEqual(balance.ground_w, 0)
+        self.assertLess(balance.residual_w.abs(), 1e-3 * balance.accepted_w)
 
     def test_translated_line_and_peak_phasors(self):
         f = VACUUM["frequency_hz"]
@@ -143,7 +154,9 @@ class Monopole(unittest.TestCase):
                     DefaultSolver().solve_monopole(**{**VACUUM, key: value})
         raised = replace(feed, pin_radius=0.0015, pin_height=0.001)
         with self.assertRaisesRegex(ValueError, "intersects"):
-            DefaultSolver().solve_monopole(**dict(VACUUM, feed=raised), jacket=Jacket(0.002, 2, start=0))
+            DefaultSolver().solve_monopole(
+                **dict(VACUUM, feed=raised), jacket=Jacket(0.002, 2, start=0)
+            )
         with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
             DefaultSolver(max_matrix_bytes=100).solve_monopole(**VACUUM)
 

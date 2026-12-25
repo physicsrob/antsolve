@@ -19,9 +19,11 @@ import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+ROOT = Path(__file__).resolve().parents[2]
+
 
 def references():
-    source = Path(__file__).resolve().parents[1] / "fixtures/guide/installed.json"
+    source = ROOT / "tests/fixtures/guide/installed.json"
     return json.loads(source.read_text("utf-8"))
 
 
@@ -193,7 +195,6 @@ def interfaces():
     import torch
     from antsolve import DefaultSolver
     from antsolve.design import Soil
-    from antsolve.solvers.axial import CoaxialFeed
     from antsolve.solvers.joint import (
         BondedRod,
         GroundLayer,
@@ -222,16 +223,7 @@ def interfaces():
     rod = bonded_rod(0.1, 0.1, 0.060, 0.0008, 0.0075, height=0.1, grounded=True)
     if not isinstance(rod, BondedRod):
         raise AssertionError("rod constructor did not provide a measurable seam")
-    coax = DefaultSolver().solve_monopole(
-        height=0.125,
-        radius=0.0005,
-        frequency_hz=599.6e6,
-        screen_radius=0.1,
-        feed=CoaxialFeed(pin_radius=0.000625, wall_radius=0.002095, epsilon_r=2.1),
-    )
-    if abs(coax.impedance.item() - (23.64 + 12.29j)) > 0.01:
-        raise AssertionError("coaxial feed example disagrees with the packaged solver")
-    print("Verified stepped metal, adjoining slabs, layered ground and coaxial feed.")
+    print("Verified stepped metal, adjoining slabs and layered ground.")
 
 
 def feeder_currents():
@@ -242,8 +234,7 @@ def feeder_currents():
     from antsolve.solvers.joint import TubePath, subdivide_tube
     from antsolve.solvers.joint.feeder import pair_currents
 
-    root = Path(__file__).resolve().parents[2]
-    demo = runpy.run_path(str(root / "examples/ladder_fed_doublet.py"))
+    demo = runpy.run_path(str(ROOT / "examples/ladder_fed_doublet.py"))
     antenna, site, jacket = demo["installation"]()
     first, second = antenna.legs()
     if first == second or site.unknowns != 2521 or jacket.outer_radius != 0.0015:
@@ -293,13 +284,11 @@ def feeder_currents():
 
 
 def placement():
-    """Compare reverse AD with a forward tangent and an independent static projection."""
+    """Replay the recorded search and compare the guide's heat and inward flux."""
     import torch
 
     torch.set_num_threads(1)
-    root = Path(__file__).resolve().parents[2]
-    guide = root / "docs/dielectrics.md"
-    demo = root / "examples/place_block.py"
+    demo = ROOT / "examples/place_block.py"
     reference = references()["placement"]
     steps = runpy.run_path(str(demo))["steps"]
     for row, actual in zip(reference, steps(), strict=True):
@@ -307,10 +296,7 @@ def placement():
             if not isclose(value, row[name], rel_tol=1e-6, abs_tol=1e-7):
                 raise AssertionError(f"{name} drifted from the recorded search at {row['mm']} mm")
         print("Verified placement step", actual)
-    setup, tangent, loss = re.findall(r"```python\n(.*?)\n```", guide.read_text("utf-8"), re.S)
-    env = {}
-    for snippet in (setup, tangent, loss):
-        exec(compile(snippet, str(guide), "exec"), env)
+    env = run_example(guide_blocks("dielectrics.md"))
     for key, name in (("added", "dX_ohm"), ("slope", "slope_ohm_per_mm")):
         if not isclose(env[key].item(), reference[0][name], rel_tol=1e-6):
             raise AssertionError(f"guide and search disagree on {key}")
@@ -326,7 +312,6 @@ def assembly_examples():
     import torch
 
     torch.set_num_threads(1)
-    root = Path(__file__).resolve().parents[2]
     data = references()
 
     def compare(actual, expected):
@@ -336,13 +321,8 @@ def assembly_examples():
     def z(row, key):
         return complex(row[key + "_re"], row[key + "_im"])
 
-    guide = root / "docs/assemblies.md"
-    pair, bend, loop, refinement, residual = re.findall(
-        r"```python\n(.*?)\n```", guide.read_text("utf-8"), re.S
-    )
-    env = {}
-    for snippet in (pair, bend):
-        exec(compile(snippet, str(guide), "exec"), env)
+    blocks = guide_blocks("assemblies.md")
+    env = run_example(blocks, through="feed")
     cases = data["pair"]
     for key in ("equal", "opposite"):
         r = cases[key]
@@ -354,31 +334,26 @@ def assembly_examples():
     compare(env["slope"].item(), expected)
     del solution, env
 
-    env = {}
-    exec(compile(loop, str(guide), "exec"), env)
+    env = run_example(blocks, through="loop")
     body, current = env["loop"], env["ring_current"]
     compare(current(body, 0, 0).item(), current(body, body.surface.panels - 1, 1).item())
     if not env["state"].impedance.real > 0:
         raise AssertionError("expected positive radiation resistance for the square loop")
+    del env, body
 
-    env = {}
-    exec(compile(refinement, str(guide), "exec"), env)
-    report = env["report"]
+    report = run_example(blocks, through="report")["report"]
     if report.unresolved != ("heat_nW",) or [s.met for s in report.changes["heat_nW"]] != [
         False,
         True,
     ]:
         raise AssertionError("refinement example should require another wall mesh")
-    env = {}
-    exec(compile(residual, str(guide), "exec"), env)
-    field = env["field"]
+    field = run_example(blocks)["field"]
     if not (
         0 <= field.omitted_v_m < field.total_v_m and 0 <= field.ring_change_v_m < field.total_v_m
     ):
         raise AssertionError("inspect the PEC residual on the round dipole")
-    del env
 
-    demo = runpy.run_path(str(root / "examples/feeder_clearance.py"))
+    demo = runpy.run_path(str(ROOT / "examples/feeder_clearance.py"))
     for r, gap, copper, order in (
         (data["support"], 50, True, None),
         (data["crossing"], 4.44, False, 9),
@@ -396,7 +371,7 @@ def assembly_examples():
             compare(loaded.radiated_power(order=10).item(), r["radiated_w"])
         del model, bare, loaded
 
-    demo = runpy.run_path(str(root / "examples/two_blocks.py"))
+    demo = runpy.run_path(str(ROOT / "examples/two_blocks.py"))
     r = data["blocks"]
     alone, added, both = demo["measure"](demo["antenna"](refine=True))
     compare(alone.item(), z(r, "B_Z") - z(r, "air_Z"))
@@ -408,33 +383,50 @@ def assembly_examples():
     )
 
 
+def axial_examples(*, with_fields):
+    """Exercise the axial examples before any native kernel can be cached."""
+    import torch
+    from antsolve import DefaultSolver
+
+    torch.set_num_threads(1)
+    dipole = runpy.run_path(str(ROOT / "examples/insulated_dipole.py"))["dipole"]
+    er = torch.tensor(2.3, dtype=torch.float64, requires_grad=True)
+    coated = dipole(er - 0.05j)
+    torch.testing.assert_close(
+        coated.radiated_power() + coated.absorbed_power(),
+        coated.accepted_power,
+        rtol=1e-3,
+        atol=0,
+    )
+    (slope,) = torch.autograd.grad(coated.impedance.imag, er)
+    if not slope.isfinite() or slope == 0 or not coated.absorbed_power() > 0:
+        raise AssertionError("check the touching jacket or its material derivative")
+
+    if with_fields:
+        env = run_example(guide_blocks("coaxial-feed.md"))
+        coax = env["result"]
+        expect_printed(abs(env["remote"].reflection), abs(coax.reflection.item()), 10)
+    else:
+        from antsolve.solvers.axial import CoaxialFeed
+
+        coax = DefaultSolver().solve_monopole(
+            height=0.125,
+            radius=0.0005,
+            frequency_hz=599.6e6,
+            screen_radius=0.1,
+            feed=CoaxialFeed(pin_radius=0.000625, wall_radius=0.002095, epsilon_r=2.1),
+        )
+    expect_printed(coax.impedance, 23.64 + 12.29j, 2)
+    print("Verified an insulated dipole and a coaxial feed without a compiler.")
+
+
 def fields():
-    """Check the cylindrical feed and one complete reflecting assembly."""
+    """Check power and displacement sensitivity over soil."""
     import torch
     from antsolve import DefaultSolver
     from antsolve.design import Soil
-    from antsolve.solvers.axial import AirGap, Jacket
     from antsolve.solvers.joint import box, round_dipole
 
-    torch.set_num_threads(1)
-    with patch.dict(os.environ, CXX=str(Path.cwd() / "no-compiler")):
-        er = torch.tensor(2.3, dtype=torch.float64, requires_grad=True)
-        coated = DefaultSolver().solve_dipole(
-            length=0.5,
-            radius=0.001,
-            frequency_hz=285e6,
-            feed=AirGap(0.002, 0.0005),
-            jacket=Jacket(0.0015, er - 0.05j, start=0.003, end=0.245),
-        )
-        torch.testing.assert_close(
-            coated.radiated_power() + coated.absorbed_power(),
-            coated.accepted_power,
-            rtol=1e-3,
-            atol=0,
-        )
-        (slope,) = torch.autograd.grad(coated.impedance.imag, er)
-        if not slope.isfinite() or slope == 0 or not coated.absorbed_power() > 0:
-            raise AssertionError("check the touching jacket or its material derivative")
     wire = round_dipole((-0.19, 0, 0.21), (0.19, 0, 0.21), 0.002, 0.012, m=0, arm=6, parts=2)
     medium = box((0.025, 0.175, 0.23), (0.08, 0.06, 0.1), (2, 1, 2))
     heights = torch.zeros((2, 3), dtype=torch.float64, requires_grad=True)
@@ -454,52 +446,65 @@ def fields():
         motion.isfinite().all() and (motion[:, 2] != 0).all() and heat > 0 and power.ground > 0
     ):
         raise AssertionError("invalid reflected field or ground power")
-    print("Verified a touching jacket, a physical feed and a dielectric assembly over soil.")
+    print("Verified a dielectric assembly over soil.")
 
 
-def guide_sections(name):
-    """Keep the bindings after each step, even when a name such as tx is reused."""
-    filename = Path(__file__).resolve().parents[2] / "docs" / name
-    env = {}
+def guide_blocks(name):
+    """Yield executable Python blocks in reading order."""
+    filename = ROOT / "docs" / name
     for code in re.findall(r"```python\n(.*?)\n```", filename.read_text("utf8"), re.S):
-        exec(compile(code, str(filename), "exec"), env)
-        yield env.copy()
+        yield compile(code, str(filename), "exec")
+
+
+def run_example(blocks, *, through=None):
+    """Start a fresh session. Leave later blocks for the next example."""
+    env = {}
+    for code in blocks:
+        exec(code, env)
+        if through is not None and through in env:
+            return env
+    if through is not None:
+        raise AssertionError(f"guide is missing the example that defines {through}")
+    return env
+
+
+def expect_printed(value, printed, digits=3):
+    z = value.item()
+    if not abs(z - printed) <= 10**-digits:
+        raise AssertionError(f"guide prints {printed}, solver returned {z}")
 
 
 def fixture_examples():
     """Check the examples against the values printed alongside the snippets."""
-    from math import pi
+    import torch
 
-    def expect(value, printed, digits=3):
-        z = value.item()
-        if not abs(z - printed) <= 10**-digits:
-            raise AssertionError(f"guide prints {printed}, solver returned {z}")
+    base = run_example(guide_blocks("bond.md"))
+    expect_printed(1000 * base["low"].current[0], 42.668 + 11.974j)
+    expect_printed(1000 * base["high"].current[1], 27.948 + 7.317j)
+    expect_printed(1000 * base["raised"].rim_current(base["high"].currents[0]), 34.732 + 8.012j)
+    expect_printed(1000 * base["tx"].current, 20.216 + 2.273j)
+    del base
 
-    local, moved = guide_sections("coaxial-feed.md")
-    expect(local["result"].impedance, 23.64 + 12.29j, 2)
-    expect(abs(moved["remote"].reflection), abs(local["result"].reflection.item()), 10)
-
-    base, offset = guide_sections("bond.md")
-    expect(1000 * base["low"].current[0], 42.668 + 11.974j)
-    expect(1000 * base["high"].current[1], 27.948 + 7.317j)
-    expect(1000 * base["raised"].rim_current(base["high"].currents[0]), 34.732 + 8.012j)
-    expect(1000 * offset["tx"].current, 20.216 + 2.273j)
-    del base, offset
-
-    block, liquid = guide_sections("material-interfaces.md")
-    expect(block["state"].impedance, 56.555 - 62.823j)
-    tx = liquid["state"]
+    blocks = guide_blocks("material-interfaces.md")
+    block = run_example(blocks, through="state")
+    expect_printed(block["state"].impedance, 56.555 - 62.823j)
+    tx = run_example(blocks, through="state")["state"]
     if not 0 < tx.power_split(order=12).ground < tx.accepted_power:
-        raise AssertionError("invalid power entering the liquid and wall")
+        raise AssertionError("invalid power entering the liquid and wall at 835 MHz")
+    tank = run_example(blocks)["tx"]
+    energy = tank.power_split(order=12)
+    if not 0 < energy.ground < tank.accepted_power:
+        raise AssertionError("invalid transmitted power at 2450 MHz")
+    torch.testing.assert_close(energy.total, tank.accepted_power, rtol=1e-5, atol=1e-12)
 
-    step, joints = guide_sections("tube-junctions.md")
-    expect(step["state"].impedance, 83.809 + 29.854j)
+    step = run_example(guide_blocks("tube-junctions.md"))
+    expect_printed(step["state"].impedance, 83.809 + 29.854j)
     current = step["current"]
     charge = (current[19] - current[20]) / (2j * pi * 300e6)
-    expect(1e15 * charge, -2.58 - 11.36j, 2)
-    if any(len(joints[name].ports) != 1 for name in ("tee", "block")):
+    expect_printed(1e15 * charge, -2.58 - 11.36j, 2)
+    if any(len(step[name].ports) != 1 for name in ("tee", "block")):
         raise AssertionError("each three-arm joint should have one driven arm")
-    print("Verified the coaxial, bonded rod, material interface and stepped tube guides.")
+    print("Verified the bonded rod, material interface and stepped tube guides.")
 
 
 def field_examples():
@@ -507,12 +512,8 @@ def field_examples():
     import torch
 
     torch.set_num_threads(1)
-    root = Path(__file__).resolve().parents[2]
-    examples = root / "examples"
+    examples = ROOT / "examples"
     data = references()
-
-    def guide(name):
-        return list(guide_sections(name))[-1]
 
     def complex_value(row, column):
         return complex(row[column + "_re"], row[column + "_im"])
@@ -524,7 +525,7 @@ def field_examples():
 
     sys.path.insert(0, str(examples))
     try:
-        env = guide("insulation.md")
+        env = run_example(guide_blocks("insulation.md"))
         rows = data["insulated"]
         for case in ("bare", "coated"):
             expect(env[case].impedance.item(), rows[case], "Z", phasor=True)
@@ -538,9 +539,9 @@ def field_examples():
             rtol=1e-6,
             atol=1e-13,
         )
-        del env
-        stages = list(guide_sections("feeder-site.md"))
-        env = next(step for step in stages if "split" in step)
+        del env, partial
+
+        env = run_example(guide_blocks("feeder-site.md"))
         wall = data["wall"]["air"]
         change = (env["loaded"].impedance - env["bare"].impedance).item()
         expect(change, wall, "dZ", phasor=True)
@@ -553,16 +554,10 @@ def field_examples():
             ("ground_evanescent", "evan_w"),
         ):
             expect(getattr(env["split"], name).item(), soil, key)
-        line = next(step for step in stages if "rms" in step)
-        ratio = line["rms"].common / line["rms"].differential
+        ratio = env["rms"].common / env["rms"].differential
         if not isclose(ratio.item(), 0.237, abs_tol=0.0005):
             raise AssertionError("unbalanced feeder current differs from the guide")
-        tank = next(step["tx"] for step in stages if "tank" in step)
-        energy = tank.power_split(order=12)
-        if not 0 < energy.ground < tank.accepted_power:
-            raise AssertionError("invalid transmitted power at 2450 MHz")
-        torch.testing.assert_close(energy.total, tank.accepted_power, rtol=1e-5, atol=1e-12)
-        del env, stages, line, ratio, tank, energy
+        del env, ratio
 
         # Compare the example's scalar reverse derivative against the
         # forward tangent of both components of the complex slope.
@@ -582,8 +577,19 @@ def field_examples():
             expect(loaded.absorbed_power().item(), wall, "heat_W")
             expect(loaded.power_split(order=10).total.item(), wall, "outgoing_W")
         del loaded, bare, model
+
+        # The first wall is 200 mm from the jacket, the second from the copper.
+        blocks = guide_blocks("insulated-doublet.md")
+        env = run_example(blocks, through="local")
+        expect_printed(env["base"].impedance, 297.7366 - 684.8770j, 4)
+        expect_printed(env["loaded"].impedance, 297.4995 - 684.5966j, 4)
+        expect_printed(env["loaded"].impedance - env["base"].impedance, -0.2371 + 0.2803j, 4)
+        expect_printed(1000 * env["slope"], -3.151)
+        expect_printed(1e6 * abs(env["pair"].common), 2.16701, 5)
+        del env
+
         copper = data["doublet"]
-        env = guide("insulated-doublet.md")
+        env = run_example(blocks)
         base, loaded = env["base"], env["loaded"]
         expect(base.impedance.item(), copper, "base_Z", phasor=True)
         expect((loaded.impedance - base.impedance).item(), copper, "dZ", phasor=True)
@@ -611,6 +617,8 @@ def check(target, *, with_placement=False, with_assemblies=False, with_fields=Fa
     with TemporaryDirectory() as caller:
         os.chdir(caller)
         try:
+            with patch.dict(os.environ, CXX=str(Path(caller) / "no-compiler")):
+                axial_examples(with_fields=with_fields)
             exercise()
             assembly()
             closed_loop()

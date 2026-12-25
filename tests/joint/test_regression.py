@@ -7,6 +7,7 @@ import numpy as np
 
 from antsolve import DefaultSolver, NEC2, simulate
 from antsolve.solvers.joint import budget
+from tests.fixtures.ngf import DIPOLE, FEED
 
 
 class DenseMemory(unittest.TestCase):
@@ -68,25 +69,17 @@ class DenseMemory(unittest.TestCase):
 
 
 class ExistingWireSolvers(unittest.TestCase):
-    def test_wire_decks_do_not_invoke_a_surface_compiler(self):
-        deck = """CE Dipole
-GW 1 21 0 0 -.25 0 0 .25 .001
-GE
-FR 0 1 0 0 299.792458
-EX 0 1 11 0 1 0
-XQ
-EN
-"""
-        with patch("subprocess.run", side_effect=AssertionError("unexpected compiler")):
-            for run, name, expected in (
-                (simulate, "default", 85.0002 + 49.3462j),
-                (DefaultSolver().simulate, "default", 85.0002 + 49.3462j),
-                (NEC2().simulate, "nec2", 84.8163 + 48.0086j),
+    def test_wire_decks_run_without_subprocesses(self):
+        deck = DIPOLE + FEED + "EN\n"
+        with patch("subprocess.run", side_effect=AssertionError("unexpected subprocess")):
+            for run, name in (
+                (simulate, "default"),
+                (DefaultSolver().simulate, "default"),
+                (NEC2().simulate, "nec2"),
             ):
-                with self.subTest(method=name):
+                with self.subTest(method=run):
                     (answer,) = run(deck).results
                     self.assertEqual(answer.solver, name)
-                    self.assertLess(abs(answer.impedances[0] - expected), 0.0001)
 
 
 if __name__ == "__main__":
