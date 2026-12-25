@@ -9,13 +9,8 @@ from .._conventions import ETA
 from ._types import Section
 
 
-# Integrals of the equispaced Lagrange basis over the unit interval.
-_WEIGHTS = {
-    1: (1 / 2, 1 / 2),
-    2: (1 / 6, 4 / 6, 1 / 6),
-    3: (1 / 8, 3 / 8, 3 / 8, 1 / 8),
-    4: (7 / 90, 32 / 90, 12 / 90, 32 / 90, 7 / 90),
-}
+# Integrals of the equispaced cubic Lagrange basis over the unit interval.
+_WEIGHTS = (1 / 8, 3 / 8, 3 / 8, 1 / 8)
 _FLOAT = np.finfo(np.float64)
 _VOLTAGE_TOLERANCE = 1e-3
 
@@ -38,17 +33,11 @@ def source(section: Section, k: float, r: np.ndarray, z: np.ndarray, degree: int
     g, b = section.span, section.source_radius
     factor = _factor(k)
     stop = int(np.searchsorted(z, g / 2))
-    if (
-        degree not in _WEIGHTS
-        or not 0 < stop < len(z)
-        or z[stop] != g / 2
-        or z[0] != 0
-        or stop % degree
-    ):
+    if degree != 3 or not 0 < stop < len(z) or z[stop] != g / 2 or z[0] != 0 or stop % degree:
         raise ValueError("the half span must cover complete axial elements starting at zero")
     length = np.diff(z[: stop + 1 : degree])
     weight = np.zeros(stop + 1)
-    for i, coefficient in enumerate(_WEIGHTS[degree]):
+    for i, coefficient in enumerate(_WEIGHTS):
         weight[i : i + stop : degree] += coefficient * length
     rhs = np.zeros((len(r), len(z)), dtype=np.complex128)
     if b is None:
@@ -78,8 +67,8 @@ def source(section: Section, k: float, r: np.ndarray, z: np.ndarray, degree: int
 def _cylinder(x):
     """Regular and log-free parts of the gap solution for 0 <= x <= 2.
 
-    See experiments/field/gap/method.md. Keep (1 - 2 J1(x)/x)/x²
-    as a series to avoid subtracting nearly equal values for a thin wire.
+    Keep (1 - 2 J1(x)/x)/x² as a series to avoid subtracting nearly
+    equal values for a thin wire.
     """
     h = u = v = 0.0
     term = -0.25

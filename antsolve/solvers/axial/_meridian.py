@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from math import isfinite, pi
 from numbers import Integral
+from typing import ClassVar
 
 import numpy as np
 import torch
@@ -14,18 +15,17 @@ from ._types import Field, Section
 
 @dataclass(frozen=True)
 class _Rule:
-    degree: int
+    degree: ClassVar[int] = 3
     corner: float  # fraction of the wire radius
     growth: float
     per_wave: int
     pml: int
-    reach: float = 1.0
 
 
 _RULES = (
-    _Rule(3, 0.01, 2.7, 10, 9),
-    _Rule(3, 0.0015, 2.35, 14, 12),
-    _Rule(3, 0.00035, 2.05, 18, 16),
+    _Rule(0.01, 2.7, 10, 9),
+    _Rule(0.0015, 2.35, 14, 12),
+    _Rule(0.00035, 2.05, 18, 16),
 )
 _MAX_CELLS = 1024
 
@@ -64,9 +64,9 @@ def _edges(stations, radius, k, rule):
         edges.extend(grow(start, mid)[1:])
         edges.append(mid)
         edges.extend(reversed(grow(end, mid)))
-    air = seq[-1] + 0.5 * wave * rule.reach
+    air = seq[-1] + 0.5 * wave
     edges.extend(grow(seq[-1], air)[1:])
-    edges.extend(np.linspace(air, air + 0.6 * wave * rule.reach, rule.pml + 1))
+    edges.extend(np.linspace(air, air + 0.6 * wave, rule.pml + 1))
     if len(edges) - 1 > _MAX_CELLS:
         raise ValueError("excessive meridian mesh")
     return np.array(edges), air
@@ -81,7 +81,13 @@ def _nodes(edges, degree):
     return axis
 
 
-def _grid(section, k, rule):
+def grid(section: Section, k: float, level: int):
+    """Nodal axes, polynomial degree and the starts of the two absorbing layers.
+
+    Duplicate the metal radius in r, inside then outside. Both axes include
+    zero. Each cubic element has four equally spaced nodes including its ends.
+    """
+    rule = _rule(level)
     if not isfinite(k) or k <= 0:
         raise ValueError("expected a finite positive wavenumber")
     rs = [0.0, section.radius]
@@ -98,15 +104,6 @@ def _grid(section, k, rule):
     r = np.insert(r, cut, section.radius)
     z = _nodes(ze, rule.degree)
     return r, z, rule.degree, air_r, air_z
-
-
-def grid(section: Section, k: float, level: int):
-    """Nodal axes, polynomial degree and the starts of the two absorbing layers.
-
-    Duplicate the metal radius in r, inside then outside. Both axes include
-    zero. Each element has degree+1 equally spaced nodes including its ends.
-    """
-    return _grid(section, k, _rule(level))
 
 
 def _basis(degree, order):
@@ -273,10 +270,19 @@ def _check_power(current, heat):
         )
 
 
-def _solve(section, k, epsilon, rule, limit_bytes, max_matrix_bytes):
+def solve(
+    section: Section,
+    k: float,
+    epsilon: torch.Tensor,
+    level: int,
+    limit_bytes: int,
+    *,
+    max_matrix_bytes=None,
+) -> Field:
+    """Solve a validated straight section on an upper half-plane at one volt peak."""
     from . import _feed
 
-    r, z, p, air_r, air_z = _grid(section, k, rule)
+    r, z, p, air_r, air_z = grid(section, k, level)
     base = _fronts.preflight((len(r), len(z)), p, limit_bytes, max_matrix_bytes)
     re, ze, labels, cells = _connect(section, r, z, p)
     elements = _Elements(section, k, re, ze, p, air_r, air_z, epsilon)
@@ -296,16 +302,3 @@ def _solve(section, k, epsilon, rule, limit_bytes, max_matrix_bytes):
     heat = (1 / epsilon).imag * energy * (ETA / (2 * pi * k))
     _check_power(current, heat)
     return Field(section, k, p, r, z, air_r, air_z, field, current, heat, residual)
-
-
-def solve(
-    section: Section,
-    k: float,
-    epsilon: torch.Tensor,
-    level: int,
-    limit_bytes: int,
-    *,
-    max_matrix_bytes=None,
-) -> Field:
-    """Solve a validated straight section on an upper half-plane at one volt peak."""
-    return _solve(section, k, epsilon, _rule(level), limit_bytes, max_matrix_bytes)
