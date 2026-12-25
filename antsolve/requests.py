@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from .cards import Card, DeckError, _require
 from .coupling import Segment
 from .kernels.incident import PlaneWave
-from .kernels.profile import NEC2
+from .kernels.profile import NEC2, NEC2_CUTOFF
 from .model import Cliff, Model, RadialScreen
 from .networks import Network
 from .ngf import SavedGreen
@@ -108,6 +108,12 @@ class Execution:
     # default. Another formulation may integrate all pairs by default.
     kh_explicit: bool = False
     ek_explicit: bool = False
+
+    def _wire_cutoff(self, solver: str) -> float | None:
+        """Resolve KH for a fresh operator. A restart inherits its saved controls."""
+        if solver == "nec2" or self.kh_explicit or self.kh != NEC2_CUTOFF:
+            return self.kh
+        return None
 
     @property
     def writes_green(self):

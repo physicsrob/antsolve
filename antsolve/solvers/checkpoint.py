@@ -85,13 +85,19 @@ class Checkpoint(SavedGreen):
     def __reduce__(self):
         return read_green, (self.to_bytes(),)
 
-    def _matches(self, model, solver, subdivisions):
+    def _matches(self, event, solver, subdivisions):
+        model = event.model
         parts = subdivisions if isinstance(subdivisions, tuple) else (subdivisions,) * model.n
         if solver == "nec2" and model.patches:
             # The v1 subdivision format predates rectangular-cell metadata.
             # NEC-2's point moments use just the centre, frame and area.
             model = replace(model, patches=tuple(replace(p, aspect=None) for p in model.patches))
-        return self.solver == solver and self.parts == parts and self.model == model
+        return (
+            self.solver == solver
+            and self.parts == parts
+            and self.cutoff == event._wire_cutoff(solver)
+            and self.model == model
+        )
 
     def controls(self, event):
         """An explicit continuation card supersedes the saved setting."""

@@ -51,7 +51,7 @@ def _sections(result, layout, saved):
                 yield " " * 20 + "WIRE KERNEL CHANGED. REBUILDING THE SAVED OPERATOR."
         else:
             extended = event.model.ek
-            cutoff = event.kh if result.solver == "nec2" or event.kh_explicit else None
+            cutoff = event._wire_cutoff(result.solver)
         if cutoff is not None:
             yield "\n\n\n\n" + " " * 20 + f"APPROXIMATE INTEGRATION EMPLOYED FOR SEGMENTS MORE THAN{cutoff:8.3f} WAVELENGTHS APART"
         if extended:

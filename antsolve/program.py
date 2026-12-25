@@ -10,7 +10,7 @@ from enum import IntEnum
 from numbers import Integral
 
 from .cards import CONTROL, DIALECTS, Card, DeckError, Unsupported, _require, read_cards
-from .kernels.profile import NEC2
+from .kernels.profile import NEC2, NEC2_CUTOFF
 from .model import Cliff, Model, RadialScreen
 from .networks import Network
 from .ngf import SavedGreen
@@ -89,7 +89,7 @@ class _Job:
         # RDPAT prints the previous dimensions even after MAIN clears NRADL.
         self.last_screen = last_screen or RadialScreen(0, 0.0, 0.0)
         self.finite_ground_setup = False
-        self.ek, self.kh = False, 1.0
+        self.ek, self.kh = False, NEC2_CUTOFF
         self.kh_explicit = False
         self.ek_explicit = False
         self.near = self.far = None

@@ -20,7 +20,6 @@ from ..system import _save, execution_plan, program_grids
 from . import checkpoint, circuits, loading, passivity, wire_contacts
 from .accuracy import AccuracyWarning
 from .extension import Reuse
-from .kernels import NEC2_CUTOFF
 from .problem import Conditions, Response, Sampling, Wires, checked_response, far_field
 
 
@@ -158,7 +157,7 @@ def _project(response: Response, grid, points):
 
 
 def _conditions(
-    event, sampling, grids, dialect, incoming=None, *, default_cutoff=None, jump_positions=None
+    event, sampling, grids, dialect, incoming=None, *, solver="default", jump_positions=None
 ):
     model = event.model
     if model.ground == -1:
@@ -185,9 +184,7 @@ def _conditions(
         extended, cutoff = incoming.controls(event)
     else:
         extended = model.ek
-        # An omitted KH leaves Galerkin unlimited. Resolve the method's
-        # default before setup so CP sees the cutoff actually used.
-        cutoff = event.kh if event.kh_explicit or event.kh != NEC2_CUTOFF else default_cutoff
+        cutoff = event._wire_cutoff(solver)
     return Conditions(
         loads=loads,
         patches=model.patches,
@@ -265,7 +262,7 @@ class _WireJobs:
             self.grids,
             self.dialect,
             incoming,
-            default_cutoff=self.solver._default_cutoff,
+            solver=self.solver.name,
             jump_positions=tuple(
                 circuits.jump_position(a, sampling)
                 for a in actions

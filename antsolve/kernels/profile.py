@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+NEC2_CUTOFF = 1.0  # KH, in wavelengths
+
 
 @dataclass(frozen=True, slots=True)
 class Profile:

@@ -180,7 +180,7 @@ def checked_actions(
             if (
                 not isinstance(saved, SavedGreen)
                 or saved.dialect != program.dialect
-                or not saved._matches(event.model, action.solver, action.subdivisions)
+                or not saved._matches(event, action.solver, action.subdivisions)
             ):
                 raise ValueError(
                     f"mismatched saved file for job {event.job}, action {event.ordinal}"

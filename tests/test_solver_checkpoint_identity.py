@@ -45,6 +45,8 @@ class SavedIdentity(unittest.TestCase):
                 (NEC2(), 1, SAVE),
                 (NEC2(), 2, SAVE),
                 (Galerkin(), 1, SAVE),
+                (NEC2(), 2, SAVE.replace("WG", "KH 0 0 0 0 .2\nWG")),
+                (Galerkin(), 1, SAVE.replace("WG", "KH 0 0 0 0 1\nWG")),
                 (Galerkin(), (1, 1, 2, 1, 1, 1, 1), SAVE),
                 (Galerkin(), 1, SAVE.replace("299.8", "265")),
                 (NEC2(), 1, SAVE.replace("299.8", "265")),

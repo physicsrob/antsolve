@@ -10,14 +10,13 @@ from ..kernels import NEC2, Geometry, Plan, exterior, fields, ground_wave, mixed
 from ..kernels.domain import MeshContactError
 from ..kernels.extension import Dense
 from ..kernels.incident import plane_rhs
+from ..kernels.profile import NEC2_CUTOFF
 from ..model import Model, Wire
 from . import discontinuity, ends as rims, loading, sinusoidal, surfaces
 from .fields import field as integrated_field
 from .integrals import assembly, blocked
 from .problem import Conditions, Multiport, Sampling, Voltage, Wires
 from .resources import check_matrix
-
-NEC2_CUTOFF = 1.0  # wavelengths
 
 
 def _xyz(point):

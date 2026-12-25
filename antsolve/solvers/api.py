@@ -30,7 +30,6 @@ from .problem import (
 class Solver(ABC):
     __slots__ = ()
     name: str
-    _default_cutoff: float | None = None
 
     @abstractmethod
     def prepare(
@@ -149,7 +148,6 @@ class NEC2(Solver):
 
     __slots__ = ()
     name = "nec2"
-    _default_cutoff = kernels.NEC2_CUTOFF
 
     def _native_factors(self, subdivisions: Subdivisions) -> bool:
         return max(subdivisions) == 1 if isinstance(subdivisions, tuple) else subdivisions == 1

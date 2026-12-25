@@ -181,8 +181,9 @@ class SavedGreen:
     def to_bytes(self) -> bytes:
         return self._data
 
-    def _matches(self, model: Model, solver: str, subdivisions: int | tuple[int, ...]) -> bool:
+    def _matches(self, event, solver: str, subdivisions: int | tuple[int, ...]) -> bool:
         """Native files store individual wire segments and omit the original load cards."""
+        model = event.model
         return (
             solver == "nec2"
             and (subdivisions == 1 or subdivisions == (1,) * self.model.n)
