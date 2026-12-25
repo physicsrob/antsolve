@@ -3,7 +3,7 @@
 Eliminate all coatings together. The common surface solver sees a
 projected electric current containing both metal current and the leading
 polarization moments. Only the physical metal current flows through a
-terminal or dissipates power in copper. See experiments/sleeve/README.md.
+terminal or dissipates power in copper.
 """
 
 from dataclasses import dataclass, replace
@@ -40,7 +40,7 @@ def _layer(tube, k, value):
         raise ValueError("jacket epsilon_r requires finite real part >= 1 and imaginary part <= 0")
     layer = _coverage.layer(tube, value, radius, epsilon)
     # The larger electrical size was checked for full, bonded jackets
-    # with moderate permittivity and radius ratio. See experiments/sleeve/periodic.
+    # with moderate permittivity and radius ratio.
     magnitude = abs(epsilon.item())
     limit = 0.09 if isinstance(layer, Jacket) and b <= 6 * tube.a and magnitude <= 3 else 0.05
     if not k * b * magnitude**0.5 <= limit:
@@ -81,11 +81,11 @@ def workspace(metals, layers, shifts, order, matrix_limit, *, columns):
             sheets += rows
             tables += storage
             continue
-        q, size = _polarization.sizes(tube, ends=True)
+        q, size = _polarization.sizes(tube)
         w += size
         coated += q
-        sheets += 2 * q + (0 if tube.closed else 2 * _polarization._RIM)
-        tables += _polarization.workspace(tube, layer.outer_radius, order, matrix_limit, ends=True)
+        sheets += 2 * q + _polarization.rim_size(tube)
+        tables += _polarization.workspace(tube, layer.outer_radius, order, matrix_limit)
     # The full response and the metal reaction concatenate the operator
     # and applied-drive columns, including uncoated metal bodies.
     largest = max(8 * sheets**2, 16 * w**2, 16 * d**2, 16 * max(w, n) * (n + columns))
@@ -192,8 +192,8 @@ def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
             metric, sides, lift = _coverage.material(body, shell, layer, k, order)
         else:
             shell = body
-            metric = _polarization.material(body, b, order=order, ends=True)
-            sides = _polarization.trace(body, b, ends=True)
+            metric = _polarization.material(body, b, order=order)
+            sides = _polarization.trace(body, b)
             lift = _projected.current(body, k, b, sides)
         metrics.append(metric)
         radial.append(_radial(shell, b, k, sides))
@@ -212,7 +212,7 @@ def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
             series.append((drop @ lift.to(torch.complex128)) / (1j * ETA * k))
 
     bound, free = _sheets.interactions(
-        metals, shifts, layers, order, mutual_order, cache, k=k, ends=True, trace=trace
+        metals, shifts, layers, order, mutual_order, cache, k=k, trace=trace
     )
     w = torch.block_diag(*lifts)
     near = torch.block_diag(*local)

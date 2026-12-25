@@ -75,9 +75,9 @@ class ContinuousLoop(TestCase):
         for m in (0, 1, 3):
             tube = square().tube(A, m=m, closed=True)
             p, n = 2 * m + 1, tube.panels
-            d, size = _polarization.sizes(tube, ends=True)
+            d, size = _polarization.sizes(tube)
             self.assertEqual((d, size), ((p + 1) * n, (3 * p + 1) * n))
-            trace = _polarization.trace(tube, b, ends=True)
+            trace = _polarization.trace(tube, b)
             self.assertEqual(trace.shape, (2 * d, size))
             width = np.tile(tube.length, 2)
             net = width @ trace[:: p + 1].numpy()
@@ -94,7 +94,7 @@ class ContinuousLoop(TestCase):
             np.testing.assert_allclose(charge @ current, 0, atol=1e-16)
             samples = (v @ current).reshape(n, -1)
             np.testing.assert_allclose(samples[:, [0, p]], k * A, atol=1e-17, rtol=0)
-            metric = _polarization.material(tube, b, ends=True)
+            metric = _polarization.material(tube, b)
             self.assertEqual(metric.shape, (size, size))
             self.assertGreater(torch.linalg.eigvalsh(metric).min().item(), 0)
             energy = tube.length.sum() * A**2 / (pi * (B**2 - A**2))
@@ -102,7 +102,7 @@ class ContinuousLoop(TestCase):
             # The six interior profiles include one set through the seam.
             width = size + _polarization._EXTRA * n
             with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
-                _polarization.workspace(tube, b, 8, 8 * width**2 - 1, ends=True)
+                _polarization.workspace(tube, b, 8, 8 * width**2 - 1)
 
     def test_move_seam_across_drive_and_corner(self):
         def solve(cut):

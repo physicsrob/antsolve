@@ -35,12 +35,12 @@ def divergence(body, k):
     return torch.from_numpy(lift)
 
 
-def _self(tube, b, order, derivative, k, ends):
+def _self(tube, b, order, derivative, k):
     from . import _shell
 
     options = dict(order=order, derivative=derivative, k=k)
     cylinders = _shell.gram(tube, b, **options)
-    if not ends:
+    if tube.closed:
         return cylinders
     from . import _cap_pair, _cap_self, _cap_side
 
@@ -53,18 +53,17 @@ def _self(tube, b, order, derivative, k, ends):
     return np.block([[cylinders, links.T], [links, caps]])
 
 
-def gram(tube, radius, order, cache, *, k, ends, coverage=None):
+def gram(tube, radius, order, cache, *, k, coverage=None):
     """Keep one fixed radius per tube. No AD graph survives a solve."""
-    ends = ends and not tube.closed
 
     def evaluate(x, derivative):
         b = x.item()
-        key = b, k, order, ends, coverage
+        key = b, k, order, coverage
         entry = cache.get(tube)
         if not derivative and entry is not None and entry[0] == key:
             return torch.from_numpy(entry[1])
         if coverage is None:
-            array = _self(tube, b, order, derivative, k, ends)
+            array = _self(tube, b, order, derivative, k)
         else:
             from . import _coverage_gram
 
@@ -104,18 +103,18 @@ def _component(target, source, offset, rt, rs, order, k, cap_t, cap_s):
     return evaluate(params, False)
 
 
-def _components(tube, layer, ends):
+def _components(tube, layer):
     if not isinstance(tube, round.RoundTube):
         return [(None, False)]
     parts = [(_tensor(tube.a, "metal radius", real=True), False)]
     if layer is not None:
         parts.append((layer.outer_radius, False))
-        if ends and not tube.closed:
+        if not tube.closed:
             parts.append((layer.outer_radius, True))
     return parts
 
 
-def interactions(metals, shifts, layers, order, mutual_order, cache, *, k, ends, trace):
+def interactions(metals, shifts, layers, order, mutual_order, cache, *, k, trace):
     """Return TᵀGT and TᵀG restricted to the free charge columns.
 
     The left index always carries a jacket. Include uncoated metal in
@@ -129,7 +128,7 @@ def interactions(metals, shifts, layers, order, mutual_order, cache, *, k, ends,
             from . import _coverage_gram
 
             return _coverage_gram.components(body, layer)
-        return [(body, radius, cap) for radius, cap in _components(body, layer, ends)]
+        return [(body, radius, cap) for radius, cap in _components(body, layer)]
 
     sheets = {}
     for i in trace:
@@ -137,9 +136,7 @@ def interactions(metals, shifts, layers, order, mutual_order, cache, *, k, ends,
         coverage = None
         if isinstance(layer, _coverage.Coverage):
             coverage = layer.inner_radius, layer.intervals
-        sheets[i, i] = gram(
-            metals[i], layer.outer_radius, order, cache, k=k, ends=ends, coverage=coverage
-        )
+        sheets[i, i] = gram(metals[i], layer.outer_radius, order, cache, k=k, coverage=coverage)
         sources = components(i)
         for j in range(len(metals)):
             if j <= i and j in trace:

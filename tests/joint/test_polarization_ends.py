@@ -25,38 +25,34 @@ def elbow():
 class EndFlux(TestCase):
     def test_charge_on_both_rims(self):
         for tube in (line(), line(4, 3), elbow()):
-            d, old = _polarization.sizes(tube)
-            self.assertEqual(_polarization.sizes(tube, ends=True), (d, old + 14))
+            n, p = tube.panels, 2 * tube.m + 1
+            d, count = (p + 1) * n, (3 * p + 1) * n - p + 14
+            self.assertEqual(_polarization.sizes(tube), (d, count))
             b = 5.875 * tube.a
             with torch.device("meta"):
-                trace = _polarization.trace(tube, b, ends=True)
-            self.assertEqual(trace.shape, (2 * d + 14, old + 14))
-            torch.testing.assert_close(
-                trace[: 2 * d, :old], _polarization.trace(tube), rtol=0, atol=0
-            )
+                trace = _polarization.trace(tube, b)
+            self.assertEqual(trace.shape, (2 * d + 14, count))
             # Only the constant shape has nonzero integral, both on the
             # side panels and in each annular charge block.
             measure = torch.zeros(len(trace), dtype=torch.float64)
             measure[: 2 * d : 2 * tube.m + 2] = torch.from_numpy(np.tile(tube.length, 2))
             measure[2 * d :: 7] = tube.a
             self.assertLess((measure @ trace).abs().max().item(), 1e-17)
-            expected = torch.zeros_like(trace[:, old:])
+            expected = torch.zeros_like(trace[:, -14:])
             expected[d, 0] = tube.a / tube.length[0]
             expected[2 * d - 2 * tube.m - 2, 7] = -tube.a / tube.length[-1]
             block = torch.eye(7, dtype=torch.float64)
             block[1, 0] = -(b - tube.a) / (b + tube.a)
             expected[-14:] = torch.block_diag(-block, block)
-            torch.testing.assert_close(trace[:, old:], expected, atol=1e-16, rtol=1e-15)
-            self.assertFalse(trace[-14:, :old].any())
+            torch.testing.assert_close(trace[:, -14:], expected, atol=1e-16, rtol=1e-15)
+            self.assertFalse(trace[-14:, :-14].any())
 
-    def test_unchanged_block_and_constant_axial_energy(self):
+    def test_positive_definite_and_constant_axial_energy(self):
         for tube in (line(), line(8, 1), elbow()):
             n, p = tube.panels, 2 * tube.m + 1
             for ratio in (1.0001, 1.5, 5.875):
                 b = torch.tensor(ratio * tube.a, dtype=torch.float64)
-                blocked = _polarization.material(tube, b)
-                metric = _polarization.material(tube, b, ends=True)
-                torch.testing.assert_close(metric[:-14, :-14], blocked, atol=1e-14, rtol=1e-12)
+                metric = _polarization.material(tube, b)
                 scale = metric.diagonal().rsqrt()
                 scaled = scale[:, None] * metric * scale
                 self.assertGreater(torch.linalg.eigvalsh(scaled).min().item(), 0)
@@ -87,7 +83,7 @@ class EndFlux(TestCase):
         volume = weights * (b - a) * length / (2 * pi * r[:, 0])
         radial = (profile.T * volume) @ profile * (2 * a / length) ** 2
         axial = (slope.T * volume) @ slope * (a * a / 3)
-        metric = _polarization.material(tube, torch.tensor(b, dtype=torch.float64), ends=True)
+        metric = _polarization.material(tube, torch.tensor(b, dtype=torch.float64))
         lift = np.vstack((-np.eye(7), np.eye(7)))
         odd = lift.T @ metric[-14:, -14:].numpy() @ lift
         np.testing.assert_allclose(odd, radial + axial, rtol=1e-10, atol=1e-15)
@@ -104,10 +100,10 @@ class EndFlux(TestCase):
         full = np.zeros((27, 27))
         for length, cols in zip(tube.length, indices, strict=True):
             part = TubePath((0, 0, 0), (1, 0, 0)).line(length, 1).tube(tube.a, m=0)
-            full[np.ix_(cols, cols)] += _polarization.material(part, b, ends=True).numpy()
+            full[np.ix_(cols, cols)] += _polarization.material(part, b).numpy()
         coupling = full[21:, :21]
         reduced = full[:21, :21] - coupling.T @ np.linalg.solve(full[21:, 21:], coupling)
-        actual = _polarization.material(tube, b, ends=True)
+        actual = _polarization.material(tube, b)
         np.testing.assert_allclose(actual.numpy(), reduced, rtol=2e-12, atol=1e-16)
 
     def test_radius_derivatives(self):
@@ -115,10 +111,7 @@ class EndFlux(TestCase):
 
         def forms(ratio):
             b = ratio * tube.a
-            return (
-                _polarization.trace(tube, b, ends=True),
-                _polarization.material(tube, b, ends=True),
-            )
+            return _polarization.trace(tube, b), _polarization.material(tube, b)
 
         ratio = torch.tensor(2.5, dtype=torch.float64)
         trace, gram = forms(ratio)
@@ -144,13 +137,10 @@ class EndFlux(TestCase):
     def test_preflight(self):
         tube = elbow()
         b = torch.tensor(1.5 * tube.a, dtype=torch.float64)
-        with self.assertRaisesRegex(ValueError, "outer radius"):
-            _polarization.trace(tube, ends=True)
-        width = _polarization.sizes(tube, ends=True)[1] + 6 * (tube.panels - 1)
+        width = _polarization.sizes(tube)[1] + 6 * (tube.panels - 1)
         limit = width**2 * 8
         with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
-            _polarization.workspace(tube, b, 10, limit - 1, ends=True)
-        self.assertGreater(
-            _polarization.workspace(tube, b, 10, limit, ends=True),
-            _polarization.workspace(tube, b, 10, limit),
-        )
+            _polarization.workspace(tube, b, 10, limit - 1)
+        fixed = _polarization.workspace(tube, b, 10, limit)
+        self.assertGreater(fixed, limit)
+        self.assertGreater(_polarization.workspace(tube, b.requires_grad_(), 10, limit), fixed)

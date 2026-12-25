@@ -13,7 +13,7 @@ K = 2.0
 
 
 def projected(tube, outer):
-    trace = _polarization.trace(tube, outer, ends=True)
+    trace = _polarization.trace(tube, outer)
     return _projected.current(tube, K, outer, trace)
 
 
@@ -59,13 +59,13 @@ class ProjectedCurrent(TestCase):
         # (b²-a²)/2 - a² log(b/a) for the complete two-radius integral.
         tube = TubePath((0, 0, 0), (0, 1, 0)).line(0.5, 4, grading=2).tube(A, m=2)
         cols = _polarization._indices(tube)
-        _, size = _polarization.sizes(tube, ends=True)
+        _, size = _polarization.sizes(tube)
         flux = torch.zeros(size, dtype=torch.float64)
         flux[cols[:, [0, 4 * tube.m + 1]]] = 1
         factor = K**2 * tube.length.sum() * (4 / 3) / (4 * pi)
         for ratio in (1.0001, 1.5, 6.0):
             b = torch.tensor(A * ratio, dtype=torch.float64, requires_grad=True)
-            trace = _polarization.trace(tube, b, ends=True)
+            trace = _polarization.trace(tube, b)
             result = flux @ _jacket._radial(tube, b, K, trace) @ flux
             expected = factor * ((b - A) * (b + A) / 2 - A**2 * torch.log1p((b - A) / A))
             torch.testing.assert_close(result, expected, rtol=1e-11, atol=0)
@@ -81,7 +81,7 @@ class ProjectedCurrent(TestCase):
             for ratio in (1.0001, 1.5, 7.0):
                 with self.subTest(m=tube.m, panels=tube.panels, ratio=ratio):
                     b = torch.tensor(ratio * A, dtype=torch.float64)
-                    trace = _polarization.trace(tube, b, ends=True)
+                    trace = _polarization.trace(tube, b)
                     lift = _projected.current(tube, K, b, trace)
                     inner, all_sheets = moments(tube, b.item())
                     exact = all_sheets @ trace.numpy()
@@ -124,7 +124,7 @@ class ProjectedCurrent(TestCase):
     def test_radius_derivatives(self):
         for m in (0, 1, 3):
             tube = bent(m)
-            _, count = _polarization.sizes(tube, ends=True)
+            _, count = _polarization.sizes(tube)
             flux = torch.from_numpy(np.random.default_rng(79).normal(size=count))
 
             def response(ratio):

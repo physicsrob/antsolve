@@ -169,9 +169,9 @@ def workspace(tube, layer, order, matrix_limit):
     shell = replace(tube, a=layer.inner_radius)
     for start, stop in layer.intervals:
         piece = subpath(shell, start, stop)
-        count += _polarization.sizes(piece, ends=True)[1]
-        sheets += 0 if piece.closed else 2 * _polarization._RIM
-        tables += _polarization.workspace(piece, layer.outer_radius, order, matrix_limit, ends=True)
+        count += _polarization.sizes(piece)[1]
+        sheets += _polarization.rim_size(piece)
+        tables += _polarization.workspace(piece, layer.outer_radius, order, matrix_limit)
     # The local Green matrix is filled from one two-cylinder table at
     # a time. Retain room for this scratch space and any previous cache.
     return d, count, sheets, tables + 8 * ((2 * d) ** 2 + sheets**2)
@@ -194,12 +194,11 @@ def material(tube, shell, layer, k, order):
     outer = layer.outer_radius
     p = 2 * tube.m + 1
     d = (p + 1) * tube.panels
-    ends = 0 if periodic(tube, layer.intervals) else 2 * _polarization._RIM
     metrics, traces, lifts = [], [], []
     for i, (start, stop) in enumerate(layer.intervals):
         piece = subpath(shell, start, stop)
-        metrics.append(_polarization.material(piece, outer, order=order, ends=True))
-        trace = _polarization.trace(piece, outer, ends=True)
+        metrics.append(_polarization.material(piece, outer, order=order))
+        trace = _polarization.trace(piece, outer)
         projection = _projected.current(piece, k, outer, trace)
         # In the local calculation the metal carrying the projection
         # would lie at the sleeve's inner radius c. Moving it to a keeps
@@ -211,9 +210,10 @@ def material(tube, shell, layer, k, order):
             projection = projection * torch.from_numpy(scale[:, None])
 
         side = panel_rows(tube, start, stop, p + 1)
-        caps = 2 * d + i * ends + np.arange(ends)
+        rim_rows = _polarization.rim_size(piece)
+        caps = 2 * d + i * rim_rows + np.arange(rim_rows)
         indices = np.r_[side, side + d, caps]
-        traces.append(_embed(trace, indices, 2 * d + len(layer.intervals) * ends))
+        traces.append(_embed(trace, indices, 2 * d + len(layer.intervals) * rim_rows))
         rings = panel_rows(tube, start, start + piece.rings, p)
         hoops = tube.rings * p + panel_rows(tube, start, stop if tube.m else start, p)
         bubbles = tube.n - tube.panels + panel_rows(tube, start, stop, 1)

@@ -14,12 +14,11 @@ are −u and F(b).
 
 Additional mean axial fluxes use the same construction with profiles
 that vanish on both cylinders. They resolve the rapid radial variation
-near rims and feeds without changing either sheet. With ends=True, retain
-the mean axial flux of every profile at each rim. Its outward component
-gives annular end charge. Otherwise the end fluxes vanish. A closed
-tube has no rims and every axial profile is periodic. These spaces
-give zero net charge on the whole tube. Minimize the material energy
-over the interior extra fluxes before solving for the dielectric response.
+near rims and feeds without changing either sheet. At each open rim,
+the outward axial flux of every profile contributes annular end charge.
+A continuous sleeve on a closed tube has no rims and every axial profile
+is periodic. Both spaces give zero net charge. Minimize the material
+energy over the interior extra fluxes before solving for the response.
 """
 
 from math import acosh, ceil, pi
@@ -30,17 +29,22 @@ import torch
 
 # Each rational profile vanishes on both sheets. A positive pole
 # concentrates variation near the metal, a negative one near the
-# outer surface. See experiments/sleeve/radial for the radial limit.
+# outer surface.
 _POLES = (0, 2, -3, 12, 64, -20)
 _EXTRA = len(_POLES)
 _RIM = 1 + _EXTRA
 
 
-def sizes(tube, *, ends=False):
+def rim_size(tube):
+    """Count flux variables on the two ends of this sleeve piece."""
+    return 0 if tube.closed else 2 * _RIM
+
+
+def sizes(tube):
     """Number of charge shapes on one cylinder and retained polarization variables."""
     p, n = 2 * tube.m + 1, tube.panels
     count = 2 * p * n + tube.rings * p + n
-    return (p + 1) * n, count + (2 * _RIM if ends and not tube.closed else 0)
+    return (p + 1) * n, count + rim_size(tube)
 
 
 def _rims(count):
@@ -64,16 +68,13 @@ def _indices(tube):
     return np.column_stack((np.arange(offset).reshape(n, 2 * p), nodes.reshape(n, 2 * p), bubbles))
 
 
-def trace(tube, outer=None, *, ends=False):
-    """Bound charge lift onto the two cylinders and optional annular ends."""
-    ends = ends and not tube.closed
-    if ends and outer is None:
-        raise ValueError("the jacket outer radius is needed for the rim charge")
-    d, count = sizes(tube, ends=ends)
+def trace(tube, outer):
+    """Bound charge lift onto the two cylinders and any exposed rims."""
+    d, count = sizes(tube)
     p = 2 * tube.m + 1
     rows = np.arange(d).reshape(-1, p + 1)
     col = _indices(tube)
-    x = np.zeros((2 * d + (2 * _RIM if ends else 0), count), dtype=np.float64)
+    x = np.zeros((2 * d + rim_size(tube), count), dtype=np.float64)
     x[rows[:, :p], col[:, :p]] = -1
     x[rows[:, 1:p], col[:, p : 2 * p - 1]] = 1
     x[rows[:, p], col[:, 2 * p - 1]] = -1
@@ -86,7 +87,7 @@ def trace(tube, outer=None, *, ends=False):
         start = (2 + side) * p
         x[d + rows[keep, :p], col[keep, start : start + p]] = sign * factor[keep, None]
     x[d + rows[:, p], col[:, -1]] = -4 * factor
-    if not ends:
+    if tube.closed:
         return torch.from_numpy(x)
 
     # Only w₀ transfers mean charge to the outer cylinder. On a rim the
@@ -122,7 +123,7 @@ def _inner_rule(delta):
     return grade, width, ceil(width / 3.5)
 
 
-def workspace(tube, radius, order, matrix_limit, *, ends=False):
+def workspace(tube, radius, order, matrix_limit):
     """Allow for transverse tables retained by the radius derivative."""
     from .assembly import live
 
@@ -134,7 +135,7 @@ def workspace(tube, radius, order, matrix_limit, *, ends=False):
     angular = sum(counts) if live(radius) else max(counts)
     sections = 8 * radii * angular * (3 * p - 1 + _EXTRA) * 8
     panels = 8 * (4 * p + 1 + 3 * _EXTRA) ** 2 * tube.panels * 16
-    width = sizes(tube, ends=ends)[1] + _EXTRA * tube.rings
+    width = sizes(tube)[1] + _EXTRA * tube.rings
     matrix = 8 * width**2
     if matrix_limit is not None and matrix > matrix_limit:
         raise ValueError(
@@ -269,9 +270,9 @@ def _eliminate(gram, extra):
     return gram[..., :-extra, :-extra] - response.mT @ response
 
 
-def material(tube, outer, *, order=10, ends=False):
+def material(tube, outer, *, order=10):
     """Integral of P·P over jacket volume. The permittivity factor is separate."""
-    _, count = sizes(tube, ends=ends)
+    _, count = sizes(tube)
     p = 2 * tube.m + 1
     curves, inverse = np.unique(tube.curvature, axis=0, return_inverse=True)
     sections = [_section(tube, outer, curve, order) for curve in curves]
@@ -285,13 +286,13 @@ def material(tube, outer, *, order=10, ends=False):
         block = block + weight * (tr.mT @ transverse @ tr + ax.T @ axial @ ax)
     block = block * torch.from_numpy(tube.length.copy())[:, None, None]
     # Eliminate each quadratic bubble before joining adjacent panels.
-    # The interior extra nodes will be eliminated after assembly. The
-    # mean end nodes, if retained, belong to the leading block instead.
+    # Eliminate the interior extra nodes after assembly. Keep the rim
+    # fluxes in the leading block on open sleeves.
     block = _eliminate(block, _EXTRA)
     extra = tube.rings * _EXTRA
     nodes = _nodes(tube, count, _EXTRA)
     main = _indices(tube)
-    if ends and not tube.closed:
+    if not tube.closed:
         rims = _rims(count)
         main[0, 2 * p], main[-1, 3 * p] = rims[:, 0]
         nodes[0, 0], nodes[-1, 1] = rims[:, 1:]

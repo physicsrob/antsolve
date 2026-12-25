@@ -126,7 +126,7 @@ class CoverageBasis(TestCase):
             bare[start:stop] = False
             piece = _coverage.subpath(shell, start, stop)
             _, moment = moments(piece, B)
-            local = _polarization.trace(piece, B, ends=True).numpy()
+            local = _polarization.trace(piece, B).numpy()
             expected.append(moment @ local)
         exact = np.hstack(expected)
         actual = -metal @ divergence @ lift.numpy()

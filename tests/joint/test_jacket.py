@@ -66,14 +66,17 @@ class ChargeAndEnergy(TestCase):
 
     def test_neutrality_and_positive_energy_on_a_return_path(self):
         tube = bent(m=2).surface
+        b = torch.tensor(B, dtype=torch.float64)
         d, count = _polarization.sizes(tube)
-        trace = _polarization.trace(tube)
+        # The static Green matrix covers only the two cylinders. Set the
+        # seven fluxes at each rim to zero in both charge and energy.
+        trace = _polarization.trace(tube, b)[: 2 * d, :-14]
         measure = np.zeros(d)
         measure[:: 2 * tube.m + 2] = tube.length
         net = torch.from_numpy(np.tile(measure, 2)) @ trace
         self.assertLess(net.abs().max(), 2e-17)
-        metric = _polarization.material(tube, torch.tensor(B, dtype=torch.float64))
-        self.assertEqual(metric.shape, (count, count))
+        metric = _polarization.material(tube, b)[:-14, :-14]
+        self.assertEqual(metric.shape, (count - 14, count - 14))
         # Even on highly localized free charges, eliminating the
         # polarization leaves a positive, smaller electric energy.
         gram = torch.from_numpy(_shell.gram(tube, B, order=8))
@@ -177,7 +180,9 @@ class CoatedSolve(TestCase):
 
     def test_frame_invariance(self):
         def solve(first):
-            return DefaultSolver().solve_surfaces(bent(first=first), frequency_hz=F, jacket=LAYER, order=8)
+            return DefaultSolver().solve_surfaces(
+                bent(first=first), frequency_hz=F, jacket=LAYER, order=8
+            )
 
         a, b = solve((0, 1, 0)), solve((0, -3, 4))
         torch.testing.assert_close(a.impedance, b.impedance, rtol=1e-8, atol=1e-10)
@@ -221,7 +226,9 @@ class CoatedSolve(TestCase):
             round_dipole((x, 0, 0), (x, 0, 0.3), A, 0.01, arm=2, parts=1, m=1) for x in range(4)
         )
         size = sum(port.surface.n for port in ports)
-        system = DefaultSolver(max_matrix_bytes=16 * size**2).prepare_surfaces(ports, frequency_hz=F)
+        system = DefaultSolver(max_matrix_bytes=16 * size**2).prepare_surfaces(
+            ports, frequency_hz=F
+        )
         drives = torch.ones((size, 4), dtype=torch.complex128)
         with patch.object(system, "_operators", side_effect=AssertionError):
             with self.assertRaisesRegex(ValueError, f"jacket matrix needs {32 * size**2} bytes"):
@@ -247,7 +254,9 @@ class CoatedSolve(TestCase):
                     model.solve(jacket=spec)
             cap = port.surface.n**2 * 16
             with self.assertRaisesRegex(ValueError, "max_matrix_bytes"):
-                DefaultSolver(max_matrix_bytes=cap).solve_surfaces(port, frequency_hz=F, jacket=LAYER)
+                DefaultSolver(max_matrix_bytes=cap).solve_surfaces(
+                    port, frequency_hz=F, jacket=LAYER
+                )
             with self.assertRaisesRegex(ValueError, "limit_bytes"):
                 DefaultSolver().solve_surfaces(
                     port, frequency_hz=F, jacket=LAYER, limit_bytes=model._guard(False)
