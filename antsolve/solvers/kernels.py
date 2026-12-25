@@ -556,7 +556,10 @@ class Integrated(_WireSystem):
         return -g.wavelength * (trial.mH @ moments.flatten())
 
     def _recover(self, rhs):
-        coeff, patches = self._coefficients(rhs)
+        return self._expand(*self._coefficients(rhs))
+
+    def _expand(self, coeff, patches=None):
+        """Local currents and interval means from known basis coefficients."""
         terms = self.trial @ coeff
         if self.trial.is_sparse:
             terms = terms.unflatten(0, (self.plan.n, 3))
