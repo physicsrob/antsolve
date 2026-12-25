@@ -4,7 +4,10 @@
 
 ## Electrical conventions
 
-Each network names two distinct absolute segment numbers, starting at one.
+Enter two (tag, ordinal) pairs on `NT` and `TL`. A zero tag selects
+an absolute segment number. With two 21-segment wires tagged 1 and 2,
+`TL 1 11 2 11 50 0` connects segments 11 and 32 through a 50 Ω line.
+The two resolved segments must be distinct. Numbering starts at one.
 Every segment appearing on multiple cards is one electrical node. The
 solver uses the following conventions from the 1981 listing.
 

@@ -72,9 +72,10 @@ as numbers, even when only echoed.
 | `FR 0 3 0 0 220 0 360` | 220, 220, 220 |
 | `FR 1 3 0 0 200 1.1 355` | 200, 220, 242 |
 
-Put `FR` before the first action that should use the new frequency. Antsolve
-warns when `FR` follows the last action in a job and names the frequency
-actually used. Without an earlier `FR`, an ordinary deck starts at
+Put `FR` before the first action that should use the new frequency.
+The default solver warns about a trailing, unused `FR`. In compatibility
+mode check the frequency printed in the listing. Without an earlier
+`FR`, an ordinary deck starts at
 [299.8 MHz](https://www.nec2.org/part_3/cards/fr.html).
 
 A later `FR` replaces an unused request. `EN` and `NX` discard one.

@@ -13,9 +13,10 @@ the workbench.
 
 ## Beyond NEC-2
 
-On the [routed doublet](../examples/README.md#routed-doublet), halving the
-49 wire intervals changed the impedance by 41.26 Ω in NEC-2 and 0.09 Ω in
-Antsolve. A stable answer can still be wrong. The checks below use a
+At 7.1 MHz over soil we split each segment of the [routed
+doublet](../examples/README.md#routed-doublet) in two, including the
+drive. Going from 49 segments to 98 changed the impedance by 41.26 Ω
+in NEC-2 and 0.09 Ω in Antsolve. A stable answer can still be wrong. The checks below use a
 second solution, reciprocity or energy conservation.
 
 ### Straight wires and ground

@@ -45,7 +45,7 @@ For corner-defined faces, the first tangent points along the first edge. The ord
 
 ### Symmetry and declaration order
 
-`GM`, `GR` and `GX` operate on existing patches before the first wire declaration. The adapter rejects an in-place move with active symmetry. In a small probe with two reflection planes followed by a tilted move, January 1981 cleared the symmetry flag while NEC2DX retained the cell and reported a flag of 6. Both rejected and accepted cases have [regression tests](../tests/test_surface_adapter_symmetry.py).
+`GM`, `GR` and `GX` can transform existing patches and wires together. For example, a `GR` after both `GW` and `SP` can repeat the contacts in each rotated cell. The adapter rejects an in-place move with active symmetry. In a small probe with two reflection planes followed by a tilted move, January 1981 cleared the symmetry flag while NEC2DX retained the cell and reported a flag of 6. Both rejected and accepted cases have [regression tests](../tests/test_surface_adapter_symmetry.py).
 
 The [sphere](../tests/fixtures/public/guide09.nec) starts with ten patches, expands to eighty with `GX 0 111` and retains a ten-patch cell after scaling. The [cylinder](../tests/fixtures/public/guide06.nec) uses a 30° copy and sixfold rotation, then adds two end patches and two wires. Additional declarations clear the symmetry flag. The second and forty-ninth patches touch wires. After subdivision, the contacts start at patches 2 and 52 among 56 total.
 

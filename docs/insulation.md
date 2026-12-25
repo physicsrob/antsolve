@@ -1,9 +1,8 @@
 # Insulation and a physical feed gap
 
-Strip 2 mm of insulation from each side of a dipole feed. How much
-of the electrical change came from the missing insulation? To find
-out, we need the fields where the plastic ends, the metal begins and
-the current crosses the air gap.
+How much does a jacket change a bare dipole’s input impedance?
+Leave 2 mm of metal exposed at each feed terminal and 5 mm at each tip.
+Compare the result with the same dipole stripped of all insulation.
 
 `DefaultSolver().solve_dipole` resolves that cross section for **one straight,
 symmetric dipole in free space**. The conductor is a perfect circular
@@ -40,15 +39,20 @@ print("Reactance slope", torch.autograd.grad(coated.impedance.imag, er)[0].item(
 ```
 
 Use metres throughout, including both radii. `length` is tip to tip
-including the feed. `outer_radius` includes the metal. A loss of
-`0.05` enters as `-0.05j` under the positive-time convention. The example
-changes the real permittivity while holding this loss fixed.
+including the feed. `outer_radius` includes the metal. With the
+positive-time convention the imaginary part of relative permittivity
+is −0.05. The loss tangent is 0.05 / 2.3. The derivative holds the
+imaginary part fixed.
 
 At 285 MHz, the [refined calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/insulated/README.md)
 gives **72.47 + j2.19 Ω bare** and **75.88 + j23.76 Ω insulated**.
 The jacket absorbs **5.13 mW per accepted watt**. A separate surface
 integral calculation agreed within 0.001% on the impedance change,
 heating, radiation, broadside field and material sensitivity.
+
+To isolate stripping at the feed, run the same jacket again with
+`start=0.001`, where the metal begins. Keep `end=0.245`. Subtract this
+impedance from the result with `start=0.003`.
 
 Where you strip the wire matters. On a [second dipole](coated-dipole.md),
 exposing the last 4 mm at each tip raised the predicted resonance by

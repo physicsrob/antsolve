@@ -10,8 +10,9 @@ compares 19 experiments. Select a row on the first page to see the apparatus,
 how each solver modeled it and the predictions alongside the measurements.
 
 The comparisons use double-precision Fortran NEC-2, OpenNEC 2.5.1
-and the default Antsolve solver. Each program gets the dimensions
-and materials its inputs can describe. When a program has to omit
+and Antsolve. Each experiment names the Antsolve model it uses, such
+as a wire, a conducting surface or a body of revolution. Each program
+gets the dimensions and materials its inputs can describe. When a program has to omit
 a material, the **bare** calculation is an unranked control. An
 extension that accepts the material, such as OpenNEC’s `LD 7`,
 counts as a model of it.
@@ -30,8 +31,8 @@ precision. Small differences can fall within measurement uncertainty.
 | [Dipoles over liquid](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53), six impedances | 12.01 Ω | 12.01 Ω | **8.20 Ω** |
 | Same dipoles, change when swapping liquids | 1.14 Ω | 1.14 Ω | **1.11 Ω** |
 | [Monopole on a metal box](https://doi.org/10.1109/TAP.1987.1144172), 16 admittances | 14.13 mS | 14.14 mS | **4.84 mS** |
-| [Twelve rods](bond.md), infinite plane | 13.94 Ω | 13.94 Ω | **13.46 Ω** |
-| Same rods, finite square screen | 5.55 Ω | 5.56 Ω | **2.10 Ω** |
+| [Twelve rods](bond.md), twice the resistance at measured resonance, infinite plane | 13.94 Ω | 13.94 Ω | **13.46 Ω** |
+| Same resistance comparison, finite square screen | 5.55 Ω | 5.56 Ω | **2.10 Ω** |
 
 The six Yagis were measured to about [0.5 dB](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=11).
 The three gain errors are too close to rank the solvers confidently.
@@ -50,10 +51,12 @@ to a finite sheet improves the predicted resistance in all three models.
 NEC-2 and OpenNEC use a wire grid. Antsolve uses a [continuous sheet](bond.md).
 Ten of the twelve finer grids missed the 1% power check.
 
-On the [box](validation.md#the-feed-on-the-metal-box), the result in
-the table uses a 7.5 mm drive band. Modeling the connector pin and
-air line brought the mean error down to 4.41 mS. It helped at the
-center and made the offset prediction slightly worse.
+On the [metal box](validation.md#the-feed-on-the-metal-box), a tube
+bonded to the box and driven over a 7.5 mm band gave a mean error
+of 4.84 mS. A research model with a coaxial pin, a capped tip and a
+finer rod mesh gave 4.41 mS. It improved the center prediction and
+slightly worsened the offset prediction. The comparison leaves the
+effect of the connector alone unresolved.
 
 ## What does insulation change?
 
@@ -105,8 +108,8 @@ calculation. Antsolve found one about 9 cm below the measured height.
 On the first eight diameters NEC-2 and OpenNEC averaged **4.9 cm**
 of height error. Antsolve’s flat-ended cylinder with a gap drive
 averaged 7.1 cm. Resolving the [coaxial pin](coaxial-feed.md)
-over an infinite plane gave 8.0 cm. A more detailed feed alone
-did not improve the height prediction.
+gave 8.0 cm over an infinite plane and 8.7 cm over the finite disk
+shown on page 7 of the report.
 
 On the [widest cylinder](https://www.worldradiohistory.com/Archive-IRE/40s/IRE-1945-04.pdf#page=87)
 the base itself forms a capacitor with the screen. At 1.39 m height
@@ -144,7 +147,13 @@ For the reverse task, cutting a rod to a target frequency, the mean
 length errors were **2.11 mm** for both grids and 2.32 mm for Antsolve.
 A ±1 mm allowance in the published rod lengths can reverse that ranking.
 Refinement moved an individual cut by up to 2.00 mm for the grids and
-0.22 mm for Antsolve. See pages 25–26 of the [report](Antsolve-antenna-accuracy.pdf).
+0.22 mm for Antsolve.
+
+These errors include every case. For both wire programs, the power
+discrepancy exceeded 1% on **10 of 12** grids at predicted resonance
+and **12 of 12** at the proposed cuts. Antsolve’s continuous sheet
+stayed within 1% in all twelve cases for both tasks. See pages 25–26
+of the [report](Antsolve-antenna-accuracy.pdf).
 
 ## Current on parallel rods
 

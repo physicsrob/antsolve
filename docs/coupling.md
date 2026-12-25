@@ -32,6 +32,10 @@ The optimum load on segment 17 is 55.5310 − j24.7681 Ω. With that load the in
 * At one frequency, drive each target in order with a separate ordinary voltage source. The backend counts a solution when its single source matches the next target. Reusing the solution for another observation adds no drive. An incomplete sequence produces no table.
 * Keep the operator fixed between those drives. This path excludes network cards, incident waves and frequency sweeps. After completion use a new CP group or cancel CP with a separate empty `CP` card before another solve. The historical routine can index past the final target on an extra solve.
 
+Use the reported port currents and `CP` result for the default solver
+or a refined mesh. These currents can differ from the current sampled
+at the segment center because the port spans a finite length.
+
 ## Historical calculation
 
 The [1981 listing](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md) and [NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/README.md) use the same COUPLE calculation. One drive fills one row of an admittance matrix in S. Each entry is the physical wire center current in A divided by the voltage of that drive in V. The native diagnostic current needs a wavelength multiplier. The backend already returns currents in A.

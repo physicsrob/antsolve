@@ -291,7 +291,10 @@ supply one positive reference in the same units, such as
 `z.relative_to(50)` for a 50 Ω system. Normalize a pattern change to a
 specified field scale to avoid division by a local null.
 
-The Python design checks retain PyTorch gradients. Use `torch.no_grad()`
+With `from antsolve import diagnostics`, `diagnostics.power_balance`
+retains PyTorch gradients on live wire designs. Over soil it returns
+`AirPower`. The wire checks in `antsolve.design.diagnostics` detach
+their results and use `air_power` over soil. Use `torch.no_grad()`
 to reduce storage for a forward check. The least conductance can have
 a kink where two eigenvalues meet. Keep the [mesh fixed during each
 derivative](meshing.md) and check each optimized quantity again after

@@ -124,9 +124,12 @@ the inferred heating is comparable to numerical error.
   with outward normals for a solid. A custom `Port(surface, drive)`
   specifies a real three-component electric field per triangle, in V/m
   per volt. The same weights test the port current.
-- All bodies must stay apart. The surface solver rejects intersections,
-  metal inside a dielectric and invalid meshes. It excludes earth
-  connections, bonded junctions, closed conductors and lumped networks.
+- Leave air between separate bodies. The surface solver rejects
+  intersections, metal inside a dielectric and invalid meshes. For metal
+  contact use one shared mesh as in the [bonded rod](bond.md) or
+  [tube junctions](tube-junctions.md). Smooth wire loops can use
+  `closed=True`. This example assumes clearance above ground and
+  excludes cavities and lumped networks.
   Use a [thin jacket on a round tube](insulated-doublet.md) or
   [the straight dipole](insulation.md) for insulation touching metal.
   Use `solids` to give each separated dielectric its own boundary and `epsilon_r`

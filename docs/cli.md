@@ -28,7 +28,7 @@ For a single large model, try several thread counts on your machine. The
 
 ## Compare two calculations
 
-From a checkout, run the same dipole with both methods. The third command doubles the internal resolution of each wire segment.
+From a checkout, run the same dipole with both methods. The third command splits each input segment in two before automatic end refinement. All three listings show the original 21 segments.
 
 ```sh
 antsolve --compat examples/half.nec -o historical.out
@@ -40,7 +40,7 @@ With no solver flag, Antsolve integrates the wire field equation and places addi
 
 Use `--compat` or `--solver nec2` for the historical method. To keep the original cuts, omit `--subdivisions` or set it to `1`.
 
-A known model limitation can trigger an [accuracy warning](diagnostics.md#where-to-check-a-result) on standard error while the calculation completes. The warning stays out of the report. An [unused frequency card](cards.md#frequency-sweeps) after the last calculation also triggers a warning. The runner preserves card order.
+A known model limitation can trigger an [accuracy warning](diagnostics.md#where-to-check-a-result) on standard error while the calculation completes. The warning stays out of the report. The default solver warns about an [unused frequency card](cards.md#frequency-sweeps) after the last calculation. In compatibility mode check the frequency printed in the listing. The runner preserves card order.
 
 ## Limit the size of a job
 

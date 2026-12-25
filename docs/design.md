@@ -54,7 +54,7 @@ Expect about 409.83 − j1143.80 Ω, 78.13 − j306.87 Ω and 115.38 + j250.07 �
 * Share a `Point` to make a joint. A bend or tap needs a point. Sharing only `guide_x` moves both conductors without connecting them. The solver allows common mode on this pair. Independent points in contact, unintended crossings and ground contact are errors.
 * `Voltage` rises from minus to plus. Its straight driven span is the current numerical approximation to the physical feed. Do not add a passive wire across it. The solver infers its radius from matching fixed radii or a single shared radius parameter. Specify `radius=` for differing or independently trainable radii.
 * Omit `ground` for free space. With `Soil(...)` or `PerfectGround()`, all conductors must clear the plane at z = 0. Ground properties and the complex peak voltage are fixed inputs.
-* To add a component, import `SeriesLoad` from `antsolve.design` and pass, for example, `loads=[SeriesLoad(a, b, resistance_ohm=2, inductance_h=63e-9)]`. Reuse the two points of one leg or of the drive. The component values are fixed and apply to the entire span however you cut it. The [loaded dipole](../examples/tune_loaded_dipole.py) shows how to compute winding loss.
+* To add a component, import `SeriesLoad` from `antsolve.design` and pass, for example, `loads=[SeriesLoad(source.minus, source.plus, resistance_ohm=2, inductance_h=63e-9)]` for the drive above. To load a wire leg, use its two original point objects. The component values are fixed and apply to the entire span however you cut it. The [loaded dipole](../examples/tune_loaded_dipole.py) shows how to compute winding loss.
 
 ### Which ground calculation?
 

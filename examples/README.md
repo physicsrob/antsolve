@@ -35,11 +35,11 @@ ladder-fed doublet, use `--clearance-mm 300` to move the wall or
 
 | Task | Command |
 | --- | --- |
-| Move a [wall beside a feeder](../docs/insulated-doublet.md) | [`python ladder_fed_doublet.py`](ladder_fed_doublet.py) |
+| Read common current at 8 m on an [insulated feeder beside a wall](../docs/insulated-doublet.md) | [`python ladder_fed_doublet.py`](ladder_fed_doublet.py) |
 | Compare insulation thickness and wall clearance | [`python insulated_doublet.py`](insulated_doublet.py) |
 | Move a [metal support](../docs/assemblies.md#a-ladder-line-beside-a-support) | [`python feeder_clearance.py`](feeder_clearance.py) |
 | Measure [power entering the soil](../docs/feeder-site.md) | [`python feeder_soil.py`](feeder_soil.py) |
-| Measure [common current beside a wall](../docs/feeder-site.md) | [`python feeder_wall.py`](feeder_wall.py) |
+| Predict [detuning and wall heating beside a bare feeder](../docs/feeder-site.md) | [`python feeder_wall.py`](feeder_wall.py) |
 | Position a [dielectric block](../docs/dielectrics.md) | [`python place_block.py`](place_block.py) |
 | Check whether two blocks act independently | [`python two_blocks.py`](two_blocks.py) |
 | Model a [telescoping joint](../docs/tube-junctions.md) | [`python tube_junctions.py step`](tube_junctions.py) |
@@ -113,7 +113,7 @@ the remaining 8.7317 mW. Keep the coil fixed during [mesh selection](../docs/mes
 
 Two bare wires run 100 mm apart from the shack to separate antenna terminals. Both bend at 11 m above soil. The drive is at the shack, so the reported impedance includes the feed line. The two currents can differ in magnitude, allowing the model to capture common-mode radiation.
 
-At 7.1 MHz, splitting each of the 49 requested segments in two changes the input impedance by **41.26 Ω with NEC-2** and **0.09 Ω with Antsolve**. Keep the drive width and wire endpoints fixed. For an additional check on a lossless feeder, [measure power at each end](../docs/solver-interface.md#shared-measurements-and-mesh-checks).
+At 7.1 MHz, splitting each of the 49 requested segments in two changes the input impedance by **41.26 Ω with NEC-2** and **0.09 Ω with Antsolve**. Keep the drive width and wire endpoints fixed. For a separate straight doublet in free space, [check the power around the bends and drive](../docs/solver-interface.md#shared-measurements-and-mesh-checks).
 
 To check a change in line spacing, [compare the resistance with
 integrated radiation](../docs/diagnostics.md#checking-a-change-in-a-design)

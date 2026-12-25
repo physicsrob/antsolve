@@ -125,8 +125,9 @@ action. [Reuse tests](tests/test_review_numerics.py) compare with fresh solves.
 Use CPU `float64` and `complex128`. Preserve the caller’s device context
 across yields. Physical dimensions use metres. `Model.f` and report
 frequencies use MHz. Python wire inputs and `Plan.geometry` frequency
-overrides use Hz. Deck angles are in degrees and tensor far-field angles
-in radians. See [units and field conventions](docs/numerics.md).
+overrides use Hz. Deck angles and the design methods’ azimuth and
+elevation use degrees. The low-level wire kernel takes θ and φ in
+radians, with θ measured from +z. See [units and field conventions](docs/numerics.md).
 
 * **Wire and patch operators.** [Compatibility kernels](antsolve/kernels/)
   retain the original constants and point tests. The default

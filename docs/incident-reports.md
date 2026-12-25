@@ -21,7 +21,11 @@ Let **w** point along propagation, opposite the radial unit vector at (θ, φ). 
 | 2 | Right-handed | −j F6 |
 | 3 | Left-handed | +j F6 |
 
-Each center **r** receives the factor exp(−j 6.283185308 **w** · **r**). A wire equation uses the negative electric field along the wire. A patch equation uses the magnetic field in the signed T2 then T1 directions. The [mixed matrix](../antsolve/kernels/mixed.py) stores the opposite of those directions in `surface.tests`. ETMNS scales the magnetic polarization by its independent admittance 2.654420938 × 10⁻³ S. No patch area factor enters the excitation.
+Set F6 to zero for `EX 1`. A value of 1 leaves the incident field
+and currents unchanged but halves the reported scattering power
+ratio, reducing levels above the reporting floor by 3.01 dB.
+
+In compatibility mode each center **r** receives the factor exp(−j 6.283185308 **w** · **r**). A wire equation uses the negative electric field along the wire. A patch equation uses the magnetic field in the signed T2 then T1 directions. The [mixed matrix](../antsolve/kernels/mixed.py) stores the opposite of those directions in `surface.tests`. ETMNS scales the magnetic polarization by its independent admittance 2.654420938 × 10⁻³ S. No patch area factor enters the excitation. The default solver integrates the wire excitation along the test functions and retains the magnetic patch equations.
 
 For perfect ground both reflection coefficients are −1. Ordinary finite ground and Sommerfeld ground use identical incident-wave reflection coefficients. The reflected wave reverses its vertical propagation component. The reflected magnetic polarization interchanges the horizontal and vertical coefficients and reverses the image sign relative to the electric polarization. A [Sommerfeld table](somnec.md) affects the interaction matrix separately.
 

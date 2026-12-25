@@ -66,7 +66,9 @@ and uses a single factorization. Each answer includes the currents
 and heat for that drive. For circuit calculations, `pair.admittance_matrix()`
 returns the full complex matrix in siemens, with `I = Y @ V`. That call
 solves the unit excitations. A zero entry in `V` shorts that port.
-`impedance` is defined for a single driven port.
+Use `.impedance` on a one-port model. On this two-port model, even
+a drive of `(1, 0)` requires a port choice. With port 2 shorted,
+`1 / pair.admittance_matrix()[0, 0]` gives the input impedance at port 1.
 
 The [cylinder comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/README.md#close-wires) checks the perfect-metal limit.
 For finite conductivity also check [angular resolution](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/loss/README.md).
@@ -169,10 +171,12 @@ averaged over the drive. For a passive loop use
 
 ## Put insulation on a round conductor
 
+For the single loop above, import `Jacket` from `antsolve.solvers.joint`.
 Pass `jacket=Jacket(outer_radius=0.0015, epsilon_r=2.3-0.01j)` to
-`solve`. Import `Jacket` from `antsolve.solvers.joint`. Coverage normally
-includes bends and the driven span. A jacket moves with its metal.
-For several bodies, `jacket=(cover, None)` leaves the second bare.
+`solve_surfaces`. The jacket moves with the metal and normally covers
+the bends and driven span. For the opening pair, `jacket=(cover, None)`
+leaves the second wire bare. Its radius is 1 mm and the centers are
+2.2 mm apart, so keep the first jacket’s outer radius below 1.2 mm.
 See [thin-layer limits](insulated-doublet.md#when-to-trust-the-approximation)
 and [aligning exposed sections](insulation.md#insulation-on-a-routed-tube).
 
