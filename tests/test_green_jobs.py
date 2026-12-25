@@ -188,6 +188,22 @@ class Jobs(unittest.TestCase):
             self.assertEqual(run.render(layout="nec2d").count("MATRIX TIMING"), 1)
             self.assertEqual(run.render(layout="nec1981").count("MATRIX TIMING"), 2)
 
+    def test_unextended_gf_can_render_with_a_smaller_storage_limit(self):
+        # The 1981 layout allows 4,000 entries. Only the original layout
+        # needs to store the factor. There are no new blocks to partition.
+        for n in (63, 64, 65):
+            with self.subTest(segments=n):
+                run = simulate(
+                    f"CE\nGW 1 {n} 0 0 -.24 0 0 .24 .001\nGE\nWG\nNX\n"
+                    f"CE\nGF\nGE\nEX 0 1 {(n + 1) // 2} 0 1\nXQ\nEN\n"
+                )
+                saved = run.artifacts["NGF2D.NEC"]
+                for layout in ("nec2d", "nec1981"):
+                    report = run.render(layout=layout)
+                    self.assertIn("NUMBER OF NEW UNKNOWNS IS   0", report)
+                    self.assertNotIn("FILE STORAGE FOR NEW MATRIX SECTIONS", report)
+                self.assertEqual(run.saves[0].file.to_bytes(), saved)
+
     def test_open_finite_ground_contact_requires_a_saved_grounded_end(self):
         writer = MONOPOLE + FINITE + b"WG\nEN\n"
         saved = simulate(writer).saves[0].file

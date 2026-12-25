@@ -60,7 +60,7 @@ def header(saved, layout, verbose):
 def extension(saved, added, layout):
     """Project the native block partitions without creating scratch tapes."""
     yield f"\n\n N.G.F. - NUMBER OF NEW UNKNOWNS IS{added:4d}"
-    if not saved.native:
+    if not added or not saved.native:
         return
     n = saved.model.unknowns
     limit = 4000 if layout == "nec1981" else 5000**2
