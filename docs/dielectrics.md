@@ -7,14 +7,9 @@ both the block and the wire. Antsolve solves for all three together.
 
 ![The first gradient step overshoots. Two corrections reach the target after 6.55 mm of travel.](figures/place_block.svg)
 
-This is an **opt-in surface calculation in Python**. Use it for small,
-separated objects in air. For a [finite wall and ground options](feeder-site.md)
-see the ladder-line examples. It requires NumPy, PyTorch and a C++17
-compiler on Linux or macOS. The ordinary [wire interface](design.md) and
-[NEC-2 inputs](backend.md) have no compiler requirement.
-
-For conductors with circular bends, several feeds, copper loss or a
-second block, see [nearby conductors and materials](assemblies.md).
+This [surface calculation](assemblies.md) needs Linux or macOS and a
+C++17 compiler. Use it for small, separated objects in air. See the
+[ladder-line examples](feeder-site.md) for a finite wall and soil.
 
 ## Measure the effect of moving the block
 
@@ -55,7 +50,8 @@ The block adds **3.7778 Ω** at the starting point. The slope of
 **0.0921 Ω/mm** suggests moving it 7.84 mm. That overshoots, because
 the slope increases as the block approaches the wire.
 [Run the search](../examples/place_block.py) with `python examples/place_block.py`
-from the source directory. It evaluates the gradient again at each step.
+from the root of the source archive or checkout. It evaluates the
+gradient again at each step.
 
 | Travel toward the wire | Added reactance | Local slope |
 | ---: | ---: | ---: |
@@ -128,8 +124,9 @@ the inferred heating is comparable to numerical error.
   intersections, metal inside a dielectric and invalid meshes. For metal
   contact use one shared mesh as in the [bonded rod](bond.md) or
   [tube junctions](tube-junctions.md). Smooth wire loops can use
-  `closed=True`. This example assumes clearance above ground and
-  excludes cavities and lumped networks.
+  `closed=True`. Keep bodies clear of ground except in the
+  [grounded box model](bond.md#choose-the-return-conductor).
+  The solver excludes closed metal cavities and lumped networks.
   Use a [thin jacket on a round tube](insulated-doublet.md) or
   [the straight dipole](insulation.md) for insulation touching metal.
   Use `solids` to give each separated dielectric its own boundary and `epsilon_r`
@@ -203,9 +200,3 @@ Use additional refinements for electrically large panels and
 short wavelengths inside the dielectric. The self quadrature order
 controls the near-singular part of the integral. It leaves the smooth
 integration rule fixed.
-
-The first use of each native kernel compiles the packaged C++17 source
-in a private temporary directory. Set `CXX` to the compiler executable
-if `c++` is unavailable. No external field solver or research files are
-needed. This reference interface can evolve independently of the shared
-[wire and deck solver contract](solver-interface.md).

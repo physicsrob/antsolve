@@ -1,6 +1,6 @@
 # A quarter-wave vertical and a dipole over soil
 
-Choose either example. The first starts with an existing NEC-2 file. The second starts with a physical design in Python. Both run from the source directory after [installation](../README.md#install-and-run-the-optimizer).
+After [installation](../README.md#install-and-run-the-optimizer), run the vertical example from the root of the source archive or checkout. The dipole example runs anywhere with the installed package. For both calculations without external files, use the [standalone guide](package.md).
 
 ## Read a NEC-2 report and its numerical results
 
@@ -17,7 +17,7 @@ RP 0 91 1 1000 0 0 1 0
 EN
 ```
 
-From the source directory, run the vertical with Antsolve and compare it with NEC-2. Choose a new file name for each report.
+Compare the default solver with NEC-2 compatibility mode. Choose a new file name for each report.
 
 ```sh
 antsolve examples/vertical.nec -o vertical.out
@@ -106,7 +106,7 @@ At 12 m the local slope is **+0.58 dB per metre**. Raising the wire a full metre
 
 ### How much does the mesh matter?
 
-Import `NEC2` and set `solver = NEC2()`. Both solvers predict a 6.1 dB improvement at 15°, but look at the absolute gain for the higher antenna.
+Use `from antsolve import NEC2` and set `solver = NEC2()`. Both solvers predict a 6.1 dB improvement at 15°. Compare the absolute gain at 12 m, then rebuild `mesh` with `max_length_m=0.05` and repeat with both solvers.
 
 | `max_length_m` | Segments | NEC-2 | Antsolve |
 | --- | ---: | ---: | ---: |
@@ -117,12 +117,4 @@ The finer mesh brings the two predictions together. [Choose a mesh](meshing.md) 
 
 For a full optimization, the [Yagi example](../examples/README.md#yagi-optimization) adjusts three element lengths and two spacings with PyTorch.
 
-## Choose the solver
-
-You can use either solver with either API. Both use the method of moments to find the currents that produce the radiated field. They differ in how they enforce the field equation along a wire.
-
-**The default solver** tests the wire equation by integrating it along each wire. On a [doublet with an explicit feed line](../examples/README.md#routed-doublet), doubling the number of segments moved the predicted impedance by 0.09 Ω with Antsolve and 41 Ω with NEC-2. See the [accuracy guide](validation.md#limits-of-the-wire-and-patch-models) for limitations that mesh refinement alone can miss.
-
-**`NEC2()` selects compatibility mode.** It tests the equation at the center of each segment. Use it with the original cuts to reproduce an earlier calculation or compare against published NEC-2 results.
-
-[More examples](../examples/README.md) · [Wire design in Python](design.md) · [Solver guide](solver-interface.md)
+[Choose a solver](solver-interface.md) · [Wire design in Python](design.md) · [More examples](../examples/README.md)

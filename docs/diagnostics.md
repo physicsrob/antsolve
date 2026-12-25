@@ -52,7 +52,9 @@ two bends.
 A deck with a complete `RP 0` pattern already contains enough
 information to do the radiation integral. The example below uses
 the same doublet as the Python design. It requests a 6° grid and
-suppresses the individual rows in the listing.
+suppresses the individual rows in the listing. The archived NEC-2
+comparison used a 2° grid. To reproduce that sampling, use
+`RP 0 91 181 1002 0 0 2 2`.
 
 ```python
 from antsolve import DefaultSolver, NEC2, diagnostics
@@ -101,11 +103,12 @@ leaves the listing unchanged.
 
 ### A small residual on a straight wire
 
-For a 480 mm dipole of 1 mm radius at 300 MHz, the difference in
-[one numerical control](../tests/test_solver_pattern_power.py) is
-about eight parts per million of radiated power. Halving the angular
-step leaves it unchanged. Halving the wire radius cuts it by a factor
-of four.
+At 300 MHz, a 480 mm dipole of 1 mm radius in free space gives a
+small positive residual with the default solver. Use nine equal
+segments with a 1 V drive and a 10 Ω resistor on segment 5. Radiation
+plus resistor loss exceeds accepted power by about eight parts per
+million of radiated power. Halving the angular step leaves that
+fraction unchanged. Halving the wire radius cuts it by a factor of four.
 
 The reduced wire equation evaluates a line source at a displacement
 of one radius. For this single straight wire the effect on real work
@@ -190,7 +193,8 @@ with `air_power`.
 
 ## Which terms enter the power check?
 
-`power_balance` projects an existing solution at two integration orders.
+With `from antsolve import diagnostics`, `p = diagnostics.power_balance(state)`
+integrates the fields at two orders and retains PyTorch gradients.
 It leaves the drive, mesh and solved currents alone. For a driven antenna
 with a complete power budget, the signed residual in watts is
 
@@ -209,7 +213,7 @@ total. A feed can receive power from another feed.
 | [Axial dipole](insulation.md) or [monopole](coaxial-feed.md) | Full pattern, including below a finite disk. An infinite conducting plane has zero transmission. | Jacket |
 
 For a wire design over `Soil`, the integral covers the sky alone.
-Here `isinstance(p, diagnostics.AirPower)` is true. Use `p.excess_w`,
+The result is a `diagnostics.AirPower`. Use `p.excess_w`,
 the upward power minus the input left after load losses. A deficit can
 enter the ground. The existing [one-sided check](design.md#check-the-numerical-result-separately)
 exposes `minimum_order` and `exceeds_bound`. Inspect `nonpositive_input`
@@ -236,7 +240,8 @@ negative values on individual bodies. Check local energy flow with
 Here two identical parallel conductors have feeds pointing in the same
 direction. Each column of the admittance matrix gives both currents
 when one feed sees 1 V and the other is shorted. This example uses
-Antsolve's [surface solver](assemblies.md), which needs a C++17 compiler.
+Antsolve's [surface solver](assemblies.md), which needs Linux or macOS
+and a C++17 compiler.
 
 ```python
 from antsolve import DefaultSolver, diagnostics
@@ -291,11 +296,10 @@ supply one positive reference in the same units, such as
 `z.relative_to(50)` for a 50 Ω system. Normalize a pattern change to a
 specified field scale to avoid division by a local null.
 
-With `from antsolve import diagnostics`, `diagnostics.power_balance`
-retains PyTorch gradients on live wire designs. Over soil it returns
-`AirPower`. The wire checks in `antsolve.design.diagnostics` detach
-their results and use `air_power` over soil. Use `torch.no_grad()`
-to reduce storage for a forward check. The least conductance can have
+The wire checks in `antsolve.design.diagnostics` detach their results.
+There, `power_balance` requires free space or a perfect plane. Use
+`air_power` over soil. For a forward check with the shared diagnostics,
+`torch.no_grad()` reduces storage. The least conductance can have
 a kink where two eigenvalues meet. Keep the [mesh fixed during each
 derivative](meshing.md) and check each optimized quantity again after
 refinement. A power residual can be small while impedance, gain or feeder

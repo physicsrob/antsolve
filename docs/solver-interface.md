@@ -18,6 +18,9 @@ design result record `solver` and `subdivisions`.
 
 ## Change one choice
 
+With Antsolve installed, run this example from the root of the source
+archive or checkout. Both solvers read the same [dipole deck](../examples/half.nec).
+
 ```python
 from pathlib import Path
 from antsolve import DefaultSolver, NEC2
@@ -31,7 +34,11 @@ for solver in (NEC2(), DefaultSolver()):
 
 The 21-segment dipole gives 84.816 + j48.009 Ω with NEC-2 and 85.000 + j49.346 Ω with Antsolve. Both report the source at segment 11 and the same 3,660 observation directions. The [independent cylinder solution](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/galerkin/reference.md) gives 85.013 + j49.358 Ω for the same distributed drive.
 
-For a design, describe the physical conductors directly. This example uses the [doublet with a two-wire feeder](../tests/fixtures/free/doublet.nec). The two runs of wire reach the arms at separate points. The voltage rise spans the 50 mm between the shack terminals. Both solvers can find current on either conductor without an imposed differential-current constraint.
+This second example runs with the installed package alone. Build a
+[doublet in free space](diagnostics.md#integrate-a-deck-pattern) with
+two straight feeder wires 50 mm apart. Drive the pair at the shack and
+connect each wire to its own arm. Both solvers find the two currents
+without forcing them to be equal and opposite.
 
 ```python
 import torch
@@ -57,7 +64,12 @@ for solver in (NEC2(), DefaultSolver()):
     print(station.solver, station.impedance_ohm.item(), slope.item())
 ```
 
-The derivative is in ohms per metre of common arm length on these cuts. NEC-2 gives 202.804 − j918.451 Ω and predicts about 162% as much radiation as accepted power. Antsolve gives 358.132 − j933.300 Ω and balances total power to within 0.000001%. It uses 72 internal intervals for the 25 requested segments. See the [local measurements](#shared-measurements-and-mesh-checks) below.
+The last number is the reactance slope in Ω per metre as both arms
+lengthen together. On 25 requested segments, NEC-2 gives
+202.804 − j918.451 Ω. The default solver uses 72 internal intervals
+and gives 358.132 − j933.300 Ω. [Integrated radiation](diagnostics.md#power-and-mesh-sensitivity)
+exceeds accepted power by 62% with NEC-2. The default solver balances
+power to within 0.000001%.
 
 For either solver, use [`Soil`](design.md#which-ground-calculation) with
 `ground_model="sommerfeld"` for a half-space at fixed frequencies.
@@ -91,34 +103,41 @@ pass `solve=antsolve.compat.solve` to `antsolve.design.optimize_mesh`.
 
 ## How the default solver integrates the field
 
-The [sliding-wire experiment](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/integration/README.md) showed why the integral matters. A narrow field peak moved between sampling points and reversed an optimization gradient. Analytical boundary terms resolved that problem for the original line model. Antsolve uses those integrals inside a [finite-radius wire calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#wire-equations).
-
-For each pair of wire intervals, use analytical endpoint formulas for parallel wires where they are well conditioned. For close skew pairs retain the boundary and corner terms and resolve the remaining integrals near closest approach. Well separated pairs use low-order tensor quadrature. Add a reciprocal local approximation to the potential on the wire surfaces. Galerkin testing integrates the equation against each current basis function. With `KH` omitted, the default has no distance cutoff.
+The default solver integrates the field equation against each current
+basis function (Galerkin testing) and accounts for the wire radius.
+The [doublet example](how-it-works.md) shows why sampling at segment
+centers can miss work near a bend. The [wire equations](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#wire-equations)
+describe the treatment of close pairs.
 
 Antsolve adds internal cuts at open ends, turns of at least 45° and
 branches. The Python mesh preserves those choices while dimensions
 change. An explicit `KH` selects a far approximation in both methods.
-Omitting it gives a one-wavelength cutoff in NEC-2. `EK` selects the
-historical extended kernel in NEC-2 and a higher-order transverse
-correction to the local potential in Antsolve.
+Omitting it gives a one-wavelength cutoff in NEC-2 and no cutoff
+in the default solver. `EK` selects the historical extended kernel
+in NEC-2 and a higher-order transverse correction to the local
+potential in the default solver.
 
 Doubling the internal unknown count roughly quadruples dense matrix
 storage and multiplies factorization work by eight. Antsolve can
 [assemble large wire grids in blocks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#large-wire-grids)
 in free space or over a perfect conductor. See [measured costs](validation.md#what-it-costs).
 
-Use `DefaultSolver(max_matrix_bytes=512 * 1024**2)` to set a 512 MiB limit on
-each main dense matrix. Before assembly the solver accounts for the
-actual internal interval count and the selected assembly method. The
-full wire calculation alone needs a `3n × 3n` complex128 array for `n`
-internal intervals. With block assembly the final wire operator is
-`n × n`. By default, a main matrix larger than 2.25 GiB triggers
-`antsolve.MatrixSizeWarning` and the solve continues. These numbers describe
-one array. Several arrays, previously loaded factors and autograd history
-can share the process at the same time. The [deck action budget](backend.md#program-and-results)
-limits a separate allocation during parsing.
+`DefaultSolver(max_matrix_bytes=512 * 1024**2)` caps each main dense
+matrix at 512 MiB. For `n` internal intervals, full wire assembly needs
+a `3n × 3n` complex128 array. Block assembly produces an `n × n` wire
+operator. Joining saved conductors on [restart](ngf.md) can require
+a larger matrix to enforce new connections. The cap applies to that
+matrix too.
+
+Without a cap, a matrix above 2.25 GiB triggers `antsolve.MatrixSizeWarning`
+and the solve continues. Allow extra memory for other arrays, saved
+factors and autograd history. The [deck action budget](backend.md#program-and-results)
+limits work scheduled during parsing.
 
 ## Shared measurements and mesh checks
+
+Import these wire checks from `antsolve.design.diagnostics`. Their
+results are detached from PyTorch gradients.
 
 1. Compare two solutions on different cuts using `mesh_change`, holding
    the method, physical antenna, drive, loads, frequencies and ground fixed.
@@ -155,7 +174,7 @@ These additional Python calculations are available on `DefaultSolver`.
 
 | Physical model | Method |
 | --- | --- |
-| [Tubes, metal sheets and dielectric bodies](assemblies.md), including a [jacketed feeder](insulated-doublet.md) | `prepare_surfaces` or `solve_surfaces`. First use requires a C++17 compiler. |
+| [Tubes, metal sheets and dielectric bodies](assemblies.md), including a [jacketed feeder](insulated-doublet.md) | `prepare_surfaces` or `solve_surfaces` on Linux or macOS with a C++17 compiler. |
 | [Straight dipole with insulation and a physical gap](insulation.md) | `solve_dipole` uses rotational symmetry. |
 | [Coaxial monopole on a disk or plane](coaxial-feed.md) | `solve_monopole` uses the same symmetry. |
 | [Uniform two-wire cross section](line-parameters.md) | `line_parameters` gives differential line properties. |

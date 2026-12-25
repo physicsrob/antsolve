@@ -4,19 +4,21 @@ A 7.1 MHz doublet has two 10 m arms, 15 m above the soil. The feeder
 passes a wall on its way down to the tuner. Which will change the load
 more, buying wire with 0.05 mm more insulation or moving the wall 10 mm?
 
-Here the extra plastic adds **14.6 Ω** of reactance at the foot of the
-line. Moving the wall away takes off **0.030 Ω**. The difference depends
-on the route of the whole feeder. These are model predictions for this
-installation.
+In the [wire stock comparison](#make-the-comparison), the extra plastic
+adds **14.6 Ω** of reactance at the foot of the line. Moving the wall
+away takes off **0.030 Ω**. These predictions depend on the route of
+the whole feeder.
 
 | Calculation | Air gap to the wall | Start here |
 | --- | --- | --- |
 | Build the antenna and refine the mesh | 200 mm from the jacket | [Standalone example](#start-with-the-wire-positions) |
 | Compare two wire stocks at the same wall position | 200 mm from the copper, initially 199.5 mm from the jacket | [Compare insulation and wall position](#make-the-comparison) |
 
-Both use the [surface solver](assemblies.md) with a 1 V peak drive,
-58 MS/m copper and homogeneous soil. Install Antsolve on Linux or
-macOS with a C++17 compiler. The first script runs on its own.
+Both calculations use the [surface solver](assemblies.md) with a 1 V
+peak drive, 58 MS/m copper and homogeneous soil. Install Antsolve on
+Linux or macOS with a C++17 compiler. For the first calculation, run
+the first four Python blocks in order or run these commands from
+the root of the source archive or checkout.
 
 ```sh
 python examples/ladder_fed_doublet.py
@@ -164,14 +166,16 @@ want to predict.
 ## Make the comparison
 
 For this second calculation keep the **metal axes and the wall fixed**
-as the jacket grows. The wall is now 0.5 mm closer to the wire than in
-the first example. The wall mesh also has more cells facing the feeder.
+as the jacket grows. The wall starts 0.5 mm closer to the wire than in
+the first example. The wire cuts also change and the wall mesh
+concentrates cells near the feeder. Compare changes within each setup.
 
 ![The copper surface and insulation run around all four bends. The line has 50 mm centres, with 199.5 mm of air between the jacket and wall.](figures/insulated-doublet.svg)
 
-Start a fresh Python session in `examples/`. Or run
-`python insulated_doublet.py` there, with `--refine` for the finer mesh.
-The [script](../examples/insulated_doublet.py) imports the wire path
+Start a fresh Python session in `examples/` in the source archive or
+checkout. The next two blocks reuse the names `base` and `loaded`.
+Alternatively, run `python insulated_doublet.py` there, adding `--refine`
+for the finer mesh. The [script](../examples/insulated_doublet.py) imports the wire path
 from [feeder_clearance.py](../examples/feeder_clearance.py) and the
 panel from [feeder_wall.py](../examples/feeder_wall.py).
 
@@ -200,9 +204,12 @@ print("Wall contribution in ohms", (loaded.impedance - base.impedance).item())
 print("Estimated changes in reactance", 0.05 * stock.item(), 10 * wall.item())
 ```
 
-Removing only the panel changes the example from the loaded
-297.51 − j684.63 Ω back to 297.75 − j684.92 Ω. The last column below
-comes from solving again after changing one dimension at a time.
+Removing only the panel changes the impedance from 297.51 − j684.63 Ω
+to 297.75 − j684.92 Ω. The script prints the first predictions.
+To reproduce the last column, import `with_wall` from `insulated_doublet`.
+Run `with_wall(model, 0.55, 0)` for thicker insulation and
+`with_wall(model, 0.50, 10)` for a more distant wall. For each result
+`trial`, evaluate `(trial.impedance - loaded.impedance).imag`.
 
 | Change from the same starting point | Local slope | First prediction | Separate solve |
 | --- | ---: | ---: | ---: |

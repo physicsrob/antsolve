@@ -1,6 +1,6 @@
 # Nearby conductors and materials
 
-Two 2 mm copper wires run side by side with just 0.2 mm of air between
+Two copper wires 2 mm in diameter run side by side with 0.2 mm of air between
 them. Drive them in phase and they radiate **99.9%** of the power they
 accept. Reverse one drive and **95.2% goes into heating the wires**.
 The geometry, frequency and drive magnitudes are identical.
@@ -13,7 +13,8 @@ as well as along it.
 Use the surface solver when wire thickness, bends, separate drives or
 nearby materials affect the answer. It runs in double precision on
 the CPU. First use compiles the bundled C++17 kernels on Linux or
-macOS. Set `CXX` to select the compiler.
+macOS. Set `CXX` to select the compiler. Run the `examples/` scripts
+from the root of the source archive or checkout with Antsolve installed.
 
 | Model | Guide |
 | --- | --- |
@@ -66,8 +67,8 @@ and uses a single factorization. Each answer includes the currents
 and heat for that drive. For circuit calculations, `pair.admittance_matrix()`
 returns the full complex matrix in siemens, with `I = Y @ V`. That call
 solves the unit excitations. A zero entry in `V` shorts that port.
-Use `.impedance` on a one-port model. On this two-port model, even
-a drive of `(1, 0)` requires a port choice. With port 2 shorted,
+Use `.impedance` on a driven one-port model. On this two-port model
+it raises an error even with `voltage=(1, 0)`. With port 2 shorted,
 `1 / pair.admittance_matrix()[0, 0]` gives the input impedance at port 1.
 
 The [cylinder comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/README.md#close-wires) checks the perfect-metal limit.
@@ -94,9 +95,7 @@ using the derivative of the impedance change put the crossing near
 **4.44 mm** for perfect conductors. At that gap the feed impedance is
 360.58 − j882.85 Ω. Each additional tenth of a millimetre reduces the
 change by about 0.11 percentage points locally.
-At the same gap, the [independent support model](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/wirecheck/few.md)
-gives 5.0008% against Antsolve’s 5.0015%. Both calculations put the
-closer point above 5% and the farther one below it.
+See the [independent check of coupling to the support](validation.md#does-a-gradient-predict-the-right-clearance).
 
 ![Cross section of the two feeder wires and support. The impedance change falls from 5.256% to 4.765% as the gap widens from 4.218 to 4.662 mm.](figures/clearance.svg)
 
@@ -174,9 +173,14 @@ averaged over the drive. For a passive loop use
 For the single loop above, import `Jacket` from `antsolve.solvers.joint`.
 Pass `jacket=Jacket(outer_radius=0.0015, epsilon_r=2.3-0.01j)` to
 `solve_surfaces`. The jacket moves with the metal and normally covers
-the bends and driven span. For the opening pair, `jacket=(cover, None)`
-leaves the second wire bare. Its radius is 1 mm and the centers are
-2.2 mm apart, so keep the first jacket’s outer radius below 1.2 mm.
+the bends and driven span.
+
+For the opening pair, the centers are 2.2 mm apart and each metal
+radius is 1 mm. With the second wire bare, keep the first jacket’s
+outer radius below 1.2 mm. Try `cover = Jacket(0.0011, 2.3-0.01j)`
+and `pair.solve(voltage=(1, -1), jacket=(cover, None))` at fixed spacing.
+Adding this jacket to the original spacing derivative exceeds the
+[default 4 GiB estimate](dielectrics.md#check-resolution-before-trusting-a-gradient).
 See [thin-layer limits](insulated-doublet.md#when-to-trust-the-approximation)
 and [aligning exposed sections](insulation.md#insulation-on-a-routed-tube).
 
@@ -251,6 +255,8 @@ aperture and calibration plane, use [the coaxial model](coaxial-feed.md).
   during differentiation.
 - **Geometry.** Leave positive air gaps between bodies and above any
   [ground interface](feeder-site.md#follow-the-power-into-the-ground).
+  The [grounded box](bond.md#choose-the-return-conductor) has its own
+  model for contact with a perfect plane.
   The solver reserves tube interiors and can reject a very close clearance
   it cannot establish. To [close a wire loop](#close-a-loop-of-round-wire),
   join the ends of one tangent path with `closed=True`. Represent physical

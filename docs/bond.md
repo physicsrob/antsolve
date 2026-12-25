@@ -8,6 +8,9 @@ around the rim. No metal spans the hole and there is no contact impedance.
 
 ## The two drive positions
 
+This [surface calculation](assemblies.md) needs Linux or macOS and
+a C++17 compiler. Run the two Python blocks in order.
+
 This example puts a 60 mm rod on a 100 mm cube standing on an infinite
 perfect conductor. A 1 V peak source drives a 7.5 mm band of continuous
 metal. Moving it up by 22.5 mm leaves the joint passive.
@@ -38,8 +41,11 @@ at two cuts accounts for charge accumulating on the intervening metal.
 The [independent calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/physics/bond/README.md)
 found 42.59 + j11.45 mS at the base with a finer tube and box. The
 [digitized measurement](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/validation/evidence/box.csv)
-reads about 44.5 + j0 mS. Agreement between solvers and power balance
-can coexist with a substantial discrepancy from the experiment.
+reads about 44.5 + j0 mS. The experiment used a 780 mm square sheet.
+[Page 9 of the report](Antsolve-antenna-accuracy.pdf#page=9) compares
+the finite-sheet model with both measured rod positions. Agreement
+between solvers and power balance can coexist with a substantial
+discrepancy from the experiment.
 
 ## Choose the return conductor
 
@@ -94,5 +100,4 @@ Only fixed horizontal translations are supported in this case.
   roof rings must fit between the rod and the first grid cuts.
 
 This model omits the connector, feed cable, contact resistance and sheet
-thickness. It uses the [surface solver](assemblies.md) and leaves wire
-and patch decks unchanged.
+thickness.

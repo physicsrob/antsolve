@@ -1,42 +1,6 @@
 # Antsolve
 
-Antsolve is an antenna simulation engine for Python. Compute feedpoint impedance, wire and surface currents, near fields and radiation patterns on the CPU with NumPy and PyTorch. Calculations use double precision. No separate NEC executable is required.
-
-Choose either of two independent interfaces.
-
-* **NEC-2 files.** Run a `.nec` file from the command line or read it into Python. Use the familiar text report or work directly with the numbers.
-* **Python designs.** Build a wire antenna from points, conductors and a voltage source. Differentiate a measurement with respect to a dimension using PyTorch.
-
-**Both interfaces use the same default solver.** It integrates the field equation along each wire using Galerkin testing, resolves wire ends and corners locally and accounts for the finite wire radius. To reproduce an existing NEC-2 calculation at the original segment centers, use `antsolve.compat.simulate`, `antsolve.compat.solve` or `antsolve --compat`.
-
-The same methods are available as `DefaultSolver()` and `NEC2()`. The earlier constructor `Galerkin()` and `--solver galerkin` select the default solver. The returned method names are `"default"` and `"nec2"`. Antsolve warns about unresolved wire intersections, close parallel conductors, wire-to-patch contacts, surfaces that fail a closure check and unused trailing frequency cards. It rejects overlapping wire spans. It also checks simple passive wire models over soil for impossible power readings. Catch `antsolve.AccuracyWarning` to handle these diagnostics. Check these independently even if refining the mesh barely changes the answer.
-
-For a restart, keep the solver, dialect and subdivisions fixed. Antsolve writes version 5 for `GN 2` wire systems without an explicit `KH`. Rerun `WG` for older saves of these systems and for Galerkin preview saves. Other Antsolve systems retain version 4. Use `antsolve.compat.read_green` or `--compat` for native and refined NEC-2 files.
-
-For large decks use `--max-actions` to limit the total scheduled work and `--max-matrix-mib` to limit the size of a main dense matrix in Antsolve. These limits leave other allocations, including stored results, to the caller.
-
-Antsolve can solve for current around a bent wire, coupling to a metal reflector and scattering between separate dielectric objects. Build the geometry with `antsolve.solvers.joint` and call `DefaultSolver().prepare_surfaces` to vary the drives, positions and permittivities. Measure heat in each body and differentiate the result with PyTorch. For an elevated assembly over soil use `ground=Soil(...)` and `power_split()` to follow the energy into the sky and into the soil. See `docs/assemblies.md` and `docs/feeder-site.md` in the source archive. Only these surface calculations need a C++17 compiler on Linux or macOS.
-
-To insulate a routed conductor, pass `jacket=Jacket(outer_radius=0.0015, epsilon_r=2.3-0.01j)` to the prepared system's `solve` method. Import `Jacket` from `antsolve.solvers.joint`. By default its thin-layer approximation covers the full round tube, including the drive. Use `align_jacket` for exposed sections and `inner_radius` for an air layer. Use `jacket_losses` for heat in each covering and `dissipated_power()` for all object losses. See `docs/insulated-doublet.md` and `examples/insulated_doublet.py`.
-
-Close a routed wire with `closed=True`. For current through a joint use `TubeProfile` for a step or taper, `welded_tubes` or `tube_hub` for branches and `bonded_rod` for a rod on a plate or box. `LayeredBox` models slabs in contact inside a finite block. `LayeredGround` represents an infinite stack over a substrate. See `docs/tube-junctions.md`, `docs/bond.md` and `docs/material-interfaces.md`.
-
-For one straight symmetric dipole in free space, `DefaultSolver().solve_dipole` resolves the full field in the insulation, including the jacket ends. Specify either a physical air gap with a circular current source or a voltage span on a continuous tube. See `docs/insulation.md` and `examples/insulated_dipole.py` in the source archive.
-
-For a vertical rod on an infinite plane or circular disk, `DefaultSolver().solve_monopole` resolves the coaxial opening, exposed pin and optional insulating sleeve. Give a `CoaxialFeed` from `antsolve.solvers.axial` to set the line dimensions and voltage reference plane. See `docs/coaxial-feed.md` for a measured example.
-
-For a uniform pair of parallel round wires, `DefaultSolver().line_parameters` returns differential impedance, propagation and the heat in each jacket per metre. This quasi-TEM model accepts a different concentric jacket on each wire. Use the surface solver for a finite line with bends, radiation or common current. See `docs/line-parameters.md` and `examples/insulated_pair.py` in the source archive.
-
-Use `from antsolve import diagnostics` to check a solution. `diagnostics.power_balance(state)` integrates the fields on two angular grids. For a NEC-2 deck, `diagnostics.pattern_power(result)` integrates a stored, complete `RP 0` pattern. Over soil, a sky-only calculation can reveal excessive radiation. It cannot measure the power entering the soil. The guide in `docs/diagnostics.md` covers power, reciprocity, passivity and changes between meshes.
-
-Check individual predictions as you refine a mesh with `antsolve.solvers.refinement.check_refinement`. On eligible straight sections of a round perfect conductor in free space, `SurfaceSolution.pec_residual` measures how much tangential electric field remains. See `docs/assemblies.md` for the scope of this local check.
-
-For a physical two-wire feeder, `antsolve.solvers.joint.ladder_fed_doublet`
-builds a rounded conductor from two arm tips, two feed points, a rise
-vector and bend radii. The two feeder currents can differ. The example
-`examples/ladder_fed_doublet.py` in the source archive adds a jacket,
-soil and a wall, then differentiates the feed reactance with respect to
-wall clearance. This surface calculation requires a C++17 compiler.
+Antsolve computes antenna impedance, currents, fields and radiation patterns in Python. It uses NumPy and PyTorch in double precision on the CPU. Both examples below run with the installed package alone.
 
 ## Run a NEC-2 file
 
@@ -62,14 +26,16 @@ for result in run.results:
 
 At 146 MHz the predicted input impedance is **37.4 + j5.2 Ω**. Use `run.listing` for the report and `run.artifacts` for the requested files. The Python call writes nothing to disk. To run an existing file, pass its contents to `simulate` as text or bytes.
 
-From the command line, use a new name for each report. The runner refuses to overwrite existing files.
+To try the command line, save the lines from `CE` through `EN` as `antenna.nec`. Use a new name for each report. The runner refuses to overwrite existing files.
 
 ```sh
 antsolve antenna.nec -o antenna.out
 antsolve --compat antenna.nec -o historical.out
 ```
 
-The default free-field dialect follows NEC2DX. For January 1981 fixed columns, supply the original bytes with `dialect="fixed-bz"` or use `--dialect fixed-bz`. The interpreter supports a subset of wire, surface and mixed programs. Unsupported combinations can raise `antsolve.Unsupported`. Report banners, timings and final digits can differ from the historical programs.
+The default solver integrates the field equation along each wire and refines ends, bends and branches locally. To reproduce a historical NEC-2 calculation at the original segment centers, use `--compat` or `antsolve.compat.simulate` with the original cuts. Neither method requires an external NEC executable.
+
+Free-field input follows NEC2DX. For January 1981 fixed columns, pass the original bytes with `dialect="fixed-bz"` or use `--dialect fixed-bz`. Unsupported combinations can raise `antsolve.Unsupported`. Report banners, timings and final digits can differ from the historical programs.
 
 ## Design a wire antenna in Python
 
@@ -107,14 +73,25 @@ print(f"{slope.item():+.2f} dB per metre")
 
 At 15° elevation the gain increases from **0.2 dBi** to **6.3 dBi**. At 12 m its local rate of change is **+0.58 dB per metre**. Gain is relative to accepted power. Azimuth runs from +x toward +y and elevation is measured from the horizon. Here 90° azimuth looks broadside to the wire.
 
-The Python design interface covers round wires, one voltage source, series components, free space, perfect ground and homogeneous soil. Reuse a `Point` wherever two conductors join. Differentiate with a fixed connection graph and mesh. To check the same design with NEC-2, import `NEC2` and replace `solver = DefaultSolver()` with `solver = NEC2()`.
+The wire design interface supports round wires, one voltage source, series components, free space, perfect ground and homogeneous soil. Reuse a `Point` wherever conductors join. Keep connections and cuts fixed for derivatives. For a NEC-2 comparison, use `from antsolve import NEC2` and set `solver = NEC2()`.
 
-With `Soil`, the default is `ground_model="reflection"`, equivalent to the `GN 0` approximation. For low wires try `ground_model="sommerfeld"`. It supports geometry derivatives and sweeps over fixed frequencies. Use the reflection approximation if frequency is a trainable parameter.
+With `Soil` the default is `ground_model="reflection"`, the `GN 0` approximation. For low wires try `ground_model="sommerfeld"` at fixed frequencies. Both support geometry derivatives. Use reflection for frequency derivatives.
 
-With either solver, import `air_power` from `antsolve.design.diagnostics`. Pass the solution returned by `solver.solve` to `air_power(solution, orders=(24, 48))` to check whether radiation into the air exceeds the available power over soil. Inspect `nonpositive_input` separately and increase the orders if the finer order falls below `minimum_order` or the angular integral still changes appreciably. A deficit can include ground loss.
+## Check a prediction
 
-Use `mesh.subdivide(wire_factor=2, drive_factor=2)` to check a finer mesh. For a larger search, `antsolve.design.optimize_mesh` accepts a starting mesh, frequencies, a stability target and `solve=solver.solve`. Inspect `study.met` and `study.unresolved` before using `study.mesh`. Check the final design on different cuts and verify the derivatives with small changes in geometry.
+* Try `mesh = mesh.subdivide(wire_factor=2, drive_factor=2)` and repeat the gain calculation. Check slopes against small changes in geometry.
+* Use `from antsolve import diagnostics`. To integrate the vertical’s pattern over the whole sky, replace its `RP` line with `RP 0 19 37 1002 0 0 5 10`. Rerun the deck and inspect `diagnostics.pattern_power(result).residual_w` for each result.
+* For a Python design, `diagnostics.power_balance(antenna)` compares two angular grids. In `gain_dbi` above, call it just after `solver.solve`. For wires over soil, inspect `nonpositive_input` and `excess_w`. Radiation into the sky can reveal excess power. A deficit alone cannot tell you how much entered the ground.
+* The default solver warns about unresolved crossings, close parallel wires, failed surface closure checks and unused trailing `FR` cards. It rejects overlapping wire spans and checks some passive wire models over soil for excess radiation. Catch `antsolve.AccuracyWarning` in Python. Check geometry and power even when the mesh appears stable.
 
-The source distribution includes the CLI guide, the card reference and worked examples of two-wire feed lines, matching, array phasing and Yagi optimization.
+## Other models and larger calculations
+
+`DefaultSolver().solve_dipole` resolves insulation and a physical gap on a straight symmetric dipole in free space. `solve_monopole` models a coax-fed rod on a circular disk or infinite plane. `line_parameters` gives differential impedance, propagation and jacket heating for a uniform pair of round wires.
+
+For bent or jacketed conductors, multiple drives, metal joints and nearby dielectrics, use `DefaultSolver().prepare_surfaces`. Only the 3D surface calculation requires Linux or macOS and a C++17 compiler.
+
+For large decks, `--max-actions` limits scheduled work and `--max-matrix-mib` limits each main dense matrix. Joining saved conductors can require a larger matrix on restart. Allow extra memory for other arrays and results. Keep the solver, dialect and subdivisions fixed for restarts.
+
+The source archive includes `docs/solver-interface.md` for solver and restart choices, `docs/diagnostics.md` for numerical checks and `docs/assemblies.md` for surface models. It also includes the card reference and worked examples of matching, feed lines and Yagi optimization.
 
 Antsolve’s code is licensed under Apache-2.0. Both packages include `LICENSE` and `NOTICE`. If you publish results, please cite the version you used. The source archive includes `CITATION.cff`.

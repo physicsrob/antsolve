@@ -44,7 +44,7 @@ positive-time convention the imaginary part of relative permittivity
 is −0.05. The loss tangent is 0.05 / 2.3. The derivative holds the
 imaginary part fixed.
 
-At 285 MHz, the [refined calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/insulated/README.md)
+At 285 MHz, the [level 3 calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/insulated/README.md)
 gives **72.47 + j2.19 Ω bare** and **75.88 + j23.76 Ω insulated**.
 The jacket absorbs **5.13 mW per accepted watt**. A separate surface
 integral calculation agreed within 0.001% on the impedance change,
@@ -52,11 +52,14 @@ heating, radiation, broadside field and material sensitivity.
 
 To isolate stripping at the feed, run the same jacket again with
 `start=0.001`, where the metal begins. Keep `end=0.245`. Subtract this
-impedance from the result with `start=0.003`.
+impedance from the result with `start=0.003`. On the default mesh
+(`level=1`), stripping those 2 mm on each side adds **0.108 Ω** of
+reactance. Adding the remaining jacket to bare metal adds **21.57 Ω**.
 
 Where you strip the wire matters. On a [second dipole](coated-dipole.md),
 exposing the last 4 mm at each tip raised the predicted resonance by
-9.37 MHz. Removing 2 mm around the feed moved it by only −0.15 MHz.
+9.37 MHz. Exposing the first 4 mm of each arm at the feed lowered it
+by 0.34 MHz.
 
 Omit `start` and `end` to cover the entire length of each arm and
 leave a physical feed gap open. Both coordinates are distances from
@@ -94,8 +97,9 @@ This is also the drive convention for the [surface examples](assemblies.md).
 
 ## Check a result
 
-Run [the example](../examples/insulated_dipole.py) with `--level 1`,
-then `--level 2` and, for a closer check, `--level 3`. Each level refines
+From the root of the source archive or checkout, run
+[`python examples/insulated_dipole.py`](../examples/insulated_dipole.py)
+with `--level 1`, then `--level 2` and `--level 3`. Each level refines
 the edges of the rods and dielectric as well as the surrounding air.
 Compare the change you care about on successive meshes. If the jacket
 has little effect, comparing just the two *total* impedances can conceal
@@ -144,7 +148,8 @@ insulated wires when you need differential line parameters.
 A bent conductor can have bare tips, a bare section in the middle,
 or both. A loose sleeve can leave air between the metal and the
 plastic. Use the same `Jacket` with the [surface solver](assemblies.md).
-It treats the insulation as an electrically thin layer.
+This calculation treats the insulation as an electrically thin layer
+and requires Linux or macOS with a C++17 compiler.
 
 For an open path of length $L$, measure $s$ from its first rim along
 the centreline. The plastic covers

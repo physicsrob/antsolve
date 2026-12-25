@@ -30,7 +30,7 @@ print(study.met, study.stop, study.mesh.segment_count)
 print(study.selected.impedance, study.selected.gain)
 ```
 
-`antsolve.design.solve` and `optimize_mesh` both use Antsolve. Pass `solve=method.solve` to choose another solver. The initial mesh has four segments on each arm and one across the voltage source. All **nine segments** suffice for this target. The largest change is 0.0495% for impedance and 0.00088% for gain, both at 310 MHz. These are changes on the cuts tested. They cannot establish absolute accuracy.
+`stability=0.05` allows a 5% change. The default solver meets that target on **nine segments**, four per arm and one across the voltage source. The largest change is 0.0495% for impedance and 0.00088% for gain, both at 310 MHz. To check NEC-2, pass `solve=NEC2().solve` to `optimize_mesh` after importing `NEC2` from `antsolve`.
 
 * Each direction is an (azimuth, elevation) pair in degrees. You can also pass a real CPU tensor of shape `(N, 2)`. The study records fixed values. Omit `directions` to check impedance alone. Azimuth runs from +x toward +y. Elevation runs from −90° to 90° in free space and from 0° to 90° over ground.
 * Each comparison uses `abs(b - a) / max(abs(a), abs(b))`, with zero for two zeros. A change in reactance counts even if impedance magnitude stays constant. Relative changes near a radiation null can be large.

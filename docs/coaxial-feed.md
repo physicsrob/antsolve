@@ -5,10 +5,10 @@ pin above a ground plane, with the coaxial connector opening in the
 plane and the calibration plane further down the line. These are
 three different positions.
 
-Use `DefaultSolver().solve_monopole` for a straight, centred monopole with a
-circular coaxial aperture. Set the radius of a thin conducting disk
-or omit it for an infinite conducting plane. The calculation resolves
-the fields at the opening, the rod ends and the rim of the disk.
+`DefaultSolver().solve_monopole` requires **rotational symmetry**.
+Center the straight rod and circular coaxial aperture on a thin
+conducting disk or omit `screen_radius` for an infinite plane.
+The calculation resolves fields at the opening, rod ends and disk rim.
 It uses NumPy and PyTorch on the CPU.
 
 ## Specify a physical launch
@@ -46,8 +46,9 @@ conventions](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545
 * `wall_radius` is the **inside** radius of the outer conductor.
   The homogeneous, lossless line fill ends at the opening.
   `epsilon_r` defaults to 1. The line is uniform below the screen.
-* For insulation above the screen, pass a
-  [`Jacket`](insulation.md) in the same call. Its start and end are
+* For insulation above the screen, import
+  [`Jacket`](insulation.md) from `antsolve.solvers.axial` and pass it
+  as `jacket=` to `solve_monopole`. Its start and end are
   measured from the screen and default to the rod base and tip. A
   clearance between the jacket and rod is air. For example,
   `Jacket(0.005, 2.1, start=0.0261)` leaves the first 26.1 mm bare.
@@ -108,8 +109,7 @@ image of the exterior field above it.
 The [aperture](../antsolve/solvers/axial/_coax.py) matches the constant
 TEM mode and all higher radial modes of the discretized coax. Those
 higher modes decay down the line and account for fringing at the mouth.
-The solver rejects a propagating higher axisymmetric mode. Exact
-rotational symmetry excludes other angular orders. For the [disk
+The solver rejects a propagating higher axisymmetric mode. For the [disk
 calculation](../antsolve/solvers/axial/_monopole.py) the lower face is
 solid PEC, with the feed shielded from the lower exterior. No exterior
 cable current, solder geometry, disk thickness, off-axis hardware or

@@ -1,11 +1,12 @@
 # Antenna design with Python and PyTorch
 
-Use `antsolve.design` to describe the physical conductors and differentiate a measurement. Install the package from the repository with `python -m pip install .`. The examples below run in order with the installed package, NumPy and PyTorch. No checkout data is required.
+Use `antsolve.design` to describe the physical conductors and differentiate a measurement. Run the examples in order with Antsolve installed. To install from a source archive or checkout, run `python -m pip install .` in its root directory.
 
 Use round wires, one voltage source and optional series components. Choose free space, a perfect conductor or homogeneous soil. For soil, Python supports both the [reflection and Sommerfeld calculations](#which-ground-calculation). Use [decks](backend.md) for NEC patches, networks or incident waves.
 
 For several feeds, current around a bent wire or detached dielectric
-objects, use [Antsolve's surface calculation](assemblies.md).
+objects, use [Antsolve's surface calculation](assemblies.md) on
+Linux or macOS with a C++17 compiler.
 It has its own geometry and lets you differentiate the response to
 changes in the drive, body positions, [jacket thickness](insulated-doublet.md)
 and relative permittivities.
@@ -54,7 +55,7 @@ Expect about 409.83 − j1143.80 Ω, 78.13 − j306.87 Ω and 115.38 + j250.07 �
 * Share a `Point` to make a joint. A bend or tap needs a point. Sharing only `guide_x` moves both conductors without connecting them. The solver allows common mode on this pair. Independent points in contact, unintended crossings and ground contact are errors.
 * `Voltage` rises from minus to plus. Its straight driven span is the current numerical approximation to the physical feed. Do not add a passive wire across it. The solver infers its radius from matching fixed radii or a single shared radius parameter. Specify `radius=` for differing or independently trainable radii.
 * Omit `ground` for free space. With `Soil(...)` or `PerfectGround()`, all conductors must clear the plane at z = 0. Ground properties and the complex peak voltage are fixed inputs.
-* To add a component, import `SeriesLoad` from `antsolve.design` and pass, for example, `loads=[SeriesLoad(source.minus, source.plus, resistance_ohm=2, inductance_h=63e-9)]` for the drive above. To load a wire leg, use its two original point objects. The component values are fixed and apply to the entire span however you cut it. The [loaded dipole](../examples/tune_loaded_dipole.py) shows how to compute winding loss.
+* To add a series component to this drive, import `SeriesLoad` from `antsolve.design` and pass `loads=[SeriesLoad(source.minus, source.plus, resistance_ohm=2, inductance_h=63e-9)]` to `solve` with that same `source`. To load a wire leg, reuse its two original `Point` objects. Component values are fixed and apply to the entire span however you cut it. The [loaded dipole](../examples/tune_loaded_dipole.py) shows how to compute winding loss.
 
 ### Which ground calculation?
 
@@ -113,7 +114,7 @@ gradient, = torch.autograd.grad(score, x)
 print(gradient)
 ```
 
-The initial slopes are about +0.173 per metre of arm length and −0.0388 per metre of guide displacement. Rebuild the points on each step. Each derivative is local to the cuts and the active branches of the historical kernel. [One branch change](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/design/switch.md) occurred with about 0.12 mm of guide displacement on a different mesh.
+The initial slopes of mean linear gain are about +0.173 per metre of arm length and −0.0388 per metre of guide displacement. Rebuild the points on each step. Derivatives are local to these cuts. In a [separate NEC-2 study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/design/switch.md), moving the guide about 0.12 mm crossed the one-wavelength cutoff. The default solver has no such cutoff here.
 
 * `mesh_for(..., max_length_m=...)` cuts each ordinary straight leg uniformly at the initial geometry. For exact counts use `counts={"line_a": (9, 5), "line_b": (9, 5), "left": (10,), "right": (10,)}` instead. Use a positive integer for each leg. The voltage span defaults to one part. With `drive_parts=k` it gets k equal pieces, each with V/k. Use `feed_current_a` and `impedance_ohm` for the port. NEC-2 samples the centre of each driven piece. Antsolve uses the mean current over each piece. The mesh records sharp bends and branches so the local integration intervals stay fixed as you move the points. Rebuild the mesh if you add joints or want to reconsider the cuts. [Internal subdivision](solver-interface.md) can also change the sampled currents.
 * `mesh.routes` records named paths, joint indices and counts. `mesh.segments` gives the wire, zero-based leg and fractional start and end of each oriented segment. The drive uses `wire=None`. Public endpoints remain relative to route order. Keep names, orientations, shared joints and terminal order consistent.
@@ -137,10 +138,9 @@ For a [cut list with tolerances](tolerances.md), put the physical dimensions in 
 
 ## Check the numerical result separately
 
-For a common interface across wire, axial and surface calculations,
-see [power, reciprocity and refinement checks](diagnostics.md).
-The wire-specific functions below also compare mesh provenance and
-sample the fields around a wire.
+The wire checks below come from `antsolve.design.diagnostics` and
+detach their results from autograd. For differentiable power checks
+on wire, axial and surface solutions, use [`from antsolve import diagnostics`](diagnostics.md#which-terms-enter-the-power-check).
 
 ```python
 from antsolve.design.diagnostics import mesh_change, power_balance, surface_ring
@@ -161,7 +161,7 @@ The first mesh has 49 segments. Doubling the ordinary counts gives 97, including
 
 Subdivision leaves the original mesh unchanged. The next solve checks the new cuts against the actual geometry. A `antsolve.design.MeshContactError` means distinct nodes fall within the numerical contact tolerance on those cuts. Check the layout and try another mesh. Physical intersections raise a separate input error.
 
-These checks are outside autograd. `mesh_change` compares the same physical layout, drive, medium and frequencies. Deltas are second minus first. The comparison retains both meshes, frequencies and broadcast directions. `delta_gain` is in linear units and is `None` if either solution has nonpositive accepted power anywhere in the sweep. The signed port and complex field differences remain available.
+`mesh_change` requires the same solver, physical layout, drive, loads, ground model and frequencies. Deltas are second minus first. The comparison retains both meshes, frequencies and broadcast directions. `delta_gain` is in linear units and is `None` if either solution has nonpositive accepted power anywhere in the sweep. The signed port and complex field differences remain available.
 
 `surface_ring` samples fields around a passive leg at a distance from its start in metres. It takes one scalar frequency and requires clearance from the joints and neighbouring wires. See [diagnostic definitions](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/design/diagnostics.md).
 

@@ -1,8 +1,9 @@
 # Two insulated wires
 
-How far apart must two wires sit to make a 220 Ω line? With the
-materials below, **5 mm between centres** comes close. Move the
-wires together until only 0.1 mm of air separates their jackets.
+How far apart must two wires sit to make a uniform 220 Ω differential
+line at 10 MHz? With the materials below, **5 mm between centres**
+comes close. Move the wires together until only 0.1 mm of air
+separates their jackets.
 The impedance falls to about **113 Ω**, and the heat per metre at
 a fixed voltage rises more than eightfold.
 
@@ -27,8 +28,9 @@ z = line.characteristic_impedance
 print(z.item(), slope.item(), line.jacket_heat(2.0).tolist())
 ```
 
-[The runnable example](../examples/insulated_pair.py) checks the
-calculation at three angular resolutions and prints both spacings.
+The snippet uses the default angular order of 64. From the root of
+the source archive or checkout, run [`python examples/insulated_pair.py`](../examples/insulated_pair.py)
+to compare orders 64, 96 and 128. It prints both spacings at order 128.
 Heat is time-averaged, with 2 V **peak** between the wires.
 
 | Centre spacing | Impedance | Change in real part per mm | Left heat | Right heat |
