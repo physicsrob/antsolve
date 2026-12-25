@@ -68,9 +68,9 @@ The deck interpreter and kernels have no dependency on the design API.
 The [wire problem](antsolve/solvers/problem.py) describes points, radii,
 oriented legs, cuts and measurement locations. Resolve sources and
 loads onto **physical intervals** before subdivision. The number of
-requested samples can differ from the number of unknowns. A
-[test using a different basis](tests/test_solver_basis.py) returns 21
-current samples from 20 unknowns.
+requested samples can differ from the number of unknowns. For example,
+the alternative basis in the checkout’s `tests/test_solver_basis.py`
+returns 21 current samples from 20 unknowns.
 
 1. **Prepare** the operator at a fixed frequency, geometry, mesh and
    conditions. The method owns its basis, integration, reusable
@@ -89,7 +89,11 @@ current with the same length fractions. Antsolve integrates mean
 current on each piece. NEC-2 samples the piece center. A current row
 always samples the original segment center, averaging the two traces
 if a split lands exactly there. A [series load](docs/series-loads.md)
-still acts once over the original span. Port power uses peak phasors
+still acts once over the original span. The [load selector](antsolve/kernels/loads.py)
+resolves `LD` on original segments for the parser, both calculations and
+the overlap warning. After `GF`, tagged selections and “all” count only
+new segments. An explicit untagged range keeps absolute numbering.
+Port power uses peak phasors
 and includes any external circuit, so source current can differ from
 wire current. The [power diagnostic](docs/diagnostics.md) independently
 integrates outgoing fields.
@@ -108,8 +112,8 @@ incidence.
 | New voltage or incidence, changed external circuit | Reuse compatible structural factors. Recompute the drive and currents. |
 | New frequency, loading, integration cutoff, EK or electrical ground | Follow the scheduled restart and rebuild affected factors. Even identical numeric frequencies can need separate printed entries. |
 | Geometry changes | Resolve topology and numbering first. Use a new structural system. |
-| `WG` | Save the current single-frequency operator and context. Keep a full matrix beyond factorization only when a later save can need it. |
-| `GF` | Consume the named producer in the program or the explicitly supplied file. Preserve the stored block. Use a Schur complement for added unknowns, changed bases and replaced patch constraints. |
+| `WG` | Save a single-frequency operator and context. The historical backend writes native files. The shared wire solver saves the pivoted factors and effective kernel settings. |
+| `GF` | Read an earlier save in the program or a supplied file. Reuse the stored factor where possible. A Schur complement handles added unknowns and replaced constraints. A changed wire kernel requires a new factor. |
 | `NX` | Start a new job. A saved system, live ground grid and plot-file connection can persist. NEC2DX also retains a previous fill's kernel settings for near fields in one [unextended GF case](docs/ngf.md#restart-behavior). |
 
 Each call owns its working state. Dense, imported and extended factors
@@ -118,7 +122,7 @@ accept right-hand sides in physical order through the same
 identifies the saved equation. Native files use the [NEC-2 codec](antsolve/ngf/).
 A [Sommerfeld table](docs/somnec.md#table-lifetime) can persist across
 jobs or be replaced by `GF`. The program checks media before the first
-action. [Reuse tests](tests/test_review_numerics.py) compare with fresh solves.
+action. The checkout’s `tests/test_review_numerics.py` compares reuse with fresh solves.
 
 ## Numerical methods
 
@@ -161,8 +165,8 @@ radians, with θ measured from +z. See [units and field conventions](docs/numeri
 
 The surface, axial and line methods share [conventions](antsolve/solvers/_conventions.py).
 Only the three-dimensional surface calculation needs a C++17 compiler
-on first use. [Architecture tests](tests/test_solver_architecture.py)
-check imports, solver signatures and dependencies.
+on first use. In a checkout, `tests/test_solver_architecture.py` checks
+imports, solver signatures and dependencies.
 
 ## Failure, cost and verification
 
@@ -179,9 +183,10 @@ saves, current summaries and the current action’s observation grids. A dense
 complex matrix alone takes 16 N² bytes. At 4,096 unknowns that is
 256 MiB before factors, assembly, other arrays and autograd history.
 The [matrix budget](docs/solver-interface.md#how-the-default-solver-integrates-the-field)
-uses the internal mesh size.
+applies to individual arrays. Joining wires can retire old end intervals,
+so the restart matrix can be larger than the operator on the final mesh.
 
 Run `make test-backend` for both public interfaces. The [release guide](docs/release.md)
 covers installed examples, package contents and the
-[historical replay](docs/qualification.md). See [test fixtures](tests/fixtures/README.md)
-for the source of the expected results.
+[historical replay](docs/qualification.md). The checkout includes
+`tests/fixtures/README.md` with sources for the expected results.

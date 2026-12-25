@@ -4,10 +4,12 @@ Antsolve is a free, open-source successor to NEC-2 that can **work
 backwards from a design goal to a cut list**.
 
 Run a NEC-2 deck from your antenna editor or describe the antenna in
-Python. Both use the [default solver](docs/solver-interface.md). In
-Python, one PyTorch backward pass tells you how every length and
-spacing affects your goal. Use **compatibility mode** for the
-historical NEC-2 calculation and report.
+Python. Both use the [default solver](docs/solver-interface.md). One
+PyTorch backward pass gives the sensitivity of your goal to every
+adjustable dimension. Use **compatibility mode** for the historical
+NEC-2 calculation and report.
+
+[Install](#install-and-run-the-optimizer) · [Run a deck](#run-an-existing-model) · [Compare with measurements](docs/Antsolve-antenna-accuracy.pdf)
 
 ## Suppress the rear lobes of a 14-element Yagi
 
@@ -41,7 +43,7 @@ python -m pip install .
 python examples/yagi_rejection.py
 ```
 
-The [Python example](examples/yagi_rejection.py) builds the rods from the published dimensions and places a voltage source across the 12 mm gap. Here’s how to solve the starting design and get the gradient of forward gain with respect to all 14 rod lengths.
+The [example](examples/yagi_rejection.py) places a voltage source across the 12 mm gap. To see which rods matter most for forward gain, differentiate the starting design with respect to all 14 lengths.
 
 ```python
 from antsolve.design import solve
@@ -55,6 +57,9 @@ gain = antenna.gain(azimuth_deg=0, elevation_deg=0)
 print(lengths.grad)  # Mean forward gain in dBi, differentiated per millimetre.
 ```
 
+`gain` uses the power accepted by the antenna. The optimizer also
+accounts for mismatch to 50 Ω when it checks [realized gain](docs/yagi.md).
+
 ## Run an existing model
 
 Export a [plain NEC-2 file](docs/cli.md#use-a-model-from-an-antenna-editor) from your GUI, or try the [redesign](examples/yagi-default.nec).
@@ -64,8 +69,9 @@ cd examples
 antsolve yagi-default.nec -o yagi.out
 ```
 
-Add `--compat` to reproduce NEC-2. On the original Yagi and the
-redesign, compatibility mode matched [all 29,602 pattern rows and 82
+For a second listing with NEC-2, run
+`antsolve --compat yagi-default.nec -o yagi-nec2.out`.
+On the original Yagi and the redesign, compatibility mode matched [all 29,602 pattern rows and 82
 feed rows](docs/validation.md#a-complete-report-comparison) from Fortran
 NEC2DX. It passed [104 of 105 and 80 of 82 programs](docs/qualification.md)
 in two public development sets.
@@ -100,7 +106,7 @@ browse the [comparison and limits](docs/accuracy.md).
 
 ## Status and limits
 
-**0.1.0rc3** runs locally on the CPU. Some [three-dimensional models](docs/assemblies.md)
+**0.1.0** runs locally on the CPU. Some [three-dimensional models](docs/assemblies.md)
 need a C++17 compiler. Check [card coverage](docs/cards.md) before
 importing a deck and [numerical warnings](docs/diagnostics.md#where-to-check-a-result)
 before relying on a result.
