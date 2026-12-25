@@ -42,6 +42,7 @@ ladder-fed doublet, use `--clearance-mm 300` to move the wall or
 | Move the mast on a [three-element Yagi](../docs/installations.md#a-three-element-yagi-on-a-mast) | [`python installed_beam.py --refine`](installed_beam.py) |
 | Check a [welded tee](bonded_mount.py) against a separated mast | [`python compare_mounts.py`](compare_mounts.py) |
 | [Search for buildable cuts](../docs/installed-yagi.md) and [verify the worst match](verify_installed.py) | [`python optimize_installed.py --refine > search.json`](optimize_installed.py) |
+| [Refine that cut with gradients](../docs/installed-yagi.md#refine-the-cut-with-gradients) for the separated mast at +70 mm | [`python trim_installed.py --verify`](trim_installed.py) |
 | Add metal supports to the 14-element Yagi | [`python yagi_mast.py --refine`](yagi_mast.py) |
 | Compare [coax routes under a finite roof](../docs/roof-coax.md) | [`python roof_coax.py --refine --detour-mm 40`](roof_coax.py) |
 | Measure [power entering the soil](../docs/feeder-site.md) | [`python feeder_soil.py`](feeder_soil.py) |
