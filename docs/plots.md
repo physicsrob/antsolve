@@ -28,18 +28,11 @@ The [acceptance comparison](https://github.com/physicsrob/antsolve/blob/273dcf18
 
 When comparing the unrounded side files, require identical signed connection IDs. Use 10⁻¹⁰ relative plus 10⁻¹² absolute for coordinates and geometric quantities. Compare complex wire and patch currents at 10⁻⁵ relative and complex near and far fields at 10⁻⁴ relative, with the usual absolute floors and one-millionth table floor. Apply 0.01 dB to gain samples within 60 dB of the reference total peak in either run. Keep the ordinary complex field checks at every sample. No extra printed-precision allowance applies to the numerical file comparison.
 
-## Native checks
-
-The [four public references](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/contracts/plots.tsv) contribute 1,808 rows. The [plot reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/plot_reports.py) verifies the hash of each file, the exact input bytes, a clean native exit and the matching untimed listing. Candidate and reference files need separate numerical comparisons because the two solvers differ at some low-order digits.
-
-| NEC2DX deck | Rows | Resolved gains | Largest resolved difference in dB |
-| --- | ---: | ---: | ---: |
-| [Auerbach](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/models/free/funet-auerbach.nec) | 722 | 720 | 2.36 × 10⁻¹² |
-| [RA10](../tests/fixtures/public/funet-ra10.nec) | 362 | 361 | 7.32 × 10⁻¹³ |
-| [RA20](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/models/free/funet-ra20.nec) | 362 | 358 | 1.28 × 10⁻¹¹ |
-| [RA20×4](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/models/free/funet-ra20x4.nec) | 362 | 337 | 1.39 × 10⁻¹¹ |
-
-The largest absolute difference across all rows, including the 32 below the resolution cutoff, was less than 1.33 × 10⁻¹⁰ dB. [An additional 68 controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_plot_reference.py) cover PL changes, current selection, complex patch currents, all three field axes, near electric and magnetic grids, ranged far fields, directive gain, sweeps, empty output files and geometry output across NX. The controls reproduced all 554 PLTDAT rows, 21 fort.8 rows and eight zero-length plot files under these checks.
+Across the [four public NEC2DX references](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/contracts/plots.tsv),
+the largest absolute difference over all 1,808 gain rows was below
+1.33 × 10⁻¹⁰ dB, including 32 below the resolution cutoff.
+[Additional checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_plot_reference.py) cover changes
+to `PL`, field and current selection and empty output.
 
 ### Empty grids and average-only patterns
 

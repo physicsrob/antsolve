@@ -1,19 +1,120 @@
-# Wire solver conventions and validation
+# Wire units, field conventions and derivatives
 
-The [wire kernels](../antsolve/kernels) use float64 geometry, complex128 interactions and the ordinary dense PyTorch solve. The model, matrix, voltage drive, currents and field projections are independent of the parser and report writer. Neither a native executable nor a research package is needed at runtime.
+Use the [design API](design.md) to vary an antenna. For calculations on
+a parsed NEC-2 wire model, `antsolve.compat.wire_plan(program, index=…)`
+selects one voltage-driven action and retains its controls. Taking the
+raw model from that action can drop circuit and source history. The
+[wire kernels](../antsolve/kernels) use float64 geometry, complex128
+interactions and a dense PyTorch solve.
 
 ## Units and order
 
-- Use `antsolve.compat.wire_plan(program, index=…)` to select a parsed voltage-driven wire action. It carries forward the original matrix controls. Selecting a raw model from the execution instead can silently omit circuit and source history.
-- `Plan(model)` takes a single-frequency model with metre coordinates, metre radii, a frequency in MHz and one-based tag-relative source locations. Its `feeds` are zero-based global indices. A tag of zero selects an absolute segment.
-- `geometry()` returns normalized segment centers, lengths and radii, direction cosines and wavelength in metres. Its optional `frequency` argument takes Hz. Tensor overrides to `starts`, `ends` and `radii` preserve autograd for fixed connections and kernel choices.
-- Each basis column contributes constant, sine and cosine terms to its segment and joined neighbors. Matrix rows are observers. Columns are expansion unknowns. `model_loads` returns ohms per segment. Assembly divides that value by normalized length and subtracts it from the local constant and cosine responses.
-- The voltage drive in V/m is −V divided by segment length in metres. The solve gives expansion coefficients in A/m. Applying the basis and multiplying by wavelength gives local A, B and C in amperes. Center current is A + C. Center line charge in C/m is jB divided by frequency in Hz and wavelength in metres.
-- `field` takes radians and returns complex θ and φ components of rE in volts before propagation to the requested range. `fields` takes Cartesian points in metres and returns E in V/m and H in A/m for supported [near-field configurations](ground.md#near-fields). Near-field arrays cross the host boundary at this interface.
+| Quantity | Convention |
+| --- | --- |
+| `Plan(model)` | Metres and MHz. A source selects a one-based segment within a tag. A zero tag selects an absolute segment. `plan.feeds` holds zero-based global indices. |
+| `plan.geometry()` | Centres, lengths and radii in wavelengths, direction cosines and wavelength in metres. Both frequency overrides take **Hz**. |
+| Matrix | Rows test the field. Each column contributes constant, sine and cosine terms on a segment and its connected neighbours. `model_loads` gives Ω per segment. Assembly divides by normalized length and subtracts the result from the local constant and cosine responses. |
+| Voltage drive | −V divided by segment length in metres. The unknowns have units of A/m. Applying the basis and multiplying by wavelength gives coefficients A, B and C in amperes. |
+| Centre | Current is A + C. Line charge in C/m is jB/(fλ) with f in Hz and λ in metres. |
+| `plan.field` | Directions in radians. Returns complex θ and φ components of rE in volts before propagation to the requested range. |
+| [`near.fields`](../antsolve/kernels/near.py) | Cartesian points in metres for one solution. Returns host arrays E in V/m and H in A/m. |
+
+## Fixed-topology input checks
+
+Pass `starts` and `ends` with shape `(..., W, 3)` and `radii` with shape
+`(..., W)` to `plan.geometry`. Each of the `W` rows represents one resolved
+wire span. Use the same tensor for shared endpoints. In eager mode the
+plan checks dimensions, finiteness, positive lengths, radii and frequency,
+junctions, ground contacts and `EK` decisions. Pass overrides directly.
+In-place edits bypass these checks, and tracing can freeze Python choices.
+
+Resolve the geometry again if contacts change. Derivatives hold the mesh,
+connections, kernel choices and integration branches fixed. A derivative
+on one side of a `KH` threshold cannot describe crossing it. A `GN 2`
+plan uses a [single-frequency grid](ground.md).
+
+### Symmetry and batches
+
+* On `GX` and `GR` copies, NEC-2 copies the loads from one cell. Tie
+  corresponding lengths for `LD 2`, `LD 3` and `LD 5`. Tie the radius too
+  for `LD 5`. The [plan](../tests/test_plan_domain.py) checks loaded
+  dimensions to 10⁻⁹ relative. Two variables can agree in value and
+  give different derivatives. For independent changes, expand the cells
+  to separate `GW` declarations and reparse.
+* Leading axes broadcast. A shared axis pairs entries element by element.
+  Use separate axes for a Cartesian product, as in the example below.
+  Drives and load overrides take complete segment vectors `(..., plan.n)`
+  with zeros at unused entries.
+* `plan.field` keeps an observation axis. With `B` frequencies and one
+  direction each component has shape `(B, 1)`. Flatten an independent
+  angular grid into pairs. For near fields, loop over solutions or use
+  `NE` or `NH`.
+
+### Differentiate a dipole at two frequencies
+
+Three lengths and two frequencies give six impedances. Average the
+fraction of power reflected into a 50 Ω line over frequency at each
+length. Summing these independent objectives gives a derivative for
+each length in one backward pass.
+
+```python
+import torch
+from antsolve import parse_program
+from antsolve.compat import wire_plan
+
+deck = """CE Horizontal dipole over lossy ground
+GW 1 11 -.25 0 .30 .25 0 .30 .001
+GE 1
+GN 0 0 0 0 13 .005
+EX 0 1 6 0 1
+XQ
+EN
+"""
+plan = wire_plan(parse_program(deck))
+length = torch.tensor([.46, .48, .50], dtype=torch.float64, requires_grad=True)
+axis = plan.starts.new_tensor([1., 0., 0.])
+mid = (plan.starts + plan.ends) / 2
+offset = length[:, None, None, None] * axis / 2
+g = plan.geometry(starts=mid - offset, ends=mid + offset, frequency_hz=[290e6, 300e6])
+_, _, _, (a, b, c) = plan.solve(g)
+z = plan.voltage[plan.feeds[0]] / (a + c)[..., plan.feeds[0]]
+reflected = abs((z - 50) / (z + 50)) ** 2
+slope, = torch.autograd.grad(reflected.mean(dim=1).sum(), length)
+print(z.shape, slope.tolist())
+```
+
+The [central differences](../tests/test_ground_batches.py) from
+separately parsed decks check slopes of about −6.08559, +1.67346
+and +6.43327 per metre. At 0.46 m, lengthening the dipole slightly
+reduces the mean reflected fraction.
+
+## Near fields on a wire or its extended axis
+
+A wire model cannot resolve the field inside a conductor. On the
+[nine-segment dipole](../tests/test_near_axis.py), moving from 5 to
+6 μm past the tip changes the axial electric magnitude from 414.53 V/m
+to 5.9349 × 10⁶ V/m. This jump comes from the observation rule.
+
+Both solvers scan segments in order. The first segment with axial
+distance from its centre at most `0.5001 L` and squared perpendicular
+distance at most `0.9 a²` sets the observation radius `AX` to its
+radius `a`. Otherwise `AX = 0`. Every segment and image then uses
+`sqrt(perpendicular_distance² + AX²)` for radial distance without
+changing the transverse numerator. Segment order can therefore matter
+at a junction.
+
+Beyond the wire, radial distances at or below 10⁻¹⁰ wavelengths suppress
+radial E and azimuthal H. Axial E remains. On a bend's extended axis, a
+singular `EK` electric request raises `Unsupported`. Beyond an image wire,
+Antsolve retains the direct magnetic contribution on the image axis.
+`--compat` reproduces the historical cancellation of both contributions.
+See [magnetic fields above soil](ground.md#near-fields) and the
+[exterior field comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#wire-fields-from-the-feed-to-the-tip).
 
 ## Historical choices
 
-The [immutable profile](../antsolve/kernels/profile.py) retains distinct constants from the [recovered January 1981 source](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md). Source locations below identify the relevant routines in the hosted listing.
+The [NEC-2 profile](../antsolve/kernels/profile.py) preserves separate
+constants from the Fortran routines.
 
 | Routine | Convention |
 | --- | --- |
@@ -24,57 +125,10 @@ The [immutable profile](../antsolve/kernels/profile.py) retains distinct constan
 | LOAD, ZINT | LD 0–5, including the distributed conventions, the independent reactive constant 1.883698955 × 10⁹ and all three conductivity ranges. |
 | FFLD, RDPAT | Radiation multiplier −j 29.97922085 on the integrated segment functions, with π = 3.141592654. Gain uses 376.73 Ω. Angles use the listing's separate degree and radian factors. |
 
-The wire kernel covers uniform straight segments with explicit joins, free space, perfect ground, simple finite ground and [Sommerfeld ground](ground.md). Extended wire interactions require compatible radii. The near-field path excludes on-axis and interior wire points. [Mixed assembly](mixed.md) adds surface blocks. A fixed-topology derivative cannot describe a connection change, a KH crossing or a change in the adaptive integration path.
-
-## Unrounded comparison
-
-The [14 pinned inputs](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/trace_1981/README.md) exercise 617 segments, 38,029 complex matrix entries and 38,008 directions including both polarizations. Each input has one gap source, one frequency and one pattern. The [test](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_kernels_trace.py) verifies the native array hashes, then independently assembles and solves each model. The field comparison includes every direction before range propagation. All relative differences use the full native array norm.
-
-| Worst observed difference on one single-thread CPU run | Value | Input |
-| --- | ---: | --- |
-| Basis, relative | 1.22 × 10⁻¹⁴ | short dipole |
-| Bare interactions, relative | 1.06 × 10⁻¹⁴ | length_100 |
-| Matrix, relative | 1.32 × 10⁻¹¹ | short dipole |
-| Drive, relative | 2.07 × 10⁻¹⁶ | short dipole |
-| Expansion coefficients, relative | 6.06 × 10⁻¹¹ | horizontal_g1 |
-| Center currents, relative | 6.06 × 10⁻¹¹ | horizontal_g1 |
-| Feed impedance, absolute | 1.37 × 10⁻⁹ Ω | horizontal_g1 |
-| Complex rE, relative | 6.07 × 10⁻¹¹ | horizontal_g1 |
-
-The largest normwise backward error was 1.82 × 10⁻¹⁶. The [earlier independent assembly](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/trace_1981/stages.tsv) reached a relative coefficient discrepancy of 0.00828 on the same set. These are regression measurements. The sample is too narrow to establish a general compatibility rate or physical accuracy.
-
-## Local checks
+See the [basis and field comparisons](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/trace_1981/README.md)
+and the [192 wire variants](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/numerics.md#additional-wire-variants)
+for unrounded differences.
 
 ```sh
-python -m unittest tests.test_kernels tests.test_kernel_control
+python -m unittest tests.test_kernels tests.test_kernel_control tests.test_near_axis
 ```
-
-These tests compare wire results with selected Fortran checkpoints. The
-[original stage-by-stage comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/trace_1981/README.md)
-records intermediate basis, matrix, solve and field values.
-## Additional wire variants
-
-The [optional run](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_kernels_variants.py) replays all 192 cases from the [existing seeded challenge](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/reference/challenge.py) on each of the two native profiles. It exercises 16 cases in each of 12 families. These include tilted free-space dipoles, stepped radii, horizontal dipoles over perfect ground, sloping dipoles over finite soil, off-center loaded dipoles, Yagis, rectangular loops, inverted Vs, phased pairs, grounded T junctions, extended kernels and closely spaced parallel wires.
-
-The fixed-column trials use the challenge generator's original fixed decks. The free-field writer uses a single precision per job, from five to nine significant digits, to fit 80 columns and preserve coincident endpoints. The two serializations can round coordinates and source values differently. Each comparison gives the kernel reader and its own native profile identical input bytes.
-
-The run checks executable hashes, applies the existing input guards and runs the ordinary and diagnostic executables in separate temporary directories. Each diagnostic run had the same report as its ordinary run after removing timing records. The unrounded comparison checks the full matrix, drive, expansion coefficients, wire currents, all feed impedances and both field components in every direction. It uses the archived program reader to isolate the numerical kernel.
-
-Each profile completed 192 jobs with 5,550 segments, 218,156 matrix entries, 208 feeds and 587,520 directions. The table gives the worst discrepancies across those jobs.
-
-| Quantity | 1981 fixed | NEC2DX free |
-| --- | ---: | ---: |
-| Matrix, relative | 2.08 × 10⁻¹² | 3.07 × 10⁻¹² |
-| Drive, relative | 4.83 × 10⁻¹⁵ | 4.08 × 10⁻¹⁵ |
-| Coefficients, relative | 3.11 × 10⁻¹¹ | 2.44 × 10⁻¹¹ |
-| Center currents, relative | 3.20 × 10⁻¹¹ | 2.44 × 10⁻¹¹ |
-| Single feed impedance, relative | 4.63 × 10⁻¹¹ | 2.25 × 10⁻¹¹ |
-| Single feed impedance, absolute | 4.67 × 10⁻⁹ Ω | 1.79 × 10⁻⁹ Ω |
-| Complex rE, relative | 2.65 × 10⁻¹¹ | 2.42 × 10⁻¹¹ |
-
-The largest fixed-column feed discrepancy occurred in `phased_13`. The largest free-field feed discrepancy occurred in `parallel_13`. No family showed a repeated implementation discrepancy large enough to warrant a change. These generated variants share their families with development fixtures and carry no additional weight in a representative compatibility score.
-
-The [original comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_kernels_variants.py) used both Fortran builds.
-Each row includes the input SHA-256 and the [timing-filtered listing hash](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/pilot.py).
-
-The run flags any relative discrepancy at or above 10⁻⁸ or absolute feed discrepancy at or above 10⁻⁶ Ω for investigation.

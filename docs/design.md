@@ -10,7 +10,7 @@ It has its own geometry and lets you differentiate the response to
 changes in the drive, body positions, [jacket thickness](insulated-doublet.md)
 and relative permittivities.
 It also resolves [power transmitted into the ground](feeder-site.md).
-The [ladder-fed doublet](ladder-fed-doublet.md) shows how to specify
+The [ladder-fed doublet](insulated-doublet.md) shows how to specify
 both feeder wires, add insulation and move a wall beside them.
 Use [the dipole calculation](insulation.md) for a finite jacket
 touching a straight conductor or a physical gap between rods.
@@ -73,7 +73,7 @@ For example, run `solve(wires, source, ground=soil, ground_model="sommerfeld", f
 Use the same keyword in `optimize_mesh`. The result records the calculation
 as `station.ground_model`. It is `None` for free space and perfect ground.
 
-In a [low horizontal dipole](galerkin.md#where-to-check-a-result) check,
+In a [low horizontal dipole](diagnostics.md#low-wires-over-soil) check,
 the simpler approximation missed impedance by 12% even on a stable mesh.
 A mesh comparison requires the same ground calculation on both cuts.
 
@@ -191,7 +191,7 @@ with the electrical size of the antenna and its image. With positive input
 and enough angular samples, `exceeds_bound` flags an excess larger than
 `tolerance_w`, the greatest of 0.1% of the available power magnitude,
 four times the absolute change between orders and an allowance for
-roundoff. [Automatic warnings](galerkin.md#where-to-check-a-result) cover
+roundoff. [Automatic warnings](diagnostics.md#low-wires-over-soil) cover
 a subset of these cases.
 
 Use [`optimize_mesh`](meshing.md) to choose a mesh against an observed change target before tuning dimensions. Solving on that mesh keeps it fixed. After tuning, check again with other cuts. The [geometry searches](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/design/results.md) and [mesh research](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/meshing/README.md) use the same public interface.

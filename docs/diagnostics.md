@@ -2,7 +2,7 @@
 
 A 7.1 MHz doublet gives a useful control. NEC-2 reports 100% efficiency
 for this lossless antenna. Integrating the pattern gives **1.62 W for
-every watt accepted**. The [report](signed-power.md) obtains radiated
+every watt accepted**. The [report](normalized-reports.md#signed-power) obtains radiated
 power by subtracting losses from input power. The field integral measures
 outgoing power independently.
 
@@ -118,6 +118,75 @@ separate check recovers the electrical work to within a picowatt.
 The reported radiation integral always uses the actual far field.
 This explanation applies to the collinear control. It cannot justify
 a large power discrepancy at a bend.
+
+## Checking a change in a design
+
+The [routed doublet](../examples/routed_doublet.py) lets us check a gradient
+against a physical law. Remove the soil. For every spacing the real part
+of the terminal impedance must equal twice the total radiated power
+divided by the squared magnitude of the peak feed current. The wires are
+lossless and the drive is at the shack.
+
+At 7.1 MHz, increase the spacing from 100 to 101 mm on the original
+49 segments, moving each conductor and its arm out by 0.5 mm. Antsolve
+predicts a 0.178 Ω decrease in resistance at the feed. Integrating the
+radiation over the sphere gives the same change. NEC-2 gives a 0.517 Ω
+increase at the feed and a 0.029 Ω decrease from the radiation. Both
+calculations can reproduce their own numerical derivatives. Energy
+conservation gives an additional reason to trust the direction of the
+change in Antsolve.
+
+The [study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#would-a-wider-feed-line-raise-the-resistance)
+repeats the comparison on twice as many cuts and above a perfectly
+conducting plane. The example uses soil by default. For that case the
+resistance includes power absorbed in the ground.
+
+## Where to check a result
+
+Inspect unresolved intersections before trusting a deck. A branch
+connects where both wires have a segment end. A crossing between
+nodes stays open. The default solver rejects two spans occupying the
+same length of metal. The [topology guide](wire-geometry.md#connections-and-ek)
+explains the connection tolerance.
+
+In the CLI, warnings go to standard error. In Python you can turn
+`AccuracyWarning` into an exception. The following example reuses the `deck` from the pattern check.
+
+```python
+import warnings
+import antsolve
+
+with warnings.catch_warnings():
+    warnings.simplefilter("error", antsolve.AccuracyWarning)
+    run = antsolve.simulate(deck)
+```
+
+The close-wire warning includes conductors within 5° of parallel
+that stay closer than four times the sum of their radii over the
+overlap. The [patch checks](surfaces.md#which-surfaces-work) can
+identify some open surfaces. Neither check certifies the rest of the
+geometry. Check [fields close to a wire](numerics.md#near-fields-on-a-wire-or-its-extended-axis)
+against the observation-radius rule before interpreting a sharp jump.
+
+### Low wires over soil
+
+For a [dipole 70 cm above conducting soil](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/robustness/low-dipole.nec),
+`GN 0` predicts 8.742 mW into the upper hemisphere from 4.825 mW of
+input. Refining the wire mesh leaves the violation in place. Antsolve
+warns about this excess and preserves the requested calculation.
+
+For a passive wire design over soil, Antsolve checks for nonpositive input,
+exhausted power after wire losses and excess upward radiation. It warns
+at most once about power per solve or deck job. The deck check covers
+one ordinary voltage source (`EX 0`) over homogeneous `GN 0` or `GN 2`
+ground. It skips networks, active loads, patches, radial screens,
+restarts and cliff projections.
+
+A 6 × 12 angular grid screens for excess. Two finer grids must confirm
+it. A narrow lobe can escape this screen, and the automatic integration
+skips layouts needing more than 96 × 192 directions. For a design
+decision, [check both angular orders yourself](design.md#check-the-numerical-result-separately)
+with `air_power`.
 
 ## Which terms enter the power check?
 

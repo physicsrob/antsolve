@@ -1,6 +1,6 @@
 # NEC-2 surface geometry and reports
 
-The [geometry adapter](../antsolve/surfaces.py) implements the direct construction rules of DATAGN, PATCH, CONECT and SUBPH in the [January 1981 listing](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md). Its output is the ordered list of patches and wire contacts used by the [mixed solver](mixed.md). See [backend scope](backend.md) for supported excitations, environments and outputs.
+The [geometry adapter](../antsolve/surfaces.py) implements the direct construction rules of DATAGN, PATCH, CONECT and SUBPH in the [January 1981 listing](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md). Its output is the ordered list of patches and wire contacts used by the [mixed solver](#mixed-wires-and-patches). See [backend scope](backend.md) for supported excitations, environments and outputs.
 
 ## Which surfaces work
 
@@ -59,20 +59,58 @@ A wire endpoint qualifies if the sum of absolute coordinate differences to the c
 
 For a repeated cell, `SUBPH` increases the patch count in the original cell by three per contact. A cell containing two contacted faces and one unconnected face therefore has nine patches after subdivision. Three rotational copies yield 27 patches and repeat the same attachment order. The [geometry controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_wire_geometry_reference.py) cover rotation and reflection with one and two contacts.
 
+## Mixed wires and patches
+
+For `n` wire segments and `m` expanded patches the
+[mixed matrix](../antsolve/kernels/mixed.py) has order `n + 2m`.
+Wire equations come first. Each patch contributes sources along its
+tangents `(T1, T2)` and tests along `−s(T2, T1)`, where reflection reverses
+the orientation sign `s`. A [plane wave](incident-reports.md) can also
+excite a surface by itself.
+
+| Test | Wire source | Surface source |
+| --- | --- | --- |
+| Axial E at the wire center | CMWW with the connected wire basis, loading and contact correction | CMSW using UNERE, with direct contact terms from PCINT |
+| Tangential H at the patch center | CMWS using HSFLD, with the wire basis mapped into its supported segments | CMSS using HINTG and a local jump of −½ and +½ on the paired diagonal |
+
+Wire and patch equations test different fields, so transposing one
+coupling block cannot give the other. The [backend](backend.md) returns
+centre currents on wires in amperes. Each row of `solution.patch_currents`
+is a Cartesian vector `J₁ T1 + J₂ T2` in A/m.
+
+At a [contact](#contact-example), NEC-2 integrates the direct field on
+the original square using a 10 × 10 midpoint rule. Eight terms interpolate
+the two tangent components on each of the four children. A ninth uses
+the signed wire basis at the connected end to correct the diagonal.
+Reversing the wire reverses this sign. Other wire observations and the
+images use regular patch fields. `EK` is unsupported at a patch connection.
+
+Even with `GN 2` only the wire electric interaction uses the
+[Sommerfeld correction](ground.md). The patch interactions retain the
+reflection approximation. Far fields add coherently. For magnetic near
+fields [the two readers differ](ground.md#near-fields). A [network](networks.md)
+acts on wire terminals and can reuse the full factorization.
+
 ## Independent checks
 
-The [reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/surface_reports.py) keeps the submitted specification, totals, headings and units in the listing layout. It decodes two 120-column tables.
+In a [wire and cube example](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/mixed-controls.md) two 0.94 m dipoles
+flank a 0.20 m cube. At 149.9 MHz NEC-2 uses a 2 m wavelength. Divide
+coordinates by two and **areas by four**. In free space both readers give
+81.2277 − j16.8886 Ω. Across [13 unrounded comparisons](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/mixed.md#verification)
+the largest absolute impedance difference from the 1981 reconstruction
+was below 3.52 × 10⁻¹⁰ Ω. These comparisons test implementation agreement.
+The [antenna experiments](accuracy.md) address physical accuracy.
+
+In the listing, look for the different length units in the two tables.
 
 | Table | Fields in order |
 | --- | --- |
 | `patch` | ID, centre XYZ in metres, normal XYZ, area in m², first and second tangent XYZ |
 | `patch_current` | ID on a separate record, centre XYZ in wavelengths, magnitude and phase for each tangent, real and imaginary parts for X, Y and Z |
 
-Current densities use A/m and phases use degrees. Each solution has one surface current table, including when the wire current table is suppressed. The reader checks row IDs and counts, matches each table to its trigger and frequency, and retains the original column boundaries. `formats_match` checks the printed decimal places and exponent spelling separately.
-
-The offline tests cover [ten public Delaware geometries](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/models/README.md) and both transformed guide examples. The four direct cube cases test subdivision, orientation, downstream IDs and the gap control. From the repository root, run
+Current densities use A/m and phases use degrees. Suppressing the wire
+current table leaves the patch table in place.
 
 ```sh
 python -m unittest tests.test_surface_adapter tests.test_surface_adapter_symmetry tests.test_mixed
 ```
-The geometry comparison used both the January 1981 reconstruction and NEC2DX. All ten Delaware cases reproduced the native patch specification, totals and geometry rows in both layouts. The direct cube geometries also matched the fixed-reader NEC2DX control. Six additional small geometry probes in both primary builds checked strip continuation, scaling, two contacts, the distance threshold on either side, and subdivision of a nonsquare rectangle. The independent reader checked 771 geometry rows and 963 current rows in 26 mixed listings from the Delaware and direct cube studies. The writer reproduced all 963 printed patch centres in wavelengths. These counts include repeated inputs across builds and frequencies. They establish reader coverage and direct geometry compatibility. Solver agreement is evaluated separately.

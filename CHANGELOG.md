@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* The [antenna validation report](docs/Antsolve-antenna-accuracy.pdf) ships with the source archive. The [measurement guide](docs/accuracy.md), [numerical checks](docs/validation.md) and [NEC-2 comparisons](docs/qualification.md) cover the evidence for each solver.
+
 * The [examples](examples/README.md) include free and fixed-column versions of the half-wave dipole. The [test and build guide](docs/release.md) covers local checks and the optional NEC-2 release replay. The [study records](https://github.com/physicsrob/antsolve/tree/273dcf189e8dda3618f0545bea91e3cd5b7d3844) remain in Git history.
 
 * Antenna decks based on published designs now carry their source and a link in the opening `CM` cards. Free and fixed-column versions include the same credit.
@@ -24,8 +26,8 @@ Use `NEC2()` or `--compat` for NEC-2 compatibility as before. Antsolve still rea
 
 ### Changes in this release
 
-* [Build a ladder-fed doublet](docs/ladder-fed-doublet.md) from the arm tips, two feeder wires and bend radii. Set the drive span independently of wire spacing. Use `legs()` to identify both sides when measuring current.
-* [Subdivide a round wire locally](docs/ladder-fed-doublet.md#refine-the-wire-beside-the-wall) with `subdivide_tube`. Change the resolution near a wall or bend while keeping all port voltages, radii and existing cuts fixed.
+* [Build a ladder-fed doublet](docs/insulated-doublet.md) from the arm tips, two feeder wires and bend radii. Set the drive span independently of wire spacing. Use `legs()` to identify both sides when measuring current.
+* [Subdivide a round wire locally](docs/insulated-doublet.md#refine-the-wire-beside-the-wall) with `subdivide_tube`. Change the resolution near a wall or bend while keeping all port voltages, radii and existing cuts fixed.
 * [Check power independently](docs/diagnostics.md) from a complete deck pattern or a live wire, axial or surface solution. `antsolve.diagnostics` also checks reciprocity, passivity, symmetry and changes under refinement.
 * Compare [common and differential currents](docs/accuracy.md#current-on-parallel-rods) with published probe readings. Both components use the complex currents at matching heights.
 * Compare [resonance predicted from dimensions](docs/accuracy.md#resonance-from-dimensions) with the response at a known frequency. The two tests use the same twelve monopoles on a finite square sheet.
@@ -49,7 +51,7 @@ Use `NEC2()` or `--compat` for NEC-2 compatibility as before. Antsolve still rea
 * [Antsolve's surface solver](docs/assemblies.md) couples round wires with smooth bends, open metal sheets and separate [dielectric objects](docs/dielectrics.md) in free space. Drive several ports in one factorization, measure heat in each body and differentiate position, voltage or permittivity. Finite conductivity on round wires uses a skin-effect approximation. The optional kernels require a C++17 compiler on Linux or macOS. Existing deck, wire and compatibility calls are unchanged.
 
 * Antsolve rejects overlapping wire spans before assembly. It reports unconnected taps and crossings with their location, warns about slightly tilted close wires and handles turns at 45° consistently under translation.
-* [`air_power`](docs/design.md#check-the-numerical-result-separately) checks a passive antenna over soil for excess upward radiation. Antsolve now warns automatically on [simple voltage drives](docs/galerkin.md#where-to-check-a-result). It keeps the selected ground model.
+* [`air_power`](docs/design.md#check-the-numerical-result-separately) checks a passive antenna over soil for excess upward radiation. Antsolve now warns automatically on [simple voltage drives](docs/diagnostics.md#low-wires-over-soil). It keeps the selected ground model.
 * Antsolve uses [paired radius samples](docs/ground.md#default-wire-reactions) to remove a spurious slope when a Sommerfeld wire is reversed. Regenerate version 4 `GN 2` wire saves without an explicit `KH` using `WG`. These systems now use version 5. Both NEC-2 formats are unchanged.
 * [Deck limits](docs/cli.md#limit-the-size-of-a-job) now include 1,000,000 scheduled actions by default across the entire file. Use `max_actions` to adjust the limit. Antsolve also accepts `max_matrix_bytes` and warns by default when a main dense matrix exceeds 2.25 GiB.
 
@@ -60,9 +62,9 @@ Use `NEC2()` or `--compat` for NEC-2 compatibility as before. Antsolve still rea
 * `DefaultSolver()` and `NEC2()` share the [same interface](docs/solver-interface.md). `Galerkin()` and `--solver galerkin` remain aliases for the default solver. The reported solver name is `default`. The integration preview argument is gone.
 * Import the historical voltage-driven tensor plan from `antsolve.compat.wire_plan`. The original `antsolve.wire_plan` entry point is deprecated.
 * Regenerate Galerkin preview saves with `WG`. Antsolve writes version 4 checkpoints. Use `--compat` or `antsolve.compat.read_green` for native NEC-2 and refined NEC-2 version 1 saves.
-* Antsolve resolves open ends and sharp turns automatically. Its wire solver retains the analytical boundary terms, corrects the local potential for round conductors and preserves the radiating part of tiny wire interactions. [Validation and limits](docs/galerkin.md)
+* Antsolve resolves open ends and sharp turns automatically. Its wire solver retains the analytical boundary terms, corrects the local potential for round conductors and preserves the radiating part of tiny wire interactions. [Validation and limits](docs/validation.md#beyond-nec-2)
 * Antsolve integrates [elevated wire interactions over soil](docs/ground.md#default-wire-reactions) with a plane-wave expansion for `GN 2`. The design API accepts `ground_model="sommerfeld"` with `Soil` at fixed frequencies. The historical wire calculation remains available in compatibility mode.
-* Antsolve projects ordinary [wire near fields](docs/near-axis.md) from current and charge, including the two ends of every wire interval. On the extended axis of a reflected wire, only the image contribution to the magnetic field vanishes. Compatibility mode preserves the historical result.
+* Antsolve projects ordinary [wire near fields](docs/numerics.md#near-fields-on-a-wire-or-its-extended-axis) from current and charge, including the two ends of every wire interval. On the extended axis of a reflected wire, only the image contribution to the magnetic field vanishes. Compatibility mode preserves the historical result.
 * [Large wire grids](docs/solver-interface.md#how-the-default-solver-integrates-the-field) can use block assembly to reduce peak memory. The final solve remains dense.
 * `antsolve.AccuracyWarning` identifies close parallel wires, surfaces that fail a closure check, wires attached to surface patches and unused trailing `FR` cards. `antsolve.design.diagnostics.box_flux` measures local power in free space.
 * The [14-element Yagi](docs/yagi.md) now optimizes 26 dimensions with Antsolve. The original [cutting-tolerance study](docs/tolerances.md) selects NEC-2 explicitly.

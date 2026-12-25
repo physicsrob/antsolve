@@ -102,7 +102,7 @@ A separate power check integrates the complex far field of the vertical dipole. 
 
 The circuit tests pass on every mesh above. The uneven cuts produce nearly 5% excess power in the collocation result. This demonstrates why the antenna still needs an independent energy check. A small total residual also leaves [local errors](diagnostics.md) open.
 
-The [load law tests](../tests/test_solver_load_laws.py) check the same 36 minimal and padded listings used in the [pinned Fortran comparisons](load-fields.md). They force the shared collocation path on the original cuts. Other checks cover the two dialects, frequency sweeps, symmetry with different cuts in each cell and fixed-mesh derivatives of input impedance and loss.
+The [load law tests](../tests/test_solver_load_laws.py) check the same 36 minimal and padded listings used in the [pinned Fortran comparisons](cards.md#loads). They force the shared collocation path on the original cuts. Other checks cover the two dialects, frequency sweeps, symmetry with different cuts in each cell and fixed-mesh derivatives of input impedance and loss.
 
 One test drives every internal piece of an unloaded 11-segment dipole individually. The measured admittance matrix and current waveforms predict the loaded response with an external circuit calculation. The circuit combines LD 1–4 and all three conductivity ranges, using [native ZINT values](../tests/test_kernels.py). Independent 16-point Gauss–Legendre integration of the continuous currents checks Galerkin work. The collocation reference uses midpoint samples. Feed current and loss agree with these predictions to a relative tolerance of 10⁻⁸ on the original, doubled and uneven cuts. The same calculation predicts the wire current and charge tables.
 

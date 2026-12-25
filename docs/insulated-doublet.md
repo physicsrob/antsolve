@@ -1,31 +1,183 @@
-# Which matters more, the insulation or the wall?
+# A doublet with insulated ladder line
 
-Suppose you have a 7.1 MHz doublet fed with ladder line. The wire you
-can buy has 0.55 mm of insulation instead of 0.50 mm. You can also
-move a nearby wall panel 10 mm farther away. Which change will you see
-at the tuner?
+A 7.1 MHz doublet has two 10 m arms, 15 m above the soil. The feeder
+passes a wall on its way down to the tuner. Which will change the load
+more, buying wire with 0.05 mm more insulation or moving the wall 10 mm?
 
-For this installation, the extra plastic adds **14.6 Ω** of reactance.
-Moving the panel takes away **0.030 Ω**. Even removing the panel
-altogether takes away only **0.285 Ω**. These are predictions at the
-foot of the feeder. The tuner itself is outside the model.
+Here the extra plastic adds **14.6 Ω** of reactance at the foot of the
+line. Moving the wall away takes off **0.030 Ω**. The difference depends
+on the route of the whole feeder. These are model predictions for this
+installation.
 
-![The copper surface and insulation run around all four bends. The line has 50 mm centres, with 199.5 mm of air between the jacket and wall.](figures/insulated-doublet.svg)
+| Calculation | Air gap to the wall | Start here |
+| --- | --- | --- |
+| Build the antenna and refine the mesh | 200 mm from the jacket | [Standalone example](#start-with-the-wire-positions) |
+| Compare two wire stocks at the same wall position | 200 mm from the copper, initially 199.5 mm from the jacket | [Compare insulation and wall position](#make-the-comparison) |
+
+Both use the [surface solver](assemblies.md) with a 1 V peak drive,
+58 MS/m copper and homogeneous soil. Install Antsolve on Linux or
+macOS with a C++17 compiler. The first script runs on its own.
+
+```sh
+python examples/ladder_fed_doublet.py
+python examples/ladder_fed_doublet.py --refine
+```
+
+## Start with the wire positions
+
+Give the two tips, the two feed corners and the displacement from
+feed to arms in metres. The wire axes are 50 mm apart along y.
+
+```python
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import Jacket, box, ladder_fed_doublet
+
+a, b = -0.025, 0.025
+antenna = ladder_fed_doublet(
+    (-10, a, 15), (10, b, 15),
+    feed=((0, a, 1), (0, b, 1)), line_vector=(0, 0, 14),
+    radius=0.001, arm_bend_radius=0.010, feed_bend_radius=0.005,
+)
+```
+
+The wire follows an arc inside each corner. Each straight arm is
+9.990 m long. For a diagonal feeder, set both feed x coordinates to
+3 m and use `line_vector=(-3, 0, 14)`. The line must be perpendicular
+to the direction between the feed corners.
+
+At the bottom the source imposes a voltage rise from the first wire
+to the second along continuous metal. The two bends leave a 40 mm
+straight span. Give `drive_span` explicitly to keep the driven length
+fixed when changing the spacing.
+
+| Center spacing | `drive_span` | Driven length | Undriven lead at each end |
+| --- | --- | ---: | ---: |
+| 50 mm | omitted | 40 mm | 0 mm |
+| 50 mm | 0.020 m | 20 mm | 10 mm |
+| 80 mm | 0.020 m | 20 mm | 25 mm |
+
+The source represents the terminal voltage at the foot of the line.
+This model omits the tuner, balun, connectors and spacers. To route
+more turns, draw the [individual lines and arcs](assemblies.md#describe-a-bend).
+
+## Add the insulation, soil and wall
+
+The copper radius is 1 mm and the plastic is 0.5 mm thick. The
+nearest wall face sits 200 mm from the **outside of the plastic**.
+The panel measures 1.2 m by 2.4 m with a thickness of 150 mm.
+Its lower edge is 1.3 m above ground.
+
+```python
+import torch
+
+cover = Jacket(outer_radius=0.0015, epsilon_r=2.3 - 0.01j)
+front = b + cover.outer_radius + 0.200
+wall = box((0, front + 0.075, 2.5), (1.2, 0.15, 2.4), divisions=(8, 1, 16))
+site = DefaultSolver().prepare_surfaces(
+    antenna, frequency_hz=7.1e6, conductivity=58e6, solid=wall,
+    ground=Soil(epsilon_r=13, conductivity_s_per_m=0.005), order=8,
+)
+base = site.without_solid().solve(jacket=cover)
+motion_mm = torch.tensor(0.0, dtype=torch.float64, requires_grad=True)
+loaded = site.solve(
+    jacket=cover, epsilon_r=4 - 0.2j,
+    shifts=((0, 0, 0), (0, motion_mm / 1000, 0)),
+)
+(slope,) = torch.autograd.grad(loaded.impedance.imag, motion_mm)
+print("Wall effect in ohms", (loaded.impedance - base.impedance).item())
+print("Reactance slope in milliohms per mm", 1000 * slope.item())
+```
+
+The first shift holds the antenna fixed. The second moves the wall
+along +y. Use `--clearance-mm` with the [script](../examples/ladder_fed_doublet.py)
+to try another gap. Rebuild the geometry to change the arms or spacing.
+For trainable bare wire lengths see [Python designs](design.md).
+
+## Check the change you care about
+
+| At the tuner | First mesh | Finer mesh |
+| --- | ---: | ---: |
+| Impedance without wall, Ω | 297.7366 − j684.8770 | 297.7052 − j684.8087 |
+| Impedance with wall, Ω | 297.4995 − j684.5966 | 297.4659 − j684.5261 |
+| Change from adding wall, Ω | −0.2371 + j0.2803 | −0.2392 + j0.2826 |
+| Reactance slope, mΩ/mm | −3.151 | −3.222 |
+
+Subtract the two solutions **on each mesh** before rounding. Refinement
+moves the wall contribution by about 3 mΩ (0.8%) and its slope by 2.2%.
+The first mesh uses 18 panels per arm, 24 per leg, three per bend and
+four on the drive. The finer mesh uses 24, 32, four and six respectively,
+10 × 1 × 20 divisions on the wall, and higher integration orders.
+
+`arm_panels` and `line_panels` must be even. Use `grading=3` to concentrate
+cuts at both ends of straight runs, `grading=1` for uniform cuts and
+`lead_panels` for passive leads. Both meshes retain the first angular
+harmonic (`m=1`). Check higher orders separately for close conductors.
+
+### Do the feeder currents cancel?
+
+```python
+from antsolve.solvers.joint.feeder import pair_currents
+
+pair = pair_currents(loaded, *antenna.legs(), [8.0], direction=(0, 0, 1))
+print("Common current per wire at 8 m in peak µA", 1e6 * abs(pair.common.item()))
+```
+
+At 1 V peak the common current per wire at 8 m is **2.17 µA**.
+Measure both wires upward, positive feed wire first. Half their
+complex sum gives the common current. `legs(body=...)` selects a
+conductor by zero-based index. For balance along the entire line use
+[several planes or the spatial RMS](feeder-site.md#read-the-currents-on-both-wires).
+
+### Refine the wire beside the wall
+
+The wall extends from 1.3 to 3.7 m above ground. Split the wire panels
+whose centers lie from 1.3 to 4.2 m, including half a metre above
+the wall. Keep the bends, drive, wall and soil unchanged.
+
+```python
+import numpy as np
+from antsolve.solvers.joint import subdivide_tube
+
+tube = antenna.surface
+z = tube.frame(np.arange(tube.panels), 0.5)[0][:, 2]
+near = (1.3 <= z) & (z <= 4.2)
+local = subdivide_tube(antenna, np.where(near, 4, 1))
+```
+
+Prepare `local` in place of `antenna` or run the script with
+`--wire-factor 4`. A factor of 1 keeps the original panel. This check
+holds the rest of the mesh and the integration orders fixed. The last
+column gives the largest change in complex current relative to the
+finer result over 25 heights from 2 to 14 m in 0.5 m steps.
+
+| Factor | Wire panels | Common per wire at 3 m | At 8 m | Largest change |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 100 | 0.20985 µA | 2.16701 µA | — |
+| 2 | 110 | 0.21118 µA | 2.16721 µA | 1.10% |
+| 4 | 130 | 0.21134 µA | 2.16722 µA | 0.14% |
+
+At 3 m the first refinement changes the current by 1.10%, yet the feed
+impedance moves by only 0.00017 Ω. Refine against the quantity you
+want to predict.
 
 ## Make the comparison
 
-From the `examples` directory after [installation](../README.md#install-and-run-the-optimizer),
-run `python insulated_doublet.py`. The [example](../examples/insulated_doublet.py)
-uses the antenna in [feeder_clearance.py](../examples/feeder_clearance.py)
-and the panel in [feeder_wall.py](../examples/feeder_wall.py).
-Keep all three files together. This surface calculation needs a C++17
-compiler on Linux or macOS. Use `--refine` for a second wire and wall mesh.
+For this second calculation keep the **metal axes and the wall fixed**
+as the jacket grows. The wall is now 0.5 mm closer to the wire than in
+the first example. The wall mesh also has more cells facing the feeder.
 
-Give `solve` the **outside radius**, measured from the metal axis.
-`Jacket` belongs to the tube. `epsilon_r` on the solve describes the
-separate panel. Each position in `shifts` is a displacement in metres
-from the original geometry. Here is the calculation with the two
-adjustable dimensions exposed in millimetres.
+![The copper surface and insulation run around all four bends. The line has 50 mm centres, with 199.5 mm of air between the jacket and wall.](figures/insulated-doublet.svg)
+
+Start a fresh Python session in `examples/`. Or run
+`python insulated_doublet.py` there, with `--refine` for the finer mesh.
+The [script](../examples/insulated_doublet.py) imports the wire path
+from [feeder_clearance.py](../examples/feeder_clearance.py) and the
+panel from [feeder_wall.py](../examples/feeder_wall.py).
+
+`Jacket` takes the outside radius in metres. The permittivity supplied
+to `model.solve` describes the wall. Both variables below use millimetres
+so one backward pass gives the two slopes in Ω/mm.
 
 ```python
 import torch
@@ -48,35 +200,22 @@ print("Wall contribution in ohms", (loaded.impedance - base.impedance).item())
 print("Estimated changes in reactance", 0.05 * stock.item(), 10 * wall.item())
 ```
 
-The two solutions keep the insulation, copper and soil in place.
-`base` removes just the panel. On the example mesh the result goes
-from 297.75 − j684.92 Ω to 297.51 − j684.63 Ω. The changes we care
-about are small compared with either impedance.
-
-### What did PyTorch differentiate?
-
-Increasing thickness keeps the metal axes fixed. It adds plastic
-everywhere and slightly reduces the air space to the panel. Increasing
-motion moves only the panel. Both derivatives come from one backward
-pass through the solution at the original dimensions.
+Removing only the panel changes the example from the loaded
+297.51 − j684.63 Ω back to 297.75 − j684.92 Ω. The last column below
+comes from solving again after changing one dimension at a time.
 
 | Change from the same starting point | Local slope | First prediction | Separate solve |
 | --- | ---: | ---: | ---: |
 | Insulation 0.50 → 0.55 mm | +299.6 Ω/mm | +14.98 Ω | +14.60 Ω |
 | Panel 10 mm farther away | −0.00326 Ω/mm | −0.0326 Ω | −0.0304 Ω |
 
-The final column changes one dimension at a time and solves again.
-The slopes describe the start of the move. A longer move follows
-a curve. The [paired checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/site/README.md)
-repeat both changes on a finer mesh.
+The slopes apply at the starting dimensions. The
+[paired checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/site/README.md) repeat both changes on a finer mesh.
 
 ## Why does so little plastic matter?
 
-The strongest electric field on a long straight wire is often in the
-first fraction of a millimetre outside the metal. Adding insulation
-puts polarizable material there, over the full length of both arms
-and both legs of the line. The two wires store more electric energy
-at a given voltage. The wave on the line slows down.
+The strongest electric field is close to the metal. The jacket fills
+that region along both arms and the full length of both legs.
 
 In [two separate lengths of this line in free space](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/line/README.md),
 the plastic lowers the predicted differential line impedance from
@@ -85,31 +224,21 @@ into the complete antenna also depends on the lengths, bends, load
 at the top of the line and surrounding fields. That is why the
 reading at the tuner can be so different from 455 Ω.
 
-The panel is 1.3 m above the soil and closer to one leg. Its field
-changes both currents, including the little current that flows in the
-same direction on both wires. A single ideal transmission line with
-an assigned characteristic impedance cannot tell us that current.
-
-We can also ask whether the [bare-wire wall calculation](feeder-site.md)
-will still predict the wall's effect after we insulate the copper.
-On the finer mesh, compare the impedances with and without the wall
-for each wire stock, leaving everything else in place.
+Adding the panel also changes the balance between legs. On the finer
+mesh compare each wire stock against its own result without the wall.
 
 | Copper doublet | Change from adding the wall | Magnitude |
 | --- | ---: | ---: |
 | Bare | −0.390 + j0.383 Ω | 0.546 Ω |
 | 0.50 mm insulation | −0.241 + j0.285 Ω | 0.373 Ω |
 
-The wall effect shrinks by **32%**. Simply adding the bare-wire
-correction to the insulated antenna would miss much of the change
-we set out to predict.
+The effect falls by **32%**. Adding the [bare-wire result](feeder-site.md)
+to the jacketed calculation would overstate the change.
 
 ## Where does the power go?
 
-The source imposes a total of 1 V peak along 40 mm of continuous metal.
-Current can flow through the driven span under the plastic. The
-model uses a copper surface with conductivity 58 MS/m and homogeneous
-soil with relative permittivity 13 and conductivity 5 mS/m.
+Continue with the 199.5 mm example. The plastic covers the full 40 mm
+of driven metal.
 
 ```python
 with torch.no_grad():
@@ -144,18 +273,14 @@ accepts **219 µW**. The wall takes about 20% more power with the
 insulation. Deliver the same power to each antenna and the wall
 takes about 1.5% less with insulation.
 
-[Power balance](feeder-site.md#check-energy-and-resolution) can expose
-a missing loss channel. By itself it says little about a shift of
-a few tenths of an ohm.
-
 ## When to trust the approximation
 
-The [current along both wires](validation.md#how-much-common-current-does-the-wall-induce)
-has a separate numerical check. A second model changes the conductor,
-insulation, wall and ground calculation together. The two methods
-agree more closely on the 25-height profile than at some individual
-heights near the top of the wall. [Refining the wire locally](ladder-fed-doublet.md#refine-the-wire-beside-the-wall)
-helps distinguish a mesh effect from a change in the installation.
+Check both [power balance](diagnostics.md#which-terms-enter-the-power-check)
+and the difference you are predicting. A coarse panel can pass the power
+check and still give the [wrong wall response](feeder-site.md#place-a-wall-beside-the-line).
+The [independent current calculation](validation.md#how-much-common-current-does-the-wall-induce)
+compares all 25 heights at 199.5 mm. The two models agree better overall
+than at individual heights near the top of the panel.
 
 Antsolve solves for polarization inside the jacket and charge on both
 cylindrical faces and any annular ends. The wall and ground see
@@ -200,9 +325,8 @@ show where this approximation enters.
   metal radius, conductivity, soil, frequency and mesh are fixed for
   each derivative.
 
-The [wall comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/volume/README.md) uses a
-second method for the panel and shares the jacket model. The
-[straight dipoles](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/axial/README.md) check the
-jacket separately. Neither test measures this antenna. The
-[bench protocol](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/bench/README.md) specifies how
-to isolate the effect of the stock, the wall and their interaction.
+A [separate volume calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/volume/README.md) checks the wall
+while sharing the jacket model. [Straight dipoles](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/axial/README.md)
+check the jacket separately. We have no measurement of the complete
+installation. The [bench protocol](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/bench/README.md) describes how
+to isolate the effects of stock, wall and their interaction.

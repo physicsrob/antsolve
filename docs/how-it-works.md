@@ -289,7 +289,7 @@ around the whole conductor has no preferred side.
 ### Put a wall beside the line
 
 To build your own version, start with [two feed points and two arm
-tips](ladder-fed-doublet.md). You can move the wall while keeping the
+tips](insulated-doublet.md). You can move the wall while keeping the
 wire spacing, bends and drive fixed.
 
 ![Looking down the two wires, one is closer to the wall. The wall mesh has more triangles near the feeder.](figures/feeder-wall.svg)
@@ -412,7 +412,7 @@ antennas would overstate the wall's effect by nearly half.
 ## Which prediction would you build from?
 
 Our strongest numerical evidence is for the current, impedance and
-radiation of [straight circular wires with a well-defined feed](galerkin.md#what-changed-the-decision).
+radiation of [straight circular wires with a well-defined feed](validation.md#straight-wires-and-ground).
 For eight single and paired configurations the largest impedance difference
 between Antsolve and an independent solution was 0.033% on the middle mesh.
 Both calculations assumed the same ideal conductors and drive.
@@ -455,7 +455,7 @@ length uncertain.
 
 So start with the decision. Suppose you're deciding whether to widen a
 feeder to lower the resistance at the transmitter. It's the **change in
-resistance** that needs checking. On a [second doublet](galerkin.md#checking-a-change-in-a-design),
+resistance** that needs checking. On a [second doublet](diagnostics.md#checking-a-change-in-a-design),
 widening the line from 100 to 101 mm lowered Antsolve's predicted resistance
 by 0.178 Ω. Integrating the radiation independently gave the same change.
 NEC-2 predicted an increase at the feed and a decrease from the radiation.

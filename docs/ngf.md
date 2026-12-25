@@ -33,7 +33,7 @@ Reals have eight bytes and complex values have sixteen bytes.
 Both hosts use eight-byte slots for each title word. Up to five lines are
 active. Longer comment streams retain the first four and the last. The file
 also carries the frequency, wavelength, symmetry and cell dimensions, ground
-parameters, optional radial screen, optional GN 2 [Sommerfeld grid](somnec.md),
+parameters, optional radial screen, optional GN 2 [Sommerfeld grid](somnec.md#table-lifetime),
 and the storage partition. The decoder caps the number of unknowns at 4096.
 The 1981 build also limits the sum of wires' segment counts and patches to 300.
 Other compilers, endianness and precision conventions need separate evidence.

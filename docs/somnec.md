@@ -24,6 +24,33 @@ erv, ezv, erh, eph = interpolate(table, [0.052, 0.93, 0.984], [0.43, 0.314, 0.9]
 
 INTRP uses region 1 through r = 0.2. At larger radii it uses region 2 through θ = 0.3490658504 and region 3 above it. The PyTorch implementation selects a 4 × 4 stencil per query, shifting the final stencil to fit each axis. It evaluates the historical cubic in radius first, then in angle, including the listing's rounded factor 0.1666666667. Selection is independent of query order. At a shared boundary the original scalar routine could reuse a previous stencil. Callers control the switch to the far-distance ground-wave expression.
 
+## Table lifetime
+
+A deck uses one live table across frequencies and `NX` jobs. The first
+`GN 2` matrix setup generates it unless you supply
+`ground_table=read_grid(path)`. Switching to perfect ground leaves it
+intact. Loading a [saved system](ngf.md) with `GF` replaces it with the
+embedded table, including for later jobs. A new `execute` or `simulate`
+call starts fresh.
+
+For each request with complex relative permittivity ε, the value εₜ
+in the **table** must satisfy $|(εₜ-ε)/ε| < 0.001$. Equality fails.
+Antsolve [checks the entire program](../antsolve/system.py) before
+yielding results and raises `Unsupported` at the first offending trigger.
+The historical programs could print earlier results before stopping.
+
+For example, use εᵣ = 13 and σ = 0.005 S/m at 10 MHz. A second solve
+at 10.01 MHz passes (0.000568). A third at 10.02 MHz fails (0.001136),
+even though the step is the same. Supplying a table made at 10.01 MHz
+allows both endpoints. At zero conductivity the permittivity is constant.
+
+A negative `GN` conductivity has a further wrinkle. On the first setup
+`GN 2 0 0 0 7. -3.` gives σ = 3/(59.96 λ) S/m. Changing frequency keeps
+**that conductivity**. Starting at 10 MHz, then changing to 12 MHz,
+requests 7 − 2.5j. Reissue `GN` at 12 MHz to restore 7 − 3j. See the
+[reuse tests](../tests/test_ground_lifetime.py) and the
+[Fortran sweep](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/ground-lifetime.md).
+
 ## Integral evaluation
 
 The generator computes ten field vectors analytically at zero radius. It evaluates the other 257 positions using scalar double-precision complex arithmetic. Each position has a separate adaptive contour. The integrals use exp(−jωt), so the generator conjugates the input permittivity and conjugates the resulting fields for NEC's exp(+jωt) convention.

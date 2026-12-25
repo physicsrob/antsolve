@@ -10,13 +10,18 @@ largely cancel in the far field and crowd toward the gap. To capture
 both effects, Antsolve solves for the currents **around** each conductor
 as well as along it.
 
-Use this part of the Python backend when cross sections, current
-crowding or nearby materials matter. It runs on the CPU in double
-precision. The first use compiles the packaged C++17 kernels on Linux
-or macOS. Set `CXX` to the compiler executable if needed. For ordinary
-wire designs and networks, start with the [wire guide](design.md).
-To place a wall beside the feeder or account for power entering the soil,
-see [the site examples](feeder-site.md).
+Use the surface solver when wire thickness, bends, separate drives or
+nearby materials affect the answer. It runs in double precision on
+the CPU. First use compiles the bundled C++17 kernels on Linux or
+macOS. Set `CXX` to select the compiler.
+
+| Model | Guide |
+| --- | --- |
+| Wire lengths, feeds and loads | [Wire designs](design.md) |
+| Bent, jacketed wire | [Doublet and wall](insulated-doublet.md) |
+| Bare feeder, soil and common current | [Feeder currents and ground loss](feeder-site.md) |
+| Detached dielectric or materials in contact | [Place a block](dielectrics.md) · [Adjoining materials](material-interfaces.md) |
+| Metal joint or feed aperture | [Rod bonded to a box](bond.md) · [Stepped tubes](tube-junctions.md) · [Coaxial feed](coaxial-feed.md) |
 
 ## Two feeds on close wires
 
@@ -63,39 +68,22 @@ returns the full complex matrix in siemens, with `I = Y @ V`. That call
 solves the unit excitations. A zero entry in `V` shorts that port.
 `impedance` is defined for a single driven port.
 
-The [cylinder comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/README.md#close-wires)
-checks both current and sensitivity against a separate perfect-metal
-calculation. The [copper checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/loss/README.md)
-test the material approximation and its sensitivity to angular resolution.
-Open ends, bends and real feed connections add uncertainties beyond those tests.
+The [cylinder comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/README.md#close-wires) checks the perfect-metal limit.
+For finite conductivity also check [angular resolution](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/loss/README.md).
 
 ## A ladder line beside a support
 
-For two straight parallel feeder legs, [`ladder_fed_doublet`](ladder-fed-doublet.md)
-builds the wire from its dimensions, including the bends at the arms
-and feed. It uses the same surface port as the explicit path below.
-
-The [feeder example](../examples/feeder_clearance.py) follows one wire
-from a tip of a 7.1 MHz doublet, around the bends at the bottom of the
-line, and up to the other tip. Each leg contributes its own field. The
-support is a floating, open tube running parallel to one leg for 12 m.
-Its induced currents are free to change with the gap.
-
-Run `python examples/feeder_clearance.py --refine` from the source tree
-with Antsolve installed. Try `--pec` for perfect conductors. The measured
-gap is the shortest distance **between the two metal surfaces**. At
-50 mm clearance the results are
+A 12 m floating tube runs parallel to one leg of the [7.1 MHz doublet](insulated-doublet.md).
+The [clearance example](../examples/feeder_clearance.py) uses bare wire
+in free space. Measure the gap between metal surfaces. Run
+`python examples/feeder_clearance.py --refine`. Add `--pec` for perfect
+conductors. At 50 mm clearance the fractional change is $|Z-Z_0|/|Z_0|$,
+with $Z_0$ taken without the tube.
 
 | Conductors | Without support | With support | Fractional change |
 | --- | ---: | ---: | ---: |
 | Perfect | 357.793 − j932.737 Ω | 357.849 − j931.985 Ω | 0.0755% |
 | Copper | 360.367 − j914.714 Ω | 360.414 − j913.954 Ω | 0.0775% |
-
-The comparison uses $|Z-Z_0|/|Z_0|$ with the same antenna and material
-for each baseline. At 1 W accepted, the copper calculation assigns
-36.49 mW to the doublet including its feeder and 9.51 µW to the support.
-None of the [25 sampled clearances from 2 m to 50 mm](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/assembly/README.md#ladder-line)
-produced a 5% change.
 
 ### Where does the impedance change reach 5%?
 
@@ -125,9 +113,8 @@ connecting a feed cable would change the physical problem.
 
 ### Describe a bend
 
-`TubePath` starts at the center of the first ring and follows a
-tangent. This example rises vertically, then turns toward positive x.
-The centerline radius of the turn is 10 mm. The wire radius is 1 mm.
+`TubePath` starts at the center of the first ring. Here the centerline
+rises vertically and turns toward +x on a 10 mm radius.
 
 ```python
 from antsolve.solvers.joint import TubePath
@@ -138,19 +125,15 @@ path.arc(0.010, (1, 0, 0), 6).line(0.24, 16)
 feed = path.port(radius=0.001, m=2)
 ```
 
-Use `.tube(radius, m=...)` to create an undriven tube. Pass it through
-`passive_metals=(mast,)`. Call `system.without_passive_metals().solve()`
-for the bare antenna. Both systems reuse unchanged interactions.
+Each line takes a length and panel count. `grading=2` concentrates cuts
+at the start and `grading=-2` at the end. Give an arc its radius, outgoing
+tangent and panel count. Split a half-circle into two quarter turns.
 
-A straight section takes a length and a panel count. `grading=2` places
-more cuts near the beginning and `grading=-2` places them near the end.
-An arc takes the centerline radius, outgoing tangent and panel count.
-The shorter circular turn must have a well-defined plane. Split a
-half-circle into two quarter turns. Mark exactly one straight section
-for `.port`. This imposes a distributed voltage on continuous metal.
-For a physical gap between two straight, flat-ended rods see
-[the dipole calculation](insulation.md). Neither source includes
-the geometry of an actual connector or balun.
+Mark one straight section for `.port`. The voltage acts on continuous
+metal. See [the straight dipole](insulation.md) for a physical gap.
+Build a passive tube with `.tube(radius, m=...)` and supply it through
+`passive_metals=(mast,)`. Call `system.without_passive_metals().solve()`
+to reuse unchanged interactions.
 
 ### Close a loop of round wire
 
@@ -174,34 +157,24 @@ loop = state.currents[0]
 print(state.impedance.item(), ring_current(loop, 0, 0).item())
 ```
 
-The last arc returns to the starting point and tangent. `closed=True`
-joins the first and last rings without adding any length. All angular
-components of the axial current cross this seam continuously. The
-current printed above equals `ring_current(loop, loop.surface.panels - 1, 1)`.
-The port current is the average over the driven span. For a passive
-loop use `path.tube(radius=0.0009, m=1, closed=True)` instead.
+`closed=True` joins coincident end rings at the same tangent and
+transverse orientation. A smooth planar loop satisfies both conditions.
+Open rims must stay apart. Each bend radius must exceed the outer
+radius including insulation. Keep nonadjacent spans apart.
 
-The transported transverse axes must also return to their starting
-directions. This holds for smooth planar loops. A three-dimensional
-route that rotates these axes on return is rejected. Each bend radius
-must exceed the wire's outer radius, including any insulation. Keep
-nonadjacent spans apart. Omitting `closed=True` requests two open rims,
-so coincident endpoints fail the clearance check.
+Current crosses the seam continuously. Compare the printed value with
+`ring_current(loop, loop.surface.panels - 1, 1)`. The port current is
+averaged over the drive. For a passive loop use
+`path.tube(radius=0.0009, m=1, closed=True)`.
 
 ## Put insulation on a round conductor
 
-Import `Jacket` from `antsolve.solvers.joint` and pass
-`jacket=Jacket(outer_radius=0.0015, epsilon_r=2.3-0.01j)` to `solve`.
-By default the plastic follows the entire tube, including bends and the
-driven span. For several metal bodies give one entry per body in metal order.
-For instance, `jacket=(cover, None)` leaves the second conductor bare.
-The jacket moves with its metal. Do not add a translation for it.
-
-The [insulated doublet](insulated-doublet.md) shows how to vary thickness
-and wall clearance together. This calculation uses a thin-layer model
-for driven antennas. To expose metal or leave a layer of air under
-the insulation, [align the panel cuts](insulation.md#insulation-on-a-routed-tube)
-with the two ends of each sleeve before preparing the solve.
+Pass `jacket=Jacket(outer_radius=0.0015, epsilon_r=2.3-0.01j)` to
+`solve`. Import `Jacket` from `antsolve.solvers.joint`. Coverage normally
+includes bends and the driven span. A jacket moves with its metal.
+For several bodies, `jacket=(cover, None)` leaves the second bare.
+See [thin-layer limits](insulated-doublet.md#when-to-trust-the-approximation)
+and [aligning exposed sections](insulation.md#insulation-on-a-routed-tube).
 
 ## What does a second block change?
 
@@ -233,13 +206,10 @@ on both materials. Inserting an air gap changes the experiment.
 
 ## Where does the current cross a joint?
 
-When a pipe joins a metal box, current spreads over the roof. Use
-[`bonded_rod`](bond.md) to join the two meshes around a hole in the
-roof. A [tube profile or junction](tube-junctions.md) resolves the
-shoulder of a telescoping element, a weld or a branching hub. These
-conductors use triangular metal faces. Use [the coaxial feed](coaxial-feed.md)
-when the important dimensions are the pin, the aperture and the position
-of the voltage reference plane on a rotationally symmetric monopole.
+Use [`bonded_rod`](bond.md) for current flowing from a rod onto a
+roof around an opening. A [tube profile or junction](tube-junctions.md)
+resolves a shoulder or branch. For a symmetric monopole with a feed pin,
+aperture and calibration plane, use [the coaxial model](coaxial-feed.md).
 
 ## Keep the physical and numerical choices separate
 
@@ -288,24 +258,16 @@ of the voltage reference plane on a rotationally symmetric monopole.
 
 ## Compare the quantity you care about
 
-Use [`subdivide_tube`](ladder-fed-doublet.md#refine-the-wire-beside-the-wall)
-before preparation to split all or part of a `RoundTube`. It accepts
-a tube, a port or a group of ports on one conductor. For several ports,
-pass them together so they still share one surface. Supply a positive
-integer for the whole path or one integer per current panel. Every
-child inherits its parent's electric field in V/m. The integral of the
-field and the length of its support both stay fixed. Closed loops
-retain their periodic seam and circular bends retain their radius.
+[`subdivide_tube`](insulated-doublet.md#refine-the-wire-beside-the-wall)
+splits a tube or port before preparation. Pass ports on a shared surface
+together. Give a positive integer for every panel or one for the whole
+path. Each child inherits its parent's field in V/m. Drive width and
+voltage, closed seams and bend radii stay fixed.
 
-A mesh can give a stable feed impedance while the effect of adding
-a wall is still changing. On a [7.1 MHz doublet](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/reliability/README.md),
-the first refinement moved the total impedance by 0.0076% and the
-change due to the wall by **13.6%**. Compare loaded minus bare at
-every resolution if the wall is the question.
-
-Use `check_refinement` with measurements from the same physical setup.
-Here are three heat predictions from a separate sequence that places
-more cells near the line. The values are in nanowatts.
+The first refinement of a [7.1 MHz doublet](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/reliability/README.md)
+changed the total impedance by 0.0076% but the wall contribution by
+**13.6%**. Compare loaded minus bare on each mesh. Here is a second
+sequence for wall heating in nanowatts.
 
 ```python
 from antsolve.solvers.refinement import RefinementSample, Tolerance, check_refinement
@@ -322,19 +284,16 @@ report = check_refinement(samples, tolerances={
 print(report.unresolved)  # ('heat_nW',)
 ```
 
-The two changes are 0.506% and 0.214%. Only the second falls within
-the requested 0.5% or 0.005 nW. Each named quantity needs two successive
-final steps within tolerance. A relative limit uses the larger of the
-two magnitudes. A nonfinite value anywhere leaves the quantity unresolved.
-Inspect `report.changes["heat_nW"]` for the individual changes and any
-sign reversals. For a complex number, supply an additional real component
-if its sign matters.
+The two changes are 0.506% and 0.214%. Only the second meets the
+requested 0.5% or 0.005 nW. Each quantity needs **two successive**
+final steps within tolerance. The relative limit uses the larger
+magnitude. A nonfinite value leaves the quantity unresolved.
 
-The level must increase. The setup string records your assertion that
-geometry, materials, feed, frequencies, units and reference planes stayed
-fixed. The checker reads scalar results, detaches tensors and leaves
-the choice of the next mesh to you. Even two small changes can hide a
-bias shared by all three meshes.
+Inspect `report.changes["heat_nW"]` for sign reversals. Supply the real
+component separately if its sign matters. Increase the level each time.
+The setup string records your assertion that geometry, materials, feed,
+frequencies, units and reference planes stayed fixed. Agreement cannot
+detect bias shared by all meshes.
 
 ## Check the field on one stretch of wire
 
@@ -376,16 +335,10 @@ the wire radius. Use fixed inputs or `torch.no_grad()`.
 
 ## Check the dielectric response
 
-A body with the properties of air should have little effect. A stronger
-check asks what happens when its permittivity increases slightly.
-On a [71 kHz wall calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/static/README.md)
-a small integration error reversed the sign of that change, even though
-the computed currents satisfied the matrix equations very closely.
-
-Antsolve now enforces the vanishing static magnetic coupling between
-currents that circulate around mesh vertices on a closed dielectric
-surface. In a [driven assembly with two lossy bodies](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/loops/README.md),
-increasing integration order changed resistance by 0.009% with this
-correction, down from 27%. The correction leaves genuine circulating
-paths around holes intact. It cannot remedy a coarse spatial mesh.
-Vary integration order and mesh spacing independently.
+Replace the material with air, then increase its permittivity slightly.
+At [71 kHz](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/static/README.md) a small integration error once
+reversed the sign of this change. The surface solver enforces zero
+static magnetic coupling between local currents circulating around mesh
+vertices. It preserves current paths around holes. In [two lossy bodies](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/loops/README.md),
+the resistance change with integration order fell from 27% to 0.009%.
+Vary both integration order and mesh spacing independently.

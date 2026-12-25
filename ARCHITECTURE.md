@@ -1,10 +1,14 @@
 # Antsolve architecture
 
-A [deck](docs/backend.md) is an ordered program that can request many solutions, reports and files. A [wire design](docs/design.md) describes physical conductors and a source. Its solution retains the live PyTorch computation for derivatives. Both use the same [choice of solver](docs/solver-interface.md). The result types suit the work each caller wants to do.
+A [deck](docs/backend.md) is an ordered program with jobs, observations
+and file effects. A [wire design](docs/design.md) is a physical layout
+with live dimensions and a source. The deck produces durable results and
+a listing. The design keeps the PyTorch graph for derivatives.
 
-## Two interchangeable solvers
-
-The installed `DefaultSolver` and `NEC2` classes implement the same four operations. Both interfaces use `DefaultSolver()` unless you select compatibility mode. It integrates the equation along wires using Galerkin testing, adds internal knots near wire ends and bends, and accounts for the short-range potential on round conductors. `Galerkin` remains a constructor alias. Choose `NEC2()`, `antsolve.compat` or `--compat` to reproduce the historical calculation on the supplied cuts. See [how we made this choice](docs/galerkin.md).
+[`DefaultSolver` and `NEC2`](antsolve/solvers/api.py) implement the same
+four operations for these inputs. Use the [solver guide](docs/solver-interface.md)
+for method selection and the [numerical comparisons](docs/validation.md)
+for evidence about each method.
 
 | Operation | Input | Output |
 | --- | --- | --- |
@@ -13,205 +17,12 @@ The installed `DefaultSolver` and `NEC2` classes implement the same four operati
 | `read_green` | Bytes from a saved job | A method-checked `SavedGreen` for continuing a program |
 | `solve` | Named conductors, a voltage span and a frequency or sweep | A tensor `Solution` on the supplied or initial cuts |
 
-* **Shared inputs and outputs.** Interpret the deck once, retaining its ordered actions, resolved connections, segment and patch identities, sources, loads and requested observations. Keep the live dimensions of a Python design available to autograd. Each entry point keeps its result types, units, ordering and measurement definitions across solvers.
-* **Solver responsibilities.** Choose the numerical representation, assemble and solve the equations, then evaluate the requested physical quantities. Keep basis coefficients and factors private to the formulation. Preserve explicit mesh choices during a solve. Mesh optimization remains a separate step. Internal subdivisions must preserve the metal, drive extent, attachment points and original reporting locations.
-* **Capability gaps.** Identify the selected solver in run provenance. Report unsupported operations explicitly and count them against parity. Never substitute another solver. For saved systems, distinguish the ability to save and resume a calculation from the ability to read historical NEC-2 factors. A factorization depends on its formulation. File interoperability needs a separate check.
-
-### Shared execution and measurements
-
-The [solver API](antsolve/solvers/api.py) binds the choice of method. The numerical implementation has no dependency on decks, file formats or research fixtures. [Import and signature tests](tests/test_solver_architecture.py) enforce that split.
-
-The [deck scheduler](antsolve/backend.py) owns the lifetime of one prepared system and its driven response. A method supplies preparation, excitation and a save operation. The response pairs a result record with a field projector bound to that solution. For networks and coupling, the method also supplies currents induced by terminal test voltages. This lets an observation reuse the response and a new drive reuse the factors. The [common sampler](antsolve/observations.py) selects the grids and units. [One writer](antsolve/writer.py) renders either layout from the same records.
-
-The [circuit calculation](antsolve/networks.py) uses terminal admittance in siemens and voltage in volts. It handles terminal ordering, line and network cards, floating voltages, diagnostics and loss for both adapters. Each adapter measures the currents from the final drive with its own basis. Check Kirchhoff's law with those currents.
-
-A [design solution](antsolve/design/solver.py) provides tensor measurements and carries its own field implementation. Its [diagnostics](antsolve/design/diagnostics.py) work from these fields, normalization constants, load loss and physical snapshots. They require the same method and physical layout for comparisons between meshes. All these measurements use code in the installed package.
-
-The [common diagnostics](antsolve/solvers/diagnostics.py) take a solved
-state. Wire, axial and surface solutions retain the PyTorch graph.
-The [deck check](antsolve/solvers/_pattern_power.py) integrates stored
-complex field samples without calling a solver or changing the report.
-When only the sky is visible, it reports excess over available power
-and leaves the ground contribution unknown. [Worked checks](docs/diagnostics.md)
-distinguish this bound from a complete power budget.
-
-The [wire problem](antsolve/solvers/problem.py) resolves loads and drives onto physical intervals before internal subdivision. [Component tests](tests/test_solver_components.py) compare deck and design measurements on the same loaded dipole in free space, above a perfect conductor and over homogeneous soil. The [independent termination test](tests/test_solver_termination.py) uses individual segment drives on a bare T junction to reconstruct its three loaded ports.
-
-The [wire assembly](antsolve/solvers/integrals/assembly.py) computes reactions between three local currents on each pair of intervals. It combines direct, reflected and soil terms, adjusts charge at junctions and projects onto [sinusoidal tests](antsolve/solvers/sinusoidal.py). Antsolve adds a [reciprocal finite-radius correction](antsolve/solvers/integrals/cylinder.py). The radiating term on electrically tiny pairs uses the smooth series for the outgoing Green function. Ordinary drives and discontinuities share the tested map. Incident fields and wire tests of patch fields use a separate receiver grid. The [checkpoint version](antsolve/solvers/checkpoint.py) identifies the equation represented by the saved LU.
-
-[Block assembly](antsolve/solvers/integrals/blocked.py) keeps large grids from needing the full matrix of local reactions. For each block it computes all nine interactions per interval pair, applies the same current basis on both sides and adds the result to the final dense system. Basis functions crossing a block boundary contribute on both sides. The LU factorization and stored equation are unchanged. [Tests](tests/test_solver_blocked.py) force block boundaries through a small branched structure, then compare operators, drives, fields and a saved-system restart.
-
-### Testing interchangeability
-
-The default method changes wire testing, terminal work and coupling
-between wires and surfaces. It shares the magnetic surface equations.
-A [saved system](docs/ngf.md) records its mesh, controls and solver.
-The [checkpoint tests](tests/test_solver_checkpoints.py) exercise reuse
-and rejection when the requested continuation is incompatible.
-
-The [subdivision tests](tests/test_solver_sampling.py) compare the original deck to explicitly expanded geometry for both segment 11 and segment 7. They verify the voltage over the same span and 21 current samples when each interval has two or three internal pieces. The [design tests](tests/test_solver_design.py) check a dipole, Yagi, explicit feeder, unequal subdivision of one drive and a mesh search followed by differentiation. A [different current basis](tests/test_solver_basis.py) returns 21 samples from 20 unknowns.
-
-**Feed current and current at a segment center are distinct measurements.** With a uniform applied field the mean current over the driven span gives the source work. Antsolve uses that mean. NEC-2 samples the center on each driven piece. Both preserve the center for reported current rows. For the [21-segment dipole](examples/half.nec) the resulting impedances are 85.000 + j49.346 Ω with Antsolve and 84.816 + j48.009 Ω in compatibility mode. The equation also changes between methods.
-
-Measure [NEC-2 compatibility](docs/qualification.md) against historical
-calculations. Use [independent numerical checks](docs/validation.md) and
-[measurements](docs/accuracy.md) to assess the physics of each solver.
-
-## Surface assemblies in Antsolve
-
-The [ladder-fed doublet](docs/ladder-fed-doublet.md) constructs one
-continuous rounded conductor, with a separately specified voltage span.
-The leg selectors follow the path when its panel count changes. One
-current basis covers both arms, the bends and the feeder. An asymmetric
-load can excite common and differential currents on the same pair.
-
-[`DefaultSolver.prepare_surfaces`](docs/assemblies.md) snapshots the geometry
-and drive regions at one frequency. A [port](antsolve/solvers/joint/ports.py)
-can share a conductor with other ports. Distinct metal bodies follow the
-first occurrence of their ports, then passive metals, then dielectric
-boundaries. Each body has a current space, material and rigid displacement.
-The [prepared system](antsolve/solvers/joint/solve.py) can omit passive metal
-or individual dielectric boundaries while reusing unchanged interactions.
-
-* [Geometry](antsolve/solvers/joint/round.py) sweeps circular cross sections
-  along straight and curved panels. Axial and circumferential currents share
-  a moving frame. A closed path identifies the two end rings, including
-  their angular coordinates. [Feeder measurements](antsolve/solvers/joint/feeder.py)
-  orient the physical currents on both conductors before resolving common
-  and differential currents.
-* [Triangle meshes](antsolve/solvers/joint/mesh.py) carry currents across
-  shared edges on open sheets and closed solids. A [stepped or branched
-  tube](antsolve/solvers/joint/junction.py) or [rod meeting a sheet](antsolve/solvers/joint/bond.py)
-  forms one metal body. The mesh joins the contact itself. Separately
-  movable conductors must still have clearance.
-* [Assembly](antsolve/solvers/joint/assembly.py) checks separations and
-  dispatches [native integrals](antsolve/solvers/joint/_native.py) by body
-  type. Round metal can add a [conductivity term](antsolve/solvers/joint/loss.py).
-  The [reciprocal matrix](antsolve/solvers/joint/_system.py) stores one
-  direction of each coupling. Reversing a reaction transposes it and
-  changes the sign at each magnetic-current end. The complete system
-  includes scattering between every pair of solids.
-* A [thin jacket](docs/insulated-doublet.md) follows its round metal body.
-  A [volume basis](antsolve/solvers/joint/_polarization.py) represents
-  polarization inside the insulation. [Coverage](antsolve/solvers/joint/_coverage.py)
-  selects the covered intervals and the inner radius. Bound charges on
-  the curved surfaces and any exposed annular ends interact with one another and with
-  charge on all the conductors. A [projection](antsolve/solvers/joint/_projected.py)
-  carries the leading polarization currents into the existing radiation,
-  ground and solid operators. The [joint elimination](antsolve/solvers/joint/_jacket.py)
-  corrects the reactive near interactions and the right-hand side for each
-  drive. It recovers physical metal currents for terminals and conductor
-  loss, and the polarization field for heat in each jacket. Field
-  evaluation uses the projected sources stored separately in the solution.
-* A planar [ground interface](antsolve/solvers/joint/_earth.py) adds
-  reflected self and mutual reactions to the air calculation. The
-  [angular spectrum](antsolve/solvers/joint/_spectrum.py) includes both
-  travelling and evanescent waves. Each has two polarizations. Reflection
-  and transmission share the downward projections of each body's
-  currents. A [layered medium](antsolve/solvers/joint/_layer_modes.py)
-  replaces the half-space reflection coefficients at each spatial
-  frequency. The sky integral uses the separate far-field evaluator.
-* A [finite material stack](antsolve/solvers/joint/composite.py) has one
-  translation and multiple permittivities. Local closed surfaces share
-  edge coefficients. Eliminating the internal currents leaves the
-  exterior interface seen by the rest of the assembly. The power
-  calculation therefore reports absorption for the stack as a whole.
-* PyTorch solves one or more excitation columns together. The same drive
-  weights measure terminal current. [Power](antsolve/solvers/joint/power.py)
-  uses coherent radiation, conductor work and the incident field on each
-  dielectric due to all other sources. The [derivatives](antsolve/solvers/joint/gradients.py)
-  recompute partials per interacting pair. Only fixed numerical operators
-  enter the preparation cache. [Memory checks](antsolve/solvers/joint/budget.py)
-  include the full system, port count, drive batch and gradient workspace.
-
-Use the surface interface explicitly for a [dielectric block](docs/dielectrics.md)
-or a [routed, insulated feeder](docs/insulated-doublet.md). Ordinary deck and
-wire calls never switch to surface calculations automatically.
-
-The [dielectric self reaction](antsolve/solvers/joint/solid.py) collects
-static magnetic coupling between vertex loops in the same integration
-as the dynamic operator. [A graph Laplacian solve](antsolve/solvers/joint/_loops.py)
-removes the spurious static term only on that subspace. This preserves
-reciprocity and periods around holes. Cached and live assembly both
-enable it. The material partial is unchanged because the removed
-term is independent of permittivity. The low-level matrix retains
-an uncorrected path to reproduce earlier experiments.
-
-The [PEC diagnostic](antsolve/solvers/joint/_resolution.py) works on
-a solved current and a straight, undriven stretch of round metal.
-It reconstructs the exterior trace near seams and separates unresolved
-angular content from sensitivity to the field sampling rule.
-
-## Insulated dipole
-
-The [dipole method](docs/insulation.md) uses rotational symmetry and
-reflection across the feed. It solves for the azimuthal magnetic field
-in a plane through the axis. [Finite elements](antsolve/solvers/axial/_meridian.py)
-fill both the air and the sleeve, with a region of complex coordinate
-stretching outside the physical model. Local elimination passes each
-group of cells' boundary response to its parent. The first solve and
-the reverse pass use the same [ordering](antsolve/solvers/axial/_fronts.py).
-
-The [feed](antsolve/solvers/axial/_feed.py) pairs current and voltage by
-work, including the source's own field for an air gap. A continuous
-voltage span uses the difference between the fields on the two faces
-of the tube. Dielectric heat comes from the internal field. The
-[radiation calculation](antsolve/solvers/axial/_radiation.py) projects
-the surrounding vacuum field onto outgoing waves. These independent
-measurements allow a power check. No external mesher or compiler is needed.
-
-## Coaxial monopole
-
-The [monopole method](docs/coaxial-feed.md) keeps the coaxial aperture
-as the last interface in the axial solve. A [line operator](antsolve/solvers/axial/_coax.py)
-separates the uniform TEM current from the evanescent radial modes.
-It matches the field across the opening and applies the reference-plane
-translation. For a [finite disk](antsolve/solvers/axial/_monopole.py) the
-upper and lower vacuum grids share a trace from the rim outwards. The
-far field uses the full complex phase across both half-spaces.
-
-## Uniform two-wire lines
-
-[DefaultSolver.line_parameters](docs/line-parameters.md) uses a two-dimensional
-electrostatic solve for the differential mode. The [cross section](antsolve/solvers/coated/_section.py)
-combines an exact bipolar solution in air with the change in angular
-moments on two circular jackets. The result is a set of per-unit-length
-parameters. It cannot be substituted for the geometry of a radiating
-feed line. The full-wave [propagation study](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/guided/README.md)
-is a separate test of this approximation.
-
-The surface, axial and line solvers share [physical constants and input
-checks](antsolve/solvers/_conventions.py). Neither compiler-free solver
-imports the surface implementation. [Refinement comparisons](antsolve/solvers/refinement.py)
-take scalar observations from any solver, detach them and compare
-successive resolutions. They do not change the mesh or re-run a solve.
-
-## What ships
-
-The [package definition](pyproject.toml) selects only `antsolve` and its subpackages. Python dependencies are NumPy and PyTorch. The wheel contains the library, C++17 sources for the optional surface calculation and distribution metadata. On Linux and macOS only that calculation invokes a compiler, in a private temporary directory. The source archive adds guides, two serializations of a simple dipole and [runnable examples](examples/README.md).
-
-| Location | Responsibility |
-| --- | --- |
-| [antsolve](antsolve/) | Public Python API, NEC interpretation, execution and file adaptation |
-| [antsolve/design](antsolve/design/) | Physical points, oriented conductors, voltage terminals, reusable mesh, bound tensor result and optional diagnostics |
-| [antsolve/solvers](antsolve/solvers/) | Selection, deck and physical adapters, numerical wire methods, couplings and saved operators |
-| [antsolve/kernels](antsolve/kernels/) | Tensor operations, wire and surface operators, drives, fields, quadrature and ground tables |
-| [antsolve/ngf](antsolve/ngf/) | Native saved-system codec, symmetry, factor conversions and file-specific records |
-| [antsolve/listing](antsolve/listing/) | Explicit geometry, structure, solution and field layouts |
-| [tests](tests/) | Product behavior and physical checks, with [small fixtures](tests/fixtures/) and [independent reference calculations](tests/reference/) |
-| [examples](examples/README.md) | Runnable antenna designs, NEC-2 inputs and design results |
-| [docs](docs/) | User guides, numerical methods, validation and limits |
-
-The package never imports tests or calls a second solver on failure. A
-[release check](docs/release.md#match-the-historical-replay-to-the-wheel)
-compares a new wheel with the original Fortran records using frozen scoring rules.
-
 ## Data flow
 
 ```text
 deck bytes ──► cards ──► ordered Program ──► execute ──► Result or GreenResult
                              │                  │                    │
-                 connected geometry       System + Plan            ├──► host measurements
+                 connected geometry       prepared system          ├──► host measurements
                  execution schedule       factors + drives         ├──► NEC listing
                  file dependencies        fields                   └──► WG, PL, GE products
 
@@ -219,32 +30,77 @@ points + wires + voltage ──► mesh_for ──► solve ──► design.Sol
                       live dimensions ─────┘               └───────► optional diagnostics
 ```
 
-1. [cards.py](antsolve/cards.py) reads fixed-column `fixed-bz` or free-field `free` input. Each card retains its raw record and line number. `Program.source` keeps the original bytes. Choose the reader explicitly. A blank or a column shift can change the antenna.
-2. [structure.py](antsolve/structure.py) expands declarations and transformations in order. At each `GE` it resolves connections, symmetry, patch subdivisions and segment numbering once. `Program.structures` includes geometry-only jobs. A [Model](antsolve/model.py) represents physical geometry. A solved action's model adds the effective frequency, medium, loading and excitation.
-3. [program.py](antsolve/program.py) turns the deck into immutable [requests](antsolve/requests.py). Each `Execution` carries the original trigger, job and ordinal, frequency step, source and network state, requested grids and print selections. `frequency_header`, `matrix_setup` and `new_solution` are independent decisions. An echoed card may schedule no action. One card may schedule many.
-4. [backend.py](antsolve/backend.py) executes that sequence. [system.py](antsolve/system.py) selects an active wire plan, builds a dense operator or extends a saved one, and owns its factors. The drive path handles voltage sources, [networks](docs/networks.md), [plane waves](docs/incident-kernel.md) and [discontinuities](docs/discontinuity.md). [observations.py](antsolve/observations.py) evaluates selected fields. Sweep summaries accumulate scalar measurements or a small port matrix.
-5. [results.py](antsolve/results.py) represents unrounded quantities. Host arrays are detached and backed by immutable bytes. Several actions can share a `Solution`. A save returns a `GreenResult` without manufacturing currents. [api.py](antsolve/api.py) collects actions into `Run` for repeat access.
-6. [writer.py](antsolve/writer.py) matches actions to cards, preserving order and echoes even when there is no solve. [products.py](antsolve/products.py) handles file lifetimes on the same stream. The in-memory API supplies byte buffers. The [file adapter](antsolve/files.py) stages temporary files. Neither presentation path constructs a new operator.
+1. [Cards](antsolve/cards.py) retain the source records and line numbers.
+   [Structure construction](antsolve/structure.py) applies declarations
+   and transforms in order. At `GE` it resolves connections, symmetry,
+   patch subdivisions and numbering. `Program.structures` includes
+   geometry-only jobs.
+2. The [interpreter](antsolve/program.py) turns cards into immutable
+   [requests](antsolve/requests.py). Each `Execution` carries its trigger,
+   frequency, drive, circuit, grids and print selections. `frequency_header`,
+   `matrix_setup` and `new_solution` are independent decisions. An echoed
+   card may trigger many actions or none.
+3. The [scheduler](antsolve/backend.py) advances through those actions.
+   On the original cuts, `NEC2` uses the [historical system](antsolve/system.py).
+   The default solver and subdivided NEC-2 jobs use the
+   [wire adapter](antsolve/solvers/deck.py). Both supply the scheduler
+   with preparation, excitation and save operations.
+4. The [observation layer](antsolve/observations.py) selects grids and
+   units. [Results](antsolve/results.py) contain unrounded quantities
+   backed by immutable bytes. Several actions can share a solution.
+   A `GreenResult` carries a save without requiring a source. The
+   [collector](antsolve/api.py) keeps all actions in a `Run`.
+5. The [writer](antsolve/writer.py) matches actions to triggers and
+   renders either layout. [File products](antsolve/products.py) follow
+   the same stream. Rendering a listing or a plot never repeats a solve.
 
-## Public boundary
+For a Python design, [physical layout](antsolve/design/physical.py)
+provides both live tensors and the detached snapshot. The [mesh](antsolve/design/mesh.py)
+uses shared point identity for joints and associates each segment with a
+named leg or drive. Rebuild live points at each optimization step and
+keep the mesh fixed. A [bound solution](antsolve/design/solver.py) keeps
+geometry, source, ground, frequency and field operations together.
+[Diagnostics](antsolve/design/diagnostics.py) consume these measurements.
+The deck interpreter and kernels have no dependency on the design API.
 
-Use [`antsolve.design.solve`](antsolve/design/solver.py) for an antenna built in Python. The [compiler](antsolve/design/mesh.py) derives topology from the identity of shared points and associates each segment with a named leg or the drive. It passes the physical dimensions to `Plan.geometry` as live tensors. The bound solution keeps current coefficients, geometry, source, ground and frequency together. Its public physical snapshot is detached. Rebuild the live points for each geometry step. Keep the mesh fixed across the step and check its adequacy separately.
+## Prepare, excite and measure
 
-Each solve validates the [layout](antsolve/design/physical.py) once. That layout provides both the live tensors and the scalar coordinates for the snapshot. The physical routes remain independent of the ordering of numerical spans. `Mesh.subdivide` produces a new set of cuts without reading the antenna. [Diagnostics](antsolve/design/diagnostics.py) consume bound solutions. The [wire API review](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/wire-review.md) explains why automatic mesh selection stays with the research client.
+The [wire problem](antsolve/solvers/problem.py) describes points, radii,
+oriented legs, cuts and measurement locations. Resolve sources and
+loads onto **physical intervals** before subdivision. The number of
+requested samples can differ from the number of unknowns. A
+[test using a different basis](tests/test_solver_basis.py) returns 21
+current samples from 20 unknowns.
 
-`antsolve.design.Wire` and `antsolve.design.Solution` belong to that namespace. The deck types remain at the package root. The wire API can import the low-level model and kernels. The interpreter and kernels have no dependency on the design API. The [complete-pattern tests](tests/test_design_api.py) compare the two routes on a dipole and Yagi with corresponding drive spans.
+1. **Prepare** the operator at a fixed frequency, geometry, mesh and
+   conditions. The method owns its basis, integration, reusable
+   factors and field projections. It may batch frequencies internally.
+2. **Excite** it with voltages, a discontinuity source or an incident
+   field. The [circuit calculation](antsolve/networks.py) uses the
+   method’s terminal responses to construct an admittance matrix in
+   siemens. It owns terminal ordering, floating voltages, diagnostics
+   and loss. Check Kirchhoff’s law with the final conductor currents.
+3. **Measure** currents, charge, power and fields from that particular
+   response. Additional directions reuse the response. A new drive can
+   reuse the factors and needs a new response.
 
-Use `simulate(data, …)` for a complete deck. `run.actions` includes every physical action, `run.results` only solved or observed results, and `run.saves` only saves. Use `run.listing` for the selected layout and `run.render(layout=…)` for a different layout. `run.artifacts` maps native names to the final bytes in that simulated process. These projections are lazy and may surface a formatting or encoding error separately from a successful solve.
-
-Use `parse_program(data, …)` followed by `execute(program, …)` to work one action at a time. A new iterator starts a separate simulation. The program holds the complete schedule. The iterator keeps the active operator and currents, the most recent saved system when needed and the current summaries. A caller can retain selected results without retaining the entire sweep.
-
-`wire_plan(program, index=…)` resolves a single ordinary voltage-driven wire calculation for tensor work. It checks the same program-wide ground table constraints as `execute`, passes `KH` and refuses operations that need a circuit solve, an alternate drive, saved factors or a patch operator.
-
-`read_grid(path)` and `read_green(payload)` import an explicitly supplied ground table or saved system. Public data classes describe observations and interpretation. A hand-constructed `Model` alone lacks card history, restart choices, print selections and file dependencies. Use the program boundary for deck compatibility. See [geometry derivatives](docs/gradients.md) for the lower-level tensor path.
+For a uniform voltage, distribute the drive and recover the source
+current with the same length fractions. Antsolve integrates mean
+current on each piece. NEC-2 samples the piece center. A current row
+always samples the original segment center, averaging the two traces
+if a split lands exactly there. A [series load](docs/series-loads.md)
+still acts once over the original span. Port power uses peak phasors
+and includes any external circuit, so source current can differ from
+wire current. The [power diagnostic](docs/diagnostics.md) independently
+integrates outgoing fields.
 
 ## State and invalidation
 
-NEC card grouping and the earliest required recomputation are separate. For example, an `XQ` cut can leave a source group open, and a later near-field request can be pending through a frequency change. The [control-order probes](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/sequences/README.md) exercise these transitions. The interpreter owns the policy. The executor checks identities before reuse.
+The interpreter owns the card grouping and restart rules. The scheduler
+checks structural identity before reuse, including the job, source-free
+model, `EK` and `KH` settings and whether they were explicit. Reusing
+a solution also requires matching voltages, source kind, network and
+incidence.
 
 | Change | State consequence |
 | --- | --- |
@@ -255,31 +111,76 @@ NEC card grouping and the earliest required recomputation are separate. For exam
 | `WG` | Save the current single-frequency operator and context. Keep a full matrix beyond factorization only when a later save can need it. |
 | `GF` | Consume the named producer in the program or the explicitly supplied file. Preserve the stored block. Use a Schur complement for added unknowns, changed bases and replaced patch constraints. |
 | `NX` | Start a new job. A saved system, live ground grid and plot-file connection can persist. NEC2DX also retains a previous fill's kernel settings for near fields in one [unextended GF case](docs/ngf.md#restart-behavior). |
-| End of execution | No hidden process-global cache or file lookup carries into another call. |
 
-Compare reuse with a fresh solve for the same request. The [reuse tests](tests/test_review_numerics.py)
-exercise changes to frequency, geometry, source, loads and requested output.
-Two executions never share a hidden working state.
+Each call owns its working state. Dense, imported and extended factors
+accept right-hand sides in physical order through the same
+[solve protocol](antsolve/kernels/extension.py). The [checkpoint version](antsolve/solvers/checkpoint.py)
+identifies the saved equation. Native files use the [NEC-2 codec](antsolve/ngf/).
+A [Sommerfeld table](docs/somnec.md#table-lifetime) can persist across
+jobs or be replaced by `GF`. The program checks media before the first
+action. [Reuse tests](tests/test_review_numerics.py) compare with fresh solves.
 
-The structural identity includes the job, source-free physical model and integration cutoff. The solution identity adds source, network and wave state. Active factor objects implement a small [solve protocol](antsolve/kernels/extension.py). Dense factors, imported factors and an extension all consume right-hand sides in physical order. A saved system is bound to its own frequency, geometry and historical file dialect. A change in display layout cannot change the physics or file encoding.
+## Numerical methods
 
-[GN 2](docs/ground-lifetime.md) uses one active Sommerfeld grid with the historical complex-permittivity test. A `GF` containing a grid can replace it. The implementation checks the requested media before yielding the first action. The normal deck path generates its own grid. The paired qualification process runs the original generator separately for the reference.
+Use CPU `float64` and `complex128`. Preserve the caller’s device context
+across yields. Physical dimensions use metres. `Model.f` and report
+frequencies use MHz. Python wire inputs and `Plan.geometry` frequency
+overrides use Hz. Deck angles are in degrees and tensor far-field angles
+in radians. See [units and field conventions](docs/numerics.md).
 
-## Numerical contract
+* **Wire and patch operators.** [Compatibility kernels](antsolve/kernels/)
+  retain the original constants and point tests. The default
+  [wire assembly](antsolve/solvers/integrals/assembly.py) combines nine
+  local reactions per interval pair, ground terms, junction charge and
+  a [finite-radius correction](antsolve/solvers/integrals/cylinder.py).
+  It projects onto [sinusoidal tests](antsolve/solvers/sinusoidal.py).
+  [Block assembly](antsolve/solvers/integrals/blocked.py) applies the basis
+  on both sides of each block, including functions that cross its edges.
+  The final dense operator and saved equation stay the same. Both
+  methods use magnetic tests for [patches](docs/surfaces.md).
+* **Three-dimensional surfaces.** An explicit call to
+  [`prepare_surfaces`](docs/assemblies.md) fixes geometry and drive
+  regions at one frequency. The [assembly](antsolve/solvers/joint/assembly.py)
+  dispatches integrals for tubes, metal meshes and dielectric boundaries.
+  A [bond](antsolve/solvers/joint/bond.py) joins the metal mesh itself.
+  The [system](antsolve/solvers/joint/_system.py) stores one direction
+  of each reciprocal interaction. Reversing a reaction transposes it
+  and changes sign at each magnetic-current end. The
+  [prepared solve](antsolve/solvers/joint/solve.py) reuses unchanged
+  interactions. [Derivatives](antsolve/solvers/joint/gradients.py)
+  recompute partials for each interacting pair.
+* **Rotational symmetry.** [Axial finite elements](antsolve/solvers/axial/_meridian.py)
+  solve for azimuthal magnetic field in a plane through a dipole or
+  monopole. The [feed](antsolve/solvers/axial/_feed.py) pairs current
+  and voltage by work. [Coaxial matching](antsolve/solvers/axial/_coax.py)
+  separates the TEM current from evanescent modes at the aperture.
+* **Uniform lines.** A [two-dimensional calculation](antsolve/solvers/coated/_section.py)
+  gives differential parameters per unit length. To include feed-line
+  radiation, solve for currents on [both conductors](docs/insulated-doublet.md).
 
-* Use CPU `float64` and `complex128`. Allocate on the CPU explicitly, including [ground tables and saved factors](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/review-api.md#what-the-review-changed). Leave the caller’s PyTorch device context intact across yields. The wire basis, integration decisions, image terms and [independently rounded constants](antsolve/kernels/profile.py) follow the pinned NEC-2 profiles. Double precision avoids introducing a second precision policy while testing historical conventions. Report precision is a later decision.
-* Physical coordinates and radii are in metres. `Model.f` and `result.frequency_mhz` are in MHz. `Plan.geometry(frequency_hz=…)` takes Hz. Segment geometry in a solution is divided by wavelength. Angles in the public grids are degrees. Tensor far-field angles are radians.
-* The dense system uses observation rows and expansion columns. Wire unknowns precede tangential patch pairs. Expansion coefficients are projected to physical segment currents in A and surface current density in A/m. Input port currents include the external network. A terminal's wire current can differ. Accepted power is the sum of ½ Re(V I*) over source ports. Radiated power subtracts wire and network losses. The [historical report](docs/signed-power.md) preserves signed values even in a passive calculation with negative total power. Incident-wave results have no transmitter power budget.
-* Ordinary far fields are complex `rE` in V. `RP 1` returns the propagated cylindrical observation in V/m. Near electric and magnetic fields use Cartesian V/m and A/m. Magnitude, phase, polarization, normalization and printed gain floors are derived quantities.
-
-The [PyTorch plan](antsolve/kernels/wire.py) accepts continuous geometry overrides for a fixed resolved wire topology. Its output tensors can carry gradients. Feed ordinals, contact classes, segmentation and EK end choices are discrete. Validate new geometry in eager execution. Changing a differentiable input requires a fresh graph for affected quantities. Serialized operators are fixed with respect to the geometry that produced them. Keep geometry and solved currents paired when projecting fields. The [Yagi check](docs/gradients.md) and [memory measurements](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/review-tensors.md#peak-process-memory) are developer experiments.
+The surface, axial and line methods share [conventions](antsolve/solvers/_conventions.py).
+Only the three-dimensional surface calculation needs a C++17 compiler
+on first use. [Architecture tests](tests/test_solver_architecture.py)
+check imports, solver signatures and dependencies.
 
 ## Failure, cost and verification
 
-An invalid deck raises `DeckError`. An unimplemented combination raises `Unsupported`, a subclass of `DeckError`. Both retain source context where available, including after transfer through a worker pool. Invalid arguments and imported files can raise `ValueError`. Numerical failures raise `ArithmeticError`. A streamed consumer can receive valid earlier actions before a later numerical failure. The file adapter finishes all processing before exposing final names. It refuses to overwrite and attempts rollback on a publication error. This requires hard-link support and provides no crash-atomic multi-file transaction.
+Invalid decks raise `DeckError`. Unsupported cases raise its subclass
+`Unsupported` with source context. An invalid argument or imported file
+can raise `ValueError`. A later numerical `ArithmeticError` can follow
+successful streamed results. No solver switches methods on failure.
+The [file adapter](antsolve/files.py) stages output before publishing
+names. It refuses overwrites, needs hard links and attempts rollback on
+error. A crash can still leave a partial set of files.
 
-A complex128 dense matrix alone takes 16 N² bytes. At the present limit of 4,096 unknowns that is 256 MiB before factors, assembly and scratch. Ordinary wire assembly uses 64-row tiles and field projection uses 128-sample batches. The mixed saved-system path can temporarily assemble the full extended operator to form its new blocks. A single observation grid and the schedule still occupy memory even when results are streamed. See the [measured review](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/architecture-review.md#memory-and-ownership).
+Streaming keeps the schedule, active factors and response, required
+saves, current summaries and the current action’s observation grids. A dense
+complex matrix alone takes 16 N² bytes. At 4,096 unknowns that is
+256 MiB before factors, assembly, other arrays and autograd history.
+The [matrix budget](docs/solver-interface.md#how-the-default-solver-integrates-the-field)
+uses the internal mesh size.
 
-Run `make test-backend` for a quick check of both public interfaces. See the
-[test and build guide](docs/release.md) for the rest of the suite, installed
-examples and the historical NEC-2 replay.
+Run `make test-backend` for both public interfaces. The [release guide](docs/release.md)
+covers installed examples, package contents and the
+[historical replay](docs/qualification.md). See [test fixtures](tests/fixtures/README.md)
+for the source of the expected results.

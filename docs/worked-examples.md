@@ -121,7 +121,7 @@ For a full optimization, the [Yagi example](../examples/README.md#yagi-optimizat
 
 You can use either solver with either API. Both use the method of moments to find the currents that produce the radiated field. They differ in how they enforce the field equation along a wire.
 
-**The default solver** tests the wire equation by integrating it along each wire. On a [doublet with an explicit feed line](../examples/README.md#routed-doublet), doubling the number of segments moved the predicted impedance by 0.09 Ω with Antsolve and 41 Ω with NEC-2. See the [accuracy guide](galerkin.md) for limitations that mesh refinement alone can miss.
+**The default solver** tests the wire equation by integrating it along each wire. On a [doublet with an explicit feed line](../examples/README.md#routed-doublet), doubling the number of segments moved the predicted impedance by 0.09 Ω with Antsolve and 41 Ω with NEC-2. See the [accuracy guide](validation.md#limits-of-the-wire-and-patch-models) for limitations that mesh refinement alone can miss.
 
 **`NEC2()` selects compatibility mode.** It tests the equation at the center of each segment. Use it with the original cuts to reproduce an earlier calculation or compare against published NEC-2 results.
 

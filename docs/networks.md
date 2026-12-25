@@ -57,6 +57,34 @@ number above `1e12` or near-complete admittance cancellation are rejected.
 The relative norm of the current remaining at floating nodes must be at most
 `1e-10` of the source current norm.
 
+## Small network pivots
+
+Both NEC-2 programs print a `PIVOT` warning when the **squared magnitude**
+of an elimination pivot falls below `1e-10`. In the network section this
+concerns only terminals without prescribed voltages. A warning can occur
+even for one floating terminal with a perfectly well-conditioned scalar
+equation.
+
+Let `Y` be the wire plus circuit admittance, `F` the floating
+terminals in order of first appearance, and `s` their segment lengths in
+wavelengths. The historical `NETWK` routine uses unit applied fields.
+After accounting for its transposed storage, the matrix passed to
+`FACTR` is `-Y[F,F] @ diag(s)`. Thus each column has its own scale.
+The [shared elimination routine](../antsolve/kernels/factr.py) selects the
+last row attaining the largest squared modulus at each step. The reported
+integer is the one-based step. The value uses eight decimal places in
+exponential notation.
+
+`result.solution.network_pivots` contains the unrounded warning pairs.
+The [network solver](../antsolve/networks.py) computes them from a detached
+copy of the small block. The voltage solve, its derivatives and the
+conditioning checks still use the physical admittance matrix. The listing
+places warnings after any asymmetry diagnostic and before the connection
+table. This implementation covers network equations only.
+
+See [the pivot controls](../tests/test_network_pivots.py) for an
+example with a single floating terminal.
+
 ## Driving-point admittance asymmetry
 
 The fourth integer in `EX 0 1 3 10 1.` asks NETWK to report the largest
@@ -81,21 +109,11 @@ the RMS over all pairs. A symmetric response yields an explicit zero.
 A zero denominator raises `ArithmeticError`. The diagnostic accepts two
 to thirty distinct sampled segments. It leaves the currents unchanged.
 
-The [independent reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/asymmetry_reports.py) recovers
-the original card order from the control echoes and grouped declarations.
-It checks both fixed-width records between the last declaration and the
-connection-point heading. [Tests](../tests/test_asymmetry.py) also verify
-the result with separate unit-field solves.
+For example, both Fortran versions of guide 5 give 1.073E-02 at
+segments 65 and 23 and an RMS of 5.722E-03. The
+[tests](../tests/test_asymmetry.py) verify the diagnostic with separate
+unit-field solves.
 
 ```sh
-python -m unittest tests.test_network_adapter tests.test_network_reports tests.test_asymmetry
+python -m unittest tests.test_network_adapter tests.test_network_reports tests.test_network_pivots tests.test_asymmetry
 ```
-
-The historical check used eight authenticated listings. Both 1981 guide
-example 5 and its NEC2DX counterpart report 1.073E-02 at segments 65 and 23
-and an RMS of 5.722E-03. The backend matches both records exactly. The
-[parallel dipole controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/lifetimes/README.md) use mixed
-NT and TL cards, changed drives and repeated sweeps in the 1981 and
-fixed-input NEC2DX builds. Their residual asymmetry is near machine
-precision. The comparison uses a relative allowance of 0.002 and an
-absolute floor of 1e-10. All eight full comparisons passed.

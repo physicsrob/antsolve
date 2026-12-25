@@ -2,6 +2,31 @@
 
 Use the interpreted model from `parse_program` when segment order, junctions and legacy ground flags matter. A direct low-level `Plan` takes already resolved spans. It assumes fixed topology during subsequent numerical evaluations.
 
+## Arcs, tapers and helices
+
+The [wire routines](../antsolve/wire_shapes.py) expand these declarations
+into straight segments before applying transforms, scaling and `GE`
+connections. The tag and segment order determine where sources and
+loads go. Check the segmentation table for the final dimensions in metres.
+
+| Input | Geometry |
+| --- | --- |
+| `GA tag n radius start end wire_radius` | An arc of `n` chords in the XZ plane. Angles are in degrees from +X toward +Z. Both increasing and decreasing angles work. A full circle joins through the ordinary GE connection rule. |
+| `GW tag n x1 y1 z1 x2 y2 z2 0` then `GC 0 0 ratio r1 r2` | A straight wire with a geometric progression of segment lengths and another progression of segment radii. A blank GW radius also requests a taper. The final segment ends at the stated endpoint. |
+| `GH tag n spacing length a1 b1 a2 b2 wire_radius` | A helix or tapered spiral in the NEC2DX free-field profile. The start and end semiaxes are `a1,b1` and `a2,b2`. The axial coordinate always increases. A negative length swaps X and Y. The 1981 fixed-column profile has no GH. |
+
+`GA` reads four real fields. Use a nonzero span below 360.00001° in
+magnitude and at least three chords for a full circle. `GC` reads three
+real fields and must immediately follow its `GW`. Use at least two
+segments, positive radii and a positive ratio. A ratio within 10⁻⁶ of
+unity gives uniform lengths. Extra real fields on either card are ignored.
+
+For `GH` supply nonzero spacing and length, positive X semiaxes and
+wire radius, and nonnegative Y semiaxes. When `a1 = a2`, a zero `b1`
+defaults to `a1` and `b2` is unused. Otherwise a zero `b2` defaults to
+`a2` and `b1` stays as given. The cone angle in the listing is in
+radians. See the [worked shape comparisons](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/wire-shapes.md).
+
 ## Expansion and selection
 
 [The transforms](../antsolve/transforms.py) follow the order of the input cards. `GR` forms each generation from the preceding generation using the listing's rounded full turn. `GX` reflects through the z, y and x planes in that order. Its tag increment doubles after each selected plane. Both preserve untagged wires.
@@ -28,15 +53,21 @@ When `EK` is active, [the wire kernel](../antsolve/kernels/wire.py) chooses the 
 
 ## Repeated segments
 
-The public xnec2c `airplane.nec` file contains the same segment twice, in opposite directions. At 10 MHz a diagnostic run of [instrumented NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/intermediates/capture.py) agreed on the local fields of all 73,984 segment pairs to within 4.6 × 10⁻⁹ in absolute value. Six basis coefficients in segment columns 117 and 118 accounted for the matrix discrepancy.
-
-[The kernel](../antsolve/kernels/wire.py) now distinguishes `TRIO` calling `SBF` for matrix assembly from `TBF` for current reconstruction. If both ends share the same neighbour, `SBF` returns the last matching contribution on both visits. `TBF` retains both contributions separately. The relative matrix error fell from 1.49 × 10⁻³ to 7.34 × 10⁻¹⁴ at 10 MHz. All 11 frequencies passed in both readers. Two [small controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_wire_geometry_reference.py) also cover reversed and parallel duplicates.
-
-Duplicate conductors remain bad antenna models. This behavior exists to reproduce a historical calculation. See the [validation log](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/validation/log.md) before using such a model for design.
+A repeated conductor can make an antenna model meaningless even when
+the listing matches NEC-2. In the public xnec2c `airplane.nec` example,
+one segment appears twice in opposite directions. During matrix assembly,
+if both ends share a neighbour, `SBF` returns the last matching contribution
+twice. During current reconstruction, `TBF` keeps the two contributions
+separate. The [compatibility kernel](../antsolve/kernels/wire.py) preserves
+that distinction. Check the segmentation table for overlaps before using
+any such result for design.
 
 ## Independent checks
 
-The [51 control decks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_wire_geometry_reference.py) consist of 29 geometry cases and 22 [ground cases](terrain.md). Both verified Fortran executables read identical input bytes. The [checkpoint table](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/joins/wire-controls.tsv) records the first feed, first and last total gains and field counts. The native replay also checks every parsed table and the candidate's complete report under the existing acceptance criteria.
+The [geometry and ground controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/joins/wire-controls.tsv) include
+the following comparisons with both Fortran readers. The two tap cases
+illustrate how a change inside the connection tolerance can still affect
+the impedance.
 
 | Control | Segments | Feed impedance in Ω |
 | --- | ---: | ---: |
@@ -52,11 +83,9 @@ The [51 control decks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dd
 | Collinear unequal radii with EK | 8 | 81.7991 + j12.9792 |
 | Six explicit radials and a monopole | 28 | 37.8541 − j5.6848 |
 
-All 102 comparisons passed. In each profile 21,756 of 21,759 printed fields matched exactly. The three differences were the two near-null cross-polar amplitudes around 10⁻¹⁰ and one associated phase differing by 0.01° in the explicit radial example.
-
-Five geometry-only controls isolate segment order at a four-way junction, after a move, on rotated radials, after reflection and scaling, and at a tap on a moved wire. All 552 fields in these cases matched exactly in each profile. The four-way junction prints β = 0° on segment 7. Compensated summation of those same four ends can give 180°.
-
-Of the [46 archived connection probes](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/joins/README.md), 39 reproduce the complete geometry section, including all 12 driven cases. Six fail in the original. One one-way connection can reach the original geometry report in one input order. Both orders are rejected here. The public [Tonna antenna](../tests/fixtures/public/funet-tonna.nec) preserves 361 segments and just two three-way junctions. The drive is tag 2, absolute segment 15. All 13,038 numeric cells matched the archived NEC2DX report, with a feed impedance of 11.7143 − j16.3378 Ω.
+All 102 comparisons passed. For a description of the exact printed
+differences and the connection probes, see the
+[original comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/wire-geometry.md#independent-checks).
 
 ## Local checks
 

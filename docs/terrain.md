@@ -2,6 +2,14 @@
 
 NEC-2 has two distinct ways to model radial wires. Explicit [wire geometry](wire-geometry.md) produces individual unknown currents. A `GN 0` card with a positive second integer uses the historical radial-screen approximation. The latter changes the reflection coefficients and adds zero unknowns.
 
+For an elevated junction, draw the radials. In
+[guide 10](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/lineage/printed/guide10.nec) six 30 m wires join a
+7.5 m vertical **1 cm above the soil**. At 10 MHz with `GN 2` both
+Fortran programs give 93.2739 + j18.9954 Ω. The
+[single-job calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/screen-ground.md) reproduces it with
+78 segments. The screen option below models reflection at a ground
+surface and has no connection point for the vertical.
+
 ```
 CE Tilted dipole over a 32-wire radial screen
 GW 1 7 .11 .04 .08 .15 .04 .56 .001

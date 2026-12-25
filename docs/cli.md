@@ -24,7 +24,7 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 antsolve examples/yagi-default.nec -o yagi.o
 ```
 
 For a single large model, try several thread counts on your machine. The
-[solver timings](galerkin.md#what-it-costs) use a single CPU core.
+[solver timings](validation.md#what-it-costs) use a single CPU core.
 
 ## Compare two calculations
 
@@ -40,7 +40,7 @@ With no solver flag, Antsolve integrates the wire field equation and places addi
 
 Use `--compat` or `--solver nec2` for the historical method. To keep the original cuts, omit `--subdivisions` or set it to `1`.
 
-A known model limitation can trigger an [accuracy warning](galerkin.md#where-to-check-a-result) on standard error while the calculation completes. The warning stays out of the report. An [unused frequency card](frequency-cards.md) after the last calculation also triggers a warning. The runner preserves card order.
+A known model limitation can trigger an [accuracy warning](diagnostics.md#where-to-check-a-result) on standard error while the calculation completes. The warning stays out of the report. An [unused frequency card](cards.md#frequency-sweeps) after the last calculation also triggers a warning. The runner preserves card order.
 
 ## Limit the size of a job
 
