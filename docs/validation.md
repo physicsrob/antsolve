@@ -22,6 +22,24 @@ leaves the drive intact and uses 97 segments.
 Small changes can hide an inaccurate model. The checks below use
 independent calculations, reciprocity and energy conservation.
 
+### Installed antennas
+
+The new installation examples are numerical comparisons. The
+[19 experiments](accuracy.md) use other drawings.
+
+* The [feeder and mast comparisons](installations.md) check symmetry,
+  orientation and whether the ranking changes as the mesh is refined.
+  The [cut list](installed-yagi.md) includes a nominal design that
+  crosses its SWR limit on a finer mesh.
+* The [roof and cable](roof-coax.md#checks-and-limits) use a second
+  field solver and a separate line calculation. On the same mesh,
+  Antsolve and Bempp-cl agreed within 0.009 Ω on the source impedance
+  for four routes and two loads. The exterior port matrix was reciprocal
+  to within 10⁻¹⁵ S. Power supplied by the ideal source agreed with
+  radiation, source-resistor heating and choke loss to within 10⁻¹⁰
+  of the supplied power. Mesh changes move the currents by more than
+  the differences between programs.
+
 ### Straight wires and ground
 
 For [eight single and paired cylinder cases](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/protocol.md) we fixed the

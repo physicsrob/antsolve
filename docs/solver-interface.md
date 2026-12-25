@@ -175,6 +175,7 @@ These additional Python calculations are available on `DefaultSolver`.
 | Physical model | Method |
 | --- | --- |
 | [Tubes, metal sheets and dielectric bodies](assemblies.md), including a [jacketed feeder](insulated-doublet.md) | `prepare_surfaces` or `solve_surfaces` on Linux or macOS with a C++17 compiler. |
+| [Finite roof, whip and exterior shield](roof-coax.md) | `prepare_surfaces` with `coax_roof` and `coax.solve` for a specified interior line. Same compiler requirement. |
 | [Straight dipole with insulation and a physical gap](insulation.md) | `solve_dipole` uses rotational symmetry. |
 | [Coaxial monopole on a disk or plane](coaxial-feed.md) | `solve_monopole` uses the same symmetry. |
 | [Uniform two-wire cross section](line-parameters.md) | `line_parameters` gives differential line properties. |

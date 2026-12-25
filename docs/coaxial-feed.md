@@ -11,6 +11,11 @@ conducting disk or omit `screen_radius` for an infinite plane.
 The calculation resolves fields at the opening, rod ends and disk rim.
 It uses NumPy and PyTorch on the CPU.
 
+For an off-center feed or current on the outside of a bent cable,
+use the [finite roof and shield model](roof-coax.md). It represents
+the feed with a voltage band and couples the exterior to a specified
+transmission line.
+
 ## Specify a physical launch
 
 This 125 mm rod has a radius of 0.5 mm. Its thicker pin ends flush

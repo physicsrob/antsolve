@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1110" height="466" viewBox="0 0 1110 466" role="img" aria-labelledby="title desc">
+<title id="title">Where the mast ends and which position gives more rejection</title>
+<desc id="desc">The boom and three rods stay fixed. At 435 MHz with 100 mm of mast above the boom, the plus 70 mm hole leads by 0.81 dB. The lines cross close to 150 mm. With 200 mm above the boom, minus 70 mm leads by 16.6 dB.</desc>
+<rect width="1110" height="466" rx="18" fill="#0b2133"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="36" y="45" font-size="25" fill="#ffffff" text-anchor="start" font-weight="700">Two mast positions</text>
+<text x="36" y="78" font-size="17" fill="#a6c5d5" text-anchor="start" font-weight="400">Top view  ·  dimensions in mm</text>
+<path d="M432 31V432" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="470" y="45" font-size="25" fill="#ffffff" text-anchor="start" font-weight="700">Rejection toward 135° at 435 MHz</text>
+<text x="470" y="78" font-size="17" fill="#a6c5d5" text-anchor="start" font-weight="400">Wanted gain at 0° minus gain at 135°, in dB</text>
+<path d="M511 363H1053" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="495" y="369" font-size="17" fill="#a6c5d5" text-anchor="end" font-weight="400">10</text>
+<path d="M511 312H1053" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="495" y="318" font-size="17" fill="#a6c5d5" text-anchor="end" font-weight="400">15</text>
+<path d="M511 261H1053" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="495" y="267" font-size="17" fill="#a6c5d5" text-anchor="end" font-weight="400">20</text>
+<path d="M511 210H1053" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="495" y="216" font-size="17" fill="#a6c5d5" text-anchor="end" font-weight="400">25</text>
+<path d="M511 159H1053" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="495" y="165" font-size="17" fill="#a6c5d5" text-anchor="end" font-weight="400">30</text>
+<path d="M511 108.00000000000003H1053" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="495" y="114.00000000000003" font-size="17" fill="#a6c5d5" text-anchor="end" font-weight="400">35</text>
+<path d="M511 108V363" stroke="#375168" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="511" y="390" font-size="17" fill="#a6c5d5" text-anchor="middle" font-weight="400">50</text>
+<path d="M646.5 108V363" stroke="#375168" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="646.5" y="390" font-size="17" fill="#a6c5d5" text-anchor="middle" font-weight="400">100</text>
+<path d="M782 108V363" stroke="#849fab" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6"/>
+<text x="782" y="390" font-size="17" fill="#a6c5d5" text-anchor="middle" font-weight="400">150</text>
+<path d="M917.5 108V363" stroke="#375168" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="917.5" y="390" font-size="17" fill="#a6c5d5" text-anchor="middle" font-weight="400">200</text>
+<path d="M1053 108V363" stroke="#375168" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1053" y="390" font-size="17" fill="#a6c5d5" text-anchor="middle" font-weight="400">250</text>
+<text x="782" y="433" font-size="19" fill="#ffffff" text-anchor="middle" font-weight="400">Top of mast above boom (mm)</text>
+<path d="M60 209H372" stroke="#c3d2dc" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="216" y="198" font-size="16" fill="#a6c5d5" text-anchor="middle" font-weight="400">Boom</text>
+<circle cx="164" cy="156" r="10" fill="#55d7d0"/>
+<text x="164" y="133" font-size="19" fill="#55d7d0" text-anchor="middle" font-weight="700">−70</text>
+<circle cx="268" cy="156" r="10" fill="#ffc977"/>
+<text x="268" y="133" font-size="19" fill="#ffc977" text-anchor="middle" font-weight="700">+70</text>
+<path d="M216 104V174M216 218V246" stroke="#65879c" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6"/>
+<circle cx="112" cy="260" r="7" fill="#bbd2db"/>
+<text x="112" y="293" font-size="17" fill="#a6c5d5" text-anchor="middle" font-weight="400">−140</text>
+<text x="112" y="319" font-size="17" fill="#ffffff" text-anchor="middle" font-weight="400">Reflector</text>
+<circle cx="216" cy="260" r="7" fill="white"/>
+<text x="216" y="293" font-size="17" fill="#a6c5d5" text-anchor="middle" font-weight="400">0</text>
+<text x="216" y="319" font-size="17" fill="#ffffff" text-anchor="middle" font-weight="400">Driven</text>
+<circle cx="320" cy="260" r="7" fill="#bbd2db"/>
+<text x="320" y="293" font-size="17" fill="#a6c5d5" text-anchor="middle" font-weight="400">+140</text>
+<text x="320" y="319" font-size="17" fill="#ffffff" text-anchor="middle" font-weight="400">Director</text>
+<path d="M340 260H389M380 254L389 260L380 266" stroke="#a6c5d5" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="394" y="246" font-size="17" fill="#a6c5d5" text-anchor="end" font-weight="400">+x</text>
+<text x="36" y="375" font-size="18" fill="#ffffff" text-anchor="start" font-weight="400">The mast clears the boom by 14 mm.</text>
+<text x="36" y="405" font-size="18" fill="#a6c5d5" text-anchor="start" font-weight="400">The lower end stays 800 mm below it.</text>
+<path d="M511 322.73L578.75 319.86L646.5 315.82L673.6 313.81L700.7 311.68L727.8 309.73L754.9 308.71L782 310.02L809.1 315.18L836.2 324.22L863.3 334.48L890.4 342.9L917.5 348.3L944.6 351.1L971.7 352.26L998.8 352.51L1025.9 352.32L1053 351.94" stroke="#ffc977" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<circle cx="511" cy="322.73" r="3.4" fill="#ffc977"/>
+<circle cx="578.75" cy="319.86" r="3.4" fill="#ffc977"/>
+<circle cx="646.5" cy="315.82" r="3.4" fill="#ffc977"/>
+<circle cx="673.6" cy="313.81" r="3.4" fill="#ffc977"/>
+<circle cx="700.7" cy="311.68" r="3.4" fill="#ffc977"/>
+<circle cx="727.8" cy="309.73" r="3.4" fill="#ffc977"/>
+<circle cx="754.9" cy="308.71" r="3.4" fill="#ffc977"/>
+<circle cx="782" cy="310.02" r="3.4" fill="#ffc977"/>
+<circle cx="809.1" cy="315.18" r="3.4" fill="#ffc977"/>
+<circle cx="836.2" cy="324.22" r="3.4" fill="#ffc977"/>
+<circle cx="863.3" cy="334.48" r="3.4" fill="#ffc977"/>
+<circle cx="890.4" cy="342.9" r="3.4" fill="#ffc977"/>
+<circle cx="917.5" cy="348.3" r="3.4" fill="#ffc977"/>
+<circle cx="944.6" cy="351.1" r="3.4" fill="#ffc977"/>
+<circle cx="971.7" cy="352.26" r="3.4" fill="#ffc977"/>
+<circle cx="998.8" cy="352.51" r="3.4" fill="#ffc977"/>
+<circle cx="1025.9" cy="352.32" r="3.4" fill="#ffc977"/>
+<circle cx="1053" cy="351.94" r="3.4" fill="#ffc977"/>
+<path d="M511 327.27L578.75 325.7L646.5 324.08L673.6 323.19L700.7 321.9L727.8 319.83L754.9 316.29L782 310.14L809.1 299.69L836.2 282.87L863.3 257.94L890.4 223.59L917.5 179.1L944.6 133.58L971.7 129.02L998.8 153.72L1025.9 174.24L1053 188.37" stroke="#55d7d0" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="511" cy="327.27" r="3.4" fill="#55d7d0"/>
+<circle cx="578.75" cy="325.7" r="3.4" fill="#55d7d0"/>
+<circle cx="646.5" cy="324.08" r="3.4" fill="#55d7d0"/>
+<circle cx="673.6" cy="323.19" r="3.4" fill="#55d7d0"/>
+<circle cx="700.7" cy="321.9" r="3.4" fill="#55d7d0"/>
+<circle cx="727.8" cy="319.83" r="3.4" fill="#55d7d0"/>
+<circle cx="754.9" cy="316.29" r="3.4" fill="#55d7d0"/>
+<circle cx="782" cy="310.14" r="3.4" fill="#55d7d0"/>
+<circle cx="809.1" cy="299.69" r="3.4" fill="#55d7d0"/>
+<circle cx="836.2" cy="282.87" r="3.4" fill="#55d7d0"/>
+<circle cx="863.3" cy="257.94" r="3.4" fill="#55d7d0"/>
+<circle cx="890.4" cy="223.59" r="3.4" fill="#55d7d0"/>
+<circle cx="917.5" cy="179.1" r="3.4" fill="#55d7d0"/>
+<circle cx="944.6" cy="133.58" r="3.4" fill="#55d7d0"/>
+<circle cx="971.7" cy="129.02" r="3.4" fill="#55d7d0"/>
+<circle cx="998.8" cy="153.72" r="3.4" fill="#55d7d0"/>
+<circle cx="1025.9" cy="174.24" r="3.4" fill="#55d7d0"/>
+<circle cx="1053" cy="188.37" r="3.4" fill="#55d7d0"/>
+<text x="1044" y="201" font-size="18" fill="#55d7d0" text-anchor="end" font-weight="700">−70 mm</text>
+<text x="1044" y="300" font-size="18" fill="#ffc977" text-anchor="end" font-weight="700">+70 mm</text>
+<text x="760" y="198" font-size="17" fill="#ffffff" text-anchor="end" font-weight="400">Near tie</text>
+<text x="760" y="221" font-size="17" fill="#ffffff" text-anchor="end" font-weight="400">at 150 mm</text>
+<path d="M749 234L778 291" stroke="#95b6c6" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

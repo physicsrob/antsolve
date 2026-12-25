@@ -4,12 +4,12 @@ Antsolve is a free, open-source successor to NEC-2 that can **work
 backwards from a design goal to a cut list**.
 
 Run a NEC-2 deck from your antenna editor or describe the antenna in
-Python. Both use the [default solver](docs/solver-interface.md). One
-PyTorch backward pass gives the sensitivity of your goal to every
-adjustable dimension. Use **compatibility mode** for the historical
-NEC-2 calculation and report.
+Python. Both use the [default solver](docs/solver-interface.md). In a
+Python wire design, one PyTorch backward pass gives the sensitivity of
+your goal to all the dimensions you vary. Use **compatibility mode**
+for the historical NEC-2 calculation and report.
 
-[Install](#install-and-run-the-optimizer) · [Run a deck](#run-an-existing-model) · [Compare with measurements](docs/Antsolve-antenna-accuracy.pdf)
+[Install](#install-and-run-the-optimizer) · [Run a deck](#run-an-existing-model) · [Model an installation](#model-an-installation) · [Compare with measurements](docs/Antsolve-antenna-accuracy.pdf)
 
 ## Suppress the rear lobes of a 14-element Yagi
 
@@ -80,6 +80,19 @@ For a smaller first calculation, try the [quarter-wave vertical and
 Python dipole](docs/worked-examples.md). The [deck API](docs/backend.md)
 returns unrounded currents, fields and file contents.
 
+## Model an installation
+
+Which side of the feedpoint should take the mast? On a
+[three-element beam](docs/installations.md#a-three-element-yagi-on-a-mast),
+the answer flips when another 100 mm of mast sticks above the boom.
+[Choose the cuts with the supports in place](docs/installed-yagi.md)
+and check them against construction errors.
+
+You can also [route ladder line past a pipe](docs/installations.md#ladder-line-beside-a-pipe)
+or [bend a coax shield under a metal roof](docs/roof-coax.md).
+In the roof example, two equal lengths of coax give a **1.61 dB**
+difference in predicted gain toward the same station.
+
 ## Why change the solver?
 
 Double the segment count on a [doublet fed with ladder line](examples/README.md#routed-doublet).
@@ -106,7 +119,8 @@ browse the [comparison and limits](docs/accuracy.md).
 
 ## Status and limits
 
-**0.1.0** runs locally on the CPU. Some [three-dimensional models](docs/assemblies.md)
+**0.4.0rc1** is a release candidate. Antsolve runs locally on the CPU.
+The [three-dimensional surface models](docs/assemblies.md)
 need a C++17 compiler. Check [card coverage](docs/cards.md) before
 importing a deck and [numerical warnings](docs/diagnostics.md#where-to-check-a-result)
 before relying on a result.

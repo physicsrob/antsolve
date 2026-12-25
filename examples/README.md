@@ -38,13 +38,21 @@ ladder-fed doublet, use `--clearance-mm 300` to move the wall or
 | Read common current at 8 m on an [insulated feeder beside a wall](../docs/insulated-doublet.md) | [`python ladder_fed_doublet.py`](ladder_fed_doublet.py) |
 | Compare insulation thickness and wall clearance | [`python insulated_doublet.py`](insulated_doublet.py) |
 | Move a [metal support](../docs/assemblies.md#a-ladder-line-beside-a-support) | [`python feeder_clearance.py`](feeder_clearance.py) |
+| Compare [ladder-line routes past a pipe](../docs/installations.md) | [`python feedline_routes.py`](feedline_routes.py) |
+| Move the mast on a [three-element Yagi](../docs/installations.md#a-three-element-yagi-on-a-mast) | [`python installed_beam.py --refine`](installed_beam.py) |
+| Check a [welded tee](bonded_mount.py) against a separated mast | [`python compare_mounts.py`](compare_mounts.py) |
+| [Search for buildable cuts](../docs/installed-yagi.md) and [verify the worst match](verify_installed.py) | [`python optimize_installed.py --refine > search.json`](optimize_installed.py) |
+| Add metal supports to the 14-element Yagi | [`python yagi_mast.py --refine`](yagi_mast.py) |
+| Compare [coax routes under a finite roof](../docs/roof-coax.md) | [`python roof_coax.py --refine --detour-mm 40`](roof_coax.py) |
 | Measure [power entering the soil](../docs/feeder-site.md) | [`python feeder_soil.py`](feeder_soil.py) |
 | Predict [detuning and wall heating beside a bare feeder](../docs/feeder-site.md) | [`python feeder_wall.py`](feeder_wall.py) |
 | Position a [dielectric block](../docs/dielectrics.md) | [`python place_block.py`](place_block.py) |
 | Check whether two blocks act independently | [`python two_blocks.py`](two_blocks.py) |
 | Model a [telescoping joint](../docs/tube-junctions.md) | [`python tube_junctions.py step`](tube_junctions.py) |
 
-Distances use metres. NEC frequency cards take MHz and the design API
+Keep the example directory together. For the full cut search and
+verification, see [batch commands](../docs/installed-yagi.md#reproduce-the-search-and-checks).
+Distances use metres unless labeled in mm. NEC frequency cards take MHz and the design API
 takes Hz. Voltages are peak values and powers are time averages.
 
 ## Trim a 70 cm Yagi

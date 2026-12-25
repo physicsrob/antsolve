@@ -153,7 +153,12 @@ radians, with θ measured from +z. See [units and field conventions](docs/numeri
   and changes sign at each magnetic-current end. The
   [prepared solve](antsolve/solvers/joint/solve.py) reuses unchanged
   interactions. [Derivatives](antsolve/solvers/joint/gradients.py)
-  recompute partials for each interacting pair.
+  recompute partials for each interacting pair. The
+  [roof mesh](antsolve/solvers/joint/roof.py) supplies two or three
+  voltage bands on one conductor. The [coax circuit](antsolve/solvers/joint/coax.py)
+  uses the exterior admittance to find the drives consistent with the
+  interior TEM line, bond and optional choke. A change to those loads
+  can reuse the prepared mesh and admittance at fixed frequency.
 * **Rotational symmetry.** [Axial finite elements](antsolve/solvers/axial/_meridian.py)
   solve for azimuthal magnetic field in a plane through a dipole or
   monopole. The [feed](antsolve/solvers/axial/_feed.py) pairs current

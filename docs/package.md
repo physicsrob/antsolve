@@ -90,6 +90,8 @@ With `Soil` the default is `ground_model="reflection"`, the `GN 0` approximation
 
 For bent or jacketed conductors, multiple drives, metal joints and nearby dielectrics, use `DefaultSolver().prepare_surfaces`. Only the 3D surface calculation requires Linux or macOS and a C++17 compiler.
 
+The source examples include a ladder line beside a pipe, a beam on a mast and a whip on a metal roof. For a routed coax shield, `antsolve.solvers.joint.coax_roof` builds the exterior metal and `coax.solve` connects its ports to the interior transmission line.
+
 For large decks, `--max-actions` limits scheduled work and `--max-matrix-mib` limits each main dense matrix. Joining saved conductors can require a larger matrix on restart. Allow extra memory for other arrays and results. Keep the solver, dialect and subdivisions fixed for restarts.
 
 The source archive includes `docs/solver-interface.md` for solver and restart choices, `docs/diagnostics.md` for numerical checks and `docs/assemblies.md` for surface models. It also includes the card reference and worked examples of matching, feed lines and Yagi optimization.

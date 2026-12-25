@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1110" height="540" viewBox="0 0 1110 540" role="img" aria-labelledby="title desc">
+<title id="title">Two shield routes under a metal roof</title>
+<desc id="desc">A side view of a 160 mm whip at x = 45 mm on a 280 mm wide roof. Both cables end at the same open case. The exterior current 30 mm below the roof is higher for the right bend. A series choke in the exterior path reduces the current for both bends.</desc>
+<rect width="1110" height="540" rx="18" fill="#0b2133"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="44" font-size="25" fill="#ffffff" text-anchor="start" font-weight="700">Same whip and case</text>
+<text x="32" y="74" font-size="17" fill="#a6c5d5" text-anchor="start" font-weight="400">Side view  ·  dimensions in mm</text>
+<path d="M454 30V510" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="492" y="44" font-size="25" fill="#ffffff" text-anchor="start" font-weight="700">Current on the outside of the shield</text>
+<text x="492" y="74" font-size="17" fill="#a6c5d5" text-anchor="start" font-weight="400">Peak magnitude 30 mm below the roof at 435 MHz</text>
+<path d="M253 88.88V197.68" stroke="#eaf5fa" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M253 234.4V438.4" stroke="#5c7d8e" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6"/>
+<path d="M253 214V234.4 M253 438.4V458.8" stroke="#eaf5fa" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="127.19999999999999" y="197.68" width="190.4" height="16.32" rx="2" fill="#a9bfcd"/>
+<path d="M253 459L243 465V490 M253 459L263 465V490" stroke="#eaf5fa" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="232" y="136" font-size="18" fill="#ffffff" text-anchor="end" font-weight="700">Whip</text>
+<text x="232" y="159" font-size="17" fill="#a6c5d5" text-anchor="end" font-weight="400">160</text>
+<path d="M271 151H388M381 146L388 151L381 156" stroke="#a6c5d5" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="380" y="139" font-size="17" fill="#a6c5d5" text-anchor="end" font-weight="400">+x</text>
+<text x="35" y="188" font-size="18" fill="#ffffff" text-anchor="start" font-weight="700">Roof</text>
+<path d="M86 183H113L132 197" stroke="#a6c5d5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="35" y="212" font-size="16" fill="#a6c5d5" text-anchor="start" font-weight="400">280 × 200</text>
+<rect x="246" y="221" width="14" height="7" rx="2" fill="#ec98b2"/>
+<path d="M265 224H338" stroke="#ec98b2" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="342" y="230" font-size="17" fill="#ec98b2" text-anchor="start" font-weight="400">Choke</text>
+<path d="M210 234H295" stroke="#f0f3f4" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<path d="M196 261L214 234" stroke="#a6c5d5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="37" y="261" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">Current cut</text>
+<text x="37" y="285" font-size="16" fill="#a6c5d5" text-anchor="start" font-weight="400">Positive down</text>
+<path d="M232 244V279M227 272L232 279L237 272" stroke="#ffffff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M253 234.4L253 237.8L253 241.2L252.98 244.6L252.92 248L252.82 251.4L252.63 254.8L252.33 258.2L251.88 261.6L251.27 265L250.45 268.4L249.41 271.8L248.13 275.2L246.6 278.6L244.82 282L242.8 285.4L240.56 288.8L238.12 292.2L235.52 295.6L232.82 299L230.05 302.4L227.29 305.8L224.58 309.2L222.01 312.6L219.62 316L217.48 319.4L215.65 322.8L214.17 326.2L213.09 329.6L212.42 333L212.2 336.4L212.42 339.8L213.09 343.2L214.17 346.6L215.65 350L217.48 353.4L219.62 356.8L222.01 360.2L224.58 363.6L227.29 367L230.05 370.4L232.82 373.8L235.52 377.2L238.12 380.6L240.56 384L242.8 387.4L244.82 390.8L246.6 394.2L248.13 397.6L249.41 401L250.45 404.4L251.27 407.8L251.88 411.2L252.33 414.6L252.63 418L252.82 421.4L252.92 424.8L252.98 428.2L253 431.6L253 435L253 438.4" stroke="#55d7d0" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="184" y="343" font-size="20" fill="#55d7d0" text-anchor="end" font-weight="700">−60</text>
+<path d="M253 234.4L253 237.8L253 241.2L253.02 244.6L253.08 248L253.18 251.4L253.37 254.8L253.67 258.2L254.12 261.6L254.73 265L255.55 268.4L256.59 271.8L257.87 275.2L259.4 278.6L261.18 282L263.2 285.4L265.44 288.8L267.88 292.2L270.48 295.6L273.18 299L275.95 302.4L278.71 305.8L281.42 309.2L283.99 312.6L286.38 316L288.52 319.4L290.35 322.8L291.83 326.2L292.91 329.6L293.58 333L293.8 336.4L293.58 339.8L292.91 343.2L291.83 346.6L290.35 350L288.52 353.4L286.38 356.8L283.99 360.2L281.42 363.6L278.71 367L275.95 370.4L273.18 373.8L270.48 377.2L267.88 380.6L265.44 384L263.2 387.4L261.18 390.8L259.4 394.2L257.87 397.6L256.59 401L255.55 404.4L254.73 407.8L254.12 411.2L253.67 414.6L253.37 418L253.18 421.4L253.08 424.8L253.02 428.2L253 431.6L253 435L253 438.4" stroke="#ffc977" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<text x="322" y="343" font-size="20" fill="#ffc977" text-anchor="start" font-weight="700">+60</text>
+<text x="282" y="472" font-size="18" fill="#ffffff" text-anchor="start" font-weight="700">Open sleeve</text>
+<text x="282" y="497" font-size="16" fill="#a6c5d5" text-anchor="start" font-weight="400">Case · 45</text>
+<text x="35" y="459" font-size="17" fill="#ffffff" text-anchor="start" font-weight="400">Shield drop</text>
+<text x="35" y="484" font-size="17" fill="#a6c5d5" text-anchor="start" font-weight="400">360</text>
+<path d="M640 125V408" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="640" y="113" font-size="16" fill="#a6c5d5" text-anchor="middle" font-weight="400">0</text>
+<path d="M777 125V408" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="777" y="113" font-size="16" fill="#a6c5d5" text-anchor="middle" font-weight="400">1</text>
+<path d="M914 125V408" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="914" y="113" font-size="16" fill="#a6c5d5" text-anchor="middle" font-weight="400">2</text>
+<path d="M1051 125V408" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1051" y="113" font-size="16" fill="#a6c5d5" text-anchor="middle" font-weight="400">3 mA</text>
+<text x="492" y="156" font-size="19" fill="#55d7d0" text-anchor="start" font-weight="700">−60 mm</text>
+<text x="492" y="191" font-size="17" fill="#a6c5d5" text-anchor="start" font-weight="400">No choke</text>
+<rect x="640" y="175" width="250.025" height="20" rx="3" fill="#55d7d0"/>
+<text x="900.025" y="191" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">1.825</text>
+<text x="492" y="240" font-size="17" fill="#a6c5d5" text-anchor="start" font-weight="400">With choke</text>
+<rect x="640" y="224" width="29.181" height="20" rx="3" fill="#55d7d0"/>
+<text x="679.181" y="240" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">0.213</text>
+<text x="492" y="309" font-size="19" fill="#ffc977" text-anchor="start" font-weight="700">+60 mm</text>
+<text x="492" y="344" font-size="17" fill="#a6c5d5" text-anchor="start" font-weight="400">No choke</text>
+<rect x="640" y="328" width="351.81600000000003" height="20" rx="3" fill="#ffc977"/>
+<text x="1001.816" y="344" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">2.568</text>
+<text x="492" y="393" font-size="17" fill="#a6c5d5" text-anchor="start" font-weight="400">With choke</text>
+<rect x="640" y="377" width="45.484" height="20" rx="3" fill="#ffc977"/>
+<text x="695.484" y="393" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">0.332</text>
+<path d="M492 432H1065" stroke="#38566b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="492" y="465" font-size="17" fill="#ffffff" text-anchor="start" font-weight="400">1 V peak source behind 50 Ω  ·  50 Ω line</text>
+<text x="492" y="496" font-size="17" fill="#a6c5d5" text-anchor="start" font-weight="400">The choke adds 500 + j200 Ω to the exterior path.</text>
+</g>
+</svg>

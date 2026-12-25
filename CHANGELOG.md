@@ -1,5 +1,26 @@
 # Release notes
 
+## 0.4.0rc1
+
+This candidate brings three installation studies to the Python surface
+solver. The NEC-2 deck interface and compatibility mode are unchanged.
+
+* [Compare two feedline routes and two mast positions](docs/installations.md).
+  Keep the source and endpoints fixed, measure both line currents in the
+  same direction and check a separate mast against a welded tee.
+* [Choose rod lengths with a mast present](docs/installed-yagi.md).
+  Check the match and realized gains across frequencies, cutting errors
+  and mesh changes. Use PyTorch to differentiate a mast translation.
+* [Model the outside of a coax shield](docs/roof-coax.md).
+  Couple a finite metal body, whip and source case to a lossless
+  transmission line and a specified choke impedance. The guide compares
+  the numerical solution with Bempp-cl. The fixture has no measured
+  vehicle reference.
+
+The surface integrator now resolves a tube end facing the side of another
+tube when their bounding volumes overlap but the end plane proves a gap.
+The quadrature limits and contact checks are unchanged.
+
 ## 0.1.0
 
 Run a [NEC-2 deck](docs/cli.md) or build a [wire antenna in Python](docs/design.md).

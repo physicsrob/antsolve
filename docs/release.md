@@ -113,7 +113,12 @@ For just those checks, run `make check-joint-wheel PY="$PY"` after
 It includes those checks and exercises selected code from the
 [placement](dielectrics.md), [close pair and clearance](assemblies.md),
 [feeder site](feeder-site.md), [insulated dipole](insulation.md)
-and [insulated doublet](insulated-doublet.md) examples.
+and [insulated doublet](insulated-doublet.md) examples. The
+`--assemblies` check also runs the [routed shield](roof-coax.md)
+at +60 mm on its default mesh. It checks a signed transfer admittance,
+source impedance, shield current and a complex far-field component
+against saved Bempp-cl values with and without the choke. No Bempp
+installation is needed to check the wheel.
 
 ```sh
 make check-joint-wheel PY="$PY" JOINT_FLAGS="--placement --assemblies --fields"

@@ -21,6 +21,8 @@ from the root of the source archive or checkout with Antsolve installed.
 | Wire lengths, feeds and loads | [Wire designs](design.md) |
 | Bent, jacketed wire | [Doublet and wall](insulated-doublet.md) |
 | Bare feeder, soil and common current | [Feeder currents and ground loss](feeder-site.md) |
+| Pipe, metal boom and mast | [Routes and mounts](installations.md) · [Choose rod lengths](installed-yagi.md) |
+| Whip, exterior shield and source case | [Coax routes and choke impedance](roof-coax.md) |
 | Detached dielectric or materials in contact | [Place a block](dielectrics.md) · [Adjoining materials](material-interfaces.md) |
 | Metal joint or feed aperture | [Rod bonded to a box](bond.md) · [Stepped tubes](tube-junctions.md) · [Coaxial feed](coaxial-feed.md) |
 
