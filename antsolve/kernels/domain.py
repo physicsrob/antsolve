@@ -5,6 +5,8 @@ import math
 
 import torch
 
+MAX_ROUND_ORDER = 9
+
 
 class MeshContactError(ValueError):
     """Distinct wire nodes fall inside the contact tolerance for these cuts."""

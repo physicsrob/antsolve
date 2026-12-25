@@ -170,6 +170,30 @@ Current crosses the seam continuously. Compare the printed value with
 averaged over the drive. For a passive loop use
 `path.tube(radius=0.0009, m=1, closed=True)`.
 
+### Lower the angular order away from the action
+
+When the first body is one continuous round tube, `prepare_surfaces` and
+`solve_surfaces` accept `modes=` with one highest angular order per path
+section. Every `.line` and `.arc` call is a section, in path order. The
+bent feed above has five, so `modes=(0, 2, 2, 2, 0)` keeps only the net
+axial current on its two long runs. Each entry is an integer from 0 to
+the tube's own `m`.
+
+A ring between two sections keeps the lower of their orders. The memory
+estimates still count the unknowns of the full tube. A reduced profile
+cannot carry a jacket and other bodies always keep their own order.
+
+A section at order 0 is the same approximation as a tube built with
+`m=0`. It cannot represent current that is uneven around the wire. It
+also drops the uniform hoop current that circulates around the wire,
+even when the tube's own `m` is higher. Entries from 1 keep that hoop
+current. A magnetic field along the section's axis drives it, as beside
+a skew conductor, and power balance can stay near one without it.
+Near a bend, a second conductor or a dielectric the uneven current can
+matter too. Start such sections at 1. Then solve again with the full
+order there and with finer panels, and compare the quantity you need.
+No fixed order is right for every layout.
+
 ## Put insulation on a round conductor
 
 For the single loop above, import `Jacket` from `antsolve.solvers.joint`.

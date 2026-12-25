@@ -17,11 +17,11 @@ from numbers import Integral
 import numpy as np
 import torch
 
+from ...kernels.domain import MAX_ROUND_ORDER
 from . import _round_contact, mesh
 from .types import Currents, Port
 
 _MAX_PANELS = 32768
-_MAX_ORDER = 9
 _EPS = np.finfo(float).eps
 
 
@@ -222,7 +222,7 @@ class Path:
         if not isinstance(closed, (bool, np.bool_)):
             raise ValueError("closed must be a boolean")
         a = _number(radius, "radius")
-        m = _count(m, "m", 0, _MAX_ORDER)
+        m = _count(m, "m", 0, MAX_ROUND_ORDER)
         axes, widths, positions, _ = zip(*self._steps, strict=True)
         section = np.repeat(np.arange(len(axes)), [len(x) for x in widths])
         args = [np.asarray(x)[section] for x in zip(*axes, strict=True)]
@@ -262,7 +262,7 @@ def _storage(tube):
     if not isinstance(tube, RoundTube):
         raise TypeError("expected a RoundTube")
     _number(tube.a, "radius")
-    _count(tube.m, "m", 0, _MAX_ORDER)
+    _count(tube.m, "m", 0, MAX_ROUND_ORDER)
     if not isinstance(tube.length, np.ndarray) or tube.length.ndim != 1:
         raise ValueError("invalid round tube length")
     n = _count(tube.panels, "panels")
@@ -372,7 +372,7 @@ def snapshot(tube) -> RoundTube:
     _storage(tube)
     out = RoundTube(
         _number(tube.a, "radius"),
-        _count(tube.m, "m", 0, _MAX_ORDER),
+        _count(tube.m, "m", 0, MAX_ROUND_ORDER),
         *(
             mesh._readonly(getattr(tube, key))
             for key in ("origin", "tangent", "e1", "e2", "curvature", "length", "section", "joint")
@@ -444,6 +444,43 @@ def maps(tube, k):
         matrix[a, b] = y
         result.append(matrix)
     return tuple(result)
+
+
+def restriction(tube, orders):
+    """Select current coefficients for one highest angular order per path section.
+
+    orders holds one integer from 0 to tube.m for each section of the path,
+    in path order. Return the increasing indices of the kept coefficients
+    as a 1D int64 tensor on the CPU, or None when every section keeps the
+    full order.
+
+    Cosine and sine of an order are kept or dropped together. A ring
+    between panels keeps the lower of their two orders, so the dropped
+    axial harmonics fall linearly to zero across the adjoining panel, as
+    at an open rim. Order 0 also drops the uniform hoop current, as on a
+    tube built with m=0. Net axial current and bubbles are always kept.
+    """
+    _storage(tube)
+    m = int(tube.m)
+    sections = int(tube.section[-1]) + 1
+    if not isinstance(orders, (tuple, list)) or len(orders) != sections:
+        raise ValueError(f"expected one angular order for each of the {sections} path sections")
+    chosen = np.array([_count(x, "angular order", 0, m) for x in orders], dtype=np.int64)
+    if (chosen == m).all():
+        return None
+    panel = chosen[tube.section]
+    ring = np.full(tube.rings, m, dtype=np.int64)
+    for side in range(2):
+        joint = tube.joint[:, side]
+        part = joint > 0
+        ring[joint[part] - 1] = np.minimum(ring[joint[part] - 1], panel[part])
+    harmonic = (np.arange(2 * m + 1) + 1) // 2
+    extra = harmonic <= panel[:, None]
+    extra[:, 0] = panel > 0
+    keep = np.concatenate(
+        ((harmonic <= ring[:, None]).ravel(), extra.ravel(), np.ones(tube.panels, bool))
+    )
+    return torch.from_numpy(np.flatnonzero(keep).astype(np.int64, copy=False))
 
 
 def drive(port: Port):

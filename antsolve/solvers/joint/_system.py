@@ -54,10 +54,23 @@ class Operators:
         return torch.cat([torch.cat([self.block(i, j) for j in indices], dim=1) for i in indices])
 
     def project(self, lift):
-        """Restrict the driven tube in every interaction using one real map."""
-        diagonal = (lift.T @ self.diagonal[0] @ lift, *self.diagonal[1:])
-        lower = {(i, j): block @ lift if j == 0 else block for (i, j), block in self.lower.items()}
-        return Operators(diagonal, lower, self.solids, self.reflected_self)
+        """Restrict the driven tube in every interaction.
+
+        A 1D integer lift lists the retained coefficients, which are gathered
+        without matrix products. A 2D lift is one real map that mixes them.
+        """
+        first = self.diagonal[0]
+        if lift.ndim == 1:
+            first = first[lift[:, None], lift]
+            lower = {
+                (i, j): block[:, lift] if j == 0 else block for (i, j), block in self.lower.items()
+            }
+        else:
+            first = lift.T @ first @ lift
+            lower = {
+                (i, j): block @ lift if j == 0 else block for (i, j), block in self.lower.items()
+            }
+        return Operators((first, *self.diagonal[1:]), lower, self.solids, self.reflected_self)
 
     def solve(self, rhs, lift=None):
         """Solve one or more columns with one factorization, returning full currents.
@@ -67,7 +80,13 @@ class Operators:
         the left. Stack those incident fields in the original solid order.
         """
         ops = self if lift is None else self.project(lift)
-        tests = rhs if lift is None else (lift.T @ rhs[0], *rhs[1:])
+        selected = lift is not None and lift.ndim == 1
+        if lift is None:
+            tests = rhs
+        elif selected:
+            tests = (rhs[0].index_select(0, lift), *rhs[1:])
+        else:
+            tests = (lift.T @ rhs[0], *rhs[1:])
         matrix = ops.matrix()
         excitation = torch.cat(tests)
         scale = excitation.detach().abs().amax(dim=0)
@@ -83,7 +102,11 @@ class Operators:
             if not torch.isfinite(residual):
                 raise ArithmeticError("nonfinite residual in the surface solve")
         parts = solution.split([len(b) for b in tests])
-        if lift is not None:
+        if selected:
+            # Dropped coefficients stay zero. index_copy keeps gradients.
+            full = parts[0].new_zeros(rhs[0].shape).index_copy(0, lift, parts[0])
+            parts = (full, *parts[1:])
+        elif lift is not None:
             parts = (lift @ parts[0], *parts[1:])
         incident = []
         for i in range(self.metals, len(parts)):

@@ -350,15 +350,18 @@ class SurfaceSystem:
             self._drives, self._pec_panels = _prepare_drives(
                 regions, owners, self._metal, self._conductivity
             )
+        # Either retained coefficient indices (1D) or a dense angular map (2D).
         self._lift = None
         if modes is not None:
             if isinstance(self._metal[0], circular.RoundTube):
-                raise ValueError("set m on a round tube. modes applies to a faceted tube")
-            if not isinstance(modes, tuple) or len(modes) != 2:
+                # One highest angular order per path section of the first tube.
+                self._lift = circular.restriction(self._metal[0], modes)
+            elif not isinstance(modes, tuple) or len(modes) != 2:
                 raise ValueError("modes must be (sides around the tube, highest angular order)")
-            lift = angular.projection(self._metal[0], *modes)
-            if lift.shape[1] < lift.shape[0]:
-                self._lift = lift.to(torch.complex128)
+            else:
+                lift = angular.projection(self._metal[0], *modes)
+                if lift is not None and lift.shape[1] < lift.shape[0]:
+                    self._lift = lift.to(torch.complex128)
         self._reactions = Reactions(self._k, self._order, self._mutual_order)
         self._jacket_grams = {}
 
@@ -427,6 +430,8 @@ class SurfaceSystem:
         shifts = _translations(shifts, len(self._bodies))
         epsilon = _materials(epsilon_r, self._solids)
         layers = _jacket.layers(self._metal, self._k, jacket)
+        if self._lift is not None and self._lift.ndim == 1 and any(layers):
+            raise ValueError("a jacket requires the full angular order on every section")
         self._guard(
             live((shifts, epsilon, inputs)) or _jacket.differentiable(layers),
             columns=columns,
