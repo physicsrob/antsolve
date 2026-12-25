@@ -87,6 +87,9 @@ Which side of the feedpoint should take the mast? On a
 the answer flips when another 100 mm of mast sticks above the boom.
 [Choose the cuts with the supports in place](docs/installed-yagi.md)
 and check them against construction errors.
+The [trimming example](examples/trim_installed.py) searches with wire
+rods beside a round boom and mast, then repeats the check on the same
+drawing with every conductor meshed as a round surface.
 
 You can also [route ladder line past a pipe](docs/installations.md#ladder-line-beside-a-pipe)
 or [bend a coax shield under a metal roof](docs/roof-coax.md).
@@ -119,7 +122,9 @@ browse the [comparison and limits](docs/accuracy.md).
 
 ## Status and limits
 
-**0.4.0rc1** is a release candidate. Antsolve runs locally on the CPU.
+This checkout is **0.5.0rc1**, a release candidate under evaluation.
+It has not been released. **0.4.0rc1** is the previous release candidate.
+Antsolve runs locally on the CPU.
 The [three-dimensional surface models](docs/assemblies.md)
 need a C++17 compiler. Check [card coverage](docs/cards.md) before
 importing a deck and [numerical warnings](docs/diagnostics.md#where-to-check-a-result)

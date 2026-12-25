@@ -1,5 +1,28 @@
 # Release notes
 
+## 0.5.0rc1 (unreleased)
+
+This release candidate is being evaluated. It has not been released.
+
+* The default Python `solve` accepts a mesh that marks named wires as
+  round surfaces with `mesh_for(..., round_orders=...)` and lossy solids
+  through `dielectrics=`. Wires, round conductors and dielectric solids
+  are solved together. Other wires keep the sinusoidal wire model.
+* This new case needs free space, one fixed frequency and bodies that do
+  not touch. Other requests raise an error. Calls without these options
+  run the wire calculation as before.
+* Dielectric heat now counts in the power balance. `absorbed_power_w()`
+  reports it, and radiated plus absorbed power should match the
+  accepted power.
+* `prepare_surfaces` and `solve_surfaces` accept `modes=` when the first
+  body is one continuous round tube. It sets the highest angular order
+  for each path section.
+* [Trim a Yagi beside its boom and mast](examples/trim_installed.py)
+  with gradients on wire rods, then check the cuts with every conductor
+  round. Its predictions are sampled in free space.
+* `optimize_mesh` and `compile_mesh` accept wire meshes only. Refine
+  round surfaces with explicit counts.
+
 ## 0.4.0rc1
 
 This candidate brings three installation studies to the Python surface

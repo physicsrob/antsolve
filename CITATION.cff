@@ -4,5 +4,5 @@ type: software
 title: Antsolve
 authors:
   - name: Antsolve contributors
-version: "0.4.0rc1"
+version: "0.5.0rc1"
 license: Apache-2.0
