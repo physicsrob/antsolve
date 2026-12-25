@@ -4,12 +4,15 @@ import gzip
 from hashlib import sha256
 from io import BytesIO
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import posixpath
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
+from urllib.parse import unquote, urlsplit
 
 from .build_wheel import from_source
 from .release_terms import notice_paths
@@ -23,6 +26,14 @@ from .check_wheel import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+INSTALLED_DRIVERS = (
+    "test_readme.py",
+    "test_release_examples.py",
+    "test_yagi_optimizer.py",
+    "test_yagi_rejection.py",
+    "test_yagi_tolerances.py",
+    "test_design_selection.py",
+)
 GENERATED = {
     "PKG-INFO",
     "setup.cfg",
@@ -52,11 +63,8 @@ def sources():
         "docs/figures/place_block.svg",
         "docs/figures/clearance.svg",
         "docs/figures/how-it-works.svg",
-        "docs/figures/yagi-comparison.svg",
         "docs/figures/yagi-sector.svg",
-        "docs/figures/monopole-box.svg",
         "docs/figures/feeder-current.svg",
-        "docs/figures/monopole-box-narrow.svg",
         "docs/figures/feeder-current-narrow.svg",
         "docs/figures/wall-current.svg",
         "docs/figures/wall-current-narrow.svg",
@@ -110,6 +118,32 @@ def sources():
     return names
 
 
+def verify_links(files):
+    """Resolve local guide links using only files and directories in the source archive."""
+    targets = set(files)
+    targets.update(parent.as_posix() for name in files for parent in PurePosixPath(name).parents)
+    missing = []
+    for name, data in files.items():
+        if not name.endswith(".md"):
+            continue
+        page = data.decode("utf-8")
+        links = re.findall(r"\]\(\s*([^\s)]+)", page)
+        for attr, value in re.findall(r"""\b(srcset|src|href)\s*=\s*["']([^"']+)["']""", page):
+            if attr == "srcset":
+                links.extend(item.split()[0] for item in value.split(",") if item.strip())
+            else:
+                links.append(value)
+        for link in links:
+            url = urlsplit(link)
+            if url.scheme or url.netloc or not url.path:
+                continue
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path)))
+            if target not in targets:
+                missing.append(f"{name} -> {link}")
+    if missing:
+        raise ValueError("links outside the source archive:\n" + "\n".join(sorted(missing)))
+
+
 def verified_files(archive, prefix):
     files = {}
     source = sources()
@@ -127,6 +161,7 @@ def verified_files(archive, prefix):
             files[name] = data
     if missing := allowed - files.keys():
         raise ValueError(f"missing archive entries {sorted(missing)}")
+    verify_links(files)
     egg = "antsolve.egg-info/"
     for name in ("PKG-INFO", egg + "PKG-INFO"):
         version, _ = verify_metadata(files[name])
@@ -178,28 +213,22 @@ def verify_install(wheel, source, scratch):
         check=True,
     )
     console = target / ("Scripts/antsolve.exe" if os.name == "nt" else "bin/antsolve")
+    env = {**os.environ, "PYTHONPATH": str(target)}
     for args in ([console], [sys.executable, "-m", "antsolve"]):
-        output = subprocess.check_output(
-            [*args, "--version"],
-            cwd=caller,
-            text=True,
-            env={**os.environ, "PYTHONPATH": str(target)},
-        )
+        output = subprocess.check_output([*args, "--version"], cwd=caller, text=True, env=env)
         if output.strip() != "antsolve " + wheel.name.split("-")[1]:
             raise ValueError(f"unexpected version {output!r}")
+    report = subprocess.check_output(
+        [console, source / "examples/vertical.nec"], cwd=caller, env=env
+    )
+    if b"Antsolve, default solver" not in report or report.count(b"ANTENNA INPUT PARAMETERS") != 3:
+        raise ValueError("installed console failed the three-frequency vertical")
 
     # These tests resolve documentation relative to their own location.
     # Copy only the test drivers. The examples and guides come from the archive.
     drivers = source / "_checks"
     drivers.mkdir()
-    for filename in (
-        "test_readme.py",
-        "test_release_examples.py",
-        "test_yagi_optimizer.py",
-        "test_yagi_rejection.py",
-        "test_yagi_tolerances.py",
-        "test_design_selection.py",
-    ):
+    for filename in INSTALLED_DRIVERS:
         shutil.copyfile(ROOT / "tests" / filename, drivers / filename)
     code = """
 from pathlib import Path
@@ -210,12 +239,32 @@ import antsolve
 if not Path(antsolve.__file__).is_relative_to(sys.argv[1]):
     raise ImportError(antsolve.__file__)
 suite = unittest.defaultTestLoader.discover(sys.argv[2])
-if not suite.countTestCases() or not unittest.TextTestRunner().run(suite).wasSuccessful():
+if not suite.countTestCases() or not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful():
     sys.exit(1)
 """
     subprocess.run([sys.executable, "-I", "-c", code, target, drivers], cwd=caller, check=True)
     if list(caller.iterdir()):
         raise ValueError("unexpected output in caller's directory")
+
+
+def verify_pair(wheel):
+    """Check the exact pair without needing a historical replay or importing the wheel."""
+    prefix = wheel.name.removesuffix("-py3-none-any.whl")
+    archive = wheel.with_name(prefix + ".tar.gz")
+    sidecar = wheel.with_name(prefix + ".sha256")
+    digest = sha256(wheel.read_bytes()).hexdigest()
+    archive_digest = sha256(archive.read_bytes()).hexdigest()
+    if sidecar.read_text("ascii").splitlines() != [
+        f"{digest}  {wheel.name}",
+        f"{archive_digest}  {archive.name}",
+    ]:
+        raise ValueError(f"{sidecar.name} does not match both artifacts")
+    package, _ = verify_contents(wheel)
+    with archive.open("rb") as stream:
+        files = verified_files(stream, prefix)
+    return dict(
+        wheel_sha256=digest, sdist_sha256=archive_digest, package=package, archive=len(files)
+    )
 
 
 def check(wheel):

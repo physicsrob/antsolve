@@ -4,6 +4,7 @@ from email.parser import BytesParser
 import base64
 import csv
 from hashlib import sha256
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -80,7 +81,9 @@ def verify_metadata(data):
 
 
 def verify_entry_points(data):
-    if not re.fullmatch(rb"\s*\[console_scripts\]\s+antsolve\s*=\s*antsolve\.__main__:main\s*", data):
+    if not re.fullmatch(
+        rb"\s*\[console_scripts\]\s+antsolve\s*=\s*antsolve\.__main__:main\s*", data
+    ):
         raise ValueError("unexpected console entry points")
 
 
@@ -172,6 +175,8 @@ def check(path):
             ],
             input=stream,
             cwd=directory,
+            # Wire calculations must work without a compiler, including on first import.
+            env={**os.environ, "CXX": str(Path(directory) / "no-compiler")},
             capture_output=True,
             timeout=60,
         )

@@ -44,7 +44,9 @@ class ReleaseGuides(unittest.TestCase):
                 self.assertTrue(lines[0].startswith("CM "))
                 self.assertIn("Martin Steyer, DK7ZB", lines[0])
                 self.assertEqual(lines[1], "CM https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm")
-                action = "published 4 mm" if name == "dk7zb" else "optimized by the Antsolve project"
+                action = (
+                    "published 4 mm" if name == "dk7zb" else "optimized by the Antsolve project"
+                )
                 self.assertIn(action, lines[2])
                 self.assertTrue(all(s.startswith("CM ") and len(s) <= 78 for s in lines[:3]))
 
@@ -74,7 +76,7 @@ class ReleaseGuides(unittest.TestCase):
             sdist=dict(sha256="b", metadata={}),
             source_comparison=source,
         )
-        with patch.object(check, "verify_pair", return_value=verified):
+        with patch.object(check_release, "verify_pair", return_value=verified):
             inventory.check_pair("wheel", result)
             with self.assertRaisesRegex(ValueError, "differ from Git"):
                 inventory.check_pair(
@@ -95,15 +97,25 @@ class ReleaseGuides(unittest.TestCase):
         self.assertIn(f'version: "{version}"', citation)
         self.assertIn(f"license: {release_terms.EXPRESSION}", citation)
 
-    def test_overview_links_ship_in_the_source_archive(self):
-        files = check_release.sources()
-        for name in ("README.md", "CHANGELOG.md", "docs/accuracy.md"):
-            overview = (check_release.ROOT / name).read_text(encoding="utf-8")
-            for link in re.findall(r'(?:\]\(|src(?:set)?=")([^\s)"]+)', overview):
-                path = link.split("#", 1)[0]
-                if path and "://" not in path:
-                    target = (Path(name).parent / path).as_posix()
-                    self.assertIn(target, files, f"{name} links outside the source archive")
+    def test_all_guide_links_ship_in_the_source_archive(self):
+        check_release.verify_links(
+            {name: (check_release.ROOT / name).read_bytes() for name in check_release.sources()}
+        )
+
+    def test_archive_links_resolve_from_each_page(self):
+        files = {
+            "docs/guide.md": b"""[Top](#top) [Package](../antsolve/) [Start](../README.md#start)
+[External](https://example.com/outside) ![Sketch](./figures/a.svg)
+<source srcset="figures/b.svg 1x, figures/c.svg 2x">
+<img src='figures/d.svg'>""",
+            "README.md": b"# Start",
+            "antsolve/__init__.py": b"",
+            **{f"docs/figures/{letter}.svg": b"<svg/>" for letter in "abcd"},
+        }
+        check_release.verify_links(files)
+        for name in files.keys() - {"docs/guide.md"}:
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "docs/guide.md"):
+                check_release.verify_links({k: v for k, v in files.items() if k != name})
 
 
 class ReleaseMetadata(unittest.TestCase):
@@ -316,7 +328,12 @@ class ReleaseMetadata(unittest.TestCase):
             "".join(f"{sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in (wheel, source))
         )
         suites = {
-            name: dict(models=n, passed=n, regressions=[]) for name, n in check.MODELS.items()
+            "smoke": dict(models=12, passed=12, regressions=[]),
+            "inventory": dict(models=150, passed=138, regressions=[]),
+            "variants": dict(models=192, passed=192, regressions=[]),
+            "first": dict(models=105, passed=104, regressions=[]),
+            "second": dict(models=82, passed=80, regressions=[]),
+            "spot": dict(models=5, passed=5, regressions=[]),
         }
         report = dict(
             wheel=wheel.name,
@@ -327,10 +344,29 @@ class ReleaseMetadata(unittest.TestCase):
             suites=suites,
         )
         self.assertEqual(check.verify(wheel, report)["package"], 1)
+        improved = suites | {"second": suites["second"] | {"passed": 81}}
+        self.assertEqual(check.verify(wheel, report | {"suites": improved})["package"], 1)
+        for name, row in suites.items():
+            for count in (row["passed"] - 1, row["models"] + 1):
+                changed = suites | {name: row | {"passed": count}}
+                with (
+                    self.subTest(name=name, count=count),
+                    self.assertRaisesRegex(ValueError, f"suite {name}"),
+                ):
+                    check.verify(wheel, report | {"suites": changed})
         for changes, error in (
             ({"wheel_sha256": "0" * 64}, "did not test"),
             ({"regressions": 1}, "successful NEC-2"),
+            ({"regressions": False}, "successful NEC-2"),
             ({"suites": {}}, "missing replay"),
+            (
+                {"suites": suites | {"variants": dict(models=192, passed=1, regressions=[])}},
+                "suite variants",
+            ),
+            (
+                {"suites": suites | {"spot": dict(models=5.0, passed=5, regressions=[])}},
+                "suite spot",
+            ),
             (
                 {"suites": suites | {"first": dict(models=104, passed=104, regressions=[])}},
                 "suite first",

@@ -4,12 +4,10 @@ import unittest
 
 
 def main():
-    modules = (
-        "tests.test_galerkin_reference",
-        "tests.test_galerkin_pair_reference",
-        "tests.test_galerkin_edge_reference",
+    # Run every reference module excluded from the ordinary interpreter by test-galerkin.
+    suite = unittest.defaultTestLoader.discover(
+        "tests", pattern="test_galerkin*reference.py", top_level_dir="."
     )
-    suite = unittest.defaultTestLoader.loadTestsFromNames(modules)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     if not result.wasSuccessful():
         raise SystemExit(1)

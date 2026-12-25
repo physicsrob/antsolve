@@ -1,9 +1,10 @@
 # Building and checking Antsolve
 
 To run Antsolve, use the [installation and examples](../README.md#install-and-run-the-optimizer).
-To develop it, start with a Git checkout. The source distribution contains the
-guides, examples and antenna data. The wheel contains the solver, command-line
-interface and [package guide](package.md).
+To develop it or run the tests, start with a Git checkout. The source
+distribution contains the guides, examples and antenna data. The wheel
+contains the solver and command-line interface. Its metadata includes
+the [package guide](package.md).
 
 ## Test a change
 
@@ -49,7 +50,6 @@ PY=$(command -v python)
 make check-release PY="$PY"
 version=$(sed -n 's/^__version__ = "\([^"]*\)"/\1/p' antsolve/_version.py)
 wheel="dist/antsolve-${version}-py3-none-any.whl"
-(cd dist && sha256sum -c "antsolve-${version}.sha256")
 "$PY" -S -m tests.release_inventory dist .build/inventory --check --revision HEAD
 ```
 
@@ -58,26 +58,32 @@ wheel="dist/antsolve-${version}-py3-none-any.whl"
   directory. It normalizes file permissions and sets the builder's umask.
   Reproduce a wheel with the same tools and `SOURCE_DATE_EPOCH`. The
   default of `1797500769` matches the historical replay.
-* The wheel check verifies all package bytes,
-  the Python and dependency versions, entry point, wheel tag and
-  `RECORD`. An isolated interpreter runs
-  both standalone examples, derivative checks and ten additional deck
-  inputs with research packages, SciPy and PyNEC blocked.
-* The source check verifies the archive
-  inventory, file bytes and generated metadata. It normalizes archive
+* The wheel check verifies all package bytes, the declared Python and
+  dependency versions, entry point, wheel tag and `RECORD`. An isolated
+  interpreter imports the wheel directly with `CXX` set to a missing
+  executable. It runs both standalone examples, derivative checks and
+  ten additional decks with research packages, SciPy and PyNEC blocked.
+* The source check verifies the archive inventory, file bytes and
+  generated metadata. It resolves local links and image paths in every
+  Markdown page against the archive's own contents. It normalizes archive
   ownership, permissions and timestamps, then rebuilds a byte-identical
   wheel with ordinary setuptools. It installs the wheel to an empty
-  target, checks both entry points and runs README, design and example
-  tests against the packaged files. It writes SHA-256 digests for both
-  artifacts after these checks pass.
-* The inventory check expects one wheel,
-  one source archive and their checksum file in the specified directory.
-  It checks the release inputs against Git, including every tracked byte
-  of the source archive, and verifies both distributions against the
-  checkout. Keep `inventory.json` and `files.tsv` with the build. They
-  record the archive hashes, member hashes and declared license fields.
+  target, checks both entry points and runs the three-frequency
+  [vertical](../examples/vertical.nec) through the installed console.
+  It runs the README, design and example tests against the packaged
+  files and writes SHA-256 digests for both artifacts once they pass.
+* The inventory check expects one wheel, one source archive and their
+  checksum file in the specified directory. It verifies both checksums,
+  compares every tracked byte in the source archive with Git and checks
+  both distributions against the checkout. Keep `inventory.json` and
+  `files.tsv` with the build. They record the archive hashes, member
+  hashes and declared license fields.
   Both packages must declare `Apache-2.0` and include `LICENSE` and `NOTICE`.
   The source archive must also include `CITATION.cff`.
+
+After copying the distributions, verify the copies against the saved
+checksums. From the directory containing all three files, run
+`sha256sum -c "antsolve-${version}.sha256"`.
 
 To exercise the lower dependency bounds, set `MIN` to the Python executable
 of a separate Python 3.10 environment with NumPy 2.2.0 and CPU PyTorch
@@ -103,13 +109,14 @@ closed loop, bonded and stepped metal, dielectric interfaces, a
 coax-fed monopole and a compiler-free insulated dipole.
 
 For just those checks, run `make check-joint-wheel PY="$PY"` after
-`make check-release`. For a candidate, the following single command
-also runs the [placement](dielectrics.md), [close pair and clearance](assemblies.md),
+`make check-release`. For a candidate, run the following command once.
+It includes those checks and exercises selected code from the
+[placement](dielectrics.md), [close pair and clearance](assemblies.md),
 [feeder site](feeder-site.md), [insulated dipole](insulation.md)
 and [insulated doublet](insulated-doublet.md) examples.
 
 ```sh
-"$PY" -I tests/joint/check_installed.py "$wheel" --placement --assemblies --fields
+make check-joint-wheel PY="$PY" JOINT_FLAGS="--placement --assemblies --fields"
 ```
 
 ### Match the historical replay to the wheel
@@ -137,9 +144,11 @@ wheel before using the result.
 "$PY" -S -m tests.check_replay "$wheel" "$reports/summary.json"
 ```
 
-The cross-check verifies the
-replay's wheel digest, baseline, solver, suite sizes and regression
-status. It also checks both package digests and their contents against
+The cross-check verifies the replay's wheel digest, baseline, solver,
+suite sizes and regression status. Each suite must meet or exceed its
+[baseline pass count](qualification.md). The replay itself checks
+individual programs so one improvement cannot hide a regression.
+The cross-check also verifies both package digests and their contents against
 the checkout. Different local builds have shared the same version and
 filename. Edits to this guide change the source archive alone. Edits to
 `docs/package.md` change both artifacts. Retain both checksums with

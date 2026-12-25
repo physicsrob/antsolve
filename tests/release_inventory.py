@@ -110,8 +110,7 @@ def revision_diff(revision, files, *, check=False):
 
 def check_pair(wheel, result):
     """Compare the package bytes and terms to the checkout, sidecar and Git tree."""
-    from .check_replay import verify_pair
-    from tests.check_release import GENERATED
+    from .check_release import GENERATED, verify_pair
 
     checked = verify_pair(wheel)
     for key in ("wheel", "sdist"):
@@ -127,14 +126,15 @@ def check_pair(wheel, result):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="python -m tests.release_inventory", description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--revision", help="optional Git tree to compare with the sdist")
     parser.add_argument(
         "--check",
         action="store_true",
-        help="verify both packages, notices and checksums against this checkout and --revision (default HEAD). Use python -m experiments.lab.notices.inventory",
+        help="verify both packages, notices and checksums against this checkout and --revision "
+        "(default HEAD)",
     )
     args = parser.parse_args()
     (wheel,) = args.directory.glob("antsolve-*.whl")
