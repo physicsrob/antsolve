@@ -29,7 +29,7 @@ from tests.fixtures.ngf import (
     STRAIGHT,
     splice,
 )
-from tests.reference.execution import _SharedNEC2, _untimed
+from tests.reference.execution import _untimed
 
 
 def _assert_same(a, b):
@@ -149,14 +149,48 @@ class Checkpoints(unittest.TestCase):
                         np.testing.assert_allclose(index[p.center], j, atol=2e-11)
 
     def test_native_file_stays_native_on_the_original_cuts(self):
+        method = NEC2()
         for dialect in ("free", "fixed-bz"):
             for name in ("bare", "nt_loaded", "tl_loaded"):
-                source = splice(frozen.writer(frozen.CASES[name][0]), frozen.deck(name))
-                base = antsolve.compat.simulate(source, dialect=dialect)
-                actual = _SharedNEC2().simulate(source, dialect=dialect)
-                self.assertTrue(actual.saves[0].file.native)
-                self.assertEqual(_untimed(actual.listing), _untimed(base.listing))
-                self.assertEqual(actual.artifacts, base.artifacts)
+                writer = frozen.writer(frozen.CASES[name][0])
+                reader = frozen.deck(name)
+                inline = antsolve.compat.simulate(splice(writer, reader), dialect=dialect)
+                write = method.simulate(writer, dialect=dialect, subdivisions=(1,) * 7)
+                self.assertEqual(write.artifacts, inline.artifacts)
+                saved = method.read_green(write.artifacts[filename(dialect)], dialect=dialect)
+                self.assertTrue(saved.native)
+                restart = method.simulate(
+                    reader, dialect=dialect, green=saved, subdivisions=(1,) * 14
+                )
+                _assert_same(restart.results[0], inline.results[0])
+
+    def test_native_patch_restarts_with_wire_refinement(self):
+        method = NEC2()
+        drive = [
+            "EX  1    1    1    0       30.       20.       10.",
+            "NE  0    1    1    1        1.        2.        4.",
+        ]
+        for dialect in ("free", "fixed-bz"):
+            write = method.simulate(patch_join.WRITER, dialect=dialect)
+            saved = method.read_green(write.artifacts[filename(dialect)], dialect=dialect)
+            self.assertTrue(saved.native)
+            opts = dict(green=saved, dialect=dialect)
+            for extra, added in (((), 0), (patch_join.cube(5, 3), 12)):
+                with self.subTest(dialect=dialect, added=added):
+                    reader = patch_join.encode(["GF", *extra, "GE", *drive])
+                    (expected,) = method.simulate(reader, **opts).results
+                    (actual,) = method.simulate(reader, subdivisions=2, **opts).results
+                    self.assertEqual(actual.added_unknowns, added)
+                    if not added:
+                        self.assertEqual(actual.solution.factor_seconds, 0)
+                    np.testing.assert_allclose(
+                        actual.solution.patch_currents, expected.solution.patch_currents, rtol=1e-12
+                    )
+                    np.testing.assert_allclose(
+                        actual.observations[0].values, expected.observations[0].values, rtol=1e-12
+                    )
+            with self.assertRaisesRegex(antsolve.Unsupported, "subdivisions differ"):
+                method.simulate(patch_join.deck("gap"), subdivisions=2, **opts)
 
     def test_controls_are_inherited_independently_and_changes_rebuild(self):
         for method, k in ((Galerkin(), 1), (NEC2(), 2)):
@@ -198,7 +232,7 @@ class Checkpoints(unittest.TestCase):
                     self.assertNotIn("REBUILDING THE SAVED OPERATOR", via.listing)
                     _assert_same(via.results[0], direct.results[0])
 
-    def test_shared_nec2_external_unextended_near_e_uses_the_last_fill(self):
+    def test_explicit_original_cuts_preserve_native_restart_near_e(self):
         data = RESTART + b"GE\n" + NEAR
         for dialect in ("free", "fixed-bz"):
             saved = antsolve.compat.simulate(STRAIGHT + b"WG\nEN\n", dialect=dialect).saves[0].file
@@ -211,14 +245,14 @@ class Checkpoints(unittest.TestCase):
                 with self.subTest(dialect=dialect, earlier=earlier):
                     args = dict(dialect=dialect, green=saved)
                     ref = antsolve.compat.simulate(source, **args)
-                    trial = _SharedNEC2().simulate(source, **args)
+                    trial = NEC2().simulate(source, subdivisions=(1,) * 9, **args)
                     _assert_same(ref.results[-1], trial.results[-1])
                     self.assertEqual(_untimed(trial.listing), _untimed(ref.listing))
 
     def test_saved_load_warning_is_not_repeated_by_an_unrelated_new_load(self):
         saved = DIPOLE + "LD 0 1 3 3 10\nLD 0 1 3 3 8\nWG\nNX\n"
         data = saved + "CE\nGF\nGW 2 7 .2 0 -.25 .2 0 .25 .001\nGE\nLD 0 2 1 7 5\n" + FEED + "EN\n"
-        for method, k in ((Galerkin(), 1), (NEC2(), 2), (_SharedNEC2(), 1)):
+        for method, k in ((Galerkin(), 1), (NEC2(), 2), (NEC2(), 1)):
             output = method.simulate(data, subdivisions=k)
             self.assertTrue(output.saves[0].multiply_loaded)
             self.assertFalse(output.results[0].solution.multiply_loaded)

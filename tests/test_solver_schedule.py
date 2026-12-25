@@ -25,7 +25,7 @@ class Schedule(unittest.TestCase):
     def test_discarded_save_lives_only_until_the_last_reader(self):
         reader = "CE Reader\nGF\nGE\n" + FEED + "NX\n"
         unrelated = WIRE + FEED + "NX\n"
-        for solver, k in ((NEC2(), 1), (_SharedNEC2(), 1), (NEC2(), 2), (Galerkin(), 2)):
+        for solver, k in ((NEC2(), 1), (NEC2(), 2), (Galerkin(), 2)):
             for resume in (False, True):
                 with self.subTest(solver=type(solver).__name__, k=k, resume=resume):
                     data = WIRE + "WG\nNX\n" + unrelated
@@ -109,12 +109,12 @@ class Schedule(unittest.TestCase):
 
     def test_late_save_has_its_own_geometry_and_no_excitation(self):
         program = antsolve.parse_program(WIRE + FEED + "NX\n" + WIRE + "WG\nEN\n")
-        for solver in (_SharedNEC2(), Galerkin()):
+        for solver, k in ((NEC2(), 2), (Galerkin(), 1)):
             with (
                 self.subTest(solver=solver),
                 patch("antsolve.backend.execute", side_effect=AssertionError),
             ):
-                first, second = solver.execute(program)
+                first, second = solver.execute(program, subdivisions=k)
                 self.assertIsInstance(first, antsolve.Result)
                 self.assertIsInstance(second, antsolve.GreenResult)
                 self.assertIs(second.execution, program.executions[-1])

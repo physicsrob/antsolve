@@ -210,13 +210,12 @@ EN
         last = "EX 0 2 6 0 1\nXQ\nEN\n"
         change = "EK\nKH 0 0 0 0 .15\n"
         extra = "GW 3 3 .5 0 -.1 .5 0 .1 .001\n"
-        for solver in (NEC2(), _SharedNEC2()):
-            with self.subTest(solver=solver):
-                expected = solver.simulate(writer + first + last).results[-1]
-                actual = solver.simulate(writer + first + change + last).results[-1]
-                self.assertEqual(actual.coupling, expected.coupling)
-                with self.assertRaisesRegex(antsolve.Unsupported, "structure changed"):
-                    solver.simulate(writer + extra + first + change + last)
+        solver = NEC2()
+        expected = solver.simulate(writer + first + last).results[-1]
+        actual = solver.simulate(writer + first + change + last).results[-1]
+        self.assertEqual(actual.coupling, expected.coupling)
+        with self.assertRaisesRegex(antsolve.Unsupported, "structure changed"):
+            solver.simulate(writer + extra + first + change + last)
 
     def test_cp_distinguishes_explicit_kh_from_an_unlimited_default(self):
         first = DIPOLES + "CP 1 6 2 6\nEX 0 1 6 0 1\nXQ\n"
