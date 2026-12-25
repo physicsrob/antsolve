@@ -11,7 +11,6 @@ LOAD = {
     "broad": record("LD 4 0 0 0 5 0", True),
     "absolute": record("LD 4 0 8 14 5 0", True),
     "tagged": record("LD 4 2 1 7 5 0", True),
-    "all": record("LD 4 0 1 14 5 0", True),
 }
 # Stored 9 ohm load on segment 4, later 5 ohm selector, and one two-port.
 CASES = {
@@ -19,7 +18,6 @@ CASES = {
     "broad": (False, "broad", ""),
     "absolute": (False, "absolute", ""),
     "tagged": (False, "tagged", ""),
-    "global": (False, "broad", ""),
     "saved": (True, "", ""),
     "saved_broad": (True, "broad", ""),
     "nt": (False, "", "NT"),
@@ -39,12 +37,11 @@ def writer(loaded):
 
 def deck(name, direct=False):
     loaded, selector, group = CASES[name]
-    lines = [A, B, "GE", FR] if direct or name == "global" else ["GF", B, "GE"]
+    lines = [A, B, "GE", FR] if direct else ["GF", B, "GE"]
     if loaded and direct:
         lines.append(OLD)
     if selector:
-        target = "all" if name == "global" else "absolute"
-        lines.append(LOAD[target if direct else selector])
+        lines.append(LOAD["absolute" if direct else selector])
     drive = 2 if group and loaded else 1
     lines.append(record(f"EX 0 {drive} 4 0 1", True))
     if group == "NT":

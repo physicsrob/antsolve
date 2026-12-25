@@ -95,7 +95,7 @@ def patch_records(cards, layout="nec1981", *, saved_count=0):
     """Return surface and transformation records keyed by input line number."""
     records = {}
     number = saved_count + 1
-    for card, face in _declarations(cards, expanded_wires=True):
+    for card, face in _declarations(cards):
         if card.code == "GS":
             continue
         if face is None:

@@ -112,7 +112,7 @@ class Checkpoints(unittest.TestCase):
                     run = method.simulate(writer, **opts)
                     saved = method.read_green(run.artifacts[filename(dialect)], dialect=dialect)
                     for name, (has_load, _, _) in frozen.CASES.items():
-                        if name == "global" or loaded != has_load:
+                        if loaded != has_load:
                             continue
                         with self.subTest(method=method.name, k=k, name=name, dialect=dialect):
                             more = frozen.deck(name)

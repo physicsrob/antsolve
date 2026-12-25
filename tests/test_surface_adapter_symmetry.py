@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from antsolve.cards import DeckError, Unsupported, _fixed_fields
+from antsolve.cards import DeckError, Unsupported
 from antsolve.listing.geometry import patch_data, patch_records, patch_total
 from tests.fixtures import PRINTED, PUBLIC
 from tests.fixtures.patch_join import geometry
@@ -16,9 +16,9 @@ class TransformTests(unittest.TestCase):
     def test_cylinder(self):
         cards, result = geometry((PUBLIC / "guide06.nec").read_text("ascii"))
         self.assertEqual((result.symmetry, result.cell_patches, len(result.patches)), (0, 56, 56))
-        self.assertEqual(result.connections, ((5, -1, 2), (1, -1, 52)))
+        self.assertEqual(result.patch_connections, ((5, -1, 2), (1, -1, 52)))
         self.assertEqual(
-            result, geometry((PRINTED / "guide06.nec").read_text("ascii"), _fixed_fields)[1]
+            result, geometry((PRINTED / "guide06.nec").read_text("ascii"), "fixed-bz")[1]
         )
         # Address the geometry cards by occurrence. Source comments shift physical lines.
         patches = [card.line for card in cards if card.code == "SP"]
@@ -38,7 +38,7 @@ class TransformTests(unittest.TestCase):
         cards, result = geometry((PUBLIC / "guide09.nec").read_text("ascii"))
         self.assertEqual((result.symmetry, result.cell_patches, len(result.patches)), (2, 10, 80))
         self.assertEqual(
-            result, geometry((PRINTED / "guide09.nec").read_text("ascii"), _fixed_fields)[1]
+            result, geometry((PRINTED / "guide09.nec").read_text("ascii"), "fixed-bz")[1]
         )
         reflection = next(card.line for card in cards if card.code == "GX")
         self.assertEqual(
@@ -86,6 +86,19 @@ class TransformTests(unittest.TestCase):
             )
         )
 
+    def test_rotation_repeats_wire_tags_and_patch_contacts_together(self):
+        _, model = geometry("GW 1 3 1 0 0 1 0 1 .01\nSP 0 0 1 0 0 90 0 .04\nGR 10 4")
+        self.assertEqual((model.symmetry, model.cell_n, model.cell_patches), (-1, 3, 4))
+        self.assertEqual([w.tag for w in model.wires], [1, 11, 21, 31])
+        self.assertEqual(
+            model.patch_connections, ((1, -1, 1), (4, -1, 5), (7, -1, 9), (10, -1, 13))
+        )
+        np.testing.assert_allclose(
+            [w.a for w in model.wires],
+            [(1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0)],
+            atol=2e-9,
+        )
+
     def test_reflection_metadata_and_reset(self):
         for op, flag, count in (("GX 0 0", 0, 1), ("GX 0 10", 1, 2), ("GX 0 101", 2, 4)):
             with self.subTest(mask=op):
@@ -101,6 +114,8 @@ class TransformTests(unittest.TestCase):
             )
 
     def test_invalid_or_unsupported_transformations(self):
+        with self.assertRaisesRegex(DeckError, "wire in or crossing plane of symmetry"):
+            geometry(FACE + "GW 1 3 0 0 4 0 0 6 .01\nGX 0 100")
         for cards in (
             "GR 0 6",
             FACE + "GR 0 0",
@@ -115,7 +130,6 @@ class TransformTests(unittest.TestCase):
             FACE + "GM 0 2000000",
             FACE + "GR 0 300\nGX 0 111",
             FACE + "GX 0 101\nGM 0 0 10 20 30 3 4 5",
-            FACE + "GW 1 3 0 0 4 0 0 6 .01\nGX 0 100",
         ):
             with self.subTest(cards=cards), self.assertRaises(Unsupported):
                 geometry(cards)

@@ -61,19 +61,18 @@ class SolverCLI(unittest.TestCase):
                     self.assertFalse(list(Path(folder).iterdir()))
 
     def test_stdin_sweep_and_plot_files_match_python(self):
+        default = simulate(SWEEP)
+        refined = Galerkin().simulate(SWEEP, subdivisions=2)
         historical = NEC2().simulate(SWEEP)
         for options, expected in (
-            ((), simulate(SWEEP)),
-            (("--solver", "default"), Galerkin().simulate(SWEEP)),
+            ((), default),
+            (("--solver", "default"), default),
             (("--compat",), historical),
             (("--solver", "nec2", "--subdivisions", 1), historical),
-            (("--subdivisions", 2), Galerkin().simulate(SWEEP, subdivisions=2)),
+            (("--subdivisions", 2), refined),
             (("--compat", "--subdivisions", 2), NEC2().simulate(SWEEP, subdivisions=2)),
-            (("--solver", "galerkin"), Galerkin().simulate(SWEEP)),
-            (
-                ("--solver", "galerkin", "--subdivisions", 2),
-                Galerkin().simulate(SWEEP, subdivisions=2),
-            ),
+            (("--solver", "galerkin"), default),
+            (("--solver", "galerkin", "--subdivisions", 2), refined),
         ):
             with self.subTest(args=options), TemporaryDirectory() as folder:
                 code, report, error = _invoke(*options, "--artifact-dir", folder, "-", data=SWEEP)

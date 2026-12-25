@@ -1,5 +1,6 @@
 """Control echoes on job boundaries and the RP XNDA switches in both profiles."""
 
+from functools import cache
 import unittest
 
 from tests.fixtures.cards import record
@@ -59,6 +60,7 @@ class ReportOptions(unittest.TestCase):
     def test_switch_digits_and_samples(self):
         for dialect in ("free", "fixed-bz"):
 
+            @cache
             def tables(key):
                 return read_report(simulate(CASES[key], dialect=dialect).listing).tables
 

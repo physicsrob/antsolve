@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from antsolve.cards import DeckError, Unsupported, _fixed_fields, _free_fields
+from antsolve.cards import DeckError, Unsupported
 from antsolve.listing.geometry import (
     patch_currents,
     patch_data,
@@ -24,7 +24,7 @@ class SurfaceGeometryTests(unittest.TestCase):
             with self.subTest(model=name):
                 _, g = geometry((PUBLIC / name).read_text("ascii"))
                 self.assertEqual(len(g.patches), count)
-                self.assertFalse(g.connections)
+                self.assertFalse(g.patch_connections)
                 frames = np.array([(p.t1, p.t2, p.normal) for p in g.patches])
                 np.testing.assert_allclose(np.linalg.det(frames), 1, atol=1e-12)
                 areas = np.array([p.area for p in g.patches])
@@ -85,13 +85,13 @@ class SurfaceGeometryTests(unittest.TestCase):
 
     def test_direct_cube_faces_before_and_after_contact(self):
         for name in CASES:
-            for fields in (_free_fields, _fixed_fields):
-                with self.subTest(case=name, reader=fields.__name__):
-                    cards, g = geometry(deck(name, direct=True).decode("ascii"), fields)
+            for dialect in ("free", "fixed-bz"):
+                with self.subTest(case=name, dialect=dialect):
+                    cards, g = geometry(deck(name, direct=True).decode("ascii"), dialect)
                     expected = {"gap": (), "down": ((7, 1, 2),)}.get(name, ((1, -1, 2),))
-                    self.assertEqual(g.connections, expected)
+                    self.assertEqual(g.patch_connections, expected)
                     actual = [(*p.center, *p.normal, p.area, *p.t1, *p.t2) for p in g.patches]
-                    self.assertEqual(actual, faces(name, direct=True))
+                    self.assertEqual(actual, faces(name))
                     # The first split shifts face 3 to patch 6 only in the data table.
                     self.assertTrue(patch_records(cards)[6][0].startswith("     3R"))
                     self.assertEqual(len(list(patch_data(g.patches))[-1]), 120)
@@ -100,21 +100,21 @@ class SurfaceGeometryTests(unittest.TestCase):
         # Each segment displacement is (1, 0, 1). The threshold is .002 m.
         for offset, attached in ((0.0015, True), (0.0021, False)):
             _, g = geometry(f"GW 1 1 {offset} 0 0 {1 + offset} 0 1 .01\nSP 0 0 0 0 0 90 0 4")
-            self.assertEqual(g.connections, ((1, -1, 1),) if attached else ())
+            self.assertEqual(g.patch_connections, ((1, -1, 1),) if attached else ())
             self.assertEqual(len(g.patches), 4 if attached else 1)
         _, g = geometry("GW 1 1 .0011 .0011 0 1.0011 .0011 1 .01\nSP 0 0 0 0 0 90 0 4")
-        self.assertFalse(g.connections)
+        self.assertFalse(g.patch_connections)
 
     def test_two_contacts_are_numbered_in_patch_order(self):
         _, g = geometry(
             "GW 1 2 2 0 2 2 0 0 .01\nGW 2 2 0 0 0 0 0 2 .01\nSM 2 1 -1 -1 0 3 -1 0\nSC 0 0 3 1 0"
         )
-        self.assertEqual(g.connections, ((3, -1, 1), (2, 1, 5)))
+        self.assertEqual(g.patch_connections, ((3, -1, 1), (2, 1, 5)))
         self.assertEqual([p.center for p in g.patches[::4]], [(0.5, 0.5, 0), (2.5, 0.5, 0)])
 
     def test_nonsquare_uses_equal_area_square_for_children(self):
         _, g = geometry("GW 1 3 2 1 0 2 1 3 .01\nSP 0 1 0 0 0 4 0 0\nSC 0 1 4 2 0")
-        self.assertEqual(g.connections, ((1, -1, 1),))
+        self.assertEqual(g.patch_connections, ((1, -1, 1),))
         self.assertEqual([p.area for p in g.patches], [2] * 4)
         d = math.sqrt(2) / 2
         self.assertEqual(g.patches[0].center, (2 + d, 1 + d, 0))

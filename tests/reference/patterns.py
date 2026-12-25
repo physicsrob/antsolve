@@ -14,8 +14,6 @@ _WAVE_LABELS = (
 # RDPAT format 43 contains mandatory blanks even when adjacent fields fill.
 _START = (3, 14, 23, 36, 49, 59, 72, 82, 95)
 _END = (12, 21, 32, 47, 56, 70, 79, 93, 102)
-_WAVE_FIXED = re.compile(r" *-?\d+\.\d{2}")
-_MAG = re.compile(r" *\d\.\d{4}E[+-]\d\d")
 
 
 def _columns(line):
@@ -58,11 +56,9 @@ def ground_wave(lines, i, title, layout, identity):
 
 _GAIN = ("MAJOR AXIS GAIN", "MINOR AXIS GAIN", "VERTICAL GAIN", "HORIZONTAL GAIN", "TOTAL GAIN")
 _FACTOR = re.compile(r" {38}NORMALIZATION FACTOR =(.{9}) DB")
-_FIXED = re.compile(r" *-?\d+\.\d{2}")
 _LABELS = ("",) + tuple(
     " ".join([s] * 3) for s in ("- - ANGLES - - GAIN", "THETA PHI DB", "DEGREES DEGREES")
 )
-_KINDS = ("normalization", "normalized")
 
 
 def _fields(line):

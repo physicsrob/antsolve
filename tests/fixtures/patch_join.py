@@ -1,8 +1,7 @@
 """Reviewed wire-to-surface fixtures with a patch-only saved cube."""
 
-from antsolve.cards import Card, _free_fields
-from antsolve.model import Wire
-from antsolve.surfaces import build_surfaces
+from antsolve.cards import read_cards
+from antsolve.structure import GeometryBuilder
 from tests.fixtures import PUBLIC
 
 CASES = ("up", "down", "extra", "gap")
@@ -48,7 +47,6 @@ def deck(name, direct=False):
     return encode([*lines, "EX  0    1    4    0        1.", "XQ"])
 
 
-STARS = "*" * 10
 # Outward normal (also center on the original cube), T1, T2.
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 MX, MY, MZ = (-1, 0, 0), (0, -1, 0), (0, 0, -1)
@@ -58,42 +56,28 @@ CHILDREN = [
 ]
 
 
-def faces(name, direct=False):
-    """Expected rows by index, independent of the SP/SC corner specifications."""
+def faces(name):
+    """Expected direct rows by index, independent of the SP/SC corner specifications."""
     offsets = [(0, 0), (5, 3)] if name in ("extra", "gap") else [(0, 0)]
     rows = [
         (a + dx, b + dy, c, a, b, c, 4, *t1, *t2)
         for dx, dy in offsets
         for (a, b, c), t1, t2 in FACES
     ]
-    if name not in ("gap", "writer"):
-        if direct:
-            rows[1:2] = CHILDREN
-        else:
-            rows[1] = (0, 0, STARS, *Z, 4, *X, *Y)
-            rows.extend(CHILDREN)
+    if name != "gap":
+        rows[1:2] = CHILDREN
     return rows
 
 
-def geometry(text, fields=_free_fields):
-    """Read just the geometry, including cases with an unsupported excitation."""
-    cards, wires = [], []
-    for i, line in enumerate(text.splitlines(), 1):
-        if line.startswith(("CM", "CE")):
+def geometry(text, dialect="free"):
+    """Read through the first GE. Supply it for bare geometry fragments."""
+    builder = GeometryBuilder(dialect)
+    for card in read_cards((text.rstrip("\r\n") + "\nGE").encode("ascii"), dialect):
+        if card.code in ("CM", "CE"):
             continue
-        if line.startswith("GE"):
-            break
-        c = Card(i, line[:2], line, *fields(line, 2))
-        cards.append(c)
-        if c.code == "GW":
-            wires.append(Wire(*c.ints, c.reals[:3], c.reals[3:6], c.reals[6]))
-        if c.code == "GS":
-            s = c.reals[0]
-            wires = [
-                Wire(w.tag, w.n, tuple(s * x for x in w.a), tuple(s * x for x in w.b), s * w.radius)
-                for w in wires
-            ]
-    return cards, build_surfaces(cards, wires)
+        model = builder.add(card, None)
+        if model is not None:
+            return builder.geometry, model
 
 
 def example(number):

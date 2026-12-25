@@ -252,12 +252,9 @@ class Jobs(unittest.TestCase):
                         parse_program(deck, green=green, dialect=dialect)
 
     def test_multiple_actions_cannot_reuse_earlier_file(self):
-        before = ngf.write_deck("single")
-        after = ngf.write_deck("mirror")
-        first = ngf.deck("single_gr")
-        second = ngf.deck("mirror_gr")
-        self.assertEqual(first, second)
-        program = splice(before, splice(first, splice(after, second)))
+        first = splice(ngf.SINGLE, ngf.ROTATED)
+        second = splice(ngf.MIRROR, ngf.ROTATED)
+        program = splice(first, second)
         for dialect, name in (("fixed-bz", "fort.20"), ("free", "NGF2D.NEC")):
             run = simulate(program, dialect=dialect)
             self.assertEqual([a.execution.job for a in run.actions], [1, 2, 3, 4])
@@ -301,8 +298,6 @@ class Jobs(unittest.TestCase):
 
     def test_loaded_wires_and_bridging_ports(self):
         for name, (loaded, _, _) in frozen.CASES.items():
-            if name == "global":
-                continue
             with self.subTest(case=name):
                 job = splice(frozen.writer(loaded), frozen.deck(name))
                 run = simulate(job)

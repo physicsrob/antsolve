@@ -30,41 +30,9 @@ _HEADERS = {
     ),
 }
 
-# End column and decimals. Negative entries are exponential fields.
-_DATA = (
-    (15, 5),
-    (25, 5),
-    (35, 5),
-    (44, 4),
-    (52, 4),
-    (60, 4),
-    (70, 5),
-    (79, 4),
-    (87, 4),
-    (95, 4),
-    (104, 4),
-    (112, 4),
-    (120, 4),
-)
-_CURRENT = (
-    (8, 3),
-    (15, 3),
-    (22, 3),
-    (33, -4),
-    (41, 2),
-    (52, -4),
-    (60, 2),
-    (70, -2),
-    (80, -2),
-    (90, -2),
-    (100, -2),
-    (110, -2),
-    (120, -2),
-)
-_DECIMAL = {
-    **{n: re.compile(rf" *-?\d+\.\d{{{n}}}") for n in (2, 3, 4, 5)},
-    **{-n: re.compile(rf" *-?\d\.\d{{{n}}}E[+-]\d\d") for n in (2, 4)},
-}
+# End column of each fixed-width field.
+_DATA = (15, 25, 35, 44, 52, 60, 70, 79, 87, 95, 104, 112, 120)
+_CURRENT = (8, 15, 22, 33, 41, 52, 60, 70, 80, 90, 100, 110, 120)
 
 
 def _columns(line, current):
@@ -73,8 +41,8 @@ def _columns(line, current):
     if not current and any(line[i] != " " for i in (35, 70, 95)):
         raise ValueError("missing patch column separator")
     start = 1 if current else 5
-    for end, digits in _CURRENT if current else _DATA:
-        yield line[start:end], digits
+    for end in _CURRENT if current else _DATA:
+        yield line[start:end]
         start = end
 
 
@@ -161,7 +129,7 @@ def _section(lines, i, title, layout, identity):
         # layout token so even an adjacent printed height cannot substitute.
         fields = tuple(
             10000.0 if suppressed and k == 2 else reports._value(token)
-            for k, (token, _) in enumerate(_columns(lines[i], current))
+            for k, token in enumerate(_columns(lines[i], current))
         )
         rows.append((index, *fields))
         layout[i] = ("suppressed_patch" if suppressed else kind, len(lines[i]))

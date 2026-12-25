@@ -9,6 +9,17 @@ from tests.fixtures import FIXTURES, lifetimes
 
 
 class BackendSequences(unittest.TestCase):
+    def test_free_reader_collapses_separators_and_ignores_comment_tail(self):
+        head = "CE\nGW 1 7 0 0 -.25 0 0 .25 .001\nGE\n"
+        # Only an explicit zero holds the real part of the drive at zero.
+        for fields, voltage in (("0,2", 2j), (",2", 2)):
+            with self.subTest(fields=fields):
+                line = f"EX 0,, 1,4,0,{fields} ! ignore, 9"
+                program = parse_program(head + line + "\nXQ\nEN\n")
+                self.assertEqual(program.cards[3].raw, line)
+                (event,) = program.executions
+                self.assertEqual(event.model.sources, ((1, 4, voltage),))
+
     def test_fixed_reader_including_blanks_exponents_and_comments(self):
         # The 1981 reader treats embedded blanks as zero. A zero source defaults to 1 V.
         head = "CM MiXeD title\nCE\nGW1 2    7        0.        0.      -.25        0.        0.       .25      .001\nGE\n"

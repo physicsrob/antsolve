@@ -47,18 +47,13 @@ class _Face:
     continuation_line: int | None = None
 
 
-def _declarations(cards, *, expanded_wires=False):
+def _declarations(cards):
     """Yield a complete face or a geometry operation in input order."""
     cards = iter(cards)
     edge = None
-    has_wires = False
     for card in cards:
         code = card.code
-        if code in ("GW", "GA", "GH"):
-            has_wires = True
         if code in ("GM", "GR", "GX"):
-            if has_wires and not expanded_wires:
-                raise Unsupported(card, "transformations after wire declarations")
             if card.ints[1] < 0 or (code == "GR" and not card.ints[1]):
                 raise DeckError(card, "invalid geometry transformation count")
             yield card, None
@@ -274,7 +269,7 @@ def _connect(patches, origins, wires, capacity, saved=None, gf=None):
     return tuple(output), tuple(connections), tuple(suppressed)
 
 
-def build_surfaces(cards, wires, *, wire_symmetry=None, saved=None):
+def build_surfaces(cards, wires, *, wire_symmetry, saved=None):
     """Expand geometry cards and join patches to the final, scaled wires."""
     capacity = (4096 - sum(w.n for w in wires)) // 2
     reserved = len(saved.patches) if saved else 0
@@ -282,7 +277,7 @@ def build_surfaces(cards, wires, *, wire_symmetry=None, saved=None):
         raise Unsupported(cards[0], "saved patch count exceeds implementation limits")
     patches, origins = [], []
     symmetry = cell = 0
-    for card, face in _declarations(cards, expanded_wires=wire_symmetry is not None):
+    for card, face in _declarations(cards):
         if card.code == "GS":
             scale = card.reals[0]
             if scale <= 0:
@@ -295,7 +290,7 @@ def build_surfaces(cards, wires, *, wire_symmetry=None, saved=None):
         elif face is None:
             cell = len(patches)
             if not cell:
-                if wires and wire_symmetry is not None:
+                if wires:
                     continue
                 raise DeckError(card, "no patches to transform")
             if reserved + cell * multiplicity(card) > capacity:
@@ -317,7 +312,7 @@ def build_surfaces(cards, wires, *, wire_symmetry=None, saved=None):
     if not patches and not reserved:
         return SurfaceGeometry((), ())
     if wires:
-        symmetry = wire_symmetry or 0
+        symmetry = wire_symmetry
     if saved is not None:
         symmetry = 0
     final, contacts, suppressed = _connect(

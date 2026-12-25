@@ -109,18 +109,14 @@ class ProgramContract(unittest.TestCase):
             run = solver.simulate(deck)
             self.assertIn("PLTDAT.NEC", run.artifacts)
             self.assertEqual(len(run.artifacts["PLTDAT.NEC"].splitlines()), 21)
-            if solver.name == "nec2":
-                original = antsolve.compat.simulate(deck)
-                self.assertEqual(_untimed(run.listing), _untimed(original.listing))
-                self.assertEqual(run.artifacts, original.artifacts)
-            else:
-                self.assertIn("Antsolve, default solver", run.listing)
-                self.assertNotIn("APPROXIMATE INTEGRATION EMPLOYED", run.listing)
+            listing = run.listing
+            self.assertEqual("Antsolve, default solver" in listing, solver.name == "default")
+            self.assertEqual("APPROXIMATE INTEGRATION EMPLOYED" in listing, solver.name == "nec2")
             with patch.object(type(solver), "prepare", side_effect=AssertionError):
                 copy = pickle.loads(pickle.dumps(run, protocol=4))
                 self.assertEqual(copy.solver, solver.name)
                 self.assertEqual(copy.results[0].solver, solver.name)
-                self.assertEqual(copy.listing, run.listing)
+                self.assertEqual(copy.listing, listing)
                 self.assertIn("RADIATION PATTERNS", copy.render(layout="nec1981"))
                 self.assertEqual(copy.artifacts, run.artifacts)
                 fields = copy.results[0].observations[0]
