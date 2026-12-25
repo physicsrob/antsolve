@@ -1,6 +1,6 @@
 # NEC-2 surface geometry and reports
 
-The [geometry adapter](../antsolve/surfaces.py) implements the direct construction rules of DATAGN, PATCH, CONECT and SUBPH in the [January 1981 listing](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md). Its output is the ordered list of patches and wire contacts used by the [mixed solver](#mixed-wires-and-patches). See [backend scope](backend.md) for supported excitations, environments and outputs.
+The [geometry adapter](../antsolve/surfaces.py) implements the direct construction rules of DATAGN, PATCH, CONECT and SUBPH in the [January 1981 listing](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md). Its output is the ordered list of patches and wire contacts used by the [mixed solver](#mixed-wires-and-patches). See [backend scope](backend.md#current-scope) for supported excitations, environments and outputs.
 
 ## Which surfaces work
 
@@ -14,7 +14,7 @@ nonzero volume. A perfect ground plane can complete the boundary by
 reflection. For a thin sheet or reflector use a wire grid, as described
 in [NEC-2 Part III, section II](https://www.nec2.org/part_3/secii.html).
 
-Antsolve checks two consequences of the divergence theorem before solving.
+The default solver checks two consequences of the divergence theorem before solving.
 The area-weighted normals must sum to zero. The sum of the outer products
 of patch centers and area-weighted normals must be a positive multiple of
 the identity, with enclosed volume as the multiplier. The tests allow for
@@ -45,9 +45,23 @@ For corner-defined faces, the first tangent points along the first edge. The ord
 
 ### Symmetry and declaration order
 
-`GM`, `GR` and `GX` can transform existing patches and wires together. For example, a `GR` after both `GW` and `SP` can repeat the contacts in each rotated cell. The adapter rejects an in-place move with active symmetry. In a small probe with two reflection planes followed by a tilted move, January 1981 cleared the symmetry flag while NEC2DX retained the cell and reported a flag of 6. Both rejected and accepted cases have [regression tests](../tests/test_surface_adapter_symmetry.py).
+`GM`, `GR` and `GX` can transform existing patches and wires together.
+For example, a `GR` after both `GW` and `SP` can repeat the contacts in
+each rotated cell. An in-place `GM` with active patch symmetry is
+unsupported because the historical programs can disagree about the
+remaining symmetry.
 
-The [sphere](../tests/fixtures/public/guide09.nec) starts with ten patches, expands to eighty with `GX 0 111` and retains a ten-patch cell after scaling. The [cylinder](../tests/fixtures/public/guide06.nec) uses a 30° copy and sixfold rotation, then adds two end patches and two wires. Additional declarations clear the symmetry flag. The second and forty-ninth patches touch wires. After subdivision, the contacts start at patches 2 and 52 among 56 total.
+Two examples in Burke and Poggio's NEC-2 User's Guide show how
+declaration order affects the result.
+
+* The [sphere in example 9](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/models/free/guide09.nec)
+  starts with ten patches, expands to eighty with `GX 0 111` and retains
+  a ten-patch cell after scaling.
+* The [cylinder in example 6](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/models/free/guide06.nec)
+  uses a 30° copy and sixfold rotation, then adds two end patches and
+  two wires. Those declarations clear the symmetry flag. Patches 2
+  and 49 touch wires. After subdivision the contacts start at patches
+  2 and 52 among 56 total.
 
 ### Contact example
 
@@ -57,7 +71,7 @@ A wire endpoint qualifies if the sum of absolute coordinate differences to the c
 
 `SurfaceGeometry.connections` records the one-based segment, the side (−1 for its start, +1 for its end), and the one-based first child. The adapter rejects ambiguous contacts, including a wire's interior node on a face centre, duplicate attachments to a segment and contact with a resulting child. Saved Green's function attachments follow a different numbering rule and are outside direct construction.
 
-For a repeated cell, `SUBPH` increases the patch count in the original cell by three per contact. A cell containing two contacted faces and one unconnected face therefore has nine patches after subdivision. Three rotational copies yield 27 patches and repeat the same attachment order. The [geometry controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_wire_geometry_reference.py) cover rotation and reflection with one and two contacts.
+For a repeated cell, `SUBPH` increases the patch count in the original cell by three per contact. A cell containing two contacted faces and one unconnected face therefore has nine patches after subdivision. Three cells in a rotational array yield 27 patches and repeat the same attachment order.
 
 ## Mixed wires and patches
 
@@ -67,6 +81,10 @@ Wire equations come first. Each patch contributes sources along its
 tangents `(T1, T2)` and tests along `−s(T2, T1)`, where reflection reverses
 the orientation sign `s`. A [plane wave](incident-reports.md) can also
 excite a surface by itself.
+
+The table describes compatibility mode on the original segments. The
+[default solver](../antsolve/solvers/surfaces.py) integrates the electric
+field along the wire and retains the magnetic tests at patch centers.
 
 | Test | Wire source | Surface source |
 | --- | --- | --- |
@@ -91,15 +109,13 @@ reflection approximation. Far fields add coherently. For magnetic near
 fields [the two readers differ](ground.md#near-fields). A [network](networks.md)
 acts on wire terminals and can reuse the full factorization.
 
-## Independent checks
+## Reading the listing
 
 In a [wire and cube example](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/mixed-controls.md) two 0.94 m dipoles
 flank a 0.20 m cube. At 149.9 MHz NEC-2 uses a 2 m wavelength. Divide
 coordinates by two and **areas by four**. In free space both readers give
-81.2277 − j16.8886 Ω. Across [13 unrounded comparisons](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/mixed.md#verification)
-the largest absolute impedance difference from the 1981 reconstruction
-was below 3.52 × 10⁻¹⁰ Ω. These comparisons test implementation agreement.
-The [antenna experiments](accuracy.md) address physical accuracy.
+81.2277 − j16.8886 Ω. The [antenna experiments](accuracy.md) address
+physical accuracy.
 
 In the listing, look for the different length units in the two tables.
 
@@ -110,7 +126,3 @@ In the listing, look for the different length units in the two tables.
 
 Current densities use A/m and phases use degrees. Suppressing the wire
 current table leaves the patch table in place.
-
-```sh
-python -m unittest tests.test_surface_adapter tests.test_surface_adapter_symmetry tests.test_mixed
-```

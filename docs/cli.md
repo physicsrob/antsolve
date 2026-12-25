@@ -4,14 +4,31 @@ The installed command `antsolve` and `python -m antsolve` accept the same argume
 
 ## Use a model from an antenna editor
 
-Export a complete, plain NEC-2 deck. Have the editor resolve variables, formulas and any instructions specific to that editor. Keep the original segments if you want to compare with a previous calculation. The [published geometry](../examples/yagi-dk7zb.nec) and the [redesign](../examples/yagi-default.nec) from the [14-element Yagi example](yagi.md) use free-field input.
+Export a complete NEC-2 deck with the editor's variables, formulas and
+special instructions resolved. Keep the original segments to compare with
+a previous calculation. Check the [supported cards and fields](cards.md)
+and the following input rules.
+
+* Start each card in column 1. Use printable ASCII throughout, including
+  comments. Keep all content within 80 columns. Use spaces for padding,
+  LF or CRLF line endings and no tabs or blank lines.
+* Start each job with optional `CM` comments followed by a required `CE`.
+  End geometry with `GE` and finish the program with `EN`.
+* In free fields, spaces and commas in a row count as one separator.
+  Write an explicit zero for a skipped interior value. On a numerical
+  card, `!` starts a trailing comment.
+
+Run the examples from the source directory and choose a fresh output
+name for each run. The [published geometry](../examples/yagi-dk7zb.nec)
+and [redesign](../examples/yagi-default.nec) from the
+[14-element Yagi example](yagi.md) use free-field input.
 
 ```sh
 antsolve examples/yagi-dk7zb.nec -o original.out
 antsolve examples/yagi-default.nec -o redesign.out
 ```
 
-You can read the output as text or use [Python to access the results](worked-examples.md#read-a-nec-2-report-and-its-numerical-results). A GUI that can import NEC-2 listings may also be able to display the report. The [compatibility tests](qualification.md#first-independent-assessment) cover the numerical programs behind files such as the xnec2c examples. They do not test a specific GUI’s import or solver-launch conventions. Antsolve has no GUI plug-in.
+You can read the output as text or use [Python to access the results](worked-examples.md#read-a-nec-2-report-and-its-numerical-results). A GUI that can import NEC-2 listings may also be able to display the report. The [compatibility tests](qualification.md) cover numerical programs such as the xnec2c examples. GUI import and solver-launch conventions are untested. Antsolve has no GUI plug-in.
 
 ## CPU threads
 
@@ -28,7 +45,7 @@ For a single large model, try several thread counts on your machine. The
 
 ## Compare two calculations
 
-From a checkout, run the same dipole with both methods. The third command splits each input segment in two before automatic end refinement. All three listings show the original 21 segments.
+Run the same dipole with both methods. The third command splits each input segment in two before automatic end refinement. All three listings show the original 21 segments.
 
 ```sh
 antsolve --compat examples/half.nec -o historical.out
@@ -39,6 +56,13 @@ antsolve --subdivisions 2 examples/half.nec -o finer.out
 With no solver flag, Antsolve integrates the wire field equation and places additional knots near ends and corners. The report heading reads “Antsolve, default solver”. Both `--solver default` and the earlier spelling `--solver galerkin` select this calculation.
 
 Use `--compat` or `--solver nec2` for the historical method. To keep the original cuts, omit `--subdivisions` or set it to `1`.
+
+Choose the reader separately. To run the same calculation as the first
+command on the [fixed-column dipole](../examples/half-fixed.nec), use
+
+```sh
+antsolve --compat --dialect fixed-bz examples/half-fixed.nec -o fixed.out
+```
 
 A known model limitation can trigger an [accuracy warning](diagnostics.md#where-to-check-a-result) on standard error while the calculation completes. The warning stays out of the report. The default solver warns about an [unused frequency card](cards.md#frequency-sweeps) after the last calculation. In compatibility mode check the frequency printed in the listing. The runner preserves card order.
 
@@ -63,7 +87,7 @@ This option is unavailable with `--compat`.
 | `--dialect free` | Read free fields and default to the `nec2d` report layout. This is the default input dialect. |
 | `--dialect fixed-bz` | Read January 1981 fixed columns and default to the `nec1981` layout. |
 | `--layout nec2d` or `--layout nec1981` | Override report formatting while keeping the input dialect and its file names. |
-| `--ground-table PATH` | Supply a matching double-precision SOMNEC file for `GN 2`. The solver can generate the table if omitted. |
+| `--ground-table PATH` | Supply a [matching double-precision SOMNEC file](somnec.md#table-lifetime) for `GN 2`. The solver can generate the table if omitted. |
 | `--green-file PATH` | Read a saved system for `GF`. Use the original solver, dialect and subdivisions. |
 | `--artifact-dir DIR` | Place side files in an existing directory. By default they go beside the report, or into the current directory for standard output. |
 

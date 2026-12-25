@@ -1,6 +1,14 @@
 # NEC-2 Sommerfeld ground tables
 
-The [table generator](../antsolve/kernels/somnec) evaluates the modified Sommerfeld integrals in the [January 1981 listing](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md). It runs in the backend without a Fortran compiler, external table files or SciPy. A separate reader imports the two historical double-precision formats for diagnostics.
+Antsolve generates a table automatically for [`GN 2` wire calculations](ground.md).
+To use an existing [native table](#native-records), pass
+`--ground-table PATH` on the command line or import `read_grid` from
+`antsolve` and pass `ground_table=read_grid(path)` to `simulate` or `execute`.
+
+The [generator](../antsolve/kernels/somnec) evaluates the modified
+Sommerfeld integrals in the [January 1981 listing](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md).
+It runs without a Fortran compiler, external table files or SciPy.
+To inspect the table directly, generate it and sample three points.
 
 ```python
 from antsolve.kernels.somnec import generate, interpolate
@@ -27,11 +35,10 @@ INTRP uses region 1 through r = 0.2. At larger radii it uses region 2 through θ
 ## Table lifetime
 
 A deck uses one live table across frequencies and `NX` jobs. The first
-`GN 2` matrix setup generates it unless you supply
-`ground_table=read_grid(path)`. Switching to perfect ground leaves it
-intact. Loading a [saved system](ngf.md) with `GF` replaces it with the
-embedded table, including for later jobs. A new `execute` or `simulate`
-call starts fresh.
+`GN 2` matrix setup uses the supplied table or generates one. Switching
+to perfect ground leaves it intact. Loading a [saved system](ngf.md)
+with an embedded table replaces the live table, including for later
+jobs. A new `execute` or `simulate` call starts fresh.
 
 For each request with complex relative permittivity ε, the value εₜ
 in the **table** must satisfy $|(εₜ-ε)/ε| < 0.001$. Equality fails.
@@ -44,11 +51,12 @@ at 10.01 MHz passes (0.000568). A third at 10.02 MHz fails (0.001136),
 even though the step is the same. Supplying a table made at 10.01 MHz
 allows both endpoints. At zero conductivity the permittivity is constant.
 
-A negative `GN` conductivity has a further wrinkle. On the first setup
+For a negative conductivity on `GN`, Antsolve converts the given imaginary
+permittivity to a conductivity at the first matrix setup. For example,
 `GN 2 0 0 0 7. -3.` gives σ = 3/(59.96 λ) S/m. Changing frequency keeps
 **that conductivity**. Starting at 10 MHz, then changing to 12 MHz,
-requests 7 − 2.5j. Reissue `GN` at 12 MHz to restore 7 − 3j. See the
-[reuse tests](../tests/test_ground_lifetime.py) and the
+requests 7 − 2.5j. This falls outside the original table's tolerance.
+Reissue `GN` at 12 MHz to restore 7 − 3j, as in the
 [Fortran sweep](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/ground-lifetime.md).
 
 ## Integral evaluation
@@ -63,28 +71,6 @@ The generator computes ten field vectors analytically at zero radius. It evaluat
 
 `read_grid(path_or_bytes)` expects one little-endian GNU sequential unformatted record with four-byte leading and trailing markers, 1,068 complex doubles, the complex permittivity, 12 real doubles and six dimensions. The 1981 `fort.21` payload uses eight-byte integers (17,248 payload bytes). NEC2DX `SOM2D.NEC` uses four-byte integers (17,224 payload bytes). The reader checks framing, dimensions, spacing and finite values. It rejects the Sun-4 single-precision grid, whose shallow-angle spacing also differs. The caller can check `table.epsc` against the requested medium.
 
-The historical solvers read the grid once and accept a relative difference in complex permittivity below 10⁻³. They also convert a negative GN conductivity field to an equivalent positive conductivity using the current wavelength before printing the ground report. A standalone generator call has no GN card history.
-
-## Validation
-
-The [offline controls](../tests/test_somnec.py) cover native samples, lossless
-media, negative conductivity, cache ownership, region boundaries, coordinate
-gradients and malformed records. Three native files exercise both integer
-widths and compare every field sample with a generated grid.
-
-```sh
-python -m unittest tests.test_somnec
-```
-
-The [original sweep](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_somnec_reference.py) checked the January 1981 and NEC2DX generators and the historical interpolation routine.
-The sweep uses nine fixed media, including unit permittivity, a lossless dielectric, direct imaginary permittivity and a high-conductivity sea case. The extra 36 use seed 555 and span a range of conductivities and frequencies. Each medium has 267 grid positions and 1,012 interpolation queries, including 12 explicit locations and 1,000 points from seed 123. Each position returns four complex values. The two native generators agreed exactly across all 45 media on the single-thread CPU run.
-
-| Quantity | Complex values compared | Largest absolute difference |
-| --- | ---: | ---: |
-| Generated table against each native profile | 48,060 per profile | 6.30 × 10⁻¹⁰ |
-| PyTorch interpolation of the native table against INTRP | 182,160 | 0 |
-| PyTorch interpolation of the generated table against INTRP | 182,160 | 3.20 × 10⁻¹⁰ |
-
-Both nonzero maxima occurred at εᵣ = 22.21, σ = 0.00059 S/m and 225.923 MHz. Both native generators reported floating-point underflow and denormal flags for one highly lossy sample (εᵣ = 46.46, σ = 2.104804 S/m, 0.88 MHz). The sweep records these flags explicitly. All output grids were finite and the maximum absolute difference for that grid was 5.84 × 10⁻¹². No integration limits were reported.
-
-The sweep checks individual values with an absolute tolerance of 10⁻⁹ plus a relative tolerance of 10⁻¹⁰. These results measure compatibility of the numerical methods on this sample. They provide no independent evidence of physical accuracy or antenna-model coverage.
+From a Git checkout, run `python -m unittest tests.test_somnec tests.test_ground_lifetime`
+to compare generated fields with native samples in both formats and check
+table reuse.

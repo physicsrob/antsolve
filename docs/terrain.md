@@ -3,14 +3,17 @@
 NEC-2 has two distinct ways to model radial wires. Explicit [wire geometry](wire-geometry.md) produces individual unknown currents. A `GN 0` card with a positive second integer uses the historical radial-screen approximation. The latter changes the reflection coefficients and adds zero unknowns.
 
 For an elevated junction, draw the radials. In
-[guide 10](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/lineage/printed/guide10.nec) six 30 m wires join a
+[example 10 of Burke and Poggio's NEC-2 User's Guide](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/lineage/printed/guide10.nec) six 30 m wires join a
 7.5 m vertical **1 cm above the soil**. At 10 MHz with `GN 2` both
 Fortran programs give 93.2739 + j18.9954 Ω. The
 [single-job calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/screen-ground.md) reproduces it with
 78 segments. The screen option below models reflection at a ground
 surface and has no connection point for the vertical.
 
-```
+To try the 32-wire screen, save the following deck as `screen.nec`
+and run `antsolve --compat screen.nec`.
+
+```text
 CE Tilted dipole over a 32-wire radial screen
 GW 1 7 .11 .04 .08 .15 .04 .56 .001
 GE 1
@@ -32,7 +35,7 @@ Here the first medium has relative permittivity 13 and conductivity 0.005 S/m. E
 | RP mode | Field calculation |
 | ---: | --- |
 | 0 | Infinite first medium for the pattern, including when the matrix used a screen |
-| 1 | [Cylindrical ground wave](ground-wave-kernel.md) |
+| 1 | [Cylindrical ground wave](ground.md#cylindrical-fields-for-rp-1) |
 | 2 | Linear boundary at constant x |
 | 3 | Circular boundary about the z axis |
 | 4 | Radial screen above the first medium |
@@ -45,7 +48,7 @@ For 2, 3, 5 and 6, the second medium is required. For 4, 5 and 6 over ground, th
 
 `GE 1` connects a wire end at the plane to its continuation in the basis. Only `GN` selects the electrical environment. In both historical readers an `RP` preceding the first `GN` computes a free-space pattern. A later `GN` cannot change a completed solve. This order occurs in public examples intended for host programs that interpret the cards differently.
 
-For `RP 4` in free space, `RDPAT` still reports a screen with zero wires. It prints zero dimensions initially and retains the previous dimensions after `GN -1`. The screen contributes no field. The [paired controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_wire_geometry_reference.py) compare those two sequences with an ordinary free-space pattern and with a trigger after the screen has been enabled.
+For `RP 4` in free space, `RDPAT` still reports a screen with zero wires. It prints zero dimensions initially and retains the previous dimensions after `GN -1`. The screen contributes no field.
 
 ## Historical calculation
 
@@ -55,4 +58,7 @@ For `RP 4` in free space, `RDPAT` still reports a screen with zero wires. It pri
 * FFLD compares `d` with the radial length and then uses `ρ = d + w` inside the screen. It combines the screen and soil impedances separately for each segment. Beyond a cliff, the image picks up the second medium's coefficients and a two-way height phase. The screen takes precedence wherever its extent test succeeds.
 * Patch-source terms use NEC-2's ordinary underlying medium. An explicit radial structure follows the same rules as other wires.
 
-This reproduces the historical approximation. It does not establish physical accuracy for a finite ground contact, a real cliff edge or a sparse screen. The tests include perfect, simple finite and Sommerfeld first media, a grounded monopole, NE/NH, a mixed wire and patch structure, a plane wave, a frequency sweep, signed step heights, and directive and normalized observations. [Reproduction instructions and measurements](wire-geometry.md#local-checks) cover both native builds.
+Physical accuracy for a finite ground contact, a real cliff edge or a
+sparse screen remains unverified. From a Git checkout, run
+`python -m unittest tests.test_terrain` to check the screen example
+and the effect of changing the second medium.

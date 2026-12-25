@@ -11,9 +11,9 @@ class CardScope(unittest.TestCase):
     def test_documented_cards_and_dialects(self):
         guide = Path(__file__).resolve().parents[1] / "docs/cards.md"
         rows = re.findall(
-            r"^\| `([A-Z]{2})` \| (\d+|—) \| (\d+) \|",
+            r"^\| `([A-Z]{2})` \| (both|free only) \|",
             guide.read_text(encoding="utf-8"),
             re.MULTILINE,
         )
-        self.assertCountEqual([code for code, _, _ in rows], SUPPORTED)
-        self.assertEqual({code for code, fixed, _ in rows if fixed == "—"}, {"GH", "PL"})
+        self.assertCountEqual([code for code, _ in rows], SUPPORTED)
+        self.assertEqual({code for code, dialect in rows if dialect == "free only"}, {"GH", "PL"})

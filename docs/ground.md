@@ -1,6 +1,16 @@
 # NEC-2 wire fields over ground
 
-A low horizontal dipole exercises the Sommerfeld table at short separation. This 20 m wire has a 1 mm radius, 21 segments and a 1 V center feed. The calculated impedance is about **77.5447 + j9.79095 Ω**. The [height sweep](../tests/test_ground_kernel.py) uses the heights serialized by the fixed-column examples.
+Choose the electrical ground with `GN` before the first calculation.
+Use `GN 1` for a perfect conductor, `GN 0` for the reflection approximation
+or `GN 2` for Sommerfeld ground. A new job without a saved structure starts
+in free space. Use `GN -1` to return to free space. The separate
+[`GE 1` flag](wire-geometry.md#connections-and-ek) controls connections
+at the plane. Keep `GN 2` wires above it.
+
+This 20 m dipole sits about 0.84 m above soil with relative permittivity
+13 and conductivity 0.005 S/m. It has a 1 mm radius, 21 segments and a
+1 V center feed. At 7.15 MHz, compatibility mode gives a feed impedance
+of about **77.5447 + j9.79095 Ω**.
 
 ```python
 from antsolve.compat import simulate
@@ -23,7 +33,7 @@ The three ground modes use the same direct wire field. `GN 1` subtracts the perf
 
 ## How the wire matrix uses the table
 
-For complex relative permittivity ε, EFLD subtracts the image multiplied by (ε − 1)/(ε + 1). It then adds the ground correction to each constant, sine and cosine response. It chooses the treatment by the **squared distance** from the image segment center to the observer, measured in wavelengths before moving the observer by its radius. This test is independent of the `KH` approximation used in the direct and image wire fields.
+In compatibility mode with `GN 2`, EFLD subtracts the image multiplied by (ε − 1)/(ε + 1) for complex relative permittivity ε. It then adds the ground correction to each constant, sine and cosine response. It chooses the treatment by the **squared distance** from the image segment center to the observer, measured in wavelengths before moving the observer by its radius. This test is independent of the `KH` approximation used in the direct and image wire fields.
 
 | Squared distance | Historical calculation |
 | --- | --- |
@@ -32,7 +42,7 @@ For complex relative permittivity ε, EFLD subtracts the image multiplied by (ε
 
 ROM2 adapts the interval width independently per segment pair. The three- and five-point tests compare the norms of the constant-current field vectors. The denominator is at least 1% of the magnitude of the direct field minus its scaled image, before projection onto the receiving wire. The selected rule integrates all nine complex components. Reaching 65,536 subdivisions without meeting the historical 10⁻⁴ tolerance issues a warning and retains the five-point estimate.
 
-A low-level `Plan` for `GN 2` represents one frequency. It can reuse a matching grid through `Plan(model, ground_table=table)` or generate one on demand. Geometry batches and derivatives are available at fixed frequency and topology. Derivatives follow the chosen interpolation stencils, quadrature steps and distance branches. They do not differentiate through the discrete selections. The [offline controls](../tests/test_ground_kernel.py) compare resistance derivatives with central differences for a height shift and for scaling both radii of an oblique EK pair. Use a new plan to change frequency. The [deck interpreter](somnec.md#table-lifetime) also checks table compatibility across frequency changes and jobs.
+A low-level `Plan` for `GN 2` represents one frequency. It can reuse a matching grid through `Plan(model, ground_table=table)` or generate one on demand. Geometry batches and derivatives are available at fixed frequency and topology. Derivatives hold the chosen interpolation stencils, quadrature steps and distance branches fixed. Use a new plan to change frequency. The [deck interpreter](somnec.md#table-lifetime) also checks table compatibility across frequency changes and jobs.
 
 ## Default wire reactions
 
@@ -57,7 +67,7 @@ direction when reversing an element, giving a symmetric dipole a
 spurious slope. The second sample fades out smoothly as its displaced
 ray approaches the ground. An explicit `KH` retains the original
 single displacement. This change leaves point fields, `GN 0` and the
-NEC-2 calculation alone. It also changes which [saved systems](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/checkpoints.md#which-file-belongs-to-which-solver)
+NEC-2 calculation alone. It also changes which [saved systems](solver-interface.md#saved-calculations)
 can be reused.
 
 A [horizontal dipole at three heights](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#horizontal-dipole-over-ground)
@@ -87,24 +97,65 @@ The two native programs differ on `GN 2` magnetic fields. The input dialect sele
 
 The low-level projection defaults to the 1981 method. Pass `dx_ground_h=True` to request the NEC2DX calculation. For grounded models each observation must lie on or above the plane. The [wire observation radius](numerics.md#near-fields-on-a-wire-or-its-extended-axis) is selected separately for each of the six finite-difference samples. In NEC2DX, a GN 2 magnetic observation less than 0.001 wavelength above the plane would put one sample below ground and is rejected.
 
-## Native comparisons
+## Cylindrical fields for RP 1
 
-The [diagnostic replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_ground_kernel_trace.py) exercised both the [January 1981 build](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/printed/README.md) and [NEC2DX](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/README.md). It used the 22 runnable GN 2 wire deck and profile combinations in the development inventory, including the 1,066-segment reflector in NEC2DX. The 1981 build cannot accept that many segments. The free-field reader cannot safely accept one token in the vertical dipole. Both remain guarded. Twelve additional designs or soil variations ran in each profile. These include a GN 2 adaptation of manual example 3, a low horizontal dipole, oblique wires, an EK bend and a geometry straddling the interpolation cutoff.
+Use `RP 1` on a voltage-driven wire model to request the electric field
+at specified heights and azimuths over a single medium. This deck gives
+three heights (1.25, 2.00 and 2.75 m) at each of two azimuths (15° and
+52.5°), all at a horizontal distance of 100 m.
 
-All 46 wire runs passed. They covered 1,158,613 observer/source pairs and 85,560 radiation-pattern directions. The replay uses a native grid for the bare interactions, then generates a grid inside the backend for the full solve and pattern. Each diagnostic executable must preserve its ordinary listing after timing normalization.
-
-| Quantity | Largest discrepancy |
-| --- | ---: |
-| Bare interactions, relative norm | 1.20 × 10⁻¹⁴ |
-| Assembled matrix, relative norm | 8.36 × 10⁻¹³ |
-| Segment currents, relative norm | 1.91 × 10⁻¹¹ |
-| Complex far field, relative norm | 1.91 × 10⁻¹¹ |
-| Feed impedance, absolute | 9.90 × 10⁻¹⁰ Ω |
-
-The trace gates are 10⁻⁸ relative in vector or Frobenius norm and 10⁻⁶ Ω absolute at the feed. A separate set of 40 near-field runs covered 264 locations, each with electric and magnetic vectors. These compare against printed magnitudes and phases. Both profiles passed. The largest relative vector errors were 6.86 × 10⁻⁵ for E and 7.93 × 10⁻⁵ for H, within the 10⁻⁴ gate. The replay also checks magnitudes to 5 × 10⁻⁵ relative and phases to 0.00501° for components above 10⁻⁸ of the table maximum. These are compatibility checks. The same geometry may appear several times, so the run counts do not measure independent model coverage or physical accuracy.
-
-## Local checks
-
-```sh
-python -m unittest tests.test_ground_kernel tests.test_solver_spectrum tests.test_solver_ground_reflection
+```text
+CE Cylindrical RP1
+GW  1    7  -0.42000  -0.07000   0.30000   0.21000   0.27000   1.24000   0.002
+GE
+GN  0    0    0    0  13.00000   0.005
+FR  0    1    0    0 149.90000  10.
+EX  0    1    4    0   1.
+RP  1    3    2    0   1.25000  15.00000   0.75000  37.50000 100.
+EN
 ```
+
+Save this as `cylinder.nec` and run `antsolve --compat cylinder.nec`.
+The second and third integers count heights and azimuths. A zero count
+means one. Leave the fourth integer and F6 at zero. F1 and F2 give
+the starting height and azimuth, F3 and F4 the steps and F5 the positive
+horizontal distance. Use nonnegative heights. Height varies fastest.
+Each frequency gives one grid of 102-column records.
+
+| Columns | Quantity | Units |
+| --- | --- | --- |
+| 4–12, 15–21, 24–32 | Horizontal radius ρ, azimuth φ, height Z | m, degrees, m |
+| 37–47, 50–56 | Eθ magnitude and phase | V/m, degrees |
+| 60–70, 73–79 | Eφ magnitude and phase | V/m, degrees |
+| 83–93, 96–102 | Radial E magnitude and phase | V/m, degrees |
+
+The radial direction follows the slant range from the origin. At
+φ = 15° and Z = 1.25 m the first sample gives Eθ = 2.6900 × 10⁻⁴ V/m
+at 11.75°. In Python, take `obs = result.observations[0]` from the
+[field calculation](backend.md#field-requests). `obs.points` lists (ρ, φ, Z)
+and `obs.values` gives complex (Eθ, Eφ, Er) in V/m in the same order.
+
+For comparison, David Pinion's [TEST299](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/models/free/test299.nec)
+uses a horizontal wire 6 m above perfect ground at 540 kHz. At ρ = 1,000 m,
+φ = 0° and Z = 1.5 m, both historical programs give
+Eθ = 1.2840 × 10⁻⁹ V/m at −17.01°.
+
+The [field kernel](../antsolve/kernels/ground_wave.py) uses slant range
+for propagation phase. In free space and on a fresh perfect-ground run
+it uses the ordinary space wave divided by range, with Er = 0. It does
+the same when the magnitude of the relative ground impedance exceeds
+0.5 or the range exceeds 100,000 wavelengths. After a finite-ground solve,
+the native program can retain the earlier soil's impedance ratio.
+Antsolve rejects `RP 1` after such a switch to `GN 1` in the same job.
+
+At or below both thresholds, `GN 0` and `GN 2` use the same Norton
+formulas with separate rays for the wire and its image. The solved
+currents can still differ. Zero range is singular. A Norton observation
+exactly at a segment center or its image is rejected. Near the horizon
+over weak soil the direct and reflected fields can nearly cancel,
+reducing relative precision.
+
+The low-level `field(plan, geom, abc, rho, phi, height)` takes one wire
+solution with current coefficients in amperes. Its coordinates broadcast.
+Use metres for radius and height and **radians** for azimuth in this
+function. It returns three complex128 tensors in V/m, ordered Eθ, Eφ, Er.

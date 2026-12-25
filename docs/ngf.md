@@ -1,23 +1,21 @@
 # Numerical Green files
 
-This page covers the **native NEC-2 files** produced by `--compat` on the original cuts. For the default solver use [Antsolve checkpoints](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/checkpoints.md) and `antsolve.read_green`.
+This page covers the **native NEC-2 files** produced by `--compat` on
+the original cuts. For the default solver use [Antsolve checkpoints](solver-interface.md#saved-calculations)
+and `antsolve.read_green`.
 
-A `WG` job saves the factored structure at one frequency. A `GF` job uses it as
-the original block of a larger system. The same program can pass the file
-across `NX`, or a separate call can load a file produced by a historical run.
+A `WG` job saves the factored structure at one frequency. A `GF` job
+can change the drive or add to the structure. Pass the file across
+`NX` in one program or [restart in a separate call](backend.md#saved-systems-and-external-outputs).
+The [phased array example](../examples/restart_array.py) saves two
+dipoles once per solver and reuses each save with two drive phases.
 
-```python
-from antsolve.compat import read_green, simulate
-
-writer = simulate(writer_deck, dialect="fixed-bz")
-payload = writer.artifacts["fort.20"]
-saved = read_green(payload, dialect="fixed-bz")
-continuation = simulate(reader_deck, dialect="fixed-bz", green=saved)
-```
-
-`read_green(payload)` also detects the profile from the first record. Keep
-`writer.artifacts` and the listing from the same run. `saved.to_bytes()`
-returns the exact input, including inactive padding.
+For fixed-column decks, use `dialect="fixed-bz"` on both calls to
+`antsolve.compat.simulate`. With the imports in the restart example, use
+`saved = read_green(writer.artifacts["fort.20"])` and pass `green=saved`
+to the second call. The reader detects the dialect from the first record.
+Keep the artifacts and listing from the same run.
+`saved.to_bytes()` returns the exact input, including inactive padding.
 
 ## File boundaries
 
@@ -51,11 +49,16 @@ reconstructed operator are returned as private copies.
 
 ## Restart behavior
 
+Use `GF` as the first geometry card. Keep the solver, input dialect and
+cuts fixed. Include a calculation after `GE` and leave out `FR`, `GN`
+and `WG`. The saved block retains its frequency, ground and loads.
+New [`LD` cards](cards.md#loads) can only load added wire segments.
+
 Repeat `GE 1` on the `GF` job to retain a grounded wire end. Both historical
 programs run CONECT on the combined geometry. Plain `GE` or `GE -1` opens
 that end even though the saved factors still describe the grounded system.
-In the [nine-segment monopole checks](../tests/test_green_jobs.py) at
-299.8 MHz, the same saved file over perfect ground gives 41.949 + j24.455 Ω
+For a nine-segment monopole at 299.8 MHz, the same saved file over
+perfect ground gives 41.949 + j24.455 Ω
 with `GE 1` and 75.5171 + j44.3274 Ω with plain `GE`. These measurements
 describe the historical convention. For a deliberately changed ground
 contact, rebuild the structure before saving.
@@ -74,8 +77,7 @@ For example, attach four branches at an interior junction of a saved
 ten-segment mast over soil at 299.8 MHz. Both historical programs report
 12.0268 − j336.957 Ω either way with the ordinary kernel. With `EK` on both
 jobs they give 11.9338 − j333.675 Ω after restart and 11.9940 − j333.819 Ω
-on a fresh assembly. The [mast test](../tests/test_green_jobs.py) preserves
-the distinction in both input dialects.
+on a fresh assembly.
 
 The backend rejects `EX 5` following `GF` for either file lifetime. A
 fresh NEC2DX process and a continuation of the writer can disagree by
@@ -115,46 +117,3 @@ the original structure and carries no geometry gradient through the file.
 [The extension solver](../antsolve/kernels/extension.py) applies the saved
 factors to the added coupling columns and drives. It retains the old block
 when enforcing replacement conditions at changed contacts.
-
-## Local checks
-
-```sh
-python -m unittest tests.test_ngf_codec tests.test_green_jobs tests.test_solver_checkpoints
-```
-
-The [native dipole fixture](../tests/fixtures/dipole.ngf) exercises a saved system
-written by NEC2DX. The tests also cover new files and in-memory reuse.
-
-### Historical comparisons
-The [restart replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_green_restart_reference.py) checks six
-synthetic continuations per profile against each host's own saved files.
-Two compare a fresh process with a prior `KH` setting. Four check both
-choices of ground contact over perfect and finite ground.
-
-The [native replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_ngf_interop.py) uses a closed set of
-fingerprinted deck pairs, grids and executables in isolated directories.
-The solver runs with its own file and then with the backend's file. Of the
-12 pairs per profile, three exercise the 1981 disk paths. Other controls
-include reflected and rotated dipoles, a loaded wire, a closed patch surface,
-mixed systems over three environments and the six-radial guide 10 example.
-Only these reviewed files enter the legacy programs.
-
-All 24 paired native continuations passed the [report limits](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/criteria.md)
-over 24,572 decoded fields. Both readers gave a guide 10 feed impedance of
-93.2739 + j18.9954 Ω. The largest relative difference between reconstructed
-operators was 1.87 × 10⁻¹² or less. The largest relative discrepancy for three
-simultaneous drive columns was below 1.70 × 10⁻¹¹.
-
-The [independent artifact reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/green_reports.py) authenticates
-the two public guide 10 archives and checks record contents against the
-listing. It assigns elimination multipliers directly to physical rows in
-NumPy, checks every modal operator under the predeclared Frobenius limit,
-and permits different valid pivot sequences. [Mutation controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_green_reports.py)
-alter framing, active title bytes, pivots, geometry, loads, grids, transforms,
-both disk streams and selected factor entries.
-
-A separate [package-level replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_green_reference.py) also
-covers archived extension, frozen-load and patch-contact cases. All 67
-writer and reader pairs passed with both authentic and reserialized files.
-These checks measure compatibility with those two builds. Physical accuracy
-and coverage of arbitrary third-party binaries remain separate questions.
