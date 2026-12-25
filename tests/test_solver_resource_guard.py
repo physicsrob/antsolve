@@ -4,8 +4,11 @@ import unittest
 from unittest.mock import patch
 import warnings
 
+import numpy as np
+
 import antsolve
 from antsolve.design import Point, Voltage, mesh_for, wire
+from antsolve.kernels.extension import Blocks
 from antsolve.solvers import kernels, resources
 from antsolve.solvers.integrals import blocked
 from tests.test_cli_solvers import _invoke
@@ -110,6 +113,30 @@ class MatrixBudget(unittest.TestCase):
             self.assertRaisesRegex(antsolve.Unsupported, r"64 bytes.*2 x 2"),
         ):
             antsolve.DefaultSolver(max_matrix_bytes=63).simulate(text)
+
+    def test_joining_saved_wires_can_require_a_larger_restart_matrix(self):
+        # Filling seven gaps removes most of the old end knots. The new
+        # wire has 23 intervals, but the restart also retires 66 old rows.
+        def spans(start):
+            return "".join(
+                f"GW {i + 1} 1 {i / 32} 0 0 {(i + 1) / 32} 0 0 .00001\n"
+                for i in range(start, 15, 2)
+            )
+
+        original = spans(0)
+        extension = spans(1) + "GE\nEX 0 1 1 0 1\nXQ\nEN\n"
+        saved = antsolve.simulate("CE\n" + original + "GE\nWG\nEN\n").saves[0].file
+        reader = "CE\nGF\n" + extension
+        size = 16 * 83**2
+        with (
+            patch.object(Blocks, "from_columns", side_effect=AssertionError("allocated border")),
+            self.assertRaisesRegex(antsolve.Unsupported, r"restart.*110224 bytes.*83 x 83"),
+        ):
+            antsolve.DefaultSolver(max_matrix_bytes=size - 1).simulate(reader, green=saved)
+        method = antsolve.DefaultSolver(max_matrix_bytes=size)
+        result = method.simulate(reader, green=saved).results[0]
+        direct = method.simulate("CE\n" + original + extension).results[0]
+        np.testing.assert_allclose(result.solution.currents, direct.solution.currents, rtol=1e-10)
 
     def test_default_budget_warns_without_changing_the_result(self):
         with patch.object(resources, "_WARN_BYTES", 1):

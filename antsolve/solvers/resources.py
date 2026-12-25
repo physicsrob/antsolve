@@ -1,5 +1,6 @@
 """Preflight the default solver's dense wire allocations."""
 
+from math import prod
 import warnings
 
 from .problem import MAX_WIRE_INTERVALS
@@ -27,16 +28,28 @@ def check_matrix(requested, n, patches, *, blocked, restoring, limit):
         # also stores all nine reactions for every wire pair before projection.
         operator = n + 2 * patches
         rows = cols = operator if blocked else max(operator, 3 * n)
+    mode = "blocked" if blocked else "dense"
+    surface = f", {patches} patches" if patches else ""
+    description = (
+        f"{mode} assembly ({requested} requested and {n} internal wire intervals{surface})"
+    )
+    _check(rows, cols, limit, description)
+
+
+def check_restart(old, added, border, limit):
+    """Bound the Schur complement, cross blocks and padded rows of a restart."""
+    rows, cols = max(((border, border), (old, border), (added, old + added)), key=prod)
+    _check(rows, cols, limit, "restart")
+
+
+def _check(rows, cols, limit, description):
     size = _COMPLEX_BYTES * rows * cols
     if size <= (_WARN_BYTES if limit is None else limit):
         return
-    mode = "blocked" if blocked else "dense"
-    surface = f", {patches} patches" if patches else ""
     gib = f" ({size / 2**30:.2f} GiB)" if size >= 2**30 else ""
     message = (
-        f"Antsolve {mode} assembly ({requested} requested and {n} internal wire intervals{surface}) "
-        f"needs {size} bytes{gib} for one {rows} x {cols} complex128 array"
+        f"Antsolve {description} needs {size} bytes{gib} for one {rows} x {cols} complex128 array"
     )
     if limit is not None:
         raise ValueError(f"{message}, exceeding max_matrix_bytes={limit}.")
-    warnings.warn(f"{message}. Peak memory can be higher.", MatrixSizeWarning, stacklevel=4)
+    warnings.warn(f"{message}. Peak memory can be higher.", MatrixSizeWarning, stacklevel=5)

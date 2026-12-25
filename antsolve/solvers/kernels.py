@@ -305,6 +305,7 @@ class _WireSystem:
         )
         restoring = reuse is not None and reuse.unchanged
         if self.integrated:
+            self.max_matrix_bytes = max_matrix_bytes
             self._blocked = self._compact()
             check_matrix(
                 len(self.sampling.parts),

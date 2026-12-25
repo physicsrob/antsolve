@@ -13,6 +13,7 @@ from ..kernels.extension import Blocks, Dense, Factor, Partition
 from ..model import Model
 from ..topology import vertices
 from . import ends, surfaces
+from .resources import check_restart
 
 
 class _Saved(Factor, Protocol):
@@ -141,7 +142,7 @@ def _retained(old, full, original, cells):
     return kept
 
 
-def _border(saved, full, cells, matrix):
+def _border(saved, full, cells, matrix, limit):
     """Use the old factor for the unchanged block, even if a tip became a join."""
     size = len(matrix)
     kept = _retained(saved.model, full, saved.parts, cells)
@@ -156,6 +157,7 @@ def _border(saved, full, cells, matrix):
     indices = Partition(old, added, (), placeholders + deleted)
     if not indices.size:
         return saved
+    check_restart(len(old), len(added), indices.size, limit)
     # Retired rows have no couplings. The suppression multipliers remove
     # their equations without modifying the saved factor.
     lookup = [0 if j is None else j for j in kept]
@@ -307,7 +309,7 @@ class Reuse:
             return _Active(rows, Dense.factor(matrix[rows][:, rows]))
 
         if system.integrated:
-            return _border(self.saved, full, system.cells, matrix)
+            return _border(self.saved, full, system.cells, matrix, system.max_matrix_bytes)
         indices, copies, border = self._partition(wire, parts)
         b = matrix[:, list(border + indices.replaced)][list(indices.old)]
         new_rows = matrix[list(border)][:, list(range(size)) + list(copies)]
