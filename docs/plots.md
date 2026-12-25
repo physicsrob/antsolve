@@ -1,57 +1,82 @@
 # Plot output in the NEC2DX profile
 
-The NEC2DX free-field reader supports PL. The January 1981 fixed-column grammar has no PL card. Choose the dialect for the input program. Re-rendering a listing in another layout leaves the file effects unchanged.
+Use `PL` in a free-field deck to write currents, fields or gains to
+`PLTDAT.NEC`. The January 1981 fixed-column reader has no `PL` card.
+Changing the listing layout leaves the output files unchanged.
 
-## Unit 8
+To plot total gain against θ, put `PL 3 1 0 3` before `RP`. In Python
+read the file from [`run.artifacts`](backend.md#saved-systems-and-external-outputs).
 
-A PL control opens `PLTDAT.NEC` and replaces the four plot selectors. It leaves the current set of sources, loads and observation requests active. Rows are appended in the order their corresponding measurements appear in the listing. Some supported requests produce **an empty file**. A zero-length file and an absent file have different meanings.
+```python
+from antsolve import simulate
 
-At GE, a nonzero second integer requests a wire geometry dump. Each row holds seven double-precision numbers and three integers. They are the segment center in metres, length in metres, elevation and azimuth in degrees, radius in metres, previous connection, absolute segment ID and next connection. Before the first PL, geometry records go to `fort.8`. After a PL they go to `PLTDAT.NEC`. The NEC2DX source resets the selectors after reading geometry. Thus PL 1 active at NX also requests the following job's segment geometry, even when that job uses bare GE. After that GE the following job needs its own PL to plot another solution.
+run = simulate("""CE Three samples of a dipole pattern
+GW 1 7 0 0 -.25 0 0 .25 .001
+GE
+FR 0 1 0 0 299.8
+EX 0 1 4 0 1
+PL 3 1 0 3
+RP 0 3 1 0 0 0 45
+EN
+""")
+for row in run.artifacts["PLTDAT.NEC"].splitlines():
+    theta, gain_db = map(float, row.split())
+    print(theta, gain_db)
+```
 
-These rules follow the [NEC2DX build](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/fortran/README.md) at MAIN lines 159–185 and 427–433, DATAGN lines 2679–2720, the current loops at lines 755–832, NFPAT lines 6551–6569 and RDPAT lines 7327–7352. The [earlier plot controls](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/contracts/native.md#plot-and-other-text-files) also document where other NEC ports differ. A failed NEW open on a pre-existing file is a host-specific case excluded from this profile. Use a fresh output directory.
+Expect rows at 0°, 45° and 90°. The axial null at 0° gives the
+[gain floor](normalized-reports.md#signed-power) of **−999.99 dB**.
+Each `PL` replaces the four selectors, leaving sources, loads and
+observations active. Rows append in listing order. Use a fresh
+directory for [command-line output](cli.md#read-and-write-files).
 
 ## Selector meanings
 
-| PL request | Rows |
+| Request | Rows |
 | --- | --- |
-| `1 1` or `1 2` | One record per printed wire current after PT selection. The first option gives complex current in A, the second gives magnitude and phase in degrees. PT 2 receiving summaries do not supply ordinary current rows. |
-| `1 i j` | After any wire rows, `j` = 1, 2, 3 gives complex X, Y or Z surface current density in A/m. A value of 4 gives all three. With `i` = 0 only patch rows are requested. |
-| `2 i j k` | Cartesian NE or NH data. Coordinate `k` = 1, 2, 3 selects X, Y, Z in m. Zero selects X. Field component `j` = 1, 2, 3 selects X, Y, Z and 4 gives all three. `i` = 1 gives complex fields, 2 gives magnitude and phase in degrees. E uses V/m and H uses A/m. |
-| `3 i j k` | Ordinary RP. `i` = 1 or 2 selects the angle θ or φ in degrees. `j` = 1 or 2 writes that angle, the corresponding θ or φ field magnitude and phase in degrees. The range factor follows the listing. `k` = 1, 2 or 3 writes the angle and first, second or total gain in dB. |
-| `3 1 0 3` | Each printed ordinary RP sample contributes a θ and total gain pair. The [four FUNET arrays](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/models/README.md) use this option. |
+| `PL 1 i` | One row per printed wire current after `PT` selection. Set `i` to 1 for complex current in A, 2 for magnitude and phase in degrees or 0 to omit wire rows. `PT 2` receiving summaries supply no wire rows. |
+| `PL 1 i j` with `j` set | After any wire rows, `j` = 1, 2 or 3 gives complex X, Y or Z surface current density in A/m. Use 4 for all three. |
+| `PL 2 i j k` | Cartesian `NE` or `NH` data. Set `k` to 1, 2 or 3 for the X, Y or Z coordinate in metres. Zero selects X. Set `j` to 1, 2, 3 or 4 for X, Y, Z or all field components. Use `i` = 1 for complex values or 2 for magnitude and phase in degrees. E uses V/m and H uses A/m. |
+| `PL 3 i j k` | Ordinary `RP` rows. Set `i` to 1 or 2 for θ or φ in degrees. Set `j` to 1 or 2 to write the angle and the θ or φ field magnitude and phase in degrees. Set `k` to 1, 2 or 3 to write the angle and first, second or total gain in dB. |
 
-Setting both field and gain selectors in PL 3 writes two consecutive rows per direction with the field first. Gain selection uses the ordinary RP row, including power versus directive and the selected polarization basis. The optional normalized table does not replace that row. The RP 1 ground-wave branch bypasses these writes entirely. Examples of valid empty outputs include PL 2 2 5 1, PL 3 1 0 4, PL 4 and PL 5. Some other NEC ports assign these selectors different meanings.
+Selecting both field and gain writes two rows per direction, field
+first. Range, polarization basis and power or directive gain follow
+the ordinary `RP` row. A [normalized table](normalized-reports.md)
+leaves that row unchanged. `RP 1` skips plot output.
 
-## File checks
+## Empty grids and average-only patterns
 
-The [acceptance comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/criteria.md) requires the listing and side files from one run. The file reader is independent of the backend parser, kernels and writer. It checks the native GNU list-directed representation, including ASCII text, line endings, row count and order, field widths, precision, signs, finite values and complex punctuation. Each scalar double occupies 26 columns, each complex value 54 and each integer 12. File records retain the computed precision of the solve. The coordinates, field components and gains must agree with their own listing within its print precision.
-
-When comparing the unrounded side files, require identical signed connection IDs. Use 10⁻¹⁰ relative plus 10⁻¹² absolute for coordinates and geometric quantities. Compare complex wire and patch currents at 10⁻⁵ relative and complex near and far fields at 10⁻⁴ relative, with the usual absolute floors and one-millionth table floor. Apply 0.01 dB to gain samples within 60 dB of the reference total peak in either run. Keep the ordinary complex field checks at every sample. No extra printed-precision allowance applies to the numerical file comparison.
-
-Across the [four public NEC2DX references](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/contracts/plots.tsv),
-the largest absolute difference over all 1,808 gain rows was below
-1.33 × 10⁻¹⁰ dB, including 32 below the resolution cutoff.
-[Additional checks](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/tests/test_plot_reference.py) cover changes
-to `PL`, field and current selection and empty output.
-
-### Empty grids and average-only patterns
-
-[Seven dipole controls](../tests/test_listing_controls.py) isolate the effect of omitting ordinary field rows. Each uses a seven-segment centre-fed wire in free space. The pinned NEC2DX executable created `PLTDAT.NEC` in all seven runs. The independent reader verified the listing and the plot file together for each run.
+In Python `run.artifacts.get("PLTDAT.NEC")` returns `None` if the deck
+never opened the file and `b""` if it opened the file but wrote no
+rows. Try these replacements for the `PL` and `RP` cards above.
 
 | PL card | Observation card | Plot rows | Bytes |
 | --- | --- | ---: | ---: |
 | `PL 2 2 4 1` | `NE` | 0 | 0 |
-| `PL 2 2 4 1` | `NH 1 2 0 2` | 0 | 0 |
 | `PL 2 2 4 1` | `NE 0 1 1 1 .1 0 0` | 1 | 183 |
 | `PL 3 1 0 3` | `RP 0 3 2 2 0 0 45 90` | 0 | 0 |
 | `PL 3 1 1 3` | `RP 0 3 2 1502 0 0 45 90` | 0 | 0 |
 | `PL 3 1 0 3` | `RP 0 3 1 2 0 0 45 90` | 3 | 159 |
 | `PL 3 1 0 3` | `RP 0 3 2 1 0 0 45 90` | 6 | 318 |
 
-A zero near-field count leaves the field heading in the listing. For a two-dimensional RP grid, averaging digit 2 retains the average and suppresses ordinary angular rows. Option 1502 also prints six normalized gains while leaving the plot file empty. A single φ cut disables averaging, so all three ordinary samples reach the file.
+A zero near-field count leaves only the field heading in the listing.
+On a two-dimensional `RP` grid, averaging digit 2 suppresses ordinary
+rows. Option `1502` still prints six normalized gains. A single φ cut
+disables averaging, so all three samples reach the file. Other valid
+selectors that give no rows include `PL 2 2 5 1`, `PL 3 1 0 4`,
+`PL 4` and `PL 5`.
 
-## Local checks
+## Unit 8
 
-```sh
-python -m unittest tests.test_plots tests.test_listing_controls tests.test_file_outputs
-```
+Set the second integer of `GE` to 1 or 2 for a wire geometry dump.
+Before the first `PL`, geometry rows go to `fort.8`. Later dumps
+append to `PLTDAT.NEC`. A `PL 1` selection active at `NX` requests the
+next job's wire geometry even with a bare `GE`. The reader then clears
+the selectors. Add another `PL` to plot that job's solution.
+
+Each geometry row gives the wire segment center (X, Y, Z) and length
+in metres, elevation and azimuth in degrees, radius in metres, previous
+connection, absolute segment number and next connection. In the
+[plot file](../antsolve/plots.py) each real value occupies 26 columns,
+each complex value 54 and each integer 12. The file keeps more digits
+than the listing.

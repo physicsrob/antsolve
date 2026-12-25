@@ -1,29 +1,47 @@
 # Gain and power in NEC-2 reports
 
-The gains printed for each direction and the gain chosen for normalization
-are separate choices. In [guide 5](../tests/fixtures/public/guide05.nec),
-option `1110` prints vertical and horizontal directive gains but normalizes
-the major-axis gain.
+For a voltage-driven antenna the fourth integer on an angular `RP`
+request has four decimal digits, `XNDA`. Choose the gain columns and
+the component to normalize independently. For example, `1110` prints
+vertical and horizontal directive gains and normalizes the major-axis
+directive gain.
 
-The fourth RP integer contains four decimal digits (`XNDA`). A nonzero thousands digit selects vertical and horizontal components, a nonzero tens digit selects directive gain and any nonzero units digit requests averaging on a two-dimensional grid. Only a units digit of 2 suppresses the individual sample rows. Thus `1003` and `1001` give the same tables and distinct input echoes. The hundreds digit selects the normalized component.
+| Digit | Zero | Other values |
+| --- | --- | --- |
+| X | Major and minor axes | Vertical and horizontal components |
+| N | No normalized table | 1 major, 2 minor, 3 vertical, 4 horizontal, 5 total |
+| D | Power gain | Directive gain |
+| A | No average | Average power gain. Only 2 suppresses the individual sample rows. |
 
-| Digit | Component |
-| ---: | --- |
-| 1 | Major axis |
-| 2 | Minor axis |
-| 3 | Vertical |
-| 4 | Horizontal |
-| 5 | Total |
+Averaging requires more than one sample and a nonzero step in **both**
+θ and φ. A single cut disables averaging and retains the sample rows.
+For the first observation, set `pattern = result.observations[0].pattern`.
+The average `pattern.average_gain` always uses linear power gain,
+including on a directive grid.
 
-The `normalization` table records the component number and factor in dB. A nonzero sixth real field with magnitude above 10⁻²⁰ specifies the factor. Otherwise RDPAT uses the peak of the selected component. The `normalized` table contains θ and φ in degrees followed by gain in dB. Each sample occupies 29 columns and each number uses F9.2 precision.
+For a normalized table, give the reference in dB in F6. Antsolve uses
+that value if its magnitude exceeds 10⁻²⁰. Otherwise it uses the peak
+of the selected component at each frequency. Read `pattern.normalization_db`
+for the reference and `pattern.normalized_db` for the gains after
+subtraction. Antsolve rejects normalized grids that would lose points
+at the horizon or exceed the [storage limit](backend.md#current-scope).
 
-NEC prints three columns of samples, filling each from top to bottom. The final line can be 29, 64 or 99 characters wide. For guide 5, the column lengths are 13, 12 and 12. Each frequency needs a complete grid. Antsolve rejects normalized patterns that would clip samples at the horizon or exceed the [storage limit](backend.md#current-scope).
+NEC prints normalized samples in three columns, filling each from top
+to bottom. Each 29-character sample gives θ and φ in degrees followed
+by the gain in dB, all to two decimal places.
 
 ## Signed power
 
-NETWK adds each voltage port’s signed contribution, ½ Re(V I*), to the input power. MAIN subtracts network and structure losses to get radiated power, then prints 100 times the ratio of radiated to input power as efficiency. Equal negative powers therefore print 100% efficiency.
+**Check the signs before trusting 100% efficiency.** Input power
+sums each voltage port's signed contribution, ½ Re(V I*). The report
+subtracts network and structure losses to obtain radiated power and
+prints 100 times the ratio of radiated to input power as efficiency.
+Equal negative powers therefore print 100%.
 
-RDPAT scales power gain by the reciprocal of input power and directive gain by the reciprocal of radiated power. It averages linear **power** gain even on a directive grid. DB10 prints −999.99 dB for every linear gain below 10⁻²⁰, including negative values. The complex fields remain available. The backend rejects zero and nonfinite input power for voltage sources and zero and nonfinite radiated power for directive gain.
+Power gain uses input power in the denominator. Directive gain uses
+radiated power. Antsolve rejects a zero or nonfinite denominator.
+A linear gain below 10⁻²⁰, including a negative value, prints as
+**−999.99 dB**. Complex fields remain available.
 
 On a passive antenna above soil, integrate both polarizations over
 the upper hemisphere. The outward power must be between zero and the
@@ -32,8 +50,10 @@ accepted input power less passive losses. Use
 for a complete pattern, or [`air_power`](design.md#check-the-numerical-result-separately)
 for a Python design. Active circuits change the budget.
 
-For example, [two unloaded wires](../tests/test_signed_power.py) 3 mm
-apart with `EK` and opposing 1 V sources at 80 MHz give these NEC-2 results.
+Consider two parallel, unloaded 0.5 m wires in free space, each of
+radius 1 mm, with axes 3 mm apart. Feed their centers with +1 V and
+−1 V at 80 MHz. In compatibility mode with `EK`, changing the
+segmentation of the second wire gives these results.
 
 | Segments | Input power | Listed radiated power | Efficiency |
 | --- | ---: | ---: | ---: |
@@ -44,34 +64,12 @@ Changing the mesh reverses the sign of input power. A passive pair cannot
 supply power to the sources. Investigate the discretization before
 interpreting either gain.
 
-## Verification
+## Weak polarization components
 
-The [historical reader](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/normalized_reports.py) checked the
-complete pattern, labels, averaging and normalization. Of 18 generic
-comparisons at `0b7ee13`, 16 passed. Both misses came from the same
-minor-axis example below.
-
-```sh
-python -m unittest tests.test_report_options tests.test_listing_controls tests.test_signed_power
-```
-
-## Limitations
-
-This case sits outside the development score. Both builds and the candidate printed a **−186.49 dB** normalization factor. Both listed the field as linearly polarized with an axial ratio of 0.00000 at each angle. The very weak minor component is sensitive to roundoff.
-
-| θ at φ = 25° | Native minor gain | Candidate minor gain | Native normalized | Candidate normalized |
-| ---: | ---: | ---: | ---: | ---: |
-| 15° | −186.49 dB | −186.49 dB | 0.00 dB | 0.00 dB |
-| 27.5° | −189.50 dB | −999.99 dB | −3.01 dB | −813.50 dB |
-
-At the second point, the candidate uses the legacy gain floor. RDPAT subtracts the factor even from that floor code, which makes the discrepancy visible in the normalized table. The 0.02 dB tolerance still applies to every normalized value.
-
-```text
-CE Normalized RP
-GW  1    7  -0.42000  -0.07000   0.30000   0.21000   0.27000   1.24000   0.002
-GE
-FR  0    1    0    0 149.90000  10.
-EX  0    1    4    0   1.
-RP  0    2    1  200  15.00000  25.00000  12.50000  37.50000   0.00000   0.
-EN
-```
+The minor-axis gain of an almost linearly polarized field can be
+sensitive to roundoff. Normalization subtracts the reference even
+from the −999.99 dB floor. In one [unresolved historical comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/docs/normalized-reports.md#limitations),
+both programs printed a reference of −186.49 dB. At one angle NEC-2
+gave −3.01 dB after normalization while the Antsolve version under
+test reached the floor and gave −813.50 dB. The comparison retained
+the 0.02 dB tolerance for every normalized value.

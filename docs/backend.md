@@ -8,8 +8,8 @@ calculation. For live dimensions and geometry derivatives, start with
 
 ## Solve a dipole
 
-Run these examples from the repository root after [installation](../README.md#install-and-run-the-optimizer).
-The file examples use the checkout's examples and test fixtures.
+After [installation](../README.md#install-and-run-the-optimizer), run
+these examples from the top of the checkout or unpacked source archive.
 
 ```python
 from antsolve import simulate
@@ -29,10 +29,16 @@ print(result.frequency_mhz, port.impedance, scan.pattern.total_db.max())
 print(run.listing)
 ```
 
-Expect approximately **85.0002 + j49.3462 Ω** at segment 11 and **2.18 dBi** peak power gain. The frequency printed in the listing has fewer digits than the frequency used for the solve. Use `simulate(path.read_bytes(), dialect="fixed-bz")` to preserve fixed columns. A string argument is deck text.
-Input dialect and report layout are independent. The [command line](cli.md)
-uses the same reader and writer. `run.render(layout="nec1981")` changes
-the report format without rerunning the numerical calculation.
+Expect approximately **85.0002 + j49.3462 Ω** at segment 11 and
+**2.18 dBi** peak power gain. The listing rounds the frequency.
+Read the full value from `result.frequency_mhz`.
+
+Pass a string for deck text or read a file with `path.read_bytes()`.
+Use `simulate(path.read_bytes(), dialect="fixed-bz")` for a
+[fixed-column deck](../examples/half-fixed.nec). The same
+[input rules](cli.md#use-a-model-from-an-antenna-editor) apply in Python
+and on the command line. `run.render(layout="nec1981")` changes the
+report format without rerunning the numerical calculation.
 
 | Input dialect | Interpretation | Default layout |
 | --- | --- | --- |
@@ -54,15 +60,15 @@ excitation. Check `run.listing` and `run.artifacts` before marking a job
 complete. Rendering is lazy. A six-digit tag can fit the input and
 overflow a report column after solving.
 
-For a large sweep, iterate over `execute(program)`. This example has
-only one job and no saves.
+For a large sweep, iterate over `execute(program)` to handle each
+result as it arrives. The [quarter-wave vertical](../examples/vertical.nec)
+has one job, three frequencies and no saves.
 
 ```python
 from pathlib import Path
 from antsolve import execute, parse_program
 
-deck = Path("examples/half.nec").read_bytes()
-program = parse_program(deck.replace(b"FR 0 1 0 0 299.792458 0.0", b"FR 0 3 0 0 290 5"))
+program = parse_program(Path("examples/vertical.nec").read_bytes())
 for action in execute(program):
     print(action.frequency_mhz, action.impedances[0])
 ```
@@ -76,8 +82,8 @@ samples within an observation do not count as separate actions.
 
 ### Read unrounded quantities
 
-Deck identifiers start at one. Python arrays start at zero. These
-results are read-only host data, detached from PyTorch.
+Wire segment numbers start at one. Python arrays start at zero.
+Results are read-only host data, detached from PyTorch.
 
 | Access | Meaning |
 | --- | --- |
@@ -88,10 +94,10 @@ results are read-only host data, detached from PyTorch.
 | `result.solution.accepted`, `.loss`, `.network_loss` and `.radiated` | Signed power in W. Incident waves have no voltage ports and return `None` for accepted and radiated power. |
 | `result.solution.network_pivots` | Ordered pairs of elimination step and squared pivot magnitude for small [network pivots](networks.md#small-network-pivots) |
 | `result.solution.geometry` | Wire centers, lengths and radii divided by wavelength. `wavelength` is in metres. `result.execution.model` retains the physical wire and patch geometry. |
-| `result.execution.incident` | Active plane wave, with polarization and angles in degrees. Voltage drives have `None`. |
+| `result.execution.incident` | Active [plane wave](incident-reports.md), with polarization and angles in degrees. Voltage drives have `None`. |
 | `result.observations` | Ordered field requests with `grid`, `points`, complex `values` and an optional `pattern` |
-| `result.coupling`, `result.impedance_sweep`, `result.receiving` | [Coupling](coupling.md), impedance or receiving summary on the completing solve. Earlier results still carry their own currents. |
-| `result.solution.asymmetry`, `.kcl_error` | Optional [admittance diagnostic](networks.md) and dimensionless current residual at floating network nodes |
+| `result.coupling`, `result.impedance_sweep`, `result.receiving` | [Coupling](coupling.md), [impedance](excitation-fields.md#when-does-the-impedance-summary-appear) or [receiving](incident-reports.md#receiving-summaries) summary on the completing solve. Earlier results still carry their own currents. |
+| `result.solution.asymmetry`, `.kcl_error` | Optional [admittance diagnostic](networks.md#driving-point-admittance-asymmetry) and dimensionless current residual at floating network nodes |
 
 The [signed power budget](normalized-reports.md#signed-power) can
 give 100% efficiency even when input power is negative. To check
@@ -99,11 +105,14 @@ energy independently, [integrate the pattern](diagnostics.md#integrate-a-deck-pa
 
 ### Field requests
 
-* `RP 0` uses θ and φ in degrees and returns complex rEθ and rEφ in volts.
-  Range affects the printed field. `pattern` includes gains, polarization
-  and any requested [averages or normalization](normalized-reports.md).
-* [`RP 1`](ground-wave-kernel.md) gives ρ and height in metres, φ in degrees
-  and propagated Eθ, Eφ and Er in V/m. Height varies fastest.
+* `RP 0` samples θ from +z and φ from +x toward +y, both in degrees.
+  `points` lists (θ, φ) with θ varying fastest. `values` gives complex
+  rEθ and rEφ in volts. Range affects the printed field. `pattern`
+  includes gains, polarization and any requested
+  [averages or normalization](normalized-reports.md).
+* [`RP 1`](ground.md#cylindrical-fields-for-rp-1) gives (ρ, φ, height)
+  in metres, degrees and metres, with height varying fastest. The
+  propagated Eθ, Eφ and Er are in V/m. `pattern` is `None`.
 * [`RP 2–6`](terrain.md) use the angular conventions of `RP 0` with a
   ground boundary or screen. Average-only reports retain the samples in Python.
 * `NE` and `NH` return Cartesian positions in metres and complex Cartesian
@@ -126,7 +135,8 @@ from antsolve.compat import wire_plan
 
 dipole = parse_program(Path("examples/half.nec").read_bytes())
 plan = wire_plan(dipole)
-matrix, rhs, coefficients, (a, b, c) = plan.solve()
+g = plan.geometry()
+matrix, rhs, coefficients, (a, b, c) = plan.solve(g)
 feed = plan.feeds[0]
 print((plan.voltage[feed] / (a + c)[feed]).item())
 ```
@@ -141,55 +151,85 @@ or a discontinuity drive.
 
 ### Try ground and surface models
 
-These examples run a horizontal dipole above lossy soil and two wires
-attached to a cylinder, both in compatibility mode.
+A vertical dipole excites a 10 cm metal cube over soil. Each
+[`SP` card](surfaces.md) describes one face by its center, outward
+normal angles and area. The first face points toward the dipole.
 
 ```python
-from pathlib import Path
-from antsolve.compat import simulate
+from antsolve import simulate
 
-ground, = simulate(Path("tests/fixtures/free/horizontal_g2.nec").read_bytes()).results
-print(ground.impedances[0])  # about 49.7710 - j15.5037 ohms
-
-drives = simulate(Path("tests/fixtures/public/guide06.nec").read_bytes()).results
-print(drives[0].solution.patch_currents.shape)  # (56, 3)
-print(drives[1].coupling[0].db)  # about -13.709 dB
+result, = simulate("""CE Vertical dipole and a metal cube over soil
+SP 0 0  .05 0 .5 0 0 .01
+SP 0 0 -.05 0 .5 0 180 .01
+SP 0 0 0  .05 .5 0 90 .01
+SP 0 0 0 -.05 .5 0 270 .01
+SP 0 0 0 0 .55 90 0 .01
+SP 0 0 0 0 .45 -90 0 .01
+GW 1 21 .2 0 .25 .2 0 .75 .001
+GE 1
+GN 2 0 0 0 13 .005
+FR 0 1 0 0 299.8
+EX 0 1 11 0 1
+XQ
+EN
+""").results
+print(result.impedances[0])
+print(result.solution.patch_currents[0, 2])  # z component on the first face
 ```
 
-`GN 2` generates a [Sommerfeld table](somnec.md) for the first medium.
-Supply a native file with `ground_table=read_grid(path)`. Check the
-[reuse tolerance](somnec.md#table-lifetime) across frequencies and jobs.
+On this coarse mesh expect **76.54 + j46.87 Ω** at the feed and
+**−15.72 + j10.39 mA/m** on the face. Refine the faces before relying
+on the current. `GN 2` uses a [Sommerfeld table](somnec.md) for the
+wire interaction. Patch terms use the reflection approximation.
+To supply a table, import `read_grid` from `antsolve` and pass
+`ground_table=read_grid(path)`. Check the [reuse tolerance](somnec.md#table-lifetime)
+across frequencies and jobs.
 
 ### Saved systems and external outputs
 
-In Python, `run.artifacts` maps output names to bytes. It includes requested empty files. A [WG save](ngf.md) uses `fort.20` in the fixed reader and `NGF2D.NEC` in the free reader. A later `GF` can read that file across `NX`. The following example restarts guide 10 in a separate call.
+`run.artifacts` maps file names to bytes in memory, including requested
+empty files. A [`WG` save](ngf.md) uses `fort.20` for fixed input or
+`NGF2D.NEC` for free input. A later `GF` can read that file across `NX`
+or in a separate call. Here compatibility mode saves the dipole without
+a source, then drives its center segment.
 
 ```python
-from pathlib import Path
 from antsolve.compat import read_green, simulate
 
-deck = Path("tests/fixtures/public/guide10.nec").read_bytes()
-first, second = deck.split(b"NX\n")
-source = simulate(first + b"EN\n")
-saved = read_green(source.artifacts["NGF2D.NEC"])
-continuation = simulate(second, green=saved)
-result, = continuation.results
-print(result.added_unknowns, result.impedances[0])  # 12, about 93.274 + j18.995 ohms
+writer = simulate("""CE Save the dipole
+GW 1 21 0 0 -.25 0 0 .25 .001
+GE
+FR 0 1 0 0 299.792458
+WG
+EN
+""")
+saved = read_green(writer.artifacts["NGF2D.NEC"])
+reader = """CE Feed the dipole
+GF
+GE
+EX 0 1 11 0 1
+XQ
+EN
+"""
+result, = simulate(reader, green=saved).results
+print(result.added_unknowns, result.impedances[0])  # 0, about 84.816 + j48.009 ohms
 ```
 
 Repeat `GE 1` on a grounded continuation to keep the image connection.
-[Solver and subdivision restrictions](solver-interface.md#saved-calculations)
-apply. In the free reader [`PL`](plots.md) opens `PLTDAT.NEC`. A geometry
-dump before `PL` uses `fort.8`. The input dialect determines names and
-encodings. Python keeps the bytes in memory.
+Check [solver and subdivision restrictions](solver-interface.md#saved-calculations).
+The [array example](../examples/restart_array.py) saves to disk and
+changes the phase of a second drive with each solver.
+
+In the free reader [`PL`](plots.md) opens `PLTDAT.NEC`. A geometry
+dump before `PL` uses `fort.8`.
 
 ### Process workers
 
-A [worker process](../tests/test_process_boundaries.py) can return a
-`Run` or individual results. The records preserve read-only arrays,
-shared solutions and any already rendered outputs. Bare arrays follow
-NumPy's serialization rules. Use matching Python environments. Keep
-the inputs, reports and explicit artifact bytes for long-term storage.
+A worker process can return a `Run` or individual results. The records
+preserve read-only arrays, shared solutions and any already rendered
+outputs. Bare arrays follow NumPy's serialization rules. Use matching
+Python environments. Keep the inputs, reports and explicit artifact
+bytes for long-term storage.
 
 ## Current scope
 
@@ -201,8 +241,8 @@ often matter when bringing in an existing model.
   patch contact are unsupported. For sheets, tubes and dielectric objects
   see [surface models in Python](assemblies.md).
 * For [voltage sources](excitation-fields.md), an impedance summary
-  requires one wire feed, no networks or coupling and at most 40
-  frequencies. [Plane-wave receiving summaries](incident-reports.md)
+  requires one wire feed, no patches, networks or coupling, and at most
+  40 frequencies. [Plane-wave receiving summaries](incident-reports.md)
   allow at most 200 directions at one frequency.
 * Normalized patterns allow 1,200 points for fixed input and 20,000
   for free input, without horizon clipping. `RP 1` after a switch from

@@ -1,122 +1,118 @@
 # NEC-2 networks
 
-`antsolve.networks.solve_network` uses the loaded structure and the active NT and TL cards. The backend supplies the structure's `solve(rhs)` operation. A change of source, line parameter or circuit topology can reuse the structural LU factors. A diagnostic caller with a dense matrix can pass `factors=torch.linalg.lu_factor(matrix)` from that assembly.
+Use `NT` for a reciprocal two-port or `TL` for a transmission line.
+Enter two (tag, ordinal) pairs. Count segments from one within each
+tag. Tag zero selects an absolute segment number. The two terminals
+of each card must resolve to distinct segments. A segment shared by
+several cards is one electrical node.
+
+## Connect two dipoles
+
+Here `TL 1 11 2 11 50 0` connects the centers of two 21-segment
+dipoles through a 50 Ω line. The centers are segments 11 and 32.
+The zero length tells Antsolve to use their separation, 0.2 m.
+
+```python
+from antsolve import simulate
+
+result, = simulate("""CE Two dipoles connected by a transmission line
+GW 1 21 0 0 -.25 0 0 .25 .001
+GW 2 21 .2 0 -.25 .2 0 .25 .001
+GE
+FR 0 1 0 0 299.792458
+TL 1 11 2 11 50 0
+EX 0 1 11 0 1
+XQ
+EN
+""").results
+source, = result.solution.ports
+print(source.impedance, source.current)
+for terminal in result.solution.terminals:
+    print(terminal.segment, terminal.current)
+```
+
+Expect **16.30 − j16.36 Ω** at the source. At segment 11 the source
+supplies about **30.56 + j30.68 mA**, of which **12.69 + j1.54 mA**
+flows into the conductor. The rest flows into the line.
+
+* `ports` gives the full source current used for input impedance, power
+  and gain. Source rows follow `EX` order.
+* `terminals` gives the conductor current at each network node.
+  Floating nodes (those without a voltage source) come first, then
+  driven nodes. Each group keeps the order of first appearance. Here
+  segment 32 precedes segment 11.
+* `currents` samples the wire at segment centers. In compatibility mode
+  on the original segments, the center current $A+C$ gives the terminal
+  current. The default solver averages over the terminal span.
 
 ## Electrical conventions
 
-Enter two (tag, ordinal) pairs on `NT` and `TL`. A zero tag selects
-an absolute segment number. With two 21-segment wires tagged 1 and 2,
-`TL 1 11 2 11 50 0` connects segments 11 and 32 through a 50 Ω line.
-The two resolved segments must be distinct. Numbering starts at one.
-Every segment appearing on multiple cards is one electrical node. The
-solver uses the following conventions from the 1981 listing.
+Group up to 30 `NT` and `TL` cards together. `PT` and `PQ` may separate
+them. A new group replaces the previous network. To cancel it, start
+a new group with `NT 0 -1` or `TL 0 -1`. The listing groups declarations
+by kind, starting with the first kind encountered.
 
-* NT gives the three complex short-circuit admittances Y11, Y12 and Y22.
-  The off-diagonal entries are equal.
-* TL uses metres for length. A nonpositive length selects the separation
-  between segment centres. Electrical phase uses the profile's `two_pi`
-  and the wire geometry's wavelength. For positive characteristic impedance
-  Z, the mutual entry is `j / (Z sin(phase))`. Each diagonal starts with
-  `-cos(phase)` times that entry, then adds its local shunt admittance.
-  Negative impedance marks a crossed line and reverses only the mutual
-  entry. The declaration table shows the magnitude of Z and the line type.
+| Card | F1–F2 | F3–F4 | F5–F6 |
+| --- | --- | --- | --- |
+| `NT` | Y11 | Y12 = Y21 | Y22 |
+| `TL` | Characteristic impedance in Ω, length in metres | Shunt admittance at terminal 1 | Shunt admittance at terminal 2 |
 
-Solving unit gap excitations in one call gives the wire admittance matrix
-at the distinct source and network nodes. Add the two-port admittances to
-obtain Y. Driven nodes D have prescribed voltages. At floating nodes F,
-solve `Y_FF V_F = -Y_FD V_D`. The same voltages combine the three wire
-current coefficients A, B and C for field projection.
+Give each admittance as real and imaginary parts in siemens. `NT` uses
+short-circuit admittances. For `TL`, any nonpositive length selects the
+distance between segment centers. Use a positive impedance for a straight
+line and a negative value for a crossed line. Zero is invalid.
 
-The wire centre current is A + C. A source at a network node also supplies
-the network branch current. Source power and gain normalization use the
-full source current. Network loss is half the real part of the voltage
-inner product with the network branch currents. An individual wire
-connection can have negative real power. The network declarations are
-grouped by card kind in first appearance order. Connection rows list
-floating nodes followed by driven nodes, preserving the original encounter
-order within each group. Source rows preserve EX order.
+At electrical length θ in radians and impedance magnitude Z, the straight
+line's mutual admittance is `j / (Z sin θ)`. Each diagonal is `−cos θ`
+times this entry plus the local shunt admittance. Crossing the line
+reverses only the mutual entry.
 
-## Evidence and limits
+## Floating terminals and limits
 
-Run `python -m unittest tests.test_network_adapter` with the project's
-PyTorch interpreter. The tests exercise both deck spellings for all six
-[network fixtures](../tests/fixtures/networks), including the crossed 11-line
-array in manual example 5. They check impedance, terminal voltage and
-current, power balance, Kirchhoff residual, field amplitude and phase.
-They also exercise a 225–325 MHz sweep, mixed NT/TL cards, multiple drives,
-an impedance load on a floating segment, LU reuse, replacement and cancellation.
+The [network solver](../antsolve/networks.py) adds the circuit and
+antenna admittances to obtain `Y`. Driven nodes `D` have prescribed
+voltages. For floating nodes `F` it solves `Y_FF V_F = −Y_FD V_D` so
+the external current vanishes. Network loss is half the real part of
+the voltage inner product with the network branch currents. A single
+conductor connection can have negative real power.
 
-The fixed decks were checked against the recovered January 1981 Fortran
-listing. [The archived runs](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/historical/results.csv) identify
-the decks and native output hashes. In a separate comparison of those six
-reports, all 22 network connection rows and all 288 complex wire currents
-agreed at their displayed precision. This checks circuit compatibility.
-It does not validate the underlying wire approximation against measurements.
-
-The adapter requires distinct voltage sources. A line within `1e-10` of an
-integer number of half wavelengths raises `ArithmeticError` because this
-admittance representation is singular there. Floating blocks with condition
-number above `1e12` or near-complete admittance cancellation are rejected.
-The relative norm of the current remaining at floating nodes must be at most
-`1e-10` of the source current norm.
+Use distinct voltage sources. Antsolve raises `ArithmeticError` when
+the line length in half wavelengths differs from an integer by less
+than `1e-10`. The admittance representation is singular at integer
+values. Antsolve also rejects floating blocks with condition number
+above `1e12` or near-complete admittance cancellation. The relative
+current residual `result.solution.kcl_error` must be at most `1e-10`.
 
 ## Small network pivots
 
-Both NEC-2 programs print a `PIVOT` warning when the **squared magnitude**
-of an elimination pivot falls below `1e-10`. In the network section this
-concerns only terminals without prescribed voltages. A warning can occur
-even for one floating terminal with a perfectly well-conditioned scalar
-equation.
+A `PIVOT` warning concerns the floating terminals. It can appear even
+for one well-conditioned scalar equation. Each entry of
+`result.solution.network_pivots` gives a one-based elimination step
+and the squared pivot magnitude, reported when it falls below `1e-10`.
 
-Let `Y` be the wire plus circuit admittance, `F` the floating
-terminals in order of first appearance, and `s` their segment lengths in
-wavelengths. The historical `NETWK` routine uses unit applied fields.
-After accounting for its transposed storage, the matrix passed to
-`FACTR` is `-Y[F,F] @ diag(s)`. Thus each column has its own scale.
-The [shared elimination routine](../antsolve/kernels/factr.py) selects the
-last row attaining the largest squared modulus at each step. The reported
-integer is the one-based step. The value uses eight decimal places in
-exponential notation.
-
-`result.solution.network_pivots` contains the unrounded warning pairs.
-The [network solver](../antsolve/networks.py) computes them from a detached
-copy of the small block. The voltage solve, its derivatives and the
-conditioning checks still use the physical admittance matrix. The listing
-places warnings after any asymmetry diagnostic and before the connection
-table. This implementation covers network equations only.
-
-See [the pivot controls](../tests/test_network_pivots.py) for an
-example with a single floating terminal.
+NEC-2 scales the floating equations by segment lengths `s` in
+wavelengths. In order of first appearance, the matrix for the
+[elimination](../antsolve/kernels/factr.py) is `-Y[F,F] @ diag(s)`.
+The last row with the largest squared magnitude wins a tie. Antsolve
+computes warnings on a detached copy of this block. The voltage solve,
+its derivatives and the conditioning checks use the physical admittance
+matrix.
 
 ## Driving-point admittance asymmetry
 
-The fourth integer in `EX 0 1 3 10 1.` asks NETWK to report the largest
-relative asymmetry and its root mean square. On an ordinary voltage-driven
-wire network the last EX card selects this option. Read
-`result.solution.asymmetry` after `simulate`, or pass `asymmetry=True`
-to [solve_network](../antsolve/networks.py). The returned `Asymmetry` has
-one-based absolute segments `first` and `second` plus dimensionless
-`maximum` and `rms`. With the option disabled the field is `None`.
+Change the dipole example's source to `EX 0 1 11 10 1` to check
+reciprocity. The fourth integer on the last `EX 0` selects this
+diagnostic. Read `result.solution.asymmetry` for the maximum and root
+mean square relative differences (`maximum` and `rms`) and the pair of
+absolute segment numbers at the maximum. Here the only pair has
+`first=32` and `second=11`. Disabling the option gives `None`.
+The diagnostic leaves the currents unchanged.
 
-Use the original structure admittance including any segment loads, before
-adding the NT and TL contributions. Its columns are already available from
-the unit-voltage solves. The historical unit-field solve divides each
-column by the driven segment length. The two conventions differ by one
-common sign, which cancels in the relative difference.
-
-Number distinct terminals in card order, appending any remaining sources
-in EX order. For each later observation i and earlier drive j, form
-`abs((Y[i,j] - Y[j,i]) / Y[i,j])`. The denominator makes that ordering
-significant. NETWK reports the last pair attaining the maximum and takes
-the RMS over all pairs. A symmetric response yields an explicit zero.
-A zero denominator raises `ArithmeticError`. The diagnostic accepts two
-to thirty distinct sampled segments. It leaves the currents unchanged.
-
-For example, both Fortran versions of guide 5 give 1.073E-02 at
-segments 65 and 23 and an RMS of 5.722E-03. The
-[tests](../tests/test_asymmetry.py) verify the diagnostic with separate
-unit-field solves.
-
-```sh
-python -m unittest tests.test_network_adapter tests.test_network_reports tests.test_network_pivots tests.test_asymmetry
-```
+Use the antenna admittance `Y` including loads, before adding `NT`
+and `TL` contributions. Number distinct terminals in card order,
+appending any remaining sources in `EX` order. For each later
+observation i and earlier drive j, form
+`abs((Y[i,j] - Y[j,i]) / Y[i,j])`. The denominator makes that order
+significant. A zero denominator raises `ArithmeticError`. NEC-2 reports
+the last pair attaining the maximum and takes the RMS over all pairs.
+The diagnostic accepts two to thirty distinct sampled segments.
