@@ -19,8 +19,12 @@ SPACING = 0.050
 COPPER = 58e6
 
 
-def doublet(level=1, *, m=1, exchange=0.0):
-    """Start at the left tip, descend one leg, cross the feed and return up the other."""
+def doublet(level=1, *, m=1, exchange=0.0, draw_leg=None):
+    """Draw the doublet, optionally replacing each central 12.6 m leg span.
+
+    draw_leg(path, sign) extends the path between the same endpoints and
+    tangents, with sign giving the vertical drawing direction.
+    """
     left, right = 10 - exchange, 10 + exchange
     top, bottom = 0.010, 0.005
     path = TubePath((-left, -SPACING / 2, 15), (1, 0, 0), first=(0, 0, 1))
@@ -38,13 +42,19 @@ def doublet(level=1, *, m=1, exchange=0.0):
     approach(top)
     path.arc(top, (0, 0, -1), 3 * level)
     depart(top)
-    path.line(12.6, 10 * level)
+    if draw_leg is None:
+        path.line(12.6, 10 * level)
+    else:
+        draw_leg(path, -1)
     approach(bottom)
     path.arc(bottom, (0, 1, 0), 3 * level)
     path.line(SPACING - 2 * bottom, 4 * level, drive=True)
     path.arc(bottom, (0, 0, 1), 3 * level)
     depart(bottom)
-    path.line(12.6, 10 * level)
+    if draw_leg is None:
+        path.line(12.6, 10 * level)
+    else:
+        draw_leg(path, 1)
     approach(top)
     path.arc(top, (1, 0, 0), 3 * level)
     depart(top)
