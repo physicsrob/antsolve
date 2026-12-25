@@ -194,17 +194,16 @@ def _check(candidate, probes, directions):
     return Check(candidate, worst(z), worst(gain))
 
 
-def _choose(runs, stability, directions, limit, *, separate=True):
+def _choose(runs, stability, directions, limit):
     """Consume only complete comparisons. Reuse the last probe as the next candidate."""
     runs = iter(runs)
     candidate, solution = next(runs)
     trials, checks = [candidate], []
     usable = (candidate, solution) if solution is not None else None
     best, chosen = None, None
-    width = 3 if separate else 1
-    group = list(islice(runs, width))
-    while group:
-        if len(group) != width:
+    # Refine the ordinary wires, the drive and then both together.
+    while group := list(islice(runs, 3)):
+        if len(group) != 3:
             raise ValueError("incomplete comparison")
         for t, s in group:
             trials.append(t)
@@ -218,7 +217,6 @@ def _choose(runs, stability, directions, limit, *, separate=True):
                 limit = "target"
                 break
         candidate, solution = group[-1]
-        group = list(islice(runs, width))
 
     if usable is None:
         raise ArithmeticError(f"No usable solution in {len(trials)} trials. {trials[0].error}")

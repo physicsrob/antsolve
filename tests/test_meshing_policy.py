@@ -21,14 +21,14 @@ def run(m, p, *, z=3 + 4j, gain=1.0, error=None):
     return policy.Trial(m, p, 10 * m + p, samples), object()
 
 
-def choose(runs, **kwargs):
-    return policy._choose(runs, 0.01, LOOKS, "max_solves", **kwargs)
+def choose(runs):
+    return policy._choose(runs, 0.01, LOOKS, "max_solves")
 
 
 class MeshPolicyTests(unittest.TestCase):
     def test_joint_refinement_hides_independent_changes(self):
         seed, both = run(1, 1), run(2, 2)
-        self.assertTrue(choose([seed, both], separate=False).met)
+        self.assertEqual(seed[0].samples, both[0].samples)
         ordinary = run(2, 1, z=3 - 4j, gain=0.75)
         drive = run(1, 2, z=3 + 5j, gain=2)
         study = choose([seed, ordinary, drive, both])
