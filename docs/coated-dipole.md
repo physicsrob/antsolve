@@ -137,39 +137,17 @@ shows the same excess negative susceptance above resonance.
 
 ## Could the feed or the wire explain it?
 
-* **Length and jacket ends.** Rescale the whole antenna to make the
-  two zeros coincide. At 673 MHz the answer gets worse, reaching
-  −6.46 mS. Exposed tips, a thin air layer and a lower permittivity
-  can all raise the zero. [All seven tested shapes](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/eight/scale.csv)
-  still miss two higher readings after allowing changes in scale.
-* **Loss.** [Copper](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/resistance/README.md) moves
-  the zero down by 0.22 MHz. The tested polyethylene grades move it
-  by less than 1 MHz either way.
-* **Coax.** A [model with a physical coaxial launch](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/coax/README.md)
-  gives 623.38 MHz. Subtract an extra quarter inch of line when reporting
-  the result and it reads 633.74 MHz. Subtract half an inch and it reads
-  644.29 MHz. Both changes increase the error above resonance.
-* **Ground plane.** A finite conducting disk changes the field returning
-  from the rim. [Three disk radii](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/screen/README.md)
-  shift the zero by −5.34, +2.96 and −0.56 MHz. A separate comparison
-  with [measured bare monopoles](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/screen/bare.md)
-  reproduced the ordering of resistance and reactance on all four
-  measured disks.
-* **An imperfect connection.** Even allowing 25 Ω series resistance,
-  10 nH series inductance, 2 pF shunt capacitance and ±10% change in
-  scale, [seven readings exclude every combination](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/terminal/README.md)
-  within the numerical and reading allowances. Adding 0.147 mS to
-  the vertical reading allowance admits a fit over the central band.
-  That small margin matters because instrument uncertainty is unknown.
+Rescale the whole antenna to align the two zeros. At 673 MHz the
+predicted susceptance moves from −6.29 to **−6.46 mS**, farther from
+the measured −4.73 mS. Exposing the tips or changing the coaxial
+reference plane can also bring the zeros together while making the
+higher-frequency error worse.
 
-**We can explain the 79 MHz loading and the sensitivity to cuts.
-We cannot assign the remaining historical discrepancy to a specific
-cause.** We do not have the original paired readings, a description
-of the actual cut faces or a calibration record. A more flexible
-[passive circuit](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/causality/README.md) can describe
-the plots with a small horizontal correction to one printing.
-That leaves several physical explanations possible. Tuning the solver
-to one printed crossing would throw away the more discriminating evidence.
+The [research record](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/README.md#what-survives-a-comparison-with-hardware)
+compares the effects of dimensions, losses, feed circuits and ground
+screens. We can explain the 79 MHz shift and the sensitivity to cuts.
+Without the original paired readings, details of the cut faces and a
+calibration record, **the cause of the remaining discrepancy is unknown**.
 
 ## A measurement worth making
 
@@ -181,7 +159,5 @@ any fixed linear feed network in the comparison. At 635 MHz the first
 4 mm cut is predicted to change the reflection coefficient by 0.089 in
 the complex plane. This prediction has yet to be measured.
 
-To specify a different antenna in Python, see [Insulation and a physical
-feed gap](insulation.md). For the derivations, raw predictions and
-reproduction commands, see the [research record](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/README.md)
-in the full checkout.
+To try a different cut in Python, see [Insulation and a physical
+feed gap](insulation.md).

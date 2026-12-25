@@ -49,8 +49,8 @@ The [figure](../README.md#suppress-the-rear-lobes-of-a-14-element-yagi) uses unr
 
 **Does another solver agree?** The [Fortran NEC2DX comparison](validation.md#a-complete-report-comparison) used the same two files. Its lowest front-to-rear ratio rose from 18.93 to 25.79 dB, both at 440 MHz. Antsolve puts the new minimum at 430 MHz. Fortran predicts a minimum realized gain of 16.27 dBi and a maximum SWR of 1.44:1 for the new geometry. Both solvers clear the three search targets on this mesh. We have no measurement that decides between their predictions.
 
-For a check against real antennas, compare the [rear lobes of six
-measured Yagis](#rear-lobes-on-the-range) with the same prediction.
+We also checked how well the model predicts the [rear lobes of six
+Yagis measured on a test range](#rear-lobes-on-the-range).
 
 ## What gradients bought us
 
@@ -78,7 +78,7 @@ The [individual runs](../examples/data/yagi_default.json) used Python 3.12.3, Py
 1. **Keep the span fixed.** The reflector and last director stay 2,980 mm apart. Each length can change by up to 20 mm. Each interior position can move up to 36% of its smaller original neighbouring gap. Applying `tanh` to the variables keeps elements in order. All variables start at zero.
 2. **Solve at 430, 435 and 440 MHz.** Use 19 segments per element, including nine on either side of the one-segment feed. Keep the same 266 requested segments throughout the search. Sample the forward direction and every 3° from 90° to 180°. Mirror symmetry supplies the other half.
 3. **Penalize strong rear lobes, poor matching and low gain.** The objective takes a smooth maximum of rear gain relative to forward gain across all sampled frequencies and angles. It uses `0.6 × logsumexp(relative_dB / 0.6)`. Add 30 times the sum of squared shortfalls below 16.45 dBi realized gain and 25 times the sum of squared SWR excesses above 1.28. These are soft penalties.
-4. **Continue beyond the timing target.** PyTorch’s L-BFGS used 44 iterations and 50 trials including the line search. We rounded all dimensions to the nearest millimetre, then checked the design at 41 frequencies and 361 azimuths with 322 requested segments. The worst SWR was 1.39:1 and the lowest realized gain was 16.28 dBi.
+4. **Continue beyond the timing target.** PyTorch’s L-BFGS used 44 iterations and 50 trials including the line search. We rounded all dimensions to the nearest millimetre and checked 41 frequencies with 322 requested segments. At each frequency the script samples forward and 181 rear directions from 90° to 270° in 1° steps. The [deck](../examples/yagi-default.nec) records all 361 azimuths from 0° through 360°. The worst SWR was 1.39:1 and the lowest realized gain was 16.28 dBi.
 
 ## Changing the mesh
 
@@ -107,12 +107,14 @@ The worst SWR in the ±1 mm sample was 2.36:1 for the redesign. A particular bui
 ## Rear lobes on the range
 
 The National Bureau of Standards [measured six Yagis at 400 MHz](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17).
-The two shortest booms illustrate how much the answer depends on
-which part of the pattern we ask about. Antsolve came within 0.14 dB of
-the improvement in forward gain and got the direction of the change
-in front-to-back ratio wrong.
-
-![From three to five elements, forward gain rose 2.1 dB on the range and 2.24 dB in Antsolve. Front-to-back ratio improved by 7 dB on the range and fell by 0.77 dB in Antsolve.](figures/yagi-comparison.svg)
+From three to five elements, the measured forward gain rose 2.1 dB
+and the front-to-back ratio rose **7 dB**. The three-element antenna
+has two published lengths for its first director. With the 0.424λ
+length from the table, Antsolve predicts 2.24 dB more forward gain
+and **0.77 dB less** front-to-back rejection. Using 0.442λ from the
+chart gives 1.55 dB more gain and **5.10 dB more** rejection.
+[Which length was built](accuracy.md#the-biggest-remaining-limitations)
+remains unknown.
 
 The optimization above targets the strongest lobe anywhere in the rear
 half of the horizontal cut. Our elements are vertical, so that cut is
@@ -124,6 +126,7 @@ gives the corresponding cut.
 
 On the four longest booms the largest difference was about 1.4 dB.
 On the shortest it was nearly 7 dB. We can read those curves to
-roughly half a dB. The [comparison with Fortran NEC-2](accuracy.md)
-shows a similar spread. The 29 dB figure for the optimized design
-remains a prediction.
+roughly half a dB. The plot uses the table length.
+The [Fortran NEC-2 results](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/patterns/yagi.csv)
+show a similar spread in the `rear_H_dB` column. The 29 dB figure
+for the optimized design remains a prediction.

@@ -20,7 +20,9 @@ else:
     import yagi_rejection as yagi
 
 ELEMENTS = ["Reflector", "Driven", *(f"Director {i}" for i in range(1, 13))]
-# Rounded output of yagi_rejection.py. The first 14 values are tip-to-tip lengths.
+# The NEC-2 compatibility redesign has a 337 mm reflector. Running
+# yagi_rejection.py with its default solver gives 339 mm instead.
+# The first 14 values are tip-to-tip lengths.
 # The next 12 are absolute positions along the boom. Both ends stay fixed.
 REDESIGN = torch.tensor(
     [337, 338, 315, 302, 290, 288, 290, 287, 287, 284, 271, 279, 285, 265]

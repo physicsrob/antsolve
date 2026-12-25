@@ -1,6 +1,11 @@
 # Wire loading on fixed physical intervals
 
-Add a 12 Ω resistor and a 5 nH inductor in series with the source on segment 11 of the [half-wave dipole](../examples/half.nec). At 299.792458 MHz the expected change in input impedance is 12 + j9.418258 Ω. This identity tests placement, sign, total impedance and port current independently of the wire equation.
+Add a 12 Ω resistor and a 5 nH inductor in series with the source
+on segment 11 of the [half-wave dipole](../examples/half.nec).
+At 299.792458 MHz the input impedance should increase by
+**12 + j9.418258 Ω**. That change tests placement, sign, total
+impedance and port current independently of the wire equation.
+Run this example from the directory containing `examples/`.
 
 ```python
 from pathlib import Path
@@ -42,13 +47,35 @@ for solver in (NEC2(), DefaultSolver()):
           station.load_loss_w.item(), balance.residual_w.item())
 ```
 
-Each load spans one leg between adjacent points of a wire or the voltage span. Reuse the actual `Point` objects. For a component partway along an arm, put both terminal points on its wire route. Reversing the component or reordering the declarations preserves the circuit. A second component on the same span adds in series. Values are fixed, nonnegative numbers in Ω, H and F. Zero omits the corresponding element. Geometry and frequency remain differentiable.
+Each load spans one leg between adjacent points of a wire or the
+voltage span. Reuse the actual `Point` objects. For a component
+partway along an arm, put both terminal points on its wire route.
 
-These [physical attachment checks](../tests/test_solver_components.py) also use a feed load and an off-center load on the public 41-segment horizontal dipole. They compare the design and deck entry points on both sets of cuts, in free space, over perfect ground and over soil. The [three-port check](../tests/test_solver_termination.py) applies voltages to individual pieces of a bare T junction. Terminating its measured admittance matrix separately recovers the loaded currents, loss and charge, even when a terminal falls inside a reporting interval.
+Reversing the component or reordering the declarations preserves
+the circuit. A second component on the same span adds in series.
+Values are fixed, nonnegative numbers in Ω, H and F. Zero omits
+the corresponding element. Geometry and frequency remain
+differentiable.
+
+To compare two meshes, keep the component terminals fixed and
+subdivide the leg between them. Moving a terminal to the nearest
+new segment center changes the physical circuit.
 
 ## One load per selected interval
 
-Both solvers accept the six historical wire loading laws in the free and fixed-column deck dialects. The [deck adapter](../antsolve/solvers/deck.py) uses the interpreter’s active load group, including replacement and cancellation by `LD -1`. A nonzero tag counts occurrences across wires sharing that tag. Zero selects absolute segment numbers. Under symmetry the historical calculation copies the first cell after checking the entered cards for overlapping loads. Antsolve preserves both behaviors. The physical design entry point above continues to accept `SeriesLoad`.
+Both solvers accept six wire loading laws in either deck dialect.
+The [deck adapter](../antsolve/solvers/deck.py) uses the active load
+group, including replacement and cancellation by `LD -1`. A nonzero
+tag counts matching segments across all wires with that tag. A zero
+tag selects absolute segment numbers. Under symmetry both solvers
+check the entered cards for overlapping loads before copying the
+first cell.
+
+On a [restart](ngf.md), a new load can act only on added wires.
+A nonzero tag counts matching segments among the added wires.
+A zero tag with no segment range selects all added wires. An explicit
+absolute range still uses the combined numbering. To change a saved
+wire's load, rebuild the original system and save it again.
 
 | Card | Model on one original segment | Treatment under internal subdivision |
 | --- | --- | --- |
@@ -82,36 +109,10 @@ For the sinusoidal current *I(t)* = *a* + *b* sin(*kt*) + *c* cos(*kt*) centered
 
 The formulation includes both variance terms in the matrix and the loss. Squaring just the mean current would miss dissipation in a piece with a varying current.
 
-## What the checks establish
+## Check the power separately
 
-The numerical tables below record the earlier wire calculation. They
-illustrate the effect of where the load sits on an uneven grid.
-Use the current tests to check a new build.
-
-The [circuit tests](../tests/test_solver_loads.py) include an off-center source, a capacitor sweep and a remote load. In the remote case two sets of complex voltages on an unloaded antenna recover the two-port admittance matrix. Solving the external termination independently predicts source and load currents, loss, all wire currents and the complex fields. The tests also deliberately copy and split a load across three pieces to check that both mistakes are detectable.
-
-The [attachment and derivative tests](../tests/test_solver_loading.py) check repeated tags, ranges, overlapping cards, symmetry, replacement, cancellation and drive reuse. A load spanning three equal thirds with one, three and two internal pieces exercises unequal weights. Forward and reverse PyTorch derivatives of input resistance, reactance and loss are checked against finite differences in frequency, length and radius on fixed cuts.
-
-A separate power check integrates the complex far field of the vertical dipole. It uses axial symmetry and Gauss–Legendre quadrature in cos(θ). Orders 12 and 24 agree at the precision shown. Each entry gives (integrated radiation + load dissipation) divided by accepted power.
-
-| Internal cuts | NEC-2 collocation | Galerkin |
-| --- | ---: | ---: |
-| Original 21 | 0.9993004 | 1.0000071 |
-| Two pieces per interval, 42 total | 0.9998337 | 1.0000071 |
-| Two pieces in intervals 1 and 11, three in 7, 25 total | 1.0497055 | 1.0000071 |
-
-The circuit tests pass on every mesh above. The uneven cuts produce nearly 5% excess power in the collocation result. This demonstrates why the antenna still needs an independent energy check. A small total residual also leaves [local errors](diagnostics.md) open.
-
-The [load law tests](../tests/test_solver_load_laws.py) check the same 36 minimal and padded listings used in the [pinned Fortran comparisons](cards.md#loads). They force the shared collocation path on the original cuts. Other checks cover the two dialects, frequency sweeps, symmetry with different cuts in each cell and fixed-mesh derivatives of input impedance and loss.
-
-One test drives every internal piece of an unloaded 11-segment dipole individually. The measured admittance matrix and current waveforms predict the loaded response with an external circuit calculation. The circuit combines LD 1–4 and all three conductivity ranges, using [native ZINT values](../tests/test_kernels.py). Independent 16-point Gauss–Legendre integration of the continuous currents checks Galerkin work. The collocation reference uses midpoint samples. Feed current and loss agree with these predictions to a relative tolerance of 10⁻⁸ on the original, doubled and uneven cuts. The same calculation predicts the wire current and charge tables.
-
-Another test gives the 0.5 m dipole a radius of 1 mm, conductivity 10⁷ S/m and 1 V peak drive at 299.8 MHz. The loss columns show each solver’s reported value. The energy ratios use independently integrated wire loss and radiated power, each with 16-point quadrature, divided by accepted power.
-
-| Internal pieces | Collocation loss (µW) | Galerkin loss (µW) | Collocation energy ratio | Galerkin energy ratio |
-| --- | ---: | ---: | ---: | ---: |
-| 21 | 25.2839 | 25.0355 | 0.9992064 | 1.0000081 |
-| 42 | 24.9105 | 24.7892 | 0.9998114 | 1.0000081 |
-| 25, uneven as above | 28.0595 | 24.9134 | 1.0571422 | 1.0000081 |
-
-Run `python -m unittest tests.test_solver_loads tests.test_solver_loading tests.test_solver_load_laws` from the checkout.
+Recovering 12 + j9.418258 Ω in the first example checks the circuit.
+The antenna can still radiate too much power. In the second example
+`balance.residual_w` is the integrated radiation plus coil loss minus
+accepted power. [Check the angular integral and the wire mesh](diagnostics.md#power-and-mesh-sensitivity)
+separately, especially with uneven cuts.

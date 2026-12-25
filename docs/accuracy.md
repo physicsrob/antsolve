@@ -1,21 +1,19 @@
 # NEC-2, OpenNEC and Antsolve against measurements
 
-**For forward gain on a wire Yagi, all three came within 0.3 dB on
-average.** For an insulated dipole, leaving out the jacket put resonance
-nearly 70 MHz too high. OpenNEC got closest on that antenna. Antsolve did
-better on a two-wire feeder and a monopole mounted on a metal box.
+**For forward gain on six wire Yagis, all three programs came within
+0.3 dB on average.** On the three-element Yagi their predictions for
+the rear pattern depend on [one uncertain director length](#the-biggest-remaining-limitations).
+For an insulated dipole, leaving out the jacket put resonance nearly
+70 MHz too high. OpenNEC came closest on that antenna. Antsolve gave
+smaller errors on a two-wire feeder and a monopole on a metal box.
 
 The [antenna validation report (PDF, 27 pages)](Antsolve-antenna-accuracy.pdf)
-compares 19 experiments. Select a row on the first page to see the apparatus,
-how each solver modeled it and the predictions alongside the measurements.
-
-The comparisons use double-precision Fortran NEC-2, OpenNEC 2.5.1
-and Antsolve. Each experiment names the Antsolve model it uses, such
-as a wire, a conducting surface or a body of revolution. Each program
-gets the dimensions and materials its inputs can describe. When a program has to omit
-a material, the **bare** calculation is an unranked control. An
-extension that accepts the material, such as OpenNEC’s `LD 7`,
-counts as a model of it.
+compares double-precision Fortran NEC-2, OpenNEC 2.5.1 and Antsolve.
+Select any of the 19 experiments on page 1 to see the measurements
+and the model each program used. Antsolve uses wires, surfaces or
+bodies of revolution as specified on each page. A **bare** calculation
+that omits a material is an unranked control. OpenNEC’s `LD 7` models
+insulation and counts in the comparison.
 
 ## Where the extra detail pays off
 
@@ -31,11 +29,14 @@ precision. Small differences can fall within measurement uncertainty.
 | [Dipoles over liquid](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53), six impedances | 12.01 Ω | 12.01 Ω | **8.20 Ω** |
 | Same dipoles, change when swapping liquids | 1.14 Ω | 1.14 Ω | **1.11 Ω** |
 | [Monopole on a metal box](https://doi.org/10.1109/TAP.1987.1144172), 16 admittances | 14.13 mS | 14.14 mS | **4.84 mS** |
-| [Twelve rods](bond.md), twice the resistance at measured resonance, infinite plane | 13.94 Ω | 13.94 Ω | **13.46 Ω** |
+| [Twelve rods](bond.md), twice the monopole resistance at measured resonance, infinite plane | 13.94 Ω | 13.94 Ω | **13.46 Ω** |
 | Same resistance comparison, finite square screen | 5.55 Ω | 5.56 Ω | **2.10 Ω** |
 
 The six Yagis were measured to about [0.5 dB](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=11).
 The three gain errors are too close to rank the solvers confidently.
+On the [range height scans](validation.md#where-does-the-choice-of-model-matter)
+each program fell within the NBS allowance of ±1.47 dB on 34 of
+36 scans.
 
 For the [dipoles over liquid](material-interfaces.md#an-infinite-wall-in-contact-with-a-liquid),
 all three solvers can model a lossy half-space. Antsolve also includes
@@ -49,14 +50,18 @@ spans 3.61 wavelengths for the shortest rod and 0.37 wavelengths for
 the longest. At the measured resonances, moving from an infinite plane
 to a finite sheet improves the predicted resistance in all three models.
 NEC-2 and OpenNEC use a wire grid. Antsolve uses a [continuous sheet](bond.md).
-Ten of the twelve finer grids missed the 1% power check.
+Each wire program missed the 1% power check on ten of twelve finer
+grids. [Predicting the resonance](#resonance-from-dimensions) gives
+another way to compare the models.
 
-On the [metal box](validation.md#the-feed-on-the-metal-box), a tube
-bonded to the box and driven over a 7.5 mm band gave a mean error
-of 4.84 mS. A research model with a coaxial pin, a capped tip and a
-finer rod mesh gave 4.41 mS. It improved the center prediction and
-slightly worsened the offset prediction. The comparison leaves the
-effect of the connector alone unresolved.
+On the [metal box](validation.md#the-feed-on-the-metal-box), Antsolve
+used a tube bonded to the roof, a 7.5 mm drive band and a finite sheet.
+The earlier wire and patch model averaged 4.37 mS of admittance error
+against 4.84 mS for the bonded tube. A research model with a coaxial
+pin, capped tip and finer rod mesh gave 4.41 mS. Compared with the
+bonded tube, it improved the center prediction and slightly worsened
+the offset prediction. The comparison leaves the effect of the
+connector alone unresolved (report pp. 9 and 24).
 
 ## What does insulation change?
 
@@ -81,7 +86,8 @@ graph alone carries about 9 MHz of uncertainty.*
 Across all 40 dipole readings, the mean absolute error in conductance
 and susceptance was **0.58 mS with OpenNEC**, 0.73 mS with Antsolve
 and 3.24 mS with bare metal. Both insulation models predict too much
-negative susceptance above resonance.
+negative susceptance above resonance. [Fitting the crossing](coated-dipole.md#what-did-the-experiment-measure)
+can make that discrepancy worse.
 
 For the [insulated square loop](https://www.fars.k6ya.org/docs/Stearns_K6OIK-Insulated_Wire_Models_Part_1_Lossless_Insulations-QEX-Nov_Dec_2024.pdf#page=9), Antsolve
 [follows the jacket around four bends](assemblies.md#close-a-loop-of-round-wire).
@@ -108,8 +114,8 @@ calculation. Antsolve found one about 9 cm below the measured height.
 On the first eight diameters NEC-2 and OpenNEC averaged **4.9 cm**
 of height error. Antsolve’s flat-ended cylinder with a gap drive
 averaged 7.1 cm. Resolving the [coaxial pin](coaxial-feed.md)
-gave 8.0 cm over an infinite plane and 8.7 cm over the finite disk
-shown on page 7 of the report.
+gave [8.0 cm over an infinite plane](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/coaxial/height.md#measurements-and-predicted-heights)
+and 8.7 cm on the finite disk shown on page 7 of the report.
 
 On the [widest cylinder](https://www.worldradiohistory.com/Archive-IRE/40s/IRE-1945-04.pdf#page=87)
 the base itself forms a capacitor with the screen. At 1.39 m height
@@ -127,27 +133,19 @@ One mesh gave negative resistance, and the next changed the sign.
 
 ## Resonance from dimensions
 
-Give the solvers the rod diameters, heights and square sheet dimensions,
-then search for zero reactance. This time the measured frequencies are
-withheld from the sweep. The dimensions and results were already known
-when we designed the test. Resistances follow Mann’s convention of
-doubling the monopole impedance.
+For Mann’s twelve rods, we searched for zero reactance using the
+rod and sheet dimensions. We knew the measurements when designing
+the test and withheld them from the sweep.
 
-| Mean absolute error | NEC-2 | OpenNEC | Antsolve |
-|---|---:|---:|---:|
-| Resonant frequency | **0.73%** | **0.73%** | 0.83% |
-| Resistance at the predicted resonance | 6.96 Ω | 6.96 Ω | **2.85 Ω** |
+NEC-2 and OpenNEC each averaged **0.73%** frequency error against
+0.83% for Antsolve. At each model’s own resonance the wire grids
+averaged 6.96 Ω of resistance error against **2.85 Ω** for Antsolve.
+Mann reports twice the monopole resistance.
 
-For the shortest rod the measurement was 886.73 MHz. The grids predicted
-913.78 MHz and Antsolve gave 917.40 MHz. Antsolve’s resistance at the
-measured frequency came within 0.47 Ω while reactance still missed by
-16.12 Ω.
-
-For the reverse task, cutting a rod to a target frequency, the mean
-length errors were **2.11 mm** for both grids and 2.32 mm for Antsolve.
-A ±1 mm allowance in the published rod lengths can reverse that ranking.
-Refinement moved an individual cut by up to 2.00 mm for the grids and
-0.22 mm for Antsolve.
+When cutting to a target frequency, both grids averaged **2.11 mm**
+of length error against 2.32 mm for Antsolve. The published ±1 mm
+length tolerance can reverse that ranking. Refinement moved a single
+cut by up to 2.00 mm on the grids and 0.22 mm on the continuous sheet.
 
 These errors include every case. For both wire programs, the power
 discrepancy exceeded 1% on **10 of 12** grids at predicted resonance
@@ -158,49 +156,37 @@ of the [report](Antsolve-antenna-accuracy.pdf).
 ## Current on parallel rods
 
 [Morita and Faflick](https://www.worldradiohistory.com/Archive-IRE/50s/IRE-1951-12.pdf#page=139)
-measured magnitude and phase on pairs of rods at 300 MHz. One rod was
-driven and the other grounded. They tested 250 and 500 mm rods with
-open ends and a 250 mm pair joined across the tips. Each pair had
-40 mm spacing. We read five heights per pair and took both currents
-positive upward. The common current per rod is half the complex sum.
-The differential current is half the difference.
+measured three rod pairs at 300 MHz. At each height, take both
+currents positive upward. Combine the [complex currents](feeder-site.md#read-the-currents-on-both-wires)
+before taking magnitudes. Half the sum gives common current per rod.
+Half the difference gives differential current.
 
-NEC-2 and OpenNEC used thin wires. Antsolve integrated the current
-around each smooth tube. All models used an image in a perfect plane
-and a 20 mm source in the complete image pair, giving 1 V above the
-plane. The table compares the magnitudes after combining the currents.
-
-| Mean absolute error at 15 heights | NEC-2 | OpenNEC | Antsolve |
-|---|---:|---:|---:|
-| Common per rod, mA/V | 0.89 | 0.89 | **0.87** |
-| Differential, mA/V | **2.03** | **2.03** | 3.70 |
-
-All three underpredict common current at every height. The difference
-of 0.02 mA/V between the mean errors is too small to resolve on the
-graphs. NEC-2 and OpenNEC predict the differential component more
-accurately.
+All three models underpredicted common current at all 15 samples.
+The mean errors of 0.89 mA/V for the thin wires and 0.87 mA/V for
+Antsolve’s tubes are too close to rank. Just turning the simulated
+pickup loop on the short open pair changed one reading from 3.48 to
+6.65 mA/V. The original orientation is unknown. For differential
+current, NEC-2 and OpenNEC each averaged **2.03 mA/V** of error
+against 3.70 mA/V for Antsolve (report pp. 20–21).
 
 ## Monopoles on copper disks
 
-[Hynes and Vaughan](https://doi.org/10.1029/2024RS008068) mounted
-vertical rods on copper disks and measured reflection in an anechoic
-chamber. We knew four 125 mm measurements and the published study.
-For the other 14 configurations we recorded predictions from all three
-programs before opening the [analyzer traces](https://doi.org/10.17605/OSF.IO/PKE4B).
-We used reflection magnitude because a lossless delay on a matched
-cable preserves it.
+[Hynes and Vaughan](https://doi.org/10.1029/2024RS008068) measured
+vertical rods on copper disks. We knew their study and four 125 mm
+rod results at 599.6 MHz. Antsolve’s [disk and coaxial aperture](coaxial-feed.md)
+averaged **1.59 Ω** of impedance error against 7.81 Ω for NEC-2
+and 7.82 Ω for OpenNEC with wire grids.
 
-| Mean absolute error | NEC-2 | OpenNEC | Antsolve |
-|---|---:|---:|---:|
-| Impedance, four previously studied disks at 599.6 MHz | 7.81 Ω | 7.82 Ω | **1.59 Ω** |
-| 50 Ω reflection magnitude, 14 further configurations | 0.0334 | 0.0334 | **0.0114** |
+For 14 more configurations we recorded predictions before opening the
+[analyzer traces](https://doi.org/10.17605/OSF.IO/PKE4B). A lossless
+delay on a matched 50 Ω cable preserves reflection magnitude. The mean
+absolute error in that magnitude was **0.0114** for Antsolve and 0.0334
+for both wire programs. The wire models came closer on the 57.5 mm rod,
+where Antsolve missed by 0.0404.
 
-The wire programs used a 15-segment rod and a connected grid in place
-of the disk. Antsolve modeled the [circular plate and coaxial aperture](coaxial-feed.md)
-together. On the 14 cases, the lossless wire grids radiated just
-79–93% of accepted power. Antsolve's disk model balanced power within
-0.001%. Its largest reflection error was 0.0404 on the 57.5 mm rod,
-where the wire models came closer.
+The lossless grids radiated only 79–93% of accepted power in these
+14 cases. The disk model balanced power within 0.001%. See pages 18–19
+of the [report](Antsolve-antenna-accuracy.pdf).
 
 ## Can a nearby object reverse the beam?
 
@@ -208,23 +194,27 @@ where the wire models came closer.
 placed a 19 mm dielectric sphere beside a dipole. With 10 mm between the
 feed center and the sphere surface, the beam pointed **toward the sphere
 at 8.70 GHz and away at 9.74 GHz**. Antsolve predicted the reversal.
-NEC-2 and OpenNEC lack an input for a separate dielectric body. Without
-it the dipole radiates equally in the two directions.
+NEC-2 and OpenNEC omit the sphere. Their bare dipole models radiate
+equally in the two directions.
 
 <picture>
   <source media="(max-width: 720px)" srcset="figures/sphere-beam-narrow.svg">
   <img src="figures/sphere-beam.svg" alt="The two strongest lobes point in opposite directions. Antsolve gives much higher side lobes than measured at 8.70 GHz. The bare dipole stays symmetric.">
 </picture>
 
-*Dots follow the published polar plots. The [scale check](validation.md#how-we-read-the-sphere-pattern)
-uses the paper's separate dB plots to interpret the radius as relative
-power. Each pattern has its own peak.*
+*Dots follow the published polar plots. The paper describes the radius
+as field magnitude. We read it as a fraction of peak power. At
+[38 points shared with the paper’s dB plots](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/expanded/sphere.md#what-does-the-radius-mean),
+that interpretation agreed with the measured levels to 0.41 dB on
+average. Reading the radius as field magnitude gave 3.30 dB.*
 
-Across six patterns, mean error over the printed 15 dB range was
-2.32 dB with the sphere and 4.30 dB with it omitted. At 20 mm and
-8.70 GHz Antsolve put the peak on the opposite side from the
-measurement. The bare antenna already had nearly as much asymmetry
-as the 1.64 dB contrast measured with the sphere.
+We used the dB plots directly for the six patterns. Over the visible
+15 dB range the mean error was 2.32 dB with the sphere and 4.30 dB
+with it omitted (report p. 27).
+At 20 mm and 8.70 GHz, Antsolve predicted a stronger signal away from
+the sphere. The measured signal toward it was 1.64 dB stronger, just
+0.14 dB more contrast than the real bare antenna showed. That small
+difference falls within the precision of the plot.
 
 ## Can a solid dielectric move resonance?
 

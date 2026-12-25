@@ -2,7 +2,12 @@
 
 Suppose you can cut the rods and drill the boom to within a millimetre. You have time to check two dimensions twice and get them within half a millimetre. **Which two?**
 
-This study used `NEC2()` in compatibility mode to [redesign](../examples/yagi-redesign.nec) the [14-element Yagi by Martin Steyer, DK7ZB](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm). The [Antsolve example](yagi.md) starts with the same antenna and produces a different cut list.
+We used Antsolve in NEC-2 compatibility mode (`NEC2()`) to redesign
+[Martin Steyer’s 14-element Yagi, DK7ZB](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm).
+You can tell the two studies apart by the reflector. The
+[compatibility redesign](../examples/yagi-redesign.nec) here uses
+**337 mm**. The [default solver’s redesign](yagi.md#cut-list)
+uses **339 mm**. Each has its own sensitivity to cutting errors.
 
 For the compatibility design, start with the **lengths of directors 1 and 2**. They account for 67% of the local SWR sensitivity by the measure [below](#how-to-choose-two-dimensions). If you have yet to drill the boom, the second cut list gives you another option. We optimized it with construction errors present throughout the search.
 
@@ -63,7 +68,10 @@ mm[15] -= 0.4
 swr, front_to_rear_db, realized_dbi = at_435(mm, yagi.mesh(23))
 ```
 
-Both Antsolve and Fortran NEC2DX give **1.200 SWR, 29.49 dB front-to-rear and 16.61 dBi realized gain** for those two errors together at 435 MHz, rounded as shown. The match improved while the strongest rear lobe got worse.
+At 435 MHz, Antsolve in compatibility mode and native Fortran NEC2DX
+agree at the precision shown. With both errors present they give
+**1.200 SWR, 29.49 dB front-to-rear and 16.61 dBi realized gain**.
+The match improved while the strongest rear lobe got worse.
 
 ## How to choose two dimensions
 

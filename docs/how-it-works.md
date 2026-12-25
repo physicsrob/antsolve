@@ -14,16 +14,19 @@ subtracts the known losses from the input. We specified none.
 Independently integrating the radiation pattern gives **1.62 watts
 out for every watt in**.
 
-The [antenna](../tests/fixtures/free/doublet.nec) is a 7.1 MHz
-doublet. Two 10 m arms turn down into a 14 m parallel-wire feeder. The wires
-are 2 mm in diameter and their centres are 50 mm apart. A 1 V peak source
-drives the line at the bottom. Each leg connects to its own arm at the top.
+The [antenna](diagnostics.md#integrate-a-deck-pattern) is a 7.1 MHz
+doublet in free space. Two 10 m arms turn down into a 14 m parallel-wire
+feeder. The wires are 2 mm in diameter and their centres are 50 mm apart.
+A 1 V peak source drives the line at the bottom. Each leg connects to
+its own arm at the top.
 
 Antsolve reproduces both readings in [NEC-2 compatibility mode](solver-interface.md).
 Its default solver finds 179.19 µW at the feed and 179.19 µW
 in the radiation. You can [repeat the power integral](diagnostics.md#integrate-a-deck-pattern)
-using either solver's stored field samples. To see why the answers differ,
-follow the current around one of those bends.
+using either solver's stored field samples. The example uses the same
+geometry with a 6° observation grid. The original comparison used 2°.
+To see why the answers differ, follow the current around one of those
+bends.
 
 ## What do we know about the current?
 
@@ -267,147 +270,68 @@ is part of the model.
 
 ## What if the two legs see different surroundings?
 
-The original doublet has a useful symmetry. Swap the arms and reverse
-the source, and the same solution fits. Measured in the same upward
-direction, the currents on the two legs are equal and opposite.
-Their sum vanishes.
-
+On the original doublet with 50 mm spacing, swapping arms and
+reversing the source leaves the antenna symmetric. Measured upward,
+the two currents are equal and opposite. Their complex sum vanishes.
 An ideal [`TL` connection](https://www.nec2.org/part_3/cards/tl.html)
-describes a line by what happens at its terminals. It gives a nearby
-object no physical feeder wires to act on. NEC-2 can also model the
-two wires explicitly, as we did at the start. In that case their
-currents are free to become unbalanced.
-
-Measuring the small part that flows the same way on both wires is
-harder than measuring either current alone. In a [published test on
-two rods](accuracy.md#current-on-parallel-rods), the two opposing
-currents left about 7 mA per volt flowing together near the feed.
-Moving a pickup loop from one side of a rod to the other changed the
-calculated reading by more than 3 mA per volt. A current integrated
-around the whole conductor has no preferred side.
+describes the line at its terminals. To let a nearby wall act on one
+leg more than the other, model the feeder as two physical wires.
 
 ### Put a wall beside the line
 
-To build your own version, start with [two feed points and two arm
-tips](insulated-doublet.md). You can move the wall while keeping the
-wire spacing, bends and drive fixed.
+For [this doublet](feeder-site.md) we keep the 50 mm spacing, round
+the turns and drive the **40 mm** straight span between the bottom
+bends. A dielectric panel stands 200 mm from the nearer bare wire.
 
-![Looking down the two wires, one is closer to the wall. The wall mesh has more triangles near the feeder.](figures/feeder-wall.svg)
+![Looking down the feeder, one wire is closer to the panel. The wall mesh has more triangles near the feeder.](figures/feeder-wall.svg)
 
-In [this version of the doublet](feeder-site.md), we round the turns,
-drive a 40 mm span and place a finite dielectric panel 200 mm from the
-nearer wire. The electric field polarizes the material. That polarization
-produces a field of its own, which affects one leg more strongly than
-the other.
+The electric field polarizes the wall. That polarization creates its
+own field, which changes the current on each leg. Antsolve represents
+the wall by equivalent electric and magnetic currents on its faces.
+It solves for them together with the currents on the metal.
 
-Antsolve represents the wall by equivalent electric and magnetic currents
-on its faces. These are a mathematical way to match the fields inside
-and outside the dielectric. We solve for them **together with** the
-currents on the metal, so the wall can change the current drawn from
-the transmitter.
+Take half the complex sum of the two upward currents to get the
+**common current per wire**. Over soil at 7.1 MHz with 1 V peak,
+its magnitude halfway up the feeder is 2.15 µA, just 0.153% of the
+differential component. It varies with height. A [pickup loop on one
+side of a rod](accuracy.md#current-on-parallel-rods) can give a
+different reading from the total metal current.
 
-Over soil, halfway up the feeder, the two legs now carry a small current
-in the same direction. This *common-mode current* is half their sum,
-with both currents measured upwards. For a 1 V drive it is **2.15 µA**,
-or **0.153%** of the opposing component at that height. A second
-calculation that [fills the wall with 65,536 cells](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/panel_ground/README.md)
-also gives 0.153% after rounding. This is one point on the line.
-The peak could be elsewhere.
-
-There is a useful way to challenge such a small prediction. Leave the
-mesh in place and give the wall the electrical properties of air. It
-should disappear. In [free space on our first mesh](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/panel/README.md),
-the invisible wall shifted the impedance by 0.052 Ω. That was nearly
-a tenth of the real signal, even though total power balanced.
+To test a small effect, give the wall the properties of air. On our
+first mesh in free space, the [invisible wall](feeder-site.md#place-a-wall-beside-the-line)
+shifted the impedance by 0.052 Ω, nearly a tenth of the real wall's
+effect. The total power still balanced.
 
 ### Follow the missing power into the soil
 
-NEC-2 offers two models of [lossy earth](https://www.nec2.org/part_3/cards/gn.html).
-The simpler one estimates reflection using the angle of a ray. The
-Sommerfeld/Norton method accounts for the field of a source near
-the interface. Antsolve honours the choice in the deck. With Sommerfeld
-ground it can [integrate a spectrum of waves](ground.md#default-wire-reactions)
-to calculate coupling between elevated wires.
-
-On a [low horizontal dipole](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#horizontal-dipole-over-ground),
-the reflection approximation missed the impedance by 12%. Doubling
-the cuts changed the result by less than 0.01%. The largest impedance
-error with Antsolve and Sommerfeld ground over the three test heights
-was 0.056%.
-
-The 3D surface calculation can also separate the power that reaches the
-sky from the power entering flat, uniform soil. Some fields decay rapidly
-with height in air. They never reach a distant observer, yet they can
-drive currents in the soil and heat it. On a [doublet beside a metal
-support](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/soil/README.md), about 20 mW of every
-accepted watt entered the soil this way. Counting only radiation into
-the sky and travelling waves into the soil would leave that power
-unexplained.
+Some fields decay rapidly with distance in air. These *evanescent
+fields* never reach a distant observer, yet they can drive currents
+in the soil. Replace the panel with a [floating metal support](feeder-site.md#follow-the-power-into-the-ground)
+50 mm from the nearer wire. With perfect conductors, about 196 mW
+per accepted watt entered the soil, including 20 mW from evanescent
+fields. A sky pattern alone cannot measure either contribution.
 
 ### Wrap the dielectric around the wire
 
-A jacket touching the conductor creates a new boundary right where
-the field varies fastest. Antsolve can [solve that problem for a straight,
-symmetric dipole](insulation.md). Rotating a single lengthwise slice
-about the wire axis recovers the entire geometry. That lets us solve
-Maxwell's equations on the slice, including the ends of the insulation.
+For a [straight symmetric dipole](insulation.md), rotating a lengthwise
+slice about the wire axis recovers the whole antenna. Antsolve can
+solve for the fields inside the plastic right up to the jacket ends.
+The [position of a cut](coated-dipole.md) matters. Stripping 4 mm
+at each tip of a 203 mm dipole raises its predicted resonance by about
+9 MHz. Stripping the same length next to the feed lowers it slightly.
 
-![A lengthwise section shows an insulated pair of rods with a physical gap above a continuous tube with an applied voltage.](figures/dipole-section.svg)
+A [bent doublet](insulated-doublet.md#make-the-comparison) loses that
+rotational symmetry. Antsolve follows the thin jacket around the bends
+and represents its polarization current on the wire surface when
+computing coupling to the wall and soil. On a straight
+[uniform pair](line-parameters.md) with 50 mm spacing, half a millimetre
+of insulation slows the wave by about 3%.
 
-Even with the same voltage, feeding two rods across an air gap
-and applying a field to an unbroken tube are different experiments.
-The gap model specifies the radius over which current crosses the air.
-
-There is an important distinction between solving that model accurately
-and predicting a measurement. In [one 500 mm dipole test](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/field/insulated/README.md)
-two different numerical methods agreed to within two parts per million
-on seven quantities. They used the same ideal source and insulation.
-
-On a [203 mm dipole](coated-dipole.md) we can follow the resonance
-as the plastic replaces air. It falls by **79 MHz**. The radial
-electric field in the outer half of the arms accounts for most of
-that change. Expose 4 mm at each tip and the predicted resonance
-rises by 9 MHz, almost exactly onto the crossing in a
-[1982 measurement plot](https://archive.org/download/DTIC_ADA124364/DTIC_ADA124364.pdf#page=43).
-At 673 MHz the same change makes the error larger. A good fit
-at one frequency would have told us the wrong story about the tips.
-
-### What if both wires of the feeder are insulated?
-
-Now bend the wire back on itself to make a feeder. Rotating a slice
-no longer works. Each wire feels the field of its neighbour. Charge
-in the insulation can vary both around a wire and along its length.
-With the wires 50 mm apart, adding half a millimetre of insulation
-to each one slows the wave on this line by
-**about 3%**. We checked that twice, by [solving across the width of
-the pair](line-parameters.md) and by [following the standing waves on
-two different lengths of line](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/line/README.md).
-
-![A continuous insulated doublet turns through four bends. One leg is closer to the wall than the other.](figures/insulated-doublet.svg)
-
-For the [whole doublet beside the wall](insulated-doublet.md), Antsolve
-follows the plastic around each bend. The electric field shifts charge
-within the plastic. Where the plastic ends, some of that charge collects
-on the tiny ring around the cut wire. On the 203 mm dipole, [blocking
-charge on those rings](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/endfaces/README.md) changed
-the predicted reactance by nearly half an ohm. A second approximation,
-ignoring [propagation in the coating](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/dynamic/README.md),
-moved it about as far the other way. Testing only the final answer
-would have hidden how much each effect mattered.
-
-The 3D calculation keeps those rings. For radiation and coupling to
-the wall and soil, it represents the moving charge in a thin jacket
-by an equivalent current on the wire surface. That approximation is
-easiest to test on a straight wire, where we can [compare against the
-complete field inside the plastic](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/axial/README.md).
-The more difficult cases are tight turns, very close neighbours and
-the place where a real feed connects.
-
-It matters that the wall sees the insulated wires and the wires
-see the wall. On this doublet with copper conductors, the panel
-shifts the feed impedance by **0.55 Ω** with bare wire and by
-**0.37 Ω** with insulation. Applying the first correction to both
-antennas would overstate the wall's effect by nearly half.
+On the copper doublet, keep the panel 200 mm from the metal. The
+magnitude of the wall's contribution to feed impedance falls from
+**0.55 Ω** bare to **0.37 Ω** with insulation. The wall and jacket
+interact. Adding the bare-wire correction to the insulated result
+would overstate the wall's effect by nearly half.
 
 ## Which prediction would you build from?
 
@@ -453,12 +377,13 @@ director. Using the chart length brings the prediction down to about
 from 89° to 75° against 72° measured. The report leaves the actual
 length uncertain.
 
-So start with the decision. Suppose you're deciding whether to widen a
-feeder to lower the resistance at the transmitter. It's the **change in
-resistance** that needs checking. On a [second doublet](diagnostics.md#checking-a-change-in-a-design),
-widening the line from 100 to 101 mm lowered Antsolve's predicted resistance
-by 0.178 Ω. Integrating the radiation independently gave the same change.
-NEC-2 predicted an increase at the feed and a decrease from the radiation.
+Suppose you're deciding whether to widen a feeder to lower the
+resistance at the transmitter. Check the **change in resistance**.
+For this comparison we used the [49-segment routed doublet](diagnostics.md#checking-a-change-in-a-design)
+in free space at 7.1 MHz. Increasing the spacing from 100 to 101 mm
+lowered Antsolve's predicted resistance by 0.178 Ω. Integrating the
+radiation independently gave the same change. NEC-2 predicted an
+increase at the feed and a decrease from the radiation.
 
 PyTorch can follow a change in a dimension through the matrix, the
 solved currents and the fields. One backward pass can tell an optimizer

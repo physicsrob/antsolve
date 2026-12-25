@@ -11,6 +11,9 @@ whether the fields can go around the edges of the interface.
 | Stack extending to the horizon | `LayeredGround` | Reflection and transmission at each angle, including evanescent fields |
 | Two separate objects in air | `solids=(a, b)` | Scattering between both complete surfaces, with a real air gap |
 
+These [surface calculations](assemblies.md) require Linux or macOS and
+a C++17 compiler.
+
 ## A finite block beside a dipole
 
 The dipole lies along z at x = 0. The block spans x = 40 to 120 mm.
@@ -33,7 +36,8 @@ for materials in ((2, 6), (6, 2)):
 ```
 
 The two impedances are about 56.586 − j62.821 Ω and 56.555 − j62.823 Ω.
-To check the calculation, make both layers identical and compare with
+To check the calculation, import `box` from `antsolve.solvers.joint`.
+Make both layers identical and compare with the homogeneous block
 `box(panel.center, panel.size, panel.divisions)` at the same permittivity.
 At εᵣ = 4 the artificial seam changes the impedance by 0.0041, 0.00033
 and 0.00012 Ω on grids of 2 × 1 × 1, 4 × 2 × 2 and 6 × 3 × 3 respectively.
@@ -64,10 +68,29 @@ the observable you want to predict as you refine your own model.
   partway across a face and a layer joined to an infinite ground
   require other geometries. Leave air between separately supplied bodies.
 
+### How the finite interface enters the solution
+
+Antsolve meshes both sides of the shared face with matching edges.
+Where three media meet, the electric and magnetic fields each have a
+single component along the common edge. Each region uses those values
+with its own orientation, following [Ylä-Oijala, Taskinen and Sarvas,
+section 4.1, Eq. 29](https://www.jpier.org/ac_api/download.php?id=0407131#page=17).
+An air slit would introduce an extra region with its own fields.
+
+The solver includes the internal currents in its memory estimate and
+reuses the exterior response for repeated drives. Refine the boundaries
+and increase integration order separately. A power balance that uses
+the same surface work as the solve gives no independent check on heat.
+
 ## An infinite wall in contact with a liquid
 
-Here the upper face of a 2 mm slab is z = 0. A horizontal dipole whose axis
-is 15 mm from the liquid has its axis at z = 13 mm.
+For the [dipoles over liquid](accuracy.md#where-the-extra-detail-pays-off)
+we model a 2 mm tank wall with assumed relative permittivity 3.7.
+The upper face lies at z = 0 and the liquid begins at z = −2 mm.
+Both examples omit the tank edges and feed hardware.
+
+At **835 MHz**, the dipole axis sits 15 mm from the liquid.
+Place it at z = 13 mm.
 
 ```python
 from antsolve import DefaultSolver
@@ -88,30 +111,36 @@ guiding slab can support additional modes outside this treatment. Use
 nonnegative conductivity in S/m. Keep sources and observation points
 above the top. `power_split()` gives upward radiation and downward power
 in propagating and evanescent components across the top surface. The
-[ground guide](feeder-site.md) describes its interpretation.
+[feeder example](feeder-site.md#follow-the-power-into-the-ground)
+explains both components. Ground power covers the whole stack.
+Individual layer losses are unavailable.
 
-## How the finite interface enters the solution
+At [2450 MHz](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/liquid/README.md),
+a shorter dipole sits 10 mm from the liquid. Set its axis at **z = 8 mm**.
 
-Antsolve triangulates each material region with matching edges on both
-sides of each contact. Equivalent electric and magnetic surface currents
-represent tangential fields. At the line where three media meet, the
-longitudinal field on the common edge has one value for each field.
-Every touching region uses those two quantities with its local orientation.
-An artificial air slit would instead add a spurious region with its own
-fields. The construction follows the junction conditions of
-[Ylä-Oijala, Taskinen and Sarvas, section 4.1, Eq. 29](https://www.jpier.org/ac_api/download.php?id=0407131#page=17).
+```python
+from antsolve import DefaultSolver
+from antsolve.design import Soil
+from antsolve.solvers.joint import GroundLayer, LayeredGround, round_dipole
 
-Each closed region contributes a tested field equation. Antsolve adds these
-contributions in common edge coordinates. Let $e$ collect currents on the
-exterior and $i$ collect those confined to internal faces. External
-antennas excite only the exterior equations. The reduced matrix seen by
-the antenna is
+tank = LayeredGround(
+    layers=(GroundLayer(thickness_m=0.002, epsilon_r=3.7),),
+    substrate=Soil(epsilon_r=37.9, conductivity_s_per_m=1.85),
+)
+port = round_dipole(
+    (-0.02575, 0, 0.008), (0.02575, 0, 0.008),
+    radius=0.0018, span=0.002, m=0, arm=12, parts=2,
+)
+tx = DefaultSolver().solve_surfaces(port, frequency_hz=2450e6, ground=tank)
+print(tx.impedance.item(), tx.power_split(order=12).ground.item())
+```
 
-$$A_{ee} - A_{ei} A_{ii}^{-1} A_{ie}.$$
+Here `m=0` keeps the current uniform around the tube, matching the
+[independent calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/liquid/tank.py).
 
-Antsolve solves with $A_{ii}$ and keeps the reduced exterior response for
-repeated drives. It includes the internal currents in its memory estimate.
-As with a homogeneous object, refine the boundaries, increase integration
-order and check both energy and reciprocity. When dielectric loss is
-present, a power balance using the same surface work as the solve cannot
-on its own verify the predicted loss.
+**To isolate the effect of the wall**, repeat either example with
+the same liquid and pass `ground=tank.substrate`. The liquid surface
+now lies at z = 0. Raise both dipole endpoints by 2 mm to preserve
+the distance to the liquid. That puts the axis at 10 mm for the
+2450 MHz case and 15 mm for the 835 MHz case. Keep the cuts and
+angular order fixed.

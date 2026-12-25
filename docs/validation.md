@@ -13,11 +13,14 @@ the workbench.
 
 ## Beyond NEC-2
 
-At 7.1 MHz over soil we split each segment of the [routed
-doublet](../examples/README.md#routed-doublet) in two, including the
-drive. Going from 49 segments to 98 changed the impedance by 41.26 Ω
-in NEC-2 and 0.09 Ω in Antsolve. A stable answer can still be wrong. The checks below use a
-second solution, reciprocity or energy conservation.
+At 7.1 MHz over soil, the [routed doublet](../examples/README.md#routed-doublet)
+has 100 mm between feeder wires. Splitting all 49 segments in two,
+including the drive, gives 98 segments. The feed impedance moves
+41.26 Ω in NEC-2 and 0.09 Ω in Antsolve. The [wire design example](design.md#check-the-numerical-result-separately)
+leaves the drive intact and uses 97 segments.
+
+Small changes can hide an inaccurate model. The checks below use
+independent calculations, reciprocity and energy conservation.
 
 ### Straight wires and ground
 
@@ -39,12 +42,14 @@ field samples and 0.095% in power radiated into air.
 
 ### Independent checks on the same antenna
 
-* **Power at the bends.** On a [25-segment doublet](diagnostics.md),
-  NEC-2 predicted 162% as much radiation as input power. Antsolve
-  used 72 internal intervals to balance total power. The local imbalance
-  around the passive bends fell from 64% to 0.38% of input power.
-  The [1 mm spacing change](diagnostics.md#checking-a-change-in-a-design)
-  checks whether the resistance derivative also respects that balance.
+* **Power at the bends.** On a [25-segment doublet](diagnostics.md)
+  in free space with 50 mm wire spacing, NEC-2 predicted 162% of input
+  power as radiation. Antsolve used 72 internal intervals to balance
+  total power. The local imbalance around the passive bends fell from
+  64% to 0.38% of input power. On the routed doublet in free space we
+  [widened the feeder from 100 to 101 mm](diagnostics.md#checking-a-change-in-a-design)
+  and checked the change in resistance against the change inferred
+  from radiation.
 * **Reciprocity.** At a step in diameter, swapping two sources changed
   transfer admittance by up to 85% with the earlier extended kernel.
   The default solver agreed to numerical precision in all [54 cases](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/evidence/steps.csv).
@@ -120,20 +125,21 @@ The comparison uses perfect metal in free space. The
 [copper calculation](assemblies.md#a-ladder-line-beside-a-support)
 tests heating separately.
 
-## How close is the prediction to a real antenna?
+## Separating mesh and model errors
 
-See [the experimental results](accuracy.md) for absolute errors. The
-following checks vary one assumption at a time where possible. The
-wall and ladder line have only numerical comparisons.
+When a calculation misses a [measurement](accuracy.md), vary one
+assumption at a time where possible. Keep the physical drive fixed
+when moving mesh boundaries.
 
 ### Where does the choice of model matter?
 
-On the NBS range we replaced eight graded intervals on each arm with
-eight equal ones, keeping the 10 mm feed fixed. The mean path loss
-error rose from 0.56 to 1.12 dB for NEC-2. Antsolve stayed at 0.50 dB.
-The largest change at any one point was 2.71 dB with NEC-2 and under
-0.005 dB with Antsolve. [Holding the feed width fixed](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/paired/README.md#monopole-on-a-box)
-matters because varying it can reverse the comparison.
+On the [NBS dipole range](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/paired/README.md#two-dipoles-on-the-nbs-range)
+we replaced eight graded intervals on each arm with eight equal ones,
+keeping the 10 mm feed fixed. The mean path loss error rose from 0.56
+to 1.12 dB for NEC-2. Antsolve stayed at 0.50 dB. The largest change
+at any one point was 2.71 dB with NEC-2 and under 0.005 dB with
+Antsolve. Making all 17 intervals equal also changed the drive width.
+Then the two mean errors were nearly equal, 0.52 and 0.50 dB.
 
 On the [two-wire feeder](https://nvlpubs.nist.gov/nistpubs/jres/66D/jresv66Dn6p775_A1b.pdf#page=3), both the tube shape and the allowed current
 distribution change relative to the original wire model. The [controlled
@@ -148,64 +154,38 @@ the measured reflection at five lengths.
 </picture>
 
 Restricting current to be uniform around each tube gave an RMS
-reflection error of 0.117. Allowing it to vary gave **0.089**. Both
-wire programs gave 0.147 with the original thin-wire geometry.
+reflection error of 0.117. Allowing it to vary gave **0.089**. With
+the original thin-wire geometry, NEC-2 and OpenNEC each gave 0.147
+and Antsolve gave 0.112. This balanced fixture cannot tell us how well
+the models predict common current on an unbalanced feeder.
 
 ### The feed on the metal box
 
-[Sixteen complex admittances](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/feedstudy/README.md)
-let us vary the description of the connector without changing the
-measurement. The standard Antsolve calculation uses a 7.5 mm voltage
-band. A separate research model follows the pin through the roof of
-the box into a short air line. We recover voltage and current at the
-roof. The line calculation also uses a capped tip and a finer rod mesh.
-The result depends on which quantity we compare.
+At 1140 MHz the measured center admittance was about 44.5 + j0 mS.
+We read that value from a [replot of the original measurements](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/paired/README.md#monopole-on-a-box).
+Antsolve’s earlier wire and patch model gave 45.3 + j11.4 mS.
+The [bonded tube](bond.md) on a finite sheet gave 40.28 + j13.28 mS.
+Both missed the zero of susceptance.
 
-| Mean error over eight frequencies | Antsolve band | Antsolve coax |
-|---|---:|---:|
-| Center, admittance | 8.16 mS | **7.10 mS** |
-| Offset, admittance | **1.53 mS** | 1.72 mS |
-| Center, impedance | 7.57 Ω | **6.02 Ω** |
-| Offset, impedance | 5.27 Ω | **5.04 Ω** |
-
-At the center, measured admittance at 1140 MHz was about 44.5 + j0 mS.
-NEC-2 and OpenNEC gave about 20.5 + j23.1 mS. The figure below uses
-Antsolve's earlier **wire and patch** model (45.3 + j11.4 mS). The
-[model used in the report](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/bond/README.md) bonds a tube to the box
-and gives 40.28 + j13.28 mS. A substantial susceptance error remains.
-
-<picture>
-  <source media="(max-width: 720px)" srcset="figures/monopole-box-narrow.svg">
-  <img src="figures/monopole-box.svg" alt="Center mounting. Antsolve follows the conductance peak more closely. Both calculations put the susceptance zero above the measured crossing. OpenNEC overlaps NEC-2 at this scale.">
-</picture>
-
-The dimensions of the actual connector are unknown. The air line
-through this box is a research calculation. The installed
-[coaxial monopole solver](coaxial-feed.md) requires rotational symmetry.
-
-### How we read the sphere pattern
-
-[Figure 3 of Rolly et al.](https://www.nature.com/articles/srep03063.pdf#page=4)
-describes the radius in terms of field magnitude. We checked it against
-the [dB scale in figure 2](https://arxiv.org/pdf/1309.6286#page=5).
-Treating a radius of 0.1 as −10 dB (power) instead of −20 dB (field)
-reduced the mean disagreement across 38 shared directions from
-3.30 to 0.41 dB. An independent calculation with the paper's ideal
-point dipole also reproduced the plotted theoretical curve much more
-closely on the power scale. The [comparison notes](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/expanded/sphere.md)
-include both readings. We use figure 2 directly for the pattern errors,
-with a floor at −15 dB.
+A [research model](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/feedstudy/README.md)
+let us change the tip and feed separately on a finer mesh. At the
+same frequency, capping the tube lowered the center susceptance from
+12.26 to 11.06 mS. Adding the coaxial line brought it back up to
+12.18 mS. The connector dimensions and calibration plane are unknown.
+See pages 9 and 24 of the [report](Antsolve-antenna-accuracy.pdf)
+for both mounting positions. The installed [coaxial solver](coaxial-feed.md)
+requires rotational symmetry and cannot model this box.
 
 ### How much common current does the wall induce?
 
-For the [insulated doublet](insulated-doublet.md) we checked the
+For the [insulated doublet](insulated-doublet.md#make-the-comparison) we checked the
 [thin jacket](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/axial/README.md) against a straight-wire solution
 through the plastic. Across three lossy dipoles the difference in complex
 impedance change stayed within 0.0021%. A [uniform cross section](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/line/README.md)
 checks the line impedance and propagation speed separately.
 
-We placed a dielectric wall beside the insulated feeder and calculated
-both upward wire currents at 25 heights. At each height we took the
+At 7.1 MHz we left 199.5 mm of air between the jacket and wall
+and calculated both upward wire currents at 25 heights. At each height we took the
 half-sum and subtracted the corresponding result without the wall.
 Keeping complex phase matters. On unequal arms at 8 m the current
 changes from −21.70 + j411.22 to −20.60 + j407.23 µA per volt.
@@ -234,16 +214,15 @@ have only numerical validation together.*
 
 ## Does it reproduce NEC-2?
 
-For the [scores and three remaining failures](qualification.md) use
-`--compat` or `NEC2()` on the original segmentation. The default solver
-can read the same program and give different physical predictions.
+Use `--compat` or `NEC2()` on the original segmentation.
+The [compatibility results](qualification.md) give the scores,
+tolerances and unresolved cases. The default solver can read the
+same program and give different physical predictions.
 
-Both solvers completed all 171 actions in [87 programs](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/coverage.md)
-spanning [35 card names](cards.md), including fields, files and restarts.
-Both rejected bisection on one program. Adding cuts where two wires
-cross would make an electrical joint. Dividing into thirds worked.
-In a [separate replay](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/README.md#replay-on-existing-inputs), all 274
-actions with reused state matched fresh calculations.
+Mesh refinement can change the circuit. In one [deck with crossing
+wires](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/coverage.md)
+both solvers rejected bisection because the new endpoints would
+form a joint. Dividing into thirds preserved the connections.
 
 The default solver [ran 190 of 192 public models](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/solvers/default/README.md#public-models).
 Two contained duplicate wires. Of 149 free-space and perfect-ground
@@ -275,14 +254,6 @@ We gave the [original](../examples/yagi-original.nec) and [trimmed](../examples/
 The [vertical](../examples/vertical.nec) in the [worked examples](worked-examples.md) is a smaller direct check. We ran the free-field file through the native NEC2DX executable and through `antsolve --compat`, both from new directories. Both wrote 603 lines. The program banner, three matrix timing records and the final run time are the only differences. The other 598 lines agree exactly on this build, including the feedpoint data and all 273 pattern rows. This example is separate from the public scores. Other models can pass with small differences in printed values.
 
 The [release verification](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/acceptance/evidence/rc2/README.md) records the build, the comparison and the commands to repeat it in the research checkout.
-
-## What still differs?
-
-The [public results](qualification.md) include a singular antenna, a
-failed ground-table capture and an impedance obtained by dividing by
-a vanishingly small current. See [program limits](backend.md#current-scope)
-and [saved factors](ngf.md) before using compatibility mode to reproduce
-a particular listing.
 
 ## What it costs
 

@@ -156,40 +156,14 @@ Run `python feeder_soil.py --lift-m 1.25 --sensitivity` to raise both
 conductors and differentiate the feed resistance. Use `--gap-mm` to
 move only the support, `--copper` to include metal loss.
 
-### Add a dielectric cover above a half-space
-
-In the [dipole over liquid experiment](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/liquid/README.md), the axis sits 10 mm
-from the liquid with a nominal 2 mm tank wall in between. Set the
-axis **8 mm above z=0**, the top of the wall.
-
-```python
-from antsolve import DefaultSolver
-from antsolve.design import Soil
-from antsolve.solvers.joint import GroundLayer, LayeredGround, round_dipole
-
-tank = LayeredGround(
-    layers=(GroundLayer(thickness_m=0.002, epsilon_r=3.7),),
-    substrate=Soil(epsilon_r=37.9, conductivity_s_per_m=1.85),
-)
-port = round_dipole(
-    (-0.02575, 0, 0.008), (0.02575, 0, 0.008),
-    radius=0.0018, span=0.002, m=0, arm=12, parts=2,
-)
-tx = DefaultSolver().solve_surfaces(port, frequency_hz=2450e6, ground=tank)
-print(tx.impedance.item(), tx.power_split(order=12).ground.item())
-```
-
-This comparison uses only the uniform angular current, matching an
-[independent tube calculation](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/liquid/tank.py). It omits the tank edges and
-feed hardware. For the control without the wall, move the axis to 10 mm
-and pass `ground=tank.substrate` to preserve its distance to the liquid.
-See [material interfaces](material-interfaces.md) for layer order and
-permittivity limits. Ground power includes the whole stack. Individual
-layer losses are unavailable.
+For a dielectric layer above a half-space, see the
+[tank examples at 835 and 2450 MHz](material-interfaces.md#an-infinite-wall-in-contact-with-a-liquid).
 
 ## Check energy and resolution
 
-For a driven assembly, compare `accepted_power` against
+Continue with the feeder and support over soil. Compare the power at the
+feed with the sum of radiation into the sky, power entering the soil
+and heat in the assembly.
 
 ```python
 outgoing = tx.power_split(order=10).total
