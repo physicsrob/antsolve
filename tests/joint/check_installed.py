@@ -477,11 +477,33 @@ def fields():
     print("Verified a dielectric assembly over soil.")
 
 
-def guide_blocks(name):
-    """Yield executable Python blocks in reading order."""
+def design_example():
+    """Run the design guide's one marked example on a wire dipole beside a round mast."""
+    import torch
+
+    # Exactly one block carries the marker that tests/test_design_api.py skips.
+    (code,) = guide_blocks("design.md", containing="C++17")
+    env = run_example([code])
+    for name in ("round_mast", "all_round", "with_block"):
+        s = env[name]
+        feed, heat = s.accepted_power_w, s.absorbed_power_w()
+        if not (s.impedance_ohm.isfinite() and s.impedance_ohm.real > 0 and feed > 0):
+            raise AssertionError(f"invalid feed for {name} in the design guide")
+        # Without a solid the heat is exactly zero, not merely small or negative.
+        if not (heat.isfinite() and heat > 0 if name == "with_block" else heat == 0):
+            raise AssertionError(f"only the lossy block should absorb power, check {name}")
+        torch.testing.assert_close(s.radiated_power_w() + heat, feed, rtol=1e-3, atol=0)
+    if env["with_block"].mesh.round_orders != (("mast", 2),):
+        raise AssertionError("the guide should keep the dipole a filament beside a round mast")
+    print("Verified the design guide's round mast, round dipole and lossy block.")
+
+
+def guide_blocks(name, containing=""):
+    """Yield executable Python blocks in reading order, optionally only marked ones."""
     filename = ROOT / "docs" / name
     for code in re.findall(r"```python\n(.*?)\n```", filename.read_text("utf8"), re.S):
-        yield compile(code, str(filename), "exec")
+        if containing in code:
+            yield compile(code, str(filename), "exec")
 
 
 def run_example(blocks, *, through=None):
@@ -652,6 +674,7 @@ def check(target, *, with_placement=False, with_assemblies=False, with_fields=Fa
             closed_loop()
             fields()
             interfaces()
+            design_example()
             if with_placement:
                 placement()
             if with_assemblies:

@@ -6,7 +6,11 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 
-from .solver import _finite
+
+def _finite(value: torch.Tensor, name: str) -> torch.Tensor:
+    if not torch.isfinite(value).all():
+        raise ArithmeticError(f"nonfinite {name}")
+    return value
 
 
 def integrated_power(project, order, eta, *, upper, detach=True):

@@ -106,9 +106,19 @@ def power_balance(solution, *, orders: tuple[int, int] = (12, 24)) -> PowerBalan
         p = _wire_power(solution, orders, detach=False)
         if isinstance(p, AirPower):
             return p
-        delta = _finite(p.quadrature_change_w, "power change")
+        heat = p.load_loss_w
+        if p.absorbed_w is not None:
+            heat = _finite(heat + p.absorbed_w, "dissipation")
+        # A change in the far field can cancel a change in the heat of a solid.
+        changes = torch.stack((p.far_w - p.coarse_far_w, *p.absorbed_changes_w))
         return PowerBalance(
-            p.orders, p.accepted_w, p.far_w, p.far_w * 0, p.load_loss_w, delta, delta.abs()
+            p.orders,
+            p.accepted_w,
+            p.far_w,
+            p.far_w * 0,
+            heat,
+            _finite(changes.sum(0), "power change"),
+            _finite(changes.abs().sum(0), "component change"),
         )
 
     from .axial._solve import _Solution as AxialSolution

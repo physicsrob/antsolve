@@ -64,6 +64,7 @@ class Solver(ABC):
         ground_model: _GroundModel | None = None,
         loads: Iterable[SeriesLoad] = (),
         mesh: Mesh | None = None,
+        dielectrics: Mapping | None = None,
         max_length_m: Scalar | None = None,
         subdivisions: Subdivisions = 1,
     ) -> Solution:
@@ -80,6 +81,12 @@ class Solver(ABC):
         approximation. Use "sommerfeld" for the GN 2 half-space calculation
         at one or more fixed frequencies. Both accept live wire geometry.
         Subdivisions change internal resolution within each reported segment.
+
+        On the default solver, mesh_for(..., round_orders=...) resolves
+        current around selected conductors. Pass dielectrics as a mapping
+        of names to (closed triangular surface, relative permittivity).
+        Either option requires one fixed frequency in free space, no
+        lumped loads and subdivisions=1. Keep surface geometry fixed.
         """
         return design.solve(
             self,
@@ -89,6 +96,7 @@ class Solver(ABC):
             ground=ground,
             ground_model=ground_model,
             mesh=mesh,
+            dielectrics=dielectrics,
             max_length_m=max_length_m,
             subdivisions=checked_subdivisions(subdivisions),
             loads=tuple(loads),
@@ -313,8 +321,10 @@ class DefaultSolver(Solver):
         with slabs ordered from the air down to the substrate. Increase
         ground_order from 10 toward 24 to check the reflected interaction.
 
-        Round wires carry their own angular orders. Use modes=(sides,
-        highest angular order) to restrict the first faceted tube. Both
+        For a round first tube, modes can give one maximum angular
+        order per path section. Order 0 keeps only the net axial
+        current, without hoop current. For a faceted first tube, use
+        modes=(sides, highest angular order). Both
         dense memory limits apply before any such reduction.
         Pass jacket= to the prepared system's solve method to vary
         conformal insulation on round conductors.

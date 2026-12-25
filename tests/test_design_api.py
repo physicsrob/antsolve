@@ -22,10 +22,15 @@ class DesignAPITests(unittest.TestCase):
         path = Path(__file__).resolve().parents[1] / "docs" / "design.md"
         blocks = re.findall(r"```python\n(.*?)```", path.read_text(), flags=re.DOTALL)
         self.assertGreaterEqual(len(blocks), 4)
+        # One marked example needs the optional compiler. The installed check in
+        # tests/joint/check_installed.py runs it. Every other block runs here.
+        (surface,) = (block for block in blocks if "C++17" in block)
+        self.assertIn("round_orders", surface)
         namespace = {}
         with patch("builtins.print"):
             for block in blocks:
-                exec(compile(block, str(path), "exec"), namespace)
+                if block is not surface:
+                    exec(compile(block, str(path), "exec"), namespace)
         station = namespace["station"]
         self.assertEqual(namespace["gain"].shape, (3, 2, 91))
         self.assertEqual(namespace["i"][0, 1].item(), 39)

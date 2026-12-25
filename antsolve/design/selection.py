@@ -281,6 +281,8 @@ def optimize_mesh(
             raise ValueError("budgets must be positive integers")
     if not isinstance(mesh, Mesh):
         raise ValueError("provide an initial mesh")
+    if mesh.round_orders:
+        raise ValueError("optimize_mesh supports wire meshes only. Refine round surfaces explicitly.")
     if isinstance(directions, torch.Tensor) and (
         directions.ndim != 2 or directions.shape[1] != 2 or directions.layout != torch.strided
     ):

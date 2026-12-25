@@ -9,7 +9,7 @@ from numbers import Integral
 import torch
 
 from ..kernels import Geometry, Plan
-from ..kernels.domain import corner_joints
+from ..kernels.domain import MAX_ROUND_ORDER, corner_joints
 from ..model import Model, Wire as ModelWire
 
 from .physical import Scalar, Soil, Voltage, Wire, _Layout, _layout, scalar
@@ -40,12 +40,37 @@ class Mesh:
 
     Use mesh_for to number joints by first occurrence. A repeated number is a
     shared point. The final route (wire=None) runs from minus to plus.
+
+    round_orders pairs a wire name with the highest angular order m of its
+    full circular surface. Unlisted wires carry sinusoidal filament currents.
+    Order 0 is an approximation that keeps only the net axial current. It
+    omits the uniform hoop current that circulates around the wire, which
+    a magnetic field along the axis induces. Power balance does not reveal
+    the omission. Orders from 1 keep that hoop current and add variation
+    around the wire through harmonic m. For a conductor skew to or offset
+    from its neighbours start at 1. Then raise the order and refine the
+    cuts until the result you need settles. No fixed order suits every
+    layout.
+
+    Wires connected through shared points, including the voltage span, are
+    either all round at one order or all sinusoidal, and each round group
+    is a single open unbranched chain. Round legs are cut finer toward open
+    tips: quadratically on the leg that ends at a tip, and from both tips on
+    a lone leg with an even count. A lone leg with an odd count and the
+    voltage span keep uniform cuts.
+
+    round_factor records subdivision of round legs. Their counts are
+    multiples of it. The grading applies to count / round_factor parent
+    segments, each then split into round_factor equal parts. It is 1 on
+    a mesh without round wires.
     """
 
     routes: tuple[Route, ...]
     # Chosen only when building a mesh. Moving an antenna across an
     # angular threshold must never change its fixed numerical layout.
     corner_joints: tuple[int, ...] | None = None
+    round_orders: tuple[tuple[str, int], ...] = ()
+    round_factor: int = 1
 
     def __post_init__(self) -> None:
         if not isinstance(self.routes, tuple) or len(self.routes) < 2:
@@ -81,6 +106,81 @@ class Mesh:
         ):
             raise ValueError("invalid corner joints")
         object.__setattr__(self, "routes", tuple(routes))
+        object.__setattr__(self, "round_orders", _orders(self.round_orders, self.counts))
+        factor = _count(self.round_factor) if self.round_orders else 1
+        object.__setattr__(self, "round_factor", factor)
+        if any(n % factor for name, _ in self.round_orders for n in self.counts[name]):
+            raise ValueError("round leg counts must be multiples of round_factor")
+        self._round_chains()
+
+    def _round_chains(self) -> tuple[tuple[int, tuple[int, ...]], ...]:
+        """Each round chain as (order, signed one-based leg numbers from tip to tip).
+
+        Legs are numbered in _legs order. A negative number marks a leg
+        traversed against its route. Every chain runs along its
+        lowest-numbered leg, and chains are ordered by that leg.
+        """
+        orders = dict(self.round_orders)
+        if not orders:
+            return ()
+        legs = tuple(self._legs())
+        root: dict[int, int] = {}
+
+        def find(j: int) -> int:
+            while (up := root.setdefault(j, j)) != j:
+                j = up
+            return j
+
+        for _, (a, b), _ in legs:
+            root[find(a)] = find(b)
+        groups: dict[int, list[int]] = {}
+        for i, (_, (a, _), _) in enumerate(legs):
+            groups.setdefault(find(a), []).append(i)
+
+        chains = []
+        for group in groups.values():
+            found = {orders.get(legs[i][0]) for i in group if legs[i][0] is not None}
+            if found <= {None}:
+                continue
+            if None in found:
+                raise ValueError("connected wires must be all round or all sinusoidal")
+            if len(found) > 1:
+                raise ValueError("connected round wires need the same angular order")
+            at: dict[int, list[int]] = {}
+            for i in group:
+                for j in legs[i][1]:
+                    at.setdefault(j, []).append(i)
+            if any(len(meeting) > 2 for meeting in at.values()):
+                raise ValueError("round wires cannot branch")
+            tips = [j for j, meeting in at.items() if len(meeting) == 1]
+            if len(tips) != 2:
+                raise ValueError("round wires cannot form a closed loop")
+            joint, chain = tips[0], []
+            while len(chain) < len(group):
+                i = next(i for i in at[joint] if not chain or i != abs(chain[-1]) - 1)
+                a, b = legs[i][1]
+                chain.append(i + 1 if a == joint else -(i + 1))
+                joint = b if a == joint else a
+            if -(group[0] + 1) in chain:
+                chain = [-i for i in reversed(chain)]
+            chains.append((found.pop(), tuple(chain)))
+        return tuple(chains)
+
+    def _fractions(self) -> tuple[tuple[float, ...], ...]:
+        """Increasing cut fractions from 0 to 1 on each leg, in _legs order."""
+        legs = tuple(self._legs())
+        tips = [[False, False] for _ in legs]
+        for _, chain in self._round_chains():
+            first, last = chain[0], chain[-1]
+            tips[abs(first) - 1][first < 0] = True
+            tips[abs(last) - 1][last > 0] = True
+        orders, factor = dict(self.round_orders), self.round_factor
+        return tuple(
+            _split(_graded(n // factor, *open_ends), factor)
+            if name in orders
+            else _graded(n, False, False)
+            for (name, _, n), open_ends in zip(legs, tips, strict=True)
+        )
 
     @property
     def counts(self) -> dict[str, tuple[int, ...]]:
@@ -108,6 +208,7 @@ class Mesh:
 
         The two factors multiply the current counts. This preserves wire order,
         joint incidence and drive orientation. No geometry or solve is needed.
+        Every existing cut stays in place, including graded cuts on round legs.
         """
         wires, drive = _count(wire_factor), _count(drive_factor)
         routes = []
@@ -115,7 +216,9 @@ class Mesh:
             factor = drive if route.wire is None else wires
             counts = tuple(n * factor for n in route.counts)
             routes.append(Route(route.wire, route.joints, counts))
-        return Mesh(tuple(routes), self.corner_joints)
+        return Mesh(
+            tuple(routes), self.corner_joints, self.round_orders, self.round_factor * wires
+        )
 
     @property
     def drive_weights(self) -> tuple[float, ...]:
@@ -125,12 +228,61 @@ class Mesh:
     @property
     def segments(self) -> tuple[Segment, ...]:
         """One fractional interval per segment in solve order, including the active span."""
+        cuts = iter(self._fractions())
         return tuple(
-            Segment(route.wire, leg, j / n, (j + 1) / n)
+            Segment(route.wire, leg, start, end)
             for route in self.routes
-            for leg, n in enumerate(route.counts)
-            for j in range(n)
+            for leg in range(len(route.counts))
+            for start, end in pairwise(next(cuts))
         )
+
+
+def _orders(orders: object, names: Mapping[str, object]) -> tuple[tuple[str, int], ...]:
+    """Validated (name, order) pairs in route order."""
+    if not isinstance(orders, tuple):
+        raise ValueError("round_orders must be a tuple of (name, order) pairs")
+    if not orders:
+        return ()
+    found: dict[str, int] = {}
+    for pair in orders:
+        if not isinstance(pair, tuple) or len(pair) != 2:
+            raise ValueError("round_orders must be a tuple of (name, order) pairs")
+        name, m = pair
+        if not isinstance(name, str) or name not in names:
+            raise ValueError("round_orders must name ordinary wires")
+        if name in found:
+            raise ValueError(f"{name} has more than one angular order")
+        if isinstance(m, bool) or not isinstance(m, Integral) or not 0 <= m <= MAX_ROUND_ORDER:
+            raise ValueError(f"angular orders must be integers from 0 to {MAX_ROUND_ORDER}")
+        found[name] = int(m)
+    return tuple((name, found[name]) for name in names if name in found)
+
+
+def _graded(n: int, start: bool, end: bool) -> tuple[float, ...]:
+    """Cut fractions on one leg, quadratically finer toward each open end.
+
+    These match Path.line with grading 2 from an open start and -2 toward
+    an open end. With both ends open an even count is two graded halves
+    and an odd count stays uniform.
+    """
+    x = tuple(j / n for j in range(n + 1))
+    if start and end:
+        if n % 2:
+            return x
+        return tuple(2 * t * t if t <= 0.5 else 1 - 2 * (1 - t) ** 2 for t in x)
+    if start:
+        return tuple(t * t for t in x)
+    if end:
+        return tuple(1 - (1 - t) ** 2 for t in x)
+    return x
+
+
+def _split(cuts: tuple[float, ...], factor: int) -> tuple[float, ...]:
+    """Divide each interval into equal parts, keeping every existing cut."""
+    if factor == 1:
+        return cuts
+    inner = (a + (b - a) * k / factor for a, b in pairwise(cuts) for k in range(factor))
+    return (*inner, cuts[-1])
 
 
 def _count(n: int) -> int:
@@ -159,19 +311,31 @@ def mesh_for(
     max_length_m: Scalar | None = None,
     counts: Mapping[str, tuple[int, ...]] | None = None,
     drive_parts: int = 1,
+    round_orders: Mapping[str, int] | None = None,
 ) -> Mesh:
-    """Choose uniform cuts from an initial length limit or exact counts per named leg.
+    """Choose cuts from an initial length limit or exact counts per named leg.
 
     Supply exactly one of max_length_m and counts. The length limit applies
     to ordinary wires at their initial dimensions. Explicit counts give one
     positive integer per leg in point order. The drive has its own count.
+
+    round_orders maps a wire name to the highest angular order m >= 0 of
+    its full circular surface. Other wires stay sinusoidal. Order 0 keeps
+    only the net axial current and omits the uniform hoop current that
+    orders from 1 include. See Mesh for a starting order, a convergence
+    check, the grouping rules and the graded cuts on round legs. Under a length
+    limit every leg of a round wire gets the count for half that limit.
+    Its longest graded segment is under twice the uniform one, so this
+    conservative choice keeps all of them within max_length_m.
 
     The initial mapping fixes wire order. Reuse the mesh to preserve joints,
     terminal order and fractional cuts while moving the points.
     """
     if (max_length_m is None) == (counts is None):
         raise ValueError("choose exactly one of max_length_m and counts")
-    return _initial_mesh(_layout(wires, source), max_length_m, counts, drive_parts)
+    if round_orders is not None and not isinstance(round_orders, Mapping):
+        raise ValueError("round_orders must map wire names to angular orders")
+    return _initial_mesh(_layout(wires, source), max_length_m, counts, drive_parts, round_orders)
 
 
 def _initial_mesh(
@@ -179,6 +343,7 @@ def _initial_mesh(
     max_length_m: Scalar | None,
     counts: Mapping[str, tuple[int, ...]] | None,
     drive_parts: int,
+    round_orders: Mapping[str, int] | None = None,
 ) -> Mesh:
     joints = layout.joints
     names = tuple(name for name in joints if name is not None)
@@ -187,8 +352,13 @@ def _initial_mesh(
         if limit <= 0:
             raise ValueError("max_length_m must be positive")
         xyz = layout.coords
+        # A graded segment is shorter than twice the uniform one.
+        graded = round_orders or {}
         counts = {
-            name: tuple(_cuts(math.dist(xyz[a], xyz[b]), limit) for a, b in pairwise(joints[name]))
+            name: tuple(
+                _cuts((2 if name in graded else 1) * math.dist(xyz[a], xyz[b]), limit)
+                for a, b in pairwise(joints[name])
+            )
             for name in names
         }
     elif not isinstance(counts, Mapping) or counts.keys() != set(names):
@@ -202,7 +372,8 @@ def _initial_mesh(
         routes.append(Route(name, joints[name], parts))
     routes.append(Route(None, joints[None], (drive_parts,)))
     ends = (edge for route in routes for edge in pairwise(route.joints))
-    return Mesh(tuple(routes), corner_joints(layout.coords, ends))
+    orders = tuple(round_orders.items()) if round_orders else ()
+    return Mesh(tuple(routes), corner_joints(layout.coords, ends), orders)
 
 
 def _frequencies(value: Scalar) -> torch.Tensor:
@@ -229,6 +400,8 @@ def compile_mesh(
 ) -> tuple[Plan, Geometry]:
     """Low-level plan and geometry pair for the original wire experiments."""
     layout = _layout_for_mesh(wires, source, mesh)
+    if mesh.round_orders:
+        raise ValueError("compile_mesh supports sinusoidal wires only, not round_orders")
     return _compile(layout, mesh, ground, _frequencies(frequency_hz))
 
 

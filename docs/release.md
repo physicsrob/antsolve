@@ -106,7 +106,10 @@ tests the missing-compiler diagnostic, compiles from the wheel and
 exercises drives, coupling, fields, heating and derivatives. It includes
 a small assembly over soil, a pair of jacketed wires near a sheet, a
 closed loop, bonded and stepped metal, dielectric interfaces, a
-coax-fed monopole and a compiler-free insulated dipole.
+coax-fed monopole and a compiler-free insulated dipole. It also runs the
+[round mast example](design.md#resolve-the-current-around-a-thick-conductor)
+from the design guide. `make test-backend` runs every other block of that
+guide and needs no compiler.
 
 For just those checks, run `make check-joint-wheel PY="$PY"` after
 `make check-release`. For a candidate, run the following command once.

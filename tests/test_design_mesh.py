@@ -8,9 +8,10 @@ import torch
 
 from tests.fixtures import wires as reference
 from tests.fixtures.antennas import dipole, doublet, yagi
-from antsolve.design.mesh import compile_mesh, mesh_for
+from antsolve.design.mesh import _layout_for_mesh, compile_mesh, mesh_for
 from antsolve.design.physical import Point, Soil, Voltage, wire
 from antsolve.kernels import Plan
+from antsolve.solvers.joint._routes import lower
 
 
 def controls():
@@ -327,6 +328,49 @@ class DesignMeshTests(unittest.TestCase):
 
         x = torch.ones(3, dtype=torch.float64, requires_grad=True)
         self.assertTrue(torch.autograd.gradcheck(resistance, x, eps=1e-5, rtol=1e-4))
+
+    def test_round_subdivision_keeps_graded_cuts_and_matches_the_tube(self):
+        wires, source = dipole()
+        wires = wires | {"rod": wire(Point(0.2, 0, -0.15), Point(0.2, 0, 0.15), radius=0.001)}
+
+        def ends(mesh):
+            return [s.end for s in mesh.segments if s.wire == "rod"]
+
+        for n in (3, 4):
+            with self.subTest(n=n):
+                counts = {"lower": (3,), "upper": (3,), "rod": (n,)}
+                seed = mesh_for(wires, source, counts=counts, drive_parts=2, round_orders={"rod": 0})
+                fine = seed.subdivide(wire_factor=2, drive_factor=3)
+                self.assertEqual(fine, seed.subdivide(drive_factor=3).subdivide(wire_factor=2))
+                self.assertEqual((fine.counts["rod"], fine.drive_parts), ((2 * n,), 6))
+                self.assertEqual(ends(fine)[1::2], ends(seed))
+                middles = [(s.start + s.end) / 2 for s in seed.segments if s.wire == "rod"]
+                np.testing.assert_allclose(ends(fine)[0::2], middles, rtol=1e-14)
+                (tube,) = lower(_layout_for_mesh(wires, source, fine), fine)
+                np.testing.assert_allclose(
+                    np.cumsum(tube.surface.length), 0.3 * np.array(ends(fine)), rtol=1e-13
+                )
+
+    def test_length_limit_holds_on_graded_round_legs(self):
+        wires, source = dipole()
+        wires = wires | {"rod": wire(Point(0.2, 0, -0.15), Point(0.2, 0, 0.15), radius=0.001)}
+        mesh = mesh_for(wires, source, max_length_m=0.05, round_orders={"rod": 0})
+        longest = max(s.end - s.start for s in mesh.segments if s.wire == "rod")
+        self.assertLessEqual(0.3 * longest, 0.05)
+        thin = mesh_for(wires, source, max_length_m=0.05)
+        self.assertEqual(mesh.counts["lower"], thin.counts["lower"])
+        self.assertEqual(replace(thin, round_factor=2), thin)
+        with self.assertRaisesRegex(ValueError, "multiples of round_factor"):
+            replace(mesh, round_factor=5)
+
+    def test_bent_round_chain_is_rejected_at_the_radius_scale(self):
+        wires, source = dipole()
+        bend = Point(1e-7, 5e-7, 1)
+        wires = wires | {"rod": wire(Point(0, 0, 1), bend, Point(1000, 0, 1), radius=1e-8)}
+        counts = {"lower": (3,), "upper": (3,), "rod": (1, 2)}
+        mesh = mesh_for(wires, source, counts=counts, round_orders={"rod": 0})
+        with self.assertRaisesRegex(ValueError, "straight and collinear"):
+            lower(_layout_for_mesh(wires, source, mesh), mesh)
 
     def test_routed_guide_slope_matches_independent_trial_geometries(self):
         mesh = mesh_for(*doublet(), max_length_m=1.0)

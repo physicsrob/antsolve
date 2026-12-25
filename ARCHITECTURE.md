@@ -63,6 +63,23 @@ geometry, source, ground, frequency and field operations together.
 [Diagnostics](antsolve/design/diagnostics.py) consume these measurements.
 The deck interpreter and kernels have no dependency on the design API.
 
+The layout names each part. The mesh then states how each one is
+modelled. `mesh_for(..., round_orders=...)` marks named wires as full
+circular surfaces with a chosen angular order, and the rest stay
+sinusoidal wires. The default `solve` reads that explicit mesh and
+bridges the named parts to the surface calculation. Wires, round
+conductors and dielectric solids react on one another in a single
+physical solve, so every current shares one phase reference and each
+reciprocal reaction keeps its sign. The measurements on the `Solution`
+are the same for both kinds of mesh.
+
+Limits apply. Every round wire needs explicit choices. `optimize_mesh`
+and `compile_mesh` reject a mesh with `round_orders`, so refine round
+surfaces by raising counts and orders yourself. The surface calculation
+needs a C++17 compiler on first use and runs on the CPU.
+[`examples/trim_installed.py`](examples/trim_installed.py) uses one
+drawing with two meshes.
+
 ## Prepare, excite and measure
 
 The [wire problem](antsolve/solvers/problem.py) describes points, radii,

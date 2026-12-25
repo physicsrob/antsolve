@@ -40,17 +40,26 @@ class PowerBalance:
     far_w: torch.Tensor
     _: KW_ONLY
     load_loss_w: torch.Tensor | None = None
+    # Total heat in dielectric solids at the higher order, then the change
+    # of each solid, higher minus lower order, in dielectric mapping order.
+    absorbed_w: torch.Tensor | None = None
+    absorbed_changes_w: tuple[torch.Tensor, ...] = ()
 
     @property
     def residual_w(self) -> torch.Tensor:
         """Outgoing power plus dissipated power minus signed accepted power, in watts."""
         loss = 0.0 if self.load_loss_w is None else self.load_loss_w
+        if self.absorbed_w is not None:
+            loss = loss + self.absorbed_w
         return _finite(self.far_w + loss - self.accepted_w, "power residual")
 
     @property
     def quadrature_change_w(self) -> torch.Tensor:
-        """Higher minus lower order in watts. The difference measures sampling sensitivity."""
-        return self.far_w - self.coarse_far_w
+        """Higher minus lower order in watts. The difference measures sampling sensitivity.
+
+        Dielectric heat depends on the order and is included in the change.
+        """
+        return sum(self.absorbed_changes_w, self.far_w - self.coarse_far_w)
 
 
 def _integer(value: object) -> bool:
@@ -92,7 +101,21 @@ def _wire_power(solution: Solution, orders, *, detach: bool) -> PowerBalance | A
         points = [(p.x, p.y, p.z) for route in solution.wires.values() for p in route.points]
         wavelength = solution._profile.wavelength(solution.frequency_hz.detach() / 1e6)
         return AirPower((low, high), accepted, loss, coarse, fine, minimum_order(points, wavelength))
-    return PowerBalance((low, high), accepted, coarse, fine, load_loss_w=loss)
+    if not solution._solid_bounds():
+        return PowerBalance((low, high), accepted, coarse, fine, load_loss_w=loss)
+    first = solution.absorbed_powers_w(order=low)
+    last = solution.absorbed_powers_w(order=high)
+    if detach:
+        first, last = ({name: w.detach() for name, w in p.items()} for p in (first, last))
+    return PowerBalance(
+        (low, high),
+        accepted,
+        coarse,
+        fine,
+        load_loss_w=loss,
+        absorbed_w=_finite(sum(last.values()), "absorbed power"),
+        absorbed_changes_w=tuple(last[name] - first[name] for name in last),
+    )
 
 
 @torch.no_grad()
@@ -119,6 +142,8 @@ def power_balance(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> 
     nodes in cos(theta) and 2n equally spaced azimuths for both polarizations.
     Integrate a full sphere in free space and the upper hemisphere over a
     perfect conductor. Power entering soil would need a separate measurement.
+    Heat in dielectric solids is integrated at the same two orders, which
+    must then lie from 2 through 128.
     """
     if solution.ground is not None and not isinstance(solution.ground, PerfectGround):
         raise ValueError("power balance requires free space or perfect ground")
@@ -180,6 +205,11 @@ def box_flux(
     whole drive or none of it. Cut straight wire interiors at right angles,
     clear of edges and joints. Circular conductor apertures are excluded.
     Raise both orders to check quadrature before interpreting a residual.
+
+    The bounding box of each dielectric solid must lie strictly inside the
+    box or strictly apart from it. The expected power is the enclosed drive
+    minus the heat of the enclosed solids from absorbed_powers_w at its
+    default order.
     """
     if solution.ground is not None or solution.loads:
         raise ValueError("box flux requires unloaded wires in free space")
@@ -193,9 +223,22 @@ def box_flux(
     spans = _spans(solution)
     tiles = tuple(_flux.faces(spans, center, half))
     inside = np.all(np.abs(spans[None, 0].a - center) < half)
+    expected = solution.accepted_power_w.item() if inside else 0.0
+    enclosed = []
+    for name, (lowest, highest) in solution._solid_bounds().items():
+        if (lowest > center - half).all() and (highest < center + half).all():
+            enclosed.append(name)
+        elif not ((highest < center - half) | (lowest > center + half)).any():
+            raise ValueError(
+                f"the box must completely contain or completely avoid dielectric {name!r}"
+            )
+    if enclosed:
+        # Heat is removed from the field, so it lowers the outward power.
+        heat = solution.absorbed_powers_w()
+        expected -= sum(heat[name].item() for name in enclosed)
     return BoxFlux(
         (low, high),
-        solution.accepted_power_w.item() if inside else 0.0,
+        expected,
         _flux.outward(solution, tiles, low),
         _flux.outward(solution, tiles, high),
     )
@@ -236,6 +279,10 @@ def _ring_axes(solution: Solution, wire: str, leg: int, position_m: Scalar):
         raise ValueError("provide a wire name and zero-based leg number")
     if (wire, leg) not in spans:
         raise ValueError("unknown wire or leg")
+    # A ring on a round conductor would lie on its own source sheet. The voltage
+    # span has no name, so every selectable round surface appears in round_orders.
+    if wire in dict(solution.mesh.round_orders):
+        raise ValueError("a surface ring samples filament wires, not round surfaces")
     span = spans.pop((wire, leg))
     if any(ends == tuple(sorted((span.a, span.b))) for ends, *_ in _load_keys(solution)):
         raise ValueError("choose an unloaded leg for a surface ring")
@@ -266,8 +313,10 @@ def _ring_axes(solution: Solution, wire: str, leg: int, position_m: Scalar):
 def surface_ring(
     solution: Solution, *, wire: str, leg: int, position_m: Scalar, samples: int = 32
 ) -> SurfaceRing:
-    """Sample a passive wire at one scalar frequency.
+    """Sample a passive filament wire at one scalar frequency.
 
+    Wires selected in round_orders are rejected, since the ring would lie
+    on their current sheet. Filaments beside a round conductor are sampled.
     Measure position in metres from the start of a zero-based leg. Choose
     an interior site where a ball enclosing the ring clears all other legs
     and the drive. Over soil, the full ring must lie above the ground plane.
@@ -351,6 +400,9 @@ def mesh_change(
     """
     if before.solver != after.solver:
         raise ValueError("mesh comparison requires the same solver")
+    if before._solid_bounds() or after._solid_bounds():
+        # Equal bounds would not establish equal solids or permittivities.
+        raise ValueError("mesh comparison does not support dielectric solids")
     hz = before.frequency_hz
     if (
         before.voltage_v != after.voltage_v

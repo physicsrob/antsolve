@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from numbers import Integral
 from typing import Literal, Protocol
 
 import numpy as np
@@ -9,6 +10,7 @@ from numpy.typing import ArrayLike
 import torch
 
 from ..kernels import NEC2, Geometry, Plan, Profile, exterior, fields
+from ._power import _finite, integrated_power
 from .mesh import Mesh, _compile, _initial_mesh, _layout_for_mesh
 from .physical import PerfectGround, Scalar, SeriesLoad, Soil, Voltage, Wire, _Layout, _layout
 
@@ -47,12 +49,6 @@ def _real(value: _RealInput, name: str) -> torch.Tensor:
     if not out.numel() or not torch.isfinite(out).all():
         raise ValueError(f"{name} must contain finite values")
     return out
-
-
-def _finite(value: torch.Tensor, name: str) -> torch.Tensor:
-    if not torch.isfinite(value).all():
-        raise ArithmeticError(f"nonfinite {name}")
-    return value
 
 
 class _Fields(Protocol):
@@ -296,6 +292,80 @@ class Solution:
         watts = (et.abs().square() + ep.abs().square()) / (2 * self.wave_impedance_ohm)
         pin = pin.reshape(pin.shape + (1,) * (watts.ndim - pin.ndim))
         return _finite(2 * self._profile.two_pi * watts / pin, "gain")
+
+    def radiated_power_w(self, order: int = 16) -> torch.Tensor:
+        """Time-averaged power leaving the antenna in free space, in watts per frequency.
+
+        Integrate the coherent far field of all currents over the full sphere
+        with order Gauss–Legendre nodes in cos(theta) and 2 * order equally
+        spaced azimuths. Gradients with respect to live dimensions are kept.
+        Increase the order to check an electrically large antenna.
+        """
+        order = _power_order(order)
+        if self.ground is not None:
+            raise ValueError("radiated power requires free space")
+        deg = self.radians_per_degree
+
+        def project(theta_rad, phi_rad):
+            return self.far_field(azimuth_deg=phi_rad / deg, elevation_deg=90 - theta_rad / deg)
+
+        return integrated_power(project, order, self.wave_impedance_ohm, upper=False, detach=False)
+
+    def absorbed_power_w(self, order: int = 16) -> torch.Tensor:
+        """Total time-averaged heat in dielectric solids, in watts per frequency.
+
+        The result is zero without solids. Power in lumped series loads is
+        reported separately by load_loss_w and is not included. The order
+        sets the angular rule for each solid's own scattered power, as in
+        radiated_power_w.
+        """
+        order = _power_order(order)
+        absorbed = getattr(self._fields, "absorbed_power_w", None)
+        if absorbed is None or not self._solid_bounds():
+            # A sum over no solids gives zero with the same graph and frequency axes.
+            return self._currents.real[..., :0].sum(-1)
+        watts = absorbed(order)
+        if (
+            not isinstance(watts, torch.Tensor)
+            or watts.shape != self._hz.shape
+            or watts.dtype != torch.float64
+        ):
+            raise ValueError("expected float64 absorbed power per frequency")
+        return _finite(watts, "absorbed power")
+
+    def absorbed_powers_w(self, order: int = 16) -> dict[str, torch.Tensor]:
+        """Time-averaged heat in each dielectric solid by name, in watts per frequency.
+
+        The names follow the mapping order of the dielectrics. The result
+        is empty without solids. The values sum to absorbed_power_w at the
+        same order.
+        """
+        order = _power_order(order)
+        absorbed = getattr(self._fields, "absorbed_powers_w", None)
+        if absorbed is None:
+            return {}
+        powers = dict(absorbed(order))
+        for watts in powers.values():
+            if (
+                not isinstance(watts, torch.Tensor)
+                or watts.shape != self._hz.shape
+                or watts.dtype != torch.float64
+            ):
+                raise ValueError("expected float64 absorbed power per frequency")
+            _finite(watts, "absorbed power")
+        return powers
+
+    def _solid_bounds(self) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+        """Fixed lowest and highest corner in metres of each named dielectric solid."""
+        bounds = getattr(self._fields, "solid_bounds_m", None)
+        return {} if bounds is None else bounds()
+
+
+def _power_order(order: object) -> int:
+    if isinstance(order, bool) or not isinstance(order, Integral) or not 2 <= order <= 128:
+        raise ValueError("power quadrature needs an integer order from 2 through 128")
+    # Convert before doubling an order supplied as a narrow NumPy integer.
+    return int(order)
 
 
 def _inputs(

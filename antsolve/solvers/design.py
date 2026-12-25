@@ -7,7 +7,7 @@ from itertools import pairwise
 import torch
 
 from ..design.mesh import _check_clearance
-from ..design.physical import PerfectGround, SeriesLoad, Soil, Wire
+from ..design.physical import PerfectGround, SeriesLoad, Soil, Wire, _live_radius
 from ..design.solver import Solution, _inputs, _nec2
 from ..kernels import NEC2, somnec
 from . import passivity
@@ -91,10 +91,23 @@ def solve(
     ground_model,
     loads,
     subdivisions: Subdivisions,
+    dielectrics=None,
 ) -> Solution:
     layout, mesh, hz = _inputs(
         wires, source, frequency_hz=frequency_hz, mesh=mesh, max_length_m=max_length_m
     )
+    if dielectrics is not None and not isinstance(dielectrics, Mapping):
+        raise ValueError("dielectrics must map names to (surface, relative permittivity)")
+    if mesh.round_orders or dielectrics:
+        if solver.name != "default":
+            raise ValueError("round surfaces and dielectrics require the default solver")
+        if ground is not None or ground_model is not None or loads or subdivisions != 1:
+            raise ValueError("surface designs require free space, no loads and subdivisions=1")
+        if hz.ndim or _live_radius(frequency_hz):
+            raise ValueError("surface designs require one fixed frequency")
+        from .joint import _design
+
+        return _design.solve(solver, wires, source, layout, mesh, hz, dielectrics or {})
     if ground is not None and not isinstance(ground, (PerfectGround, Soil)):
         raise ValueError("ground must be PerfectGround, Soil or None")
     if ground_model is not None:
