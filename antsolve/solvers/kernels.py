@@ -329,12 +329,8 @@ class _WireSystem:
         self.fill_seconds = filled - start
         self.factor_seconds = process_time() - filled
 
-    def saved_operator(self, *, native: bool) -> torch.Tensor | Dense:
-        """Export state for the two file formats without exposing a basis to the adapter."""
-        if native:
-            if self.integrated or not hasattr(self, "matrix"):
-                raise ValueError("native NGF requires a retained collocation operator")
-            return self.matrix
+    def saved_operator(self) -> Dense:
+        """Export the existing factors without exposing a basis to the adapter."""
         if not isinstance(self.factors, Dense):
             raise ValueError("saving an extended system is unsupported")
         return self.factors

@@ -11,7 +11,7 @@ from antsolve import NEC2
 class _SharedNEC2(NEC2):
     """Test the shared wire path on the original cuts without historical delegation."""
 
-    def _use_installed(self, subdivisions):
+    def _native_factors(self, subdivisions):
         return False
 
 
@@ -59,15 +59,11 @@ def _independent(solver, program, result):
 
 
 def _shared_nec2(original):
-    """Run the same parsed program through the new preparation and drive boundary."""
-    try:
-        actions = tuple(_SharedNEC2().execute(original.program))
-    except antsolve.Unsupported as exc:
-        return exc.reason
+    """Compare the shared wire calculation with the same historical program."""
+    actions = tuple(_SharedNEC2().execute(original.program))
     # On supplied cuts the collocation calculation uses the historical banner.
     run = antsolve.Run(original.program, actions, original.layout, 0.0)
     if _untimed(run.listing) != _untimed(original.listing) or run.artifacts != original.artifacts:
         raise AssertionError("shared wire path changed historical output")
     for a, b in zip(original.results, run.results, strict=True):
         _same_measurements(a, b)
-    return "checked"

@@ -16,7 +16,7 @@ from ..kernels.extension import Blocks, Partition
 from ..ngf import SavedGreen
 from ..requests import Program
 from ..results import GreenResult, Port, Solution
-from ..system import _save, execution_plan, program_grids
+from ..system import program_grids
 from . import checkpoint, circuits, loading, passivity, wire_contacts
 from .accuracy import AccuracyWarning
 from .extension import Reuse
@@ -66,17 +66,14 @@ def _preflight(solver, program, subdivisions):
                     checkpoint.check_method(solver.name, source)
                 except ValueError as exc:
                     raise Unsupported(event.trigger, str(exc)) from exc
-                saved = (1,) * source.model.n if source.native else source.parts
+                saved = () if source.native else source.parts
+            # The historical backend handles original wire cuts. A native
+            # restart here must have no wires in either the save or the extension.
             if parts[: len(saved)] != saved or (
-                source is not None and source.native and any(n != 1 for n in parts)
+                source is not None and source.native and (source.model.n or parts)
             ):
                 raise Unsupported(event.trigger, "GF subdivisions differ from the saved mesh")
-            if (
-                not solver._native_factors(subdivisions)
-                and m.patch_connections
-                and not event.ek_explicit
-                and event.green.model.ek
-            ):
+            if m.patch_connections and not event.ek_explicit and event.green.model.ek:
                 raise Unsupported(
                     event.trigger,
                     "use EK -1 to disable the inherited extended kernel at a patch contact",
@@ -97,7 +94,7 @@ def _load_warning(response, event, original):
         # LOAD checks the active cards before copying cells. Its impedance
         # calculation needs the original tensors, before the read-only snapshot.
         return backend._load_warning(
-            replace(event.model, patches=()),
+            event.model,
             original,
             start=event.green.model.n if event.green else 0,
         )
@@ -169,18 +166,8 @@ def _conditions(
     else:
         raise ValueError("unsupported ground for the wire calculation")
     loads = loading.resolve(model, sampling, start=incoming.model.n if incoming else 0)
-    if incoming is not None:
-        original = incoming.model
-        if incoming.native and incoming.loading:
-            # NGF stores ZARRAY per unit of normalized length, without LD declarations.
-            laws = tuple(
-                (4, 0, i, i, z.real, z.imag, 0.0)
-                for i, z in enumerate(incoming.loading * incoming.geometry.length, 1)
-                if z
-            )
-            original = replace(original, loads=laws, symmetry=0)
-        loads = loading.resolve(original, sampling) + loads
     if incoming is not None and not incoming.native:
+        loads = loading.resolve(incoming.model, sampling) + loads
         extended, cutoff = incoming.controls(event)
     else:
         extended = model.ek
@@ -202,6 +189,8 @@ def _conditions(
 
 @dataclass(frozen=True)
 class _NativeReuse:
+    """Use the native patch factors for the saved block of a surface calculation."""
+
     saved: SavedGreen
     indices: Partition
 
@@ -210,11 +199,7 @@ class _NativeReuse:
         return not self.indices.size
 
     def assemble(self, system):
-        if system.surface is not None:
-            return Blocks.from_matrix(self.indices, system._assemble())
-        system._restore()
-        applied = system.loads.diagonal(system.plan) if system.loads is not None else None
-        return Blocks.wires(self.indices, system.plan, system.geometry, system.basis, applied)
+        return Blocks.from_matrix(self.indices, system._assemble())
 
     def factor(self, system, matrix):
         return matrix.factor(self.saved)
@@ -235,23 +220,15 @@ def _continuation(event, incoming, plan, conditions):
 
 
 class _WireJobs:
-    """Per-iterator inputs and the one historical plan that can outlive its setup."""
+    """Sampling, ground tables and warnings for this execution stream."""
 
     def __init__(self, solver, program, ground_table, subdivisions):
         self.solver = solver
         self.dialect = program.dialect
         self.subdivisions = subdivisions
-        self.native = solver._native_factors(subdivisions)
         self.jobs = _preflight(solver, program, subdivisions)
         self.grids = program_grids(program, ground_table)
-        self.active = None
         self.power_warnings = set()
-
-    def _plan(self, event, table, incoming):
-        if self.native:
-            self.active = execution_plan(event, self.dialect, table, incoming, self.active)
-            return self.active
-        return Plan(replace(event.model, sources=(), patches=()), ground_table=table)
 
     def build(self, actions, incoming):
         event = actions[0]
@@ -269,7 +246,9 @@ class _WireJobs:
                 if a.new_solution and a.source_kind == 5
             ),
         )
-        report_plan = self._plan(event, conditions.sommerfeld_table, incoming)
+        report_plan = Plan(
+            replace(event.model, sources=(), patches=()), ground_table=conditions.sommerfeld_table
+        )
         reuse, added = _continuation(event, incoming, report_plan, conditions)
         system = self.solver.prepare(
             _wires(event.model),
@@ -277,11 +256,9 @@ class _WireJobs:
             event.model.f * 1e6,
             conditions=conditions,
             reuse=reuse,
-            retain=self.native and any(a.writes_green for a in actions),
         )
         original = report_plan.geometry()
         geometry = _report_geometry(original)
-        unchanged_native = incoming is not None and incoming.native and not added
         # One drive may supply later RP requests with a second medium.
         # Screen only setups whose fields use the homogeneous half-space.
         screen_power = (
@@ -296,13 +273,14 @@ class _WireJobs:
         def save(action):
             nonlocal output
             if output is None:
-                operator = system.saved_operator(native=self.native)
-                if self.native:
-                    output = _save(action, operator, self.dialect, conditions.sommerfeld_table)
-                else:
-                    output = checkpoint.save(
-                        self.solver.name, action, self.dialect, sampling, operator, conditions
-                    )
+                output = checkpoint.save(
+                    self.solver.name,
+                    action,
+                    self.dialect,
+                    sampling,
+                    system.saved_operator(),
+                    conditions,
+                )
             return GreenResult(
                 action,
                 output,
@@ -319,9 +297,6 @@ class _WireJobs:
             else:
                 response = checked_response(system.illuminate(action.incident), 0, sampling)
                 connections = circuits.Connections(response.port_currents_a)
-            if unchanged_native and self.dialect == "free":
-                # The historical unextended restart retains /DATAJ/ for NEFLD.
-                response = replace(response, _plan=report_plan)
             solution = _solution(
                 response,
                 action,
@@ -349,11 +324,7 @@ class _WireJobs:
                 solution, partial(_project, response), connections.coupling_currents
             )
 
-        controls = (
-            None
-            if unchanged_native
-            else (conditions.extended_kernel, conditions.cutoff_wavelengths)
-        )
+        controls = conditions.extended_kernel, conditions.cutoff_wavelengths
         writer = save if isinstance(system, checkpoint.Savable) else None
         return backend._Prepared(drive, controls, writer, added)
 
@@ -361,7 +332,7 @@ class _WireJobs:
 def execute(solver, program, ground_table, subdivisions):
     if not isinstance(program, Program):
         raise TypeError("execute requires a parsed Program")
-    if solver._use_installed(subdivisions):
+    if solver._native_factors(subdivisions):
         if isinstance(subdivisions, tuple) and any(
             len(subdivisions) != e.model.n for e in program.executions
         ):

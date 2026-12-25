@@ -63,8 +63,8 @@ def _dimension(solver, m, parts):
 class Savable(Protocol):
     """Optional export alongside the drive and measurement interface."""
 
-    def saved_operator(self, *, native: bool) -> torch.Tensor | Dense:
-        """Native NGF requires the operator. The checkpoint format stores pivoted LU."""
+    def saved_operator(self) -> Dense:
+        """Return the pivoted LU factors for a checkpoint."""
         ...
 
 

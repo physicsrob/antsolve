@@ -116,7 +116,7 @@ def solve(
     # Validate the exact same physical layout and cuts before choosing the
     # batched historical calculation or a per-frequency preparation.
     if (
-        solver._use_installed(subdivisions)
+        solver._native_factors(subdivisions)
         and not loads
         and not full_soil
         and not isinstance(ground, PerfectGround)

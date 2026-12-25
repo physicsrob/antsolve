@@ -48,10 +48,6 @@ class Solver(ABC):
         """Can these cuts use the historical NEC-2 file and operator?"""
         return False
 
-    def _use_installed(self, subdivisions: Subdivisions) -> bool:
-        """A replay can force the common adapter while retaining native files."""
-        return self._native_factors(subdivisions)
-
     def read_green(self, data: bytes, *, dialect: str | None = None) -> SavedGreen:
         """Read saved factors for this method. Mesh compatibility is checked on GF."""
         saved = checkpoint.read_green(data, dialect=dialect)
