@@ -307,12 +307,40 @@ def placement():
         raise AssertionError("guide power discrepancy above 0.1%")
 
 
+def roof_example():
+    """Compare the positive 60 mm detour to the Bempp-cl check in docs/roof-coax.md."""
+    import torch
+
+    demo = runpy.run_path(str(ROOT / "examples/roof_coax.py"))
+    result = demo["solve_route"](1)
+    y = result["admittance_s"]
+    # Reversing either secondary drive would leave this input impedance unchanged.
+    assert abs(y[1, 0].item() - (0.00594969 - 0.00415671j)) < 1e-6
+    assert abs(y[2, 0].item() - (-0.00477178 + 0.00419281j)) < 1e-6
+    assert result["reciprocity_error"] < 1e-9
+    assert torch.linalg.eigvalsh(y.real).min() > 0
+
+    for choke, z, current_ma, field_z in (
+        (0, 62.2473 - 31.2195j, -2.39957 + 0.45424j, 0.285341 - 0.054179j),
+        (500 + 200j, 60.0406 - 37.5164j, -0.18107 + 0.27108j, 0.356389 - 0.081414j),
+    ):
+        row = result["loads"][choke]
+        assert abs(row["input_impedance_ohm"] - z) < 0.02
+        assert abs(row["shield_current_a"][1] * 1000 - current_ma) < 0.001
+        field = row["exterior"].far_field([[1, 0, 0]])[0, 2].item()
+        assert abs(field - field_z) < 0.0001
+        for key in ("port", "exterior_work", "radiation", "power_balance"):
+            assert row[key + "_error"] < 1e-7, key
+    print("Verified the coupled shield, source plane, choke and radiated field.")
+
+
 def assembly_examples():
     """Check both new examples and the reverse gradient against saved forward AD."""
     import torch
 
     torch.set_num_threads(1)
     data = references()
+    roof_example()
 
     def compare(actual, expected):
         if not abs(actual - expected) < 2e-7 * abs(expected) + 1e-12:
