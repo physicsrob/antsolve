@@ -52,11 +52,20 @@ int ring_nodes(const Frame &x, const Frame &y, double a, double b,
     Vec d=x.p-y.p;
     double z=d.dot(x.t);
     double radial=std::sqrt((d-x.t*z).norm2());
-    double off=std::max(0.,std::abs(z)-b*std::sqrt(x.t.cross(y.t).norm2()));
+    double sine=std::sqrt(x.t.cross(y.t).norm2());
+    double off=std::max(0.,std::abs(z)-b*sine);
     double rho=std::clamp(std::hypot(a,off),radial-b,radial+b);
     double alpha=2*std::asinh(std::hypot(rho-a,off)/(2*std::sqrt(a*rho)));
     double inner=std::sqrt(d.norm2())-b;
     if (inner>a) alpha=std::max(alpha,std::log(inner/a));
+    // A tube end facing the side of another can defeat both enclosures.
+    // If the rule would exceed the node budget, project on the source
+    // normal. For each source point its distance D to the test rim is
+    // at least gap. Since rho <= a+D, alpha >= log(1+D/a).
+    if (alpha*(max_ring_nodes-m-2-2*k*a)<14.+order) {
+        double gap=std::abs(d.dot(y.t))-a*sine;
+        if (gap>0.) alpha=std::max(alpha,std::log1p(gap/a));
+    }
     return ring_count(alpha,a,m,k,order);
 }
 

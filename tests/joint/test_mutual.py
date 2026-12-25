@@ -94,6 +94,22 @@ class Mixed(unittest.TestCase):
             np.testing.assert_allclose(j @ b @ test, reverse, rtol=1e-8)
             self.assertLess(rel(a, b.T), 1e-12)
 
+    def test_tube_end_facing_a_boom(self):
+        # Bounding balls overlap, but the mast end clears the boom by 7 mm.
+        boom = round.Path([-0.002, 0, 0], [1, 0, 0], [0, 1, 1]).line(0.004, 1).tube(0.006, m=1)
+        mast = round.Path([0, 0, -0.013], [0, 0, -1], [0, 1, 0]).line(0.003, 1).tube(0.008, m=1)
+        k, shift = 9.117, np.zeros(3)
+        test, j = coefficients(boom), coefficients(mast)
+        x = ring_samples(boom, k, test, angles=40)
+        y = ring_samples(mast, k, j, angles=40)
+        expected = direct(x, y, k, shift)[0]
+        matrix = mutual(boom, mast, k, shift)
+        np.testing.assert_allclose(test @ matrix @ j, expected, rtol=1e-10)
+        step = np.array([0, 0, 1e-7])
+        dz = (direct(x, y, k, step)[0] - direct(x, y, k, -step)[0]) / (2 * step[2])
+        slopes = mutual(boom, mast, k, shift, derivative=True)
+        np.testing.assert_allclose(test @ slopes[2] @ j, dz, rtol=1e-8)
+
     def test_distant_electrically_thick_rings(self):
         # At 5,000 source radii the static kernel is almost constant around
         # each ring. The phase still varies by up to 2*k*a = 5.04 radians.
