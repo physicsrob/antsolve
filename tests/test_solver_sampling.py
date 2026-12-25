@@ -9,9 +9,9 @@ import numpy as np
 import torch
 
 from tests.reference.reports import read_report
-from tests.reference import observe
 from antsolve import NEC2, Galerkin, parse_program
 from antsolve.kernels import Plan
+from antsolve.solvers.fields import field as integrated_field
 from antsolve.solvers.problem import Sampling, Voltage, Wires
 
 HALF = Path(__file__).resolve().parents[1] / "examples/half.nec"
@@ -72,7 +72,7 @@ def _reference(event, factor, integrated):
     angles = torch.tensor(list(event.requests[0].samples()), dtype=torch.float64)
     theta, phi = angles.T * p.profile.radians_per_degree
     if integrated:
-        fields = observe.field(g, theta, phi, abc=abc)
+        fields = integrated_field(g, theta, phi, abc=abc)
     else:
         fields = torch.stack(p.field(g, abc, theta, phi), -1)
     return np.array(current), np.array(charge), feed, fields.numpy()

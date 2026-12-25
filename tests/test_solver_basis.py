@@ -14,7 +14,7 @@ from tests.reference import rooftop
 from antsolve import Unsupported, parse_program
 from antsolve.compat import wire_plan
 from antsolve.design import mesh_for
-from antsolve.solvers import checkpoint, fields
+from antsolve.solvers import checkpoint
 from antsolve.solvers.api import Solver
 from antsolve.solvers.kernels import _wire_plan
 
@@ -30,8 +30,15 @@ class _Rooftop(Solver):
         if reuse or retain or conditions.loads or conditions.ground is not None:
             raise AssertionError("unexpected request for a test fixture")
         p, g = _wire_plan(wires, sampling, frequency)
+        if g.center[:, :2].any() or g.direction[:, :2].any() or (g.direction[:, 2] <= 0).any():
+            raise AssertionError("expected a dipole along +z")
         projection, matrix = rooftop.operator(p, g)
         factors = torch.linalg.lu_factor(matrix)
+        # Integrate the linear current directly on each span, in wavelengths.
+        x, w = (p.alg.arr(a / 2) for a in np.polynomial.legendre.leggauss(12))
+        z = (g.center[:, 2, None] + g.length[:, None] * x).flatten()
+        k = p.profile.two_pi
+        scale = 1j * p.profile.eta * k / (4 * torch.pi)
 
         def excite(sources):
             (port,) = sources
@@ -42,10 +49,15 @@ class _Rooftop(Solver):
             coeff = torch.linalg.lu_solve(*factors, rhs[:, None])[:, 0]
             ends = (projection @ coeff).reshape(-1, 2)
             mean = ends.mean(-1)
-            slope = (ends[:, 1] - ends[:, 0]) / (g.length * g.wavelength)
+            change = ends[:, 1] - ends[:, 0]
+            slope = change / (g.length * g.wavelength)
+            current = mean[:, None] + change[:, None] * x
+            weighted = (current * g.length[:, None] * w).flatten()
 
-            def field(t, phi):
-                return fields.field(g, t, phi, endpoints=ends).unbind(-1)
+            def field(theta, phi):
+                phase = torch.exp(1j * k * theta.cos()[..., None] * z)
+                et = scale * theta.sin() * (phase @ weighted)
+                return et, torch.zeros_like(et)
 
             return SimpleNamespace(
                 port_currents_a=mean[support],

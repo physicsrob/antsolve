@@ -1,8 +1,7 @@
-"""Reintegrate the full Guide 10 soil correction independently of both wire rules.
+"""Reintegrate the Guide 10 soil correction for selected pairs of wires.
 
-Use the same SOMNEC data, trial basis and feed, with the original Galerkin
-direct and constant-image fields. The geometry here consists of horizontal
-radials from a common point and one vertical monopole at that point.
+Use the same SOMNEC table on horizontal radials and a vertical monopole
+that meet at a common point.
 """
 
 from functools import lru_cache
@@ -11,10 +10,7 @@ import numpy as np
 import torch
 
 from antsolve.kernels import NEC2, ground_wave
-from antsolve.solvers import sinusoidal
-from antsolve.solvers.integrals import assembly
 from tests.reference.ground import _cubic, _ray
-from tests.reference.sinusoidal import reactions
 
 K = NEC2.two_pi
 
@@ -216,62 +212,8 @@ class Radials:
         raise ArithmeticError("receiver refinement did not converge")
 
 
-def _fixed(plan, g):
-    """Evaluate the direct and constant-image terms by pointwise field quadrature."""
-    trial = sinusoidal._trial(plan, g)
-    t = trial.flatten(0, 1)
-    direct = reactions(g)
-    base = (direct + direct.mT) / 2 - plan.sommerfeld.frati * reactions(g, image=True)
-    return base, t, sinusoidal.means(g, trial)[72]
-
-
-def reference_feed(plan, g, order=18, tol=1e-10):
-    base, t, drive = _fixed(plan, g)
-    blocks = Radials(plan, g).correction(np.arange(plan.n**2), order, tol)
-    extra = blocks.reshape(plan.n, plan.n, 3, 3).transpose(0, 2, 1, 3).reshape(base.shape)
-    matrix = t.mH @ (base + torch.from_numpy(extra)) @ t
-    return (1 / (drive @ torch.linalg.solve(matrix, drive.conj()))).item()
-
-
 def moved(plan, step_mm):
     """Move the whole structure vertically and change every wire's radius together."""
     h, a = step_mm / 1000
     dz = h * step_mm.new_tensor([0.0, 0.0, 1.0])
     return plan.geometry(starts=plan.starts + dz, ends=plan.ends + dz, radii=plan.radius + a)
-
-
-def gradients(plan):
-    step = torch.zeros(2, dtype=torch.float64, requires_grad=True)
-    g = moved(plan, step)
-    trial = sinusoidal._trial(plan, g)
-    tested, mean = assembly.wire_map(plan, g, trial)
-    currents = torch.linalg.solve(tested @ trial.flatten(0, 1), mean[72].conj())
-    z = 1 / (mean[72] @ currents)
-    (dr,) = torch.autograd.grad(z.real, step, retain_graph=True)
-    (dx,) = torch.autograd.grad(z.imag, step)
-    return (dr + 1j * dx).numpy()
-
-
-def control_slope(plan, axis):
-    direction = torch.eye(2, dtype=torch.float64)[axis]
-    result = []
-    for h in (0.02, 0.005):
-        plus = reference_feed(plan, moved(plan, h * direction))
-        minus = reference_feed(plan, moved(plan, -h * direction))
-        result.append((plus - minus) / (2 * h))
-    return result
-
-
-def slopes(plan):
-    for axis, gradient in enumerate(gradients(plan)):
-        coarse, fine = control_slope(plan, axis)
-        extrapolated = (16 * fine - coarse) / 15
-        for component, part in (("R", np.real), ("X", np.imag)):
-            yield (
-                ("height", "radius")[axis],
-                component,
-                part(gradient),
-                part(coarse),
-                part(fine),
-                part(extrapolated),
-            )

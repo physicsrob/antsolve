@@ -13,12 +13,13 @@ from antsolve.design import PerfectGround, Point, Voltage, _flux, solve, wire
 from antsolve.design.diagnostics import box_flux
 from antsolve.kernels import Plan, exterior
 from tests.fixtures.antennas import _doublet, dipole
-from tests.reference import flux, meshes
+from tests.fixtures import wires
+from tests.reference import flux
 
 
 class ExteriorPower(unittest.TestCase):
     def test_charge_projection_matches_independent_dyad(self):
-        model = meshes.feeder(1, spacing=0.05).model
+        model = wires.doublet(5, 7, spacing=0.05)
         plan = Plan(model)
         g = plan.geometry()
         # Deliberately discontinuous currents. Both endpoint charges matter.

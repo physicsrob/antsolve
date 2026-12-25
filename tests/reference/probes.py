@@ -31,7 +31,7 @@ def _moments(z, h, rho, rule, slope=None):
     odd = r0 * g0 * np.expm1(-1j * _K * diff) / (-1j * _K)
 
     # t=z+rho*sinh(u) absorbs 1/R into the integration measure. A constant
-    # bound on panel width works even when the two rings almost coincide.
+    # bound on panel width works even when the probe lies near the wire.
     lo = np.arcsinh(lower / rho)
     hi = np.arcsinh(upper / rho)
     count = np.maximum(1, np.ceil((hi - lo) / 1.5).astype(int))
@@ -55,69 +55,10 @@ def _moments(z, h, rho, rule, slope=None):
     return np.column_stack((scalar, odd, g0, g1, d0, d1, radial))
 
 
-def _rings(z, h, distance, radius, rule):
-    """Average the moments over both circular cross sections of parallel wires."""
-    x, w = rule
-    # Translation-invariant integrals repeat on aligned, regularly cut spans.
-    triples, inverse = np.unique(np.column_stack((z, h, distance)), axis=0, return_inverse=True)
-    z, h, distance = triples.T
-    result = np.empty((len(z), 7), complex)
-    for same in (True, False):
-        indices = np.flatnonzero((distance == 0) == same)
-        if not indices.size:
-            continue
-        if same:
-            # theta = pi*u²/2. Subdivide near zero for a probe very close
-            # to an end in units of radius. Endpoints themselves are excluded.
-            gap = np.min(np.abs(abs(z[indices]) - h[indices] / 2))
-            if not gap:
-                raise ValueError("tube probes must avoid every segment endpoint")
-            edges = [1.0]
-            while np.pi * radius * edges[-1] ** 2 > gap:
-                edges.append(edges[-1] / 2)
-            edges = np.array([0.0, *reversed(edges)])
-            width = np.diff(edges)[:, None]
-            u = edges[:-1, None] + width * x
-            weights = (2 * u * width * w).ravel()
-            chord = 2 * radius * np.sin(np.pi / 2 * u**2).ravel()
-        else:
-            # The difference of two independent points on equal rings has
-            # a random length and a uniform bearing independent of the length.
-            def angles(n):
-                return np.sin(np.pi / (2 * n) * (np.arange(n) + 0.5))
-
-            # Scale both periodic rules using the ratio of axis spacing
-            # to the maximum transverse chord. Check by raising order.
-            ratio = distance[indices].min() / (2 * radius)
-            count = max(int(np.ceil(len(x) / 4)), int(np.ceil(2 * len(x) / np.log2(ratio))))
-            chord = 2 * radius * angles(max((count + 1) // 2, (len(x) + 3) // 4))
-            bearing = angles(count)
-            weights = np.full(len(chord) * len(bearing), 1 / (len(chord) * len(bearing)))
-        size = max(1, 8192 // len(weights))
-        for start in range(0, len(indices), size):
-            i = indices[start : start + size]
-            if same:
-                rho = np.tile(chord, len(i))
-            else:
-                d = distance[i, None, None]
-                r = chord[None, :, None]
-                rho = np.sqrt((d - r) ** 2 + 4 * d * r * bearing**2).ravel()
-            zz = np.repeat(z[i], len(weights))
-            hh = np.repeat(h[i], len(weights))
-            values = _moments(zz, hh, rho, rule)
-            if same:
-                # A probe inside the source span has a -2 log(rho/a)
-                # singularity. Its exact angular mean is zero.
-                inside = np.abs(zz) < hh / 2
-                values[:, 0] += inside * 2 * np.log(rho / radius)
-            result[i] = np.einsum("a,iak->ik", weights, values.reshape(len(i), -1, 7))
-    return result[inverse]
-
-
-def residual(plan, g, *, abc=None, endpoints=None, tube=False, fraction=0.25, order=16):
+def residual(plan, g, *, abc=None, endpoints=None, fraction=0.25, order=16):
     """Return E_scattered + E_impressed at ±fraction*h in local directions, V/m."""
-    if (abc is None) == (endpoints is None) or (tube and abc is not None):
-        raise ValueError("supply abc or endpoints, with endpoints required for tube averaging")
+    if (abc is None) == (endpoints is None):
+        raise ValueError("supply abc or endpoints")
     if plan.ground != -1 or plan.m.ge == 1 or plan.m.loads:
         raise ValueError("expected unloaded wires in free space")
     if not 0 <= fraction < 0.5:
@@ -161,16 +102,7 @@ def residual(plan, g, *, abc=None, endpoints=None, tube=False, fraction=0.25, or
         def slope(rows, t):
             return gradient[j[rows, None]]
 
-    if tube:
-        if np.any(np.linalg.norm(np.cross(u, u[0]), axis=-1) > 1e-12):
-            raise ValueError("tube averaging requires parallel or collinear wires")
-        distance[distance <= 1e-13 * max(1, abs(c).max())] = 0
-        if np.any((distance > 0) & (distance < 4 * a[0] * (1 - 1e-12))):
-            raise ValueError("parallel wire axes must be at least four radii apart")
-        radial[:] = 0
-        moments = _rings(z, h[j], distance, a[0], rule)
-    else:
-        moments = _moments(z, h[j], np.hypot(distance, a[0]), rule, slope if radial.any() else None)
+    moments = _moments(z, h[j], np.hypot(distance, a[0]), rule, slope if radial.any() else None)
 
     scalar, odd, g0, g1, d0, d1, transverse = moments.T
     # Integrate the axial Hessian by parts twice. I + I''/k² is the

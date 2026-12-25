@@ -7,16 +7,17 @@ import unittest
 
 import numpy as np
 
-from tests.fixtures.wires import cases
-from tests.reference import flux, observe, sinusoidal
-from tests.reference.meshes import feeder
 from antsolve.kernels import NEC2, Plan, fields
+from antsolve.solvers.fields import field as integrated_field
+from tests.fixtures.wires import cases, doublet
+from tests.reference import flux, sinusoidal
+from tests.reference.evaluate import sphere
 
 
 class DoubletFlux(unittest.TestCase):
     def test_faces_have_the_correct_apertures_and_normals(self):
         for spacing, upper in product((0.05, 0.10), (False, True)):
-            model = feeder(1, spacing=spacing).model
+            model = doublet(5, 7, spacing=spacing)
             half = 0.5
             points, areas = flux.box(model, upper, half, 24)
             center = np.array([0, 0, 15 if upper else 1])
@@ -37,7 +38,7 @@ class DoubletFlux(unittest.TestCase):
                 )
 
     def test_direct_integrals_against_tighter_backend_projection(self):
-        p = Plan(feeder(1, spacing=0.05).model)
+        p = Plan(doublet(5, 7, spacing=0.05))
         g = p.geometry()
         abc = sinusoidal.solve(p, g).abc
         xyz = np.array([[0.006, 0.025, 14.65], [0.25, 0.027, 15.003], [0.04, -0.02, 1.2]])
@@ -54,12 +55,18 @@ class DoubletFlux(unittest.TestCase):
         p = Plan(replace(dipole, wires=(wire,)))
         g = p.geometry()
         currents = [sinusoidal.solve(p, g, testing=m).abc for m in ("center", "galerkin")]
-        far = [1e6 * observe.metrics(p, g, abc=abc)["radiated_w"] for abc in currents]
+        self.assertLessEqual(abs(p.voltage.sum().item() - 1), 1e-12)
+        theta, phi, weights = sphere(24)
+        far = []
+        for abc in currents:
+            values = integrated_field(g, theta, phi, abc=abc)
+            density = values.abs().square().sum(-1) / (2 * NEC2.eta)
+            far.append(1e6 * (density @ density.new_tensor(weights)).item())  # microwatts
         result = flux.outward(g, currents, flux.box(p.m, False, 0.7, 12), 18)
         np.testing.assert_allclose(result, far, rtol=1e-11)
 
     def test_upper_shell_with_opposing_strip_fluxes(self):
-        p = Plan(feeder(1, spacing=0.05).model)
+        p = Plan(doublet(5, 7, spacing=0.05))
         g = p.geometry()
         abc = sinusoidal.solve(p, g).abc
 

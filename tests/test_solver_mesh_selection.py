@@ -28,20 +28,23 @@ class SolverMeshSelection(unittest.TestCase):
         length = torch.tensor(0.489, dtype=torch.float64, requires_grad=True)
         wires, source, loads = _loaded_dipole(length)
         seed = mesh_for(wires, source, max_length_m=0.04)
-        for method in (NEC2(), Galerkin()):
+        compat = NEC2()
+        for method, options in ((compat, {"solve": compat.solve}), (Galerkin(), {})):
             with self.subTest(solver=method.name):
                 study = optimize_mesh(
                     wires,
                     source,
-                    solve=method.solve,
                     loads=iter(loads),
                     frequency_hz=HZ,
                     mesh=seed,
                     stability=0.06,
                     directions=((0, 0),),
                     max_solves=7,
+                    **options,
                 )
                 self.assertTrue(study.met)
+                if isinstance(method, Galerkin):
+                    self.assertEqual(len(study.trials), 4)
                 s = study.solution
                 self.assertEqual(s.solver, method.name)
                 self.assertFalse(s.impedance_ohm.requires_grad)
@@ -59,8 +62,13 @@ class SolverMeshSelection(unittest.TestCase):
                         direct = method.solve(
                             wires, source, mesh=cuts, frequency_hz=HZ, loads=loads
                         )
-                        for row, z in zip(trial.samples, direct.impedance_ohm, strict=True):
+                        accepted = direct.accepted_power_w
+                        for row, hz, z, power in zip(
+                            trial.samples, HZ, direct.impedance_ohm, accepted, strict=True
+                        ):
+                            self.assertEqual(row.hz, hz)
                             self.assertAlmostEqual(row.impedance_ohm, z.item(), delta=1e-8)
+                            self.assertAlmostEqual(row.accepted_w, power.item(), delta=1e-12)
 
                 def resistance(length):
                     w, v, components = _loaded_dipole(length)
@@ -108,14 +116,9 @@ class SolverMeshSelection(unittest.TestCase):
                         gain = s.gain(azimuth_deg=35, elevation_deg=25)
                         self.assertAlmostEqual(gain.item(), sample.gain[0], delta=1e-9)
 
-    def test_default_uses_same_loaded_solves_as_explicit_default(self):
+    def test_loaded_subdivisions_match_explicit_default(self):
         wires, source, loads = _loaded_dipole(0.489)
         seed = mesh_for(wires, source, max_length_m=0.04)
-        kwargs = dict(loads=loads, mesh=seed, frequency_hz=HZ, stability=0.2, max_solves=4)
-        default = optimize_mesh(wires, source, **kwargs)
-        explicit = optimize_mesh(wires, source, solve=Galerkin().solve, **kwargs)
-        self.assertEqual(default.trials, explicit.trials)
-        self.assertEqual(len(default.trials), 4)
         for parts in (1, 2):
             options = dict(loads=loads, mesh=seed, frequency_hz=HZ, subdivisions=parts)
             direct = solve(wires, source, **options)

@@ -15,7 +15,8 @@ from antsolve.design.physical import SeriesLoad
 from antsolve.kernels import Plan
 from antsolve.solvers.problem import Sampling, Wires
 from tests.fixtures.antennas import F0, _doublet, dipole, yagi
-from tests.reference import flux, meshes
+from tests.fixtures import wires
+from tests.reference import flux
 from tests.reference.wire.control import LineControl
 
 LOOK = dict(azimuth_deg=[0, 60], elevation_deg=[[10], [30]])
@@ -47,7 +48,7 @@ def _ring_reference(geometry, currents, center, axis):
 class SharedMeasurements(unittest.TestCase):
     def test_doublet_sphere_and_local_flux_at_the_bend(self):
         # The independent fixture has the same cuts as the two physical paths.
-        plan = Plan(meshes.feeder(1, spacing=0.05).model)
+        plan = Plan(wires.doublet(5, 7, spacing=0.05))
         g = plan.geometry()
 
         sampling = Sampling.from_counts(tuple(w.n for w in plan.m.wires), 1)
