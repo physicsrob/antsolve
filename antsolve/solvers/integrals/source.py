@@ -1,4 +1,4 @@
-"""Line moments shared by EK, finite ground and restricted current elements."""
+"""Line moments for wire junctions, finite ground and restricted current elements."""
 
 from functools import partial
 from math import pi
@@ -13,7 +13,8 @@ from .differentiation import reaction
 from .moments import source_moments
 
 SCALE = 1j * NEC2.eta / (4 * pi)
-EK_RATIO = 4 * pi * K * NEC2.field_scale / NEC2.eta
+# Convert the historical electric-field scale to the line integral's normalization.
+_LINE_SCALE = NEC2.eta / (4 * pi * K * NEC2.field_scale)
 
 
 def _moment(z, rho, h, order, analytic, harmonics):
@@ -56,7 +57,7 @@ def potential(z, rho, h, order=12, *, harmonics=False):
     """Integral of exp(-ikR)/R on a finite straight source in wavelengths.
 
     Optionally return the cosine and sine moments alongside J0. No artificial
-    wire end is introduced into the EK, image or cutoff decisions.
+    wire end is introduced into the image or cutoff decisions.
     """
     fast = partial(_potential, order=order, analytic=True, harmonics=harmonics)
     full = partial(_potential, order=order, analytic=False, harmonics=harmonics)
@@ -116,9 +117,8 @@ def _short(z, rho, half, parallel, transverse, order):
     return half[:, None] * ((weights * integrand)[..., None] * basis(K * s)).sum(1)
 
 
-def _project(plan, g, z, rho, T, j, p, beta, cutoff, order):
-    """Line fields including optional endpoint and cutoff controls."""
-    ext = plan is not None and plan.ek
+def _project(z, rho, T, p, beta, cutoff, order):
+    """Project the line field, retaining the current element scale beyond KH."""
     fields = electric(
         z,
         rho,
@@ -126,38 +126,34 @@ def _project(plan, g, z, rho, T, j, p, beta, cutoff, order):
         False,
         cutoff,
         NEC2,
-        radius=g.radius[j] if ext else None,
-        ek_ends={side: flags[j] for side, flags in plan.ek_ends.items()} if ext else None,
         line_integral=lambda z, r, h: potential(z, r, h, order),
     )
-    scale = 1 if ext else 1 / EK_RATIO
-    if not ext and cutoff is not None:
+    scale = _LINE_SCALE
+    if cutoff is not None:
         far = z.square() + rho.square() >= cutoff * cutoff
         scale = torch.where(far, torch.ones_like(rho), scale)
     one, sine, cosine = (-scale * (p * ez + beta * er) for ez, er in fields)
     return torch.stack((one, sine, cosine - one), -1)
 
 
-def field(plan, g, pair, delta, w, *, cutoff=None, order=12):
+def field(pair, delta, w, *, cutoff=None, order=12):
     """Minus E projected along w for each of the three local currents.
 
     w may include a point-dependent complex reflection tensor. Coordinate
     projection uses the physical source tangent in both cases.
     """
-    _, _, v, _, T, a, j = pair
+    _, _, v, _, T, a, _ = pair
     z = (delta * v).sum(-1)
     perp = delta - z[:, None] * v
     rho = (perp.square().sum(-1) + a.square()).sqrt()
     p = (w * v).sum(-1)
     beta = (perp * w).sum(-1) / rho
-    if plan is not None and plan.ek:
-        return _project(plan, g, z, rho, T, j, p, beta, cutoff, order)
     distance2 = z.square() + rho.square()
     short = (K * T < 0.05) & (16 * T.square() < distance2)
     if cutoff is not None:
         short &= distance2 < cutoff * cutoff
     if not short.any():
-        return _project(plan, g, z, rho, T, j, p, beta, cutoff, order)
+        return _project(z, rho, T, p, beta, cutoff, order)
     if short.all():
         return _short(z, rho, T, p, beta, order)
     # The two rules apply on disjoint intervals. Do not build an entire
@@ -165,9 +161,7 @@ def field(plan, g, pair, delta, w, *, cutoff=None, order=12):
     rest = ~short
     out = z.new_empty((len(z), 3), dtype=torch.complex128)
     out[short] = _short(z[short], rho[short], T[short], p[short], beta[short], order)
-    out[rest] = _project(
-        plan, g, z[rest], rho[rest], T[rest], j[rest], p[rest], beta[rest], cutoff, order
-    )
+    out[rest] = _project(z[rest], rho[rest], T[rest], p[rest], beta[rest], cutoff, order)
     return out
 
 
@@ -175,7 +169,7 @@ def element(pair, order=12):
     """Receiver integral of a centered dipole, by interchanging source and test."""
     d, u, v, S, T, a, j = pair
     reverse = type(pair)(-d, v, u, T, S, a, j)
-    value = field(None, None, reverse, -d, v, order=order)
+    value = field(reverse, -d, v, order=order)
     moment = torch.stack((2 * T, torch.zeros_like(T), 2 * T * sinc_minus_one(K * T)), -1)
     # current_element uses eta/(2*k**2) in place of eta/(4*pi*k).
     return (2 * pi / K) * value[:, :, None] * moment[:, None, :]

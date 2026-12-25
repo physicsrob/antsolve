@@ -8,7 +8,7 @@ from ..sinusoidal import K, _rule
 
 
 class Pair(NamedTuple):
-    """Source index j keeps the original EK flags, lengths and reflection data."""
+    """Source index j identifies the original wire segment for reflection."""
 
     delta: torch.Tensor
     u: torch.Tensor
@@ -53,15 +53,6 @@ def roots(a, b, c, S):
 def intersections(delta, u, gap, S):
     """Roots for |delta+s*u|**2 = gap, including non-unit projected tangents."""
     return roots(u.square().sum(-1), (delta * u).sum(-1), delta.square().sum(-1) - gap, S)
-
-
-def radial(pair, radius):
-    """EK swaps radius and off-axis distance when rho crosses the source radius."""
-    d, u, v, S, _, a, _ = pair
-    delta = d - (d * v).sum(-1, keepdim=True) * v
-    tangent = u - (u * v).sum(-1, keepdim=True) * v
-    gap = radius.square() - a.square()
-    return tuple(torch.where(gap > 0, x, S) for x in intersections(delta, tangent, gap, S))
 
 
 def clipped(pair, cutoff):

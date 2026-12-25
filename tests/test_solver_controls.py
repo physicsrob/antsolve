@@ -58,24 +58,22 @@ def check_controls(solver, subdivisions=1, *, loads=True):
 
 
 class WireControls(unittest.TestCase):
-    def test_galerkin_ek_fields_before_testing_against_tighter_romberg(self):
-        for case in ("close", "far", "bend"):
-            text = (
-                deck(case, "EK")
-                if case != "bend"
-                else (MODELS / "bend.nec").read_text().replace("EX ", "EK\nEX ")
-            )
+    def test_line_fields_against_tighter_romberg(self):
+        for text in (deck("close"), deck("far"), (MODELS / "bend.nec").read_text()):
             plan = _plan(text)
             plan.profile = replace(plan.profile, romberg_tolerance=1e-9)
             g = plan.geometry()
-            # At the centers compare both the positive and negative ends
-            # against the historical adaptive source integral. Integrated
-            # testing evaluates the same kernel at many off-center points.
             a, b, c = plan.interactions(g, slice(None))
             pair = windows.pairs(g, torch.arange(plan.n**2))
-            probes = source.field(plan, g, pair, pair.delta, pair.u, cutoff=plan.kh)
-            ref = torch.stack((-a, -b, a - c), -1)
-            torch.testing.assert_close(probes.view_as(ref), ref, rtol=1e-7, atol=1e-7)
+            probes = source.field(pair, pair.delta, pair.u, cutoff=plan.kh)
+            # Inside KH, convert the listing's field constant to the line convention.
+            # The far current element has the same normalization in both calculations.
+            profile = plan.profile
+            scale = profile.eta / (4 * np.pi * profile.two_pi * profile.field_scale)
+            near = pair.delta.square().sum(-1) + pair.a.square() < plan.kh**2
+            ref = torch.stack((-a, -b, a - c), -1).flatten(0, 1)
+            ref[near] *= scale
+            torch.testing.assert_close(probes, ref, rtol=1e-7, atol=1e-7)
 
     def test_cutoff_divides_test_intervals_without_moving_ports(self):
         for control in ("", "EK"):

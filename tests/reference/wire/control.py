@@ -23,6 +23,8 @@ def hybrid(plan, g, trial, *, rule=integrate):
 
 def line_map(plan, g, trial, order=12):
     """Control with the original reduced wire equation and analytical edges."""
+    if plan.ek:
+        raise ValueError("the reduced line control does not support EK")
     field, extra = assembly.fields(plan, g, order, spectral=False)
     return assembly.project(plan, g, trial, field, extra, order)
 
@@ -46,7 +48,7 @@ class _System(kernels.Integrated):
             raise ValueError("study requires reduced wires in free space or over perfect ground")
         return self.test(plan, self.geometry, self.trial)
 
-    def saved_operator(self, *, native):
+    def saved_operator(self):
         raise ValueError("integration study cannot export saved systems")
 
 

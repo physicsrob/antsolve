@@ -1,6 +1,5 @@
 """Evaluate analytical wire edges across the Galerkin solver's wire paths."""
 
-from copy import copy
 from functools import partial
 from math import pi
 
@@ -9,35 +8,24 @@ import torch
 from ...kernels import NEC2
 from .. import sinusoidal
 from ..sinusoidal import K
-from . import cylinder, extended, soil, spectrum
+from . import cylinder, soil, spectrum
 from .differentiation import reaction, replay
 from .edges import edges
 from .pairs import _translate, integrate, reactions
-from .source import EK_RATIO, SCALE, charge_potential, element
+from .source import SCALE, charge_potential, element
 from .windows import Pair, clipped, pairs
 
 
-def _near(plan, g, p, base, order):
-    if plan.ek:
-        return EK_RATIO * base + extended.correction(plan, g, p, order)
-    return base
-
-
-def _blocks(plan, g, p, base, rule, order):
-    if plan.kh is None:
-        return _near(plan, g, p, base, order)
-    lo, hi = clipped(p, plan.kh)
+def _apply_cutoff(p, base, cutoff, rule, order):
+    lo, hi = clipped(p, cutoff)
     inside = (lo == -p.S) & (hi == p.S)
     outside = hi == lo
     crossing = ~inside & ~outside
-    result = torch.empty_like(base)
-    if inside.any():
-        result[inside] = _near(plan, g, p.select(inside), base[inside], order)
+    result = base.clone()
     if outside.any():
         result[outside] = element(p.select(outside), order)
     if crossing.any():
-        # Only the receiver is cut. A KH switch must never create a new
-        # radiating center, change the source moment, or alter an EK flag.
+        # Only the receiver is cut. Keep the source center and moment fixed.
         q = p.select(crossing)
         low, high = lo[crossing], hi[crossing]
 
@@ -47,7 +35,7 @@ def _blocks(plan, g, p, base, rule, order):
 
         tr, sub = section(q, low, high)
         local = SCALE * rule(K * sub.delta, sub.u, sub.v, K * sub.S, K * sub.T, K * sub.a)
-        combined = tr @ _near(plan, g, sub, local, order)
+        combined = tr @ local
         for start, stop in ((-q.S, low), (high, q.S)):
             i = (stop > start).nonzero().flatten()
             if len(i):
@@ -64,13 +52,13 @@ def _matrix(n, chunks):
 def _local(plan, g, rule, order, *, image=False):
     n = plan.n
     base = reactions(g, rule, image=image)
-    if not plan.ek and plan.kh is None:
+    if plan.kh is None:
         return base, base
     square = base.view(n, 3, n, 3).transpose(1, 2).reshape(n * n, 3, 3)
     blocks = []
     for ids in torch.arange(n * n, device=g.center.device).split(1024):
         pair = pairs(g, ids, image=image)
-        blocks.append(_blocks(plan, g, pair, square[ids], rule, order))
+        blocks.append(_apply_cutoff(pair, square[ids], plan.kh, rule, order))
     return base, _matrix(n, blocks)
 
 
@@ -166,8 +154,6 @@ def fields(plan, g, order=12, *, spectral=True):
         base, actual = base - mirror, actual - reflected
     elif plan.ground in (0, 2):
         extra = _earth(plan, g, rule, order, spectral)
-    if plan.ek:
-        return actual, extra
     if plan.kh is not None:
         delta = actual - base
         extra = delta if extra is None else extra + delta
@@ -244,8 +230,7 @@ def _reciprocal(plan, g, h, order):
 
 def project(plan, g, trial, h, extra, order):
     """Test the three local source currents before restricting the trial space."""
-    if not plan.ek:
-        h = _reciprocal(plan, g, h, order)
+    h = _reciprocal(plan, g, h, order)
     if extra is not None:
         h = h + extra
     return sinusoidal.restrict(plan, trial, h), sinusoidal.means(g, trial)
@@ -253,18 +238,15 @@ def project(plan, g, trial, h, extra, order):
 
 def wire_map(plan, g, trial, order=12):
     """Return the tested wire reactions and the mean-current map."""
-    direct = plan
-    if plan.ek:
-        direct = copy(plan)
-        direct.ek = False
-    h, extra = fields(direct, g, order)
+    # EK selects the higher-order transverse correction to the cylinder.
+    h, extra = fields(plan, g, order)
     h = cylinder.correct(h, g, order=order, extended=plan.ek)
     if plan.ground != -1:
         soil_image = plan if plan.ground in (0, 2) else None
         h = cylinder.correct(h, g, image=True, soil=soil_image, order=order, extended=plan.ek)
-    if extra is not None and direct.kh is None:
+    if extra is not None and plan.kh is None:
         # Both ray directions approximate the same reciprocal ground
         # reaction. Use their mean, as in the direct wire block. Preserve
         # the one-sided current-element approximation on explicit KH.
         extra = (extra + extra.mT) / 2
-    return project(direct, g, trial, h, extra, order)
+    return project(plan, g, trial, h, extra, order)

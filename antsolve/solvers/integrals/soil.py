@@ -8,7 +8,7 @@ from ..sinusoidal import K
 from . import table
 from .edges import basis
 from .source import field
-from .windows import clipped, intersections, points, radial, roots
+from .windows import clipped, intersections, points, roots
 
 
 def _screen(plan, g, image):
@@ -30,15 +30,6 @@ def _screen(plan, g, image):
     return roots(a, b, c, image.S)
 
 
-def _cuts(plan, g, pair):
-    cuts = ()
-    if plan.kh is not None:
-        cuts += clipped(pair, plan.kh)
-    if plan.ek:
-        cuts += radial(pair, g.radius[pair.j])
-    return cuts
-
-
 def _test(count, owner, s, w, y):
     block = (basis(K * s) * w[:, None])[:, :, None] * y[:, None, :]
     return y.new_zeros(count, 3, 3).index_add(0, owner, block)
@@ -48,14 +39,15 @@ def reflection(plan, g, image, order=12):
     """GN 0. Apply the varying TE/TM coefficients to the test at each node."""
     d, u = image.delta, image.u
     axis = intersections(d[:, :2], u[:, :2], 1e-12, image.S)
-    cuts = (*axis, *_screen(plan, g, image), *_cuts(plan, g, image))
+    cutoff = () if plan.kh is None else clipped(image, plan.kh)
+    cuts = (*axis, *_screen(plan, g, image), *cutoff)
     i, s, w = points(image, order, cuts=cuts, center=True)
     p = image.select(i)
     delta = p.delta + s[:, None] * p.u
     distance = (delta.square().sum(-1) + p.a.square()).sqrt()
     axis, tm, te = plan.image_factors(g, delta[None], distance[None], sources=p.j)
     tangent = tm[0, :, None] * p.u + ((te[0] - tm[0]) * (p.u * axis[0]).sum(-1))[:, None] * axis[0]
-    y = field(plan, g, p, delta, tangent, cutoff=plan.kh, order=order)
+    y = field(p, delta, tangent, cutoff=plan.kh, order=order)
     return -_test(len(d), i, s, w, y)
 
 

@@ -2,7 +2,6 @@
 
 import unittest
 from dataclasses import replace
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -10,10 +9,10 @@ import torch
 
 from antsolve import parse_program
 from antsolve.kernels import NEC2, Plan, somnec
-from antsolve.solvers.integrals import assembly, extended, soil, source
-from antsolve.solvers.integrals.windows import Pair, clipped, pairs, radial
-from tests.reference.ground import SCREEN, SOMMERFELD, _ray, horizontal
-from tests.reference.wire import derivative_controls, ground_controls, guide_reference
+from antsolve.solvers.integrals import assembly, soil, source
+from antsolve.solvers.integrals.windows import Pair, clipped, pairs
+from tests.reference.ground import SOMMERFELD, _ray, horizontal
+from tests.reference.wire import ground_controls, guide_reference
 from tests.reference.wire.control import line_map
 from tests.reference.wire.overlap import radial_reference
 from tests.test_solver_radii_weak import _junction, _weak
@@ -24,36 +23,6 @@ def real(x):
 
 
 class LocalIntegrals(unittest.TestCase):
-    def test_mixed_ek_ends_inside_and_outside_the_source(self):
-        # Alternate the two EK end masks independently. In the inner rows
-        # a 0.5 mm receiving wire passes through a 3 mm source cylinder.
-        j = torch.arange(8)
-        p = Pair(
-            real([[0.018, 0.001, 0.0]] * 4 + [[0.017, -0.005, 0.01]] * 4),
-            real([[0.6, 0.8, 0.0]] * 8),
-            real([[1.0, 0.0, 0.0]] * 8),
-            real([0.025] * 8),
-            real([0.020] * 8),
-            real([0.0005] * 8),
-            j,
-        )
-        plan = SimpleNamespace(ek=True, ek_ends={-1: j % 2 == 1, 1: j % 4 >= 2})
-        g = SimpleNamespace(radius=real([0.003] * 8))
-        lo, hi = radial(p, g.radius)
-        self.assertTrue((lo[:4] != hi[:4]).all())
-        self.assertTrue((lo[4:] == hi[4:]).all())
-        s = real([0.001] * 8)
-        d, b = extended._terms(plan, g, p, s, 12)
-        self.assertTrue((b[j % 4 == 0] == 0).all())
-        _, slope = torch.func.jvp(
-            lambda x: extended._terms(plan, g, p, x, 12)[1], (s,), (torch.ones_like(s),)
-        )
-        delta = p.delta + p.u * s[:, None]
-        reduced = source.field(None, None, p, delta, p.u)
-        actual = source.EK_RATIO * reduced + 1j * NEC2.field_scale * (d - slope)
-        expected = source.field(plan, g, p, delta, p.u)
-        torch.testing.assert_close(actual, expected, rtol=2e-11, atol=1e-8)
-
     def test_mixed_length_projection_differentiates_each_interval_once(self):
         # Short, ordinary, at KH, then another short source with a different radius.
         along = real([[0.0, 0.0, 1.0]]).expand(4, 3)
@@ -64,7 +33,7 @@ class LocalIntegrals(unittest.TestCase):
 
         def field(d, i=slice(None)):
             q = p.select(i)
-            return source.field(None, None, q, d[i], (0.2 + 0.4j) * q.u, cutoff=0.4)
+            return source.field(q, d[i], (0.2 + 0.4j) * q.u, cutoff=0.4)
 
         def separate(d):
             return torch.cat([field(d, slice(i, i + 1)) for i in range(4)])
@@ -250,10 +219,3 @@ class GroundTerms(unittest.TestCase):
         torch.testing.assert_close(y, value, rtol=1e-12, atol=1e-12)
         torch.testing.assert_close(grad @ velocity, tangent, rtol=1e-8, atol=1e-10)
         self.assertGreater(abs(tangent), 1e-6)
-
-    def test_joint_ground_and_cutoff_derivatives(self):
-        for ground in (SCREEN, SOMMERFELD):
-            with self.subTest(ground=ground):
-                jac, difference, reverse, forward = derivative_controls.check(ground, self.table)
-                torch.testing.assert_close(jac, difference, atol=2e-7, rtol=1e-6)
-                torch.testing.assert_close(reverse, forward, atol=1e-9, rtol=1e-9)

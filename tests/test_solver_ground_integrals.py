@@ -64,9 +64,9 @@ class GroundIntegralTests(unittest.TestCase):
             pair = windows.pairs(g, ids.flatten(), image=mirror)
             delta = pair.delta + pair.u * s[..., None].expand_as(ids).reshape(-1, 1)
             axes = torch.eye(3, dtype=delta.dtype)
-            constant = -torch.stack(
-                [source.field(None, g, pair, delta, e)[:, 0] for e in axes], -1
-            ).view(*ids.shape, 3)
+            constant = -torch.stack([source.field(pair, delta, e)[:, 0] for e in axes], -1).view(
+                *ids.shape, 3
+            )
             axis = g.direction[cols, None].numpy() * factor
             sites = g.center[cols, None].numpy() * factor + (half * x)[..., None] * axis
             rays = points[:, :, None, None].numpy() - sites
