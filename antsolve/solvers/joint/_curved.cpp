@@ -1,6 +1,5 @@
-// Swept circular panels. The axial and angular changes of variables follow
-// experiments/bends/methods.md. Both joins and smooth turns retain the full
-// mixed current space including the quadratic mean axial correction.
+// Swept circular panels retain the full mixed current space at joins and
+// smooth turns, including the quadratic mean axial correction.
 #include "_swept.hpp"
 #include <new>
 

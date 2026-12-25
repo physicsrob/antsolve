@@ -2,7 +2,7 @@
 
 A bipolar air solution supplies all unperturbed harmonics. Match only the
 change due to concentric insulation, retaining the derivative even at air.
-See experiments/lab/transverse for the normalization and checks.
+Both solutions use the same equal and opposite line charges.
 """
 
 from dataclasses import dataclass

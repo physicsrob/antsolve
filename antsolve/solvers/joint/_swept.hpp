@@ -1,5 +1,5 @@
-// Axial and angular quadrature on swept circular panels, following
-// experiments/bends/methods.md. Both radii follow the same centerline.
+// Axial and angular quadrature on swept circular panels.
+// Both radii follow the same centerline.
 #pragma once
 #include "_separated.hpp"
 

@@ -1,8 +1,7 @@
 """Finite conductivity on a round tube with deep skin effect.
 
 Use as a series term in the electric field equation. The same matrix
-gives heat as 0.5 * real(i.conj() @ Z @ i) for peak phasors. See
-experiments/assembly/loss for the diffusion model and its limitations.
+gives heat as 0.5 * real(i.conj() @ Z @ i) for peak phasors.
 """
 
 from math import isfinite, pi, sqrt
