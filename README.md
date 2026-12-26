@@ -4,7 +4,7 @@ Antsolve is a free, open-source antenna simulator. You can start with an [existi
 
 Like NEC-2, Antsolve uses a numerical technique called the [method of moments](docs/how-it-works.md) to solve Maxwell's equations. The current flowing through each part of an antenna produces an electromagnetic field that influences the current everywhere else. The method of moments turns these interactions into a system of linear equations that can be solved simultaneously for the amplitude and phase of the currents throughout the antenna.
 
-In NEC-2, you can model the metal mast supporting a Yagi as a wire. The thin-wire approximation assumes that current flows along the length of the mast and is uniformly distributed around its circumference. Antsolve's surface model allows current to flow around the mast as well as along it, and to be stronger on one side than the other.
+In NEC-2, you can model the metal mast supporting a Yagi as a wire. The thin-wire approximation assumes that current flows along the length of the mast and is uniformly distributed around its circumference. Antsolve's [surface model](docs/assemblies.md) allows current to flow around the mast as well as along it, and to be stronger on one side than the other.
 
 Antsolve can also calculate how dielectric materials polarize in response to an electric field. This lets you model things like the insulation on a wire or the concrete wall alongside a run of ladder line.
 
@@ -65,16 +65,14 @@ If you're trying to suppress interference from a particular station, though, it 
 
 ## Install and run the optimizer
 
-Antsolve requires Python 3.10 or newer. You can run both wire and [surface models](docs/assemblies.md) without installing a C++ compiler or a separate copy of NEC-2.
-
-To try it yourself, [download the source](https://github.com/physicsrob/antsolve/archive/refs/heads/main.zip) or clone the repository.
+Antsolve requires Python 3.10 or newer. [Download and unzip the source](https://github.com/physicsrob/antsolve/archive/refs/heads/main.zip) or clone the repository.
 
 ```sh
 git clone https://github.com/physicsrob/antsolve.git
 cd antsolve
 ```
 
-On Linux or macOS, install Antsolve in a virtual environment. Pip installs NumPy, PyTorch and Numba along with it.
+From the project directory, install Antsolve in a virtual environment.
 
 ```sh
 python3 -m venv .venv
@@ -82,7 +80,7 @@ python3 -m venv .venv
 python -m pip install .
 ```
 
-On Windows, the equivalent of the first two commands in PowerShell is `py -m venv .venv` followed by `.venv\Scripts\Activate.ps1`.
+In Windows PowerShell, replace the first two commands with `py -m venv .venv` and `.venv\Scripts\Activate.ps1`.
 
 To reproduce the Yagi optimization, run
 
@@ -99,8 +97,6 @@ Redesign          28.96 dB            16.28 dBi          1.39:1
 ```
 
 If you're primarily interested in one end of the band, try changing the three frequencies in `TARGET_MHZ` near the top of [the script](examples/yagi_rejection.py) and see how the design changes.
-
-The optimizer models the Yagi elements as wires. If you try the [example with the metal mast](docs/yagi.md#rear-rejection-with-an-offset-mast), the first run can take longer while Numba compiles the surface calculations for your CPU. Later runs normally reuse the compiled code.
 
 ### Which element lengths matter most for forward gain?
 
