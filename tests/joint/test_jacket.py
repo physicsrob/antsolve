@@ -221,6 +221,25 @@ class CoatedSolve(TestCase):
         with self.assertRaisesRegex(ValueError, "clearance|contact|intersect"):
             pair.solve(jacket=(LAYER, LAYER), shifts=((0, 0, 0), (-0.0002, 0, 0)), voltage=(1, 0))
 
+    def test_pec_image_workspace_tracks_geometry(self):
+        tube = TubePath((0, 0, 0.3), (1, 0, 0)).line(1.0, 100).tube(A, m=0)
+        shift = torch.zeros(3, dtype=torch.float64)
+        epsilon = torch.tensor(EPS, dtype=torch.complex128, requires_grad=True)
+        radius = torch.tensor(B, dtype=torch.float64, requires_grad=True)
+
+        def workspace(b, eps, offset):
+            layers = _jacket.layers((tube,), K_PER_HZ * F, Jacket(b, eps, end=0.05))
+            return _jacket.workspace(
+                (tube,), layers, (offset,), 8, 1_500_000, columns=1, pec=True
+            )
+
+        # The 414-row sheet fits, but five 200 by 200 image partials exceed the cap.
+        self.assertGreater(workspace(B, epsilon, shift), workspace(B, EPS, shift))
+        with self.assertRaisesRegex(ValueError, "jacket matrix needs 1600000 bytes"):
+            workspace(B, EPS, shift.clone().requires_grad_())
+        with self.assertRaisesRegex(ValueError, "jacket matrix needs 1600000 bytes"):
+            workspace(radius, EPS, shift)
+
     def test_preflight_counts_drives_on_uncoated_conductors(self):
         ports = tuple(
             round_dipole((x, 0, 0), (x, 0, 0.3), A, 0.01, arm=2, parts=1, m=1) for x in range(4)

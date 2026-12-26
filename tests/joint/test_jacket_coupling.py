@@ -5,6 +5,7 @@ from unittest import TestCase
 import torch
 
 from antsolve import DefaultSolver
+from antsolve.design import PerfectGround
 from antsolve.solvers.joint import (
     Jacket,
     TubePath,
@@ -25,6 +26,37 @@ def tube(x):
 
 
 class Coupled(TestCase):
+    def test_pec_jacket_matches_explicit_image(self):
+        # With the first transverse axis along y, reflection flips the sine mode.
+        half_x = (0.020**2 - 0.00025**2) ** 0.5
+
+        def wire(sign):
+            return round_dipole(
+                (-half_x, 0, sign * 0.0045),
+                (half_x, 0, sign * 0.005),
+                radius=0.001, span=0.006, arm=2, parts=2, m=1, first=(0, 1, 0),
+            )
+
+        solver = DefaultSolver()
+        real = wire(1)
+        options = dict(frequency_hz=150e6, order=8, mutual_order=8)
+        pec = solver.prepare_surfaces(real, ground=PerfectGround(), ground_order=8, **options)
+        pair = solver.prepare_surfaces((real, wire(-1)), **options)
+        radius = torch.tensor(0.004, dtype=torch.float64, requires_grad=True)
+        jacket = Jacket(radius, 6 - 0.02j)
+
+        def response(state):
+            # Power balance alone cannot detect a missing reactive term.
+            current = state.current.reshape(-1)[0]
+            loss = state.jacket_losses[0]
+            self.assertGreater(loss, 0)
+            (slope,) = torch.autograd.grad(current.imag, radius)
+            return current, loss, slope
+
+        reference = response(pair.solve(voltage=(1, -1), jacket=(jacket, jacket)))
+        actual = response(pec.solve(voltage=1, jacket=jacket))
+        torch.testing.assert_close(actual, reference, rtol=1e-6, atol=1e-14)
+
     def test_joint_energy_even_at_high_contrast(self):
         # Separate local corrections gave a negative electric energy for
         # this *specific* transverse mode with 100 µm of air. There is

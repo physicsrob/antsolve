@@ -236,7 +236,8 @@ class ClosedCoverage(TestCase):
                 layer = _jacket.layers((t,), 4.0, spec)[0]
                 shell = replace(t, a=spec.inner_radius)
                 energy, trace, lift = _coverage.material(t, shell, layer, 4.0, 8)
-                d, size, rows, _ = _coverage.workspace(t, layer, 8, None)
+                d, size, rows, max_rim, _ = _coverage.workspace(t, layer, 8, None)
+                self.assertEqual(max_rim, 14 if pieces else 0)
                 self.assertEqual((len(energy), rows), (size, 3 * d + 14 * pieces))
                 self.assertEqual(trace.shape, (rows - d, size))
                 self.assertEqual(lift.shape, (t.n, size))

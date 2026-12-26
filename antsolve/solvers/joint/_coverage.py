@@ -160,21 +160,23 @@ def subpath(tube, start, stop):
 
 
 def workspace(tube, layer, order, matrix_limit):
-    """Count full-length sheet tables and only the active polarization unknowns."""
+    """Count full-length sheets, active polarization unknowns and the widest rim."""
     from . import _polarization
 
     d = _polarization.sizes(tube)[0]
     sheets = d * (2 + int(tube.a != layer.inner_radius))
-    count = tables = 0
+    count = tables = max_rim = 0
     shell = replace(tube, a=layer.inner_radius)
     for start, stop in layer.intervals:
         piece = subpath(shell, start, stop)
         count += _polarization.sizes(piece)[1]
-        sheets += _polarization.rim_size(piece)
+        rim = _polarization.rim_size(piece)
+        sheets += rim
+        max_rim = max(max_rim, rim)
         tables += _polarization.workspace(piece, layer.outer_radius, order, matrix_limit)
     # The local Green matrix is filled from one two-cylinder table at
     # a time. Retain room for this scratch space and any previous cache.
-    return d, count, sheets, tables + 8 * ((2 * d) ** 2 + sheets**2)
+    return d, count, sheets, max_rim, tables + 8 * ((2 * d) ** 2 + sheets**2)
 
 
 def _embed(matrix, indices, size):

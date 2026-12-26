@@ -64,40 +64,55 @@ def differentiable(layers):
     return any(live((s.outer_radius, s.epsilon_r)) for s in layers if s is not None)
 
 
-def workspace(metals, layers, shifts, order, matrix_limit, *, columns):
+def workspace(metals, layers, shifts, order, matrix_limit, *, columns, pec=False):
     """Reserve dense charge, current projection and polarization storage."""
     if not any(layers):
         return 0
     n = sum(s.n for s in metals)
-    d = sum(_sheets.count(s) for s in metals)
     w, coated, sheets, tables = 0, 0, 0, 0
+    bare = bare_width = source_width = 0
     for tube, layer in zip(metals, layers, strict=True):
         if layer is None:
+            width = _sheets.count(tube)
+            bare += width
+            bare_width = max(bare_width, width)
             continue
         if isinstance(layer, _coverage.Coverage):
-            q, size, rows, storage = _coverage.workspace(tube, layer, order, matrix_limit)
-            w += size
-            coated += q
-            sheets += rows
-            tables += storage
-            continue
-        q, size = _polarization.sizes(tube)
+            q, size, rows, rims, storage = _coverage.workspace(tube, layer, order, matrix_limit)
+        else:
+            q, size = _polarization.sizes(tube)
+            rims = _polarization.rim_size(tube)
+            rows = 2 * q + rims
+            storage = _polarization.workspace(tube, layer.outer_radius, order, matrix_limit)
+        source_width = max(source_width, q, rims)
         w += size
         coated += q
-        sheets += 2 * q + _polarization.rim_size(tube)
-        tables += _polarization.workspace(tube, layer.outer_radius, order, matrix_limit)
+        sheets += rows
+        tables += storage
+    d = bare + coated
+    moving = (pec or len(metals) > 1) and live(shifts[: len(metals)])
+    track = moving or differentiable(layers)
+    cross = 8 * sheets * (bare + sheets)
     # The full response and the metal reaction concatenate the operator
     # and applied-drive columns, including uncoated metal bodies.
     largest = max(8 * sheets**2, 16 * w**2, 16 * d**2, 16 * max(w, n) * (n + columns))
+    image = 0
+    if pec:
+        # Combine image components with direct rows before concatenation.
+        # A separated pair has three displacement and two radius partials.
+        geometry = moving or any(live(s.outer_radius) for s in layers if s is not None)
+        target_width = max(source_width, bare_width)
+        pair = 8 * source_width * target_width
+        image = cross + pair * (6 if geometry else 2)
+        if geometry:
+            largest = max(largest, 5 * pair)
     if matrix_limit is not None and largest > matrix_limit:
         raise ValueError(
             f"jacket matrix needs {largest} bytes, exceeding max_matrix_bytes={matrix_limit}"
         )
-    track = differentiable(layers) or (len(metals) > 1 and live(shifts[: len(metals)]))
     work = 16 * (6 * w**2 + 5 * w * d + 5 * w * n + (d + n) ** 2)
-    cross = 8 * sheets * (d - coated + sheets)
     source = 16 * (6 * w + 3 * n) * columns
-    return tables + cross * (3 if track else 1) + work * (2 if track else 1) + 2 * source
+    return tables + image + cross * (3 if track else 1) + work * (2 if track else 1) + 2 * source
 
 
 def _inductance(tube, outer, inner=None):
@@ -165,7 +180,7 @@ def _radial(tube, outer, k, sides):
     return flux.flatten(0, 2).T @ reaction.flatten(0, 2)
 
 
-def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
+def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance, *, pec=False):
     """Form the field, coupling and projected-current blocks before elimination.
 
     With P the physical polarization current density divided by k and H
@@ -211,8 +226,10 @@ def _blocks(metals, k, layers, shifts, order, mutual_order, cache, resistance):
         else:
             series.append((drop @ lift.to(torch.complex128)) / (1j * ETA * k))
 
+    # The projected operator already contains the FH-FH image. Only
+    # reactions involving D = T + FW need the reflected scalar kernel.
     bound, free = _sheets.interactions(
-        metals, shifts, layers, order, mutual_order, cache, k=k, trace=trace
+        metals, shifts, layers, order, mutual_order, cache, k=k, trace=trace, pec=pec
     )
     w = torch.block_diag(*lifts)
     near = torch.block_diag(*local)
@@ -276,7 +293,9 @@ class Elimination:
         return replace(operators, diagonal=tuple(diagonal), lower=lower)
 
 
-def eliminate(metals, k, layers, shifts, order, mutual_order, cache, *, drive, resistance=()):
+def eliminate(
+    metals, k, layers, shifts, order, mutual_order, cache, *, drive, resistance=(), pec=False
+):
     """Eliminate polarization from the projected system for all drive columns.
 
     With χ=εr−1, P=χy and A=jηk the field equation is
@@ -286,7 +305,7 @@ def eliminate(metals, k, layers, shifts, order, mutual_order, cache, *, drive, r
     equation acquires the term A U χy on the left.
     """
     bound, link, w, metrics = _blocks(
-        metals, k, layers, shifts, max(8, order), max(8, mutual_order), cache, resistance
+        metals, k, layers, shifts, max(8, order), max(8, mutual_order), cache, resistance, pec=pec
     )
     metric = torch.block_diag(*(m for m in metrics if m is not None))
     contrast = torch.stack(

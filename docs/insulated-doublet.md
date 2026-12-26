@@ -290,11 +290,25 @@ compares all 25 heights at 199.5 mm. The two models agree better overall
 than at individual heights near the top of the panel.
 
 Antsolve solves for polarization inside the jacket and charge on both
-cylindrical faces and any annular ends. The wall and ground see
+cylindrical faces and any annular ends. The wall and soil see
 the leading moments of the polarization current combined with the
 current on the metal. Feed current and copper loss use only the metal
 current. [The derivation and tests](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/sleeve/README.md)
 show where this approximation enters.
+
+Use `PerfectGround()` to model a perfectly conducting plane with a clear
+air gap under the jacket. It includes opposite-sign image charges in the
+reactive jacket correction. Even extremely conductive soil does not
+substitute for `PerfectGround()` for a jacketed wire. Soil and layered
+ground reflect the combined current and omit the separate charge correction.
+
+If the smallest air gap between jacket and ground is much smaller than
+the insulation thickness, check predicted reactance and loss against a
+model that resolves the jacket and ground together. Mesh refinement and
+power balance cannot rule out this model error. In both examples the
+lowest feed axis is 1 m above soil. The initial air gap from jacket to
+wall is 200 mm in the standalone example and 199.5 mm in the wire stock
+comparison.
 
 * Here a uniform jacket touches the metal all the way to both open
   ends. On a [closed loop](assemblies.md#close-a-loop-of-round-wire)

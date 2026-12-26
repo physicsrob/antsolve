@@ -371,6 +371,10 @@ class SurfaceSystem:
     def _bodies(self):
         return self._metal + self._solids
 
+    @property
+    def _pec_image(self):
+        return self._earth is not None and self._earth.eps is None and self._physical is None
+
     def _guard(self, gradients, *, columns=1, jacket_bytes=0):
         return budget.guard(
             self.unknowns,
@@ -444,6 +448,7 @@ class SurfaceSystem:
                 self._order,
                 self._matrix_limit,
                 columns=max(self._ports, columns),
+                pec=self._pec_image,
             ),
         )
         if any(layers):
@@ -483,6 +488,7 @@ class SurfaceSystem:
             self._jacket_grams,
             drive=drive if multiple else drive[:, None],
             resistance=tuple(self._reactions.series(s) for s in self._metal),
+            pec=self._pec_image,
         )
         b = jackets.excitation if multiple else jackets.excitation[:, 0]
         parts, illumination, residual = jackets.apply(operators).solve(

@@ -185,9 +185,12 @@ Refine the wire and wall separately from the ground integration.
 the field returned to each body by its own image. `order` in
 `power_split` controls the separate radiation and transmission
 integrals. Use integers from 6 to 24 for both, starting at 10. Increasing
-the power order alone leaves the solved antenna unchanged. Very close
-clearances and electrically large spans can exceed the quadrature
-budget. The solver reports this condition explicitly.
+the power order alone leaves the solved antenna unchanged. For a jacket
+over perfect ground, also refine `mutual_order` for the additional
+interaction between jacket charges and their images. This interaction uses
+an order of at least 8, so raising `mutual_order` from 6 to 8 leaves it
+unchanged. Very close clearances and electrically large spans can exceed
+the quadrature budget. The solver reports this condition explicitly.
 
 For small dielectric panels, [check the sign and size of the material
 response](assemblies.md#check-the-dielectric-response). For a [local

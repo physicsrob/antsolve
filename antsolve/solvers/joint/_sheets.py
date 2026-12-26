@@ -6,6 +6,8 @@ A curved wall contributes constant and linear mean shapes plus angular
 harmonics. Each annular end has a separate mean charge expansion.
 """
 
+from dataclasses import replace
+
 import numpy as np
 import torch
 
@@ -114,8 +116,64 @@ def _components(tube, layer):
     return parts
 
 
-def interactions(metals, shifts, layers, order, mutual_order, cache, *, k, trace):
-    """Return TᵀGT and TᵀG restricted to the free charge columns.
+def _mirror(tube):
+    """Keep a right-handed frame by reversing the angular coordinate."""
+    reflection = np.array([1.0, 1.0, -1.0])
+    return replace(
+        tube,
+        origin=tube.origin * reflection,
+        tangent=tube.tangent * reflection,
+        e1=tube.e1 * reflection,
+        e2=-tube.e2 * reflection,
+        curvature=tube.curvature * [1, -1],
+    )
+
+
+def _image_sources(sources):
+    """Reflect charge shapes, including the negative PEC image sign."""
+    result = []
+    for body, _, cap in sources:
+        # Reversing phi cancels the PEC sign only for sine modes.
+        sign = -1.0
+        if not cap and body.m:
+            parity = -np.ones((body.panels, 2 * body.m + 2))
+            parity[:, 2::2] = 1
+            sign = torch.from_numpy(parity.ravel())
+        result.append((_mirror(body), sign))
+    return result
+
+
+def _pair(targets, sources, offset, order, k, image, diagonal):
+    """Combine direct and PEC reactions one component at a time."""
+    if image is not None:
+        mirrors, displacement = image
+    elif diagonal is not None:
+        return diagonal
+    rows = []
+    start = 0
+    for target, rt, ct in targets:
+        row = []
+        column = 0
+        for index, (source, rs, cs) in enumerate(sources):
+            if diagonal is None:
+                direct = _component(target, source, offset, rt, rs, order, k, ct, cs)
+            if image is None:
+                row.append(direct)
+                continue
+            mirror, sign = mirrors[index]
+            reflected = _component(target, mirror, displacement, rt, rs, order, k, ct, cs)
+            if diagonal is not None:
+                height, width = reflected.shape
+                direct = diagonal[start : start + height, column : column + width]
+                column += width
+            row.append(direct + sign * reflected)
+        rows.append(torch.cat(row, dim=1))
+        start += len(rows[-1])
+    return torch.cat(rows)
+
+
+def interactions(metals, shifts, layers, order, mutual_order, cache, *, k, trace, pec=False):
+    """Return DᵀGD and DᵀG restricted to the free charge columns.
 
     The left index always carries a jacket. Include uncoated metal in
     the free-charge columns. Each jacket sees every other one. The
@@ -136,24 +194,25 @@ def interactions(metals, shifts, layers, order, mutual_order, cache, *, k, trace
         coverage = None
         if isinstance(layer, _coverage.Coverage):
             coverage = layer.inner_radius, layer.intervals
-        sheets[i, i] = gram(metals[i], layer.outer_radius, order, cache, k=k, coverage=coverage)
+        diagonal = gram(metals[i], layer.outer_radius, order, cache, k=k, coverage=coverage)
         sources = components(i)
+        if pec:
+            mirrors = _image_sources(sources)
+            shift = shifts[i] * shifts[i].new_tensor([1, 1, -1])
         for j in range(len(metals)):
-            if j <= i and j in trace:
+            if j < i and j in trace:
                 continue
-            offset = shifts[j] - shifts[i]
-            rows = [
-                torch.cat(
-                    [
-                        _component(target, source, offset, rt, rs, mutual_order, k, ct, cs)
-                        for source, rs, cs in sources
-                    ],
-                    dim=1,
-                )
-                for target, rt, ct in components(j)
-            ]
-            block = torch.cat(rows)
-            sheets[i, j] = block.T
+            block = _pair(
+                sources if i == j else components(j),
+                sources,
+                None if i == j else shifts[j] - shifts[i],
+                mutual_order,
+                k,
+                (mirrors, shifts[j] - shift) if pec else None,
+                diagonal if i == j else None,
+            )
+            if i != j:
+                sheets[i, j] = block.T
             if j in trace:
                 sheets[j, i] = block
 
