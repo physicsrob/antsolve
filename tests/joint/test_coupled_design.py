@@ -162,6 +162,26 @@ class CoupledDesign(TestCase):
         self.assertNotEqual(float(slope), 0.0)
         torch.testing.assert_close(slope, (high - low) / 2e-4, rtol=1e-4, atol=0)
 
+    def test_dielectric_heat_functional_derivatives(self):
+        block = cube((0.05, -0.05, 0.05), 0.04, 2)
+
+        def heat(loss):
+            eps = 4 * (1 - 1j * loss)
+            s = run(*dipole(), round_orders, dielectrics={"block": (block, eps)})
+            return torch.stack([s.absorbed_powers_w(order=o)["block"] for o in (16, None)])
+
+        for round_orders in (ROUND_ARMS, None):
+            with self.subTest(round_orders=round_orders):
+                loss = torch.tensor(0.125, dtype=torch.float64, requires_grad=True)
+                slopes = torch.autograd.functional.jacobian(heat, loss, strict=True)
+                with torch.no_grad():
+                    centered = (heat(loss + 1e-4) - heat(loss - 1e-4)) / 2e-4
+                torch.testing.assert_close(slopes, centered, rtol=1e-4, atol=0)
+                for derivative in (torch.func.jacrev, torch.func.jacfwd):
+                    torch.testing.assert_close(
+                        derivative(heat)(loss.detach()), slopes, rtol=1e-7, atol=0
+                    )
+
     def test_heat_and_box_flux_of_detached_lossy_cube(self):
         center = (0.0, 0.100, 0.050)  # the 0.1 m box below holds the cube and none of the dipole
         s = run(*dipole(), dielectrics={"block": (cube(center, 0.07, 2), 2 - 0.2j)})

@@ -208,7 +208,7 @@ total. A feed can receive power from another feed.
 
 | Python solution | Radiation and ground | Dissipation |
 | --- | --- | --- |
-| Wire in free space or over a perfect plane | Full sphere or upper hemisphere. Zero ground flux. | Series loads |
+| Wire in free space or over a perfect plane | Full sphere or upper hemisphere. Zero ground flux. | Series loads and any dielectric solids |
 | [Surface assembly](assemblies.md) | Free-space pattern or sky plus flux through the ground interface, including waves that decay in air | Metal, jackets and dielectric bodies |
 | [Axial dipole](insulation.md) or [monopole](coaxial-feed.md) | Full pattern, including below a finite disk. An infinite conducting plane has zero transmission. | Jacket |
 
@@ -222,11 +222,43 @@ separately. A value of `exceeds_bound=False` alone cannot establish accuracy.
 The power terms use the finer rule. `quadrature_change_w` gives the signed
 change in total outgoing power and heat. `PowerBalance.component_change_w`
 sums absolute changes across radiation, both ground channels and each
-dielectric body. Opposing changes can cancel in the total. Increase the
-orders if the change matters to the decision. The two orders can also
-miss the same narrow lobe. Use positive increasing orders for wires,
-2 through 128 for axial and free-space surface solutions, and 6 through
-24 for surfaces with a ground spectrum.
+dielectric body. Opposing changes can cancel in the total. For two equal
+thin dipoles driven in phase 5.25 wavelengths apart, rotating the pair
+can swing the apparent power error at order 16 from +18% to −31% through
+angular sampling alone, with the currents still conserving power.
+
+Omit `orders` to use the defaults below. Read the field orders from
+`p.orders`. The wire checks in `antsolve.design.diagnostics` use the same
+grids as the shared diagnostics.
+
+* For wires in free space or over a perfect plane, free-space surfaces
+  and surfaces with explicit image currents, the base order is
+  $n=\max(16,\lceil(1.09 kD+19)/2\rceil)$. Here $D$ is the source
+  bounding box diagonal including images and $k$ is the largest wave
+  number in the sweep. The check uses `(n - 4, min(n + 8, 128))`.
+  Free-space `radiated_power_w()` and surface `radiated_power()` in
+  these cases use $n$. Standalone dielectric heat integrals use each
+  solid's own size in surface assemblies and the largest solid in
+  wire designs.
+* For wires over `Soil`, the finer order is at least 24 and covers the
+  largest `minimum_order` in the sweep, $\lceil20+kD\rceil$ using the
+  wire paths and their images. The coarser order is half that, rounded
+  down. Check convergence near the horizon where reflection can vary
+  rapidly. Both grids can miss the same narrow lobe.
+* Axial solutions and surface ground spectra keep `(12, 24)` for fields
+  and order 16 for `radiated_power()` or surface `power_split()`.
+  With a ground spectrum, including a perfect plane at finite clearance,
+  the check sizes dielectric heat separately using the largest solid.
+  `p.heat_orders` gives that pair only when it differs from `p.orders`.
+
+If the automatic base order or soil minimum exceeds 128, Antsolve
+raises an error. Check convergence by increasing `order` for a single
+integral or `orders` for a balance. An explicit pair such as
+`orders=(12, 24)` fixes both field and heat grids across a gradient
+comparison. Use increasing positive integers. Single integrals and
+balances take orders 2 through 128, with two exceptions. Wire balances
+without solids allow any increasing positive pair. Surface ground
+spectra require 6 through 24 for field integrals and balances.
 
 A receiving surface illuminated by a plane wave has an external supply
 of energy. The driven power check rejects it. For local heat in a driven

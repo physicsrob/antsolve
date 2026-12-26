@@ -118,6 +118,7 @@ class Fields:
         solids = (body for body in self.bodies if body.m is not None)
         bounds = {}
         for name, body in zip(self.names, solids, strict=True):
-            points = body.surface.points + body.shift.numpy()
+            shift = [component.item() for component in body.shift]
+            points = body.surface.points + shift
             bounds[name] = points.min(0), points.max(0)
         return bounds

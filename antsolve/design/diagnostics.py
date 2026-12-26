@@ -10,11 +10,13 @@ import numpy as np
 from numpy.typing import ArrayLike
 import torch
 
+from ..kernels.angular import balance_orders as _balance_orders
+from ..kernels.angular import soil_orders as _soil_orders
 from . import _flux
 from ._power import AirPower, integrated_power, minimum_order
 from .mesh import Mesh
 from .physical import PerfectGround, Scalar, Soil, scalar
-from .solver import Solution, _Subdivisions, _finite, _real
+from .solver import Solution, _Subdivisions, _finite, _power_order, _real
 
 __all__ = [
     "AirPower",
@@ -90,18 +92,30 @@ def _far_power(solution: Solution, n: int, *, detach: bool) -> torch.Tensor:
 
 def _wire_power(solution: Solution, orders, *, detach: bool) -> PowerBalance | AirPower:
     """Reuse the same angular rules for live and detached power measurements."""
-    low, high = _orders(orders)
+    minimum = None
+    if isinstance(solution.ground, Soil):
+        points = [(p.x, p.y, p.z) for route in solution.wires.values() for p in route.points]
+        wavelength = solution._profile.wavelength(solution.frequency_hz.detach() / 1e6)
+        minimum = minimum_order(points, wavelength)
+    solids = solution._solid_bounds()
+    if orders is not None:
+        low, high = _orders(orders)
+        if solids:
+            _power_order(low)
+            _power_order(high)
+    elif minimum is not None:
+        low, high = _soil_orders(minimum.max().item())
+    else:
+        low, high = _balance_orders(solution._power_kd())
     accepted, loss = solution.accepted_power_w, solution.load_loss_w
     if detach:
         # no_grad alone would retain forward-mode tangents.
         accepted, loss = accepted.detach(), loss.detach()
     coarse = _far_power(solution, low, detach=detach)
     fine = _far_power(solution, high, detach=detach)
-    if isinstance(solution.ground, Soil):
-        points = [(p.x, p.y, p.z) for route in solution.wires.values() for p in route.points]
-        wavelength = solution._profile.wavelength(solution.frequency_hz.detach() / 1e6)
-        return AirPower((low, high), accepted, loss, coarse, fine, minimum_order(points, wavelength))
-    if not solution._solid_bounds():
+    if minimum is not None:
+        return AirPower((low, high), accepted, loss, coarse, fine, minimum)
+    if not solids:
         return PowerBalance((low, high), accepted, coarse, fine, load_loss_w=loss)
     first = solution.absorbed_powers_w(order=low)
     last = solution.absorbed_powers_w(order=high)
@@ -119,11 +133,13 @@ def _wire_power(solution: Solution, orders, *, detach: bool) -> PowerBalance | A
 
 
 @torch.no_grad()
-def air_power(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> AirPower:
+def air_power(solution: Solution, *, orders: tuple[int, int] | None = None) -> AirPower:
     """Check whether the upper hemisphere receives more power than is available.
 
     Use a voltage-driven wire solution over Soil. Integrate both rE components
     at two orders, with n nodes in cos(theta) and 2n azimuths for order n.
+    The default finer order starts at 24 and covers the largest minimum_order
+    in the sweep. Above 128, supply two increasing positive orders explicitly.
     Increase the orders if the finer order is below minimum_order or the
     angular change is appreciable. A resolved excess must exceed both 0.1%
     of available power and four times the quadrature change. Use power_balance
@@ -135,10 +151,13 @@ def air_power(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> AirP
 
 
 @torch.no_grad()
-def power_balance(solution: Solution, *, orders: tuple[int, int] = (12, 24)) -> PowerBalance:
+def power_balance(solution: Solution, *, orders: tuple[int, int] | None = None) -> PowerBalance:
     """Compare port work with radiated and dissipated power.
 
-    Give two increasing positive orders. Each order n uses n Gauss–Legendre
+    The default orders grow with electrical size, including the image over
+    a perfect conductor. The coarser rule probes sampling sensitivity.
+    Agreement alone does not establish accuracy. To fix the grids, give two
+    increasing positive orders. Each order n uses n Gauss–Legendre
     nodes in cos(theta) and 2n equally spaced azimuths for both polarizations.
     Integrate a full sphere in free space and the upper hemisphere over a
     perfect conductor. Power entering soil would need a separate measurement.

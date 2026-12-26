@@ -11,9 +11,24 @@ center are 1, sin(ks) and cos(ks) - 1. Their derivatives divided by k are
 
 from dataclasses import dataclass
 
+import numpy as np
 import torch
 
 from .. import sinusoidal
+
+
+def _array(value):
+    """Read detached wire data for clearance checks and quadrature planning."""
+    data = value.detach().cpu()
+    try:
+        return data.numpy()
+    except RuntimeError:
+        # Some torch.func wrappers expose scalar values but no NumPy storage.
+        if data.dtype != torch.float64 or data.layout != torch.strided:
+            raise
+        flat = data.reshape(-1)
+        values = (flat[i].item() for i in range(flat.numel()))
+        return np.fromiter(values, dtype=np.float64, count=flat.numel()).reshape(data.shape)
 
 
 @dataclass(frozen=True, eq=False)

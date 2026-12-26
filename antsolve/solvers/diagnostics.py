@@ -38,6 +38,8 @@ class PowerBalance:
     the modeled components and bodies above it. The signed quadrature change
     is finer minus coarser total power. Component change sums the magnitudes
     of the separate changes, including each solid and both ground channels.
+    orders gives the field integration pair. heat_orders records the
+    dielectric integration pair only when it differs.
     """
 
     orders: tuple[int, int]
@@ -47,6 +49,7 @@ class PowerBalance:
     dissipated_w: torch.Tensor
     quadrature_change_w: torch.Tensor
     component_change_w: torch.Tensor
+    heat_orders: tuple[int, int] | None = None
 
     @property
     def residual_w(self) -> torch.Tensor:
@@ -63,11 +66,32 @@ class PowerBalance:
 def _surface_balance(solution, orders):
     if solution._plane_wave is not None:
         raise ValueError("a plane wave supplies external power. Use a voltage-driven solution")
+    heat_orders = None
+    if orders is None:
+        from ..kernels.angular import balance_orders
+        from .joint import power
+        from .joint.solve import ImageSolution
+
+        # Bonded PEC solutions store a plane but already include its image currents.
+        image = isinstance(solution, ImageSolution)
+        if image or solution._earth is None:
+            sources = solution.currents if image else solution._sources
+            orders = balance_orders(power.electrical_size(sources, solution.k))
+        else:
+            orders = (12, 24)
+            # Each solid scatters independently in the heat integral.
+            sizes = (
+                power.electrical_size((body,), solution.k)
+                for body in solution._sources
+                if body.m is not None
+            )
+            heat_orders = balance_orders(max(sizes, default=0.0))
     low, high = orders
+    heat_low, heat_high = heat_orders or orders
     coarse = solution.power_split(order=low)
     fine = solution.power_split(order=high)
-    first = solution.absorbed_powers(order=low)
-    last = solution.absorbed_powers(order=high)
+    first = solution.absorbed_powers(order=heat_low)
+    last = solution.absorbed_powers(order=heat_high)
     # A change in one channel can cancel a change in another. Metal and
     # jacket heat follow from the solved currents and do not depend on order.
     fields = torch.stack(
@@ -87,10 +111,13 @@ def _surface_balance(solution, orders):
         _finite(heat, "dissipation"),
         _finite(changes.sum(), "power change"),
         _finite(changes.abs().sum(), "component change"),
+        heat_orders=heat_orders if heat_orders != orders else None,
     )
 
 
-def power_balance(solution, *, orders: tuple[int, int] = (12, 24)) -> PowerBalance | AirPower:
+def power_balance(
+    solution, *, orders: tuple[int, int] | None = None
+) -> PowerBalance | AirPower:
     """Integrate the fields of a driven Python solution at two increasing orders.
 
     Wire designs over Soil return AirPower. Its excess_w is a one-sided
@@ -98,6 +125,12 @@ def power_balance(solution, *, orders: tuple[int, int] = (12, 24)) -> PowerBalan
     surfaces and axial solutions return PowerBalance with a signed residual_w.
     For surfaces with a ground spectrum use orders from 6 through 24.
     For free-space surfaces and axial solutions use 2 through 128.
+
+    By default, free-space and PEC wire designs, free-space surfaces and
+    explicit images use the electrical size of the layout to select orders.
+    Ground spectra keep (12, 24), with dielectric heat sampled according
+    to the largest individual solid. Explicit orders apply to both.
+    Axial solutions keep (12, 24). Agreement alone cannot establish accuracy.
 
     This projects the fields twice and retains live gradients. Use
     torch.no_grad() for a forward check on a large design.
@@ -124,7 +157,7 @@ def power_balance(solution, *, orders: tuple[int, int] = (12, 24)) -> PowerBalan
     from .axial._solve import _Solution as AxialSolution
 
     if isinstance(solution, AxialSolution):
-        low, high = _orders(orders)
+        low, high = (12, 24) if orders is None else _orders(orders)
         coarse = solution.radiated_power(order=low)
         fine = solution.radiated_power(order=high)
         delta = _finite(fine - coarse, "power change")
@@ -141,7 +174,7 @@ def power_balance(solution, *, orders: tuple[int, int] = (12, 24)) -> PowerBalan
     from .joint.solve import SurfaceSolution
 
     if isinstance(solution, SurfaceSolution):
-        return _surface_balance(solution, _orders(orders))
+        return _surface_balance(solution, None if orders is None else _orders(orders))
     raise TypeError(
         "expected a wire design, driven surface, dipole or monopole solution. "
         "Use pattern_power for a stored deck result"

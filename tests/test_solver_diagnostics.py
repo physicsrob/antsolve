@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 import antsolve
-from antsolve.design import PerfectGround, SeriesLoad
+from antsolve.design import PerfectGround, SeriesLoad, Soil
 from antsolve.design import diagnostics as wire_checks
 from antsolve.solvers import diagnostics as checks
 from tests.fixtures.antennas import _doublet
@@ -85,6 +85,31 @@ class Observable(unittest.TestCase):
 
 
 class WirePower(unittest.TestCase):
+    def test_soil_defaults_cover_the_highest_frequency(self):
+        solution = antsolve.design.solve(
+            *dipole(0.5, 0.25), frequency_hz=[300e6, 150e6], ground=Soil(13, 0.005)
+        )
+        air = wire_checks.air_power(solution)
+        self.assertGreater(air.minimum_order[0], 24)
+        self.assertGreaterEqual(air.orders[1], air.minimum_order.max())
+        self.assertEqual(checks.power_balance(solution).orders, air.orders)
+        low = wire_checks.air_power(solution, orders=(12, 24))
+        self.assertEqual(low.orders, (12, 24))
+        self.assertFalse(low.exceeds_bound[0])
+
+    def test_invalid_solid_orders_fail_before_projection(self):
+        solution = antsolve.design.solve(*dipole(1), frequency_hz=14.2e6)
+        bounds = {"block": (np.zeros(3), np.ones(3))}
+        with (
+            patch.object(type(solution), "_solid_bounds", return_value=bounds),
+            patch.object(type(solution), "far_field") as project,
+        ):
+            for balance in (wire_checks.power_balance, checks.power_balance):
+                for orders in ((1, 12), (12, 129)):
+                    with self.assertRaisesRegex(ValueError, "2 through 128"):
+                        balance(solution, orders=orders)
+            project.assert_not_called()
+
     def test_known_doublet_excess_uses_fields(self):
         for method, expected in ((antsolve.NEC2(), 1.62066916), (antsolve.DefaultSolver(), 1.0)):
             solution = method.solve(*_doublet(), frequency_hz=7.1e6, max_length_m=2.0)

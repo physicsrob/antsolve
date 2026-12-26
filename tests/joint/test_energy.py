@@ -26,6 +26,17 @@ class Prescribed(unittest.TestCase):
         self.assertEqual(empty.dtype, torch.float64)
         self.assertEqual(empty.device.type, "cpu")
         self.assertEqual(power.absorbed((self.metal,), 1.0).item(), 0.0)
+        bare = power.absorbed_powers((), 1.0)
+        self.assertEqual((bare.shape, bare.dtype, bare.device.type), ((0,), torch.float64, "cpu"))
+        self.assertFalse(bare.requires_grad)
+        # Only the later metal carries a live current.
+        j = self.metal.j.clone().requires_grad_()
+        metals = self.metal, Currents(tile(), self.metal.shift, j)
+        live = power.absorbed_powers(metals, 1.0)
+        self.assertEqual((live.shape, live.dtype, live.device.type), ((0,), torch.float64, "cpu"))
+        (slope,) = torch.autograd.grad(power.absorbed(metals, 1.0), j)
+        self.assertEqual(slope.dtype, torch.complex128)
+        self.assertEqual(slope.abs().max().item(), 0.0)
         currents = self.metal, self.a
         single = power.absorbed(currents, 1.0, order=4, incident=self.e_h)
         vector = power.absorbed_powers(currents, 1.0, order=4, incident=(self.e_h,))

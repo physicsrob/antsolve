@@ -24,6 +24,28 @@ class Radiation(unittest.TestCase):
         expected = ETA * k**2 * (2 / 9) / (12 * pi)
         self.assertAlmostEqual(float(value / expected), 1.0, places=8)
 
+    def test_size_preserves_local_extent_and_small_relative_shift(self):
+        first = _sheet(1)
+        second = _sheet(1)
+        first.shift[1] = second.shift[1] = 1e20
+        second.shift[0] = 1e-9
+        expected = ((1 + 1e-9) ** 2 + 1) ** 0.5
+        self.assertAlmostEqual(power.electrical_size((first, second), 1.0), expected, places=14)
+
+    def test_widely_spaced_in_phase_sheets(self):
+        k = 1e-4
+        phase = 2 * pi * 5.25
+        first = _sheet(1)
+        second = _sheet(1, z=phase / k)
+        shift = second.shift.requires_grad_()
+        single = power.radiated((first,), k)
+        ratio = power.radiated((first, second), k) / (2 * single)
+        # Integrate (1 + u²) cos(phase u) for transverse dipoles at sin(phase) = 1.
+        expected = 1 + 1.5 * (1 / phase - 1 / phase**3)
+        self.assertAlmostEqual(ratio.item(), expected, places=8)
+        slope = torch.autograd.grad(ratio, shift)[0][2] / k
+        self.assertAlmostEqual(slope.item(), 1.5 * (-2 / phase**2 + 3 / phase**4), places=8)
+
     def test_interference_and_spacing_derivative(self):
         first = _sheet(1.0)
         second = _sheet(-1.0, z=0.1)
@@ -42,6 +64,23 @@ class Radiation(unittest.TestCase):
         delta = (watts(shift.detach() + step) - watts(shift.detach() - step)) / (2 * step[2])
         self.assertGreater(float(delta), 0)
         torch.testing.assert_close(slope[2], delta, rtol=1e-7, atol=1e-12)
+
+    def test_translation_preserves_interference_and_spacing_derivative(self):
+        first, second = _sheet(1), _sheet(-1)
+        # Both offsets remain exactly representable at the translated origin.
+        spacing = torch.tensor(0.125, dtype=torch.float64, requires_grad=True)
+
+        def measure(origin):
+            offset = origin.new_tensor([0, 0, 0.5]) * spacing
+            left = Currents(first.surface, origin - offset, first.j)
+            right = Currents(second.surface, origin + offset, second.j)
+            watts = power.radiated((left, right), 1.0)
+            return watts, torch.autograd.grad(watts, spacing)[0]
+
+        base = measure(first.shift)
+        moved = measure(first.shift.new_full((3,), 2**24))
+        self.assertGreater(base[1].item(), 0)
+        torch.testing.assert_close(moved, base, rtol=1e-12, atol=1e-14)
 
     def test_extinction_uses_conjugates_and_keeps_signed_residual(self):
         j = torch.arange(6, dtype=torch.float64).to(torch.complex128)

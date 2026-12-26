@@ -210,7 +210,7 @@ class Solve(unittest.TestCase):
         torch.testing.assert_close(dx, -base.k * N[0] * expected[2].imag)
 
     def test_joint_jacobians_for_position_material_and_loss(self):
-        def measures(x):
+        def measures(x, order=None):
             epsilon = torch.complex(x[1], -x[2])
             shifts = [(0, 0, 0), (0, 0, 0), (0, x[0], 0)]
             solution = self.system.solve(epsilon_r=epsilon, shifts=shifts)
@@ -221,7 +221,8 @@ class Solve(unittest.TestCase):
                     solution.impedance.imag,
                     p.real,
                     p.imag,
-                    1e6 * solution.absorbed_power(order=6),
+                    solution.radiated_power(order=order),
+                    1e6 * solution.absorbed_power(order=order),
                 )
             )
 
@@ -229,6 +230,9 @@ class Solve(unittest.TestCase):
         reverse = torch.func.jacrev(measures)(values)
         forward = torch.func.jacfwd(measures)(values)
         torch.testing.assert_close(forward, reverse, rtol=1e-8, atol=1e-10)
+        # Both the full scene and the solid fit the minimum automatic order.
+        fixed = torch.func.jacrev(measures)(values, 16)
+        torch.testing.assert_close(reverse[-2:], fixed[-2:], rtol=1e-8, atol=1e-10)
         for step in (1e-5, 5e-6):
             direction = values.new_tensor([0.1, -0.4, 1])
             centered = (

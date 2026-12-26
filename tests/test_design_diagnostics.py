@@ -32,6 +32,23 @@ def centered_doublet():
 
 
 class DiagnosticTests(unittest.TestCase):
+    def test_high_dipole_balance_includes_perfect_ground_image(self):
+        from antsolve.design import PerfectGround, solve as solve_wire
+
+        a, b = Point(-0.01, 0, 8), Point(0.01, 0, 8)
+        wires = {
+            "left": wire(Point(-0.25, 0, 8), a, radius=0.001),
+            "right": wire(b, Point(0.25, 0, 8), radius=0.001),
+        }
+        s = solve_wire(wires, Voltage(a, b), frequency_hz=HZ, ground=PerfectGround())
+        auto = power_balance(s)
+        fixed = power_balance(s, orders=(24, 80))
+        self.assertEqual(fixed.orders, (24, 80))
+        self.assertGreater(auto.orders[1], 24)
+        self.assertLess(auto.orders[0], auto.orders[1])
+        torch.testing.assert_close(auto.far_w, fixed.far_w, rtol=1e-9, atol=0)
+        torch.testing.assert_close(auto.far_w, s.accepted_power_w, rtol=1e-3, atol=0)
+
     def test_archived_balances_of_both_signs(self):
         # laws-power.csv. The horizontal doublet arms also need the phi polarization.
         for s, accepted, far in (

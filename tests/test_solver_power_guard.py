@@ -127,8 +127,12 @@ class AirPowerTests(unittest.TestCase):
     def test_no_automatic_claim_when_required_order_exceeds_the_budget(self):
         with patch.object(passivity, "_upward", side_effect=AssertionError("large layout")):
             station = solve(*dipole(200), frequency_hz=14.2e6, ground=Soil(13, 0.005))
-        p = air_power(station)
-        self.assertGreater(p.minimum_order, 96)
+        with patch.object(type(station), "far_field") as project:
+            with self.assertRaisesRegex(ValueError, "128"):
+                air_power(station)
+            project.assert_not_called()
+        p = air_power(station, orders=(12, 24))
+        self.assertGreater(p.minimum_order, 128)
         self.assertFalse(p.exceeds_bound)
 
     def test_automatic_projection_leaves_forward_and_reverse_ad_alone(self):

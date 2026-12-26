@@ -6,13 +6,17 @@ a negative reading. The two integrals use independent sampling surfaces.
 Always check the effect of increasing the quadrature order.
 """
 
-from math import pi
+from dataclasses import replace
+from math import hypot, pi
 from numbers import Integral
 
 import numpy as np
 import torch
 
+from ...kernels.angular import power_order
 from . import fields, mesh, solid
+from .integrals import _geometry
+from .round import RoundTube
 from .types import ETA, Currents, Surface
 
 
@@ -28,17 +32,47 @@ def _finite(watts):
     return watts
 
 
+def electrical_size(currents: tuple[Currents, ...], k: float) -> float:
+    """Return k times the bounding box diagonal of all sources, including images."""
+    k = fields._wave_number(k)
+    if not currents:
+        raise ValueError("expected at least one surface")
+    # Remove common translation before adding local dimensions to large shifts.
+    anchor = None
+    for body in currents:
+        # Only the discrete order needs primal values under torch.func.
+        shift = np.array([x.item() for x in fields._vector(body.shift, "shift")])
+        if isinstance(body.surface, RoundTube):
+            from ._spectrum import _tube_bounds
+
+            low, high = _tube_bounds(body.surface)
+        else:
+            xyz, _, _ = _geometry(body.surface, body.m is not None)
+            low = high = xyz.reshape(-1, 3)
+        lo, hi = low.min(0), high.max(0)
+        if anchor is None:
+            anchor = shift
+            origin = lo
+            minimum, maximum = np.zeros(3), hi - origin
+        else:
+            offset = shift - anchor
+            minimum = np.minimum(minimum, (lo - origin) + offset)
+            maximum = np.maximum(maximum, (hi - origin) + offset)
+    return k * hypot(*(maximum - minimum))
+
+
 def radiated(
-    currents: tuple[Currents, ...], k: float, *, order: int = 16, upper=False
+    currents: tuple[Currents, ...], k: float, *, order: int | None = None, upper=False
 ) -> torch.Tensor:
     """Outgoing power in W from the complete electric and magnetic sources.
 
     Use n Gauss nodes in cos(theta) and 2n equally spaced azimuths.
+    By default estimate n from the electrical size of the full layout.
     For an explicit PEC image integrate only the upper hemisphere.
     A translation of one object changes its phase relative to the others.
     Summing their individual intensities would omit this interference.
     """
-    n = _order(order)
+    n = power_order(electrical_size(currents, k)) if order is None else _order(order)
     z, w = np.polynomial.legendre.leggauss(n)
     if upper:
         z, w = (1 + z) / 2, w / 2
@@ -46,7 +80,15 @@ def radiated(
     phi = np.tile(np.arange(2 * n) * (pi / n), n)
     r = np.sqrt(1 - z * z)
     directions = np.column_stack([r * np.cos(phi), r * np.sin(phi), z])
-    field = fields.far(currents, k, torch.from_numpy(directions))
+    # A common phase cancels in intensity. Keep relative translations live.
+    if not currents:
+        raise ValueError("expected at least one surface")
+    shifts = [fields._vector(body.shift, "shift") for body in currents]
+    relative = tuple(
+        replace(body, shift=shift - shifts[0])
+        for body, shift in zip(currents, shifts, strict=True)
+    )
+    field = fields.far(relative, k, torch.from_numpy(directions))
     intensity = field.abs().square().sum(-1).reshape(n, 2 * n)
     return _finite((torch.from_numpy(w) @ intensity.sum(1)) * (pi / (2 * ETA * n)))
 
@@ -55,7 +97,7 @@ def absorbed_powers(
     currents: tuple[Currents, ...],
     k: float,
     *,
-    order: int = 16,
+    order: int | None = None,
     incident: tuple[torch.Tensor, ...] = (),
 ) -> torch.Tensor:
     """Heat in watts in each dielectric, in the supplied solid order.
@@ -70,12 +112,16 @@ def absorbed_powers(
     Keep signed residuals even for lossless and transparent interfaces.
     A system with no solids gives an empty real vector.
     """
-    _order(order)
+    if order is not None:
+        _order(order)
     solids = tuple(body for body in currents if body.m is not None)
     if not isinstance(incident, tuple) or len(incident) != len(solids):
         raise ValueError("supply a tuple of one tested incident vector per dielectric")
     if not solids:
-        return torch.empty(0, dtype=torch.float64, device="cpu")
+        if not currents:
+            return torch.empty(0, dtype=torch.float64, device="cpu")
+        # Empty slices keep the zero differentiable in every metal current.
+        return torch.cat([body.j.real[:0] for body in currents])
     if any(body.m is None for body in currents[-len(solids) :]):
         raise ValueError("supply all metal currents before the dielectric currents")
     watts = []
@@ -100,7 +146,7 @@ def absorbed(
     currents: tuple[Currents, ...],
     k: float,
     *,
-    order: int = 16,
+    order: int | None = None,
     incident: tuple[torch.Tensor, ...] | torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Sum dielectric heat in watts. A single solid also accepts a bare vector."""

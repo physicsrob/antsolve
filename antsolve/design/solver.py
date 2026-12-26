@@ -10,6 +10,7 @@ from numpy.typing import ArrayLike
 import torch
 
 from ..kernels import NEC2, Geometry, Plan, Profile, exterior, fields
+from ..kernels.angular import power_order as _automatic_order
 from ._power import _finite, integrated_power
 from .mesh import Mesh, _compile, _initial_mesh, _layout_for_mesh
 from .physical import PerfectGround, Scalar, SeriesLoad, Soil, Voltage, Wire, _Layout, _layout
@@ -293,17 +294,51 @@ class Solution:
         pin = pin.reshape(pin.shape + (1,) * (watts.ndim - pin.ndim))
         return _finite(2 * self._profile.two_pi * watts / pin, "gain")
 
-    def radiated_power_w(self, order: int = 16) -> torch.Tensor:
+    def _kd(self, diagonal: float) -> float:
+        wavelength = self._profile.wavelength(self._hz.detach().max().item() / 1e6)
+        return self._profile.two_pi * float(diagonal) / wavelength
+
+    def _power_kd(self) -> float:
+        """Electrical diameter from the solved geometry at the highest frequency."""
+        boxes = list(self._solid_bounds().values())
+        source = self._source
+        routes = [(route.points, route.radius) for route in self._wires.values()]
+        routes.append(((source.minus, source.plus), source.radius))
+        for points, radius in routes:
+            xyz = np.array([(p.x, p.y, p.z) for p in points], dtype=float)
+            boxes.append((xyz.min(0) - radius, xyz.max(0) + radius))
+        lower, upper = zip(*boxes, strict=True)
+        top = np.max(upper, axis=0)
+        extent = top - np.min(lower, axis=0)
+        if isinstance(self.ground, PerfectGround):
+            extent[2] = 2 * top[2]  # Include the image below the plane.
+        return self._kd(np.linalg.norm(extent))
+
+    def _heat_order(self, order: int | None) -> int | None:
+        order = _power_order(order)
+        boxes = self._solid_bounds()
+        if not boxes:
+            return None
+        if order is not None:
+            return order
+        # Each heat integral uses only that solid's own scattered field.
+        diagonal = max(np.linalg.norm(hi - lo) for lo, hi in boxes.values())
+        return _automatic_order(self._kd(diagonal))
+
+    def radiated_power_w(self, order: int | None = None) -> torch.Tensor:
         """Time-averaged power leaving the antenna in free space, in watts per frequency.
 
         Integrate the coherent far field of all currents over the full sphere
         with order Gauss–Legendre nodes in cos(theta) and 2 * order equally
         spaced azimuths. Gradients with respect to live dimensions are kept.
-        Increase the order to check an electrically large antenna.
+        The default order starts at 16 and grows with electrical size.
+        Give a fixed order to check convergence or keep the grid constant.
         """
         order = _power_order(order)
         if self.ground is not None:
             raise ValueError("radiated power requires free space")
+        if order is None:
+            order = _automatic_order(self._power_kd())
         deg = self.radians_per_degree
 
         def project(theta_rad, phi_rad):
@@ -311,17 +346,17 @@ class Solution:
 
         return integrated_power(project, order, self.wave_impedance_ohm, upper=False, detach=False)
 
-    def absorbed_power_w(self, order: int = 16) -> torch.Tensor:
+    def absorbed_power_w(self, order: int | None = None) -> torch.Tensor:
         """Total time-averaged heat in dielectric solids, in watts per frequency.
 
         The result is zero without solids. Power in lumped series loads is
         reported separately by load_loss_w and is not included. The order
         sets the angular rule for each solid's own scattered power, as in
-        radiated_power_w.
+        radiated_power_w. The default follows the largest solid diagonal.
         """
-        order = _power_order(order)
+        order = self._heat_order(order)
         absorbed = getattr(self._fields, "absorbed_power_w", None)
-        if absorbed is None or not self._solid_bounds():
+        if absorbed is None or order is None:
             # A sum over no solids gives zero with the same graph and frequency axes.
             return self._currents.real[..., :0].sum(-1)
         watts = absorbed(order)
@@ -333,16 +368,16 @@ class Solution:
             raise ValueError("expected float64 absorbed power per frequency")
         return _finite(watts, "absorbed power")
 
-    def absorbed_powers_w(self, order: int = 16) -> dict[str, torch.Tensor]:
+    def absorbed_powers_w(self, order: int | None = None) -> dict[str, torch.Tensor]:
         """Time-averaged heat in each dielectric solid by name, in watts per frequency.
 
         The names follow the mapping order of the dielectrics. The result
         is empty without solids. The values sum to absorbed_power_w at the
-        same order.
+        same order. Both defaults follow the largest solid diagonal.
         """
-        order = _power_order(order)
+        order = self._heat_order(order)
         absorbed = getattr(self._fields, "absorbed_powers_w", None)
-        if absorbed is None:
+        if absorbed is None or order is None:
             return {}
         powers = dict(absorbed(order))
         for watts in powers.values():
@@ -361,7 +396,9 @@ class Solution:
         return {} if bounds is None else bounds()
 
 
-def _power_order(order: object) -> int:
+def _power_order(order: object) -> int | None:
+    if order is None:
+        return None
     if isinstance(order, bool) or not isinstance(order, Integral) or not 2 <= order <= 128:
         raise ValueError("power quadrature needs an integer order from 2 through 128")
     # Convert before doubling an order supplied as a narrow NumPy integer.

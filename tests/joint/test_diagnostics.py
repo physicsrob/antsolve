@@ -2,16 +2,18 @@
 
 from math import pi
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
+import numpy as np
 import torch
 
 from antsolve import DefaultSolver
 from antsolve.design import Soil
 from antsolve.solvers import diagnostics as checks
-from antsolve.solvers.joint import Jacket, cube, round_dipole
-from antsolve.solvers.joint.solve import PowerSplit
-from antsolve.solvers.joint.types import ETA
+from antsolve.solvers.joint import Jacket, box, cube, round_dipole
+from antsolve.solvers.joint._earth import Earth
+from antsolve.solvers.joint.solve import PowerSplit, SurfaceSolution
+from antsolve.solvers.joint.types import ETA, K_PER_HZ, Currents
 
 
 def port(y=0.0):
@@ -86,3 +88,52 @@ class SurfaceDiagnostics(unittest.TestCase):
             p = checks.power_balance(a)
             self.assertEqual(p.quadrature_change_w, 0)
             self.assertEqual(p.component_change_w, 6)
+
+    def test_distant_in_phase_dipoles(self):
+        frequency = 380e6
+        separation = 5.25 * 2 * pi / (K_PER_HZ * frequency)
+        system = DefaultSolver().prepare_surfaces(
+            (port(), port(separation)), frequency_hz=frequency, order=8
+        )
+        (pair,) = system.solve_drives(((1, 1),))
+        sized = checks.power_balance(pair)
+        fixed = checks.power_balance(pair, orders=(8, 16))
+
+        reference = pair.power_split(order=48).radiated
+        torch.testing.assert_close(sized.radiated_w, reference, rtol=1e-8, atol=0)
+        self.assertLess(sized.residual_w.abs(), 1e-4 * sized.accepted_w)
+        self.assertEqual(fixed.orders, (8, 16))
+        self.assertGreater(fixed.residual_w.abs(), 1e-2 * fixed.accepted_w)
+
+    def test_long_solid_heat_above_pec(self):
+        solid = box((0, 0, 3), (0.1, 0.1, 5.25), (1, 1, 3))
+        # Drive each cap diagonal from the same corner, accounting for RWG orientation.
+        x, y, z = solid.xyz.transpose(2, 0, 1)
+        caps = np.ptp(z, axis=1) == 0
+        labels = solid.mapping[caps[:, None] & (x < 0) & (y > 0)]
+        self.assertEqual(len(labels), 2)
+        j = torch.zeros(solid.n, dtype=torch.complex128)
+        for label in labels:
+            j[abs(label) - 1] = int(np.sign(label))
+        body = Currents(solid, j.real.new_zeros(3), j, torch.zeros_like(j))
+        # Zero incident field leaves just negative scattered power in the heat integral.
+        state = SurfaceSolution(
+            2 * pi, (body,), j.new_ones(()), j.new_ones(()), 0, j.real[:0], j.real[:0],
+            _incident=(j.new_zeros(2 * solid.n),), _plane_wave=None, _earth=Earth(None, 8),
+        )
+        reference = state.absorbed_power(order=40)
+        torch.testing.assert_close(state.absorbed_power(order=36), reference)
+        torch.testing.assert_close(state.absorbed_power(), reference)
+        sky = PowerSplit(*j.real.new_zeros(3))
+        with patch.object(SurfaceSolution, "power_split", return_value=sky) as split:
+            sized = checks.power_balance(state)
+            self.assertCountEqual(split.call_args_list, [call(order=12), call(order=24)])
+            fixed = checks.power_balance(state, orders=(12, 24))
+        self.assertEqual(sized.orders, (12, 24))
+        self.assertGreater(sized.heat_orders[1], 24)
+        torch.testing.assert_close(sized.dissipated_w, reference)
+        coarse = state.absorbed_power(order=sized.heat_orders[0])
+        torch.testing.assert_close(sized.quadrature_change_w, sized.dissipated_w - coarse)
+        self.assertIsNone(fixed.heat_orders)
+        torch.testing.assert_close(fixed.dissipated_w, state.absorbed_power(order=24))
+        self.assertGreater((fixed.dissipated_w - reference).abs(), 1e-6)

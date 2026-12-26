@@ -20,7 +20,7 @@ import torch
 
 from torch.utils.checkpoint import checkpoint
 
-from . import round, round_fields
+from . import _wire, round, round_fields
 from .types import ETA
 
 _SCRATCH_BYTES = 128 * 2**20
@@ -184,7 +184,7 @@ def _genuine(samples, center, length, k, used):
     q = samples.points.shape[1]
     x, w = np.polynomial.legendre.leggauss(q)
     center, length, tangent, points, current, charge = (
-        y.detach().cpu().numpy()[used]
+        _wire._array(y)[used]
         for y in (center, length, samples.tangent, samples.points, samples.current, samples.charge)
     )
     s = 0.5 * length[:, None] * x
@@ -418,7 +418,7 @@ def cross(tube, samples, k, *, order=8, azimuth=None):
     # Plan with fixed numbers. Only the accepted cells see the live geometry.
     wire_center, wire_length = _intervals(samples)
     half = (0.5 * wire_length[:, None] * tangent).detach()
-    ends = ((wire_center.detach() + sign * half).cpu().numpy() for sign in (-1, 1))
+    ends = (_wire._array(wire_center.detach() + sign * half) for sign in (-1, 1))
     close, leaves = _plan(tube, *ends, k, count, order * order)
     keep = None
     if len(leaves):

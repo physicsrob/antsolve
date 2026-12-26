@@ -223,15 +223,15 @@ class SurfaceSolution:
 
         return pec_residual(self, panels, body=body, rings=rings, angles=angles)
 
-    def radiated_power(self, *, order=16):
+    def radiated_power(self, *, order=None):
         """Outgoing watts in air, over the sky only when ground is present."""
         if self._earth is not None:
             from ._sky import radiated
 
-            return radiated(self._sources, self.k, self._earth.eps, order)
+            return radiated(self._sources, self.k, self._earth.eps, 16 if order is None else order)
         return power.radiated(self._sources, self.k, order=order)
 
-    def power_split(self, *, order=16):
+    def power_split(self, *, order=None):
         """Integrate radiation and both transmitted components independently of port work.
 
         In reception this measures only the scattered field. The shorted
@@ -243,17 +243,19 @@ class SurfaceSolution:
             return PowerSplit(radiation, zero, zero)
         from ._sky import powers
 
-        return PowerSplit(*powers(self._sources, self.k, self._earth.eps, order))
+        return PowerSplit(
+            *powers(self._sources, self.k, self._earth.eps, 16 if order is None else order)
+        )
 
-    def absorbed_powers(self, *, order=16):
+    def absorbed_powers(self, *, order=None):
         """Signed heat in watts for each solid, in preparation order."""
         return power.absorbed_powers(self._sources, self.k, order=order, incident=self._incident)
 
-    def absorbed_power(self, *, order=16):
+    def absorbed_power(self, *, order=None):
         """Heat in the detached dielectric solids in watts, excluding wire jackets."""
         return power.absorbed(self._sources, self.k, order=order, incident=self._incident)
 
-    def dissipated_power(self, *, order=16):
+    def dissipated_power(self, *, order=None):
         """Total heat in metal, jackets and dielectric solids in watts, excluding soil."""
         return (
             self.conductor_losses.sum()
@@ -284,10 +286,10 @@ class ImageSolution(SurfaceSolution):
         _upper(n)
         return fields.far(self.currents, self.k, n)
 
-    def radiated_power(self, *, order=16):
+    def radiated_power(self, *, order=None):
         return power.radiated(self.currents, self.k, order=order, upper=True)
 
-    def power_split(self, *, order=16):
+    def power_split(self, *, order=None):
         sky = self.radiated_power(order=order)
         return PowerSplit(sky, sky * 0, sky * 0)
 

@@ -11,7 +11,7 @@ import numpy as np
 import torch
 from torch.utils.checkpoint import checkpoint
 
-from . import clearance, mesh
+from . import _wire, clearance, mesh
 from .coupling import _rule
 from .types import ETA
 
@@ -112,7 +112,7 @@ def cross(surface, samples, k, *, order=8):
     current = samples.current.to(torch.complex128)
     charge = samples.charge.to(torch.complex128)
     live = any(x.requires_grad for x in (points, tangent, current, charge))
-    spots = points.detach().numpy()
+    spots = _wire._array(points)
 
     rule = torch.from_numpy(_rule(order))
     bary, weights = rule[:, :3], rule[:, 3]
@@ -178,7 +178,7 @@ def cross(surface, samples, k, *, order=8):
 
 
 def _array(value):
-    return torch.as_tensor(value).detach().to("cpu", torch.float64).numpy()
+    return _wire._array(torch.as_tensor(value, dtype=torch.float64))
 
 
 def check_clearance(system, surface):
