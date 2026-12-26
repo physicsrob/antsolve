@@ -2,13 +2,13 @@
 
 [Antsolve](../README.md) · [Documentation](README.md) · [Print edition (PDF, 27 pages)](Antsolve-antenna-accuracy.pdf)
 
-These 19 experiments compare Fortran NEC-2, OpenNEC 2.5.1 and Antsolve with measurements from published studies. Choose an experiment to see the setup, how each program modeled it, the measured and predicted values, and the original sources.
+This December 2026 report compares Fortran NEC-2, OpenNEC 2.5.1 and Antsolve against published measurements from 19 experiments. Choose an experiment to see the setup, how each program modeled it, the measured and predicted values, and the original sources.
 
 For a shorter account, see [where the models agree with measurements and where they fall short](accuracy.md). The [numerical checks](validation.md) cover mesh sensitivity, power balance and agreement with other calculations.
 
 ## Overview
 
-The table gives the mean absolute error across the indicated readings. The two-wire feed uses root mean square error. **Bold** marks the smallest error among at least two comparable predictions. Ties at the displayed precision share bold.
+The overview gives the mean absolute error across the indicated readings. The two-wire feed uses root mean square error. **Bold** marks the smallest error among at least two comparable predictions. Ties at the displayed precision share bold.
 
 A superscript ᶜ marks a control that omits a material, such as a bare wire in place of an insulated one. Controls and bounds are unranked. A dash means no result. [How the comparisons were scored](#measurement-and-scoring-methods)
 
@@ -20,7 +20,7 @@ A superscript ᶜ marks a control that omits a material, such as a bare wire in 
 | [Partial sleeve](#4-monopole-with-a-partial-dielectric-sleeve) | G and B, mS | 23 | 2.29ᶜ | 1.09 | **1.01** |
 | [Insulated loop](#5-insulated-square-loop) | G and B, mS | 5 | 5.03ᶜ | 1.35 | **0.82** |
 | [Cylinder diameter](#6-cylinder-diameter-and-resonant-height) | Height, cm | 8 | **4.9** | **4.9** | 7.1 |
-| [Wide cylinder](#7-feed-impedance-of-a-286-mm-cylinder) | Impedance, Ω | 12 | 371.1 | 371.1 | **7.1** |
+| [286 mm cylinder and feed pin](#7-feed-impedance-of-a-286-mm-cylinder) | Impedance, Ω | 12 | 371.1 | 371.1 | **7.1** |
 | [Monopole on a box](#8-monopole-on-a-conducting-box) | Admittance, mS | 16 | 14.13 | 14.14 | **4.84** |
 | [Two-wire feed](#9-dipole-fed-by-a-two-wire-line) | Reflection, RMS | 5 | 0.147 | 0.147 | **0.089** |
 | [Range height scans](#10-minimum-path-loss-in-a-receiver-height-scan) | Minimum loss, dB | 36 | 0.56 | 0.56 | **0.50** |
@@ -30,7 +30,7 @@ A superscript ᶜ marks a control that omits a material, such as a bare wire in 
 | [Dipoles over liquid](#13-dipoles-above-two-calibration-liquids) | Impedance, Ω | 6 | 12.01 | 12.01 | **8.20** |
 | [Liquid substitution](#13-dipoles-above-two-calibration-liquids) | Change in Z, Ω | 3 | 1.14 | 1.14 | **1.11** |
 | [Dipole and sphere](#14-dipole-beside-a-dielectric-sphere) | Pattern, dB | 114 | 4.30ᶜ | 4.30ᶜ | 2.32 |
-| [Uniform blocks](#15-wire-loop-with-a-dielectric-block) | Shift, percentage points | 2 | 5.45ᶜ | 5.45ᶜ | 0.60 |
+| [Loop with a dielectric block](#15-wire-loop-with-a-dielectric-block) | Resonance shift, percentage points | 2 | 5.45ᶜ | 5.45ᶜ | 0.60 |
 | [Cube scattering](#16-scattering-from-a-polyethylene-cube) | Co-polar, 90°, dB | 27 | — | — | 0.65 |
 | [Cube scattering](#16-scattering-from-a-polyethylene-cube) | Co-polar, 30°, dB | 27 | — | — | 0.92 |
 | [125 mm monopole](#17-125-mm-monopole-on-four-copper-disks) | Impedance, Ω | 4 | 7.81 | 7.82 | **1.59** |
@@ -41,7 +41,9 @@ A superscript ᶜ marks a control that omits a material, such as a bare wire in 
 | [Rods, resonance](#resonance-of-a-rod-on-a-square-screen) | R at predicted f, Ω | 12 | 6.96 | 6.96 | **2.85** |
 | [Rods, target frequency](#rod-cuts-for-a-target-resonance) | Cut length, mm | 12 | **2.11** | **2.11** | 2.32 |
 
-*Z* is impedance, *R* resistance, *f* frequency, *G* conductance and *B* susceptance. Both cylinder comparisons use the Antsolve gap drive. The box uses a 7.5 mm drive band. The sphere errors cover the visible 15 dB of six patterns.
+*Z* is impedance, *R* resistance, *f* frequency, *G* conductance and *B* susceptance. The rod study reports **twice the monopole resistance** for both measured and predicted resonances.
+
+Both cylinder comparisons use the Antsolve gap drive. The box uses a 7.5 mm drive band. The sphere errors cover the visible 15 dB of six patterns.
 
 Some square wire grids and all circular wire grids in NEC-2 and OpenNEC failed the power balance check. The errors above include these cases. Small differences between solvers can fall within measurement uncertainty.
 
@@ -82,7 +84,9 @@ The National Bureau of Standards (NBS) measured six matched Yagis against a matc
 
 NBS estimated gain accuracy at 0.5 dB. The three-element director is 0.424λ in Table 1. Using 0.442λ from [Fig. 9](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=19) gives front-to-back ratios of 8.54, 8.54 and 9.07 dB, respectively. The as-built length is uncertain.
 
-#### Sources
+These measurements cover the six NBS antennas. The [14-element Yagi with an offset mast](yagi.md#rear-rejection-with-an-offset-mast) is a separate simulation. This study gives no measured value for the effect of moving that mast.
+
+### Sources
 
 [P. P. Viezbicke, NBS TN 688, table 1](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=17) · [Pattern measurements, §3.6](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=26) · [Gain accuracy](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf#page=11)
 
@@ -118,7 +122,7 @@ Dots sample the measured traces. NEC-2 and OpenNEC overlap at this scale. We int
 | Complex impedance, Ω | 71.8 | 71.8 | **63.4** |
 | Broadside gain, linear | 0.085 | 0.085 | **0.057** |
 
-#### Sources
+### Sources
 
 [T. W. Hertel, Georgia Tech dissertation (2001), §7.2.6](https://www.hertel.us/publications/thesis.pdf#page=188) · [Measured traces](https://www.hertel.us/publications/thesis.pdf#page=191)
 
@@ -155,9 +159,9 @@ The plot shows the resonance region. The errors use all 40 markers, including th
 | Susceptance B, 24 points | 2.69ᶜ | **0.58** | 0.78 |
 | All 40 points | 3.24ᶜ | **0.58** | 0.73 |
 
-The falling zero of B is readable to about 9 MHz. The published NEC-4.2 result is near 620 MHz. The ᶜ marks the bare-wire control.
+The falling zero of B is readable to about 9 MHz. The published NEC-4.2 result is near 620 MHz. The superscript ᶜ identifies the bare-wire control.
 
-#### Sources
+### Sources
 
 [Peters and Richmond, figures 8–9](https://archive.org/download/DTIC_ADA124364/DTIC_ADA124364.pdf#page=43) · [Stearns, published NEC-4.2 curve](https://www.fars.k6ya.org/docs/Stearns_K6OIK-Insulated_Wire_Models_Part_1_Lossless_Insulations-QEX-Nov_Dec_2024.pdf#page=9)
 
@@ -196,7 +200,7 @@ Popović, Djordjević and Kirćanski measured a 126.2 mm monopole of radius 3 mm
 
 The markers bracketing each zero are about 50 MHz apart. The two grids give the bare curve an apparent 0.09 MHz shift. A separate Antsolve model with a coaxial opening gave 19.30 MHz. Dense sweeps gave 16.48 MHz with LD 7 and 27.62 MHz with the voltage band.
 
-#### Sources
+### Sources
 
 [Popović et al., figures 4a and 5](https://archive.org/download/radioelectronice00unse_6/radioelectronice00unse_6.pdf#page=46) · 45 readable markers
 
@@ -238,7 +242,7 @@ The feed is assumed to be at mid-side. The wire is enlarged at left. The cross s
 
 Mean errors were 5.03 mS bare, 1.35 mS with OpenNEC and 0.82 mS with Antsolve. The graph allows about ±0.010 in perimeter / λ. Varying the bend radius or drive width moved the Antsolve zero from 0.958 to 0.965.
 
-#### Sources
+### Sources
 
 [Ohio State measurements via S. Stearns, QEX (2024), figures 6–7](https://www.fars.k6ya.org/docs/Stearns_K6OIK-Insulated_Wire_Models_Part_1_Lossless_Insulations-QEX-Nov_Dec_2024.pdf#page=9)
 
@@ -259,7 +263,7 @@ At 60 MHz Brown and Woodward measured the height above a 12 ft screen where each
 
 ![The measured height decreases as diameter increases. Neither wire scan bracketed the last crossing.](figures/validation-cylinder-height.svg)
 
-At 6.9 mm, shifting the disk model’s coax reference to match the measured high-resistance zero would require 1,377 Ω. The resistance in figure 2 peaks near 980 Ω.
+For the 6.9 mm cylinder, [shifting the reference plane along the coax](https://github.com/physicsrob/antsolve/blob/3ff7284719daa5f3be391dd0d52d8e257b1361d7/research/validation/coaxial/peak.md#results) until the disk model gives zero reactance at the measured height would also give a resistance of 1,377 Ω. The measured curve in figure 2 peaks near 980 Ω, so a shift in the reference plane alone cannot explain the difference.
 
 #### Height at the upper zero of reactance, cm
 
@@ -278,7 +282,7 @@ At 6.9 mm, shifting the disk model’s coax reference to match the measured high
 
 Mean error on the first eight rods was 4.9 cm for both wire programs, 7.1 cm for the gap and 8.7 cm for coax + disk. At 16 segments both wire errors rose to 7.8 cm. A dash indicates no crossing in the scan.
 
-#### Sources
+### Sources
 
 [Brown and Woodward, Proceedings of the IRE (1945), figure 1](https://www.worldradiohistory.com/Archive-IRE/40s/IRE-1945-04.pdf#page=83) · [Figure 2](https://www.worldradiohistory.com/Archive-IRE/40s/IRE-1945-04.pdf#page=84) · [Figure 5, solid curve](https://www.worldradiohistory.com/Archive-IRE/40s/IRE-1945-04.pdf#page=85)
 
@@ -336,7 +340,7 @@ Heights start at the screen. Impedances in Ω use the first wire mesh, finer Ant
 | 3.054 | 7.0 − j28.0 | 82.3 − j296.1 | 82.3 − j296.1 | 6.3 − j24.2 | **6.3 − j24.6** |
 | 3.331 | 12.0 − j21.0 | 152.9 − j234.1 | 152.9 − j234.1 | **11.6 − j19.1** | 10.7 − j19.1 |
 
-#### Sources
+### Sources
 
 [Brown and Woodward (1945), figures 13–14, curve A](https://www.worldradiohistory.com/Archive-IRE/40s/IRE-1945-04.pdf#page=87) · [NEC-2 wire limits](https://www.nec2.org/part_3/secii.html) · [Brown and Woodward, figs. 13–14](https://www.worldradiohistory.com/Archive-IRE/40s/IRE-1945-04.pdf#page=87)
 
@@ -435,9 +439,9 @@ Admittances in mS at the center and 51.5 mm away. The readings come from Burke�
 | Offset | 1280 | 15.00 − j5.00 | 16.88 − j2.69 | 16.88 − j2.69 | 14.08 − j5.84 | **14.09 − j4.76** |
 | Offset | 1340 | 11.20 − j4.30 | 12.89 − j5.06 | 12.89 − j5.06 | 10.60 − j6.35 | **10.65 − j5.18** |
 
-#### Sources
+### Sources
 
-[Bhattacharya et al. (1987)](https://doi.org/10.1109/TAP.1987.1144172) · Burke, *NEC-5 Validation Manual*, p. 33, figs. 3.1.3–4 · Burke, LLNL-SM-791163 (2019), p. 33 · [Molina, table 1](https://upload.wikimedia.org/wikipedia/commons/0/04/Numerical_electromagnetic_models_of_cube-shaped_boxes_an_initial_investigation_for_near-field_prediction_of_HF_shipboard_environments_%28IA_numericalelectro00moli%29.pdf#page=31) · [Murray, section 5.4.3](https://livrepository.liverpool.ac.uk/3175112/1/DX180633.pdf#page=150)
+[Bhattacharya et al. (1987)](https://doi.org/10.1109/TAP.1987.1144172) · Burke, *NEC-5 Validation Manual*, LLNL-SM-791163 (2019), p. 33, figs. 3.1.3–4 · [Molina, table 1](https://upload.wikimedia.org/wikipedia/commons/0/04/Numerical_electromagnetic_models_of_cube-shaped_boxes_an_initial_investigation_for_near-field_prediction_of_HF_shipboard_environments_%28IA_numericalelectro00moli%29.pdf#page=31) · [Murray, section 5.4.3](https://livrepository.liverpool.ac.uk/3175112/1/DX180633.pdf#page=150)
 
 [Back to overview](#overview) · [Model a rod bonded to a box](bond.md)
 
@@ -477,7 +481,7 @@ Antsolve tube current and reflection errors for two angular resolutions.
 
 RMS errors were 0.112 with Antsolve wires, 0.117 with uniform tube current and 0.089 with varying current. Four of five tube estimates missed the 0.05 target. This balanced fixture does not establish common-mode accuracy.
 
-#### Sources
+### Sources
 
 [Iizuka and King, Journal of Research of the NBS 66D (1962), case II](https://nvlpubs.nist.gov/nistpubs/jres/66D/jresv66Dn6p775_A1b.pdf#page=3)
 
@@ -582,7 +586,7 @@ The two tables give the minimum measured and predicted path loss in dB for each 
 
 Bold values are selected separately for each polarization. Each calculated minimum uses the solver’s own receiver height. The experiment reports the minimum loss without the height at which it occurred.
 
-#### Sources
+### Sources
 
 [R. G. FitzGerrell, NBS TN 1089 (1985), table 1](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=14) · [Measurement allowance](https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote1089.pdf#page=12)
 
@@ -624,7 +628,7 @@ The height h refers to the hub and all four radials. The length of the vertical 
 
 The overview uses graded segments. All three omit the insulation (ᶜ). With the radials on the soil, Severns measured 137 + j14.9 Ω. A separate research model gave 79.21 + j5.62 Ω assuming a 0.5 mm jacket with εᵣ = 2.3 touching flat soil. The jacket and contact profile are unknown.
 
-#### Sources
+### Sources
 
 [R. Severns, QEX (2009), part 3, tables 1–2](https://www.antennasbyn6lf.com/ARRL_articles/QEX%20Mar-Apr%202009%20Ground%20systems%20part-3.pdf#page=2) · [Soil estimates, part 2](https://antennasbyn6lf.com/ARRL_articles/QEX%20Jan-Feb%202009%20Ground%20systems%20part-2.pdf)
 
@@ -768,7 +772,7 @@ Within the reported ±1 mm tolerance, Antsolve’s mean absolute error could be 
 
 The longer rod uses a voltage band. The last three models keep the tip at 74 mm and use a flush 3.175 mm radius pin or two exposed lengths of a 0.794 mm radius pin. Actual pin dimensions are unknown.
 
-#### Sources
+### Sources
 
 [Mann, University of York (1993), table 2.3 and cutting tolerance](https://etheses.whiterose.ac.uk/id/eprint/21047/1/333712.pdf#page=100)
 
@@ -834,7 +838,7 @@ The original wire models averaged 12.01 Ω in NEC-2 and 13.75 Ω in Antsolve. Un
 
 Moving the feed plane along an ideal 50 Ω line preserves reflection magnitude. At 2450 MHz, even independent shifts leave the two Antsolve errors at or above 6.76 Ω and 9.04 Ω.
 
-#### Sources
+### Sources
 
 SPEAG calibration certificates (2013) · [835 MHz](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=53) · [900 MHz](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=62) · [2450 MHz](https://dlcdnet.asus.com/pub/ASUS/EeePAD/ME581C/Cer_CE_K015.pdf#page=87)
 
@@ -877,7 +881,7 @@ Positive favors the sphere. The −15 dB plot floor limits one reading. At 8.70 
 
 For the [dipole and sphere](#14-dipole-beside-a-dielectric-sphere), reading polar radius as relative power gave 0.41 dB mean error against 38 points on the published dB map. Reading it as amplitude gave 3.30 dB. At 10 mm and 8.70 GHz, increasing εᵣ from 6.0 to 6.3 shifted the peak by 62°.
 
-#### Sources
+### Sources
 
 [Rolly et al., Scientific Reports (2013), figure 1](https://www.nature.com/articles/srep03063.pdf#page=2) · [Polar plot](https://www.nature.com/articles/srep03063.pdf#page=4) · [Measured and published dB maps](https://arxiv.org/pdf/1309.6286#page=5)
 
@@ -917,9 +921,9 @@ The full block is 2.36 in wide, 1.02 in deep and 2.60 in high. The drive is 3.17
 | Eccoflo-HiK | 23.48 | 2.91ᶜ | 2.91ᶜ | 28.07 |
 | PTFE + HiK | 17.65 | — | — | 17.22 |
 
-The overview includes both uniform blocks. For the split block, Antsolve gives +5.09 mS at the measured zero of susceptance. Its zero is 1.1% higher in frequency.
+The overview gives the mean absolute error in resonance shift for the two uniform blocks. For the split block, Antsolve predicts a susceptance of +5.09 mS at the frequency where the measured susceptance is zero. The predicted zero occurs at a 1.1% higher frequency.
 
-#### Sources
+### Sources
 
 [P. Tulyathan, Ohio State University (1976), apparatus](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=19) · [PTFE](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=23) · [Eccoflo-HiK](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=25) · [Split](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=27)
 
@@ -961,7 +965,7 @@ Values in dB relative to 1 m². CDM is the authors’ coupled dipole model.
 
 The last two rows use the same cut. At −10° the measured signal was below −50 dBsm. At 0° both models were below that floor and the measurement was −31.95 dBsm. Including both points gives lower bounds.
 
-#### Sources
+### Sources
 
 [C. Eyraud et al., Radio Science 43 (2008), RS4018, table 1 and figures 6–8](https://www.fresnel.fr/perso/chaumet/articlepdf/Eyraud_RS_08.pdf#page=6)
 
@@ -1004,7 +1008,7 @@ Mean errors were 7.81 Ω for NEC-2, 7.82 Ω for OpenNEC and **1.59 Ω** for Ants
 
 Reference values are measured impedance and the 100% ratio of radiated to accepted power for lossless wires. Antsolve warns about close conductors. Its finer grid balances power but gives 4.01 Ω excess reactance. The disk model also changes the feed.
 
-#### Sources
+### Sources
 
 [Hynes and Vaughan (2024), Table 2 and Fig. 8](https://doi.org/10.1029/2024RS008068) · [Analyzer data and offsets](https://doi.org/10.17605/OSF.IO/PKE4B)
 
@@ -1048,9 +1052,9 @@ All dimensions are in mm. We interpolated complex reflection before taking its m
 
 NEC-2 and OpenNEC each averaged 0.0334 and Antsolve averaged **0.0114**. On the three thinnest rods the errors were closer, 0.0222 versus 0.0212. Antsolve’s largest error was 0.0404 on the 57.5 mm rod.
 
-**Power check.** The lossless wire grids in the table radiate only 79–93% of input power. Both wire programs miss the 1% tolerance on both grids in every case. Antsolve’s disk calculation balances power within 0.001%. Refinement changes its predicted magnitude by less than 0.000007.
+The lossless wire grids in the table radiate only 79–93% of input power. Both wire programs miss the 1% tolerance on both grids in every case. Antsolve’s disk calculation balances power within 0.001%. Refinement changes its predicted magnitude by less than 0.000007.
 
-#### Sources
+### Sources
 
 [Hynes and Vaughan (2024), Table 2 and Fig. 8](https://doi.org/10.1029/2024RS008068) · [Analyzer data and offsets](https://doi.org/10.17605/OSF.IO/PKE4B)
 
@@ -1138,7 +1142,7 @@ A 2 × 5 mm loop samples the magnetic field on one side of the rod. We used the 
 
 Values in mA/V. The original bearing is unknown. These three orientations test sensitivity and receive no rank. The differential current stays high in all three.
 
-#### Sources
+### Sources
 
 [Morita & Faflick (1951)](https://www.worldradiohistory.com/Archive-IRE/50s/IRE-1951-12.pdf#page=139) · Figs. 3, 5 and 8 · pp. 1561–1565 · [Morita (1950), probe](https://www.worldradiohistory.com/Archive-IRE/50s/IRE-1950-08.pdf#page=84)
 

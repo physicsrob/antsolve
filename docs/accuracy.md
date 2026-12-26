@@ -7,14 +7,14 @@ For an insulated dipole, leaving out the jacket put resonance nearly
 70 MHz too high. OpenNEC came closest on that antenna. Antsolve gave
 smaller errors on a two-wire feeder and a monopole on a metal box.
 
-The [full report](antenna-validation.md) compares double-precision Fortran
+The [antenna validation report](antenna-validation.md) compares double-precision Fortran
 NEC-2, OpenNEC 2.5.1 and Antsolve. Choose any of the 19 experiments to see
 the measurements and the model each program used, or download the
 [27-page PDF](Antsolve-antenna-accuracy.pdf).
 
 Antsolve uses wires, surfaces or bodies of revolution depending on the
-experiment. A **bare** calculation
-that omits a material is an unranked control. OpenNEC’s `LD 7` models
+experiment. A **bare** calculation that omits a material is an
+unranked control. OpenNEC’s `LD 7` models
 insulation and counts in the comparison.
 
 ## Where the extra detail pays off
@@ -84,7 +84,8 @@ imaginary parts of feed admittance. Here resonance means the downward
 crossing of zero susceptance. Reading its position from the dipole
 graph alone carries about 9 MHz of uncertainty.*
 
-Across all [40 dipole readings](antenna-validation.md#3-fully-insulated-dipole), the mean absolute error in conductance
+Across all 40 dipole readings, the [mean absolute error](antenna-validation.md#3-fully-insulated-dipole)
+in conductance
 and susceptance was **0.58 mS with OpenNEC**, 0.73 mS with Antsolve
 and 3.24 mS with bare metal. Both insulation models predict too much
 negative susceptance above resonance. [Fitting the crossing](coated-dipole.md#what-did-the-experiment-measure)
@@ -219,7 +220,7 @@ difference falls within the precision of the plot.
 ## Can a solid dielectric move resonance?
 
 Yes. [Ohio State put a block inside a loop](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1751460070493946&disposition=inline#page=25).
-With relative permittivity 10, [resonance fell](antenna-validation.md#15-wire-loop-with-a-dielectric-block) **9.4%**. NEC-2 and OpenNEC
+With relative permittivity 10, the [resonant frequency](antenna-validation.md#15-wire-loop-with-a-dielectric-block) fell **9.4%**. NEC-2 and OpenNEC
 omit the block, giving zero change. Antsolve included the solid and
 predicted a **9.6%** drop with a closed round conductor. The published
 calculation gave about 10.9%.
@@ -262,7 +263,8 @@ direction. At that direction the discrepancy exceeds 18 dB.*
    and material properties that a calibration certificate may omit.
    We can [model an insulated
    feeder beside a wall over soil](insulated-doublet.md). The complete
-   installation still lacks a measurement.
+   installation still lacks a measurement. The [14-element Yagi with an offset mast](yagi.md#rear-rejection-with-an-offset-mast)
+   is also a simulation. The NBS range tests used different antennas.
 
 ## Reproduce the comparison
 
