@@ -6,8 +6,7 @@ the wires are 50 mm apart. With 1 V peak across the 40 mm drive,
 how much common current can a nearby wall induce?
 
 Run the Python blocks from `examples/` after installing Antsolve.
-The [surface solver](assemblies.md) requires a C++17 compiler on
-Linux or macOS. The examples share the explicit wire path in
+The examples share the explicit wire path in
 [feeder_clearance.py](../examples/feeder_clearance.py).
 
 ## Place a wall beside the line

@@ -6,47 +6,12 @@ the dielectric interior needs a material derivative. Rigid translation
 of a body leaves its self interactions unchanged.
 """
 
-from ctypes import c_double, c_int
-from functools import lru_cache
 from math import pi
 from numbers import Integral, Real
 
 import numpy as np
 
-from ._native import library
 from .types import ETA, Surface
-
-
-@lru_cache(maxsize=1)
-def _kernel():
-    fn = library("_integrals").self_matrix
-
-    def buf(dtype, ndim):
-        return np.ctypeslib.ndpointer(dtype=dtype, ndim=ndim, flags="C_CONTIGUOUS,ALIGNED")
-
-    rule = buf(np.float64, 2)
-    fn.argtypes = [
-        c_int,
-        buf(np.float64, 3),
-        c_int,
-        buf(np.int32, 2),
-        c_double,
-        c_double,
-        c_double,
-        c_double,
-        c_int,
-        rule,
-        c_int,
-        rule,
-        c_int,
-        c_int,
-        buf(np.complex128, 2),
-        c_int,
-        buf(np.int32, 2),
-        buf(np.float64, 2),
-    ]
-    fn.restype = c_int
-    return fn
 
 
 def _order(value):
@@ -87,7 +52,7 @@ def smooth_rule(degree=6):
 
 
 def _geometry(surface, closed):
-    """Bound all native indices even for a directly constructed Surface."""
+    """Bound all kernel indices even for a directly constructed Surface."""
     if not isinstance(surface, Surface):
         raise TypeError("expected a fixed Surface")
     points, faces, labels = surface.points, surface.triangles, surface.mapping
@@ -102,8 +67,8 @@ def _geometry(surface, closed):
         raise ValueError("expected one label row per triangle")
     if faces.min() < 0 or faces.max() >= len(points):
         raise ValueError("invalid vertex index")
-    # ctypes releases the GIL. Keep a private copy of the indices we
-    # check so a caller cannot mutate them while C++ writes to the matrix.
+    # The compiled kernels release the GIL. Keep a private copy of the indices
+    # we check so a caller cannot mutate them while a kernel writes its output.
     labels = np.array(labels, copy=True, order="C")
     limit = 3 * len(faces) // 2
     # Check signed limits before abs() to avoid INT_MIN overflow.
@@ -179,37 +144,26 @@ def _assemble(
         if not dielectric or derivative or len(surface.points) > len(xyz) + 2:
             raise ValueError("static loop moments require a closed dielectric surface")
         vertices = len(surface.points)
-        faces = np.array(surface.triangles, dtype=np.int32, order="C", copy=True)
+        faces = np.array(surface.triangles, order="C", copy=True)
     else:
         vertices = 0
-        faces = np.empty((0, 3), dtype=np.int32)
-    static = np.zeros((vertices, vertices))
-    size = 2 * n if dielectric else n
-    out = np.zeros((size, size), dtype=np.complex128)
-    status = _kernel()(
-        len(xyz),
+        faces = np.empty((0, 3), dtype=np.int64)
+    from ._kernels.triangles import assemble
+
+    out, static = assemble(
         xyz,
-        n,
         labels,
-        k,
-        eps.real,
-        eps.imag,
-        cutoff,
-        len(outer),
-        outer,
-        len(rule),
+        n,
+        float(k),
+        eps,
+        float(cutoff),
+        np.ascontiguousarray(outer),
         rule,
         derivative,
         dielectric,
-        out,
-        vertices,
         faces,
-        static,
+        vertices,
     )
-    if status == 1:
-        raise MemoryError("triangle quadrature allocation failed")
-    if status:
-        raise RuntimeError("triangle assembly failed")
     out *= ETA / (4 * pi)
     if loops:
         static *= ETA / (4 * pi)

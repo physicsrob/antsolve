@@ -8,8 +8,7 @@ around the rim. No metal spans the hole and there is no contact impedance.
 
 ## The two drive positions
 
-This [surface calculation](assemblies.md) needs Linux or macOS and
-a C++17 compiler. Run the two Python blocks in order.
+Run the two Python blocks in order.
 
 This example puts a 60 mm rod on a 100 mm cube standing on an infinite
 perfect conductor. A 1 V peak source drives a 7.5 mm band of continuous

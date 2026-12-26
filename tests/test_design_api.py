@@ -22,9 +22,8 @@ class DesignAPITests(unittest.TestCase):
         path = Path(__file__).resolve().parents[1] / "docs" / "design.md"
         blocks = re.findall(r"```python\n(.*?)```", path.read_text(encoding="utf-8"), flags=re.DOTALL)
         self.assertGreaterEqual(len(blocks), 4)
-        # One marked example needs the optional compiler. The installed check in
-        # tests/joint/check_installed.py runs it. Every other block runs here.
-        (surface,) = (block for block in blocks if "C++17" in block)
+        # tests/joint/check_installed.py runs the standalone surface example.
+        (surface,) = (block for block in blocks if "def beside_mast(" in block)
         self.assertIn("round_orders", surface)
         namespace = {}
         with patch("builtins.print"):

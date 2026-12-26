@@ -1,11 +1,11 @@
-"""Exercise a verified wheel or its installation with the optional C++17 compiler.
+"""Exercise a verified wheel or its installation without a system compiler.
 
     python -I tests/joint/check_installed.py path/to/the.whl
     python -I tests/joint/check_installed.py path/to/the.whl --placement
     python -I tests/joint/check_installed.py path/to/the.whl --assemblies
     python -I tests/joint/check_installed.py path/to/the.whl --fields
 
-This is a separate check so ordinary wheel validation stays compiler-free.
+Ordinary wheel validation skips surface kernel imports and JIT compilation.
 """
 
 from argparse import ArgumentParser
@@ -50,14 +50,9 @@ def exercise():
     frequency = 299_792_458
     solver = DefaultSolver()
 
-    with patch.dict(os.environ, CXX=str(Path.cwd() / "no-compiler")):
-        try:
-            solver.solve_surfaces(port, frequency_hz=frequency)
-        except RuntimeError as error:
-            if "C++17" not in str(error):
-                raise
-        else:
-            raise AssertionError("a fresh process should require the optional compiler")
+    bare = solver.solve_surfaces(port, frequency_hz=frequency)
+    if not (bare.impedance.isfinite() and bare.impedance.real > 0):
+        raise AssertionError("invalid bare dipole impedance")
 
     shifts = torch.zeros((3, 3), dtype=torch.float64, requires_grad=True)
     eps = torch.tensor(2 - 0.2j, dtype=torch.complex128, requires_grad=True)
@@ -81,7 +76,7 @@ def exercise():
 
 
 def assembly():
-    """Compile all remaining kernels from the archive and couple both body types."""
+    """Exercise the remaining kernels and couple both body types."""
     import torch
     from antsolve import DefaultSolver, diagnostics
     from antsolve.solvers.joint import (
@@ -412,7 +407,7 @@ def assembly_examples():
 
 
 def axial_examples(*, with_fields):
-    """Exercise the axial examples before any native kernel can be cached."""
+    """Exercise the axial examples before the surface solves."""
     import torch
     from antsolve import DefaultSolver
 
@@ -482,7 +477,7 @@ def design_example():
     import torch
 
     # Exactly one block carries the marker that tests/test_design_api.py skips.
-    (code,) = guide_blocks("design.md", containing="C++17")
+    (code,) = guide_blocks("design.md", containing="def beside_mast(")
     env = run_example([code])
     for name in ("round_mast", "all_round", "with_block"):
         s = env[name]
@@ -664,11 +659,17 @@ def check(target, *, with_placement=False, with_assemblies=False, with_fields=Fa
     sys.meta_path.insert(0, BlockResearch())
     sys.path.insert(0, str(target))
     previous = Path.cwd()
-    with TemporaryDirectory() as caller:
+    # Start with an empty search path before importing Antsolve or running any solves.
+    # Give installed kernels a cold cache outside the caller's directory.
+    # Direct wheel imports can fall back to uncached JIT when no locator is available.
+    with (
+        TemporaryDirectory() as caller,
+        TemporaryDirectory() as cache,
+        patch.dict(os.environ, PATH=caller, NUMBA_CACHE_DIR=cache),
+    ):
         os.chdir(caller)
         try:
-            with patch.dict(os.environ, CXX=str(Path(caller) / "no-compiler")):
-                axial_examples(with_fields=with_fields)
+            axial_examples(with_fields=with_fields)
             exercise()
             assembly()
             closed_loop()

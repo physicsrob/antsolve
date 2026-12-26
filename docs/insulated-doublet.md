@@ -15,10 +15,9 @@ the whole feeder.
 | Compare two wire stocks at the same wall position | 200 mm from the copper, initially 199.5 mm from the jacket | [Compare insulation and wall position](#make-the-comparison) |
 
 Both calculations use the [surface solver](assemblies.md) with a 1 V
-peak drive, 58 MS/m copper and homogeneous soil. Install Antsolve on
-Linux or macOS with a C++17 compiler. For the first calculation, run
-the first four Python blocks in order or run these commands from
-the root of the source archive or checkout.
+peak drive, 58 MS/m copper and homogeneous soil. With Antsolve installed, start with the first four
+Python blocks in order or run these commands from the root of the
+source archive or checkout.
 
 ```sh
 python examples/ladder_fed_doublet.py

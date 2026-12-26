@@ -1,6 +1,5 @@
 # Run the test suite from a Git checkout. The sdist includes the guides and examples.
 prune tests
-include antsolve/solvers/joint/*.cpp antsolve/solvers/joint/*.hpp
 include ARCHITECTURE.md CHANGELOG.md CITATION.cff
 include docs/Antsolve-antenna-accuracy.pdf
 include docs/*.md docs/figures/*.svg docs/figures/*.py

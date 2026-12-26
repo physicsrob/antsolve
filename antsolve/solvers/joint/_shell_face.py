@@ -1,31 +1,13 @@
 """Real Green moments between triangles and round charge sheets or annuli."""
 
-from ctypes import c_double, c_int
 from dataclasses import replace
-from functools import lru_cache
 
 import numpy as np
 
 from . import coupling, curved, round
-from ._native import library
 from ._shell import _wavenumber
 from .integrals import _geometry
 from .types import Surface
-
-
-@lru_cache(maxsize=1)
-def _kernel():
-    fn = library("_mixed").shell_face_gram
-
-    def buf(ndim=None):
-        return np.ctypeslib.ndpointer(dtype=np.float64, ndim=ndim, flags="C_CONTIGUOUS,ALIGNED")
-
-    table = buf(2)
-    triangles = [c_int, buf(3), c_int, table]
-    sheet = [c_int, table, c_double, c_int, c_double, c_double]
-    fn.argtypes = [*triangles, *sheet, buf(1), c_int, c_int, table, c_int, buf()]
-    fn.restype = c_int
-    return fn
 
 
 def gram(
@@ -70,18 +52,19 @@ def _assemble(target, source, radius, offset, order, derivative, k, annuli):
     rule = coupling._rule(order)
     shape = (len(xyz), 14 if annuli else source.panels * (2 * source.m + 2))
     out = np.zeros((4, *shape) if derivative else shape, dtype=np.float64)
-    n = order + 2
-    triangles = (len(xyz), xyz, len(rule), rule)
-    sheet = (source.panels, curved._mesh(source), b, source.m, source.a if annuli else 0.0, k)
-    status = _kernel()(*triangles, *sheet, shift, order, n, curved._gauss(n), derivative, out)
-    if status == 1:
+    sheet = (curved._mesh(source), b, int(source.m), float(source.a) if annuli else 0.0, float(k))
+    gauss = curved._gauss(order + 2)
+    planes = out.reshape(-1, *shape)
+    try:
+        from ._kernels.mixed import charges
+
+        charges(xyz, rule, *sheet, shift, order, gauss, derivative, planes)
+    except ValueError:
         raise ValueError(
             "cannot resolve sheet and triangle interaction. Check for contact or narrow gaps"
-        )
-    if status == 2:
-        raise MemoryError("sheet and triangle quadrature allocation failed")
-    if status:
-        raise RuntimeError("sheet and triangle assembly failed")
+        ) from None
+    except MemoryError:
+        raise MemoryError("sheet and triangle quadrature allocation failed") from None
     if not np.isfinite(out).all():
         raise ArithmeticError("nonfinite sheet and triangle interaction")
     return out

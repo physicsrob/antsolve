@@ -1,27 +1,11 @@
 """Charge on two distinct annular end faces of jacketed tubes."""
 
-from ctypes import c_double, c_int
 from dataclasses import replace
-from functools import lru_cache
 
 import numpy as np
 
 from . import curved, round
-from ._native import library
 from ._shell import _wavenumber
-
-
-@lru_cache(maxsize=1)
-def _kernel():
-    fn = library("_cap_pair").cap_pair
-
-    def buf(ndim=None):
-        return np.ctypeslib.ndpointer(dtype=np.float64, ndim=ndim, flags="C_CONTIGUOUS,ALIGNED")
-
-    ends = [buf(2), c_double, c_double]
-    fn.argtypes = [*ends, *ends, buf(1), c_double, c_int, buf(2), buf(2), c_int, c_int, buf()]
-    fn.restype = c_int
-    return fn
 
 
 def _ends(tube, radius):
@@ -53,24 +37,15 @@ def gram(target, source, b, s, offset, *, order=8, derivative=False, k=0.0, loca
         raise ValueError("local cap pair requires one tube, equal radii and zero offset")
     x = _ends(target, b)
     y = x if target is source and b == s else _ends(source, s)
-    shape = (7, 7) if local else (5, 14, 14) if derivative else (14, 14)
-    out = np.zeros(shape, dtype=np.float64)
-    status = _kernel()(
-        *x,
-        *y,
-        shift,
-        k,
-        order,
-        curved._gauss(order + 12),
-        curved._gauss(order + 4),
-        derivative,
-        local,
-        out,
-    )
-    if status == 1:
-        raise MemoryError("cap pair quadrature allocation failed")
-    if status == 2:
-        raise ArithmeticError("cap pair separation or quadrature resolution limit")
-    if status or not np.isfinite(out).all():
+    from ._kernels.cap_pair import cap_pair
+
+    radial = curved._gauss(order + 12)
+    angular = curved._gauss(order + 4)
+    try:
+        out = cap_pair(*x, *y, shift, k, order, radial, angular, derivative, local)
+    except ValueError as error:
+        message = "cap pair separation or quadrature resolution limit"
+        raise ArithmeticError(message) from error
+    if not np.isfinite(out).all():
         raise ValueError("invalid cap pair interaction")
-    return out
+    return out if derivative and not local else out[0]

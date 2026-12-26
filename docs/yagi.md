@@ -62,7 +62,7 @@ We added an electrically isolated, open-ended, perfectly conducting pipe 20 cm t
 
 Look straight ahead (+x) with +z up. Left is +y. At 440 MHz, moving the mast from left (y = +0.20 m) to right (y = −0.20 m) mirrors the redesign’s pattern. Rejection improves by 8.28 dB at 90° to your left but drops by 8.18 dB at 150° to your left. These figures compare total power in both polarizations with straight ahead. SWR and gain at 0° and 180° stay the same.
 
-To repeat the 440 MHz check, run Python from the repository root with Antsolve installed and a C++17 compiler on Linux or macOS.
+To repeat the 440 MHz check, run Python from the repository root with Antsolve installed.
 
 ```python
 import torch

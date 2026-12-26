@@ -11,9 +11,6 @@ whether the fields can go around the edges of the interface.
 | Stack extending to the horizon | `LayeredGround` | Reflection and transmission at each angle, including evanescent fields |
 | Two separate objects in air | `solids=(a, b)` | Scattering between both complete surfaces, with a real air gap |
 
-These [surface calculations](assemblies.md) require Linux or macOS and
-a C++17 compiler.
-
 ## A finite block beside a dipole
 
 The dipole lies along z at x = 0. The block spans x = 40 to 120 mm.

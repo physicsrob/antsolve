@@ -230,8 +230,8 @@ class TriangleIntegrals(unittest.TestCase):
         moved = replace(m, points=0.25 * m.points + [0.7, 0.3, -0.2])
         np.testing.assert_allclose(self_matrix(moved, 4 * K), z, rtol=1e-12)
 
-    @patch("antsolve.solvers.joint.integrals._kernel")
-    def test_reject_before_native_call(self, kernel):
+    @patch("antsolve.solvers.joint._kernels.triangles.assemble")
+    def test_reject_before_numba_call(self, assemble):
         m = tile()
         bad = np.iinfo(np.int32).min
         for invalid in (
@@ -255,4 +255,4 @@ class TriangleIntegrals(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 self_matrix(m, K, **options)
-        kernel.assert_not_called()
+        assemble.assert_not_called()

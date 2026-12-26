@@ -1,39 +1,12 @@
 """Reciprocal reactions of separated conductors and dielectric surfaces in air."""
 
-from ctypes import c_double, c_int
-from functools import lru_cache
 from math import pi
 from numbers import Integral, Real
 
 import numpy as np
 
-from ._native import library
 from .integrals import _geometry, smooth_rule
 from .types import ETA, Surface
-
-
-@lru_cache(maxsize=1)
-def _kernel():
-    fn = library("_coupling").mutual
-
-    def buf(dtype, ndim=None):
-        return np.ctypeslib.ndpointer(dtype=dtype, ndim=ndim, flags="C_CONTIGUOUS,ALIGNED")
-
-    body = [c_int, buf(np.float64, 3), buf(np.int32, 2), c_int]
-    fn.argtypes = [
-        *body,
-        *body,
-        c_double,
-        buf(np.float64, 1),
-        c_int,
-        buf(np.float64, 2),
-        c_int,
-        c_int,
-        c_int,
-        buf(np.complex128),
-    ]
-    fn.restype = c_int
-    return fn
 
 
 def _rule(order):
@@ -94,36 +67,12 @@ def mutual(
     rule = _rule(order)
     xt, mt, nt = _geometry(target, dielectric)
     xs, ms, ns = _geometry(source, source_dielectric)
-    shape = (2 * nt if dielectric else nt, 2 * ns if source_dielectric else ns)
-    out = np.zeros((3, *shape) if derivative else shape, dtype=np.complex128)
-    status = _kernel()(
-        len(xt),
-        xt,
-        mt,
-        nt,
-        len(xs),
-        xs,
-        ms,
-        ns,
-        k,
-        shift,
-        len(rule),
-        rule,
-        dielectric,
-        source_dielectric,
-        derivative,
-        out,
+    from ._kernels.coupling import assemble
+
+    out = assemble(
+        xt, mt, nt, xs, ms, ns, float(k), shift, rule, dielectric, source_dielectric, derivative
     )
-    if status == 1:
-        raise ValueError(
-            "cannot resolve this surface pair. Check for contact and refine triangles "
-            "near narrow gaps or at high frequency"
-        )
-    if status == 2:
-        raise MemoryError("coupling quadrature allocation failed")
-    if status:
-        raise RuntimeError("mutual surface assembly failed")
     out *= ETA / (4 * pi)
     if not np.isfinite(out).all():
         raise ArithmeticError("nonfinite mutual interaction")
-    return out
+    return out if derivative else out[0]

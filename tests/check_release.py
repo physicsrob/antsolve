@@ -17,7 +17,6 @@ from urllib.parse import unquote, urlsplit
 from .build_wheel import from_source
 from .release_terms import notice_paths
 from .check_wheel import (
-    SURFACE_SOURCES,
     verify_contents,
     verify_entry_points,
     verify_metadata,
@@ -56,7 +55,6 @@ def sources():
         "pyproject.toml",
         "MANIFEST.in",
         "antsolve/**/*.py",
-        *SURFACE_SOURCES,
         "docs/*.md",
         "docs/Antsolve-antenna-accuracy.pdf",
         "docs/figures/validation-box-admittance.svg",
@@ -258,6 +256,10 @@ if not Path(antsolve.__file__).is_relative_to(sys.argv[1]):
 suite = unittest.defaultTestLoader.discover(sys.argv[2])
 if not suite.countTestCases() or not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful():
     sys.exit(1)
+if "antsolve.solvers.joint._kernels" in sys.modules:
+    raise AssertionError("wire examples imported the surface kernels")
+if "numba" in sys.modules:
+    raise AssertionError("wire examples imported Numba")
 """
     subprocess.run([sys.executable, "-I", "-c", code, target, drivers], cwd=caller, check=True)
     if list(caller.iterdir()):

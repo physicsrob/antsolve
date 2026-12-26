@@ -1,46 +1,16 @@
 """Disjoint mutual reactions with a swept circular source."""
 
-from ctypes import c_double, c_int
-from functools import lru_cache
-
 import numpy as np
 
 from . import coupling, curved, round
-from ._native import library
 from .integrals import _geometry
 from .types import ETA, Surface
 
 
-@lru_cache(maxsize=2)
-def _kernel(faces):
-    lib = library("_mixed")
-    fn = lib.faces if faces else lib.mutual
-
-    def buf(dtype, ndim=None):
-        return np.ctypeslib.ndpointer(dtype=dtype, ndim=ndim, flags="C_CONTIGUOUS,ALIGNED")
-
-    table = buf(np.float64, 2)
-    sparse = [c_int, buf(np.int32, 1), buf(np.int32, 1), buf(np.float64, 1)]
-    tube = [c_int, table, c_int, c_double, c_int, *sparse, *sparse]
-    sheet = [c_int, buf(np.float64, 3), buf(np.int32, 2), c_int, c_int, table, c_int]
-    fn.argtypes = [
-        *(sheet if faces else tube),
-        *tube,
-        c_double,
-        buf(np.float64, 1),
-        c_int,
-        c_int,
-        table,
-        c_int,
-        buf(np.complex128),
-    ]
-    fn.restype = c_int
-    return fn
-
-
 def _tube(tube, k):
-    mesh, rv, cv, vv, rd, cd, vd = curved.pack(tube, k)
-    return len(mesh), mesh, tube.n, tube.a, tube.m, len(rv), rv, cv, vv, len(rd), rd, cd, vd
+    tube = round.snapshot(tube)
+    mesh, *lifts = curved._pack(tube, k)
+    return mesh, int(tube.n), float(tube.a), int(tube.m), *lifts
 
 
 def mutual(
@@ -74,29 +44,35 @@ def mutual(
     if faces:
         xyz, labels, nt = _geometry(target, dielectric)
         rule = coupling._rule(order)
-        x = (len(xyz), xyz, labels, nt, len(rule), rule, dielectric)
     else:
         if not isinstance(target, round.RoundTube):
             raise TypeError("expected a round tube or triangulated target")
         if dielectric:
             raise ValueError("a round tube cannot be a dielectric target")
         x = _tube(target, k)
-        nt = x[2]
-    # Use the sizes going into the native call even if another thread
+        nt = x[1]
+    # Use the sizes going into the kernel even if another thread
     # mutates a caller-owned array while its snapshot is being taken.
-    shape = (2 * nt if dielectric else nt, y[2])
+    shape = (2 * nt if dielectric else nt, y[1])
     out = np.zeros((3, *shape) if derivative else shape, dtype=np.complex128)
-    n = order + 2
-    status = _kernel(faces)(*x, *y, k, shift, order, n, curved._gauss(n), derivative, out)
-    if status == 1:
+    planes = out.reshape(-1, *shape)
+    gauss = curved._gauss(order + 2)
+    try:
+        if faces:
+            from ._kernels.mixed import faces as kernel
+
+            kernel(xyz, labels, rule, dielectric, y, k, shift, order, gauss, derivative, planes)
+        else:
+            from ._kernels.tube_pair import mutual as kernel
+
+            kernel(x, y, k, shift, order, gauss, derivative, planes)
+    except ValueError:
         raise ValueError(
             "cannot resolve this round tube interaction. Check for contact, "
             "narrow gaps or electrically large panels"
-        )
-    if status == 2:
-        raise MemoryError("round tube coupling quadrature allocation failed")
-    if status:
-        raise RuntimeError("round tube mutual assembly failed")
+        ) from None
+    except MemoryError:
+        raise MemoryError("round tube coupling quadrature allocation failed") from None
     out[..., :nt, :] *= 1j * ETA * k
     if dielectric:
         out[..., nt:, :] *= ETA

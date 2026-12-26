@@ -13,7 +13,7 @@ export PYTHONHASHSEED=0
 .DEFAULT_GOAL := test-backend
 
 # The default is a quick check of the two public interfaces. "make test"
-# discovers the entire suite, including C++17 and scientific references.
+# discovers the entire suite, including surface and scientific references.
 .PHONY: test test-backend test-compat test-design test-meshing test-solvers
 .PHONY: test-galerkin test-joint test-axial test-coated test-measurements
 test-backend:

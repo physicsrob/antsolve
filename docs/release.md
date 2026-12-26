@@ -3,14 +3,15 @@
 To run Antsolve, use the [installation and examples](../README.md#install-and-run-the-optimizer).
 To develop it or run the tests, start with a Git checkout. The source
 distribution contains the guides, examples and antenna data. The wheel
-contains the solver and command-line interface. Its metadata includes
+contains the pure-Python solvers, including the surface integration routines,
+and the command-line interface. Its metadata includes
 the [package guide](package.md).
 
 ## Test a change
 
 Use Python 3.10 or newer. For a full run, install the development dependencies
-in an activated environment and provide a C++17 compiler on Linux or macOS.
-The wire solvers run on CPU with NumPy and PyTorch.
+in an activated environment. All Antsolve calculations run without an
+external compiler.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -31,7 +32,7 @@ with SciPy and extended-precision NumPy for the independent wire integrals.
 | `make test-galerkin` | Integration, independent cylinder solutions and ground effects |
 | `make test-measurements` | Six NBS arrays, a monopole on a cube, reciprocity and power |
 | `make test-joint`, `make test-axial`, `make test-coated` | Coupled surfaces, rotational symmetry and two-wire lines |
-| `make test` | Discover all unit tests, including the compiler-dependent ones |
+| `make test` | Discover all unit tests |
 
 All these checks work without a Fortran build, the study archives or a network
 connection. Inspect any skips, especially if SciPy or extended precision is
@@ -60,9 +61,9 @@ wheel="dist/antsolve-${version}-py3-none-any.whl"
   default of `1797500769` matches the historical replay.
 * The wheel check verifies all package bytes, the declared Python and
   dependency versions, entry point, wheel tag and `RECORD`. An isolated
-  interpreter imports the wheel directly with `CXX` set to a missing
-  executable. It runs both standalone examples, derivative checks and
-  ten additional decks with research packages, SciPy and PyNEC blocked.
+  interpreter imports the wheel directly. It runs both standalone examples,
+  derivative checks and ten additional decks with research packages,
+  SciPy and PyNEC blocked.
 * The source check verifies the archive inventory, file bytes and
   generated metadata. It resolves local links and image paths in every
   Markdown page against the archive's own contents. It normalizes archive
@@ -86,30 +87,31 @@ checksums. From the directory containing all three files, run
 `sha256sum -c "antsolve-${version}.sha256"`.
 
 To exercise the lower dependency bounds, set `MIN` to the Python executable
-of a separate Python 3.10 environment with NumPy 2.2.0 and CPU PyTorch
-2.6.0. From the same checkout, run
+of a separate Python 3.10 environment with NumPy 2.2.0, CPU PyTorch
+2.6.0 and Numba 0.61.2. From the same checkout, run
 
 ```sh
 "$MIN" -S -m tests.check_wheel "$wheel"
+"$MIN" -I tests/joint/check_installed.py "$wheel"
 ```
 
-This reuses the finished wheel for both guide examples, derivative
-checks and ten additional decks. It checks the wire backend. The
-optional compiled surface solver has its own tests below.
+The first command reuses the finished wheel for both guide examples,
+derivative checks and ten additional decks. It checks the wire backend
+and never imports the surface kernels. The second command compiles and
+runs those kernels with the oldest supported Numba. A direct wheel
+import usually has no Numba cache, so expect each run to compile them
+again. Its checks are described below.
 
-### Optional surface calculations
+### Surface calculations
 
-Antsolve's [three-dimensional surface solver](assemblies.md) requires
-Linux or macOS and a C++17 compiler. Set `CXX` to the compiler executable
-if it is not `c++`. The isolated check
-tests the missing-compiler diagnostic, compiles from the wheel and
-exercises drives, coupling, fields, heating and derivatives. It includes
-a small assembly over soil, a pair of jacketed wires near a sheet, a
-closed loop, bonded and stepped metal, dielectric interfaces, a
-coax-fed monopole and a compiler-free insulated dipole. It also runs the
+The isolated wheel check exercises drives, coupling, fields, heating and
+derivatives in Antsolve's [three-dimensional surface solver](assemblies.md).
+It includes a small assembly over soil, a pair of jacketed wires near a
+sheet, a closed loop, bonded and stepped metal, dielectric interfaces, a
+coax-fed monopole and an insulated dipole. It also runs the
 [round mast example](design.md#resolve-the-current-around-a-thick-conductor)
 from the design guide. `make test-backend` runs every other block of that
-guide and needs no compiler.
+guide.
 
 For just those checks, run `make check-joint-wheel PY="$PY"` after
 `make check-release`. For a candidate, run the following command once.
@@ -177,9 +179,9 @@ license conditions.
    [model source records](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/models/README.md).
    Keep private review records separate from distribution notices.
 2. Review the actual inventories before signing off. Both packages include
-   the C++ sources and headers for Antsolve. Neither includes compiled
-   solvers, third-party source archives, the research corpus or personal
-   designs. The source archive adds the [vertical](../examples/vertical.nec),
+   Antsolve’s Python solver code, including the Numba integration routines.
+   The inventories exclude third-party source archives, the research corpus
+   and personal designs. The source archive adds the [vertical](../examples/vertical.nec),
    both dialects of the [half-wave dipole](../examples/half.nec),
    the [three-element Yagi](../examples/README.md#trim-a-70-cm-yagi),
    the [14-element design and redesign](yagi.md#cut-list) and

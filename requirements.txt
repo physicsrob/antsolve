@@ -1,5 +1,6 @@
 # Development and verification. For the backend alone, use python -m pip install .
 numpy>=2.2,<3
+numba>=0.61.2,<1
 scipy>=1.14,<2
 torch>=2.6,<3
 setuptools>=77.0.3

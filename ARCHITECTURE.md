@@ -76,7 +76,7 @@ are the same for both kinds of mesh.
 Limits apply. Every round wire needs explicit choices. `optimize_mesh`
 and `compile_mesh` reject a mesh with `round_orders`, so refine round
 surfaces by raising counts and orders yourself. The surface calculation
-needs a C++17 compiler on first use and runs on the CPU.
+runs on the CPU.
 [`examples/trim_installed.py`](examples/trim_installed.py) uses one
 drawing with two meshes.
 
@@ -186,9 +186,15 @@ radians, with θ measured from +z. See [units and field conventions](docs/numeri
   radiation, solve for currents on [both conductors](docs/insulated-doublet.md).
 
 The surface, axial and line methods share [conventions](antsolve/solvers/_conventions.py).
-Only the three-dimensional surface calculation needs a C++17 compiler
-on first use. In a checkout, `tests/test_solver_architecture.py` checks
+Numba compiles the three-dimensional surface kernels for the CPU on first
+use and caches them between runs where possible. Ordinary wire solves do
+not initialize these kernels. `tests/test_solver_architecture.py` checks
 imports, solver signatures and dependencies.
+
+Numba can reuse stale machine code after an edit to an imported helper.
+When developing the surface kernels, use a fresh `NUMBA_CACHE_DIR` for
+each revision or clear `antsolve/solvers/joint/_kernels/__pycache__`
+if you use the default in-tree cache.
 
 ## Failure, cost and verification
 

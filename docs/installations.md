@@ -9,7 +9,6 @@ with perfect conductors. Each source applies 1 V peak across a band
 of continuous metal. The input impedance is defined at that band.
 Run the commands from the source directory after
 [installation](../README.md#install-and-run-the-optimizer).
-First use needs a C++17 compiler on Linux or macOS.
 
 ## Ladder line beside a pipe
 

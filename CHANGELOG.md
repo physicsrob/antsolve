@@ -17,6 +17,9 @@ Both candidates remain unpublished. NEC-2 compatibility mode is unchanged.
 * For surface assemblies over ground, `PowerBalance.heat_orders` reports
   the integration orders for dielectric heat when they differ from
   those used for the fields.
+* Surface calculations no longer require a C++17 compiler. Pip installs
+  Numba with Antsolve, and Numba compiles the Python integration routines
+  for the CPU on first use.
 
 ### Introduced in 0.5.0rc1
 

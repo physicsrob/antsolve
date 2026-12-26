@@ -68,7 +68,7 @@ class ShellPair(unittest.TestCase):
         x = round.Path(0 * Z, Z, X + Y).line(length, 1).tube(0.001, m=4)
         y = round.Path(length * Z, -Z, X - 2 * Y).line(length, 1).tube(0.001, m=1)
         # At equal axial spans integrate 1/R over both axial coordinates
-        # analytically, leaving the angle grids independent of the C++ rule.
+        # analytically, leaving the angle grids independent of the solver quadrature.
         phi = np.arange(512) * (2 * pi / 512)
         u = np.cos(phi[:, None]) * x.e1 + np.sin(phi[:, None]) * x.e2
         v = np.cos(phi[:, None]) * y.e1 + np.sin(phi[:, None]) * y.e2

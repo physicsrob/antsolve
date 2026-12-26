@@ -148,8 +148,7 @@ insulated wires when you need differential line parameters.
 A bent conductor can have bare tips, a bare section in the middle,
 or both. A loose sleeve can leave air between the metal and the
 plastic. Use the same `Jacket` with the [surface solver](assemblies.md).
-This calculation treats the insulation as an electrically thin layer
-and requires Linux or macOS with a C++17 compiler.
+This calculation treats the insulation as an electrically thin layer.
 
 For an open path of length $L$, measure $s$ from its first rim along
 the centreline. The plastic covers

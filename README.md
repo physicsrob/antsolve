@@ -100,7 +100,7 @@ Redesign          28.96 dB            16.28 dBi          1.39:1
 
 If you're primarily interested in one end of the band, try changing the three frequencies in `TARGET_MHZ` near the top of [the script](examples/yagi_rejection.py) and see how the design changes.
 
-The [mast simulation](docs/yagi.md#rear-rejection-with-an-offset-mast) and other [surface models](docs/assemblies.md) currently require a C++17 compiler on Linux or macOS.
+The [mast simulation](docs/yagi.md#rear-rejection-with-an-offset-mast) and other [surface models](docs/assemblies.md) use Numba to compile CPU routines on first use.
 
 ### Which element lengths matter most for forward gain?
 

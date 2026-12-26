@@ -50,9 +50,8 @@ For each solver, compare the two designs’ lowest differences across the band.
 
 ## Three-dimensional surface models
 
-These examples need a C++17 compiler on Linux or macOS. Keep the
-`feeder_*.py` scripts together with `insulated_doublet.py`. On the
-ladder-fed doublet, use `--clearance-mm 300` to move the wall or
+Keep the `feeder_*.py` scripts together with `insulated_doublet.py`.
+On the ladder-fed doublet, use `--clearance-mm 300` to move the wall or
 `--wire-factor 4` to refine the wire beside it.
 
 | Task | Command |

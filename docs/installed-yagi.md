@@ -91,8 +91,7 @@ end mesh from the 45-solve table above. That is why the sweep cut reads
 ## Refine the cut with gradients
 
 [`trim_installed.py`](../examples/trim_installed.py) reproduces the new
-cut. Run it from the source directory with Antsolve installed. It
-needs a C++17 compiler.
+cut. Run it from the source directory with Antsolve installed.
 
 ```sh
 python examples/trim_installed.py
@@ -175,7 +174,6 @@ print(result["gain_0_dbi"] - result["gain_135_dbi"], result["swr"])
 The sweep verification names its cases. A minus means 1 mm shorter
 **tip to tip**, in reflector, driven, director order. This job solves
 the worst match of the sweep cut, 348, 321 and 295 mm rods at 438 MHz.
-It needs a C++17 compiler.
 
 ```sh
 python examples/verify_installed.py --refine --case margin/mast_plus_70/438000000/-++

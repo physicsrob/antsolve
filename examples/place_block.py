@@ -1,7 +1,7 @@
 """Move an 80 mm dielectric block to add 4.50 ohms of feed reactance.
 
-Run with a C++17 compiler on Linux or macOS. The calculation uses the
-one-metre free-space wavelength fixture from the surface reference study.
+The calculation uses the one-meter free-space wavelength fixture from
+the surface reference study.
 """
 
 import torch

@@ -19,43 +19,22 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# The optional surface solver ships source code only. Keep an explicit
-# inventory so a stale shared library or stray prototype fails verification.
-SURFACE_SOURCES = (
-    "antsolve/solvers/joint/_cap.hpp",
-    "antsolve/solvers/joint/_cap_pair.cpp",
-    "antsolve/solvers/joint/_cap_ring.hpp",
-    "antsolve/solvers/joint/_cap_self.cpp",
-    "antsolve/solvers/joint/_cap_side.cpp",
-    "antsolve/solvers/joint/_coupling.cpp",
-    "antsolve/solvers/joint/_curved.cpp",
-    "antsolve/solvers/joint/_curved.hpp",
-    "antsolve/solvers/joint/_fields.cpp",
-    "antsolve/solvers/joint/_ground_modes.cpp",
-    "antsolve/solvers/joint/_integrals.cpp",
-    "antsolve/solvers/joint/_mixed.cpp",
-    "antsolve/solvers/joint/_radial.hpp",
-    "antsolve/solvers/joint/_round_fields.cpp",
-    "antsolve/solvers/joint/_separated.hpp",
-    "antsolve/solvers/joint/_shell.cpp",
-    "antsolve/solvers/joint/_shell_pair.cpp",
-    "antsolve/solvers/joint/_swept.hpp",
-    "antsolve/solvers/joint/_triangles.hpp",
-    "antsolve/solvers/joint/_tube_pair.hpp",
-)
-
 
 def verify_requirements(requirements):
     """Check the supported versions independently of the packaging configuration."""
     # Setuptools can reorder comma-separated constraints and add spaces.
     actual = []
     for requirement in requirements:
-        match = re.fullmatch(r"(numpy|torch) *(.+)", requirement.strip(), re.IGNORECASE)
+        match = re.fullmatch(r"(numba|numpy|torch) *(.+)", requirement.strip(), re.IGNORECASE)
         if not match:
             raise ValueError(f"unexpected dependency {requirement!r}")
         bounds = sorted(part.strip() for part in match[2].split(","))
         actual.append((match[1].lower(), bounds))
-    if sorted(actual) != [("numpy", ["<3", ">=2.2"]), ("torch", ["<3", ">=2.6"])]:
+    if sorted(actual) != [
+        ("numba", ["<1", ">=0.61.2"]),
+        ("numpy", ["<3", ">=2.2"]),
+        ("torch", ["<3", ">=2.6"]),
+    ]:
         raise ValueError(f"unexpected dependency bounds {requirements}")
 
 
@@ -98,7 +77,6 @@ def verify_tracked(source):
 
 def verify_contents(path):
     source = {p.relative_to(ROOT).as_posix() for p in (ROOT / "antsolve").rglob("*.py")}
-    source.update(SURFACE_SOURCES)
     notices = notice_paths(ROOT)
     verify_tracked(source | notices)
     with zipfile.ZipFile(path) as wheel:
@@ -176,7 +154,7 @@ def check(path):
             input=stream,
             cwd=directory,
             # Wire calculations must work without a compiler, including on first import.
-            env={**os.environ, "CXX": str(Path(directory) / "no-compiler")},
+            env={**os.environ, "PATH": directory},
             capture_output=True,
             timeout=60,
         )

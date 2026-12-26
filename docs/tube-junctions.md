@@ -3,8 +3,6 @@
 A telescoping element exposes a ring of metal where the diameter changes.
 Current can flow radially across it and charge can accumulate there. To
 resolve this path, give Antsolve the whole surface as one conductor.
-This [surface calculation](assemblies.md) requires Linux or macOS
-and a C++17 compiler.
 
 ```python
 from antsolve import DefaultSolver

@@ -35,9 +35,8 @@ roof thickness and 3 mm above the roof. It is 417.414 mm for either
 
 ## Run the comparison
 
-Run [the example](../examples/roof_coax.py) from the source directory
-with a C++17 compiler on Linux or macOS. Omit `--refine` for a quick
-first run. Add `--pattern` for horizontal cuts every 15°.
+Run [the example](../examples/roof_coax.py) from the source directory.
+Omit `--refine` for a quick first run. Add `--pattern` for horizontal cuts every 15°.
 
 ```sh
 python examples/roof_coax.py --refine

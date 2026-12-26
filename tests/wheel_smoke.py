@@ -271,6 +271,8 @@ def run():
     guide()
     numeric_control()
     close_wires()
+    if "numba" in sys.modules:
+        raise AssertionError("wire smoke checks imported Numba")
     cli()
 
 

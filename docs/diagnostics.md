@@ -272,8 +272,7 @@ negative values on individual bodies. Check local energy flow with
 Here two identical parallel conductors have feeds pointing in the same
 direction. Each column of the admittance matrix gives both currents
 when one feed sees 1 V and the other is shorted. This example uses
-Antsolve's [surface solver](assemblies.md), which needs Linux or macOS
-and a C++17 compiler.
+Antsolve's [surface solver](assemblies.md).
 
 ```python
 from antsolve import DefaultSolver, diagnostics

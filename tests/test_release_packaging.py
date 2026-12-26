@@ -21,6 +21,7 @@ Version: 1.0
 Requires-Python: >=3.10
 Description-Content-Type: text/markdown
 Requires-Dist: numpy>=2.2, <3
+Requires-Dist: numba>=0.61.2,<1
 Requires-Dist: torch<3,>=2.6
 
 Guide
@@ -130,7 +131,6 @@ class ReleaseMetadata(unittest.TestCase):
         self.version.write_bytes(b'__version__ = "1.0"\n')
         for target in (
             patch.object(check_wheel, "ROOT", self.root),
-            patch.object(check_wheel, "SURFACE_SOURCES", ()),
             patch.object(release_terms, "EXPRESSION", None),
             patch.object(release_terms, "FILES", ()),
             patch.object(check_release, "sources", return_value=set()),
@@ -138,7 +138,7 @@ class ReleaseMetadata(unittest.TestCase):
             target.start()
             self.addCleanup(target.stop)
 
-    def wheel(self, changes):
+    def wheel(self, changes, *, package_files=None):
         files = {
             "METADATA": INFO,
             "WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
@@ -149,6 +149,8 @@ class ReleaseMetadata(unittest.TestCase):
         info = PREFIX + ".dist-info/"
         members = {info + name: data for name, data in files.items()}
         members["antsolve/_version.py"] = self.version.read_bytes()
+        if package_files is not None:
+            members.update(package_files)
         path = self.root / (PREFIX + "-py3-none-any.whl")
         with ZipFile(path, "w") as archive:
             record = []
@@ -165,6 +167,9 @@ class ReleaseMetadata(unittest.TestCase):
             ({"METADATA": INFO.replace(b">=3.10", b">=3.11")}, "Requires-Python"),
             ({"METADATA": INFO.replace(b">=2.6", b">=2.7")}, "dependency"),
             ({"METADATA": INFO.replace(b"numpy>=2.2, <3", b"numpy>=2.2")}, "dependency"),
+            ({"METADATA": INFO.replace(b">=0.61.2", b">=0.61")}, "dependency"),
+            ({"METADATA": INFO.replace(b"Requires-Dist: numba>=0.61.2,<1\n", b"")}, "dependency"),
+            ({"METADATA": with_header(b"Requires-Dist: scipy")}, "dependency"),
             ({"WHEEL": b"Root-Is-Purelib: true\nTag: cp310-none-any\n"}, "py3-none-any"),
             ({"entry_points.txt": ENTRY + b"extra = other:run\n"}, "entry points"),
             (
@@ -178,6 +183,11 @@ class ReleaseMetadata(unittest.TestCase):
         ):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, error):
                 self.wheel(change)
+
+    def test_wheel_rejects_cpp_sources_and_headers(self):
+        for name in ("antsolve/kernel.cpp", "antsolve/kernel.hpp"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "package source"):
+                self.wheel({}, package_files={name: b"// unexpected wheel member\n"})
 
     def test_project_notice_cannot_disappear_when_staging(self):
         (self.root / "NOTICE.txt").write_text("Local notice pending review\n")
@@ -256,29 +266,29 @@ class ReleaseMetadata(unittest.TestCase):
         (self.root / "pyproject.toml").write_text(
             '[build-system]\nrequires=["setuptools>=68"]\nbuild-backend="setuptools.build_meta"\n'
             '[project]\nname="antsolve"\nversion="1.0"\n'
-            '[tool.setuptools.package-data]\nantsolve=["*.cpp"]\n'
+            '[tool.setuptools.package-data]\nantsolve=["*.txt"]\n'
         )
         (self.root / "README.md").touch()
         (self.root / "MANIFEST.in").touch()
         (self.root / "antsolve/__init__.py").touch()
-        kernel = self.root / "antsolve/kernel.cpp"
-        kernel.write_text("// package data\n")
+        sample = self.root / "antsolve/sample.txt"
+        sample.write_text("package data\n")
         stale = self.root / "build/lib/antsolve/stale.py"
         stale.parent.mkdir(parents=True)
         stale.touch()
 
         def build(mask):
-            kernel.chmod(0o666 & ~mask)
+            sample.chmod(0o666 & ~mask)
             previous = os.umask(mask)
             try:
                 with (self.root / "log").open("wb") as log:
                     path = build_wheel.from_checkout(self.root / "dist", root=self.root, log=log)
             finally:
                 os.umask(previous)
-            self.assertEqual(kernel.stat().st_mode & 0o777, 0o666 & ~mask)
+            self.assertEqual(sample.stat().st_mode & 0o777, 0o666 & ~mask)
             with ZipFile(path) as wheel:
                 self.assertNotIn("antsolve/stale.py", wheel.namelist())
-                self.assertEqual(wheel.getinfo("antsolve/kernel.cpp").external_attr >> 16, 0o100644)
+                self.assertEqual(wheel.getinfo("antsolve/sample.txt").external_attr >> 16, 0o100644)
             return path.read_bytes()
 
         self.assertEqual(build(0o002), build(0o077))
@@ -289,7 +299,7 @@ class ReleaseMetadata(unittest.TestCase):
             "PKG-INFO": INFO,
             "setup.cfg": b"",
             egg + "PKG-INFO": INFO,
-            egg + "requires.txt": b"torch>=2.6,<3\nnumpy<3,>=2.2\n",
+            egg + "requires.txt": b"torch>=2.6,<3\nnumpy<3,>=2.2\nnumba<1,>=0.61.2\n",
             egg + "top_level.txt": b"antsolve\n",
             egg + "entry_points.txt": ENTRY,
             egg + "dependency_links.txt": b"\n",
@@ -311,7 +321,8 @@ class ReleaseMetadata(unittest.TestCase):
         for name, value, error in (
             ("PKG-INFO", INFO.replace(b"1.0", b"2.0"), "Version"),
             (egg + "PKG-INFO", INFO.replace(b"Guide", b"Outdated"), "description"),
-            (egg + "requires.txt", b"numpy\ntorch\n", "dependency"),
+            (egg + "requires.txt", b"numpy\ntorch\nnumba\n", "dependency"),
+            (egg + "requires.txt", b"torch>=2.6,<3\nnumpy<3,>=2.2\n", "dependency"),
             (egg + "entry_points.txt", ENTRY.replace(b"main\n", b"main2\n"), "entry points"),
             (egg + "SOURCES.txt", b"missing.py\n", "manifest"),
         ):

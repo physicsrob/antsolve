@@ -1,23 +1,12 @@
 """Azimuthally uniform bound charge on one annular end of a round jacket."""
 
-from ctypes import c_double, c_int
 from functools import lru_cache
 from math import ceil, log
 
 import numpy as np
 
 from . import curved, round
-from ._native import library
 from ._shell import _wavenumber
-
-
-@lru_cache(maxsize=1)
-def _kernel():
-    fn = library("_cap_self").cap_self
-    table = np.ctypeslib.ndpointer(dtype=np.float64, ndim=2, flags="C_CONTIGUOUS,ALIGNED")
-    fn.argtypes = [c_double, c_double, c_double, c_int, table, c_int, table]
-    fn.restype = c_int
-    return fn
 
 
 @lru_cache(maxsize=16)
@@ -47,8 +36,12 @@ def gram(a, b, *, order=10, derivative=False, k=0.0):
     n = ceil(5 * width) + 2 * order
     if n > 320:
         raise ArithmeticError("cap radius quadrature resolution limit")
-    out = np.empty((7, 7), dtype=np.float64)
-    status = _kernel()(a, b, k, n, _rule(n), derivative, out)
-    if status or not np.isfinite(out).all():
+    from ._kernels.caps import cap_self
+
+    try:
+        out = cap_self(a, b, k, _rule(n), derivative)
+    except ValueError as error:
+        raise ArithmeticError("cap self quadrature failed") from error
+    if not np.isfinite(out).all():
         raise ArithmeticError("cap self quadrature failed")
     return out

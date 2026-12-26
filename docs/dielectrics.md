@@ -7,8 +7,8 @@ both the block and the wire. Antsolve solves for all three together.
 
 ![The first gradient step overshoots. Two corrections reach the target after 6.55 mm of travel.](figures/place_block.svg)
 
-This [surface calculation](assemblies.md) needs Linux or macOS and a
-C++17 compiler. Use it for small, separated objects in air. See the
+Use this [surface calculation](assemblies.md) for small, separated
+objects in air. See the
 [ladder-line examples](feeder-site.md) for a finite wall and soil.
 
 ## Measure the effect of moving the block

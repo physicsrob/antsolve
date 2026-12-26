@@ -1,43 +1,11 @@
 """Moments between both open annular ends and one circular side sheet."""
 
-from ctypes import c_double, c_int
 from dataclasses import replace
-from functools import lru_cache
 
 import numpy as np
 
 from . import curved, round
-from ._native import library
 from ._shell import _wavenumber
-
-
-@lru_cache(maxsize=1)
-def _kernel():
-    fn = library("_cap_side").cap_side
-
-    def buf(ndim=None):
-        return np.ctypeslib.ndpointer(dtype=np.float64, ndim=ndim, flags="C_CONTIGUOUS,ALIGNED")
-
-    fn.argtypes = [
-        c_int,
-        buf(2),
-        c_double,
-        c_double,
-        c_int,
-        buf(2),
-        c_double,
-        c_int,
-        buf(1),
-        c_double,
-        c_int,
-        buf(2),
-        c_int,
-        c_int,
-        c_int,
-        buf(),
-    ]
-    fn.restype = c_int
-    return fn
 
 
 def gram(target, source, b, s, offset, *, order=8, derivative=False, k=0.0, local=False, end=None):
@@ -80,33 +48,16 @@ def gram(target, source, b, s, offset, *, order=8, derivative=False, k=0.0, loca
     if end is not None and not local:
         raise ValueError("selecting a single end requires a local cap interaction")
     which = -1 if end is None else round._count(end, "end", 0, 1)
-    shape = (14 if end is None else 7, y.panels * (2 * y.m + 2))
-    out = np.zeros((5, *shape) if derivative and not local else shape, dtype=np.float64)
     mesh = curved._mesh(t)
-    status = _kernel()(
-        t.panels,
-        mesh,
-        t.a,
-        b,
-        y.panels,
-        mesh if local else curved._mesh(y),
-        s,
-        y.m,
-        shift,
-        k,
-        order,
-        curved._gauss(order + 4),
-        local,
-        derivative,
-        which,
-        out,
-    )
-    if status == 1:
-        raise MemoryError("cap and side quadrature allocation failed")
-    if status == 2:
-        raise ArithmeticError("cap and side separation or quadrature resolution limit")
-    if status:
-        raise ValueError("invalid cap and side interaction")
+    side = mesh if local else curved._mesh(y)
+    rule = curved._gauss(order + 4)
+    from ._kernels.cap_side import cap_side
+
+    try:
+        out = cap_side(mesh, t.a, b, side, s, y.m, shift, k, order, rule, local, derivative, which)
+    except ValueError as error:
+        message = "cap and side separation or quadrature resolution limit"
+        raise ArithmeticError(message) from error
     if not np.isfinite(out).all():
         raise ArithmeticError("nonfinite cap and side interaction")
-    return out
+    return out if derivative and not local else out[0]

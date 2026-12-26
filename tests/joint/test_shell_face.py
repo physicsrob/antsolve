@@ -158,6 +158,27 @@ class ShellFace(unittest.TestCase):
                 atol=2e-14,
             )
 
+    def test_large_common_origin(self):
+        # Dyadic vertices and centroids make the centering exact in both
+        # frames, isolating the effect of the separately supplied offset.
+        t = tile()
+        local = replace(t, points=t.points * (3 / 64))
+        origin = 2.0**20 * np.array([1, -1, 0.75])
+        moved = replace(local, points=local.points + origin)
+        offset = np.array([0.1, -0.07, 0.03])
+
+        def tube(start):
+            return round.Path(start, [0, 0, 1]).line(1 / 32, 1).tube(1 / 256, m=1)
+
+        for fn in (
+            lambda x, y: mixed.mutual(x, y, 2.0, offset),
+            lambda x, y: gram(x, y, 1 / 256, offset, k=2.0),
+            lambda x, y: caps(x, y, 1 / 128, offset, k=2.0),
+        ):
+            np.testing.assert_allclose(
+                fn(moved, tube(origin)), fn(local, tube(np.zeros(3))), rtol=1e-12, atol=1e-14
+            )
+
     def test_invalid_and_unresolved(self):
         t, s = tile(), bend()
         offset = [0.1, 0.2, 0.3]

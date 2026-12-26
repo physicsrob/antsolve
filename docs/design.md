@@ -8,8 +8,7 @@ In free space at one frequency, `solve` can also [resolve the current around a t
 
 For several feeds, current around a bent wire or dielectric objects
 whose position you want to differentiate, use
-[Antsolve's surface calculation](assemblies.md) on
-Linux or macOS with a C++17 compiler.
+[Antsolve's surface calculation](assemblies.md).
 It has its own geometry and lets you differentiate the response to
 changes in the drive, body positions, [jacket thickness](insulated-doublet.md)
 and relative permittivities.
@@ -154,11 +153,9 @@ antenna once, then name the wires whose full circular surface the mesh
 should resolve. The [installed Yagi](installed-yagi.md#refine-the-cut-with-gradients)
 trims three thin rods by gradient steps with its boom and mast round.
 
-This is the only example in this guide that needs a C++17 compiler, on
-Linux or macOS. It runs on its own, before or after the others.
+This example runs on its own, before or after the others.
 
 ```python
-# Needs a C++17 compiler on Linux or macOS. Runs on its own.
 from antsolve.design import Point, Voltage, mesh_for, solve, wire
 from antsolve.solvers.joint import cube
 
@@ -232,8 +229,8 @@ mesh before relying on them.
   only with respect to permittivity, with either round or thin dipole arms.
 * Either option needs the default solver, free space, one fixed frequency,
   no series loads and `subdivisions=1`. Other requests raise an error.
-  Calls without them run the wire calculation exactly as before. The first
-  call with them compiles the bundled C++17 kernels on Linux or macOS.
+  Calls without them run the wire calculation without initializing the
+  surface kernels.
 * Endpoints and radii of round wires are fixed inputs, as is the voltage
   span joined to them. A tensor that requires gradients there raises an
   error. With only the mast round, the dipole dimensions can still be live

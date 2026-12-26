@@ -1,6 +1,8 @@
 # Antsolve
 
-Antsolve computes antenna impedance, currents, fields and radiation patterns in Python. It uses NumPy and PyTorch in double precision on the CPU. Both examples below run with the installed package alone.
+Antsolve computes antenna impedance, currents, fields and radiation patterns in Python. Calculations run in double precision on the CPU.
+
+Use Python 3.10 or newer. Pip installs NumPy, PyTorch and Numba with Antsolve. Numba compiles the surface routines on first use. Both examples below run with the installed package alone.
 
 ## Run a NEC-2 file
 
@@ -88,7 +90,7 @@ With `Soil` the default is `ground_model="reflection"`, the `GN 0` approximation
 
 `DefaultSolver().solve_dipole` resolves insulation and a physical gap on a straight symmetric dipole in free space. `solve_monopole` models a coax-fed rod on a circular disk or infinite plane. `line_parameters` gives differential impedance, propagation and jacket heating for a uniform pair of round wires.
 
-For bent or jacketed conductors, multiple drives, metal joints and nearby dielectrics, use `DefaultSolver().prepare_surfaces`. Only the 3D surface calculation requires Linux or macOS and a C++17 compiler.
+For bent or jacketed conductors, multiple drives, metal joints and nearby dielectrics, use `DefaultSolver().prepare_surfaces`.
 
 The source examples include a ladder line beside a pipe, a beam on a mast and a whip on a metal roof. For a routed coax shield, `antsolve.solvers.joint.coax_roof` builds the exterior metal and `coax.solve` connects its ports to the interior transmission line.
 

@@ -392,7 +392,7 @@ class DefaultSolver(Solver):
         Use Soil, PerfectGround or LayeredGround. power_split() measures
         total ground flux through the top interface at z=0.
 
-        This opt-in CPU reference requires a C++17 compiler on first use.
+        Numba compiles the CPU surface kernels on first use.
         The ordinary wire solve and deck interface are independent.
         """
         system = self.prepare_surfaces(

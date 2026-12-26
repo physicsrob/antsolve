@@ -4,15 +4,12 @@ With exp(+jωt), the source phase in a far direction n is exp(+jk n·x).
 A plane wave arriving from n has the same phase and ηH = -n × E.
 """
 
-from ctypes import c_double, c_int, c_size_t
-from functools import lru_cache
 from math import ceil, isfinite, pi
 
 import numpy as np
 import torch
 
 from . import round_fields
-from ._native import library
 from .integrals import _geometry, smooth_rule
 from .round import RoundTube
 from .types import ETA, Currents, Surface, _shape, _tensor
@@ -231,31 +228,6 @@ def incident(
     return torch.cat((e, test(torch.linalg.cross(-n.to(p.dtype), p))))
 
 
-@lru_cache(maxsize=1)
-def _exterior():
-    fn = library("_fields").exterior
-
-    def array(dtype, ndim):
-        return np.ctypeslib.ndpointer(dtype=dtype, ndim=ndim, flags="C_CONTIGUOUS,ALIGNED")
-
-    fn.argtypes = [
-        c_size_t,
-        array(np.float64, 3),
-        c_size_t,
-        array(np.int32, 2),
-        c_double,
-        c_int,
-        array(np.float64, 2),
-        array(np.complex128, 1),
-        c_size_t,
-        array(np.float64, 2),
-        c_int,
-        array(np.complex128, 3),
-    ]
-    fn.restype = c_int
-    return fn
-
-
 def near(currents: tuple[Currents, ...], k: float, points) -> tuple[torch.Tensor, torch.Tensor]:
     """Complex Cartesian E (V/m) and H (A/m) at points in the exterior.
 
@@ -291,17 +263,10 @@ def near(currents: tuple[Currents, ...], k: float, points) -> tuple[torch.Tensor
             ((obs >= xyz.min((0, 1))) & (obs <= xyz.max((0, 1)))).all(axis=-1)
         )
         q = np.ascontiguousarray(_rule(xyz, k, near=True))
-        out = np.empty_like(result)
-        status = _exterior()(
-            len(xyz), xyz, n, labels, k, len(q), q, coeff, len(obs), obs, int(check_inside), out
-        )
-        if status == 1:
-            raise ValueError("observation on a source surface")
-        if status == 2:
-            raise ValueError("observation inside a dielectric")
-        if status:
-            raise RuntimeError("unable to allocate the exterior field kernel")
-        result += out
+        from ._kernels.triangles import exterior
+
+        # Raises ValueError for a point on the surface or inside a dielectric.
+        result += exterior(xyz, labels, n, k, q, coeff, obs, bool(check_inside))
     if not np.isfinite(result).all():
         raise FloatingPointError("nonfinite near field")
     fields = torch.from_numpy(result) / (4 * pi)
