@@ -59,7 +59,11 @@ In [this example](docs/yagi.md#rear-rejection-with-an-offset-mast), the mast is 
 </picture>
 </p>
 
-At 440 MHz, adding the mast changes the SWR only slightly but reduces the front-to-rear ratio by 7.4 dB. Moving the mast to the other side leaves both numbers unchanged.
+At 440 MHz, adding the mast changes the SWR only slightly but reduces the front-to-rear ratio by 7.4 dB.
+
+Of course, the mast also affects the original DK7ZB design. With both antennas mounted the same way, the minimum front-to-rear ratio across the band is 17.5 dB for the original and 21.7 dB for the redesign. So the redesign still gives you a 4.2 dB improvement, compared with 9.2 dB without the mast.
+
+Moving the mast to the other side leaves both the SWR and front-to-rear ratio unchanged.
 
 If you're trying to suppress interference from a particular station, though, it matters which side you choose. For a station directly to your left, you get 8.3 dB more rejection with the mast on the right. For a station 150° to your left, you get 8.2 dB more rejection with the mast on the left.
 
@@ -130,11 +134,13 @@ Director 10    -0.0084 dB/mm
 Director 9     -0.0079 dB/mm
 ```
 
-The forward gain turns out to be about seven times as sensitive to the length of the first director as it is to the second. Interestingly, the next two most sensitive elements are near the opposite end of the boom. The signs tell you that you could increase forward gain by lengthening the first director or shortening the ninth and tenth.
+The second director didn't even make the top three. Its sensitivity is just +0.0016 dB/mm, compared with +0.0119 dB/mm for the first. So a small cutting error on the first director has about seven times as much effect on forward gain as the same error on the second.
+
+Interestingly, the next two most sensitive elements are near the opposite end of the boom. The signs tell you that you could increase forward gain by lengthening the first director or shortening the ninth and tenth.
 
 Even the most sensitive cut is fairly forgiving, though. Shortening the first director from 306 to 305 mm and repeating the simulation gives a loss of just 0.012 dB, almost exactly what the gradient predicts.
 
-Of course, a change that improves forward gain might make the SWR or rear rejection worse. You can use the same technique to investigate [which dimensions matter most to SWR](docs/tolerances.md), or how accurately you need to drill the holes in the boom.
+Of course, a change that improves forward gain might make the SWR or rear rejection worse. That's why the Yagi optimizer above considers all three together.
 
 ## Run an existing model
 
