@@ -8,7 +8,9 @@ In NEC-2, you can model the metal mast supporting a Yagi as a wire. The thin-wir
 
 Antsolve can also calculate how dielectric materials polarize in response to an electric field. This lets you model things like the insulation on a wire or the concrete wall alongside a run of ladder line.
 
-Mathematically, NEC-2 divides each wire into segments and requires that the electric field satisfy the appropriate boundary conditions at the center of each segment. Antsolve's default solver uses a technique called Galerkin testing, which integrates the field over the length of the segments. This makes the calculation less sensitive to exactly how you divide up the antenna, particularly near bends, junctions and closely spaced conductors. For example, in [this model of a doublet fed with ladder line](examples/README.md#routed-doublet), doubling the number of segments changes the predicted input impedance at 7.1 MHz by 41 Ω in NEC-2 and just 0.09 Ω in Antsolve.
+On a perfectly conducting wire, the component of the electric field parallel to the wire must be zero away from the feed. NEC-2 divides each wire into segments and checks this condition at the center of each segment. Antsolve's default solver uses a technique called Galerkin testing, which checks the same condition by integrating the field over a stretch of wire.
+
+Antsolve also automatically subdivides segments near bends, junctions and wire ends. Together, these improvements make the calculation less sensitive to exactly how you divide up the antenna. For example, in [this model of a doublet fed with ladder line](examples/README.md#routed-doublet), doubling the number of segments changes the predicted input impedance at 7.1 MHz by 41 Ω in NEC-2 and just 0.09 Ω in Antsolve.
 
 At each frequency, Antsolve calculates the currents throughout the antenna, the impedance at the feed point, and the radiation pattern -- how much gain you get in each direction.
 
