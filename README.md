@@ -2,7 +2,13 @@
 
 Antsolve is a free, open-source antenna simulator. You can start with an [existing NEC-2 file](#run-an-existing-model), or describe your antenna using a more modern [Python API](docs/design.md).
 
-NEC-2’s thin-wire approximation assumes that current flows along the length of a wire and is uniformly distributed around its circumference. Antsolve can also calculate how currents vary over the surfaces of conductors and how electric fields interact with dielectric materials. This lets you model things like the insulation on a wire, the metal mast supporting a Yagi, or a run of ladder line alongside a concrete wall.
+Like NEC-2, Antsolve uses a numerical technique called the [method of moments](docs/how-it-works.md) to solve Maxwell's equations. The current flowing through each part of an antenna produces an electromagnetic field that influences the current everywhere else. The method of moments turns these interactions into a system of linear equations that can be solved simultaneously for the amplitude and phase of the currents throughout the antenna.
+
+Antsolve differs from NEC-2 in both the physical approximations it makes and the mathematics it uses to solve these equations.
+
+NEC-2's thin-wire approximation assumes that current flows along the length of a wire and is uniformly distributed around its circumference. Antsolve can also calculate how currents flow over the surfaces of conductors, including currents that flow around their circumference, and how dielectric materials polarize in response to an electric field. This lets you model things like the insulation on a wire, the metal mast supporting a Yagi, or a run of ladder line alongside a concrete wall.
+
+Mathematically, NEC-2 divides each wire into segments and requires that the electric field satisfy the appropriate boundary conditions at the center of each segment. Antsolve's default solver uses a technique called Galerkin testing, which integrates the field over the length of the segments. This makes the calculation less sensitive to exactly how you divide up the antenna, particularly near bends, junctions and closely spaced conductors.
 
 At each frequency, Antsolve calculates the currents throughout the antenna, the impedance at the feed point, and the radiation pattern -- how much gain you get in each direction.
 
@@ -23,7 +29,7 @@ The [optimizer](examples/yagi_rejection.py) has 26 variables to work with -- the
 </picture>
 </p>
 
-Once the optimizer finishes, the script rounds the [cut list](docs/yagi.md#cut-list) to the nearest millimetre and simulates both antennas on a finer mesh at 41 frequencies across the band.
+Once the optimizer finishes, the script rounds the [cut list](docs/yagi.md#cut-list) to the nearest millimeter and simulates both antennas on a finer mesh at 41 frequencies across the band.
 
 One concern with optimizing an antenna using a simulator is that you might inadvertently optimize for some peculiarity of the simulator itself. One way to check for this is to run the [original](examples/yagi-dk7zb.nec) and [redesigned](examples/yagi-default.nec) antennas through a different simulator. Here's how [Fortran NEC-2](docs/validation.md#a-complete-report-comparison) compares.
 
@@ -94,7 +100,7 @@ The [mast simulation](docs/yagi.md#rear-rejection-with-an-offset-mast) and other
 
 ### Which element lengths matter most for forward gain?
 
-Returning to the original DK7ZB design, the first two directors are 306 mm and 301 mm long. If you accidentally cut one of them a millimetre short, does it matter which one?
+Returning to the original DK7ZB design, the first two directors are 306 mm and 301 mm long. If you accidentally cut one of them a millimeter short, does it matter which one?
 
 You could investigate this by varying the length of each element individually and repeating the simulation. With a differentiable simulator, you can calculate the sensitivity of the forward gain to the length of every element in a single backward pass, then rank them in order of importance.
 
