@@ -40,7 +40,9 @@ One concern with optimizing an antenna using a simulator is that you might inadv
 | Antsolve | 19.73 dB | 28.96 dB | 9.2 dB |
 | Fortran NEC-2 | 18.93 dB | 25.79 dB | 6.9 dB |
 
-Both simulators predict at least 16.2 dBi of forward realized gain and an SWR below 1.45:1 for the redesigned antenna at all 41 frequencies.
+With 23 segments per element, both simulators predict at least 16.2 dBi of forward realized gain and an SWR below 1.45:1 for the redesigned antenna at all 41 frequencies.
+
+Interestingly, [varying the number of segments per element](docs/yagi.md#changing-the-mesh) from 15 to 27 has virtually no effect on Antsolve's predicted improvement in rear rejection. NEC-2's prediction varies from 6.4 to 8.7 dB.
 
 These are free-space simulations -- neither model includes the boom itself, the mast or the feed line. The redesigned antenna hasn't been measured.
 
