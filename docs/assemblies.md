@@ -13,7 +13,7 @@ as well as along it.
 Use the surface solver when wire thickness, bends, separate drives or
 nearby materials affect the answer. It runs in double precision on
 the CPU. First use compiles the bundled C++17 kernels on Linux or
-macOS. Set `CXX` to select the compiler. Run the `examples/` scripts
+macOS. Set `CXX` to a compiler name or absolute path. Run the `examples/` scripts
 from the root of the source archive or checkout with Antsolve installed.
 
 | Model | Guide |

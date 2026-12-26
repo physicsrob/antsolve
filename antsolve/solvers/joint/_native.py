@@ -20,14 +20,25 @@ def library(stem: str) -> CDLL:
         raise RuntimeError("Antsolve's surface reference requires Linux or macOS with C++17")
     if not stem.isidentifier():
         raise ValueError("invalid module name")
-    src = files(__package__).joinpath(stem + ".cpp")
-    with tempfile.TemporaryDirectory(prefix="antsolve-surface-") as tmp:
-        dest = Path(tmp) / "kernel.so"
-        for entry in files(__package__).iterdir():
-            if entry.name.endswith(".hpp"):
-                (Path(tmp) / entry.name).write_bytes(entry.read_bytes())
-        compiler = os.environ.get("CXX") or "c++"
-        try:
+    compiler = os.environ.get("CXX") or "c++"
+    if "/" in compiler and not os.path.isabs(compiler):
+        raise RuntimeError("Set CXX to a C++17 compiler name or absolute path.")
+    message = (
+        f"Unable to stage surface kernel {stem}. "
+        "Check package files and temporary directory permissions."
+    )
+    try:
+        with tempfile.TemporaryDirectory(prefix="antsolve-surface-") as tmp:
+            dest = Path(tmp) / "kernel.so"
+            package = files(__package__)
+            src = package.joinpath(stem + ".cpp").read_bytes()
+            for entry in package.iterdir():
+                if entry.name.endswith(".hpp"):
+                    (Path(tmp) / entry.name).write_bytes(entry.read_bytes())
+            message = (
+                "Antsolve's surface reference requires a C++17 compiler. "
+                f"Unable to compile {stem} with {compiler}."
+            )
             subprocess.run(
                 [
                     compiler,
@@ -43,17 +54,20 @@ def library(stem: str) -> CDLL:
                     str(dest),
                 ],
                 cwd=tmp,
-                input=src.read_bytes(),
+                input=src,
                 check=True,
                 capture_output=True,
                 timeout=120,
             )
-            return CDLL(str(dest))
-        except (OSError, subprocess.SubprocessError) as exc:
-            detail = (
-                exc.stderr.decode(errors="replace") if getattr(exc, "stderr", None) else str(exc)
+            message = (
+                f"Unable to load surface kernel {stem}. "
+                "Check that the temporary filesystem permits execution."
             )
-            raise RuntimeError(
-                f"Antsolve's surface reference requires a C++17 compiler. "
-                f"Unable to load {stem} with {compiler}. {detail[:1000]}"
-            ) from exc
+            kernel = CDLL(str(dest))
+            message = f"Unable to remove {tmp}. Check directory permissions."
+            return kernel
+    except (OSError, subprocess.SubprocessError) as exc:
+        detail = (
+            exc.stderr.decode(errors="replace") if getattr(exc, "stderr", None) else str(exc)
+        )
+        raise RuntimeError(f"{message} {detail[:1000]}") from exc
