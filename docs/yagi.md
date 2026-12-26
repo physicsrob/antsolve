@@ -60,6 +60,8 @@ With the mast, both designs reach their lowest rejection in the 41-point sweep a
 
 We added an electrically isolated, open-ended, perfectly conducting pipe 20 cm to one side of each free-space model. We omitted the boom, earth, bracket and cable. The offset breaks mirror symmetry, so we sampled the full rear sector in 1° steps.
 
+Look straight ahead (+x) with +z up. Left is +y. At 440 MHz, moving the mast from left (y = +0.20 m) to right (y = −0.20 m) mirrors the redesign’s pattern. Rejection improves by 8.28 dB at 90° to your left but drops by 8.18 dB at 150° to your left. These figures compare total power in both polarizations with straight ahead. SWR and gain at 0° and 180° stay the same.
+
 To repeat the 440 MHz check, run Python from the repository root with Antsolve installed and a C++17 compiler on Linux or macOS.
 
 ```python
@@ -72,15 +74,15 @@ redesign = torch.tensor([REDESIGN_X_MM, REDESIGN_LENGTH_MM], dtype=torch.float64
 angles = [0, *range(90, 271)]
 base_mesh = mesh(23)
 counts = dict(base_mesh.counts, mast=(48,))
-for label, (x, lengths), mounted in [
-    ("DK7ZB+pipe", (POSITION_MM, LENGTH_MM), True),
-    ("redesign alone", redesign, False),
-    ("redesign+pipe", redesign, True),
-]:
+
+def check(label, dimensions, mast_y=None):
+    x, lengths = dimensions
     rods, feed = yagi(x, lengths)
     case_mesh = base_mesh
-    if mounted:
-        rods["mast"] = wire(Point(1.490, 0.20, -1.50), Point(1.490, 0.20, 0.10), radius=0.020)
+    if mast_y is not None:
+        rods["mast"] = wire(
+            Point(1.490, mast_y, -1.50), Point(1.490, mast_y, 0.10), radius=0.020
+        )
         case_mesh = mesh_for(rods, feed, counts=counts, round_orders={"mast": 1})
     beam = solve(rods, feed, mesh=case_mesh, frequency_hz=440e6)
     gain = beam.gain(azimuth_deg=angles, elevation_deg=0).flatten()
@@ -89,7 +91,19 @@ for label, (x, lengths), mounted in [
     rho = abs((z - 50) / (z + 50))
     swr = (1 + rho) / (1 - rho)
     print(f"{label}  {rejection:.2f} dB, SWR on 50 Ω {swr.item():.2f}")
+    return 10 * (gain[0] / gain).log10()
+
+check("DK7ZB+pipe", (POSITION_MM, LENGTH_MM), +0.20)
+check("redesign alone", redesign)
+left = check("redesign+pipe left", redesign, +0.20)
+right = check("redesign+pipe right", redesign, -0.20)
+for angle in (90, 150):
+    i = angles.index(angle)
+    print(f"Rejection {angle}° to your left with mast left {left[i]:.2f} dB, "
+          f"mast right {right[i]:.2f} dB")
 ```
+
+Change `440e6` to `430e6` in the snippet to see the preferred mast side reverse at both bearings. Moving the mast from left to right at 430 MHz reduces rejection from 23.6 to 22.0 dB at 90° to your left and increases it from 24.3 to 38.0 dB at 150° to your left.
 
 The installation guide models a separate [all-tube Yagi with a metal boom and mast](installed-yagi.md#a-larger-beam).
 

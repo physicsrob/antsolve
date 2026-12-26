@@ -67,7 +67,7 @@ DK7ZB             19.73 dB            16.11 dBi          1.72:1
 Redesign          28.96 dB            16.28 dBi          1.39:1
 ```
 
-To adapt the [script](examples/yagi_rejection.py), edit `POSITION_MM` and `LENGTH_MM`. For a different band, edit only `TARGET_MHZ`. The final check uses 41 evenly spaced frequencies from the lowest to the highest target.
+For nearby frequencies, adjust `TARGET_MHZ` in the [script](examples/yagi_rejection.py). The search limits length changes to 20 mm and keeps the end positions fixed. For another band, start with element lengths (`LENGTH_MM`) and spacing (`POSITION_MM`) sized for that band. The final check uses 41 evenly spaced frequencies from the lowest to the highest target.
 
 ### How much did gradients help?
 
@@ -89,7 +89,7 @@ cd examples
 antsolve yagi-default.nec -o yagi.out
 ```
 
-For the historical NEC-2 calculation and report, keep the original segmentation and run `antsolve --compat yagi-default.nec -o yagi-nec2.out`.
+For the historical NEC-2 calculation and report, stay in `examples`, keep the original segmentation and run `antsolve --compat yagi-default.nec -o yagi-nec2.out`. After running the Yagi CLI examples you need, use `cd ..` to return to the project root.
 
 Compatibility mode matched [all 29,602 pattern rows and 82 feed rows](docs/validation.md#a-complete-report-comparison) from Fortran NEC2DX across both Yagis. It passed [104 of 105 and 80 of 82 programs](docs/qualification.md) in two public development sets. The [Python deck API](docs/backend.md) returns unrounded currents and fields.
 
