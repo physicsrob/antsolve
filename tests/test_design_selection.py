@@ -21,7 +21,7 @@ class DesignSelectionTests(unittest.TestCase):
 
     def test_public_guide_with_both_solvers_and_an_unused_mesh(self):
         path = Path(__file__).resolve().parents[1] / "docs" / "meshing.md"
-        blocks = re.findall(r"```python\n(.*?)```", path.read_text(), flags=re.DOTALL)
+        blocks = re.findall(r"```python\n(.*?)```", path.read_text(encoding="utf-8"), flags=re.DOTALL)
         self.assertGreaterEqual(len(blocks), 3)
         scope = {}
         with warnings.catch_warnings(record=True) as messages, patch("builtins.print"):

@@ -27,7 +27,7 @@ from tests.fixtures.loads import (
 class PhysicalComponents(unittest.TestCase):
     def test_loading_examples(self):
         guide = FIXTURES.parents[1] / "docs/series-loads.md"
-        blocks = re.findall(r"```python\n(.*?)\n```", guide.read_text(), re.DOTALL)
+        blocks = re.findall(r"```python\n(.*?)\n```", guide.read_text(encoding="utf-8"), re.DOTALL)
         self.assertEqual(len(blocks), 2)
         with patch("builtins.print") as output:
             for code in blocks:

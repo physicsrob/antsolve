@@ -6,7 +6,8 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from antsolve.solvers.joint import gradients as g
+from antsolve.solvers.joint import gradients as g, mixed, round
+from antsolve.solvers.joint.assembly import Reactions
 from tests.joint.fixtures import tetrahedron, tile, two_blocks
 
 
@@ -129,6 +130,28 @@ class Gradients(unittest.TestCase):
             self.assertEqual(calls, [False, True])
         torch.testing.assert_close(slope[0], -z[0, 0].imag)
         torch.testing.assert_close(slope[1:], torch.zeros_like(slope[1:]))
+
+    def test_fixed_and_live_shifts_assemble_the_same_blocks(self):
+        # A tube after a sheet becomes the source of the mixed kernel.
+        sheet = tile()
+        tube = round.Path([0, 0, 0], [1, -1, 1]).line(0.3, 2).tube(0.018, m=1)
+        bodies = (sheet, tube, tetrahedron())
+        shifts = torch.tensor(
+            [[0.0, 0, 0], [0.1, -0.2, 3.0], [0.1, 0.2, 1.5]],
+            dtype=torch.float64,
+            requires_grad=True,
+        )
+        fixed = Reactions(2.0, order=8, mutual_order=6)._lower(bodies, 2, shifts.detach())
+        moving = Reactions(2.0, order=8, mutual_order=6)._lower(bodies, 2, shifts)
+        self.assertEqual(fixed.keys(), {(1, 0), (2, 0), (2, 1)})
+        for pair, block in fixed.items():
+            torch.testing.assert_close(moving[pair].detach(), block)
+        direct = mixed.mutual(sheet, tube, 2.0, -shifts[1].detach().numpy(), order=6)
+        torch.testing.assert_close(fixed[1, 0], torch.from_numpy(direct).T)
+        slope = torch.autograd.grad(moving[1, 0].real.sum(), shifts)[0]
+        self.assertGreater(slope[1].abs().max().item(), 0)
+        torch.testing.assert_close(slope[0], -slope[1])
+        torch.testing.assert_close(slope[2], torch.zeros_like(slope[2]))
 
     @patch.object(g.coupling, "mutual", _off_diagonal)
     def test_reject_batched_assembly(self):

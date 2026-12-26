@@ -8,7 +8,7 @@ survive between solves.
 
 import torch
 
-from . import composite, coupling, gradients, mesh, metal, round as circular, solid
+from . import composite, gradients, mesh, metal, round as circular, solid
 from ._system import Operators
 
 
@@ -127,11 +127,7 @@ class Reactions:
             if live(offset):
                 block = gradients.mutual(a, b, self.k, offset, **options)
             else:
-                kernel = coupling.mutual
-                if isinstance(b, circular.RoundTube):
-                    from . import mixed
-
-                    kernel = mixed.mutual
+                kernel = gradients._kernel(b)
                 array = kernel(a, b, self.k, shift, **options)
                 if cache:
                     self.static[a, b] = array

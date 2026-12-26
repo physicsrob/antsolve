@@ -1,7 +1,9 @@
 """Check physical support, voltage orientation and fixed cuts against the wire kernel."""
 
 from dataclasses import FrozenInstanceError, replace
+import sys
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -350,6 +352,27 @@ class DesignMeshTests(unittest.TestCase):
                 np.testing.assert_allclose(
                     np.cumsum(tube.surface.length), 0.3 * np.array(ends(fine)), rtol=1e-13
                 )
+
+    def test_round_chain_past_the_panel_limit_is_rejected_before_expansion(self):
+        wires, source = dipole()
+        orders = {"lower": 0, "upper": 0}
+        for factor, arm in ((1, 16384), (8192, 2), (sys.maxsize, 2)):
+            with self.subTest(factor=factor):
+                mesh = mesh_for(
+                    wires,
+                    source,
+                    counts={"lower": (arm,), "upper": (arm,)},
+                    drive_parts=2,
+                    round_orders=orders,
+                ).subdivide(wire_factor=factor)
+                with (
+                    patch(
+                        "antsolve.solvers.joint.round.Path",
+                        side_effect=AssertionError("panel expansion started"),
+                    ),
+                    self.assertRaisesRegex(ValueError, "panels must be an integer from 1 to 32768"),
+                ):
+                    lower(_layout_for_mesh(wires, source, mesh), mesh)
 
     def test_length_limit_holds_on_graded_round_legs(self):
         wires, source = dipole()

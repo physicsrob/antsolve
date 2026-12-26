@@ -74,7 +74,7 @@ class DesignMeasurements(unittest.TestCase):
 
     def test_shared_interface_guide(self):
         guide = ROOT / "docs/solver-interface.md"
-        blocks = re.findall(r"```python\n(.*?)\n```", guide.read_text(), re.DOTALL)
+        blocks = re.findall(r"```python\n(.*?)\n```", guide.read_text(encoding="utf-8"), re.DOTALL)
         self.assertEqual(len(blocks), 2)
         scope = {}
         with patch("builtins.print") as printed:

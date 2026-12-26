@@ -44,9 +44,13 @@ def lower(layout, mesh) -> tuple[Tube, ...]:
     projected on the axis through the two tips.
     """
     legs = tuple(mesh._legs())
+    chains = tuple(mesh._round_chains())
+    for _, chain in chains:
+        _round._count(sum(legs[abs(i) - 1][-1] for i in chain), "panels")
+
     offsets = (0, *accumulate(n for *_, n in legs))
     tubes = []
-    for m, chain in mesh._round_chains():
+    for m, chain in chains:
         spans = []
         for i in chain:
             name, (a, b), n = legs[abs(i) - 1]

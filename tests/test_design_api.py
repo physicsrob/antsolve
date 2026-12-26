@@ -20,7 +20,7 @@ from tests.fixtures import model
 class DesignAPITests(unittest.TestCase):
     def test_standalone_public_guide(self):
         path = Path(__file__).resolve().parents[1] / "docs" / "design.md"
-        blocks = re.findall(r"```python\n(.*?)```", path.read_text(), flags=re.DOTALL)
+        blocks = re.findall(r"```python\n(.*?)```", path.read_text(encoding="utf-8"), flags=re.DOTALL)
         self.assertGreaterEqual(len(blocks), 4)
         # One marked example needs the optional compiler. The installed check in
         # tests/joint/check_installed.py runs it. Every other block runs here.

@@ -110,16 +110,21 @@ class _Matrix(_Operator):
         return torch.tensordot(tangent.to(partial.dtype), partial, dims=1)
 
 
+def _kernel(source):
+    """Native reaction for a fixed or live shift, chosen by the source type."""
+    if isinstance(source, circular.RoundTube):
+        from . import mixed
+
+        return mixed.mutual
+    return coupling.mutual
+
+
 def mutual(target, source, k, offset, *, dielectric=False, source_dielectric=False, order=6):
     """Reaction with a live target minus source translation, in metres."""
     _check(k, offset, torch.float64, (3,))
     target, source = _snapshot(target), _snapshot(source)
-    evaluate_block = coupling.mutual
+    evaluate_block = _kernel(source)
     options = {"source_dielectric": True} if source_dielectric else {}
-    if isinstance(source, circular.RoundTube):
-        from . import mixed
-
-        evaluate_block = mixed.mutual
 
     def evaluate(x, derivative):
         displacement = np.ascontiguousarray(x.numpy(force=True))

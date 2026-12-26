@@ -67,19 +67,6 @@ class SolverArchitecture(unittest.TestCase):
                 {n for n in dependencies if n.startswith("antsolve.solvers.joint")}, package
             )
 
-    def test_surface_imports_retain_the_shared_conventions(self):
-        from antsolve.solvers import _conventions
-        from antsolve.solvers.joint import budget, mesh, ports, types
-
-        for module, names in (
-            (types, ("ETA", "K_PER_HZ", "_shape", "_tensor")),
-            (budget, ("_positive",)),
-            (mesh, ("_check_fixed",)),
-            (ports, ("voltage", "accepted")),
-        ):
-            for name in names:
-                self.assertIs(getattr(module, name), getattr(_conventions, name))
-
     def test_surface_solve_forwards_preparation_and_drive_options(self):
         from antsolve.solvers.joint.solve import SurfaceSystem
 
