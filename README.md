@@ -144,7 +144,7 @@ Of course, a change that improves forward gain might make the SWR or rear reject
 
 If you already have a collection of NEC-2 files, you can use them directly with Antsolve. If you use an antenna editor such as 4nec2, [export a plain NEC-2 file](docs/cli.md#use-a-model-from-an-antenna-editor) with any variables and formulas evaluated first.
 
-Both the [original DK7ZB Yagi](examples/yagi-dk7zb.nec) and the [redesigned antenna](examples/yagi-default.nec) are included as NEC-2 files. To simulate the redesign, run
+Both the [original DK7ZB Yagi](examples/yagi-dk7zb.nec) and the [redesigned antenna](examples/yagi-default.nec) are included as NEC-2 files. Once you've [installed Antsolve](#install-and-run-the-optimizer), you can simulate the redesign by running
 
 ```sh
 antsolve examples/yagi-default.nec -o yagi.out
