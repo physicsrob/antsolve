@@ -91,6 +91,8 @@ def sources():
         "docs/figures/rejection.svg",
         "docs/figures/rejection-narrow.svg",
         "docs/figures/generate_rejection.py",
+        "docs/figures/yagi-mast.svg",
+        "docs/figures/yagi-mast-narrow.svg",
         "docs/figures/builds.svg",
         "docs/figures/builds-narrow.svg",
         "docs/figures/generate_builds.py",

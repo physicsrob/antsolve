@@ -45,7 +45,7 @@ We took the rounded dimensions, requested 23 segments per element and calculated
 
 At 435 MHz the match gets worse and rear rejection still improves by 9.4 dB. Front-to-rear ratio is forward gain at 0° minus the largest gain from 90° through 270°, in dB. Mismatch cancels in this ratio. A simple 0° versus 180° check would miss a stronger off-axis lobe.
 
-The [figure](../README.md#suppress-the-rear-lobes-of-a-14-element-yagi) uses unrounded gains. Each polar trace has 0 dB forward and a floor at −40 dB. The [plot generator](figures/generate_rejection.py) draws one point per degree. To include mismatch in forward gain, compute `ρ = |(Z − 50)/(Z + 50)|` from the impedance in ohms and add `10 log₁₀(1 − ρ²)` to forward gain in dBi.
+The [figure](../README.md#example-suppressing-the-rear-lobes-of-a-14-element-yagi) uses unrounded gains. Each polar trace has 0 dB forward and a floor at −40 dB. The [plot generator](figures/generate_rejection.py) draws one point per degree. To include mismatch in forward gain, compute `ρ = |(Z − 50)/(Z + 50)|` from the impedance in ohms and add `10 log₁₀(1 − ρ²)` to forward gain in dBi.
 
 **Does another solver agree?** The [Fortran NEC2DX comparison](validation.md#a-complete-report-comparison) used the same two files. Its lowest front-to-rear ratio rose from 18.93 to 25.79 dB, both at 440 MHz. Antsolve puts the new minimum at 430 MHz. Fortran predicts a minimum realized gain of 16.27 dBi and a maximum SWR of 1.44:1 for the new geometry. Both solvers clear the three search targets on this mesh. We have no measurement that decides between their predictions.
 

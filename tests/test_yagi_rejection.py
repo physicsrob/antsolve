@@ -35,9 +35,10 @@ class RearRejection(unittest.TestCase):
     def test_antenna_in_readme(self):
         (code,) = re.findall(r"```python\n(.*?)\n```", README, re.DOTALL)
         # In the archive check, only the wheel is on sys.path. The README runs at the source root.
-        namespace = {}
-        with patch.object(sys, "path", [*sys.path, str(ROOT)]), redirect_stdout(StringIO()):
+        namespace, output = {}, StringIO()
+        with patch.object(sys, "path", [*sys.path, str(ROOT)]), redirect_stdout(output):
             exec(compile(code, "README.md", "exec"), namespace)
+        self.assertIn(f"```text\n{output.getvalue()}```", README)
         slopes = namespace["lengths"].grad
         self.assertEqual(slopes.shape, (14,))
         self.assertTrue(torch.isfinite(slopes).all())
@@ -78,6 +79,7 @@ class RearRejection(unittest.TestCase):
         with redirect_stdout(StringIO()) as output:
             runpy.run_path(str(ROOT / shlex.split(command)[1]), run_name="__main__")
         lines = output.getvalue().splitlines()
+        self.assertIn("\n".join(lines[-3:]), README)
         cut_list = np.array([[int(n) for n in row.split()[-2:]] for row in lines[2:16]])
         published = np.column_stack((DEMO["POSITION_MM"], DEMO["LENGTH_MM"]))
         np.testing.assert_array_equal(cut_list[[0, -1], 0], published[[0, -1], 0])
@@ -109,18 +111,18 @@ class RearRejection(unittest.TestCase):
             self.assertIn(("1.72:1", "1.39:1")[i], lines[i - 2])
 
     def test_report(self):
-        (command,) = re.findall(r"^antsolve .+$", README, re.MULTILINE)
+        command, compat = re.findall(r"^antsolve .+$", README, re.MULTILINE)
         _, deck, flag, filename = shlex.split(command)
-        self.assertIn(f"cd examples\n{command}", README)
-        self.assertEqual((deck, flag), ("yagi-default.nec", "-o"))
+        self.assertEqual((deck, flag, filename), ("examples/yagi-default.nec", "-o", "yagi.out"))
+        self.assertEqual(shlex.split(compat), ["antsolve", "--compat", deck, flag, "yagi-nec2.out"])
         with TemporaryDirectory() as tmp:
             output = Path(tmp, filename)
-            self.assertEqual(main([str(EXAMPLES / deck), flag, str(output)]), 0)
+            self.assertEqual(main([str(ROOT / deck), flag, str(output)]), 0)
             listing = output.read_text("ascii")
         self.assertEqual(listing.count("ANTENNA INPUT PARAMETERS"), 41)
         lines = listing.splitlines()
         # The original report included CE. Each added CM card gets its own line.
-        cards = (EXAMPLES / deck).read_text("ascii").splitlines()
+        cards = (ROOT / deck).read_text("ascii").splitlines()
         credits = [card[2:] for card in cards if card.startswith("CM ")]
         self.assertEqual(lines[16 : 16 + len(credits)], [" " * 25 + s.ljust(76) for s in credits])
         self.assertEqual(len(lines), 30_945 + len(credits))
@@ -154,8 +156,11 @@ class RearRejection(unittest.TestCase):
         self.assertEqual(record["solver"], DefaultSolver.name)
         self.assertEqual(record["target_mhz"], DEMO["TARGET_MHZ"].tolist())
         self.assertEqual(record["segments"], DEMO["mesh"](19).segment_count)
+        guide = (ROOT / "docs/yagi.md").read_text("utf-8")
+        self.assertIn("| L-BFGS with gradients | COBYQA without gradients |", guide)
+        key = str(record["min_rejection_db"])
+        row = [f"{key} dB"]
         for method in ("L-BFGS", "COBYQA"):
-            key = str(record["min_rejection_db"])
             hits = [r["first"][key] for r in record["runs"] if r["method"] == method]
             self.assertEqual(len(hits), 5)
             for hit in hits:
@@ -164,7 +169,8 @@ class RearRejection(unittest.TestCase):
                 self.assertLessEqual(hit["swr"], record["max_swr"])
             trials = median(h["trial"] for h in hits)
             seconds = median(h["seconds"] for h in hits)
-            self.assertIn(f"{trials} trials in {seconds:.1f} seconds", README)
+            row.append(f"{trials} trials, {seconds:.1f} s")
+        self.assertIn("| " + " | ".join(row) + " |", guide)
 
 
 if __name__ == "__main__":

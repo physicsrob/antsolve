@@ -12,7 +12,7 @@ The deck lets the wire touch perfect ground. With `PerfectGround()` in the
 The first three scripts use [Martin Steyer’s 70 cm Yagi, DK7ZB](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm).
 Keep them together. Open the [original geometry](yagi-dk7zb.nec) and
 [rounded redesign](yagi-default.nec) in a NEC-2 editor to compare the cuts.
-`yagi-default.nec` is the cut list on the front page. The
+`yagi-default.nec` matches the [redesigned cut list](../docs/yagi.md#cut-list). The
 [`yagi-redesign.nec`](yagi-redesign.nec), [`yagi-robust.nec`](yagi-robust.nec)
 and [`yagi-margin.nec`](yagi-margin.nec) decks belong to the
 [tolerance study](../docs/tolerances.md), which starts from a separate
@@ -33,7 +33,7 @@ redesign made in compatibility mode.
 | Model a [physical gap and a jacket](../docs/insulation.md) | [`python insulated_dipole.py`](insulated_dipole.py) |
 | Calculate [line impedance and jacket loss](../docs/line-parameters.md) | [`python insulated_pair.py`](insulated_pair.py) |
 
-For the [five-run comparison](../README.md#how-much-did-gradients-help),
+For the [five-run comparison](../docs/yagi.md#what-gradients-bought-us),
 run [`python yagi_search.py --repeats 5`](yagi_search.py) with the default solver.
 The reported medians come from [`data/yagi_default.json`](data/yagi_default.json).
 That file records optimizer trials and timings. To check the final designs
