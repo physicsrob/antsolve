@@ -1,10 +1,13 @@
 # Release notes
 
-## 0.5.0rc2 (unreleased)
+## 0.5.0
 
-Both candidates remain unpublished. NEC-2 compatibility mode is unchanged.
+This is the first release on PyPI. Install Antsolve with
+`python -m pip install antsolve` and run an existing NEC-2 file with
+`antsolve myantenna.nec`. The [Python and Yagi examples](README.md#install-and-run-the-optimizer)
+now run without a Git checkout. NEC-2 compatibility mode is unchanged.
 
-### Changes since 0.5.0rc1
+### Power, insulation and installation
 
 * For a round wire with a dielectric jacket clear of perfect ground,
   the surface solver now includes image charges when computing the
@@ -21,7 +24,7 @@ Both candidates remain unpublished. NEC-2 compatibility mode is unchanged.
   Numba with Antsolve, and Numba compiles the Python integration routines
   for the CPU on first use.
 
-### Introduced in 0.5.0rc1
+### Wires, metal surfaces and dielectrics
 
 * The default Python `solve` accepts a mesh that marks named wires as
   round surfaces with `mesh_for(..., round_orders=...)` and lossy solids

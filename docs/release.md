@@ -195,3 +195,15 @@ license conditions.
    [release notes](../CHANGELOG.md) and accuracy warnings, then build
    and check the exact files intended for distribution. Publishing and
    changing tags are separate owner actions.
+
+## Publish a checked release
+
+After approval, tag the verified commit as `vX.Y.Z` and attach the two
+distributions and the checksum file to the corresponding GitHub release.
+Keep the original hashes from the build.
+
+In GitHub Actions, run [Publish to PyPI](https://github.com/physicsrob/antsolve/actions/workflows/publish.yml)
+on that tag, supplying the wheel and source SHA-256 hashes. The workflow
+checks both files against those hashes before it uses the `pypi` environment
+and [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) to upload
+them. Pushing a branch or tag alone never publishes to PyPI.

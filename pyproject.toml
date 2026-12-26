@@ -15,6 +15,11 @@ dependencies = ["numpy>=2.2,<3", "torch>=2.6,<3", "numba>=0.61.2,<1"]
 [project.scripts]
 antsolve = "antsolve.__main__:main"
 
+[project.urls]
+Source = "https://github.com/physicsrob/antsolve"
+Documentation = "https://github.com/physicsrob/antsolve/blob/main/docs/README.md"
+Issues = "https://github.com/physicsrob/antsolve/issues"
+
 [tool.setuptools.dynamic]
 version = {attr = "antsolve._version.__version__"}
 

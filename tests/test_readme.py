@@ -40,6 +40,12 @@ class Readme(unittest.TestCase):
         self.assertIn(f"**{__version__}**", README)
         self.assertIn(f"## {__version__}", (ROOT / "CHANGELOG.md").read_text("utf-8"))
 
+    def test_first_dipole(self):
+        first = re.findall(r"```python\n(.*?)\n```", README, re.DOTALL)[0]
+        _, lines = example(first)
+        self.assertEqual(lines, ["67.0 -34.4j ohms"])
+        self.assertIn("67.0 − j34.4 Ω", README)
+
     def test_trim_yagi(self):
         (command,) = re.findall(r"^python examples/.+$", TRIM, re.MULTILINE)
         self.assertEqual(shlex.split(command), ["python", "examples/trim_yagi.py"])

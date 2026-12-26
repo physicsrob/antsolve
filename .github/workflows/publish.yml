@@ -1,0 +1,46 @@
+name: Publish to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      wheel_sha256:
+        description: SHA-256 of the verified wheel
+        required: true
+        type: string
+      source_sha256:
+        description: SHA-256 of the verified source distribution
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the two verified distributions from the tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHEEL_HASH: ${{ inputs.wheel_sha256 }}
+          SOURCE_HASH: ${{ inputs.source_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$WHEEL_HASH" =~ ^[0-9a-f]{64}$ && "$SOURCE_HASH" =~ ^[0-9a-f]{64}$ ]]
+          base="antsolve-${GITHUB_REF_NAME#v}"
+          wheel="$base-py3-none-any.whl"
+          source="$base.tar.gz"
+          mkdir dist
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$wheel" --pattern "$source" --dir dist
+          printf '%s  %s\n' "$WHEEL_HASH" "dist/$wheel" "$SOURCE_HASH" "dist/$source" | sha256sum --check
+
+      - name: Publish the checked files with Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

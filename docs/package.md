@@ -2,7 +2,32 @@
 
 Antsolve computes antenna impedance, currents, fields and radiation patterns in Python. Calculations run in double precision on the CPU.
 
-Use Python 3.10 or newer. Pip installs NumPy, PyTorch and Numba with Antsolve. Numba compiles the surface routines on first use. Both examples below run with the installed package alone.
+Antsolve requires Python 3.10 or newer. On macOS, the required PyTorch wheels are available for Apple silicon only. Linux users can [skip the NVIDIA libraries](#linux-cpu-only-installation) for a smaller download.
+
+In a virtual environment, run
+
+```sh
+python -m pip install antsolve
+```
+
+If you already have a NEC-2 file, you can run it from the command line.
+
+```sh
+antsolve myantenna.nec
+```
+
+Pip installs NumPy, PyTorch and Numba with Antsolve. Numba compiles the surface routines on first use. Both examples below run with the installed package alone.
+
+## Linux CPU-only installation
+
+On Linux, install the CPU build of PyTorch first to avoid downloading CUDA.
+
+```sh
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install antsolve
+```
+
+If you already have a compatible version of PyTorch, you can skip the first command.
 
 ## Run a NEC-2 file
 
@@ -41,7 +66,7 @@ Free-field input follows NEC2DX. For January 1981 fixed columns, pass the origin
 
 ## Design a wire antenna in Python
 
-What happens to low-angle gain if you raise a horizontal dipole on the 20-metre band? Define the height as a parameter and hold the wire lengths, feed and mesh fixed. Distances are in metres and frequency is in Hz.
+What happens to low-angle gain if you raise a horizontal dipole on the 20-meter band? Define the height as a parameter and hold the wire lengths, feed and mesh fixed. Distances are in meters and frequency is in Hz.
 
 ```python
 import torch
@@ -70,10 +95,10 @@ for height in (6, 12):
 
 h = torch.tensor(12.0, dtype=torch.float64, requires_grad=True)
 slope, = torch.autograd.grad(gain_dbi(h, 15), h)
-print(f"{slope.item():+.2f} dB per metre")
+print(f"{slope.item():+.2f} dB per meter")
 ```
 
-At 15° elevation the gain increases from **0.2 dBi** to **6.3 dBi**. At 12 m its local rate of change is **+0.58 dB per metre**. Gain is relative to accepted power. Azimuth runs from +x toward +y and elevation is measured from the horizon. Here 90° azimuth looks broadside to the wire.
+At 15° elevation the gain increases from **0.2 dBi** to **6.3 dBi**. At 12 m its local rate of change is **+0.58 dB per meter**. Gain is relative to accepted power. Azimuth runs from +x toward +y and elevation is measured from the horizon. Here 90° azimuth looks broadside to the wire.
 
 The wire design interface supports round wires, one voltage source, series components, free space, perfect ground and homogeneous soil. Reuse a `Point` wherever conductors join. Keep connections and cuts fixed for derivatives. For a NEC-2 comparison, use `from antsolve import NEC2` and set `solver = NEC2()`.
 
@@ -96,6 +121,6 @@ The source examples include a ladder line beside a pipe, a beam on a mast and a 
 
 For large decks, `--max-actions` limits scheduled work and `--max-matrix-mib` limits each main dense matrix. Joining saved conductors can require a larger matrix on restart. Allow extra memory for other arrays and results. Keep the solver, dialect and subdivisions fixed for restarts.
 
-The source archive includes `docs/solver-interface.md` for solver and restart choices, `docs/diagnostics.md` for numerical checks and `docs/assemblies.md` for surface models. It also includes the card reference and worked examples of matching, feed lines and Yagi optimization.
+The [documentation](https://github.com/physicsrob/antsolve/blob/v0.5.0/docs/README.md) covers solver and restart choices, numerical checks, surface models, the card reference and worked examples. See also the [comparison with measured antennas](https://github.com/physicsrob/antsolve/blob/v0.5.0/docs/antenna-validation.md) and the [standalone Yagi optimizer](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.0/examples/yagi_rejection.py).
 
 Antsolve’s code is licensed under Apache-2.0. Both packages include `LICENSE` and `NOTICE`. If you publish results, please cite the version you used. The source archive includes `CITATION.cff`.

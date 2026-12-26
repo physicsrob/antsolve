@@ -69,27 +69,47 @@ If you're trying to suppress interference from a particular station, though, it 
 
 ## Install and run the optimizer
 
-Antsolve requires Python 3.10 or newer. [Download and unzip the source](https://github.com/physicsrob/antsolve/archive/refs/heads/main.zip) or clone the repository.
-
-```sh
-git clone https://github.com/physicsrob/antsolve.git
-cd antsolve
-```
-
-From the project directory, install Antsolve in a virtual environment.
+Antsolve requires Python 3.10 or newer. On a Mac, you'll need Apple silicon. On Linux, you can [skip the NVIDIA libraries](docs/package.md#linux-cpu-only-installation) for a smaller download.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install .
+python -m pip install antsolve
 ```
 
-In Windows PowerShell, replace the first two commands with `py -m venv .venv` and `.venv\Scripts\Activate.ps1`.
+In Windows PowerShell, replace the first two commands with `py -m venv .venv` and `.\.venv\Scripts\Activate.ps1`.
 
-To reproduce the Yagi optimization, run
+If you have a [NEC-2 file](#run-an-existing-model), you can run it from the command line.
 
 ```sh
-python examples/yagi_rejection.py
+antsolve myantenna.nec
+```
+
+### Model a dipole in Python
+
+Here's how to calculate the feed point impedance of a dipole for the 20 m band. The tips are 10 m apart, with a 5 cm gap at the feed.
+
+```python
+from antsolve.design import Point, Voltage, solve, wire
+
+a, b = Point(-0.025, 0, 0), Point(0.025, 0, 0)
+arms = {
+    "left": wire(Point(-5, 0, 0), a, radius=0.001),
+    "right": wire(b, Point(5, 0, 0), radius=0.001),
+}
+dipole = solve(arms, Voltage(minus=a, plus=b), frequency_hz=14.2e6)
+z = dipole.impedance_ohm
+print(f"{z.real:.1f} {z.imag:+.1f}j ohms")
+```
+
+At 14.2 MHz the predicted impedance in free space is 67.0 − j34.4 Ω.
+
+### Reproduce the Yagi optimization
+
+Save [yagi_rejection.py](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.0/examples/yagi_rejection.py) to your working directory, then run
+
+```sh
+python yagi_rejection.py
 ```
 
 The optimizer takes a few minutes to run. It prints a cut list for the redesigned antenna, followed by a comparison of the two designs across 41 frequencies from 430 to 440 MHz.
@@ -108,11 +128,11 @@ Returning to the original DK7ZB design, the first two directors are 306 mm and 3
 
 You could investigate this by varying the length of each element individually and repeating the simulation. With a differentiable simulator, you can calculate the sensitivity of the forward gain to the length of every element in a single backward pass, then rank them in order of importance.
 
-Here's how you might do that in Python, averaging the forward gain in dBi at 430, 435 and 440 MHz.
+Here's how you might do that in Python, averaging the forward gain in dBi at 430, 435 and 440 MHz. Run it in the same directory as `yagi_rejection.py`.
 
 ```python
 from antsolve.design import solve
-from examples.yagi_rejection import POSITION_MM, LENGTH_MM, TARGET_MHZ, mesh, yagi
+from yagi_rejection import POSITION_MM, LENGTH_MM, TARGET_MHZ, mesh, yagi
 
 lengths = LENGTH_MM.clone().requires_grad_()
 rods, feed = yagi(POSITION_MM, lengths)
@@ -146,16 +166,16 @@ Of course, a change that improves forward gain might make the SWR or rear reject
 
 If you already have a collection of NEC-2 files, you can use them directly with Antsolve. If you use an antenna editor such as 4nec2, [export a plain NEC-2 file](docs/cli.md#use-a-model-from-an-antenna-editor) with any variables and formulas evaluated first.
 
-Both the [original DK7ZB Yagi](examples/yagi-dk7zb.nec) and the [redesigned antenna](examples/yagi-default.nec) are included as NEC-2 files. Once you've [installed Antsolve](#install-and-run-the-optimizer), you can simulate the redesign by running
+You can download the [original DK7ZB Yagi](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.0/examples/yagi-dk7zb.nec) or the [redesigned antenna](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.0/examples/yagi-default.nec) as a NEC-2 file. To simulate the redesign, [install Antsolve](#install-and-run-the-optimizer) and run the following command in the directory where you saved `yagi-default.nec`.
 
 ```sh
-antsolve examples/yagi-default.nec -o yagi.out
+antsolve yagi-default.nec -o yagi.out
 ```
 
 By default, Antsolve uses its own solver and produces a report in the familiar NEC-2 format. If you'd like to reproduce a calculation performed with NEC-2, Antsolve also includes an implementation of the original NEC-2 solver.
 
 ```sh
-antsolve --compat examples/yagi-default.nec -o yagi-nec2.out
+antsolve --compat yagi-default.nec -o yagi-nec2.out
 ```
 
 For the two Yagis, compatibility mode reproduces [all 29,602 radiation pattern rows and 82 feed point rows](docs/validation.md#a-complete-report-comparison) from the original Fortran NEC-2 implementation. Across [two larger collections of public NEC-2 models](docs/qualification.md), it passes 104 of 105 and 80 of 82 test cases respectively.
@@ -176,7 +196,7 @@ For a shorter overview, see [where the models agree, where they differ, and the 
 
 ## Status and license
 
-The current release candidate is **0.5.0rc2**.
+The current release is [**0.5.0**](https://pypi.org/project/antsolve/0.5.0/).
 
 Antsolve is distributed under the [Apache License 2.0](LICENSE). Third-party antenna designs and measurement data retain their original licensing terms. See [NOTICE](NOTICE) for attribution.
 

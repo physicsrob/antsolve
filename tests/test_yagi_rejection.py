@@ -33,10 +33,10 @@ class RearRejection(unittest.TestCase):
         torch.set_num_threads(1)
 
     def test_antenna_in_readme(self):
-        (code,) = re.findall(r"```python\n(.*?)\n```", README, re.DOTALL)
-        # In the archive check, only the wheel is on sys.path. The README runs at the source root.
+        _, code = re.findall(r"```python\n(.*?)\n```", README, re.DOTALL)
         namespace, output = {}, StringIO()
-        with patch.object(sys, "path", [*sys.path, str(ROOT)]), redirect_stdout(output):
+        # The downloaded script is beside the snippet, outside the installed package.
+        with patch.object(sys, "path", [str(EXAMPLES), *sys.path]), redirect_stdout(output):
             exec(compile(code, "README.md", "exec"), namespace)
         self.assertIn(f"```text\n{output.getvalue()}```", README)
         slopes = namespace["lengths"].grad
@@ -74,10 +74,10 @@ class RearRejection(unittest.TestCase):
         torch.testing.assert_close(gradient, centered, rtol=1e-5, atol=1e-6)
 
     def test_optimizer_cut_list_and_decks(self):
-        (command,) = re.findall(r"^python examples/.+$", README, re.MULTILINE)
-        self.assertEqual(shlex.split(command), ["python", "examples/yagi_rejection.py"])
+        (command,) = re.findall(r"^python \S+\.py$", README, re.MULTILINE)
+        self.assertEqual(shlex.split(command), ["python", "yagi_rejection.py"])
         with redirect_stdout(StringIO()) as output:
-            runpy.run_path(str(ROOT / shlex.split(command)[1]), run_name="__main__")
+            runpy.run_path(str(EXAMPLES / shlex.split(command)[1]), run_name="__main__")
         lines = output.getvalue().splitlines()
         self.assertIn("\n".join(lines[-3:]), README)
         cut_list = np.array([[int(n) for n in row.split()[-2:]] for row in lines[2:16]])
@@ -111,18 +111,19 @@ class RearRejection(unittest.TestCase):
             self.assertIn(("1.72:1", "1.39:1")[i], lines[i - 2])
 
     def test_report(self):
-        command, compat = re.findall(r"^antsolve .+$", README, re.MULTILINE)
+        # The first command names the reader's own file. These two write reports.
+        command, compat = re.findall(r"^antsolve .+ -o .+$", README, re.MULTILINE)
         _, deck, flag, filename = shlex.split(command)
-        self.assertEqual((deck, flag, filename), ("examples/yagi-default.nec", "-o", "yagi.out"))
+        self.assertEqual((deck, flag, filename), ("yagi-default.nec", "-o", "yagi.out"))
         self.assertEqual(shlex.split(compat), ["antsolve", "--compat", deck, flag, "yagi-nec2.out"])
         with TemporaryDirectory() as tmp:
             output = Path(tmp, filename)
-            self.assertEqual(main([str(ROOT / deck), flag, str(output)]), 0)
+            self.assertEqual(main([str(EXAMPLES / deck), flag, str(output)]), 0)
             listing = output.read_text("ascii")
         self.assertEqual(listing.count("ANTENNA INPUT PARAMETERS"), 41)
         lines = listing.splitlines()
         # The original report included CE. Each added CM card gets its own line.
-        cards = (ROOT / deck).read_text("ascii").splitlines()
+        cards = (EXAMPLES / deck).read_text("ascii").splitlines()
         credits = [card[2:] for card in cards if card.startswith("CM ")]
         self.assertEqual(lines[16 : 16 + len(credits)], [" " * 25 + s.ljust(76) for s in credits])
         self.assertEqual(len(lines), 30_945 + len(credits))

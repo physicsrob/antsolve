@@ -166,7 +166,7 @@ def check(path):
             "146 MHz   37.4 +5.2j ohm",
             "6 m   0.2 dBi",
             "12 m   6.3 dBi",
-            "+0.58 dB per metre",
+            "+0.58 dB per meter",
             "8.48163E+01 4.80086E+01",
             "SOMMERFELD SOLUTION",
             "4.97710E+01-1.55037E+01",
