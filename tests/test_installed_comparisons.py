@@ -1,8 +1,8 @@
-"""Small saved comparisons for the beam and feeder examples."""
+"""Small saved rankings of signed changes between two alternatives."""
 
 from unittest import TestCase
 
-from examples._comparison import pair_readings, rank_changes
+from examples._comparison import rank_changes
 
 
 def _rank(refinements):
@@ -11,26 +11,9 @@ def _rank(refinements):
 
 
 class InstalledComparisonTests(TestCase):
-    def test_grid_requires_matching_unique_keys(self):
-        control = [((135.0, 0.0), -5.0), ((225.0, 0.0), -5.2)]
-        for installed, error in (
-            ([((135.0, 0.0), -5.3), ((224.0, 0.0), -5.01)], "unmatched"),
-            ([control[0], control[0]], "duplicate"),
-            ([], "unmatched"),
-        ):
-            with self.subTest(error=error, installed=installed):
-                with self.assertRaisesRegex(ValueError, error):
-                    pair_readings({"control": control, "installed": installed})
-
-    def test_complex_readings_and_physical_reversal(self):
+    def test_physical_reversal_names_both_keys(self):
         direct, detour = (7.1e6, "direct"), (7.1e6, "detour")
-        paired = pair_readings({
-            "control": [(direct, 50 + 10j), (detour, 54 + 20j)],
-            "installed": [(detour, 55 + 16j), (direct, 52 + 14j)],
-        })
-        self.assertEqual(paired[direct], (50 + 10j, 52 + 14j, 2 + 4j))
-        self.assertEqual(paired[detour][2], 1 - 4j)
-        baseline = {key: delta.imag for key, (_, _, delta) in paired.items()}
+        baseline = {direct: 4.0, detour: -4.0}
         status, witnesses, _ = _rank({
             "length": {0: baseline, 1: {direct: 4.1, detour: -3.9}, 2: baseline},
             "integration": {0: baseline, 1: {direct: 3.9, detour: -4.1}, 2: baseline},
@@ -60,11 +43,10 @@ class InstalledComparisonTests(TestCase):
             _rank({"mesh": {0: baseline, 1: {"far": 2}, 2: baseline}})
 
     def test_equal_failure_totals_hide_different_failing_builds(self):
-        control = [("build A", 1), ("build B", 0)]
-        installed = [("build A", 0), ("build B", 1)]
-        self.assertEqual(sum(dict(control).values()), sum(dict(installed).values()))
-        pairs = pair_readings({"control": control, "installed": installed})
-        improvements = {key: -delta for key, (_, _, delta) in pairs.items()}
+        control = {"build A": 1, "build B": 0}
+        installed = {"build A": 0, "build B": 1}
+        self.assertEqual(sum(control.values()), sum(installed.values()))
+        improvements = {build: control[build] - installed[build] for build in control}
         status, witnesses, _ = rank_changes(
             ("control", "installed"), {"mesh": dict.fromkeys(range(3), improvements)},
             practical_margin=0, numerical_margin=0,

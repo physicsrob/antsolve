@@ -2,11 +2,11 @@
 
 if __package__:
     from . import bonded_mount, installed_beam
-    from ._comparison import pair_readings, rank_changes
+    from ._comparison import rank_changes
 else:
     import bonded_mount
     import installed_beam
-    from _comparison import pair_readings, rank_changes
+    from _comparison import rank_changes
 
 
 POSITIONS = (-70, 70)
@@ -55,11 +55,8 @@ def compare():
                 drawings = ("welded",) if axis in WELDED_MESH else DRAWINGS
                 for drawing in drawings:
                     readings[drawing] = _read(drawing, BASELINE | changes)
-            pairs = pair_readings({
-                position: [(drawing, readings[drawing][i]) for drawing in DRAWINGS]
-                for i, position in enumerate(POSITIONS)
-            })
-            grid[level] = {drawing: values[2] for drawing, values in pairs.items()}
+            grid[level] = {drawing: readings[drawing][1] - readings[drawing][0]
+                           for drawing in DRAWINGS}
     return rank_changes(POSITIONS, refinements, practical_margin=0.3, numerical_margin=0.2)
 
 

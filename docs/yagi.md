@@ -52,6 +52,47 @@ The [figure](../README.md#suppress-the-rear-lobes-of-a-14-element-yagi) uses unr
 We also checked how well the model predicts the [rear lobes of six
 Yagis measured on a test range](#rear-lobes-on-the-range).
 
+## Rear rejection with an offset mast
+
+At 440 MHz, adding a hypothetical mast to the rounded redesign raises simulated SWR on 50 Ω only from 1.13 to 1.20. Yet **front-to-rear rejection falls from 29.11 to 21.69 dB**. The strongest response in the rear half-plane shifts from 180° (directly behind) to 90° (straight off the side). Forward realized gain drops from 16.38 to 16.13 dBi.
+
+With the mast, both designs reach their lowest rejection in the 41-point sweep at 440 MHz, with 17.47 dB for the DK7ZB model and 21.69 dB for the redesign. Comparing band minima, the redesign improves on the original by **4.22 dB** with the mast and **9.23 dB** without it.
+
+We added an electrically isolated, open-ended, perfectly conducting pipe 20 cm to one side of each free-space model. We omitted the boom, earth, bracket and cable. The offset breaks mirror symmetry, so we sampled the full rear sector in 1° steps.
+
+To repeat the 440 MHz check, run Python from the repository root with Antsolve installed and a C++17 compiler on Linux or macOS.
+
+```python
+import torch
+from antsolve.design import Point, mesh_for, solve, wire
+from examples.yagi_rejection import POSITION_MM, LENGTH_MM, mesh, yagi
+from examples.yagi_mast import REDESIGN_X_MM, REDESIGN_LENGTH_MM
+
+redesign = torch.tensor([REDESIGN_X_MM, REDESIGN_LENGTH_MM], dtype=torch.float64)
+angles = [0, *range(90, 271)]
+base_mesh = mesh(23)
+counts = dict(base_mesh.counts, mast=(48,))
+for label, (x, lengths), mounted in [
+    ("DK7ZB+pipe", (POSITION_MM, LENGTH_MM), True),
+    ("redesign alone", redesign, False),
+    ("redesign+pipe", redesign, True),
+]:
+    rods, feed = yagi(x, lengths)
+    case_mesh = base_mesh
+    if mounted:
+        rods["mast"] = wire(Point(1.490, 0.20, -1.50), Point(1.490, 0.20, 0.10), radius=0.020)
+        case_mesh = mesh_for(rods, feed, counts=counts, round_orders={"mast": 1})
+    beam = solve(rods, feed, mesh=case_mesh, frequency_hz=440e6)
+    gain = beam.gain(azimuth_deg=angles, elevation_deg=0).flatten()
+    rejection = 10 * (gain[0] / gain[1:].max()).log10()
+    z = beam.impedance_ohm
+    rho = abs((z - 50) / (z + 50))
+    swr = (1 + rho) / (1 - rho)
+    print(f"{label}  {rejection:.2f} dB, SWR on 50 Ω {swr.item():.2f}")
+```
+
+The installation guide models a separate [all-tube Yagi with a metal boom and mast](installed-yagi.md#a-larger-beam).
+
 ## What gradients bought us
 
 We timed two searches for a design with **at least 25 dB of rear rejection, at least 16 dBi of forward realized gain and SWR at most 1.5:1** at all three optimization frequencies. A trial evaluates one set of dimensions at all three frequencies. We check the unrounded values and stop the timer at the first qualifying trial, including any gradient calculation. These times cover the search up to that point, before rounding or the 41-frequency check.

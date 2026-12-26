@@ -124,10 +124,29 @@ cannot recover the instrument settings from the printed dots.
 The orange markers show what we could read from the 1982 scan.
 The zero falls on a steep slope. Reading uncertainty alone gives
 roughly 624–643 MHz for an interpolated crossing. Just above it
-there is a much clearer discrepancy. At **673 MHz** the graph gives
-**−4.73 mS**. The calculation gives **−6.29 mS**. Even allowing
-each axis its full reading interval and adding 0.05 mS for numerical
-error leaves a gap of 1.09 mS.
+there is a much clearer discrepancy. At the point labeled **673 MHz**,
+the 1982 dot reads **−4.73 mS** at `x = length/wavelength = 0.45633`
+on the original normalized axis. The model uses `x * 299.8 / 0.2032`,
+which gives 673.2664 MHz for the calculation. The extra digits come
+from the conversion of the graph coordinate. The modeled susceptance
+is **−6.29 mS**. Even allowing each axis its full reading interval and
+adding 0.05 mS for numerical error leaves a gap of 1.09 mS.
+
+With the installed package, the level 1 solve uses the default 1 V drive,
+so the imaginary source current in amperes multiplied by 1000 gives
+susceptance in mS.
+
+```python
+from antsolve import DefaultSolver
+from antsolve.solvers.axial import Jacket, VoltageSpan
+
+solution = DefaultSolver().solve_dipole(
+    frequency_hz=0.45633 * 299.8e6 / 0.2032, level=1,
+    length=0.2032, radius=0.3175e-3, feed=VoltageSpan(0.002),
+    jacket=Jacket(1.8542e-3, 2.3),
+)
+print(f"{1000 * solution.current.imag.item():.2f} mS")  # -6.29 mS
+```
 
 We solved at the [40 individual graph coordinates](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/experiments/lab/eight/README.md).
 Two of 16 conductance readings and nine of 24 susceptance readings

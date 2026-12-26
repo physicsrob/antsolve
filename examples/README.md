@@ -4,18 +4,25 @@ After [installation](../README.md#install-and-run-the-optimizer), run
 the commands in the tables from `examples/`. The [quarter-wave vertical](vertical.nec)
 is a small first deck. Use `antsolve vertical.nec -o vertical.out`
 and [read the report](../docs/worked-examples.md#read-a-nec-2-report-and-its-numerical-results).
+The deck lets the wire touch perfect ground. With `PerfectGround()` in the
+[Python design API](../docs/design.md), the whole wire must stay above the plane.
 
 ## Wire and antenna designs
 
 The first three scripts use [Martin Steyer’s 70 cm Yagi, DK7ZB](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm).
 Keep them together. Open the [original geometry](yagi-dk7zb.nec) and
 [rounded redesign](yagi-default.nec) in a NEC-2 editor to compare the cuts.
+`yagi-default.nec` is the cut list on the front page. The
+[`yagi-redesign.nec`](yagi-redesign.nec), [`yagi-robust.nec`](yagi-robust.nec)
+and [`yagi-margin.nec`](yagi-margin.nec) decks belong to the
+[tolerance study](../docs/tolerances.md), which starts from a separate
+redesign made in compatibility mode.
 
 | Task | Command |
 | --- | --- |
 | Improve the rear rejection of a [14-element Yagi](../docs/yagi.md) | [`python yagi_rejection.py`](yagi_rejection.py) |
 | Find the [two most sensitive cuts](../docs/tolerances.md) | [`python yagi_tolerances.py`](yagi_tolerances.py) |
-| Compare optimizers on that Yagi (requires SciPy) | [`python yagi_search.py --repeats 1`](yagi_search.py) |
+| Quick optimizer check (one run each, SciPy 1.14+ for COBYQA) | [`python yagi_search.py --repeats 1`](yagi_search.py) |
 | Keep the spacings and [trim three elements](#trim-a-70-cm-yagi) | [`python trim_yagi.py`](trim_yagi.py) |
 | Change the boom length and check the predicted gain | [`python yagi_spacing.py`](yagi_spacing.py) |
 | Optimize [five dimensions across a band](#yagi-optimization) | [`python optimize_yagi.py`](optimize_yagi.py) |
@@ -25,6 +32,21 @@ Keep them together. Open the [original geometry](yagi-dk7zb.nec) and
 | Change the beam with [saved factors](../docs/ngf.md) | [`python restart_array.py`](restart_array.py) |
 | Model a [physical gap and a jacket](../docs/insulation.md) | [`python insulated_dipole.py`](insulated_dipole.py) |
 | Calculate [line impedance and jacket loss](../docs/line-parameters.md) | [`python insulated_pair.py`](insulated_pair.py) |
+
+For the [five-run comparison](../README.md#how-much-did-gradients-help),
+run [`python yagi_search.py --repeats 5`](yagi_search.py) with the default solver.
+The reported medians come from [`data/yagi_default.json`](data/yagi_default.json).
+That file records optimizer trials and timings. To check the final designs
+at all 41 frequencies, run [`python yagi_rejection.py`](yagi_rejection.py).
+
+To change the design frequencies, edit `TARGET_MHZ` in `yagi_rejection.py`.
+The final check uses 41 evenly spaced frequencies from the lowest to the
+highest target, including both endpoints.
+
+To check rear rejection independently, run both decks in Antsolve and
+Fortran NEC-2. At each frequency, find the strongest horizontal response
+between 90° and 270° inclusive. Subtract its gain in dB from the gain at 0°.
+For each solver, compare the two designs’ lowest differences across the band.
 
 ## Three-dimensional surface models
 
@@ -103,8 +125,6 @@ The table uses Antsolve’s unrounded results. We also ran both files through [F
 ### Read the plot
 
 NEC reports gain relative to accepted power. To include mismatch, set `ρ = |(Z − 50)/(Z + 50)|` with `Z` in ohms. Then `SWR = (1 + ρ)/(1 − ρ)`. Add `10 log₁₀(1 − ρ²)` to the forward power gain in dBi. The [figure generator](../docs/figures/generate_yagi.py) uses that correction for the sweep and plots field amplitude for equal incident power at 450 MHz. The two patterns share a scale. The white wires show the trimmed geometry at a separate scale.
-
-To see what changes when you can also move the elements, try the [five-variable optimization](#yagi-optimization) on a different Yagi. To explore the effect of height, use the [20 m dipole](../docs/worked-examples.md#raise-a-dipole-over-soil).
 
 ## Dipole sweep
 

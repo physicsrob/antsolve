@@ -83,7 +83,10 @@ def gradients(lengths_mm, mesh):
     for mhz in SEARCH_MHZ:
         x = lengths_mm.clone().requires_grad_()
         s = scores(solve(*drawing(x), frequency_hz=mhz * 1e6, mesh=mesh))
-        slope = torch.stack([torch.autograd.grad(y, x, retain_graph=True)[0] for y in s])
+        slope = torch.stack([
+            torch.autograd.grad(y, x, retain_graph=i < len(s) - 1)[0]
+            for i, y in enumerate(s)
+        ])
         if not (s.isfinite().all() and slope.isfinite().all()):
             raise ValueError(f"nonfinite search result at {mhz} MHz for lengths {lengths_mm.tolist()} mm, "
                              f"scores {s.tolist()}, slopes per mm {slope.tolist()}")

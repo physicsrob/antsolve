@@ -123,7 +123,7 @@ The initial slopes of mean linear gain are about +0.173 per metre of arm length 
 * `mesh.routes` records named paths, joint indices and counts. `mesh.segments` gives the wire, zero-based leg and fractional start and end of each oriented segment. The drive uses `wire=None`. Public endpoints remain relative to route order. Keep names, orientations, shared joints and terminal order consistent.
 * Supplying `mesh=` fixes cuts and stretches the pieces as the geometry changes. Rebuild the mesh for a change in connectivity. If you omit the mesh, `solve` uses `max_length_m` or 1/40 of the shortest wavelength in the call as an initial limit. Adding frequencies can change that default. Initial cuts give no stability guarantee.
 * `station.wires` and `station.source` give a detached physical snapshot, including the resolved drive radius and shared joints. Keep the original parameterized function for differentiation.
-* You can also apply `torch.func.grad`, `jacrev`, `jacfwd` or `jvp` to a function that builds the points and returns a real measurement on fixed cuts. If two adjoining radii can vary independently, equal starting values leave the drive radius ambiguous. Set `Voltage(..., radius=...)` to a constant or the specific parameter the drive should follow.
+* For the thin-wire solve above, you can also apply `torch.func.grad`, `jacrev`, `jacfwd` or `jvp` to a function that builds the points and returns a real measurement on fixed cuts. If two adjoining radii can vary independently, equal starting values leave the drive radius ambiguous. Set `Voltage(..., radius=...)` to a constant or the specific parameter the drive should follow.
 
 To repeat a calculation, use the same solver and all the recorded settings. Omitting `ground_model` would silently switch a Sommerfeld calculation to the default reflection model. For the Antsolve example above, run
 
@@ -136,6 +136,11 @@ repeated = solve(
 )
 torch.testing.assert_close(repeated.impedance_ohm, station.impedance_ohm)
 ```
+
+For a model with dielectric solids, also save the original `dielectrics`
+mapping and pass `dielectrics=dielectrics` to `solve` again. The wire
+`Mesh` doesn’t store the solids’ closed surfaces or relative permittivities.
+Omitting the mapping leaves the solids out of the calculation.
 
 For a [cut list with tolerances](tolerances.md), put the physical dimensions in a tensor measured in millimetres. A derivative with respect to a bounded optimizer variable depends on the chosen bounds. Differentiating with respect to the actual lengths and positions gives a slope you can use at the workbench.
 
@@ -220,7 +225,11 @@ mesh before relying on them.
   in place of `2 - 0.2j`. On this layout, with the mast round and the
   block detached, `impedance_ohm`, `gain(...)` and `absorbed_power_w()`
   then carry derivatives with respect to both parts. The thin dipole's
-  length can be live in the same solve.
+  length can be live in the same solve. For thin-wire dimensions in mixed
+  solves, use `.backward()` or `torch.autograd.grad`. `jacrev` can fail
+  during checkpointing when a wire tip is live. At fixed geometry,
+  `jacrev`, `jacfwd` and `jvp` have worked for a real loss differentiated
+  only with respect to permittivity, with either round or thin dipole arms.
 * Either option needs the default solver, free space, one fixed frequency,
   no series loads and `subdivisions=1`. Other requests raise an error.
   Calls without them run the wire calculation exactly as before. The first

@@ -137,6 +137,8 @@ def main(argv=None):
     mode.add_argument("--replay", help="reduce a saved JSON array of readings")
     parser.add_argument("--refine", action="store_true", help="use finer mesh and quadrature")
     args = parser.parse_args(argv)
+    if args.replay == "":
+        parser.error("--replay must not be empty")
     mesh = REFINED_MESH if args.refine else DEFAULT_MESH
     cases = training_cases()
     if args.cases:
@@ -145,7 +147,7 @@ def main(argv=None):
         if not 0 <= args.case < len(cases):
             parser.error(f"--case must be between 0 and {len(cases) - 1}")
         result = evaluate_case(cases[args.case], **mesh)
-    elif args.replay:
+    elif args.replay is not None:
         try:
             with open(args.replay, encoding="utf-8") as saved:
                 result = reduce_training(json.load(saved))

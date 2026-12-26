@@ -1,35 +1,6 @@
-"""Keyed comparisons for the beam and feeder examples."""
+"""Ranking of signed changes for the beam mount comparison."""
 
 from math import isfinite
-
-
-def pair_readings(alternatives):
-    """Pair two named alternatives on one axis and level.
-
-    Supply an ordered mapping from name to iterable of (physical key, reading)
-    rows. The keys can include frequency, direction and build. Return one
-    (first, second, second minus first) tuple per key, preserving complex values.
-    Compare readings in the same units and at the same reference plane.
-    """
-    if len(alternatives) != 2:
-        raise ValueError("supply two named alternatives")
-
-    grids = []
-    for rows in alternatives.values():
-        grid = {}
-        for key, reading in rows:
-            if key in grid:
-                raise ValueError(f"duplicate reading key {key!r}")
-            grid[key] = reading
-        grids.append(grid)
-
-    first, second = grids
-    if not first or first.keys() != second.keys():
-        raise ValueError(
-            f"unmatched or empty grid: first only {first.keys() - second.keys()!r}, "
-            f"second only {second.keys() - first.keys()!r}"
-        )
-    return {key: (value, second[key], second[key] - value) for key, value in first.items()}
 
 
 def rank_changes(alternatives, refinements, *, practical_margin, numerical_margin):

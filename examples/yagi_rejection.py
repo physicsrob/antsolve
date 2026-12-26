@@ -4,6 +4,9 @@ The starting design uses Martin Steyer's 4 mm rod dimensions (DK7ZB).
 https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm
 """
 
+import sys
+import time
+
 import torch
 
 from antsolve import DefaultSolver
@@ -95,8 +98,40 @@ def optimize(cuts, on_trial=None, *, solver=DefaultSolver()):
     return dimensions(u.detach())
 
 
+def progress(message):
+    print(message, file=sys.stderr, flush=True)
+
+
 def main():
-    position, length = optimize(mesh(19))
+    start = time.monotonic()
+    trial, due = 0, 0.0
+
+    def report(loss, rejection, forward, swr):
+        nonlocal trial, due
+        trial += 1
+        elapsed = time.monotonic() - start
+        # Show the first trial, then at most one line every ten seconds.
+        if elapsed >= due:
+            due = elapsed + 10
+            progress(
+                f"Trial {trial} at {elapsed:.0f} s, min front/rear {rejection:.2f} dB,"
+                f" min realized gain {forward:.2f} dBi, max SWR {swr:.2f}:1"
+            )
+
+    low, high = TARGET_MHZ.min(), TARGET_MHZ.max()
+    progress(
+        f"Searching 26 dimensions at {len(TARGET_MHZ)} frequencies from"
+        f" {low:g} to {high:g} MHz. This can take several minutes."
+    )
+    progress(
+        "Each trial is one design the optimizer evaluates and may reject."
+        " Min and max are taken over the search frequencies."
+    )
+    position, length = optimize(mesh(19), on_trial=report)
+    progress(
+        f"Search ended after {trial} trials at {time.monotonic() - start:.0f} s."
+        " The accepted design follows."
+    )
     rounded = position.round(), length.round()
     names = ["Reflector", "Driven", *(f"Director {i}" for i in range(1, 13))]
     print("Millimetres from the reflector and tip to tip (driven length includes a 12 mm feed)")
@@ -104,11 +139,13 @@ def main():
     for name, x, size in zip(names, *rounded, strict=True):
         print(f"{name:12} {x:10.0f} {size:9.0f}")
 
-    # Check whole millimetres on a finer mesh and 38 extra frequencies.
-    sweep = torch.linspace(430, 440, 41, dtype=torch.float64)
-    print("\n430 to 440 MHz in 250 kHz steps, horizontal pattern at 1 degree intervals")
+    # Check the rounded dimensions on a finer mesh across the design band.
+    sweep = torch.linspace(low, high, 41, dtype=torch.float64)
+    step_khz = (high - low) * 1000 / (len(sweep) - 1)
+    print(f"\n{low:g} to {high:g} MHz in {step_khz:g} kHz steps, horizontal pattern at 1 degree intervals")
     print("Design       Min front/rear    Min realized gain    Max SWR (50 ohms)")
     for label, dims in (("DK7ZB", (POSITION_MM, LENGTH_MM)), ("Redesign", rounded)):
+        progress(f"Checking {label} at {len(sweep)} frequencies on the finer mesh")
         rejection, forward, swr = response(*dims, mesh(23), sweep, [0, *range(90, 271)])
         print(
             f"{label:10} {rejection.min():12.2f} dB"

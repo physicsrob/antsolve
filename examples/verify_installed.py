@@ -125,20 +125,23 @@ def main(argv=None):
     parser.add_argument("--refine", action="store_true", help="use finer mesh and quadrature")
     parser.add_argument("--training-selection", help="verify the cut list against a refined search")
     args = parser.parse_args(argv)
+    for option in ("case", "replay", "training-selection"):
+        if getattr(args, option.replace("-", "_")) == "":
+            parser.error(f"--{option} must not be empty")
     cases = holdout_cases()
     mesh = search.REFINED_MESH if args.refine else search.DEFAULT_MESH
     try:
-        if args.training_selection:
+        if args.training_selection is not None:
             with open(args.training_selection, encoding="utf-8") as saved:
                 check_training_selection(json.load(saved))
         if args.cases:
             result = cases
-        elif args.case:
+        elif args.case is not None:
             by_name = {case["name"]: case for case in cases}
             if args.case not in by_name:
                 parser.error(f"unknown case: {args.case}")
             result = evaluate_case(by_name[args.case], **mesh)
-        elif args.replay:
+        elif args.replay is not None:
             with open(args.replay, encoding="utf-8") as saved:
                 result = reduce_holdout(json.load(saved))
         else:

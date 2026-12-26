@@ -2,7 +2,11 @@
 
 import json
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
+from unittest.mock import patch
 
+from examples import optimize_installed, verify_installed
 from examples.optimize_installed import (
     CANDIDATES_MM, DEFAULT_MESH, FREQUENCIES_HZ, REFINED_MESH, STOCK_MM,
     reduce_training, training_cases,
@@ -10,6 +14,24 @@ from examples.optimize_installed import (
 
 
 class InstalledSearch(unittest.TestCase):
+    def test_empty_selection(self):
+        for driver, option, extra in (
+            (verify_installed, "--case", []),
+            (verify_installed, "--replay", ["--training-selection", "selection.json"]),
+            (verify_installed, "--training-selection", []),
+            (optimize_installed, "--case", []),
+            (optimize_installed, "--replay", []),
+        ):
+            with self.subTest(driver=driver.__name__, option=option):
+                stderr = StringIO()
+                with patch.object(driver, "evaluate_case") as evaluate_case, redirect_stderr(stderr):
+                    with self.assertRaises(SystemExit) as error:
+                        driver.main([option, "", *extra])
+                self.assertEqual(error.exception.code, 2)
+                error_line = stderr.getvalue().splitlines()[-1]
+                self.assertIn(option, error_line)
+                evaluate_case.assert_not_called()
+
     def test_grid(self):
         self.assertEqual(len(CANDIDATES_MM), 48)
         self.assertEqual(CANDIDATES_MM[0], (345, 320, 286))
